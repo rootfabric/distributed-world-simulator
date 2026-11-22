@@ -17,6 +17,18 @@ FABRIC: интеграция проверенных ремонтов; ENGINE48: 
 
 ## Текущий статус
 
+<!-- PLANET-ZONE-SEAM-R1 2026-11-22 -->
+Планетарный зонный сценарий (r1): ветка feature/planet-zone-seam-r1 (HEAD 2fc059380,
+база Playtest R1 3b634cea), runner RUN_PLANET_ZONE_SEAM.ps1 (57/57 PASS, быстрый и
+Observe-прогоны). Сервер A = вся вселенная, сервер B = участок поверхности Земли
+[0,100] м со спавном (x=50); 4 пересечения границы B→A→B→A→B за одну сессию без
+реконнектов, пауза pivot p50 ≈ 55 мс. Предметы по обе стороны границы остаются
+home-authority состоянием и не переносятся с игроком; клиент видит только предметы
+текущего владельца (видимое проявление payload-гэпа). Подробности:
+docs/network/PLANET_ZONE_SEAM_REPORT_RU.md. Тестовый контур SM1 перенесён на эту
+базу (RUN_SEAMLESS_TRANSFER_SUITE.ps1 4/4 PASS на fb8c9bfbd).
+<!-- /PLANET-ZONE-SEAM-R1 -->
+
 ```text
 runtime accepted: v16.9.3-runtime-h3-dedicated-multiplayer
 architecture accepted: v16.9.4-architecture-a2-networked-gameplay
