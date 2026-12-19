@@ -2,7 +2,7 @@ extends SceneTree
 
 # Private loopback lab. The gateway owns routes, never movement integration.
 const Coordinator = preload("res://scripts/runtime/networked_gameplay/sm1/sm1_authority_transfer_coordinator.gd")
-const View = preload("res://scripts/runtime/networked_gameplay/planet_duo/view.gd")
+const VIEW_PATH := "res://scripts/runtime/networked_gameplay/planet_duo/view.gd"
 const PLAYERS := ["P1", "P2"]
 const SERVERS := ["A", "B"]
 const STEP := 1.0 / 30.0
@@ -46,11 +46,15 @@ func _initialize() -> void:
 
 func _start(port: int) -> void:
 	if role in PLAYERS and DisplayServer.get_name() != "headless":
-		view = View.new()
+		view = load(VIEW_PATH).new()
 		root.add_child(view)
 		if not view.setup(role):
 			fail("Earth or CHAR2 setup")
 			return
+	if DisplayServer.get_name() == "headless":
+		if view != null or ResourceLoader.has_cached(VIEW_PATH):
+			return fail("graphical dependency in console process")
+		print("HEADLESS ", role)
 	net.transfer_mode = MultiplayerPeer.TRANSFER_MODE_RELIABLE
 	net.peer_disconnected.connect(_lost)
 	if role == "gateway":
@@ -199,12 +203,16 @@ func _worker(m: Dictionary) -> void:
 	send_to("gateway", response)
 
 
+func _spawn_position(p: String) -> Vector2:
+	var side := -1 if p == "P1" else 1
+	return Vector2(4 * side, side * 1.2)
+
+
 func _begin() -> void:
 	for id in peers:
 		send_to(id, {"start": true})
 	for p in PLAYERS:
-		var side := -1 if p == "P1" else 1
-		var pos := Vector2(4 * side, side * 1.2)
+		var pos := _spawn_position(p)
 		var owner := zone(pos)
 		var co = Coordinator.new()
 		if not co.configure(owner, 1, {"logical_player_id": p, "player_entity_id": "earth/" + p,

@@ -3,6 +3,7 @@ extends SceneTree
 const Support = preload("res://scripts/runtime/networked_gameplay/sm1/sm1_6_process_support.gd")
 
 const OPTION_SPEC := {
+	"console-clients": {"kind": "bool", "default": false},
 	"client-id": {"kind": "string", "default": "", "required": true},
 	"host": {"kind": "string", "default": "127.0.0.1"},
 	"port": {"kind": "int", "default": 0, "required": true},
@@ -58,8 +59,8 @@ func _initialize() -> void:
 	if _client_id not in ["a", "b"]:
 		_finish_failure("CLIENT_ID_INVALID", {})
 		return
-	if DisplayServer.get_name().to_lower() in ["", "headless", "dummy"]:
-		_finish_failure("GRAPHICAL_DISPLAY_REQUIRED", {"display_server": DisplayServer.get_name()})
+	if not Support.matches_display(DisplayServer.get_name()):
+		_finish_failure("HEADLESS_DISPLAY_REQUIRED" if Support.console_clients() else "GRAPHICAL_DISPLAY_REQUIRED", {"display_server": DisplayServer.get_name()})
 		return
 	_started_ms = Time.get_ticks_msec()
 	_connect_to_gateway(false)

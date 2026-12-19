@@ -35,7 +35,7 @@ func _init() -> void:
 	var root := ProjectSettings.globalize_path("res://artifacts/test-results/pz-seam-%d" % OS.get_process_id())
 	DirAccess.make_dir_recursive_absolute(root)
 	var display := ""
-	if OS.get_name() == "Linux":
+	if OS.get_name() == "Linux" and not Support.console_clients():
 		display = _start_xvfb()
 		_assert(not display.is_empty(), "Xvfb graphical display started")
 		if display.is_empty():
@@ -98,19 +98,15 @@ func _init() -> void:
 		_finish()
 		return
 
-	var client_a_pid := _spawn(exe, [
-		"--quiet", "--path", project_root, "--rendering-method", "gl_compatibility", "--audio-driver", "Dummy",
-		"--script", "res://tests/fixtures/planet_zone_seam/pz_seam_observer_client.gd", "--",
+	var client_a_pid := _spawn(exe, Support.client_args(project_root, "res://tests/fixtures/planet_zone_seam/pz_seam_observer_client.gd") + [
 		"--client-id=a", "--host=127.0.0.1", "--port=%d" % int(ports[0]), "--result-file=%s" % client_a_path,
 	], root.path_join("user-client-a"), display, root.path_join("client-a.log"))
-	var client_b_pid := _spawn(exe, [
-		"--quiet", "--path", project_root, "--rendering-method", "gl_compatibility", "--audio-driver", "Dummy",
-		"--script", "res://tests/fixtures/planet_zone_seam/pz_seam_observer_client.gd", "--",
+	var client_b_pid := _spawn(exe, Support.client_args(project_root, "res://tests/fixtures/planet_zone_seam/pz_seam_observer_client.gd") + [
 		"--client-id=b", "--host=127.0.0.1", "--port=%d" % int(ports[0]), "--result-file=%s" % client_b_path,
 	], root.path_join("user-client-b"), display, root.path_join("client-b.log"))
 	child_pids.append(client_a_pid)
 	child_pids.append(client_b_pid)
-	_assert(client_a_pid > 0 and client_b_pid > 0, "two graphical planet-zone client processes launched")
+	_assert(client_a_pid > 0 and client_b_pid > 0, "two planet-zone client processes launched")
 
 	var client_a := _wait_state(client_a_path, ["COMPLETE", "FAILED"], COMPLETE_TIMEOUT_MS)
 	var client_b := _wait_state(client_b_path, ["COMPLETE", "FAILED"], COMPLETE_TIMEOUT_MS)
@@ -134,7 +130,7 @@ func _validate(client_a: Dictionary, client_b: Dictionary, gateway: Dictionary, 
 
 	# Seamless session continuity across four boundary crossings.
 	for report in [client_a, client_b]:
-		_assert(String(report.get("display_server", "")).to_lower() not in ["", "headless", "dummy"], "client uses real graphical DisplayServer")
+		_assert(Support.matches_display(String(report.get("display_server", ""))), "client matches requested display mode")
 		_assert(int(report.get("connect_count", 0)) == 1, "client connects to Gateway exactly once")
 		_assert(int(report.get("reconnect_count", -1)) == 0, "client performs zero reconnects")
 		_assert(int(report.get("respawn_count", -1)) == 0, "client performs zero respawns")
@@ -333,5 +329,5 @@ func _finish() -> void:
 	child_pids.clear()
 	print("PZ planet-zone seam process acceptance: %d assertions, %d failures" % [assertions, failures.size()])
 	if failures.is_empty():
-		print("PZ_SEAM_PROCESS_PASS")
+		print("PZ_CONSOLE_PROCESS_PASS" if Support.console_clients() else "PZ_SEAM_PROCESS_PASS")
 	quit(0 if failures.is_empty() else 1)

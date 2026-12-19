@@ -29,7 +29,7 @@ func _run_process_case() -> void:
 	var root := ProjectSettings.globalize_path("res://artifacts/test-results/sm1-impaired-%d" % OS.get_process_id())
 	DirAccess.make_dir_recursive_absolute(root)
 	var display := ""
-	if OS.get_name() == "Linux":
+	if OS.get_name() == "Linux" and not Support.console_clients():
 		display = _start_xvfb()
 		_assert(not display.is_empty(), "7.12 Xvfb graphical display started")
 		if display.is_empty():
@@ -78,19 +78,15 @@ func _run_process_case() -> void:
 	if String(gateway_ready.get("state", "")) != "LISTENING":
 		return
 
-	var client_a_pid := _spawn(exe, [
-		"--quiet", "--path", project_root, "--rendering-method", "gl_compatibility", "--audio-driver", "Dummy",
-		"--script", "res://scripts/runtime/networked_gameplay/sm1/sm1_7_impaired_crossing_client.gd", "--",
+	var client_a_pid := _spawn(exe, Support.client_args(project_root, "res://scripts/runtime/networked_gameplay/sm1/sm1_7_impaired_crossing_client.gd") + [
 		"--client-id=a", "--host=127.0.0.1", "--port=%d" % int(ports[0]), "--timeout-ms=180000", "--result-file=%s" % client_a_path,
 	], root.path_join("user-client-a"), display, root.path_join("client-a.log"))
-	var client_b_pid := _spawn(exe, [
-		"--quiet", "--path", project_root, "--rendering-method", "gl_compatibility", "--audio-driver", "Dummy",
-		"--script", "res://scripts/runtime/networked_gameplay/sm1/sm1_7_impaired_crossing_client.gd", "--",
+	var client_b_pid := _spawn(exe, Support.client_args(project_root, "res://scripts/runtime/networked_gameplay/sm1/sm1_7_impaired_crossing_client.gd") + [
 		"--client-id=b", "--host=127.0.0.1", "--port=%d" % int(ports[0]), "--timeout-ms=180000", "--result-file=%s" % client_b_path,
 	], root.path_join("user-client-b"), display, root.path_join("client-b.log"))
 	child_pids.append(client_a_pid)
 	child_pids.append(client_b_pid)
-	_assert(client_a_pid > 0 and client_b_pid > 0, "7.12 two graphical clients launched")
+	_assert(client_a_pid > 0 and client_b_pid > 0, "7.12 two clients launched")
 
 	var client_a := _wait_state(client_a_path, ["COMPLETE", "FAILED"], COMPLETE_TIMEOUT_MS)
 	var client_b := _wait_state(client_b_path, ["COMPLETE", "FAILED"], COMPLETE_TIMEOUT_MS)
@@ -120,8 +116,9 @@ func _validate(client_a: Dictionary, client_b: Dictionary, gateway: Dictionary, 
 	for index in range(CROSSINGS + 1):
 		expected_routes.append(Support.AUTHORITY_A if index % 2 == 0 else Support.AUTHORITY_B)
 	for report in [client_a, client_b]:
-		_assert(String(report.get("display_server", "")).to_lower() not in ["", "headless", "dummy"], "7.12 client remains graphical")
-		_assert(String(report.get("rendering_method", "")) == "gl_compatibility", "7.12 client uses GL compatibility renderer")
+		_assert(Support.matches_display(String(report.get("display_server", ""))), "client matches requested display mode")
+		if not Support.console_clients():
+			_assert(String(report.get("rendering_method", "")) == "gl_compatibility", "7.12 client uses GL compatibility renderer")
 		_assert(int(report.get("connect_count", 0)) == 1 and int(report.get("reconnect_count", -1)) == 0 and int(report.get("respawn_count", -1)) == 0, "7.12 impairment causes no reconnect/respawn")
 		_assert(String(report.get("gateway_endpoint_id", "")) == Support.GATEWAY_ENDPOINT_ID, "7.12 logical Gateway endpoint remains stable")
 		_assert(String(report.get("logical_player_id", "")) == Support.LOGICAL_PLAYER_ID and String(report.get("player_entity_id", "")) == Support.PLAYER_ENTITY_ID, "7.12 player identity remains stable")
@@ -319,5 +316,5 @@ func _finish() -> void:
 	child_pids.clear()
 	print("SM1.7.12 repeated crossings under impaired network: %d assertions, %d failures" % [assertions, failures.size()])
 	if failures.is_empty():
-		print("SM1_7_12_REPEATED_CROSSINGS_IMPAIRED_NETWORK_PASS")
+		print("SM1_CONSOLE_PROCESS_PASS" if Support.console_clients() else "SM1_7_12_REPEATED_CROSSINGS_IMPAIRED_NETWORK_PASS")
 	quit(0 if failures.is_empty() else 1)

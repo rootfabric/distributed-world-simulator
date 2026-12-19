@@ -33,7 +33,7 @@ func _init() -> void:
 		"--server-address=127.0.0.1", "--server-port=%d" % port,
 		"--network-session-token=%s" % SESSION_TOKEN,
 		"--network-profile=%s" % PROFILE_ID,
-		"--m3-result-file=%s" % server_path, "--shutdown-after-ms=120000",
+		"--m3-result-file=%s" % server_path, "--shutdown-after-ms=12000",
 	], root.path_join("user-server"))
 	child_pids.append(server_pid)
 	_assert(server_pid > 0, "NX1 dedicated server launched")
@@ -71,7 +71,12 @@ func _init() -> void:
 	_assert(not OS.is_process_running(probe_pid), "NX1 probe exited")
 	child_pids.erase(probe_pid)
 
-	var final_report: Dictionary = _wait_handshake_accept(server_path, 15000)
+	# READY predates HELLO. The standalone probe never joins gameplay, so
+	# its final counters are exported by graceful shutdown, not by a join.
+	var final_report := _wait_state(server_path, ["STOPPED", "FAILED"], SERVER_TIMEOUT_MS)
+	_assert(final_report.get("state") == "STOPPED", "NX1 final server report published")
+	_wait_exit(server_pid, EXIT_TIMEOUT_MS)
+	_assert(not OS.is_process_running(server_pid), "NX1 server exited cleanly")
 	_assert(int(final_report.get("joins", -1)) == 0, "Conditioned handshake alone creates no gameplay join")
 	_assert(int(final_report.get("compatibility_handshake", {}).get("accepts", 0)) >= 1, "Server accepts conditioned handshake")
 	var server_counters: Dictionary = final_report.get("network_conditions", {}).get("counters", {})
@@ -115,17 +120,6 @@ func _wait_state(path: String, states: Array[String], timeout_ms: int) -> Dictio
 	while Time.get_ticks_msec() - started <= timeout_ms:
 		last = _read_json(path)
 		if String(last.get("state", "")) in states:
-			return last
-		OS.delay_msec(POLL_DELAY_MS)
-	return last
-
-
-func _wait_handshake_accept(path: String, timeout_ms: int) -> Dictionary:
-	var started: int = Time.get_ticks_msec()
-	var last: Dictionary = {}
-	while Time.get_ticks_msec() - started <= timeout_ms:
-		last = _read_json(path)
-		if int(last.get("compatibility_handshake", {}).get("accepts", 0)) >= 1:
 			return last
 		OS.delay_msec(POLL_DELAY_MS)
 	return last

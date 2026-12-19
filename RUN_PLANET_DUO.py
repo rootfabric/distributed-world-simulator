@@ -56,20 +56,32 @@ def main():
     cli.add_argument("--check", action="store_true", help="verify four crossings per player then exit")
     cli.add_argument("--headless", action="store_true")
     cli.add_argument("--manual", action="store_true")
-    cli.add_argument("--scenario", choices=("edges", "probe"),
-                     help="run rapid reversals then both boundaries, or controlled stall diagnostics")
+    cli.add_argument("--scenario", choices=("edges", "probe", "boundary"),
+                     help="run rapid reversals then both boundaries, controlled stalls, or headless motion along exact boundaries")
+    cli.add_argument("--soak-crossings", type=int, help="continuous headless crossings per player")
     args = cli.parse_args()
+    if args.soak_crossings is not None:
+        if args.soak_crossings < 1 or args.scenario:
+            cli.error("soak requires a positive crossing count and no scenario")
+        args.headless = args.check = True
     if args.scenario:
         args.check = True
     entry = "res://tests/runtime/planet_duo_stress.gd" if args.scenario else ENTRY
+    if args.scenario == "boundary":
+        args.headless = True
+        entry = "res://tests/runtime/planet_duo_boundary.gd"
+    if args.soak_crossings:
+        entry = "res://tests/runtime/planet_duo_soak.gd"
     if args.manual and (args.check or args.headless):
         cli.error("manual mode requires interactive windows")
     if subprocess.check_output([ENGINE, "--version"], text=True).strip() != "4.7.1.stable.double.custom_build.a13da4feb":
         raise RuntimeError("unexpected Godot build")
-    out = ROOT / "artifacts" / ("duo-" + time.strftime("%Y%m%d-%H%M%S"))
+    out = ROOT / "artifacts" / ("duo-" + time.strftime("%Y%m%d-%H%M%S") + "-" + str(os.getpid()))
     out.mkdir()
     print(out, flush=True)
     env = dict(os.environ, BREAKPOINT_RUNTIME_DISABLED="1", DWS_DUO_KEY=secrets.token_hex(16), DWS_DUO_OUT=out.as_posix())
+    if args.soak_crossings:
+        env["DWS_DUO_CROSSINGS"] = str(args.soak_crossings)
     with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
         sock.bind(("127.0.0.1", 0))
         port = str(sock.getsockname()[1])
@@ -117,11 +129,19 @@ def main():
             for role, log in logs.items():
                 if "ERROR:" in log or "DUO_FAIL" in log:
                     raise RuntimeError(role + ": " + log[-1200:])
-            if time.monotonic() - start > 150:
+            if time.monotonic() - start > 150 + 5 * (args.soak_crossings or 0):
                 raise TimeoutError(out)
             if not all("READY " in log for log in logs.values()):
                 continue
-            if args.scenario:
+            for role, log in logs.items():
+                if (args.headless or role not in PLAYERS) and f"HEADLESS {role}\n" not in log:
+                    raise RuntimeError("unverified headless mode: " + role)
+            if args.soak_crossings:
+                if not all("FINISH " in logs[p] for p in PLAYERS):
+                    continue
+                from tools.live2.planet_duo_audit import check_soak
+                check_soak(logs, args.soak_crossings)
+            elif args.scenario:
                 if not all("FINISH " in logs[p] for p in PLAYERS):
                     continue
                 from tools.live2.planet_duo_audit import check_scenario

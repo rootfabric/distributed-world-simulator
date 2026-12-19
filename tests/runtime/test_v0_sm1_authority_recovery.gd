@@ -28,7 +28,7 @@ func _run_authority_recovery() -> void:
 	var root := ProjectSettings.globalize_path("res://artifacts/test-results/sm1-authority-recovery-%d" % OS.get_process_id())
 	DirAccess.make_dir_recursive_absolute(root)
 	var display := ""
-	if OS.get_name() == "Linux":
+	if OS.get_name() == "Linux" and not Support.console_clients():
 		display = _start_xvfb()
 		_assert(not display.is_empty(), "7.10 Xvfb graphical display started")
 		if display.is_empty():
@@ -69,19 +69,15 @@ func _run_authority_recovery() -> void:
 	if String(gateway_ready.get("state", "")) != "LISTENING":
 		return
 
-	var client_a_pid := _spawn(exe, [
-		"--quiet", "--path", project_root, "--rendering-method", "gl_compatibility", "--audio-driver", "Dummy",
-		"--script", "res://scripts/runtime/networked_gameplay/sm1/sm1_7_authority_recovery_client.gd", "--",
+	var client_a_pid := _spawn(exe, Support.client_args(project_root, "res://scripts/runtime/networked_gameplay/sm1/sm1_7_authority_recovery_client.gd") + [
 		"--client-id=a", "--host=127.0.0.1", "--port=%d" % int(ports[0]), "--result-file=%s" % client_a_path,
 	], root.path_join("user-client-a"), display, root.path_join("client-a.log"))
-	var client_b_pid := _spawn(exe, [
-		"--quiet", "--path", project_root, "--rendering-method", "gl_compatibility", "--audio-driver", "Dummy",
-		"--script", "res://scripts/runtime/networked_gameplay/sm1/sm1_7_authority_recovery_client.gd", "--",
+	var client_b_pid := _spawn(exe, Support.client_args(project_root, "res://scripts/runtime/networked_gameplay/sm1/sm1_7_authority_recovery_client.gd") + [
 		"--client-id=b", "--host=127.0.0.1", "--port=%d" % int(ports[0]), "--result-file=%s" % client_b_path,
 	], root.path_join("user-client-b"), display, root.path_join("client-b.log"))
 	child_pids.append(client_a_pid)
 	child_pids.append(client_b_pid)
-	_assert(client_a_pid > 0 and client_b_pid > 0, "7.10 two graphical clients launched")
+	_assert(client_a_pid > 0 and client_b_pid > 0, "7.10 two clients launched")
 
 	var client_a_wait := _wait_state(client_a_path, ["WAITING_FOR_STANDBY_FAILURE", "FAILED"], COMPLETE_TIMEOUT_MS)
 	var client_b_wait := _wait_state(client_b_path, ["WAITING_FOR_STANDBY_FAILURE", "FAILED"], COMPLETE_TIMEOUT_MS)
@@ -159,8 +155,9 @@ func _validate(client_a: Dictionary, client_b: Dictionary, gateway: Dictionary, 
 	_assert(pids.size() == 7 and not pids.has(0), "7.10 authority crash/restart uses seven distinct product OS process identities")
 
 	for report in [client_a, client_b]:
-		_assert(String(report.get("display_server", "")).to_lower() not in ["", "headless", "dummy"], "7.10 client uses real graphical DisplayServer")
-		_assert(String(report.get("rendering_method", "")) == "gl_compatibility", "7.10 client uses GL compatibility renderer")
+		_assert(Support.matches_display(String(report.get("display_server", ""))), "client matches requested display mode")
+		if not Support.console_clients():
+			_assert(String(report.get("rendering_method", "")) == "gl_compatibility", "7.10 client uses GL compatibility renderer")
 		_assert(int(report.get("connect_count", 0)) == 1 and int(report.get("reconnect_count", -1)) == 0, "7.10 clients remain on one Gateway transport connection")
 		_assert(int(report.get("respawn_count", -1)) == 0, "7.10 Authority recovery causes zero respawn")
 		_assert(bool(report.get("standby_recovered", false)) and bool(report.get("active_recovered", false)), "7.10 client observes standby and active Authority recovery")
@@ -442,5 +439,5 @@ func _finish() -> void:
 	child_pids.clear()
 	print("SM1.7.10 Authority recovery: %d assertions, %d failures" % [assertions, failures.size()])
 	if failures.is_empty():
-		print("SM1_7_10_AUTHORITY_RECOVERY_PASS")
+		print("SM1_CONSOLE_PROCESS_PASS" if Support.console_clients() else "SM1_7_10_AUTHORITY_RECOVERY_PASS")
 	quit(0 if failures.is_empty() else 1)

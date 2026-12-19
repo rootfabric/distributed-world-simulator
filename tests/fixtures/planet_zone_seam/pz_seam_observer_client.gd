@@ -12,6 +12,7 @@ const Support = preload("res://scripts/runtime/networked_gameplay/sm1/sm1_6_proc
 # command latency, pivot pause and per-authority item visibility.
 
 const OPTION_SPEC := {
+	"console-clients": {"kind": "bool", "default": false},
 	"client-id": {"kind": "string", "default": "", "required": true},
 	"host": {"kind": "string", "default": "127.0.0.1"},
 	"port": {"kind": "int", "default": 0, "required": true},
@@ -88,8 +89,8 @@ func _initialize() -> void:
 		_finish_failure("CLIENT_ID_INVALID", {})
 		return
 	_step_ms = maxi(0, int(OS.get_environment("DWS_PZ_STEP_MS")))
-	if DisplayServer.get_name().to_lower() in ["", "headless", "dummy"]:
-		_finish_failure("GRAPHICAL_DISPLAY_REQUIRED", {"display_server": DisplayServer.get_name()})
+	if not Support.matches_display(DisplayServer.get_name()):
+		_finish_failure("HEADLESS_DISPLAY_REQUIRED" if Support.console_clients() else "GRAPHICAL_DISPLAY_REQUIRED", {"display_server": DisplayServer.get_name()})
 		return
 	_boundary = Support.make_boundary()
 	if _boundary == null:
@@ -107,7 +108,8 @@ func _initialize() -> void:
 	_connect_count = 1
 	_started_ms = Time.get_ticks_msec()
 	_started_usec = Time.get_ticks_usec()
-	_build_ui()
+	if not Support.console_clients():
+		_build_ui()
 	Support.write_state(String(_options["result-file"]), "CONNECTING", {
 		"client_id": _client_id,
 		"display_server": DisplayServer.get_name(),

@@ -16,6 +16,27 @@ const GATEWAY_ENDPOINT_ID := "gateway/sm1/graphical-primary"
 const AUTHORITY_A := "authority/a"
 const AUTHORITY_B := "authority/b"
 
+# The parent test itself runs headless even in graphical acceptance.
+# Only the explicit user argument changes the child display contract.
+static func console_clients() -> bool:
+	return OS.get_cmdline_user_args().has("--console-clients=true")
+
+
+static func client_args(project_root: String, script: String) -> Array:
+	var args := ["--quiet", "--path", project_root]
+	if console_clients():
+		args.append_array(["--headless", "--script", script, "--", "--console-clients=true"])
+	else:
+		args.append_array(["--rendering-method", "gl_compatibility", "--audio-driver", "Dummy", "--script", script, "--"])
+	return args
+
+
+static func matches_display(display: String) -> bool:
+	if console_clients():
+		return display.to_lower() == "headless"
+	return display.to_lower() not in ["", "headless", "dummy"]
+
+
 static func parse_options(arguments, spec: Dictionary) -> Dictionary:
 	var options: Dictionary = {}
 	var errors: Array[String] = []

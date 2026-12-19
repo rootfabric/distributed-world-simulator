@@ -27,7 +27,7 @@ func _run_gateway_restart() -> void:
 	var root := ProjectSettings.globalize_path("res://artifacts/test-results/sm1-gateway-restart-%d" % OS.get_process_id())
 	DirAccess.make_dir_recursive_absolute(root)
 	var display := ""
-	if OS.get_name() == "Linux":
+	if OS.get_name() == "Linux" and not Support.console_clients():
 		display = _start_xvfb()
 		_assert(not display.is_empty(), "7.9 Xvfb graphical display started")
 		if display.is_empty():
@@ -72,19 +72,15 @@ func _run_gateway_restart() -> void:
 	if String(gateway1_ready.get("state", "")) != "LISTENING":
 		return
 
-	var client_a_pid := _spawn(exe, [
-		"--quiet", "--path", project_root, "--rendering-method", "gl_compatibility", "--audio-driver", "Dummy",
-		"--script", "res://scripts/runtime/networked_gameplay/sm1/sm1_7_gateway_restart_client.gd", "--",
+	var client_a_pid := _spawn(exe, Support.client_args(project_root, "res://scripts/runtime/networked_gameplay/sm1/sm1_7_gateway_restart_client.gd") + [
 		"--client-id=a", "--host=127.0.0.1", "--port=%d" % int(ports[0]), "--result-file=%s" % client_a_path,
 	], root.path_join("user-client-a"), display, root.path_join("client-a.log"))
-	var client_b_pid := _spawn(exe, [
-		"--quiet", "--path", project_root, "--rendering-method", "gl_compatibility", "--audio-driver", "Dummy",
-		"--script", "res://scripts/runtime/networked_gameplay/sm1/sm1_7_gateway_restart_client.gd", "--",
+	var client_b_pid := _spawn(exe, Support.client_args(project_root, "res://scripts/runtime/networked_gameplay/sm1/sm1_7_gateway_restart_client.gd") + [
 		"--client-id=b", "--host=127.0.0.1", "--port=%d" % int(ports[0]), "--result-file=%s" % client_b_path,
 	], root.path_join("user-client-b"), display, root.path_join("client-b.log"))
 	child_pids.append(client_a_pid)
 	child_pids.append(client_b_pid)
-	_assert(client_a_pid > 0 and client_b_pid > 0, "7.9 two graphical clients launched")
+	_assert(client_a_pid > 0 and client_b_pid > 0, "7.9 two clients launched")
 
 	var client_a_waiting := _wait_state(client_a_path, ["WAITING_FOR_GATEWAY_FAILURE", "FAILED"], COMPLETE_TIMEOUT_MS)
 	var client_b_waiting := _wait_state(client_b_path, ["WAITING_FOR_GATEWAY_FAILURE", "FAILED"], COMPLETE_TIMEOUT_MS)
@@ -137,8 +133,9 @@ func _validate(client_a: Dictionary, client_b: Dictionary, gateway: Dictionary, 
 	_assert(pids.size() == 6 and not pids.has(0), "7.9 crash/restart uses six distinct product OS process identities")
 
 	for report in [client_a, client_b]:
-		_assert(String(report.get("display_server", "")).to_lower() not in ["", "headless", "dummy"], "7.9 client uses real graphical DisplayServer")
-		_assert(String(report.get("rendering_method", "")) == "gl_compatibility", "7.9 client uses GL compatibility renderer")
+		_assert(Support.matches_display(String(report.get("display_server", ""))), "client matches requested display mode")
+		if not Support.console_clients():
+			_assert(String(report.get("rendering_method", "")) == "gl_compatibility", "7.9 client uses GL compatibility renderer")
 		_assert(int(report.get("connect_count", 0)) == 2 and int(report.get("reconnect_count", 0)) == 1, "7.9 client establishes one initial and one recovered Gateway connection")
 		_assert(int(report.get("respawn_count", -1)) == 0, "7.9 Gateway crash causes zero respawns")
 		_assert(int(report.get("disconnect_events", 0)) >= 1, "7.9 client observes the Gateway loss")
@@ -424,5 +421,5 @@ func _finish() -> void:
 	child_pids.clear()
 	print("SM1.7.9 Gateway failure/restart: %d assertions, %d failures" % [assertions, failures.size()])
 	if failures.is_empty():
-		print("SM1_7_9_GATEWAY_FAILURE_RESTART_PASS")
+		print("SM1_CONSOLE_PROCESS_PASS" if Support.console_clients() else "SM1_7_9_GATEWAY_FAILURE_RESTART_PASS")
 	quit(0 if failures.is_empty() else 1)

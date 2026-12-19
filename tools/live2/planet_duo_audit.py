@@ -12,13 +12,13 @@ def require(condition, reason):
         raise ValueError(reason)
 
 
-def audit(logs):
+def audit(logs, starts="AB"):
     events = [(p, dest, int(epoch), int(seq), int(ms))
               for p, dest, epoch, seq, ms in re.findall(
                   r"^PIVOT (P.) (.) (\d+) (\d+) (\d+)$", logs["gateway"], re.M)]
     require(events and all(p in PLAYERS for p,*_ in events), "missing or unknown actor")
     expected = {}
-    for p, start in zip(PLAYERS, "AB"):
+    for p, start in zip(PLAYERS, starts):
         owner, prev, n = start, 0, 1
         expected[p] = []
         for actor, dest, epoch, seq, ms in events:
@@ -37,7 +37,7 @@ def audit(logs):
     gaps = {}
     positions = {}
     for c in PLAYERS:
-        for p, start in zip(PLAYERS, "AB"):
+        for p, start in zip(PLAYERS, starts):
             seen = re.findall(rf"^SEEN {p} (.) (\d+) (\d+) \(([^,]+), ([^)]+)\)$", logs[c], re.M)
             require([(d, int(e), int(s)) for d, e, s, x, z in seen] ==
                     [(start, 1, 0)] + expected[p], (c, p, "route mismatch"))
@@ -59,8 +59,53 @@ def stats(values):
             "max": max(values)}
 
 
+def check_soak(logs, count):
+    events, gaps, _ = audit(logs)
+    for p in PLAYERS:
+        epochs = [(e, seq) for actor, _, e, seq, _ in events if actor == p]
+        require(len(epochs) == count, (p, "incomplete soak"))
+        stop = re.findall(rf"^FINISH {p} (\d+) (\d+)$", logs[p], re.M)
+        require(len(stop) == 1 and int(stop[0][0]) == count + 1 and
+                int(stop[0][1]) >= epochs[-1][1] + 30, (p, "missing post-soak progress"))
+    steps = re.findall(r"^STEP_MS (P.) (\d+) (\d+)$", logs["gateway"], re.M)
+    require(sorted((p, int(e)) for p,e,t in steps) == sorted(gaps), "missing step metrics")
+    print("crossings", len(events), "step_ms", stats(int(t) for p,e,t in steps),
+          "pivot_ms", stats(e[-1] for e in events), "gap_ms", stats(max(v) for v in gaps.values()))
+    require(all(t <= 100 and max(gaps[p,e]) <= 150 for p,d,e,s,t in events), "soak latency")
+
+
+def check_boundary(logs):
+    events, gaps, positions = audit(logs, "BB")
+    for p, edge in zip(PLAYERS, (0, 100)):
+        route = [(e, seq) for actor, _, e, seq, _ in events if actor == p]
+        require(len(route) == 2 and route[0][1] > 90, (p, "unexpected ownership change"))
+        require(positions[p, 1] == (edge, 0), (p, "spawn"))
+        for e in (2, 3):
+            x, z = positions[p, e]
+            require(abs(x - edge) <= .151 and z >= 7, (p, e, "wrong transect"))
+        parallel = []
+        for c in PLAYERS:
+            samples = re.findall(rf"^TANGENT {p} \(([^,]+), ([^)]+)\)$", logs[c], re.M)
+            require(len(samples) == 1 and float(samples[0][0]) == edge, (c, p, "parallel motion"))
+            parallel.append(float(samples[0][1]))
+        require(parallel[0] == parallel[1] and 7 <= parallel[0] <= 9.01, (p, "tangent divergence"))
+        require(positions[p, 2][1] == positions[p, 3][1] >= parallel[0], (p, "unexpected drift"))
+        finish = re.findall(rf"^FINISH {p} 3 (\d+)$", logs[p], re.M)
+        require(logs[p].count("FINISH ") == 1 and len(finish) == 1
+                and int(finish[0]) >= route[-1][1] + 30, (p, "stop"))
+    require(max(max(v) for v in gaps.values()) <= 150 and max(e[-1] for e in events) <= 100,
+            "unexpected stall on boundary")
+    print("crossings", len(events), "pivot_ms", stats(e[-1] for e in events),
+          "client_gap_ms", stats(max(v) for v in gaps.values()))
+
+
 def check_scenario(logs, scenario, graphical):
     require(not any("DUO_FAIL" in log or "ERROR:" in log for log in logs.values()), "runtime errors")
+    if scenario == "boundary":
+        require(not graphical, "boundary requires console clients")
+        for role in ("gateway", "A", "B", *PLAYERS):
+            require(logs[role].splitlines().count(f"HEADLESS {role}") == 1, (role, "console mode"))
+        return check_boundary(logs)
     events, gaps, positions = audit(logs)
     probe = scenario == "probe"
     final = 13 if probe else 17
@@ -122,7 +167,7 @@ def check_scenario(logs, scenario, graphical):
 
 if __name__ == "__main__":
     logs = {f.stem: f.read_text(encoding="utf8") for f in Path(sys.argv[1]).glob("*.log")}
-    events, gaps, _ = audit(logs)
+    events, gaps, _ = audit(logs, "BB" if "TANGENT P1 " in logs["P1"] else "AB")
     print("crossings", len(events), "pivot_ms", stats(e[-1] for e in events))
     print("client_gap_ms", stats(max(v) for v in gaps.values()),
           "over_150_ms", sum(max(v) > 150 for v in gaps.values()))
