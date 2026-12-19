@@ -2,6 +2,7 @@ extends RefCounted
 
 # Deterministic region simulation. No transport, clocks, nodes or rendering.
 const Regions = preload("res://scripts/runtime/networked_gameplay/planet_duo/regions.gd")
+var space = Regions
 var role: String
 var slots := {}
 var retired := {}
@@ -19,10 +20,14 @@ func execute(m: Dictionary) -> Dictionary:
 	var response := {"p": p, "event": m.op, "epoch": m.epoch}
 	match m.op:
 		"spawn", "warm":
-			if phase != "empty" or Regions.owner(m.state.pos, m.state.layout) != role:
+			if phase != "empty" or space.owner(m.state.pos, m.state.layout) != role:
 				return {"error": "occupied or outside region"}
 			if m.state.id != p or m.epoch != m.state.epoch or m.epoch <= retired.get(p, 0):
 				return {"error": "invalid incoming player"}
+			var expected: Dictionary = space.frame(m.state.pos, m.state.layout)
+			for key in expected:
+				if m.state.get(key) != expected[key]:
+					return {"error": "invalid local coordinates"}
 			s = m.state.duplicate(true)
 			phase = "active" if m.op == "spawn" else "shadow"
 			response.checksum = hash(s)
@@ -33,12 +38,19 @@ func execute(m: Dictionary) -> Dictionary:
 				return {"error": "stale map or invalid motion"}
 			s.layout = m.layout
 			s.seq = m.seq
-			s.pos = Regions.integrate(s.pos, m.axis)
+			s.pos = space.integrate(s.pos, m.axis, m.layout)
+			s.merge(space.frame(s.pos, s.layout), true)
 			if m.has("inventory"):
 				s.inventory = m.inventory.duplicate(true)
-			if Regions.owner(s.pos, s.layout) != role:
+			if space.owner(s.pos, s.layout) != role:
 				phase = "frozen"
-			response.state = s.duplicate(true)
+			if m.get("compact", false) and phase == "active":
+				# The full ordered item manifest still traverses every seam.
+				response.state = s.duplicate()
+				response.state.erase("inventory")
+				response.inventory_hash = hash(s.inventory)
+			else:
+				response.state = s.duplicate(true)
 		"retire":
 			if phase != "frozen" or s.epoch != m.epoch:
 				return {"error": "retire"}

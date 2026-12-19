@@ -1,6 +1,7 @@
 extends RefCounted
 
 const Regions = preload("res://scripts/runtime/networked_gameplay/planet_duo/regions.gd")
+var space = Regions
 var seen := {}
 var progress_ms := {}
 
@@ -17,7 +18,11 @@ func accept(states: Dictionary, now: int, sampled: bool = false) -> String:
 			return "snapshot sequence"
 		if not s.pos.is_finite() or s.pos.distance_to(prev.pos) > gap * Regions.SPEED * Regions.STEP + 0.00001:
 			return "snapshot jump"
-		if s.owner != Regions.owner(s.pos, s.layout) or epochs < 0 or epochs > gap:
+		var frame: Dictionary = space.frame(s.pos, s.layout)
+		for key in frame:
+			if s.get(key) != frame[key]:
+				return "snapshot frame"
+		if s.owner != space.owner(s.pos, s.layout) or epochs < 0 or epochs > gap:
 			return "snapshot epoch"
 		if epochs <= 1 and epochs != int(s.owner != prev.owner):
 			return "snapshot route"

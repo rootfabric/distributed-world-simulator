@@ -11,6 +11,7 @@ const PLAYERS := ["P1", "P2"]
 const STEP = Regions.STEP
 const SPEED = Regions.SPEED
 
+var view_path := VIEW_PATH
 var net := Transport.new()
 var worker
 var trace: FileAccess
@@ -60,13 +61,13 @@ func _start(port: int) -> void:
 		if independent:
 			auto_accept_quit = false
 			root.close_requested.connect(_leave)
-		view = load(VIEW_PATH).new()
+		view = load(view_path).new()
 		root.add_child(view)
 		if not view.setup(role):
 			fail("Earth or CHAR2 setup")
 			return
 	if DisplayServer.get_name() == "headless":
-		if view != null or ResourceLoader.has_cached(VIEW_PATH):
+		if view != null or ResourceLoader.has_cached(view_path):
 			return fail("graphical dependency in console process")
 		print("HEADLESS ", role)
 	if OS.get_environment("DWS_DUO_REGIONS") == "4":
@@ -89,12 +90,18 @@ func _start(port: int) -> void:
 				return fail("world setup")
 	elif role in servers:
 		worker = Authority.new(role)
+	if not _configure():
+		return fail("configuration")
 	if not net.open(role == "gateway", port, count + servers.size() + 2):
 		return fail("transport open")
 	if role == "gateway":
 		print("LISTEN ", port)
 	started = Time.get_ticks_msec()
 	last_packet = started
+
+
+func _configure() -> bool:
+	return true
 
 
 func _record(line: String) -> void:
@@ -252,9 +259,13 @@ func _worker(m: Dictionary) -> void:
 		_record("FREEZE %s %d %d" % [m.p, m.epoch, m.seq])
 	elif m.op == "activate":
 		_record("ACTIVE %s %d %d" % [m.p, m.epoch, reply.state.seq])
-		if reply.state.has("inventory"):
-			print("CARRY ", m.p, " ", m.epoch, " ", JSON.stringify(reply.state.inventory))
+		_report_carry(m, reply)
 	responses.append(reply)
+
+
+func _report_carry(m: Dictionary, reply: Dictionary) -> void:
+	if reply.state.has("inventory"):
+		print("CARRY ", m.p, " ", m.epoch, " ", JSON.stringify(reply.state.inventory))
 
 
 func _spawn_position(p: String) -> Vector2:
@@ -279,6 +290,8 @@ func _tick(now: int) -> void:
 	# transfers but issue no new steps while it compares process logs.
 	if trace != null and FileAccess.file_exists(OS.get_environment("DWS_CLUSTER_DIR").path_join("drain")):
 		if not drained and router.routes.values().all(func(r): return r.wait == ""):
+			if not _on_drain():
+				return fail("drain audit")
 			trace.flush()
 			print("DRAINED")
 			drained = true
@@ -287,6 +300,17 @@ func _tick(now: int) -> void:
 		heartbeat_ms = now
 		for server in servers:
 			send_to(server, {"heartbeat": now})
+	_advance(now)
+	router.tick(now)
+	if router.published.size() == players.size():
+		_publish()
+
+
+func _on_drain() -> bool:
+	return true
+
+
+func _advance(now: int) -> void:
 	if not load_run and router.routes.P1.owner == "B" and router.routes.P2.owner == "B":
 		if idle_since == 0:
 			idle_since = now
@@ -296,7 +320,9 @@ func _tick(now: int) -> void:
 	if servers.size() == 4 and router.ticks > 0 and router.ticks % 60 == 0:
 		router.layout += 1
 		print("LAYOUT ", router.layout, " ", Regions.cut(router.layout), " ", now)
-	router.tick(now)
+
+
+func _publish() -> void:
 	var states: Dictionary = router.published
 	if states.size() != players.size():
 		return
@@ -335,12 +361,16 @@ func _gateway(sender: String, m: Dictionary) -> void:
 			return
 		if not ready or not m.get("axis") is Vector2:
 			return fail("input")
-		router.input(source, m.axis, m.get("build", ""))
+		_handle_input(source, m)
 	else:
 		for response in m.batch:
 			router.reply(source, response, last_packet)
 			if router.error != "":
 				return fail(router.error)
+
+
+func _handle_input(source: String, m: Dictionary) -> void:
+	router.input(source, m.axis, m.get("build", ""))
 
 
 func _snapshot(states: Dictionary) -> void:

@@ -59,7 +59,9 @@ def main():
     cli.add_argument("--scenario", choices=("edges", "probe", "boundary"),
                      help="run rapid reversals then both boundaries, controlled stalls, or headless motion along exact boundaries")
     cli.add_argument("--soak-crossings", type=int, help="continuous headless crossings per player")
-    cli.add_argument("--regions", type=int, choices=(2, 4), default=2)
+    cli.add_argument("--regions", type=int, choices=(2, 3, 4), default=2)
+    cli.add_argument("--items", type=int, default=100, help="panels per player in nested mode")
+    cli.add_argument("--elastic", action="store_true", help="delegate room to C on occupancy")
     args = cli.parse_args()
     if args.soak_crossings is not None:
         if args.soak_crossings < 1 or args.scenario:
@@ -73,6 +75,14 @@ def main():
         entry = "res://tests/runtime/planet_duo_boundary.gd"
     if args.soak_crossings:
         entry = "res://tests/runtime/planet_duo_soak.gd"
+    if args.regions == 3:
+        if args.check:
+            cli.error("use RUN_PLANET_NESTED.py to check nested regions")
+        if not 1 <= args.items <= 500:
+            cli.error("use 1 to 500 items per player")
+        entry = "res://scripts/runtime/networked_gameplay/planet_duo/nested.gd"
+    elif args.elastic:
+        cli.error("--elastic requires --regions 3")
     if args.regions == 4 and args.check:
         cli.error("use RUN_PLANET_CLUSTER.py to check the four-region layout")
     if args.manual and (args.check or args.headless):
@@ -85,7 +95,8 @@ def main():
     env = dict(os.environ, BREAKPOINT_RUNTIME_DISABLED="1", DWS_DUO_KEY=secrets.token_hex(16), DWS_DUO_OUT=out.as_posix())
     env.pop("DWS_CLUSTER_DIR", None)
     env.update(DWS_DUO_BOTS="", DWS_DUO_REGIONS=str(args.regions),
-               DWS_DUO_INDEPENDENT=str(int(not args.check)), DWS_DUO_WORLD=str(int(not args.check)))
+               DWS_DUO_INDEPENDENT=str(int(not args.check)), DWS_DUO_WORLD=str(int(not args.check and args.regions != 3)),
+               DWS_NESTED_ITEMS=str(args.items), DWS_NESTED_RETIRE="0", DWS_NESTED_ELASTIC=str(int(args.elastic)))
     if args.soak_crossings:
         env["DWS_DUO_CROSSINGS"] = str(args.soak_crossings)
     with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:

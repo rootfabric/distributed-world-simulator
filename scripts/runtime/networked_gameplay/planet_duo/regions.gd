@@ -19,5 +19,9 @@ static func owner(pos: Vector2, version: int) -> String:
 	return QUADRANTS[int(pos.x >= center.x) + 2 * int(pos.y >= center.y)]
 
 
-static func integrate(pos: Vector2, axis: Vector2) -> Vector2:
+static func frame(_pos: Vector2, _version: int) -> Dictionary:
+	return {}
+
+
+static func integrate(pos: Vector2, axis: Vector2, _version: int = 0) -> Vector2:
 	return (pos + axis.limit_length() * SPEED * STEP).clamp(Vector2(-40, -40), Vector2(140, 40))

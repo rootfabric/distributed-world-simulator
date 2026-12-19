@@ -6,6 +6,8 @@ const Coordinator = preload("res://scripts/runtime/networked_gameplay/sm1/sm1_au
 const Regions = preload("res://scripts/runtime/networked_gameplay/planet_duo/regions.gd")
 const SPEED = Regions.SPEED
 const STEP = Regions.STEP
+var space = Regions
+var compact_inventory := false
 var record: Callable
 var routes := {}
 var published := {}
@@ -22,12 +24,13 @@ func fail(reason: String) -> void:
 
 
 func spawn(p: String, pos: Vector2) -> void:
-	var owner := Regions.owner(pos, layout)
+	var owner := space.owner(pos, layout)
 	var co = Coordinator.new()
 	if routes.has(p) or not co.configure(owner, 1, {"logical_player_id": p, "player_entity_id": "earth/" + p,
 			"last_input_sequence": 0, "last_operation_id": ""}).success:
 		return fail("configure")
 	var s := {"id": p, "pos": pos, "epoch": 1, "seq": 0, "layout": layout}
+	s.merge(space.frame(pos, layout))
 	if world != null:
 		s.inventory = world.snapshot(p)
 	routes[p] = {"co": co, "owner": owner, "state": s, "wait": "", "axis": Vector2.ZERO,
@@ -65,13 +68,19 @@ func tick(clock_ms: int) -> void:
 			if now - r.sent > 3000:
 				return fail("stalled " + p)
 			continue
+		# An atomic action can reserve a committed route for one tick while
+		# its peer is completing a step. Outstanding requests still time out.
+		if r.erase("hold_once"):
+			continue
 		if not r.co.authorize_write(r.owner, r.state.epoch).success:
 			return fail("write fence")
 		var axis: Vector2 = r.axis if now - r.input_ms < 300 else Vector2.ZERO
 		var body := {"seq": r.state.seq + 1, "axis": axis, "layout": layout}
-		r.expected = Regions.integrate(r.state.pos, axis)
+		r.expected = space.integrate(r.state.pos, axis, layout)
 		r.layout = layout
 		if world != null:
+			if compact_inventory:
+				body.compact = true
 			if not r.builds.is_empty():
 				var operation: String = r.builds.pop_front()
 				var result: Dictionary = world.build(p, operation)
@@ -102,13 +111,21 @@ func reply(source: String, m: Dictionary, clock_ms: int) -> void:
 				return fail("continuity")
 			if m.state.layout != r.layout or m.state.pos.distance_to(r.expected) > 0.00001:
 				return fail("wrong layout or movement")
-			if world != null and m.state.inventory != r.expected_inventory:
+			var frame: Dictionary = space.frame(r.expected, r.layout)
+			for key in frame:
+				if m.state.get(key) != frame[key]:
+					return fail("frame mismatch")
+			if compact_inventory and m.has("inventory_hash"):
+				if m.inventory_hash != hash(r.expected_inventory) or space.owner(m.state.pos, m.state.layout) != source:
+					return fail("manifest mismatch")
+				m.state.inventory = r.expected_inventory
+			if world != null and m.state.get("inventory") != r.expected_inventory:
 				return fail("inventory mismatch")
 			r.state = m.state
-			r.target = Regions.owner(m.state.pos, m.state.layout)
+			r.target = space.owner(m.state.pos, m.state.layout)
 			if r.target != source:
 				_record("STEP_MS %s %d %d" % [p, e + 1, now - r.sent])
-				if m.state.layout != s.layout and Regions.owner(m.state.pos, s.layout) == source:
+				if m.state.layout != s.layout and space.owner(m.state.pos, s.layout) == source:
 					_record("REZONE %s %d %d %d" % [p, s.layout, m.state.layout, s.seq + 1])
 				r.transfer = "%s-%d" % [p, e]
 				r.freeze_ms = now

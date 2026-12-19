@@ -41,6 +41,10 @@ GROUPS = {
     "duo": ("baseline", "boundary", "probe", "edges"),
     "simulation": ("runtime/duo_transport", "runtime/duo_world", "runtime/duo_simulation"),
     "cluster": ("bots10", "bots50", "bots100", "construction"),
+    "nested": (
+        "runtime/nested_space", "runtime/nested_inventory", "nested_walk", "nested_elastic",
+        "nested_retire", "nested_fault", "nested_10", "nested_50", "nested_100",
+    ),
 }
 SUMMARY = re.compile(
     r"all (\d+) assertions passed|: PASS \((\d+) assertions|(\d+) assertions, 0 failures"
@@ -49,6 +53,12 @@ SUMMARY = re.compile(
 
 
 def command(group, case):
+    if group == "nested" and case.startswith("nested_"):
+        args = [sys.executable, "-u", "RUN_PLANET_NESTED.py", "--headless", "--items", "500"]
+        mode = case.removeprefix("nested_")
+        if mode.isdigit():
+            return args + ["--bots", mode]
+        return args if mode == "walk" else args + ["--" + mode]
     if group == "cluster":
         args = [sys.executable, "-u", "RUN_PLANET_CLUSTER.py", "--headless"]
         return args + (["--construction"] if case == "construction" else ["--bots", case[4:]])
@@ -90,7 +100,7 @@ def validate_output(row, text):
     group, case = row["group"], row["case"]
     invalid = r"ERROR:|\[FAIL\]|DUO_FAIL|Traceback |\b[1-9]\d* failures\b(?![=])|failures=[1-9]|^FAIL:"
     ok = row["exit_code"] == 0 and not re.search(invalid, text, re.M)
-    if group == "cluster":
+    if group == "cluster" or (group == "nested" and case.startswith("nested_")):
         ok = ok and len(re.findall("^CLUSTER_PASS ", text, re.M)) == 1
         row["details"] = text.splitlines()[:2]
     elif group == "duo":

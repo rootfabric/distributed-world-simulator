@@ -7,6 +7,7 @@ const Replica = preload("res://scripts/runtime/networked_gameplay/planet_duo/rep
 var bots := {}
 var failed := false
 var started := 0
+var timeout_ms := 90000
 
 
 func _initialize() -> void:
@@ -34,7 +35,7 @@ func fail(reason: String) -> void:
 
 func _process(_delta: float) -> bool:
 	var now := Time.get_ticks_msec()
-	if now - started > 90000:
+	if now - started > timeout_ms:
 		fail("timeout")
 		return false
 	for name in bots:

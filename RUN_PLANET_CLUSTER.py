@@ -17,14 +17,15 @@ BOTS = "res://tests/runtime/planet_duo_bots.gd"
 BUILD = "res://tests/runtime/planet_duo_build.gd"
 
 
-def validate_migrations(logs, count):
+def validate_migrations(logs, count, servers=SERVERS):
     gw = logs["gateway"]
-    require(f"READY gateway {count} 4\n" in gw, "not all peers admitted")
+    require(f"READY gateway {count} {len(servers)}\n" in gw, "not all peers admitted")
     versions = re.findall(r"^LAYOUT (\d+) ", gw, re.M)
-    require(versions[:3] == ["2", "3", "4"], "missing dynamic partitions")
+    if servers == SERVERS:
+        require(versions[:3] == ["2", "3", "4"], "missing dynamic partitions")
     workers = {}
     freezes = {}
-    for region in SERVERS:
+    for region in servers:
         for op, target in (("FREEZE", freezes), ("ACTIVE", workers)):
             for p, epoch, seq in re.findall(
                 rf"^{op} (P\d+) (\d+) (\d+)$", logs[region], re.M
@@ -45,7 +46,7 @@ def validate_migrations(logs, count):
         e, seq = int(e), int(seq)
         source = freezes.pop((p, e - 1, seq), None)
         require(
-            source in list(SERVERS)
+            source in list(servers)
             and source != dest
             and workers.pop((p, e, seq), None) == dest,
             ("worker disagreement", p, e),
@@ -194,7 +195,26 @@ def validate_world(logs):
     )
 
 
-def run(count, construction=False, graphics=False):
+def run(
+    count,
+    construction=False,
+    graphics=False,
+    *,
+    items=None,
+    elastic=False,
+    retire=False,
+    turns=3,
+    fault=False,
+):
+    nested = items is not None
+    servers = "ABC" if nested else SERVERS
+    entry = (
+        "res://scripts/runtime/networked_gameplay/planet_duo/nested.gd"
+        if nested
+        else ENTRY
+    )
+    client = "res://tests/runtime/planet_nested_walk.gd" if nested else BUILD
+    bots = "res://tests/runtime/planet_nested_bots.gd" if nested else BOTS
     out = ROOT / "artifacts" / ("cluster-" + str(time.time_ns()))
     out.mkdir()
     print(out, flush=True)
@@ -204,9 +224,13 @@ def run(count, construction=False, graphics=False):
         DWS_DUO_KEY=secrets.token_hex(16),
         DWS_DUO_OUT=out.as_posix(),
         DWS_CLUSTER_DIR=out.as_posix(),
-        DWS_DUO_REGIONS="4",
+        DWS_DUO_REGIONS=str(len(servers)),
+        DWS_NESTED_ITEMS=str(items or 0),
+        DWS_NESTED_ELASTIC=str(int(elastic)),
+        DWS_NESTED_RETIRE=str(int(retire)),
+        DWS_NESTED_TURNS=str(turns),
         DWS_DUO_BOTS="" if construction else str(count),
-        DWS_DUO_WORLD="1" if construction else "0",
+        DWS_DUO_WORLD="1" if construction and not nested else "0",
         DWS_DUO_INDEPENDENT="0",
     )
     with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
@@ -214,10 +238,10 @@ def run(count, construction=False, graphics=False):
         port = str(sock.getsockname()[1])
     jobs = {}
 
-    def launch(name, entry=ENTRY, *extra):
+    def launch(name, entry=entry, *extra):
         role = "P2" if name == "resume" else name
         display = ["--headless"]
-        if graphics and entry == BUILD:
+        if graphics and entry == client:
             display = [
                 "--rendering-driver",
                 "opengl3",
@@ -260,22 +284,47 @@ def run(count, construction=False, graphics=False):
             if jobs["gateway"].poll() is not None or time.monotonic() - start > 15:
                 raise RuntimeError(read("gateway"))
             time.sleep(0.1)
-        for region in SERVERS:
-            launch(region)
+        for region in servers:
+            if fault and region == "C":
+                launch(region, "res://tests/runtime/planet_nested_fault.gd")
+            else:
+                launch(region)
         if construction:
-            launch("P1", BUILD)
-            launch("P2", BUILD)
+            launch("P1", client)
+            launch("P2", client)
         else:
             for i in range(0, count, 10):
-                launch(f"bots{i}", BOTS, i, min(i + 10, count))
+                launch(f"bots{i}", bots, i, min(i + 10, count))
         offline = None
-        while time.monotonic() - start < 100:
+        while time.monotonic() - start < (max(100, turns * 8 + 20) if nested else 100):
             time.sleep(0.25)
             logs = {name: read(name) for name in jobs}
+            if fault and "FAULT room_warm " in logs["C"]:
+                if jobs["gateway"].poll() is None or jobs["C"].poll() is None:
+                    continue
+                from tools.live2.planet_nested_audit import validate_fault
+
+                require(
+                    jobs["C"].returncode == 77 and jobs["gateway"].returncode == 1,
+                    "unexpected fault exit codes",
+                )
+                result = validate_fault({name: read(name) for name in jobs})
+                (out / "summary.json").write_text(
+                    json.dumps(result, indent=2), encoding="utf8"
+                )
+                print("CLUSTER_PASS", result, flush=True)
+                return
             for name, log in logs.items():
                 if "ERROR:" in log or "DUO_FAIL" in log:
                     raise RuntimeError(name + " " + log[-800:])
                 if jobs[name].poll() is not None:
+                    if (
+                        retire
+                        and name == "C"
+                        and jobs[name].returncode == 0
+                        and "VACATED C" in log
+                    ):
+                        continue
                     if (
                         construction
                         and name == "P2"
@@ -284,7 +333,19 @@ def run(count, construction=False, graphics=False):
                     ):
                         continue
                     raise RuntimeError(name + " exited " + log[-800:])
-            if construction:
+            if nested and construction:
+                if fault and "ARRIVED " in logs["P1"]:
+                    raise RuntimeError("fault not injected")
+                if not all("ARRIVED " in logs[p] for p in ("P1", "P2")):
+                    continue
+                if retire and jobs["C"].poll() is None:
+                    continue
+                if graphics:
+                    for p in ("P1", "P2"):
+                        require(
+                            (out / (p + ".png")).stat().st_size > 1024, "missing frame"
+                        )
+            elif construction:
                 if "OFFLINE P2 " in logs["gateway"] and offline is None:
                     offline = time.monotonic()
                 if (
@@ -320,13 +381,24 @@ def run(count, construction=False, graphics=False):
                     continue
                 role = "P2" if name == "resume" else name
                 require(f"HEADLESS {role}\n" in log, ("unexpected display", name))
-            result = (
-                validate_world(logs) if construction else validate_load(logs, count)
-            )
+            if nested:
+                from tools.live2.planet_nested_audit import validate_nested
+
+                result = validate_migrations(logs, count, servers)
+                result.update(
+                    validate_nested(
+                        logs, count, items, construction, elastic, retire, turns
+                    )
+                )
+            else:
+                result = (
+                    validate_world(logs) if construction else validate_load(logs, count)
+                )
             result.update(
                 players=count,
                 seconds=round(time.monotonic() - start, 3),
                 construction=construction,
+                graphics=graphics,
             )
             (out / "summary.json").write_text(
                 json.dumps(result, indent=2), encoding="utf8"
