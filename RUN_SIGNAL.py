@@ -1,0 +1,237 @@
+"""Сигнал. Свободная мастерская на двух берегах, паром и два клиента."""
+
+import argparse
+import json
+import os
+import secrets
+import socket
+import subprocess
+import time
+
+from RUN_PLANET_DUO import ROOT, ENGINE
+from tools.live2.signal_audit import audit
+from tools.live2.planet_duo_audit import require
+
+ENTRY = "res://scripts/runtime/networked_gameplay/planet_duo/relay.gd"
+TEST = "res://tests/runtime/signal_walk.gd"
+BOTS = "res://tests/runtime/signal_bots.gd"
+
+
+def run(args):
+    out = ROOT / "artifacts" / f"signal-{time.time_ns()}-{os.getpid()}"
+    out.mkdir()
+    print(out, flush=True)
+    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
+        sock.bind(("127.0.0.1", 0))
+        port = str(sock.getsockname()[1])
+    env = dict(
+        os.environ,
+        BREAKPOINT_RUNTIME_DISABLED="1",
+        DWS_DUO_OUT=out.as_posix(),
+        DWS_DUO_KEY=secrets.token_hex(16),
+        DWS_DUO_INDEPENDENT=str(int(not args.check)),
+        DWS_DUO_WORLD="0",
+        DWS_DUO_REGIONS="3",
+        DWS_DUO_BOTS=str(args.bots or ""),
+        DWS_RELAY_ITEMS=str(args.items),
+        DWS_RELAY_FREE=str(int(args.sandbox)),
+        DWS_RELAY_DISCONNECT=str(int(args.disconnect)),
+        DWS_RELAY_ROUNDS=str(args.rounds),
+    )
+    env.pop("DWS_CLUSTER_DIR", None)
+    if args.check:
+        env["DWS_CLUSTER_DIR"] = out.as_posix()
+    jobs = {}
+
+    def start(name, entry=ENTRY, *extra):
+        role = "P2" if name == "resume" else name
+        visual = role in ("P1", "P2") and (not args.check or args.graphics)
+        display = (
+            [
+                "--rendering-driver",
+                "opengl3",
+                "--resolution",
+                "800x520",
+                "--position",
+                "15,90" if role == "P1" else "835,90",
+            ]
+            if visual
+            else ["--headless"]
+        )
+        cmd = [
+            str(ENGINE),
+            *display,
+            "--path",
+            str(ROOT),
+            "--script",
+            entry,
+            "--",
+            role,
+            port,
+            *map(str, extra),
+        ]
+        if role in ("P1", "P2"):
+            if args.check or (not args.manual and role == "P2"):
+                cmd.append("auto")
+            if args.check:
+                cmd.append("capture")
+        with (out / (name + ".log")).open("ab") as stream:
+            jobs[name] = subprocess.Popen(
+                cmd,
+                cwd=ROOT,
+                env=env,
+                stdout=stream,
+                stderr=subprocess.STDOUT,
+                creationflags=subprocess.CREATE_NO_WINDOW,
+            )
+        (out / "pids.json").write_text(json.dumps({k: v.pid for k, v in jobs.items()}))
+
+    def read(name):
+        events = out / (name + ".events")
+        return (out / (name + ".log")).read_text(encoding="utf8", errors="replace") + (
+            "\n" + events.read_text(encoding="utf8") if events.is_file() else ""
+        )
+
+    t = time.monotonic()
+    try:
+        start("gateway")
+        while "LISTEN " not in read("gateway"):
+            if jobs["gateway"].poll() is not None or time.monotonic() - t > 20:
+                raise RuntimeError(read("gateway")[-1200:])
+            time.sleep(0.1)
+        for server in "ABC":
+            start(server)
+        if args.bots:
+            for i in range(0, args.bots, 10):
+                start(f"bots{i}", BOTS, i, i + 10)
+        else:
+            for role in ["P1", "P2"]:
+                start(role, TEST if args.check else ENTRY)
+        delayed = None
+        ready = False
+        while True:
+            time.sleep(0.25)
+            if not args.check:
+                if all(jobs[p].poll() is not None for p in ["P1", "P2"]):
+                    require(all(jobs[p].returncode == 0 for p in ["P1", "P2"]), out)
+                    return
+                for name, job in jobs.items():
+                    if name in ("P1", "P2"):
+                        flag = out / ("rejoin-" + name)
+                        if flag.exists():
+                            flag.unlink()
+                            if job.poll() is not None:
+                                start(name)
+                    elif job.poll() is not None:
+                        raise RuntimeError(read(name)[-1200:])
+                if not ready and all("READY " in read(k) for k in jobs):
+                    print("SIGNAL_READY", flush=True)
+                    ready = True
+                continue
+            if time.monotonic() - t > 110 + args.rounds * 25:
+                raise TimeoutError(out)
+            logs = {k: read(k) for k in jobs}
+            for k, v in logs.items():
+                if "ERROR:" in v or "DUO_FAIL" in v:
+                    raise RuntimeError(k + " " + v[-1300:])
+                if jobs[k].poll() is not None:
+                    if (
+                        args.disconnect
+                        and k == "P2"
+                        and jobs[k].returncode == 0
+                        and "LEFT" in v
+                    ):
+                        continue
+                    raise RuntimeError(k + " exited " + v[-1000:])
+            if args.disconnect and "resume" not in jobs:
+                if "OFFLINE P2 " in logs["gateway"] and jobs["P2"].poll() == 0:
+                    if delayed is None:
+                        delayed = time.monotonic()
+                    if time.monotonic() - delayed >= 1.5:
+                        start("resume", TEST, "resume")
+                continue
+            if args.bots:
+                if sum(log.count("COMPLETE P") for log in logs.values()) < args.bots:
+                    continue
+            elif not all(
+                "FINISHED " in logs[p]
+                for p in ["P1", "resume" if args.disconnect else "P2"]
+            ):
+                continue
+            if "DRAINED" not in logs["gateway"]:
+                (out / "drain").touch()
+                continue
+            result = audit(logs, args)
+            result.update(
+                seconds=round(time.monotonic() - t, 3),
+                graphics=args.graphics,
+                head=subprocess.check_output(
+                    ["git", "rev-parse", "HEAD"], cwd=ROOT, text=True
+                ).strip(),
+                dirty=bool(
+                    subprocess.check_output(["git", "status", "--porcelain"], cwd=ROOT)
+                ),
+            )
+            if args.graphics:
+                for shot in ["P1-deck"] + (
+                    [] if args.sandbox else ["P1-beacon", "P2-beacon"]
+                ):
+                    require((out / (shot + ".png")).stat().st_size > 1024, shot)
+            (out / "summary.json").write_text(
+                json.dumps(result, indent=2), encoding="utf8"
+            )
+            print("SIGNAL_PASS", result, flush=True)
+            return
+    finally:
+        for job in jobs.values():
+            if job.poll() is None:
+                job.terminate()
+        for job in jobs.values():
+            job.wait(timeout=10)
+
+
+if __name__ == "__main__":
+    cli = argparse.ArgumentParser(description=__doc__)
+    cli.add_argument(
+        "--manual", action="store_true", help="both players start with manual input"
+    )
+    cli.add_argument(
+        "--check", action="store_true", help="verify two automated clients"
+    )
+    display = cli.add_mutually_exclusive_group()
+    display.add_argument("--headless", action="store_true")
+    display.add_argument("--graphics", action="store_true")
+    cli.add_argument(
+        "--sandbox", action="store_true", help="check free sailing without a mission"
+    )
+    cli.add_argument("--disconnect", action="store_true")
+    cli.add_argument("--rounds", type=int, choices=(1, 2, 3), default=1)
+    cli.add_argument("--bots", type=int, choices=(10, 50, 100))
+    cli.add_argument(
+        "--items", type=int, default=1, help="cargo plus ballast per player"
+    )
+    args = cli.parse_args()
+    if not 1 <= args.items <= 500:
+        cli.error("items must be between 1 and 500")
+    if args.bots and (
+        args.disconnect or args.graphics or args.sandbox or args.rounds != 1
+    ):
+        cli.error("bot test uses a single headless crossing")
+    if args.sandbox and args.rounds != 1:
+        cli.error("free crossing has one leg")
+    if (
+        args.headless
+        or args.sandbox
+        or args.disconnect
+        or args.bots
+        or args.rounds != 1
+    ):
+        args.check = True
+    if args.check and args.manual:
+        cli.error("manual controls require interactive play")
+    require(
+        subprocess.check_output([ENGINE, "--version"], text=True).strip()
+        == "4.7.1.stable.double.custom_build.a13da4feb",
+        "wrong engine",
+    )
+    run(args)

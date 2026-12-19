@@ -41,6 +41,10 @@ GROUPS = {
     "duo": ("baseline", "boundary", "probe", "edges"),
     "simulation": ("runtime/duo_transport", "runtime/duo_world", "runtime/duo_simulation"),
     "cluster": ("bots10", "bots50", "bots100", "construction"),
+    "signal": (
+        "runtime/relay_stock", "runtime/relay_workshop", "signal_sandbox", "signal_rounds",
+        "signal_reconnect", "signal_load",
+    ),
     "nested": (
         "runtime/nested_space", "runtime/nested_inventory", "nested_walk", "nested_elastic",
         "nested_retire", "nested_fault", "nested_10", "nested_50", "nested_100",
@@ -53,6 +57,10 @@ SUMMARY = re.compile(
 
 
 def command(group, case):
+    if group == "signal" and case.startswith("signal_"):
+        flags = {"signal_sandbox": ["--sandbox"], "signal_rounds": ["--rounds", "2"],
+                 "signal_reconnect": ["--disconnect"], "signal_load": ["--bots", "100", "--items", "500"]}
+        return [sys.executable, "-u", "RUN_SIGNAL.py", "--headless", *flags[case]]
     if group == "nested" and case.startswith("nested_"):
         args = [sys.executable, "-u", "RUN_PLANET_NESTED.py", "--headless", "--items", "500"]
         mode = case.removeprefix("nested_")
@@ -100,7 +108,10 @@ def validate_output(row, text):
     group, case = row["group"], row["case"]
     invalid = r"ERROR:|\[FAIL\]|DUO_FAIL|Traceback |\b[1-9]\d* failures\b(?![=])|failures=[1-9]|^FAIL:"
     ok = row["exit_code"] == 0 and not re.search(invalid, text, re.M)
-    if group == "cluster" or (group == "nested" and case.startswith("nested_")):
+    if group == "signal" and case.startswith("signal_"):
+        ok = ok and len(re.findall("^SIGNAL_PASS ", text, re.M)) == 1
+        row["details"] = text.splitlines()[:2]
+    elif group == "cluster" or (group == "nested" and case.startswith("nested_")):
         ok = ok and len(re.findall("^CLUSTER_PASS ", text, re.M)) == 1
         row["details"] = text.splitlines()[:2]
     elif group == "duo":
