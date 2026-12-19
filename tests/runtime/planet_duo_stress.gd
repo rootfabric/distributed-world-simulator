@@ -16,7 +16,6 @@ var seam_step := 0.0
 var seam_frame_ms := 0
 var last_shown := {}
 var pending_visual := {}
-var step_start := {}
 
 
 func _input_tick() -> void:
@@ -47,7 +46,7 @@ func _worker(m: Dictionary) -> void:
 	if probe and m.p == "P1" and not injected.has(m.epoch):
 		var delay := false
 		if m.epoch == 3 and m.op == "step":
-			var pos: Vector2 = slots.P1.state.pos
+			var pos: Vector2 = worker.slots.P1.state.pos
 			delay = zone(pos + m.axis * SPEED * STEP) != role
 		if m.epoch == 5 and m.op == "warm":
 			delay = true
@@ -83,18 +82,6 @@ func _process(delta: float) -> bool:
 				seam_frame_ms = maxi(seam_frame_ms, frame_ms)
 			last_shown[p] = pos
 	return result
-
-
-func _request(p: String, dest: String, op: String, body: Dictionary) -> void:
-	if op == "step":
-		step_start[p] = Time.get_ticks_msec()
-	super._request(p, dest, op, body)
-
-
-func _gateway(sender: int, m: Dictionary) -> void:
-	if m.get("event") == "step" and zone(m.state.pos) != routes[m.p].owner:
-		print("STEP_MS ", m.p, " ", m.epoch + 1, " ", last_packet - step_start[m.p])
-	super._gateway(sender, m)
 
 
 func _snapshot(states: Dictionary) -> void:

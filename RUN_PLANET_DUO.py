@@ -59,6 +59,7 @@ def main():
     cli.add_argument("--scenario", choices=("edges", "probe", "boundary"),
                      help="run rapid reversals then both boundaries, controlled stalls, or headless motion along exact boundaries")
     cli.add_argument("--soak-crossings", type=int, help="continuous headless crossings per player")
+    cli.add_argument("--regions", type=int, choices=(2, 4), default=2)
     args = cli.parse_args()
     if args.soak_crossings is not None:
         if args.soak_crossings < 1 or args.scenario:
@@ -72,6 +73,8 @@ def main():
         entry = "res://tests/runtime/planet_duo_boundary.gd"
     if args.soak_crossings:
         entry = "res://tests/runtime/planet_duo_soak.gd"
+    if args.regions == 4 and args.check:
+        cli.error("use RUN_PLANET_CLUSTER.py to check the four-region layout")
     if args.manual and (args.check or args.headless):
         cli.error("manual mode requires interactive windows")
     if subprocess.check_output([ENGINE, "--version"], text=True).strip() != "4.7.1.stable.double.custom_build.a13da4feb":
@@ -80,6 +83,9 @@ def main():
     out.mkdir()
     print(out, flush=True)
     env = dict(os.environ, BREAKPOINT_RUNTIME_DISABLED="1", DWS_DUO_KEY=secrets.token_hex(16), DWS_DUO_OUT=out.as_posix())
+    env.pop("DWS_CLUSTER_DIR", None)
+    env.update(DWS_DUO_BOTS="", DWS_DUO_REGIONS=str(args.regions),
+               DWS_DUO_INDEPENDENT=str(int(not args.check)), DWS_DUO_WORLD=str(int(not args.check)))
     if args.soak_crossings:
         env["DWS_DUO_CROSSINGS"] = str(args.soak_crossings)
     with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
@@ -92,7 +98,7 @@ def main():
         return (out / (role + ".log")).read_text(encoding="utf-8", errors="replace")
 
     try:
-        for role in ("gateway", "A", "B", *PLAYERS):
+        for role in ("gateway", *"ABCD"[:args.regions], *PLAYERS):
             cmd = [str(ENGINE), "--path", str(ROOT)]
             if args.headless or role not in PLAYERS:
                 cmd += ["--headless"]
@@ -118,14 +124,26 @@ def main():
         checked = False
         while True:
             time.sleep(.3)
+            if not args.check and all(processes[p].poll() is not None for p in PLAYERS):
+                if any(processes[p].returncode for p in PLAYERS):
+                    raise RuntimeError(f"clients exited with errors, see {out}")
+                return
             for role, proc in processes.items():
+                if not args.check and role in PLAYERS:
+                    request = out / ("rejoin-" + role)
+                    if request.exists():
+                        request.unlink()
+                        if proc.poll() is not None:
+                            with (out / (role + ".log")).open("ab") as log:
+                                processes[role] = subprocess.Popen(proc.args, cwd=ROOT, env=env, stdout=log,
+                                    stderr=subprocess.STDOUT, creationflags=subprocess.CREATE_NO_WINDOW)
+                            (out / "pids.txt").write_text(str({k: v.pid for k, v in processes.items()}))
+                    continue
                 if proc.poll() is not None:
-                    if not args.check and role in PLAYERS and proc.returncode == 0:
-                        return
                     raise RuntimeError(read(role)[-1200:])
             if checked:
                 continue
-            logs = {k: read(k) for k in processes}
+            logs = {k: read(k) for k, proc in processes.items() if args.check or proc.poll() is None}
             for role, log in logs.items():
                 if "ERROR:" in log or "DUO_FAIL" in log:
                     raise RuntimeError(role + ": " + log[-1200:])

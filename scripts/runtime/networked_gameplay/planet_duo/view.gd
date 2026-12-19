@@ -1,11 +1,16 @@
 extends Node3D
 
+const Regions = preload("res://scripts/runtime/networked_gameplay/planet_duo/regions.gd")
 const Earth = preload("res://scripts/world/earth/procedural_earth_world.gd")
 const Bootstrap = preload("res://scripts/characters/runtime/production_avatar_bootstrap.gd")
 const Avatar = preload("res://scripts/characters/avatar/player_avatar_host.gd")
 const Contract = preload("res://scripts/characters/avatar/avatar_contract.gd")
 const COLORS := {"P1": Color("71e5ff"), "P2": Color("ffca69")}
 
+var markers := Node3D.new()
+var built := Node3D.new()
+var layout := -1
+var build_requested := false
 var earth := Earth.new()
 var camera := Camera3D.new()
 var avatars := {}
@@ -73,18 +78,8 @@ func setup(player: String) -> bool:
 		tag.pixel_size = 0.007
 		add_child(tag)
 		tags[id] = tag
-	for x in [0, 100]:
-		for z in range(-40, 41, 2):
-			var marker := MeshInstance3D.new()
-			var box := BoxMesh.new()
-			box.size = Vector3(0.10, 0.10, 1.4)
-			var mat := StandardMaterial3D.new()
-			mat.albedo_color = Color("ffb13a")
-			mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-			box.material = mat
-			marker.mesh = box
-			marker.position = ground(Vector2(x, z))
-			add_child(marker)
+	add_child(markers)
+	add_child(built)
 	var panel := PanelContainer.new()
 	panel.position = Vector2(14, 14)
 	var style := StyleBoxFlat.new()
@@ -97,6 +92,50 @@ func setup(player: String) -> bool:
 	hud.add_theme_font_size_override("font_size", 16)
 	hud.modulate = COLORS[me]
 	return true
+
+
+func _box(parent: Node3D, at: Vector2, size: Vector3, color: Color) -> void:
+	var instance := MeshInstance3D.new()
+	var box := BoxMesh.new()
+	box.size = size
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = color
+	if parent == markers:
+		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	box.material = mat
+	instance.mesh = box
+	instance.position = ground(at) + Vector3.UP * size.y * 0.5
+	parent.add_child(instance)
+
+
+func _boundaries(version: int) -> void:
+	layout = version
+	for node in markers.get_children():
+		node.queue_free()
+	var center := Regions.cut(version) if version > 0 else Vector2.ZERO
+	for z in range(-40, 41, 2):
+		for x in ([center.x] if version > 0 else [0, 100]):
+			_box(markers, Vector2(x, z), Vector3(0.10, 0.10, 1.4), Color("ffb13a"))
+	if version > 0:
+		for x in range(-40, 141, 2):
+			_box(markers, Vector2(x, center.y), Vector3(1.4, 0.10, 0.10), Color("ffb13a"))
+
+
+func _input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo:
+		if event.physical_keycode == KEY_E:
+			build_requested = true
+		if event.physical_keycode == KEY_R and OS.get_environment("DWS_DUO_INDEPENDENT") == "1":
+			var other := "P2" if me == "P1" else "P1"
+			var request := FileAccess.open(OS.get_environment("DWS_DUO_OUT").path_join("rejoin-" + other), FileAccess.WRITE)
+			if request != null:
+				request.close()
+
+
+func consume_build() -> bool:
+	var requested := build_requested
+	build_requested = false
+	return requested
 
 
 func ground(pos: Vector2) -> Vector3:
@@ -136,9 +175,19 @@ func present(states: Dictionary, delta: float, auto_run: bool) -> void:
 	camera.position = focus + Vector3(-4.8, 5.4, 9.5)
 	camera.look_at(focus + Vector3.UP)
 	var mine: Dictionary = states[me]
+	if mine.layout != layout:
+		_boundaries(mine.layout)
+	if mine.has("inventory"):
+		while built.get_child_count() < mine.inventory.parts:
+			var x := float(built.get_child_count()) - 1.5
+			_box(built, Vector2(x, -3), Vector3(0.96, 1.4, 0.25), Color("a06436"))
 	hud.text = "ЗЕМЛЯ    /    %s    /    Сервер %s    /    Переходы %d\n" % [me, mine.owner, mine.epoch - 1]
 	hud.text += "X %+.1f м     Z %+.1f м     •     %s\n" % [mine.pos.x, mine.pos.y, "Авто" if auto_run else "Вручную"]
 	hud.text += "WASD  движение     Пробел  стоп     F  авто"
+	if mine.has("inventory"):
+		hud.text += "\nE  построить     В рюкзаке %d     Деталей %d" % [mine.inventory.count, mine.inventory.parts]
+		if OS.get_environment("DWS_DUO_INDEPENDENT") == "1":
+			hud.text += "     R  вернуть игрока"
 
 
 func capture_frame() -> void:

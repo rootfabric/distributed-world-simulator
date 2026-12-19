@@ -35,6 +35,12 @@ class ConsoleTests(unittest.TestCase):
         self.assertEqual(self.check(text, "world"), "PASS")
         self.assertEqual(self.check(text.replace("true", "false"), "world"), "FAIL")
 
+    def test_cluster_requires_one_success(self):
+        marker = "CLUSTER_PASS {}\n"
+        self.assertEqual(self.check(marker, "cluster"), "PASS")
+        for bad in ["DRAINED", marker * 2, marker + "DUO_FAIL", "Traceback " + marker]:
+            self.assertEqual(self.check(bad, "cluster"), "FAIL")
+
     def test_duo_requires_one_success(self):
         marker = "DUO_CHECK_PASS\n"
         self.assertEqual(self.check(marker, "duo"), "PASS")

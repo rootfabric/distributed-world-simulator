@@ -1,24 +1,30 @@
 extends SceneTree
 
-# Private loopback lab. The gateway owns routes, never movement integration.
-const Coordinator = preload("res://scripts/runtime/networked_gameplay/sm1/sm1_authority_transfer_coordinator.gd")
+# Composition root: process lifecycle, I/O and frame scheduling only.
+const Transport = preload("res://scripts/runtime/networked_gameplay/planet_duo/transport.gd")
+const Authority = preload("res://scripts/runtime/networked_gameplay/planet_duo/authority.gd")
+const Gateway = preload("res://scripts/runtime/networked_gameplay/planet_duo/gateway.gd")
+const Replica = preload("res://scripts/runtime/networked_gameplay/planet_duo/replica.gd")
+const Regions = preload("res://scripts/runtime/networked_gameplay/planet_duo/regions.gd")
 const VIEW_PATH := "res://scripts/runtime/networked_gameplay/planet_duo/view.gd"
 const PLAYERS := ["P1", "P2"]
-const SERVERS := ["A", "B"]
-const STEP := 1.0 / 30.0
-const SPEED := 4.5
+const STEP = Regions.STEP
+const SPEED = Regions.SPEED
 
+var net := Transport.new()
+var worker
+var trace: FileAccess
+var drained := false
+var router
+var replica := Replica.new()
 var role: String
-var net := ENetMultiplayerPeer.new()
 var peers := {}
+var identities := {}
 var ready := false
 var failed := false
+var closing := false
 var elapsed := 0.0
 var view
-var inputs := {}
-var routes := {}
-var published := {}
-var slots := {}
 var auto_run := false
 var direction := 1.0
 var started := 0
@@ -29,8 +35,13 @@ var capture := false
 var checking := false
 var shared_since := 0
 var heartbeat_ms := 0
-var progress_ms := {}
 var idle_since := 0
+var servers := ["A", "B"]
+var players := []
+var responses := []
+var world_enabled := OS.get_environment("DWS_DUO_WORLD") == "1"
+var load_run := OS.get_environment("DWS_DUO_BOTS") != ""
+var independent := OS.get_environment("DWS_DUO_INDEPENDENT") == "1"
 
 
 func _initialize() -> void:
@@ -46,6 +57,9 @@ func _initialize() -> void:
 
 func _start(port: int) -> void:
 	if role in PLAYERS and DisplayServer.get_name() != "headless":
+		if independent:
+			auto_accept_quit = false
+			root.close_requested.connect(_leave)
 		view = load(VIEW_PATH).new()
 		root.add_child(view)
 		if not view.setup(role):
@@ -55,24 +69,65 @@ func _start(port: int) -> void:
 		if view != null or ResourceLoader.has_cached(VIEW_PATH):
 			return fail("graphical dependency in console process")
 		print("HEADLESS ", role)
-	net.transfer_mode = MultiplayerPeer.TRANSFER_MODE_RELIABLE
-	net.peer_disconnected.connect(_lost)
+	if OS.get_environment("DWS_DUO_REGIONS") == "4":
+		servers = ["A", "B", "C", "D"]
+	var count := int(OS.get_environment("DWS_DUO_BOTS")) if load_run else 2
+	for i in count:
+		players.append("P%d" % (i + 1))
+	if OS.has_environment("DWS_CLUSTER_DIR") and (role == "gateway" or role in servers):
+		var path := OS.get_environment("DWS_CLUSTER_DIR").path_join(role + ".events")
+		trace = FileAccess.open(path, FileAccess.WRITE)
+		if trace == null:
+			return fail("trace open")
 	if role == "gateway":
-		net.set_bind_ip("127.0.0.1")
-		if net.create_server(port, 4) != OK:
-			fail("bind")
-			return
+		router = Gateway.new()
+		router.record = _record
+		router.layout = 1 if servers.size() == 4 else 0
+		if world_enabled:
+			router.world = load("res://scripts/runtime/networked_gameplay/planet_duo/world.gd").new()
+			if not router.world.setup(players):
+				return fail("world setup")
+	elif role in servers:
+		worker = Authority.new(role)
+	if not net.open(role == "gateway", port, count + servers.size() + 2):
+		return fail("transport open")
+	if role == "gateway":
 		print("LISTEN ", port)
-	else:
-		if net.create_client("127.0.0.1", port) != OK:
-			fail("connect")
-			return
 	started = Time.get_ticks_msec()
 	last_packet = started
 
 
-func _lost(id: int) -> void:
-	fail("disconnected %d" % id)
+func _record(line: String) -> void:
+	# Avoid one console flush per actor in mass handoffs.
+	if trace == null:
+		print(line)
+	else:
+		trace.store_line(line)
+
+
+func _leave() -> void:
+	if not ready or closing:
+		quit()
+		return
+	closing = true
+	send_to("gateway", {"leave": true})
+	create_timer(2.0).timeout.connect(quit)
+
+
+func _finalize() -> void:
+	net.close()
+
+
+func _lost(id: String) -> void:
+	var name: String = identities.get(id, "")
+	if role != "gateway" or name in servers:
+		return fail("disconnected " + name)
+	if name in players:
+		peers.erase(name)
+		identities.erase(id)
+		if ready:
+			router.input(name, Vector2.ZERO)
+			print("OFFLINE ", name, " ", router.routes[name].state.seq, " ", router.routes.P1.state.seq)
 
 
 func fail(reason: String) -> void:
@@ -83,8 +138,7 @@ func fail(reason: String) -> void:
 
 
 func send_to(dest: String, data: Dictionary) -> void:
-	net.set_target_peer(1 if dest == "gateway" else peers[dest])
-	if net.put_packet(var_to_bytes(data)) != OK:
+	if not peers.has(dest) or not net.send(peers[dest], data):
 		fail("send " + dest)
 
 
@@ -92,37 +146,28 @@ func _process(delta: float) -> bool:
 	if started == 0 or failed:
 		return false
 	var now := Time.get_ticks_msec()
-	net.poll()
+	var events := net.poll()
+	for event in events:
+		if failed:
+			return false
+		match event.type:
+			"connected":
+				if role != "gateway":
+					peers.gateway = event.peer
+					send_to("gateway", {"hello": role, "key": OS.get_environment("DWS_DUO_KEY")})
+			"disconnected":
+				_lost(event.peer)
+			"error":
+				fail(str(event.data))
+			"data":
+				last_packet = now
+				_receive(event.peer, event.data)
 	if failed:
 		return false
-	if now - last_packet > (5000 if ready else 120000):
+	if now - last_packet > (10000 if ready else 120000):
 		fail("timeout")
 		return false
-	if net.get_connection_status() != MultiplayerPeer.CONNECTION_CONNECTED:
-		return false
-	if role != "gateway" and peers.is_empty():
-		peers.gateway = 1
-		send_to("gateway", {"hello": role, "key": OS.get_environment("DWS_DUO_KEY")})
-	while net.get_available_packet_count() > 0 and not failed:
-		var sender := net.get_packet_peer()
-		var msg = bytes_to_var(net.get_packet())
-		if not msg is Dictionary:
-			fail("packet")
-			break
-		last_packet = now
-		if role == "gateway":
-			_gateway(sender, msg)
-		elif sender != 1:
-			fail("unexpected sender")
-		elif msg.has("start"):
-			ready = true
-			print("READY ", role)
-		elif role in SERVERS:
-			if not msg.has("heartbeat"):
-				_worker(msg)
-		else:
-			_snapshot(msg)
-	if not ready or failed:
+	if not ready:
 		return false
 	if view != null and seen.size() == 2:
 		view.present(seen, delta, auto_run)
@@ -131,9 +176,42 @@ func _process(delta: float) -> bool:
 		elapsed = minf(elapsed - STEP, STEP)
 		if role == "gateway":
 			_tick(now)
-		elif role in PLAYERS:
+		elif role in PLAYERS and not closing:
 			_input_tick()
+	if role == "gateway":
+		if router.error != "":
+			return _abort(router.error)
+		for dest in router.outbox:
+			send_to(dest, {"batch": router.outbox[dest]})
+		router.outbox.clear()
+	elif not responses.is_empty():
+		send_to("gateway", {"batch": responses})
+		responses.clear()
+	if trace != null and not events.is_empty():
+		trace.flush()
 	return false
+
+
+func _abort(reason: String) -> bool:
+	fail(reason)
+	return false
+
+
+func _receive(peer: String, msg: Dictionary) -> void:
+	if role == "gateway":
+		_gateway(peer, msg)
+	elif msg.has("departed") and closing:
+		quit()
+	elif msg.has("rejected"):
+		fail("registration rejected")
+	elif msg.has("start"):
+		ready = true
+		print("READY ", role)
+	elif role in servers:
+		for command in msg.get("batch", []):
+			_worker(command)
+	else:
+		_snapshot(msg)
 
 
 func _input_tick() -> void:
@@ -156,54 +234,33 @@ func _input_tick() -> void:
 				axis.x = 0.0
 			if role == "P1" and seen.P1.pos.x >= 4.0:
 				axis.x = 0.0
-	send_to("gateway", {"axis": axis})
+	var msg := {"axis": axis}
+	if view != null and world_enabled and view.consume_build():
+		msg.build = "%s-%d-%d" % [role, OS.get_process_id(), Time.get_ticks_usec()]
+	send_to("gateway", msg)
 
 
 func zone(pos: Vector2) -> String:
-	return "B" if pos.x >= 0.0 and pos.x <= 100.0 else "A"
+	return Regions.owner(pos, 0)
 
 
 func _worker(m: Dictionary) -> void:
-	var p: String = m.p
-	var slot: Dictionary = slots.get(p, {})
-	var s: Dictionary = slot.get("state", {})
-	var phase: String = slot.get("phase", "empty")
-	var response := {"p": p, "event": m.op, "epoch": m.epoch}
-	match m.op:
-		"spawn", "warm":
-			if phase != "empty" or zone(m.state.pos) != role or m.state.id != p or m.epoch != m.state.epoch:
-				return fail("invalid incoming player")
-			s = m.state
-			phase = "active" if m.op == "spawn" else "shadow"
-			response.checksum = hash(s)
-		"step":
-			if phase != "active" or s.epoch != m.epoch or m.seq != s.seq + 1:
-				return fail("stale write")
-			s.seq += 1
-			s.pos = (s.pos + m.axis * SPEED * STEP).clamp(Vector2(-40, -40), Vector2(140, 40))
-			if zone(s.pos) != role:
-				phase = "frozen"
-				print("FREEZE ", p, " ", s.epoch, " ", s.seq)
-			response.state = s
-		"retire":
-			if phase != "frozen" or s.epoch != m.epoch:
-				return fail("retire")
-			phase = "empty"
-			s = {}
-		"activate":
-			if phase != "shadow" or s.epoch + 1 != m.epoch:
-				return fail("activate")
-			s.epoch += 1
-			phase = "active"
-			response.state = s
-			print("ACTIVE ", p, " ", s.epoch, " ", s.seq)
-		_:
-			return fail("unknown command")
-	slots[p] = {"phase": phase, "state": s}
-	send_to("gateway", response)
+	var reply: Dictionary = worker.execute(m)
+	if reply.has("error"):
+		return fail(reply.error)
+	if m.op == "step" and worker.slots[m.p].phase == "frozen":
+		_record("FREEZE %s %d %d" % [m.p, m.epoch, m.seq])
+	elif m.op == "activate":
+		_record("ACTIVE %s %d %d" % [m.p, m.epoch, reply.state.seq])
+		if reply.state.has("inventory"):
+			print("CARRY ", m.p, " ", m.epoch, " ", JSON.stringify(reply.state.inventory))
+	responses.append(reply)
 
 
 func _spawn_position(p: String) -> Vector2:
+	if load_run:
+		var index := int(p.substr(1)) - 1
+		return Vector2(-1.5 if index % 2 == 0 else 1.5, -1 if index % 4 < 2 else 1)
 	var side := -1 if p == "P1" else 1
 	return Vector2(4 * side, side * 1.2)
 
@@ -211,144 +268,88 @@ func _spawn_position(p: String) -> Vector2:
 func _begin() -> void:
 	for id in peers:
 		send_to(id, {"start": true})
-	for p in PLAYERS:
-		var pos := _spawn_position(p)
-		var owner := zone(pos)
-		var co = Coordinator.new()
-		if not co.configure(owner, 1, {"logical_player_id": p, "player_entity_id": "earth/" + p,
-				"last_input_sequence": 0, "last_operation_id": ""}).success:
-			return fail("configure")
-		var s := {"id": p, "pos": pos, "epoch": 1, "seq": 0}
-		routes[p] = {"co": co, "owner": owner, "state": s, "wait": "", "input_ms": Time.get_ticks_msec()}
-		inputs[p] = Vector2.ZERO
-		_request(p, owner, "spawn", {"state": s})
+	for p in players:
+		router.spawn(p, _spawn_position(p))
 	ready = true
-	print("READY gateway")
-
-
-func _request(p: String, dest: String, op: String, body: Dictionary) -> void:
-	var r: Dictionary = routes[p]
-	r.wait = op
-	r.dest = dest
-	r.sent = Time.get_ticks_msec()
-	body.merge({"op": op, "p": p, "epoch": r.state.epoch + int(op == "activate")})
-	send_to(dest, body)
+	print("READY gateway ", players.size(), " ", servers.size())
 
 
 func _tick(now: int) -> void:
-	# An unoccupied authority still needs application traffic.
+	# The cluster auditor requests a stable cut. Finish all in-flight
+	# transfers but issue no new steps while it compares process logs.
+	if trace != null and FileAccess.file_exists(OS.get_environment("DWS_CLUSTER_DIR").path_join("drain")):
+		if not drained and router.routes.values().all(func(r): return r.wait == ""):
+			trace.flush()
+			print("DRAINED")
+			drained = true
+		return
 	if now - heartbeat_ms >= 1000:
 		heartbeat_ms = now
-		for server in SERVERS:
+		for server in servers:
 			send_to(server, {"heartbeat": now})
-	if routes.P1.owner == "B" and routes.P2.owner == "B":
+	if not load_run and router.routes.P1.owner == "B" and router.routes.P2.owner == "B":
 		if idle_since == 0:
 			idle_since = now
 	elif idle_since != 0:
 		print("IDLE_A_MS ", now - idle_since)
 		idle_since = 0
-	for p in PLAYERS:
-		var r: Dictionary = routes[p]
-		if now - r.input_ms > 5000 or (r.wait != "" and now - r.sent > 3000):
-			return fail("stalled " + p)
-		if r.wait != "":
+	if servers.size() == 4 and router.ticks > 0 and router.ticks % 60 == 0:
+		router.layout += 1
+		print("LAYOUT ", router.layout, " ", Regions.cut(router.layout), " ", now)
+	router.tick(now)
+	var states: Dictionary = router.published
+	if states.size() != players.size():
+		return
+	for i in players.size():
+		var p: String = players[i]
+		if not peers.has(p):
 			continue
-		if not r.co.authorize_write(r.owner, r.state.epoch).success:
-			return fail("write fence")
-		var axis: Vector2 = inputs[p] if now - r.input_ms < 300 else Vector2.ZERO
-		_request(p, r.owner, "step", {"seq": r.state.seq + 1, "axis": axis})
-	if published.size() == 2:
-		for p in PLAYERS:
-			send_to(p, published)
+		if load_run:
+			# Each independent bot gets its own and one neighbouring replica.
+			if (router.ticks + i) % 6 == 0:
+				var other: String = players[(i + 1) % players.size()]
+				send_to(p, {p: states[p], other: states[other]})
+		else:
+			send_to(p, states)
 
 
-func _gateway(sender: int, m: Dictionary) -> void:
-	var source = peers.find_key(sender)
-	if source == null:
+func _gateway(sender: String, m: Dictionary) -> void:
+	router.now = last_packet
+	var source: String = identities.get(sender, "")
+	if source == "":
 		var key := OS.get_environment("DWS_DUO_KEY")
-		if key.is_empty() or m.get("key") != key or m.get("hello") not in SERVERS + PLAYERS or peers.has(m.hello):
-			return fail("registration")
+		if key.is_empty() or m.get("key") != key or m.get("hello") not in servers + players or peers.has(m.hello):
+			net.send(sender, {"rejected": true})
+			return
 		peers[m.hello] = sender
-		if peers.size() == 4:
+		identities[sender] = m.hello
+		if ready:
+			print("ONLINE ", m.hello, " ", router.routes[m.hello].state.seq, " ", router.routes.P1.state.seq)
+			send_to(m.hello, {"start": true})
+		elif peers.size() == players.size() + servers.size() or (independent and servers.all(func(id): return peers.has(id))):
 			_begin()
-		return
-	if source in PLAYERS:
-		if not ready or not m.get("axis") is Vector2 or not m.axis.is_finite():
+	elif source in players:
+		if m.get("leave", false):
+			send_to(source, {"departed": true})
+			_lost(sender)
+			return
+		if not ready or not m.get("axis") is Vector2:
 			return fail("input")
-		inputs[source] = m.axis.limit_length()
-		routes[source].input_ms = last_packet
-		return
-	var p: String = m.p
-	var r: Dictionary = routes[p]
-	var s: Dictionary = r.state
-	var e: int = s.epoch
-	if source != r.dest or m.event != r.wait or m.epoch != e + int(m.event == "activate"):
-		return fail("unexpected reply")
-	r.wait = ""
-	match m.event:
-		"spawn":
-			if hash(s) != m.checksum:
-				return fail("spawn mismatch")
-		"step":
-			if m.state.id != p or m.state.seq != s.seq + 1 or m.state.epoch != e or s.pos.distance_to(m.state.pos) > SPEED * STEP + 0.00001:
-				return fail("continuity")
-			r.state = m.state
-			r.target = zone(m.state.pos)
-			if r.target != source:
-				r.transfer = "%s-%d" % [p, e]
-				r.freeze_ms = last_packet
-				if not r.co.begin_transfer(r.transfer, source, r.target, e).success:
-					return fail("freeze")
-				_request(p, r.target, "warm", {"state": r.state})
-				return
-		"warm":
-			if hash(s) != m.checksum:
-				return fail("shadow mismatch")
-			var report := {"mode": "SHADOW", "checksum": str(m.checksum),
-				"private_canonical_truth": false, "persistence_owner": "EXTERNAL"}
-			if not r.co.validate_warm_target(r.transfer, source, report).success:
-				return fail("warm")
-			var commit: Dictionary = r.co.commit_ownership(r.transfer, r.owner, source, e, e + 1)
-			if not commit.success:
-				return fail("commit")
-			r.token = commit.details.commit_token
-			_request(p, r.owner, "retire", {})
-			return
-		"retire":
-			if not r.co.retire_source(r.transfer, source, r.token).success:
-				return fail("retire fence")
-			_request(p, r.target, "activate", {})
-			return
-		"activate":
-			if m.state.id != p or m.state.pos != s.pos or m.state.seq != s.seq or m.state.epoch != e + 1:
-				return fail("activation mismatch")
-			if not r.co.activate_target(r.transfer, source, e + 1, r.token).success:
-				return fail("activate fence")
-			r.owner = source
-			r.state = m.state
-			print("PIVOT ", p, " ", source, " ", e + 1, " ", s.seq, " ", last_packet - r.freeze_ms)
-	published[p] = r.state.duplicate()
-	published[p].owner = r.owner
+		router.input(source, m.axis, m.get("build", ""))
+	else:
+		for response in m.batch:
+			router.reply(source, response, last_packet)
+			if router.error != "":
+				return fail(router.error)
 
 
 func _snapshot(states: Dictionary) -> void:
-	if states.size() != 2:
+	if states.size() != 2 or not states.has("P1") or not states.has("P2"):
 		return fail("incomplete snapshot")
-	for p in PLAYERS:
-		var s: Dictionary = states[p]
-		var prev: Dictionary = seen.get(p, s)
-		var gap: int = s.seq - prev.seq
-		if s.id != p or gap < 0 or gap > 1 or s.pos.distance_to(prev.pos) > gap * SPEED * STEP + 0.00001:
-			return fail("snapshot jump")
-		if s.owner != zone(s.pos) or s.epoch - prev.epoch != int(s.owner != prev.owner):
-			return fail("snapshot epoch")
-		if not seen.has(p) or s.epoch != prev.epoch:
-			print("SEEN ", p, " ", s.owner, " ", s.epoch, " ", s.seq, " ", s.pos)
-			if seen.has(p):
-				print("GAP ", p, " ", s.epoch, " ", last_packet - progress_ms[p])
-		if not seen.has(p) or gap > 0:
-			progress_ms[p] = last_packet
-	seen = states
+	var error := replica.accept(states, last_packet)
+	if not error.is_empty():
+		return fail(error)
+	seen = replica.seen
 	if last_packet - last_report >= 1000:
 		last_report = last_packet
 		print("LIVE ", seen.P1.seq, " ", seen.P2.seq)

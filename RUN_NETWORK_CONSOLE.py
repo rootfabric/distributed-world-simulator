@@ -3,7 +3,6 @@ import argparse
 import datetime
 import json
 import os
-from pathlib import Path
 import re
 import subprocess
 import sys
@@ -40,6 +39,8 @@ GROUPS = {
         "runtime/v0_sm1_repeated_crossings_impaired_network",
     ),
     "duo": ("baseline", "boundary", "probe", "edges"),
+    "simulation": ("runtime/duo_transport", "runtime/duo_world", "runtime/duo_simulation"),
+    "cluster": ("bots10", "bots50", "bots100", "construction"),
 }
 SUMMARY = re.compile(
     r"all (\d+) assertions passed|: PASS \((\d+) assertions|(\d+) assertions, 0 failures"
@@ -48,6 +49,9 @@ SUMMARY = re.compile(
 
 
 def command(group, case):
+    if group == "cluster":
+        args = [sys.executable, "-u", "RUN_PLANET_CLUSTER.py", "--headless"]
+        return args + (["--construction"] if case == "construction" else ["--bots", case[4:]])
     if group == "duo":
         args = [sys.executable, "-u", "RUN_PLANET_DUO.py", "--headless", "--check"]
         return args if case == "baseline" else args + ["--scenario", case]
@@ -86,7 +90,10 @@ def validate_output(row, text):
     group, case = row["group"], row["case"]
     invalid = r"ERROR:|\[FAIL\]|DUO_FAIL|Traceback |\b[1-9]\d* failures\b(?![=])|failures=[1-9]|^FAIL:"
     ok = row["exit_code"] == 0 and not re.search(invalid, text, re.M)
-    if group == "duo":
+    if group == "cluster":
+        ok = ok and len(re.findall("^CLUSTER_PASS ", text, re.M)) == 1
+        row["details"] = text.splitlines()[:2]
+    elif group == "duo":
         ok = ok and text.splitlines().count("DUO_CHECK_PASS") == 1
         row["details"] = text.splitlines()[:6]
     else:

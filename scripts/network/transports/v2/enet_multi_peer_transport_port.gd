@@ -12,6 +12,7 @@ const MAX_PACKET_BYTES: int = 1048576
 const PHYSICAL_FRAME_BINDING_POLICY: String = "STRICT_CHANNEL_AND_TRANSFER_MODE_V1"
 const PHYSICAL_MISMATCH_HANDLING_POLICY: String = "PEER_LOCAL_QUARANTINE_V1"
 
+var _server_capacity: int = MAX_CLIENTS
 var _peer: ENetMultiplayerPeer
 var _mode: String = ""
 var _events: Array[Dictionary] = []
@@ -233,8 +234,18 @@ func get_descriptor() -> Dictionary:
 		"supports_client": true,
 		"synchronous_delivery": false,
 		"multi_peer": true,
-		"max_peers": MAX_CLIENTS,
+		"max_peers": _server_capacity,
 	}
+
+
+# Opt in before binding. Existing callers retain the 32-peer default.
+func configure_server_capacity(capacity: int) -> Dictionary:
+	if _peer != null:
+		return TransportUtilsScript.failure("ALREADY_STARTED")
+	if capacity < 1 or capacity > 128:
+		return TransportUtilsScript.failure("INVALID_SERVER_CAPACITY")
+	_server_capacity = capacity
+	return TransportUtilsScript.success({"max_peers": capacity})
 
 
 func start_server(endpoint: Dictionary) -> Dictionary:
@@ -246,7 +257,7 @@ func start_server(endpoint: Dictionary) -> Dictionary:
 	_peer = ENetMultiplayerPeer.new()
 	if String(endpoint["host"]) != "*":
 		_peer.set_bind_ip(String(endpoint["host"]))
-	var error: Error = _peer.create_server(int(endpoint["port"]), MAX_CLIENTS, MAX_CHANNELS)
+	var error: Error = _peer.create_server(int(endpoint["port"]), _server_capacity, MAX_CHANNELS)
 	if error != OK:
 		_peer = null
 		return TransportUtilsScript.failure("ENET_SERVER_CREATE_FAILED", {"godot_error": int(error)})
