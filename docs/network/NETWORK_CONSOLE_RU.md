@@ -1,8 +1,10 @@
 # Сетевые проверки без графики
 
-Рабочая ветка `feature/planet-runtime-r3`. Проверено на Windows, Python 3.11 и
+Рабочая ветка `feature/planet-nested-r4`. Проверено на Windows, Python 3.11 и
 Godot Double 4.7.1 a13da4feb. На свежей копии сначала выполнить импорт
 по [инструкции](../GODOT_LOCAL_TESTING_RU.md). В данном worktree импорт выполнен.
+
+С добавлением [вложенных зон R4](PLANET_NESTED_R4_RU.md) набор содержит 50 проверок.
 
 ## Запуск
 
@@ -28,10 +30,12 @@ python RUN_NETWORK_CONSOLE.py
 | duo | 4 | Два управляемых игрока, простой сервера, обе точные границы, задержки и резкие развороты |
 | simulation | 3 | Транспорт V2, предметы и постройка, симуляция без сокетов |
 | cluster | 4 | Четыре сервера, 10/50/100 ботов и строительство с переподключением |
+| nested | 9 | Дерево координат, инвентарь, помещение, передача комнаты, отказ C и 10/50/100 ботов с 500 предметами у каждого |
 
 ```powershell
 # Один набор или несколько
 python RUN_NETWORK_CONSOLE.py --group duo
+python RUN_NETWORK_CONSOLE.py --group nested
 python RUN_NETWORK_CONSOLE.py --group process --group sm1
 # Три независимых запуска с чистыми процессами
 python RUN_NETWORK_CONSOLE.py --group duo --repeat 3
