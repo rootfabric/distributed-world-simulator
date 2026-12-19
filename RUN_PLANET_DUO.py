@@ -1,0 +1,136 @@
+"""Local two-player Earth lab. Windows, Python 3.11 and Godot Double."""
+import argparse
+import os
+import pathlib
+import re
+import secrets
+import socket
+import subprocess
+import time
+
+ROOT = pathlib.Path(__file__).resolve().parent
+ENGINE = pathlib.Path(os.environ.get("GODOT_BIN", r"C:\Godot\godot\bin\godot.windows.editor.double.x86_64.console.exe"))
+ENTRY = "res://scripts/runtime/networked_gameplay/planet_duo/duo.gd"
+PLAYERS = ("P1", "P2")
+
+
+# Local lab budgets, including one 30 Hz sample interval on the client.
+MAX_PIVOT_MS = 100
+MAX_GAP_MS = 150
+
+
+def validate(logs, rounds, graphical=True):
+    if not any(int(ms) >= 6000 for ms in re.findall(r"^IDLE_A_MS (\d+)", logs["gateway"], re.M)):
+        return False
+    if graphical:
+        for client in PLAYERS:
+            for actor in PLAYERS:
+                if not re.search(rf"^MODEL {actor} QUATERNIUS_(RETARGET|EMBEDDED)$", logs[client], re.M):
+                    raise RuntimeError("CHAR2 missing on " + client)
+    for p, owners in zip(PLAYERS, ("AB", "BA")):
+        events = re.findall(rf"^PIVOT {p} (\w+) (\d+) (\d+) (\d+)", logs["gateway"], re.M)
+        if len(events) < rounds:
+            return False
+        for i, (dest, epoch, seq, ms) in enumerate(events[:rounds], 1):
+            source = owners[(i-1) % 2]
+            if (int(ms) > MAX_PIVOT_MS or dest != owners[i % 2] or int(epoch) != i + 1
+                    or f"FREEZE {p} {i} {seq}\n" not in logs[source]
+                    or f"ACTIVE {p} {epoch} {seq}\n" not in logs[dest]):
+                raise RuntimeError("Invalid handoff " + p + " " + epoch)
+            for client in PLAYERS:
+                if f"SEEN {p} {dest} {epoch} {seq} " not in logs[client]:
+                    return False
+                gap = re.search(rf"^GAP {p} {epoch} (\d+)$", logs[client], re.M)
+                if not gap:
+                    return False
+                if int(gap[1]) > MAX_GAP_MS:
+                    raise RuntimeError("snapshot stall on " + client)
+                live = re.findall(r"^LIVE (\d+) (\d+)", logs[client], re.M)
+                if not live or int(live[-1][PLAYERS.index(p)]) <= int(seq) + 5:
+                    return False
+    return True
+
+
+def main():
+    cli = argparse.ArgumentParser()
+    cli.add_argument("--check", action="store_true", help="verify four crossings per player then exit")
+    cli.add_argument("--headless", action="store_true")
+    cli.add_argument("--manual", action="store_true")
+    args = cli.parse_args()
+    if args.manual and (args.check or args.headless):
+        cli.error("manual mode requires interactive windows")
+    if subprocess.check_output([ENGINE, "--version"], text=True).strip() != "4.7.1.stable.double.custom_build.a13da4feb":
+        raise RuntimeError("unexpected Godot build")
+    out = ROOT / "artifacts" / ("duo-" + time.strftime("%Y%m%d-%H%M%S"))
+    out.mkdir()
+    print(out, flush=True)
+    env = dict(os.environ, BREAKPOINT_RUNTIME_DISABLED="1", DWS_DUO_KEY=secrets.token_hex(16), DWS_DUO_OUT=out.as_posix())
+    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
+        sock.bind(("127.0.0.1", 0))
+        port = str(sock.getsockname()[1])
+    processes = {}
+    start = time.monotonic()
+
+    def read(role):
+        return (out / (role + ".log")).read_text(encoding="utf-8", errors="replace")
+
+    try:
+        for role in ("gateway", "A", "B", *PLAYERS):
+            cmd = [str(ENGINE), "--path", str(ROOT)]
+            if args.headless or role not in PLAYERS:
+                cmd += ["--headless"]
+            else:
+                cmd += ["--rendering-driver", "opengl3", "--resolution", "800x520",
+                        "--position", "15,90" if role == "P1" else "835,90"]
+            cmd += ["--script", ENTRY, "--", role, port]
+            if not args.manual:
+                cmd.append("auto")
+            if args.check:
+                cmd.append("capture")
+            with (out / (role + ".log")).open("wb") as log:
+                processes[role] = subprocess.Popen(cmd, cwd=ROOT, env=env, stdout=log,
+                    stderr=subprocess.STDOUT, creationflags=subprocess.CREATE_NO_WINDOW)
+            if role == "gateway":
+                while "LISTEN " not in read(role):
+                    if processes[role].poll() is not None or time.monotonic() - start > 10:
+                        raise RuntimeError(read(role))
+                    time.sleep(.1)
+        (out / "pids.txt").write_text(str({k: v.pid for k, v in processes.items()}))
+        checked = False
+        while True:
+            time.sleep(.3)
+            for role, proc in processes.items():
+                if proc.poll() is not None:
+                    if not args.check and role in PLAYERS and proc.returncode == 0:
+                        return
+                    raise RuntimeError(read(role)[-1200:])
+            if checked:
+                continue
+            logs = {k: read(k) for k in processes}
+            for role, log in logs.items():
+                if "ERROR:" in log or "DUO_FAIL" in log:
+                    raise RuntimeError(role + ": " + log[-1200:])
+            if time.monotonic() - start > 150:
+                raise TimeoutError(out)
+            if not all("READY " in log for log in logs.values()):
+                continue
+            if args.check and not validate(logs, 4, not args.headless):
+                continue
+            if args.check and not args.headless:
+                for p in PLAYERS:
+                    if not (out / (p + ".png")).is_file():
+                        raise RuntimeError("missing viewport " + p)
+            print("DUO_CHECK_PASS" if args.check else "DUO_READY", flush=True)
+            if args.check:
+                return
+            checked = True
+    finally:
+        for proc in processes.values():
+            if proc.poll() is None:
+                proc.terminate()
+        for proc in processes.values():
+            proc.wait(timeout=10)
+
+
+if __name__ == "__main__":
+    main()
