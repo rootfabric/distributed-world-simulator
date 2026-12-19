@@ -6,6 +6,18 @@ from RUN_PLANET_CLUSTER import validate_migrations
 from tools.live2.planet_duo_audit import require, stats
 
 
+def workshop_receipts(works):
+    """Count committed changes only, checking every retry against its original."""
+    receipts = {}
+    for who, action, item, srv, ok, duplicate, layout, op in works:
+        if duplicate == "true":
+            require(receipts.get(op) == (who, action, item), "invalid receipt")
+        else:
+            require(op not in receipts, "duplicate transaction")
+            receipts[op] = (who, action, item)
+    return receipts
+
+
 def audit(logs, args):
     n = args.bots or 2
     trips = 1 if args.sandbox else args.rounds
@@ -38,13 +50,7 @@ def audit(logs, args):
         ),
         "unrecognized workshop command",
     )
-    receipts = {}
-    for who, action, item, srv, ok, duplicate, layout, op in works:
-        if duplicate == "true":
-            require(receipts.get(op) == (who, action, item), "invalid receipt")
-        else:
-            require(op not in receipts, "duplicate transaction")
-            receipts[op] = (who, action, item)
+    receipts = workshop_receipts(works)
     last = {}
     expected_positions = {}
     for server in "ABC":
@@ -106,9 +112,9 @@ def audit(logs, args):
     require(len(wins) == (0 if args.sandbox else trips), "win count")
     if args.bots:
         require(
-            len(works) == n
-            and {row[0] for row in works} == players
-            and all(row[1] == "craft" for row in works),
+            len(receipts) == n
+            and {row[0] for row in receipts.values()} == players
+            and all(row[1] == "craft" for row in receipts.values()),
             "each bot crafted",
         )
         done = re.findall(
@@ -192,10 +198,18 @@ def audit(logs, args):
                         ("missed pivot", p, actor, e),
                     )
         if args.disconnect:
-            require(
-                "OFFLINE P2 " in gw and "ONLINE P2 " in gw and "LEFT" in logs["P2"],
-                "reconnect",
-            )
+            events = re.findall(r"^(OFFLINE|ONLINE) P2 (\d+) (\d+)$", gw, re.M)
+            require([e[0] for e in events] == ["OFFLINE", "ONLINE"], "reconnect")
+            for i, actor in enumerate(("P2", "P1"), 1):
+                before, after = (int(e[i]) for e in events)
+                first = re.search(rf"^SEEN {actor} C 3 (\d+) ", logs["resume"], re.M)
+                require(
+                    "LEFT" in logs["P2"]
+                    and 0 < before <= after <= before + 1
+                    and first is not None
+                    and int(first[1]) == after,
+                    ("position after rejoining", actor, events),
+                )
         lists = [
             re.findall(r"^PANELS (.+)$", logs[p], re.M)
             for p in ("P1", "resume" if args.disconnect else "P2")
