@@ -56,7 +56,12 @@ def main():
     cli.add_argument("--check", action="store_true", help="verify four crossings per player then exit")
     cli.add_argument("--headless", action="store_true")
     cli.add_argument("--manual", action="store_true")
+    cli.add_argument("--scenario", choices=("edges", "probe"),
+                     help="run rapid reversals then both boundaries, or controlled stall diagnostics")
     args = cli.parse_args()
+    if args.scenario:
+        args.check = True
+    entry = "res://tests/runtime/planet_duo_stress.gd" if args.scenario else ENTRY
     if args.manual and (args.check or args.headless):
         cli.error("manual mode requires interactive windows")
     if subprocess.check_output([ENGINE, "--version"], text=True).strip() != "4.7.1.stable.double.custom_build.a13da4feb":
@@ -82,11 +87,13 @@ def main():
             else:
                 cmd += ["--rendering-driver", "opengl3", "--resolution", "800x520",
                         "--position", "15,90" if role == "P1" else "835,90"]
-            cmd += ["--script", ENTRY, "--", role, port]
+            cmd += ["--script", entry, "--", role, port]
             if not args.manual:
                 cmd.append("auto")
             if args.check:
                 cmd.append("capture")
+                if args.scenario:
+                    cmd.append(args.scenario)
             with (out / (role + ".log")).open("wb") as log:
                 processes[role] = subprocess.Popen(cmd, cwd=ROOT, env=env, stdout=log,
                     stderr=subprocess.STDOUT, creationflags=subprocess.CREATE_NO_WINDOW)
@@ -114,7 +121,12 @@ def main():
                 raise TimeoutError(out)
             if not all("READY " in log for log in logs.values()):
                 continue
-            if args.check and not validate(logs, 4, not args.headless):
+            if args.scenario:
+                if not all("FINISH " in logs[p] for p in PLAYERS):
+                    continue
+                from tools.live2.planet_duo_audit import check_scenario
+                check_scenario(logs, args.scenario, not args.headless)
+            elif args.check and not validate(logs, 4, not args.headless):
                 continue
             if args.check and not args.headless:
                 for p in PLAYERS:
