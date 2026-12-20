@@ -45,6 +45,9 @@ def run(args):
     env.pop("DWS_CLUSTER_DIR", None)
     for name in ("player", "crate", "building", "ship", "container"):
         env["DWS_" + name.upper() + "_RANGE_M"] = str(getattr(args, name + "_range"))
+    if args.depot_away:
+        env["DWS_BUILDING_RANGE_M"] = "5.5"
+    env["DWS_DEPOT_TEST"] = "away" if args.depot_away else "standard"
     if args.check:
         env["DWS_CLUSTER_DIR"] = out.as_posix()
     jobs = {}
@@ -224,7 +227,7 @@ def run(args):
                 result = audit_workshop(logs)
             elif args.depot:
                 from tools.live2.depot_audit import audit_depot
-                result = audit_depot(logs)
+                result = audit_depot(logs, args.depot_away)
             else:
                 result = audit_builder(logs, args) if args.builder else audit(logs, args)
             result.update(
@@ -245,7 +248,7 @@ def run(args):
                     + ([] if args.sandbox else ["P1-beacon", "P2-beacon"])
                 )
                 if args.workshop:
-                    shots = ["P1-closed", "P1-open", "P1-return"]
+                    shots = ["P1-left", "P1-right", "P1-closed", "P1-open", "P1-return"]
                 elif args.depot:
                     shots = ["P1-loaded", "P1-broken", "P1-repaired"]
                 for shot in shots:
@@ -303,7 +306,12 @@ if __name__ == "__main__":
     )
     cli.add_argument("--depot", action="store_true", help="experimental FABRIC storage platforms")
     cli.add_argument("--workshop", action="store_true", help="FABRIC timber, shelves and hinges")
+    cli.add_argument("--depot-away", action="store_true", help="check depot outside visibility")
     args = cli.parse_args()
+    if args.depot_away:
+        if args.workshop or args.tour or args.manual:
+            cli.error("--depot-away is a standalone check")
+        args.depot = args.check = True
     if args.workshop:
         args.depot = True
     if args.depot:

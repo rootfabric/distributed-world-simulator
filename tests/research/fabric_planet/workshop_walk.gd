@@ -36,7 +36,7 @@ func _issue(key: String, spec: Dictionary) -> void:
 	if flags.has(key):
 		return _move()
 	flags[key] = true
-	var cmd := {"axis":Vector2.ZERO,"action":"build","spec":spec}
+	var cmd := {"axis":Vector2.ZERO,"action":"remove" if key == "salvage" else "build","spec":spec}
 	_send_controls(cmd)
 	if key == "cut":
 		send_to("gateway",cmd)
@@ -55,16 +55,34 @@ func _input_tick() -> void:
 	var s: Dictionary = seen[role]
 	if s.placed.is_empty():
 		if role == "P1":
+			if not flags.has("salvage"):
+				return _issue("wall",{"cell":Vector2i(-7,-1),"turn":0,"deck":false,"piece":"wall"})
 			return _issue("frame",{"cell":Vector2i(-5,-1),"turn":3,"deck":false,"piece":"door"})
 		return _move()
 	var row: Dictionary = s.placed[0]
 	var j: Dictionary = row.joint
 	var op := {"id":row.id,"rev":j.revision,"work":"mount"}
+	if row.kind == "wall":
+		if j.get("units",0) == 1:
+			_show("left" if j.x < 0.5 else "right",j)
+		if role == "P2" or pause > 0:
+			return _move()
+		if j.wood == "":
+			if flags.has("unbolt"):
+				return _issue("salvage",{"id":row.id,"socket":j.revision})
+			if s.bench.ready == 0:
+				return _issue("cut", {"work":"pine"})
+			return _issue("shelf",op)
+		if j.units == 0:
+			op.work = "detach" if flags.has("remove_load") else "push"
+			return _issue("unbolt" if op.work == "detach" else "load",op)
+		op.work = "shift" if j.x < 0.5 else "pull"
+		return _issue("shift" if op.work == "shift" else "remove_load",op)
 	if j.wood == "":
 		if role == "P2":
 			return _move()
-		if s.bench.ready == 0:
-			return _issue("cut", {"work":"pine"})
+		if s.bench.ready != 1:
+			return fail("missing recycled plank")
 		return _issue("hang", op)
 	if not flags.has("closed"):
 		_show("closed", j)
@@ -72,8 +90,6 @@ func _input_tick() -> void:
 		if j.stop == "open":
 			_show("open",j)
 		elif role == "P2":
-			if s.seq % 30 == 0:
-				print("APPROACH ",s.pos)
 			if absf(s.pos.y+1.0) > 0.06:
 				return _move(Vector2(0, (-1.0-s.pos.y)*3.0))
 			if s.pos.x > -6.4:

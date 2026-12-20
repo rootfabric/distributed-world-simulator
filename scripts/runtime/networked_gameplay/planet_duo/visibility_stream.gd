@@ -78,6 +78,10 @@ func receive(packet: Dictionary) -> String:
 			var old: Dictionary = next[id]
 			if s.epoch < old.epoch or (s.epoch == old.epoch and (s.seq < old.seq or s.owner != old.owner)):
 				return "visibility revision"
+			if s.epoch == old.epoch and s.seq == old.seq and s.kind == "building":
+				for field in ["joint","depot"]:
+					if s.get(field) != old.get(field):
+						return "visibility revision"
 			if (op == "REBIND") != (s.epoch != old.epoch):
 				return "visibility binding"
 			if op != "REBIND" and (op == "LOD_CHANGE") != (s.lod != old.lod):
@@ -119,7 +123,7 @@ static func _public_fields(s: Dictionary) -> bool:
 			continue
 		if s.kind == "player" and field in Index.PUBLIC_POSE:
 			continue
-		if s.kind == "building" and Index.valid_extra(field, s):
+		if s.kind == "building" and field in ["joint","depot"] and Index.valid_extra(field, s):
 			continue
 		if s.kind in ["crate", "building", "ship", "container"] and field in Index.PUBLIC_OBJECT:
 			continue

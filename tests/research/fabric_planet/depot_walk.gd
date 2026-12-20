@@ -6,6 +6,33 @@ var waiting := 0
 var demo := false
 var pause_ticks := 0
 var handed_over := false
+var away := OS.get_environment("DWS_DEPOT_TEST") == "away"
+var out_ticks := 0
+var departed := false
+var returned := false
+var late := {}
+
+
+func _receive(peer: String, msg: Dictionary) -> void:
+	if away and role == "P1" and msg.has("view"):
+		var bytes := 0
+		var phase_name := "hidden" if departed and not returned else "visible"
+		if waiting >= 5:
+			phase_name = "idle"
+		for event in msg.view.events:
+			if event.id != "item/81":
+				continue
+			if event.op == "LEAVE":
+				departed = true
+				phase_name = "leave"
+			elif departed and not returned:
+				if event.op != "ENTER" or event.state.depot.state != "broken":
+					return fail("hidden update or stale recovery")
+				returned = true
+				phase_name = "return"
+			bytes += var_to_bytes(event).size()
+		print("INTEREST ", phase_name, " ", bytes)
+	super._receive(peer,msg)
 
 
 func _configure() -> bool:
@@ -46,7 +73,10 @@ func _issue(label: String, spec: Dictionary, replay := false) -> void:
 	var cmd := {"axis":Vector2.ZERO,"action":"build","spec":spec}
 	_send_controls(cmd)
 	if replay:
-		send_to("gateway",cmd)
+		if away and label == "fix":
+			late = cmd.duplicate(true)
+		else:
+			send_to("gateway",cmd)
 
 
 func _input_tick() -> void:
@@ -58,6 +88,10 @@ func _input_tick() -> void:
 		pause_ticks -= 1
 		return _move()
 	var s: Dictionary = seen[role]
+	if away and role == "P1" and observed.has("loaded") and not returned:
+		if departed and seen.P2.owner == "B":
+			out_ticks += 1
+		return _move((Vector2(-7.2 if out_ticks > 55 else -11.3,-1) - s.pos)*3.0)
 	if s.placed.is_empty():
 		if role == "P1":
 			return _issue("base",{"cell":Vector2i(-5,-1),"turn":0,"deck":false,"piece":"floor"})
@@ -76,6 +110,9 @@ func _input_tick() -> void:
 	if pause_ticks > 0:
 		return _move()
 	if f.supports == 4 and f.people_kg == 286.0:
+		if not late.is_empty():
+			send_to("gateway",late)
+			late = {}
 		_mark("repaired", f)
 		waiting += 1
 		if waiting >= 40:
@@ -87,6 +124,9 @@ func _input_tick() -> void:
 		return _move()
 	if role == "P2":
 		if f.container == "box" or (f.breaks == 0 and f.units < 30):
+			return _move()
+		if away and ((f.breaks == 0 and seen.P1.pos.x > -10.8) or (
+				f.state == "broken" and seen.P1.pos.x < -8.0)):
 			return _move()
 		var x := -7.2 if f.state == "broken" or (f.repairs == 1 and f.supports == 2) else -4.65
 		return _move((Vector2(x,-0.6) - s.pos)*3.0)
@@ -105,6 +145,8 @@ func _input_tick() -> void:
 			return _issue("water%d" % f.units,spec)
 		return _move()
 	if f.state == "broken":
+		if away and s.pos.x < -7.3:
+			return _move((Vector2(-7.2,-1) - s.pos)*3.0)
 		if f.people_kg > 0:
 			return _move()
 		if f.units > 0:

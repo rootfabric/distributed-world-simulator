@@ -76,6 +76,14 @@ func _action(p: String, cmd: Dictionary) -> void:
 		p, cmd.kind, result.id, route.owner, result.ok, result.replay, cmd.op])
 
 
+func _advance_obstacles(_ship_x: float) -> void:
+	pass
+
+
+func _blocked(barriers: Array, position: Vector2) -> bool:
+	return Rules.blocked(barriers, position)
+
+
 func _advance(now: int) -> void:
 	super._advance(now)
 	if _fabric != null:
@@ -85,14 +93,15 @@ func _advance(now: int) -> void:
 	# Filter the requested direction once at the gateway. Both the regional
 	# worker and the gateway verifier then integrate exactly the same axis.
 	var ship_x := Map.ship(router.layout)
+	_advance_obstacles(ship_x)
 	var barriers := Rules.barriers(stock.projections(stock.walls, ship_x), ship_x)
 	for r in router.routes.values():
 		if r.wait != "" or r.axis == Vector2.ZERO:
 			continue
 		var pos: Vector2 = r.state.pos
 		var axis: Vector2 = r.axis
-		if Rules.blocked(barriers, space.integrate(pos, Vector2(axis.x, 0), router.layout)):
+		if _blocked(barriers, space.integrate(pos, Vector2(axis.x, 0), router.layout)):
 			axis.x = 0
-		if Rules.blocked(barriers, space.integrate(pos, axis, router.layout)):
+		if _blocked(barriers, space.integrate(pos, axis, router.layout)):
 			axis.y = 0
 		r.axis = axis
