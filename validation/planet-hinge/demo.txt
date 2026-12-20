@@ -1,0 +1,31 @@
+a8cb8b08a2418f5c08f245b1a390264c759ef37f
+P1
+LEAF left {"com":0.464028776978417,"fixed":true,"kg":13.9,"left":73.0845,"revision":3,"right":63.2745,"stable":true,"units":1,"wood":"pine","x":0.25}
+LEAF right {"com":0.535971223021583,"fixed":true,"kg":13.9,"left":63.2745,"revision":4,"right":73.0845,"stable":true,"units":1,"wood":"pine","x":0.75}
+LEAF closed {"angle":0.0,"kg":11.9,"locked":false,"revision":8,"speed":0.0,"stop":"closed","wood":"pine"}
+OBSTACLE 81 82
+LEAF blocked {"angle":0.10467854962054,"kg":11.9,"locked":false,"revision":8,"speed":0.0,"stop":"blocked","wood":"pine"}
+LEAF open {"angle":1.5707963267949,"kg":11.9,"locked":false,"revision":8,"speed":0.0,"stop":"open","wood":"pine"}
+LEAF closed_again {"angle":0.0,"kg":11.9,"locked":false,"revision":8,"speed":0.0,"stop":"closed","wood":"pine"}
+LEAF return {"angle":1.5707963267949,"kg":11.9,"locked":false,"revision":8,"speed":0.0,"stop":"open","wood":"pine"}
+LEAF bare {"revision":11,"wood":""}
+LEAF rehung {"angle":0.0,"kg":11.9,"locked":false,"revision":12,"speed":0.0,"stop":"closed","wood":"pine"}
+FINISHED P1 1 1
+LIVE 1563 1561
+P2
+LEAF left {"com":0.464028776978417,"fixed":true,"kg":13.9,"left":73.0845,"revision":3,"right":63.2745,"stable":true,"units":1,"wood":"pine","x":0.25}
+LEAF right {"com":0.535971223021583,"fixed":true,"kg":13.9,"left":63.2745,"revision":4,"right":73.0845,"stable":true,"units":1,"wood":"pine","x":0.75}
+LEAF closed {"angle":0.0,"kg":11.9,"locked":false,"revision":8,"speed":0.0,"stop":"closed","wood":"pine"}
+LEAF contact {"x":-6.3}
+OBSTACLE 81 82
+LEAF blocked {"angle":0.10467854962054,"kg":11.9,"locked":false,"revision":8,"speed":0.0,"stop":"blocked","wood":"pine"}
+LEAF hidden {"x":-11.55}
+LEAF back {"angle":0.10467854962054,"kg":11.9,"locked":false,"revision":8,"speed":0.0,"stop":"blocked","wood":"pine"}
+LEAF open {"angle":1.5707963267949,"kg":11.9,"locked":false,"revision":8,"speed":0.0,"stop":"open","wood":"pine"}
+LEAF crossed {"epoch":2,"owner":"B","x":-4.37999999999998}
+LEAF closed_again {"angle":0.0,"kg":11.9,"locked":false,"revision":8,"speed":0.0,"stop":"closed","wood":"pine"}
+LEAF return {"angle":1.5707963267949,"kg":11.9,"locked":false,"revision":8,"speed":0.0,"stop":"open","wood":"pine"}
+LEAF bare {"revision":11,"wood":""}
+LEAF rehung {"angle":0.0,"kg":11.9,"locked":false,"revision":12,"speed":0.0,"stop":"closed","wood":"pine"}
+FINISHED P2 0 2
+LIVE 1567 1565
