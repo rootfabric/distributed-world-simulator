@@ -1,0 +1,2356 @@
+{
+ "sha": "92ed8f59305f0869a5822cfb6437c9e837663dd0",
+ "scene": {
+  "elapsed_us": 19965635,
+  "max_debt_s": 0.330991333333342,
+  "memory_end": 75283117,
+  "memory_start": 64853801,
+  "peak_modules": 7727,
+  "peak_requests": 112,
+  "primitives": 493376.0,
+  "frames_stats": {
+   "p50": 16667,
+   "p95": 16763,
+   "p99": 21121,
+   "max": 64080
+  },
+  "step_us_stats": {
+   "p50": 13476,
+   "p95": 19574,
+   "p99": 25809,
+   "max": 25809
+  },
+  "mesh_ms_stats": {
+   "p50": 7,
+   "p95": 24,
+   "p99": 60,
+   "max": 60
+  }
+ },
+ "series": [
+  {
+   "cut": 0,
+   "digest": "ff920777bb82d9713ddf2eb1d53f76808051aa2a6d95fcee0959c7483f5ee8f8",
+   "flows": {
+    "basal": 2038,
+    "death": 236,
+    "evap": 28124,
+    "launched": 1496,
+    "lost": 911,
+    "rain": 145600,
+    "recycled": 32948,
+    "roots": 112110,
+    "runoff": 50079,
+    "shed": 2699,
+    "spent": 236823,
+    "sun": 248536,
+    "transpired": 69404
+   },
+   "last": {
+    "alive": 46,
+    "bank": 319,
+    "biomass": 2377,
+    "births": 282,
+    "breeders": [
+     6,
+     20,
+     5,
+     0
+    ],
+    "east": [
+     5,
+     19,
+     6,
+     1
+    ],
+    "generation": 6,
+    "genotypes": 22,
+    "lines": [
+     13,
+     25,
+     6,
+     2
+    ],
+    "reproduced": 216,
+    "seeds": 1496,
+    "soil": {
+     "nutrient_mg": 5370,
+     "organic_mg": 2420,
+     "water_mg": 2531
+    },
+    "tick": 120
+   },
+   "mean_us": 16037,
+   "peak_us": 45714,
+   "recovery_tick": -1,
+   "seed": 20260912,
+   "trial": "control",
+   "minimum_after": 35,
+   "minimum_mass_after": 1964,
+   "before": 45,
+   "after": 51
+  },
+  {
+   "cut": 0,
+   "digest": "859ba85eec7fb6affb31e990f30bbab4d010a44d57ffc4869b9eab9f048a65c0",
+   "flows": {
+    "basal": 2172,
+    "death": 247,
+    "evap": 27896,
+    "launched": 1519,
+    "lost": 968,
+    "rain": 145600,
+    "recycled": 34092,
+    "roots": 114950,
+    "runoff": 48749,
+    "shed": 2780,
+    "spent": 240969,
+    "sun": 250552,
+    "transpired": 71333
+   },
+   "last": {
+    "alive": 43,
+    "bank": 277,
+    "biomass": 2004,
+    "births": 290,
+    "breeders": [
+     0,
+     19,
+     2,
+     0
+    ],
+    "east": [
+     0,
+     22,
+     4,
+     1
+    ],
+    "generation": 7,
+    "genotypes": 22,
+    "lines": [
+     3,
+     32,
+     4,
+     4
+    ],
+    "reproduced": 215,
+    "seeds": 1519,
+    "soil": {
+     "nutrient_mg": 5372,
+     "organic_mg": 3589,
+     "water_mg": 2243
+    },
+    "tick": 120
+   },
+   "mean_us": 13639,
+   "peak_us": 32763,
+   "recovery_tick": -1,
+   "seed": 20260913,
+   "trial": "control",
+   "minimum_after": 33,
+   "minimum_mass_after": 1969,
+   "before": 50,
+   "after": 53
+  },
+  {
+   "cut": 0,
+   "digest": "7df1ec20e2878884e7c0d0852322380465e49c40b8fa3155f0bbbab37a86d657",
+   "flows": {
+    "basal": 2079,
+    "death": 238,
+    "evap": 27670,
+    "launched": 1754,
+    "lost": 1161,
+    "rain": 145600,
+    "recycled": 36310,
+    "roots": 117889,
+    "runoff": 49229,
+    "shed": 3034,
+    "spent": 243074,
+    "sun": 254671,
+    "transpired": 70837
+   },
+   "last": {
+    "alive": 47,
+    "bank": 324,
+    "biomass": 2080,
+    "births": 285,
+    "breeders": [
+     1,
+     10,
+     13,
+     0
+    ],
+    "east": [
+     1,
+     18,
+     12,
+     0
+    ],
+    "generation": 6,
+    "genotypes": 26,
+    "lines": [
+     4,
+     22,
+     20,
+     1
+    ],
+    "reproduced": 213,
+    "seeds": 1754,
+    "soil": {
+     "nutrient_mg": 4620,
+     "organic_mg": 3409,
+     "water_mg": 2439
+    },
+    "tick": 120
+   },
+   "mean_us": 14565,
+   "peak_us": 29487,
+   "recovery_tick": -1,
+   "seed": 20260914,
+   "trial": "control",
+   "minimum_after": 36,
+   "minimum_mass_after": 1900,
+   "before": 47,
+   "after": 50
+  },
+  {
+   "cut": 0,
+   "digest": "8cbe7b4a5d842d6587787976fd5c1dc08f44a528d3c7fee5be5098228137a4c2",
+   "flows": {
+    "basal": 2313,
+    "death": 235,
+    "evap": 28006,
+    "launched": 1549,
+    "lost": 984,
+    "rain": 145600,
+    "recycled": 33593,
+    "roots": 113461,
+    "runoff": 49687,
+    "shed": 2794,
+    "spent": 234443,
+    "sun": 245313,
+    "transpired": 70265
+   },
+   "last": {
+    "alive": 45,
+    "bank": 301,
+    "biomass": 2376,
+    "births": 280,
+    "breeders": [
+     1,
+     19,
+     4,
+     0
+    ],
+    "east": [
+     2,
+     21,
+     7,
+     2
+    ],
+    "generation": 7,
+    "genotypes": 20,
+    "lines": [
+     4,
+     28,
+     7,
+     6
+    ],
+    "reproduced": 196,
+    "seeds": 1549,
+    "soil": {
+     "nutrient_mg": 5268,
+     "organic_mg": 2771,
+     "water_mg": 2217
+    },
+    "tick": 120
+   },
+   "mean_us": 13797,
+   "peak_us": 42915,
+   "recovery_tick": -1,
+   "seed": 20260915,
+   "trial": "control",
+   "minimum_after": 36,
+   "minimum_mass_after": 2049,
+   "before": 47,
+   "after": 50
+  },
+  {
+   "cut": 0,
+   "digest": "69724b23af486f02e7ebd3828cff8d246b081071af71ce592c2de400c8f5e671",
+   "flows": {
+    "basal": 2266,
+    "death": 242,
+    "evap": 28230,
+    "launched": 1564,
+    "lost": 966,
+    "rain": 145600,
+    "recycled": 34094,
+    "roots": 112030,
+    "runoff": 50981,
+    "shed": 2784,
+    "spent": 235748,
+    "sun": 247096,
+    "transpired": 68155
+   },
+   "last": {
+    "alive": 44,
+    "bank": 328,
+    "biomass": 2077,
+    "births": 286,
+    "breeders": [
+     3,
+     15,
+     6,
+     3
+    ],
+    "east": [
+     2,
+     19,
+     7,
+     1
+    ],
+    "generation": 6,
+    "genotypes": 21,
+    "lines": [
+     7,
+     20,
+     7,
+     10
+    ],
+    "reproduced": 218,
+    "seeds": 1564,
+    "soil": {
+     "nutrient_mg": 5094,
+     "organic_mg": 2868,
+     "water_mg": 2855
+    },
+    "tick": 120
+   },
+   "mean_us": 12974,
+   "peak_us": 24799,
+   "recovery_tick": -1,
+   "seed": 20260916,
+   "trial": "control",
+   "minimum_after": 35,
+   "minimum_mass_after": 2063,
+   "before": 45,
+   "after": 49
+  },
+  {
+   "cut": 0,
+   "digest": "30c666c0df6d82fdd62d4508efa06e1634b396929156ba38cd7d4b62af4009f5",
+   "flows": {
+    "basal": 2287,
+    "death": 241,
+    "evap": 27865,
+    "launched": 1614,
+    "lost": 1059,
+    "rain": 145600,
+    "recycled": 35488,
+    "roots": 116879,
+    "runoff": 48446,
+    "shed": 2873,
+    "spent": 242792,
+    "sun": 253054,
+    "transpired": 71724
+   },
+   "last": {
+    "alive": 47,
+    "bank": 283,
+    "biomass": 2289,
+    "births": 288,
+    "breeders": [
+     1,
+     15,
+     9,
+     1
+    ],
+    "east": [
+     0,
+     16,
+     13,
+     2
+    ],
+    "generation": 7,
+    "genotypes": 23,
+    "lines": [
+     2,
+     21,
+     15,
+     9
+    ],
+    "reproduced": 220,
+    "seeds": 1614,
+    "soil": {
+     "nutrient_mg": 5122,
+     "organic_mg": 3294,
+     "water_mg": 2222
+    },
+    "tick": 120
+   },
+   "mean_us": 13983,
+   "peak_us": 28255,
+   "recovery_tick": -1,
+   "seed": 20260917,
+   "trial": "control",
+   "minimum_after": 36,
+   "minimum_mass_after": 2039,
+   "before": 46,
+   "after": 53
+  },
+  {
+   "cut": 0,
+   "digest": "ebe97d24dd2bd9f56baa0e4f0f3e504281083af620fa5797423fd9697b27e4aa",
+   "flows": {
+    "basal": 2211,
+    "death": 244,
+    "evap": 28020,
+    "launched": 1604,
+    "lost": 1007,
+    "rain": 145600,
+    "recycled": 34485,
+    "roots": 114462,
+    "runoff": 48937,
+    "shed": 2811,
+    "spent": 242438,
+    "sun": 253649,
+    "transpired": 70168
+   },
+   "last": {
+    "alive": 46,
+    "bank": 323,
+    "biomass": 1914,
+    "births": 290,
+    "breeders": [
+     2,
+     6,
+     9,
+     2
+    ],
+    "east": [
+     4,
+     12,
+     14,
+     1
+    ],
+    "generation": 6,
+    "genotypes": 23,
+    "lines": [
+     10,
+     14,
+     16,
+     6
+    ],
+    "reproduced": 221,
+    "seeds": 1604,
+    "soil": {
+     "nutrient_mg": 5202,
+     "organic_mg": 3059,
+     "water_mg": 3078
+    },
+    "tick": 120
+   },
+   "mean_us": 13782,
+   "peak_us": 26905,
+   "recovery_tick": -1,
+   "seed": 20260918,
+   "trial": "control",
+   "minimum_after": 33,
+   "minimum_mass_after": 1699,
+   "before": 46,
+   "after": 52
+  },
+  {
+   "cut": 0,
+   "digest": "64f94aa11a941d5fa146460fae708a6d64d1f6539552ae4501e9a7cfeea08201",
+   "flows": {
+    "basal": 2254,
+    "death": 246,
+    "evap": 28077,
+    "launched": 1762,
+    "lost": 1107,
+    "rain": 145600,
+    "recycled": 36628,
+    "roots": 118507,
+    "runoff": 48658,
+    "shed": 3134,
+    "spent": 245755,
+    "sun": 258931,
+    "transpired": 70833
+   },
+   "last": {
+    "alive": 48,
+    "bank": 377,
+    "biomass": 2336,
+    "births": 294,
+    "breeders": [
+     2,
+     18,
+     6,
+     3
+    ],
+    "east": [
+     3,
+     19,
+     8,
+     2
+    ],
+    "generation": 6,
+    "genotypes": 27,
+    "lines": [
+     6,
+     27,
+     8,
+     7
+    ],
+    "reproduced": 225,
+    "seeds": 1762,
+    "soil": {
+     "nutrient_mg": 4041,
+     "organic_mg": 2963,
+     "water_mg": 2552
+    },
+    "tick": 120
+   },
+   "mean_us": 13912,
+   "peak_us": 25148,
+   "recovery_tick": -1,
+   "seed": 20260919,
+   "trial": "control",
+   "minimum_after": 38,
+   "minimum_mass_after": 2016,
+   "before": 45,
+   "after": 54
+  },
+  {
+   "cut": 0,
+   "digest": "7ac7f80f9d57c99b3595714108f00ad8f698ef49931fd05469a8fc0f53b32ef9",
+   "flows": {
+    "basal": 2577,
+    "death": 255,
+    "evap": 28663,
+    "launched": 1709,
+    "lost": 1076,
+    "rain": 145600,
+    "recycled": 37062,
+    "roots": 117857,
+    "runoff": 48872,
+    "shed": 2995,
+    "spent": 241130,
+    "sun": 253410,
+    "transpired": 70391
+   },
+   "last": {
+    "alive": 47,
+    "bank": 347,
+    "biomass": 2300,
+    "births": 302,
+    "breeders": [
+     3,
+     10,
+     10,
+     4
+    ],
+    "east": [
+     4,
+     10,
+     15,
+     2
+    ],
+    "generation": 6,
+    "genotypes": 22,
+    "lines": [
+     5,
+     16,
+     16,
+     10
+    ],
+    "reproduced": 230,
+    "seeds": 1709,
+    "soil": {
+     "nutrient_mg": 4133,
+     "organic_mg": 3311,
+     "water_mg": 2235
+    },
+    "tick": 120
+   },
+   "mean_us": 14069,
+   "peak_us": 27865,
+   "recovery_tick": -1,
+   "seed": 20260920,
+   "trial": "control",
+   "minimum_after": 39,
+   "minimum_mass_after": 2127,
+   "before": 48,
+   "after": 53
+  },
+  {
+   "cut": 0,
+   "digest": "23af74e24049f0e3e01deb0ee9d450c4d0d4dfb919530c82db1d123e73cd002b",
+   "flows": {
+    "basal": 2212,
+    "death": 232,
+    "evap": 28168,
+    "launched": 1586,
+    "lost": 1009,
+    "rain": 145600,
+    "recycled": 34298,
+    "roots": 112204,
+    "runoff": 51925,
+    "shed": 2914,
+    "spent": 230402,
+    "sun": 241703,
+    "transpired": 67964
+   },
+   "last": {
+    "alive": 47,
+    "bank": 314,
+    "biomass": 2496,
+    "births": 279,
+    "breeders": [
+     0,
+     20,
+     7,
+     2
+    ],
+    "east": [
+     0,
+     21,
+     7,
+     3
+    ],
+    "generation": 6,
+    "genotypes": 23,
+    "lines": [
+     1,
+     29,
+     8,
+     9
+    ],
+    "reproduced": 206,
+    "seeds": 1586,
+    "soil": {
+     "nutrient_mg": 5067,
+     "organic_mg": 2718,
+     "water_mg": 2138
+    },
+    "tick": 120
+   },
+   "mean_us": 24596,
+   "peak_us": 45957,
+   "recovery_tick": -1,
+   "seed": 20260921,
+   "trial": "control",
+   "minimum_after": 38,
+   "minimum_mass_after": 2220,
+   "before": 44,
+   "after": 50
+  },
+  {
+   "cut": 9,
+   "digest": "2a82becd41780905b81467b21f64cb1250009ee982f92cc5c97944a5f5dd0c05",
+   "flows": {
+    "basal": 2109,
+    "death": 237,
+    "evap": 28008,
+    "launched": 1447,
+    "lost": 882,
+    "rain": 145600,
+    "recycled": 32691,
+    "roots": 111339,
+    "runoff": 50379,
+    "shed": 2648,
+    "spent": 232802,
+    "sun": 243748,
+    "transpired": 69161
+   },
+   "last": {
+    "alive": 47,
+    "bank": 297,
+    "biomass": 2369,
+    "births": 284,
+    "breeders": [
+     0,
+     21,
+     6,
+     0
+    ],
+    "east": [
+     2,
+     21,
+     7,
+     2
+    ],
+    "generation": 6,
+    "genotypes": 22,
+    "lines": [
+     6,
+     31,
+     7,
+     3
+    ],
+    "reproduced": 209,
+    "seeds": 1447,
+    "soil": {
+     "nutrient_mg": 5558,
+     "organic_mg": 2574,
+     "water_mg": 2600
+    },
+    "tick": 120
+   },
+   "mean_us": 13050,
+   "peak_us": 27301,
+   "recovery_tick": 50,
+   "seed": 20260912,
+   "trial": "cut",
+   "minimum_after": 34,
+   "minimum_mass_after": 2004,
+   "before": 45,
+   "after": 51
+  },
+  {
+   "cut": 14,
+   "digest": "df89fcfd370f67e247d0eac5f78c59f6e1c1ffcb97503dc1a0511590d5d2db67",
+   "flows": {
+    "basal": 2182,
+    "death": 250,
+    "evap": 28170,
+    "launched": 1552,
+    "lost": 939,
+    "rain": 145600,
+    "recycled": 34445,
+    "roots": 114806,
+    "runoff": 49121,
+    "shed": 2785,
+    "spent": 240464,
+    "sun": 252142,
+    "transpired": 70303
+   },
+   "last": {
+    "alive": 48,
+    "bank": 331,
+    "biomass": 2264,
+    "births": 298,
+    "breeders": [
+     4,
+     15,
+     7,
+     1
+    ],
+    "east": [
+     6,
+     18,
+     8,
+     0
+    ],
+    "generation": 7,
+    "genotypes": 28,
+    "lines": [
+     14,
+     24,
+     8,
+     2
+    ],
+    "reproduced": 228,
+    "seeds": 1552,
+    "soil": {
+     "nutrient_mg": 5030,
+     "organic_mg": 2741,
+     "water_mg": 2549
+    },
+    "tick": 120
+   },
+   "mean_us": 13445,
+   "peak_us": 33847,
+   "recovery_tick": 51,
+   "seed": 20260913,
+   "trial": "cut",
+   "minimum_after": 36,
+   "minimum_mass_after": 1981,
+   "before": 50,
+   "after": 54
+  },
+  {
+   "cut": 9,
+   "digest": "2e4965d55569b69ee8b9d4edaed9aeaa4f7cf0c55f073adf36cd7e67103c17f0",
+   "flows": {
+    "basal": 2182,
+    "death": 248,
+    "evap": 28223,
+    "launched": 1797,
+    "lost": 1152,
+    "rain": 145600,
+    "recycled": 36568,
+    "roots": 116711,
+    "runoff": 50268,
+    "shed": 3053,
+    "spent": 240650,
+    "sun": 253224,
+    "transpired": 69029
+   },
+   "last": {
+    "alive": 48,
+    "bank": 365,
+    "biomass": 1982,
+    "births": 296,
+    "breeders": [
+     1,
+     6,
+     16,
+     1
+    ],
+    "east": [
+     1,
+     8,
+     22,
+     1
+    ],
+    "generation": 6,
+    "genotypes": 28,
+    "lines": [
+     5,
+     10,
+     28,
+     5
+    ],
+    "reproduced": 221,
+    "seeds": 1797,
+    "soil": {
+     "nutrient_mg": 4298,
+     "organic_mg": 3409,
+     "water_mg": 2578
+    },
+    "tick": 120
+   },
+   "mean_us": 14621,
+   "peak_us": 32017,
+   "recovery_tick": 50,
+   "seed": 20260914,
+   "trial": "cut",
+   "minimum_after": 35,
+   "minimum_mass_after": 1748,
+   "before": 47,
+   "after": 50
+  },
+  {
+   "cut": 9,
+   "digest": "f65e77ee93517d33fef7f88d17ee52193ae8fd51eaa9cecb089102ecbb1de92d",
+   "flows": {
+    "basal": 2288,
+    "death": 243,
+    "evap": 27383,
+    "launched": 1482,
+    "lost": 920,
+    "rain": 145600,
+    "recycled": 33367,
+    "roots": 113363,
+    "runoff": 49887,
+    "shed": 2734,
+    "spent": 233319,
+    "sun": 243778,
+    "transpired": 70830
+   },
+   "last": {
+    "alive": 46,
+    "bank": 289,
+    "biomass": 2397,
+    "births": 289,
+    "breeders": [
+     1,
+     18,
+     5,
+     0
+    ],
+    "east": [
+     2,
+     19,
+     8,
+     2
+    ],
+    "generation": 7,
+    "genotypes": 23,
+    "lines": [
+     8,
+     25,
+     9,
+     4
+    ],
+    "reproduced": 201,
+    "seeds": 1482,
+    "soil": {
+     "nutrient_mg": 5555,
+     "organic_mg": 2575,
+     "water_mg": 2156
+    },
+    "tick": 120
+   },
+   "mean_us": 13759,
+   "peak_us": 34651,
+   "recovery_tick": 50,
+   "seed": 20260915,
+   "trial": "cut",
+   "minimum_after": 33,
+   "minimum_mass_after": 1779,
+   "before": 47,
+   "after": 52
+  },
+  {
+   "cut": 9,
+   "digest": "38c59a68f522e032f29c798e4f88d7dfb7f5939491371637bde0986735024623",
+   "flows": {
+    "basal": 2163,
+    "death": 243,
+    "evap": 27948,
+    "launched": 1525,
+    "lost": 945,
+    "rain": 145600,
+    "recycled": 33769,
+    "roots": 112862,
+    "runoff": 50245,
+    "shed": 2791,
+    "spent": 234313,
+    "sun": 245016,
+    "transpired": 69413
+   },
+   "last": {
+    "alive": 42,
+    "bank": 311,
+    "biomass": 2026,
+    "births": 285,
+    "breeders": [
+     3,
+     18,
+     1,
+     1
+    ],
+    "east": [
+     7,
+     20,
+     1,
+     0
+    ],
+    "generation": 7,
+    "genotypes": 24,
+    "lines": [
+     13,
+     25,
+     1,
+     3
+    ],
+    "reproduced": 217,
+    "seeds": 1525,
+    "soil": {
+     "nutrient_mg": 5299,
+     "organic_mg": 3007,
+     "water_mg": 2626
+    },
+    "tick": 120
+   },
+   "mean_us": 14594,
+   "peak_us": 41118,
+   "recovery_tick": 50,
+   "seed": 20260916,
+   "trial": "cut",
+   "minimum_after": 34,
+   "minimum_mass_after": 2026,
+   "before": 45,
+   "after": 49
+  },
+  {
+   "cut": 13,
+   "digest": "ebf8163e80959b799e6f7ac011312fe9f6189ec6547edaf722d2241cf0e1753c",
+   "flows": {
+    "basal": 2356,
+    "death": 251,
+    "evap": 28160,
+    "launched": 1611,
+    "lost": 1037,
+    "rain": 145600,
+    "recycled": 35745,
+    "roots": 116141,
+    "runoff": 48879,
+    "shed": 2844,
+    "spent": 241348,
+    "sun": 251898,
+    "transpired": 70777
+   },
+   "last": {
+    "alive": 47,
+    "bank": 292,
+    "biomass": 2176,
+    "births": 298,
+    "breeders": [
+     1,
+     13,
+     9,
+     0
+    ],
+    "east": [
+     0,
+     13,
+     16,
+     2
+    ],
+    "generation": 7,
+    "genotypes": 21,
+    "lines": [
+     4,
+     19,
+     18,
+     6
+    ],
+    "reproduced": 222,
+    "seeds": 1611,
+    "soil": {
+     "nutrient_mg": 5194,
+     "organic_mg": 3402,
+     "water_mg": 2384
+    },
+    "tick": 120
+   },
+   "mean_us": 14488,
+   "peak_us": 29421,
+   "recovery_tick": 50,
+   "seed": 20260917,
+   "trial": "cut",
+   "minimum_after": 34,
+   "minimum_mass_after": 1973,
+   "before": 46,
+   "after": 53
+  },
+  {
+   "cut": 8,
+   "digest": "54c276a567e16f3e5a21306095c8520586530a71679f1459cef415758e555dd4",
+   "flows": {
+    "basal": 2256,
+    "death": 249,
+    "evap": 28167,
+    "launched": 1675,
+    "lost": 1015,
+    "rain": 145600,
+    "recycled": 34694,
+    "roots": 115000,
+    "runoff": 49317,
+    "shed": 2938,
+    "spent": 240155,
+    "sun": 253002,
+    "transpired": 69219
+   },
+   "last": {
+    "alive": 48,
+    "bank": 379,
+    "biomass": 2078,
+    "births": 297,
+    "breeders": [
+     1,
+     8,
+     13,
+     2
+    ],
+    "east": [
+     3,
+     11,
+     17,
+     1
+    ],
+    "generation": 6,
+    "genotypes": 29,
+    "lines": [
+     8,
+     16,
+     18,
+     6
+    ],
+    "reproduced": 229,
+    "seeds": 1675,
+    "soil": {
+     "nutrient_mg": 4039,
+     "organic_mg": 3370,
+     "water_mg": 3415
+    },
+    "tick": 120
+   },
+   "mean_us": 14500,
+   "peak_us": 34644,
+   "recovery_tick": 50,
+   "seed": 20260918,
+   "trial": "cut",
+   "minimum_after": 35,
+   "minimum_mass_after": 1709,
+   "before": 46,
+   "after": 55
+  },
+  {
+   "cut": 9,
+   "digest": "acd274abe7f9e8b06328ae9e135331a5ce44b2cf554d3882ab163c2421ba86c3",
+   "flows": {
+    "basal": 2261,
+    "death": 256,
+    "evap": 27950,
+    "launched": 1729,
+    "lost": 1092,
+    "rain": 145600,
+    "recycled": 36633,
+    "roots": 118171,
+    "runoff": 48700,
+    "shed": 3067,
+    "spent": 247609,
+    "sun": 259878,
+    "transpired": 70962
+   },
+   "last": {
+    "alive": 47,
+    "bank": 350,
+    "biomass": 2127,
+    "births": 303,
+    "breeders": [
+     2,
+     13,
+     9,
+     2
+    ],
+    "east": [
+     4,
+     12,
+     14,
+     1
+    ],
+    "generation": 6,
+    "genotypes": 31,
+    "lines": [
+     9,
+     20,
+     14,
+     4
+    ],
+    "reproduced": 225,
+    "seeds": 1729,
+    "soil": {
+     "nutrient_mg": 4551,
+     "organic_mg": 3126,
+     "water_mg": 2559
+    },
+    "tick": 120
+   },
+   "mean_us": 14368,
+   "peak_us": 25106,
+   "recovery_tick": 50,
+   "seed": 20260919,
+   "trial": "cut",
+   "minimum_after": 35,
+   "minimum_mass_after": 1945,
+   "before": 45,
+   "after": 55
+  },
+  {
+   "cut": 10,
+   "digest": "cd801fedd6c0744a044ef1953ccb1b75d1a1a0f47c86b7c5c9b62c534ab64c46",
+   "flows": {
+    "basal": 2538,
+    "death": 260,
+    "evap": 28368,
+    "launched": 1642,
+    "lost": 1047,
+    "rain": 145600,
+    "recycled": 36888,
+    "roots": 117141,
+    "runoff": 48853,
+    "shed": 2900,
+    "spent": 240388,
+    "sun": 251591,
+    "transpired": 70290
+   },
+   "last": {
+    "alive": 47,
+    "bank": 304,
+    "biomass": 2336,
+    "births": 307,
+    "breeders": [
+     4,
+     13,
+     8,
+     2
+    ],
+    "east": [
+     7,
+     10,
+     13,
+     2
+    ],
+    "generation": 6,
+    "genotypes": 26,
+    "lines": [
+     10,
+     14,
+     14,
+     9
+    ],
+    "reproduced": 226,
+    "seeds": 1642,
+    "soil": {
+     "nutrient_mg": 4631,
+     "organic_mg": 3425,
+     "water_mg": 2637
+    },
+    "tick": 120
+   },
+   "mean_us": 21917,
+   "peak_us": 57011,
+   "recovery_tick": 50,
+   "seed": 20260920,
+   "trial": "cut",
+   "minimum_after": 35,
+   "minimum_mass_after": 1900,
+   "before": 48,
+   "after": 52
+  },
+  {
+   "cut": 9,
+   "digest": "95fd61029ac6996d7daee74b7699dd3db3375b41268efb7f73238076853edfbb",
+   "flows": {
+    "basal": 2237,
+    "death": 240,
+    "evap": 28306,
+    "launched": 1510,
+    "lost": 953,
+    "rain": 145600,
+    "recycled": 33952,
+    "roots": 110508,
+    "runoff": 52017,
+    "shed": 2780,
+    "spent": 229397,
+    "sun": 239577,
+    "transpired": 67257
+   },
+   "last": {
+    "alive": 46,
+    "bank": 287,
+    "biomass": 2297,
+    "births": 286,
+    "breeders": [
+     2,
+     20,
+     1,
+     1
+    ],
+    "east": [
+     3,
+     25,
+     1,
+     1
+    ],
+    "generation": 6,
+    "genotypes": 21,
+    "lines": [
+     9,
+     31,
+     1,
+     5
+    ],
+    "reproduced": 206,
+    "seeds": 1510,
+    "soil": {
+     "nutrient_mg": 5759,
+     "organic_mg": 2781,
+     "water_mg": 2582
+    },
+    "tick": 120
+   },
+   "mean_us": 24200,
+   "peak_us": 49576,
+   "recovery_tick": 50,
+   "seed": 20260921,
+   "trial": "cut",
+   "minimum_after": 34,
+   "minimum_mass_after": 1963,
+   "before": 44,
+   "after": 49
+  },
+  {
+   "cut": 0,
+   "digest": "8f285979b48073b71bffb39143a42707258c289f63e28960f680bd67a6372a32",
+   "flows": {
+    "basal": 1600,
+    "death": 180,
+    "evap": 26018,
+    "launched": 1023,
+    "lost": 604,
+    "rain": 122400,
+    "recycled": 23497,
+    "roots": 87999,
+    "runoff": 42336,
+    "shed": 1912,
+    "spent": 187496,
+    "sun": 195931,
+    "transpired": 56654
+   },
+   "last": {
+    "alive": 45,
+    "bank": 210,
+    "biomass": 2348,
+    "births": 225,
+    "breeders": [
+     2,
+     22,
+     5,
+     0
+    ],
+    "east": [
+     3,
+     22,
+     5,
+     0
+    ],
+    "generation": 7,
+    "genotypes": 19,
+    "lines": [
+     4,
+     32,
+     7,
+     2
+    ],
+    "reproduced": 159,
+    "seeds": 1023,
+    "soil": {
+     "nutrient_mg": 6960,
+     "organic_mg": 2450,
+     "water_mg": 2059
+    },
+    "tick": 120
+   },
+   "mean_us": 10552,
+   "peak_us": 21212,
+   "recovery_tick": 84,
+   "seed": 20260912,
+   "trial": "drought",
+   "minimum_after": 0,
+   "minimum_mass_after": 0,
+   "before": 45,
+   "after": 46
+  },
+  {
+   "cut": 0,
+   "digest": "daed74f14154f8aa00b92a5ddc5d188fbec9a3377bc4de09d85b244412fe00aa",
+   "flows": {
+    "basal": 1767,
+    "death": 202,
+    "evap": 26272,
+    "launched": 1205,
+    "lost": 687,
+    "rain": 122400,
+    "recycled": 26288,
+    "roots": 92359,
+    "runoff": 41518,
+    "shed": 2259,
+    "spent": 190444,
+    "sun": 201073,
+    "transpired": 56857
+   },
+   "last": {
+    "alive": 46,
+    "bank": 286,
+    "biomass": 2440,
+    "births": 248,
+    "breeders": [
+     5,
+     23,
+     2,
+     0
+    ],
+    "east": [
+     6,
+     22,
+     2,
+     1
+    ],
+    "generation": 6,
+    "genotypes": 18,
+    "lines": [
+     15,
+     27,
+     3,
+     1
+    ],
+    "reproduced": 174,
+    "seeds": 1205,
+    "soil": {
+     "nutrient_mg": 5821,
+     "organic_mg": 2409,
+     "water_mg": 2297
+    },
+    "tick": 120
+   },
+   "mean_us": 10471,
+   "peak_us": 21194,
+   "recovery_tick": 89,
+   "seed": 20260913,
+   "trial": "drought",
+   "minimum_after": 0,
+   "minimum_mass_after": 0,
+   "before": 50,
+   "after": 49
+  },
+  {
+   "cut": 0,
+   "digest": "c0c88f1f4d5130413d34b77376de24d7c33024d55960ff9f5d5724ffac1c1891",
+   "flows": {
+    "basal": 1709,
+    "death": 191,
+    "evap": 25422,
+    "launched": 1273,
+    "lost": 789,
+    "rain": 122400,
+    "recycled": 26969,
+    "roots": 93633,
+    "runoff": 41596,
+    "shed": 2261,
+    "spent": 192212,
+    "sun": 202016,
+    "transpired": 57643
+   },
+   "last": {
+    "alive": 47,
+    "bank": 262,
+    "biomass": 2079,
+    "births": 238,
+    "breeders": [
+     1,
+     15,
+     10,
+     0
+    ],
+    "east": [
+     1,
+     16,
+     15,
+     0
+    ],
+    "generation": 7,
+    "genotypes": 25,
+    "lines": [
+     2,
+     24,
+     20,
+     1
+    ],
+    "reproduced": 166,
+    "seeds": 1273,
+    "soil": {
+     "nutrient_mg": 6059,
+     "organic_mg": 2972,
+     "water_mg": 2295
+    },
+    "tick": 120
+   },
+   "mean_us": 11234,
+   "peak_us": 23897,
+   "recovery_tick": 84,
+   "seed": 20260914,
+   "trial": "drought",
+   "minimum_after": 0,
+   "minimum_mass_after": 0,
+   "before": 47,
+   "after": 46
+  },
+  {
+   "cut": 0,
+   "digest": "5718608af9b856ab69792e10b41d6ddf497295016300ab56dd3730833a8ff042",
+   "flows": {
+    "basal": 1796,
+    "death": 193,
+    "evap": 26030,
+    "launched": 1083,
+    "lost": 632,
+    "rain": 122400,
+    "recycled": 24930,
+    "roots": 90258,
+    "runoff": 42031,
+    "shed": 2061,
+    "spent": 184259,
+    "sun": 193449,
+    "transpired": 56859
+   },
+   "last": {
+    "alive": 46,
+    "bank": 228,
+    "biomass": 2637,
+    "births": 239,
+    "breeders": [
+     1,
+     30,
+     2,
+     0
+    ],
+    "east": [
+     1,
+     28,
+     2,
+     0
+    ],
+    "generation": 7,
+    "genotypes": 21,
+    "lines": [
+     3,
+     41,
+     2,
+     0
+    ],
+    "reproduced": 159,
+    "seeds": 1083,
+    "soil": {
+     "nutrient_mg": 6381,
+     "organic_mg": 2376,
+     "water_mg": 2064
+    },
+    "tick": 120
+   },
+   "mean_us": 10309,
+   "peak_us": 22837,
+   "recovery_tick": 87,
+   "seed": 20260915,
+   "trial": "drought",
+   "minimum_after": 0,
+   "minimum_mass_after": 0,
+   "before": 47,
+   "after": 47
+  },
+  {
+   "cut": 0,
+   "digest": "42c31818b1f23840f49c9b82c048ffc192c9dea24443e3cf32c44848dea91cfc",
+   "flows": {
+    "basal": 1759,
+    "death": 191,
+    "evap": 26531,
+    "launched": 1145,
+    "lost": 677,
+    "rain": 122400,
+    "recycled": 24671,
+    "roots": 87905,
+    "runoff": 43434,
+    "shed": 2105,
+    "spent": 182503,
+    "sun": 191978,
+    "transpired": 54540
+   },
+   "last": {
+    "alive": 47,
+    "bank": 246,
+    "biomass": 2574,
+    "births": 238,
+    "breeders": [
+     4,
+     23,
+     0,
+     2
+    ],
+    "east": [
+     1,
+     29,
+     0,
+     1
+    ],
+    "generation": 9,
+    "genotypes": 20,
+    "lines": [
+     6,
+     37,
+     0,
+     4
+    ],
+    "reproduced": 160,
+    "seeds": 1145,
+    "soil": {
+     "nutrient_mg": 6245,
+     "organic_mg": 2476,
+     "water_mg": 2451
+    },
+    "tick": 120
+   },
+   "mean_us": 11487,
+   "peak_us": 26866,
+   "recovery_tick": 85,
+   "seed": 20260916,
+   "trial": "drought",
+   "minimum_after": 0,
+   "minimum_mass_after": 0,
+   "before": 45,
+   "after": 45
+  },
+  {
+   "cut": 0,
+   "digest": "d9343c51c1620d09226568d5028eff42c3cd1f94723ecb46f07f9a7d492e1e0c",
+   "flows": {
+    "basal": 1731,
+    "death": 188,
+    "evap": 26182,
+    "launched": 1111,
+    "lost": 661,
+    "rain": 122400,
+    "recycled": 25189,
+    "roots": 90250,
+    "runoff": 42061,
+    "shed": 2009,
+    "spent": 185468,
+    "sun": 195135,
+    "transpired": 56693
+   },
+   "last": {
+    "alive": 45,
+    "bank": 233,
+    "biomass": 2559,
+    "births": 233,
+    "breeders": [
+     3,
+     20,
+     9,
+     2
+    ],
+    "east": [
+     2,
+     17,
+     10,
+     1
+    ],
+    "generation": 7,
+    "genotypes": 22,
+    "lines": [
+     4,
+     26,
+     12,
+     3
+    ],
+    "reproduced": 165,
+    "seeds": 1111,
+    "soil": {
+     "nutrient_mg": 6386,
+     "organic_mg": 2324,
+     "water_mg": 2079
+    },
+    "tick": 120
+   },
+   "mean_us": 10944,
+   "peak_us": 29853,
+   "recovery_tick": 83,
+   "seed": 20260917,
+   "trial": "drought",
+   "minimum_after": 0,
+   "minimum_mass_after": 0,
+   "before": 46,
+   "after": 47
+  },
+  {
+   "cut": 0,
+   "digest": "15d183d7d2fe3d23f6671efa18aecdd26a184b2fe71966c7204308d97edf3d01",
+   "flows": {
+    "basal": 1695,
+    "death": 196,
+    "evap": 26329,
+    "launched": 1244,
+    "lost": 718,
+    "rain": 122400,
+    "recycled": 25929,
+    "roots": 91724,
+    "runoff": 41933,
+    "shed": 2215,
+    "spent": 190124,
+    "sun": 201296,
+    "transpired": 56045
+   },
+   "last": {
+    "alive": 47,
+    "bank": 299,
+    "biomass": 2242,
+    "births": 243,
+    "breeders": [
+     2,
+     7,
+     18,
+     0
+    ],
+    "east": [
+     2,
+     8,
+     21,
+     1
+    ],
+    "generation": 7,
+    "genotypes": 17,
+    "lines": [
+     8,
+     13,
+     24,
+     2
+    ],
+    "reproduced": 176,
+    "seeds": 1244,
+    "soil": {
+     "nutrient_mg": 5455,
+     "organic_mg": 2696,
+     "water_mg": 2622
+    },
+    "tick": 120
+   },
+   "mean_us": 10900,
+   "peak_us": 23778,
+   "recovery_tick": 85,
+   "seed": 20260918,
+   "trial": "drought",
+   "minimum_after": 0,
+   "minimum_mass_after": 0,
+   "before": 46,
+   "after": 46
+  },
+  {
+   "cut": 0,
+   "digest": "17ccbfe700b1251e6bf34e11ea8f9c5b78557166973155c9220a47c1b77dfded",
+   "flows": {
+    "basal": 1876,
+    "death": 209,
+    "evap": 26701,
+    "launched": 1362,
+    "lost": 780,
+    "rain": 122400,
+    "recycled": 27541,
+    "roots": 94080,
+    "runoff": 41716,
+    "shed": 2416,
+    "spent": 193400,
+    "sun": 206031,
+    "transpired": 56012
+   },
+   "last": {
+    "alive": 46,
+    "bank": 343,
+    "biomass": 2272,
+    "births": 255,
+    "breeders": [
+     3,
+     10,
+     18,
+     1
+    ],
+    "east": [
+     1,
+     12,
+     16,
+     0
+    ],
+    "generation": 7,
+    "genotypes": 24,
+    "lines": [
+     4,
+     14,
+     25,
+     3
+    ],
+    "reproduced": 182,
+    "seeds": 1362,
+    "soil": {
+     "nutrient_mg": 4511,
+     "organic_mg": 2933,
+     "water_mg": 2515
+    },
+    "tick": 120
+   },
+   "mean_us": 11557,
+   "peak_us": 24665,
+   "recovery_tick": 88,
+   "seed": 20260919,
+   "trial": "drought",
+   "minimum_after": 0,
+   "minimum_mass_after": 0,
+   "before": 45,
+   "after": 47
+  },
+  {
+   "cut": 0,
+   "digest": "6b95fa09079d4f0993d12efaec784f08981ce03e126762cd0ad11ec0813b3262",
+   "flows": {
+    "basal": 2134,
+    "death": 222,
+    "evap": 26602,
+    "launched": 1400,
+    "lost": 823,
+    "rain": 122400,
+    "recycled": 29478,
+    "roots": 97941,
+    "runoff": 39720,
+    "shed": 2398,
+    "spent": 201831,
+    "sun": 214062,
+    "transpired": 58006
+   },
+   "last": {
+    "alive": 50,
+    "bank": 321,
+    "biomass": 2629,
+    "births": 272,
+    "breeders": [
+     3,
+     11,
+     17,
+     6
+    ],
+    "east": [
+     1,
+     14,
+     14,
+     2
+    ],
+    "generation": 6,
+    "genotypes": 29,
+    "lines": [
+     4,
+     14,
+     21,
+     11
+    ],
+    "reproduced": 203,
+    "seeds": 1400,
+    "soil": {
+     "nutrient_mg": 4122,
+     "organic_mg": 3242,
+     "water_mg": 2602
+    },
+    "tick": 120
+   },
+   "mean_us": 13226,
+   "peak_us": 27790,
+   "recovery_tick": 82,
+   "seed": 20260920,
+   "trial": "drought",
+   "minimum_after": 0,
+   "minimum_mass_after": 0,
+   "before": 48,
+   "after": 49
+  },
+  {
+   "cut": 0,
+   "digest": "65d6cf6074bd3ac1a4294c39b44b3cf11c4b5a051d161a0f40ca1e8e113a13d2",
+   "flows": {
+    "basal": 1683,
+    "death": 184,
+    "evap": 26476,
+    "launched": 1153,
+    "lost": 676,
+    "rain": 122400,
+    "recycled": 24943,
+    "roots": 88973,
+    "runoff": 42747,
+    "shed": 2115,
+    "spent": 182374,
+    "sun": 192172,
+    "transpired": 55378
+   },
+   "last": {
+    "alive": 47,
+    "bank": 262,
+    "biomass": 2141,
+    "births": 231,
+    "breeders": [
+     1,
+     16,
+     8,
+     0
+    ],
+    "east": [
+     2,
+     20,
+     10,
+     0
+    ],
+    "generation": 6,
+    "genotypes": 16,
+    "lines": [
+     3,
+     30,
+     14,
+     0
+    ],
+    "reproduced": 154,
+    "seeds": 1153,
+    "soil": {
+     "nutrient_mg": 6420,
+     "organic_mg": 2578,
+     "water_mg": 2350
+    },
+    "tick": 120
+   },
+   "mean_us": 19368,
+   "peak_us": 44105,
+   "recovery_tick": 85,
+   "seed": 20260921,
+   "trial": "drought",
+   "minimum_after": 0,
+   "minimum_mass_after": 0,
+   "before": 44,
+   "after": 44
+  },
+  {
+   "cut": 0,
+   "digest": "0fc214f548308144ca022b365bea8b238c6c6a8bc2b81cde9fee13ba5e1b7278",
+   "flows": {
+    "basal": 1818,
+    "death": 261,
+    "evap": 29317,
+    "launched": 1338,
+    "lost": 765,
+    "rain": 145600,
+    "recycled": 27636,
+    "roots": 82277,
+    "runoff": 71359,
+    "shed": 2325,
+    "spent": 189768,
+    "sun": 200077,
+    "transpired": 45857
+   },
+   "last": {
+    "alive": 42,
+    "bank": 271,
+    "biomass": 1717,
+    "births": 303,
+    "breeders": [
+     12,
+     0,
+     0,
+     0
+    ],
+    "east": [
+     26,
+     0,
+     0,
+     0
+    ],
+    "generation": 7,
+    "genotypes": 1,
+    "lines": [
+     42,
+     0,
+     0,
+     0
+    ],
+    "reproduced": 184,
+    "seeds": 1338,
+    "soil": {
+     "nutrient_mg": 6875,
+     "organic_mg": 2316,
+     "water_mg": 3704
+    },
+    "tick": 120
+   },
+   "mean_us": 9866,
+   "peak_us": 18080,
+   "recovery_tick": -1,
+   "seed": 20260912,
+   "trial": "ancestor-off"
+  },
+  {
+   "cut": 0,
+   "digest": "22fe85a7106d9fba9abcfe448ff494a582f5428ba090737cb547825644521d7b",
+   "flows": {
+    "basal": 1878,
+    "death": 269,
+    "evap": 29378,
+    "launched": 1334,
+    "lost": 761,
+    "rain": 145600,
+    "recycled": 28599,
+    "roots": 83583,
+    "runoff": 70914,
+    "shed": 2330,
+    "spent": 191187,
+    "sun": 201194,
+    "transpired": 46213
+   },
+   "last": {
+    "alive": 44,
+    "bank": 261,
+    "biomass": 1718,
+    "births": 313,
+    "breeders": [
+     11,
+     0,
+     0,
+     0
+    ],
+    "east": [
+     28,
+     0,
+     0,
+     0
+    ],
+    "generation": 7,
+    "genotypes": 20,
+    "lines": [
+     44,
+     0,
+     0,
+     0
+    ],
+    "reproduced": 186,
+    "seeds": 1334,
+    "soil": {
+     "nutrient_mg": 6822,
+     "organic_mg": 2574,
+     "water_mg": 3722
+    },
+    "tick": 120
+   },
+   "mean_us": 12173,
+   "peak_us": 41204,
+   "recovery_tick": -1,
+   "seed": 20260912,
+   "trial": "ancestor-small"
+  },
+  {
+   "cut": 0,
+   "digest": "8907cc4cd6eeb878584df9e0c4630ba80839683e7dca68f62cdc2ece282f41cd",
+   "flows": {
+    "basal": 1776,
+    "death": 256,
+    "evap": 29159,
+    "launched": 1316,
+    "lost": 763,
+    "rain": 145600,
+    "recycled": 27494,
+    "roots": 81527,
+    "runoff": 71602,
+    "shed": 2250,
+    "spent": 184939,
+    "sun": 194106,
+    "transpired": 45653
+   },
+   "last": {
+    "alive": 40,
+    "bank": 258,
+    "biomass": 1327,
+    "births": 296,
+    "breeders": [
+     8,
+     0,
+     0,
+     0
+    ],
+    "east": [
+     24,
+     0,
+     0,
+     0
+    ],
+    "generation": 7,
+    "genotypes": 22,
+    "lines": [
+     40,
+     0,
+     0,
+     0
+    ],
+    "reproduced": 185,
+    "seeds": 1316,
+    "soil": {
+     "nutrient_mg": 7260,
+     "organic_mg": 2706,
+     "water_mg": 3842
+    },
+    "tick": 120
+   },
+   "mean_us": 11537,
+   "peak_us": 27490,
+   "recovery_tick": -1,
+   "seed": 20260912,
+   "trial": "ancestor-structural"
+  },
+  {
+   "cut": 0,
+   "digest": "f9dd92a05ca4f270a29766e94eb9e701f5fe5035a6d322972c19c21922c9fbd3",
+   "flows": {
+    "basal": 2169,
+    "death": 225,
+    "evap": 26736,
+    "launched": 1496,
+    "lost": 985,
+    "rain": 145600,
+    "recycled": 34802,
+    "roots": 119236,
+    "runoff": 46107,
+    "shed": 2905,
+    "spent": 239480,
+    "sun": 248847,
+    "transpired": 75196
+   },
+   "last": {
+    "alive": 45,
+    "bank": 257,
+    "biomass": 2450,
+    "births": 270,
+    "breeders": [
+     2,
+     26,
+     0,
+     0
+    ],
+    "east": [
+     3,
+     27,
+     0,
+     1
+    ],
+    "generation": 6,
+    "genotypes": 3,
+    "lines": [
+     4,
+     36,
+     0,
+     5
+    ],
+    "reproduced": 212,
+    "seeds": 1496,
+    "soil": {
+     "nutrient_mg": 5688,
+     "organic_mg": 2882,
+     "water_mg": 2210
+    },
+    "tick": 120
+   },
+   "mean_us": 12441,
+   "peak_us": 20658,
+   "recovery_tick": -1,
+   "seed": 20260912,
+   "trial": "rare0"
+  },
+  {
+   "cut": 0,
+   "digest": "f19c2c4e49149cfdd937357a694d2c55f141a0a04b4123c9fd0e100f360f4f79",
+   "flows": {
+    "basal": 2271,
+    "death": 245,
+    "evap": 28771,
+    "launched": 1545,
+    "lost": 1008,
+    "rain": 145600,
+    "recycled": 33860,
+    "roots": 112769,
+    "runoff": 48976,
+    "shed": 2737,
+    "spent": 237605,
+    "sun": 247349,
+    "transpired": 69516
+   },
+   "last": {
+    "alive": 47,
+    "bank": 261,
+    "biomass": 2316,
+    "births": 292,
+    "breeders": [
+     4,
+     16,
+     4,
+     0
+    ],
+    "east": [
+     8,
+     19,
+     5,
+     0
+    ],
+    "generation": 7,
+    "genotypes": 4,
+    "lines": [
+     9,
+     28,
+     5,
+     5
+    ],
+    "reproduced": 223,
+    "seeds": 1545,
+    "soil": {
+     "nutrient_mg": 5620,
+     "organic_mg": 3220,
+     "water_mg": 2893
+    },
+    "tick": 120
+   },
+   "mean_us": 11578,
+   "peak_us": 17509,
+   "recovery_tick": -1,
+   "seed": 20260912,
+   "trial": "rare1"
+  },
+  {
+   "cut": 0,
+   "digest": "82c9971feade133e0436c778a6fb12759c1b3db644976e2a4d04506b9bcbbc6e",
+   "flows": {
+    "basal": 2076,
+    "death": 229,
+    "evap": 27279,
+    "launched": 1571,
+    "lost": 1046,
+    "rain": 145600,
+    "recycled": 35158,
+    "roots": 119148,
+    "runoff": 46214,
+    "shed": 3007,
+    "spent": 242697,
+    "sun": 252600,
+    "transpired": 74503
+   },
+   "last": {
+    "alive": 47,
+    "bank": 265,
+    "biomass": 2564,
+    "births": 276,
+    "breeders": [
+     0,
+     26,
+     1,
+     2
+    ],
+    "east": [
+     2,
+     27,
+     1,
+     2
+    ],
+    "generation": 6,
+    "genotypes": 4,
+    "lines": [
+     5,
+     36,
+     1,
+     5
+    ],
+    "reproduced": 219,
+    "seeds": 1571,
+    "soil": {
+     "nutrient_mg": 5595,
+     "organic_mg": 2711,
+     "water_mg": 2270
+    },
+    "tick": 120
+   },
+   "mean_us": 11687,
+   "peak_us": 18217,
+   "recovery_tick": -1,
+   "seed": 20260912,
+   "trial": "rare2"
+  },
+  {
+   "cut": 0,
+   "digest": "baadce2f866e24b83ea56b575a67f7b4553059a29b77c5a929fdc945e891882e",
+   "flows": {
+    "basal": 1792,
+    "death": 248,
+    "evap": 28198,
+    "launched": 1263,
+    "lost": 740,
+    "rain": 145600,
+    "recycled": 28695,
+    "roots": 99009,
+    "runoff": 56911,
+    "shed": 2217,
+    "spent": 221924,
+    "sun": 231442,
+    "transpired": 61941
+   },
+   "last": {
+    "alive": 45,
+    "bank": 246,
+    "biomass": 1978,
+    "births": 293,
+    "breeders": [
+     8,
+     7,
+     5,
+     0
+    ],
+    "east": [
+     16,
+     6,
+     7,
+     0
+    ],
+    "generation": 7,
+    "genotypes": 3,
+    "lines": [
+     28,
+     9,
+     8,
+     0
+    ],
+    "reproduced": 205,
+    "seeds": 1263,
+    "soil": {
+     "nutrient_mg": 6954,
+     "organic_mg": 2350,
+     "water_mg": 3173
+    },
+    "tick": 120
+   },
+   "mean_us": 10697,
+   "peak_us": 19976,
+   "recovery_tick": -1,
+   "seed": 20260912,
+   "trial": "rare3"
+  },
+  {
+   "cut": 0,
+   "digest": "91f77fdceeb14b2ac998bbbdadbdb4cf568464f91e8f6df3cae693aeaa416b6c",
+   "flows": {
+    "basal": 10910,
+    "death": 1531,
+    "evap": 158853,
+    "launched": 9456,
+    "lost": 7675,
+    "rain": 898080,
+    "recycled": 264604,
+    "roots": 790266,
+    "runoff": 223293,
+    "shed": 19243,
+    "spent": 1691721,
+    "sun": 1701130,
+    "transpired": 517573
+   },
+   "last": {
+    "alive": 47,
+    "bank": 219,
+    "biomass": 2762,
+    "births": 1578,
+    "breeders": [
+     5,
+     22,
+     0,
+     0
+    ],
+    "east": [
+     5,
+     24,
+     0,
+     0
+    ],
+    "generation": 32,
+    "genotypes": 2,
+    "lines": [
+     9,
+     38,
+     0,
+     0
+    ],
+    "reproduced": 1324,
+    "seeds": 9456,
+    "soil": {
+     "nutrient_mg": 7165,
+     "organic_mg": 1555,
+     "water_mg": 2941
+    },
+    "tick": 737
+   },
+   "mean_us": 12418,
+   "peak_us": 20822,
+   "recovery_tick": -1,
+   "seed": 20260912,
+   "trial": "history"
+  }
+ ]
+}
