@@ -15,6 +15,7 @@ from tools.live2.planet_duo_audit import require
 
 ENTRY = "res://scripts/runtime/networked_gameplay/planet_duo/relay.gd"
 TEST = "res://tests/runtime/signal_walk.gd"
+TOUR = "res://tests/runtime/monitor_tour.gd"
 BOTS = "res://tests/runtime/signal_bots.gd"
 
 
@@ -30,6 +31,7 @@ def run(args):
         BREAKPOINT_RUNTIME_DISABLED="1",
         DWS_DUO_OUT=out.as_posix(),
         DWS_DUO_KEY=secrets.token_hex(16),
+        DWS_MONITOR_TOKEN=secrets.token_hex(16),
         DWS_DUO_INDEPENDENT=str(int(not args.check)),
         DWS_DUO_WORLD="0",
         DWS_DUO_REGIONS="3",
@@ -49,7 +51,9 @@ def run(args):
 
     def start(name, entry=runtime, *extra):
         role = "P2" if name == "resume" else name
-        visual = role in ("P1", "P2") and (not args.check or args.graphics)
+        visual = (
+            not args.tour and role in ("P1", "P2") and (not args.check or args.graphics)
+        )
         display = (
             [
                 "--rendering-driver",
@@ -96,6 +100,31 @@ def run(args):
             "\n" + events.read_text(encoding="utf8") if events.is_file() else ""
         )
 
+    registry = ROOT / "artifacts" / "worlds"
+    registry.mkdir(exist_ok=True)
+    descriptor = registry / (out.name + ".json")
+    mode = (
+        "tour"
+        if args.tour
+        else "test"
+        if args.check
+        else "builder"
+        if args.builder
+        else "relay"
+    )
+    descriptor.write_text(
+        json.dumps(
+            {
+                "name": args.name,
+                "mode": mode,
+                "port": int(port),
+                "token": env["DWS_MONITOR_TOKEN"],
+                "started": int(time.time()),
+            }
+        ),
+        encoding="utf8",
+    )
+
     t = time.monotonic()
     try:
         start("gateway")
@@ -110,12 +139,20 @@ def run(args):
                 start(f"bots{i}", BOTS, i, i + 10)
         else:
             for role in ["P1", "P2"]:
-                start(role, walkthrough if args.check else runtime)
+                start(
+                    role, TOUR if args.tour else walkthrough if args.check else runtime
+                )
         delayed = None
         ready = False
         while True:
             time.sleep(0.25)
             if not args.check:
+                if args.tour:
+                    if (out / "stop").exists():
+                        return
+                    for name, job in jobs.items():
+                        if job.poll() is not None:
+                            raise RuntimeError(read(name)[-1200:])
                 if all(jobs[p].poll() is not None for p in ["P1", "P2"]):
                     require(all(jobs[p].returncode == 0 for p in ["P1", "P2"]), out)
                     return
@@ -196,6 +233,7 @@ def run(args):
                 job.terminate()
         for job in jobs.values():
             job.wait(timeout=10)
+        descriptor.unlink(missing_ok=True)
 
 
 if __name__ == "__main__":
@@ -221,7 +259,17 @@ if __name__ == "__main__":
     cli.add_argument(
         "--items", type=int, default=1, help="cargo plus ballast per player"
     )
+    cli.add_argument(
+        "--name", default="", help="world name shown on the local dashboard"
+    )
+    cli.add_argument(
+        "--tour", action="store_true", help="two continuous headless builder clients"
+    )
     args = cli.parse_args()
+    if args.tour:
+        if args.manual or args.graphics or args.check or args.sandbox or args.headless:
+            cli.error("--tour is a standalone run, use --name to label it")
+        args.builder = True
     if not 1 <= args.items <= 500:
         cli.error("items must be between 1 and 500")
     if args.builder and (args.bots or args.disconnect or args.rounds != 1):

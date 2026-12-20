@@ -4,6 +4,8 @@ const Map = preload("res://scripts/runtime/networked_gameplay/planet_duo/relay_s
 const Workshop = preload("res://scripts/runtime/networked_gameplay/planet_duo/relay_workshop.gd")
 const Pilot = preload("res://scripts/runtime/networked_gameplay/planet_duo/relay_pilot.gd")
 const KEYS := {KEY_Q:"handle", KEY_C:"craft", KEY_G:"give", KEY_B:"build", KEY_X:"remove", KEY_T:"sail", KEY_ENTER:"again"}
+const Monitor = preload("res://scripts/runtime/networked_gameplay/planet_duo/world_monitor.gd")
+var monitor := Monitor.new()
 var space := Map.new()
 var stock: RefCounted
 var jobs := {}
@@ -38,7 +40,29 @@ func _new_workshop() -> RefCounted:
 	return Workshop.new()
 
 
+func _process(delta: float) -> bool:
+	var exit_requested := super._process(delta)
+	if not failed and monitor.peer != null:
+		monitor.poll(self, Time.get_ticks_msec())
+	return exit_requested
+
+
+func _record(line: String) -> void:
+	super._record(line)
+	if role == "gateway":
+		monitor.record(line)
+
+
+func _gateway(sender: String, m: Dictionary) -> void:
+	var joining: bool = m.get("hello") in players and not identities.has(sender)
+	super._gateway(sender, m)
+	if joining and identities.get(sender) == m.hello:
+		monitor.note("join", m.hello)
+
+
 func _configure() -> bool:
+	if role == "gateway" or role in servers:
+		monitor.open(role)
 	replica.space = space
 	if role == "gateway":
 		router.space = space
@@ -64,6 +88,7 @@ func _lost(id: String) -> void:
 	var p: String = identities.get(id, "")
 	sent.erase(p)
 	if jobs.has(p):
+		monitor.note("leave",p)
 		jobs[p].clear()
 		requested = ""
 	super._lost(id)

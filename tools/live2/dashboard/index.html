@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="color-scheme" content="dark" />
+    <title>Сигнал · Мониторинг миров</title>
+    <link rel="stylesheet" href="/style.css" />
+    <script src="/app.js" defer></script>
+  </head>
+  <body>
+    <header>
+      <div class="wrap row">
+        <div class="brand">
+          <svg viewBox="0 0 36 36" aria-hidden="true">
+            <circle cx="18" cy="18" r="11.5" />
+            <ellipse cx="18" cy="18" rx="17" ry="6" transform="rotate(-32 18 18)" />
+            <circle cx="29" cy="5" r="3" fill="currentColor" stroke="none" /></svg
+          >Сигнал
+        </div>
+        <span class="product">Мониторинг миров</span>
+        <div class="spacer"></div>
+        <div id="live" class="state"><i></i>Подключение</div>
+        <time id="clock"></time>
+        <button
+          id="pause"
+          class="square"
+          title="Приостановить обновление"
+          aria-label="Приостановить обновление"
+        ></button>
+      </div>
+    </header>
+    <main class="wrap">
+      <div class="top row">
+        <div class="picker">
+          <h1 id="title">Миры</h1>
+          <span data-icon="down"></span
+          ><select id="choose" aria-label="Выбор мира"></select>
+        </div>
+        <span id="mode" class="tag"></span>
+        <div class="spacer"></div>
+        <span id="session"></span>
+        <button class="round" id="help"><span data-icon="info"></span> О метриках</button>
+      </div>
+      <div id="alert" role="status" hidden></div>
+      <section id="empty" class="panel">
+        <span data-icon="globe"></span>
+        <h2>Ожидаем миры</h2>
+        <p>Запустите PLAY_BUILD.cmd или PLAY_SIGNAL.cmd.<br />Мир появится здесь автоматически.</p>
+      </section>
+      <div id="content" hidden>
+        <div id="stats"></div>
+        <div class="grid">
+          <section class="panel map" id="mapPanel">
+            <div class="heading row">
+              <h2>Карта мира</h2>
+              <span id="voyage"></span>
+              <div class="spacer"></div>
+              <button
+                class="plain"
+                id="expand"
+                title="Развернуть карту"
+                aria-label="Развернуть карту"
+                aria-expanded="false"
+                data-icon="expand"
+              ></button>
+            </div>
+            <div id="mapWrap">
+              <svg
+                id="map"
+                viewBox="0 0 900 345"
+                role="img"
+                aria-label="Положение игроков, предметов и парома"
+              >
+                <image href="/map.svg" width="900" height="345" />
+                <g id="ferry">
+                  <rect
+                    x="-43"
+                    y="-44"
+                    width="86"
+                    height="90"
+                    rx="13"
+                    fill="#081929"
+                    stroke="#79b9e9"
+                    stroke-width="1.5"
+                  />
+                  <path d="M-36 -36H36V36H-36Z" fill="#224864" stroke="#537a97" />
+                  <path
+                    d="M-36 -17H36 M-36 0H36 M-36 17H36 M0 -36V36"
+                    stroke="#4e7695"
+                    stroke-width="1"
+                  />
+                  <path
+                    d="M-29 -41H29 M-29 42H29"
+                    stroke="#79b9e9"
+                    stroke-width="3"
+                    stroke-linecap="round"
+                  />
+                  <path d="M0 47v10" stroke="#79b9e9" />
+                  <rect
+                    x="-42"
+                    y="57"
+                    width="84"
+                    height="23"
+                    rx="5"
+                    fill="#122b44"
+                    stroke="#6295b8"
+                  />
+                  <text
+                    x="0"
+                    y="73"
+                    text-anchor="middle"
+                    fill="#afdaff"
+                    font-size="13"
+                    font-weight="600"
+                  >
+                    C · Паром
+                  </text>
+                </g>
+                <g id="things"></g>
+                <g id="markers"></g>
+              </svg>
+              <div class="compass">С<span data-icon="north"></span></div>
+            </div>
+            <div class="legend row">
+              <button data-layer="players" aria-pressed="true"><i></i>Игроки</button>
+              <button data-layer="loose" aria-pressed="true"><i></i>Предметы</button>
+              <button data-layer="parts" aria-pressed="true"><i></i>Постройки</button>
+              <div class="spacer"></div>
+              <small>Сетка 2 м</small>
+            </div>
+          </section>
+          <section class="panel servers">
+            <div class="heading row">
+              <h2>Серверы</h2>
+              <div class="spacer"></div>
+              <span id="up"></span>
+            </div>
+            <div id="gateway"></div>
+            <div id="nodes"></div>
+          </section>
+          <section class="panel inventory">
+            <div class="heading row tabs">
+              <button class="plain current" data-tab="players">Игроки</button>
+              <button class="plain" data-tab="items">Предметы</button>
+              <button class="plain" data-tab="parts">Постройки</button>
+              <div class="spacer"></div>
+              <select class="filter" id="area" aria-label="Фильтр по серверу">
+                <option value="">Все серверы</option>
+                <option value="A">А · Планета</option>
+                <option value="B">B · Причалы</option>
+                <option value="C">C · Паром</option>
+              </select>
+            </div>
+            <div class="tableWrap"><table id="listing"></table></div>
+          </section>
+          <section class="panel events">
+            <div class="heading row">
+              <h2>События</h2>
+              <div class="spacer"></div>
+              <select id="eventFilter" class="filter" aria-label="Фильтр событий">
+                <option value="">Все события</option>
+                <option value="move">Переходы</option>
+                <option value="work">Мастерская</option>
+                <option value="ferry">Паром</option>
+                <option value="connection">Подключения</option>
+              </select>
+            </div>
+            <div id="events"></div>
+          </section>
+        </div>
+      </div>
+      <footer class="row">
+        <span>Локальный мониторинг</span>
+        <div class="spacer"></div>
+        <span id="stamp"></span>
+      </footer>
+    </main>
+    <dialog id="dialog">
+      <div class="row">
+        <h2 id="dialogTitle"></h2>
+        <div class="spacer"></div>
+        <button class="plain" id="close" data-icon="close" aria-label="Закрыть"></button>
+      </div>
+      <div id="details"></div>
+    </dialog>
+  </body>
+</html>

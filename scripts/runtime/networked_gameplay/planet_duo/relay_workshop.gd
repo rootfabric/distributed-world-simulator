@@ -35,6 +35,10 @@ func cargo_for(p: String) -> String:
 	return STAGES[_steps[p]]
 
 
+func bag_count(p: String) -> int:
+	return _bags[p].item_ids.size() + bags[p].scrap.size() + bags[p].kit.size()
+
+
 func rev_for(p: String) -> int:
 	return _round * STAGES.size() + _steps[p]
 
