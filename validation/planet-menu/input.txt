@@ -1,0 +1,19 @@
+7b2a99fc6c6c79dcdb187be474d548328d0ff24c
+{
+  version: '4.7.1.stable.double.custom_build.a13da4feb',
+  raw: {
+    code: 0,
+    stdout: '4.7.1.stable.double.custom_build.a13da4feb\r\n',
+    stderr: '',
+    timedOut: false
+  }
+}
+managed godot-1
+{"count":30,"items":[],"mode":"closed","request":false,"valid":true,"visible":false}
+{"act":[141,382],"bag":[244,188],"count":30,"items":[],"mode":"closed","request":false,"valid":true,"visible":true}
+{"act":[170,382],"bag":[244,192],"count":30,"items":[0,0,0,0],"last":[552,312],"mode":"prop","request":false,"second":[552,232],"valid":true,"visible":true}
+{"act":[152,382],"bag":[244,192],"count":29,"items":[1,0,0,0],"last":[552,313],"mode":"prop","request":false,"second":[552,233],"valid":true,"visible":true}
+{"act":[152,382],"bag":[244,192],"count":28,"items":[1,0,0,2],"last":[552,313],"mode":"prop","request":false,"second":[552,233],"valid":true,"visible":true}
+{"act":[152,382],"bag":[244,192],"count":28,"items":[1,2,0,0],"last":[552,314],"mode":"prop","request":false,"second":[552,233],"valid":true,"visible":true}
+{"act":[152,382],"bag":[244,192],"count":29,"items":[1,0,0,0],"last":[552,313],"mode":"prop","request":false,"second":[552,233],"valid":true,"visible":true}
+{"count":29,"items":[1,0,0,0],"mode":"prop","request":false,"valid":true,"visible":false}

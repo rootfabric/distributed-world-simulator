@@ -1,0 +1,146 @@
+{
+  "reconnect": true,
+  "commits": 30,
+  "replays": 1,
+  "denials": 1,
+  "crossings": 1,
+  "materials": 80,
+  "observations": {
+    "P1": {
+      "shelf": {
+        "angle": 0.694498265626556,
+        "center": "(0.0, 0.395, 0.02895313643851)",
+        "count": 0,
+        "id": 83,
+        "kg": 8.0,
+        "mode": "shelf",
+        "speed": 0.0,
+        "tall": 0
+      },
+      "prop": {
+        "angle": 1.30899693899575,
+        "center": "(0.0, 0.43574072828613, 0.09264761936218)",
+        "count": 0,
+        "id": 83,
+        "kg": 8.0,
+        "mode": "prop",
+        "speed": 0.0,
+        "tall": 0
+      },
+      "cargo": {
+        "angle": 1.01503322195195,
+        "center": "(0.02071428571429, 0.33924986284741, 0.08088630643892)",
+        "count": 2,
+        "id": 83,
+        "kg": 14.0,
+        "mode": "cargo",
+        "speed": 0.0,
+        "tall": 2
+      },
+      "bolted": {
+        "angle": 0.0,
+        "center": "(-0.029, 0.28, 0.022)",
+        "count": 1,
+        "id": 83,
+        "kg": 10.0,
+        "mode": "bolted",
+        "speed": 0.0,
+        "tall": 0
+      },
+      "carrying": {
+        "id": 83,
+        "kg": 0.0
+      },
+      "moved": {
+        "angle": 0.0,
+        "center": "(-0.029, 0.28, 0.022)",
+        "count": 1,
+        "id": 83,
+        "kg": 10.0,
+        "mode": "bolted",
+        "speed": 0.0,
+        "tall": 0
+      },
+      "bare": {
+        "angle": 0.0,
+        "center": "(-0.04833333333333, 0.18666666666667, 0.03666666666667)",
+        "count": 1,
+        "id": 83,
+        "kg": 6.0,
+        "mode": "bare",
+        "speed": 0.0,
+        "tall": 0
+      }
+    },
+    "P2": {
+      "shelf": {
+        "angle": 0.694498265626556,
+        "center": "(0.0, 0.395, 0.02895313643851)",
+        "count": 0,
+        "id": 83,
+        "kg": 8.0,
+        "mode": "shelf",
+        "speed": 0.0,
+        "tall": 0
+      },
+      "prop": {
+        "angle": 1.30899693899575,
+        "center": "(0.0, 0.43574072828613, 0.09264761936218)",
+        "count": 0,
+        "id": 83,
+        "kg": 8.0,
+        "mode": "prop",
+        "speed": 0.0,
+        "tall": 0
+      },
+      "cargo": {
+        "angle": 1.01503322195195,
+        "center": "(0.02071428571429, 0.33924986284741, 0.08088630643892)",
+        "count": 2,
+        "id": 83,
+        "kg": 14.0,
+        "mode": "cargo",
+        "speed": 0.0,
+        "tall": 2
+      },
+      "bolted": {
+        "angle": 0.0,
+        "center": "(-0.029, 0.28, 0.022)",
+        "count": 1,
+        "id": 83,
+        "kg": 10.0,
+        "mode": "bolted",
+        "speed": 0.0,
+        "tall": 0
+      },
+      "carrying": {
+        "id": 83,
+        "kg": 0.0
+      },
+      "moved": {
+        "angle": 0.0,
+        "center": "(-0.029, 0.28, 0.022)",
+        "count": 1,
+        "id": 83,
+        "kg": 10.0,
+        "mode": "bolted",
+        "speed": 0.0,
+        "tall": 0
+      },
+      "bare": {
+        "angle": 0.0,
+        "center": "(-0.04833333333333, 0.18666666666667, 0.03666666666667)",
+        "count": 1,
+        "id": 83,
+        "kg": 6.0,
+        "mode": "bare",
+        "speed": 0.0,
+        "tall": 0
+      }
+    }
+  },
+  "seconds": 14.484,
+  "graphics": false,
+  "head": "abb33c24c776c07c4dcaff36e18e1322ddfff8b8",
+  "dirty": true
+}

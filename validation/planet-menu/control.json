@@ -1,0 +1,19 @@
+{
+  "subject": "7b2a99fc6c6c79dcdb187be474d548328d0ff24c",
+  "canonical_main": "e3e9a3b98845a936e42826910f8162e6ec5df2e4",
+  "adapter": "CONTROL_DEVELOPMENT.ps1",
+  "results": {
+    "DRIVE": {
+      "code": "CONTRACT_OR_DEPENDENCY_INVALID",
+      "detail": "SCHEMA_INVALID:evidence:MVP8-EVIDENCE-MAP-90BC1026-R1.v1.json:directional_pc0:'PENDING' is not one of ['NON_RED', 'RED', 'NOT_RUN']; focused_validation:'PASS_TWO_EXACT_RUNS' is not one of ['PASS', 'FAIL', 'NOT_REQUIRED']; full_regression:'PENDING' is not one of ['PASS', 'FAIL', 'NOT_REQUIRED']"
+    },
+    "CLOSE_ROLE": {
+      "code": "CONTRACT_OR_DEPENDENCY_INVALID",
+      "detail": "SCHEMA_INVALID:evidence:MVP8-EVIDENCE-MAP-90BC1026-R1.v1.json:directional_pc0:'PENDING' is not one of ['NON_RED', 'RED', 'NOT_RUN']; focused_validation:'PASS_TWO_EXACT_RUNS' is not one of ['PASS', 'FAIL', 'NOT_REQUIRED']; full_regression:'PENDING' is not one of ['PASS', 'FAIL', 'NOT_REQUIRED']"
+    },
+    "CLOSE_MISSION": {
+      "code": "CONTRACT_OR_DEPENDENCY_INVALID",
+      "detail": "SCHEMA_INVALID:evidence:MVP8-EVIDENCE-MAP-90BC1026-R1.v1.json:directional_pc0:'PENDING' is not one of ['NON_RED', 'RED', 'NOT_RUN']; focused_validation:'PASS_TWO_EXACT_RUNS' is not one of ['PASS', 'FAIL', 'NOT_REQUIRED']; full_regression:'PENDING' is not one of ['PASS', 'FAIL', 'NOT_REQUIRED']"
+    }
+  }
+}
