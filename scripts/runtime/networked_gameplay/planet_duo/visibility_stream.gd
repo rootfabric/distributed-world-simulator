@@ -114,6 +114,8 @@ static func _public_fields(s: Dictionary) -> bool:
 			continue
 		if s.kind == "player" and field in Index.PUBLIC_POSE:
 			continue
+		if s.kind == "building" and Index.valid_extra(field, s):
+			continue
 		if s.kind in ["crate", "building", "ship", "container"] and field in Index.PUBLIC_OBJECT:
 			continue
 		if s.kind == "beacon" and field == "lit":

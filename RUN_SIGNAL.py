@@ -55,6 +55,10 @@ def run(args):
         runtime = "res://scripts/research/fabric_planet/depot.gd"
         walkthrough = "res://tests/research/fabric_planet/depot_walk.gd"
 
+    if args.workshop:
+        runtime = "res://scripts/research/fabric_planet/workshop.gd"
+        walkthrough = "res://tests/research/fabric_planet/workshop_walk.gd"
+
     def start(name, entry=runtime, *extra):
         role = "P2" if name == "resume" else name
         visual = role in ("P1", "P2") and (
@@ -215,7 +219,10 @@ def run(args):
             if "DRAINED" not in logs["gateway"]:
                 (out / "drain").touch()
                 continue
-            if args.depot:
+            if args.workshop:
+                from tools.live2.workshop_audit import audit_workshop
+                result = audit_workshop(logs)
+            elif args.depot:
                 from tools.live2.depot_audit import audit_depot
                 result = audit_depot(logs)
             else:
@@ -237,7 +244,9 @@ def run(args):
                     else ["P1-deck"]
                     + ([] if args.sandbox else ["P1-beacon", "P2-beacon"])
                 )
-                if args.depot:
+                if args.workshop:
+                    shots = ["P1-closed", "P1-open", "P1-return"]
+                elif args.depot:
                     shots = ["P1-loaded", "P1-broken", "P1-repaired"]
                 for shot in shots:
                     require((out / (shot + ".png")).stat().st_size > 1024, shot)
@@ -293,7 +302,10 @@ if __name__ == "__main__":
         help="continuous builder demo, add --graphics to watch both clients",
     )
     cli.add_argument("--depot", action="store_true", help="experimental FABRIC storage platforms")
+    cli.add_argument("--workshop", action="store_true", help="FABRIC timber, shelves and hinges")
     args = cli.parse_args()
+    if args.workshop:
+        args.depot = True
     if args.depot:
         if args.items != 1 or args.sandbox:
             cli.error("depot uses two Builder players and one standard loadout")

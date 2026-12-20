@@ -367,6 +367,8 @@ func _publish() -> void:
 		mine.sail_ready = can_depart
 		mine.notice = notices[p].text if notices.has(p) and notices[p].until > router.ticks else ""
 		mine.erase("ship_x")
+		if stock.has_method("personal_workshop"):
+			mine.bench = stock.personal_workshop(p)
 		if sent.get(p, -1) != mine.revision:
 			mine.ids = stock.snapshot(p).ids
 			sent[p] = mine.revision

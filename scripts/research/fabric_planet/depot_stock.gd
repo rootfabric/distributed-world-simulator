@@ -73,13 +73,17 @@ func sample(routes: Dictionary, peers: Dictionary) -> void:
 			contacts[p] = [deck, Rules.tile(pos)]
 
 
+func _carried_kg(p: String) -> float:
+	return Physics.carried_kg(bags[p], snapshot(p).count)
+
+
 func _external(id: int) -> Vector2:
 	var w: Dictionary = walls[id]
 	var key := [w.deck, w.plan.cell]
 	var kg := Vector2.ZERO
 	for p in contacts:
 		if contacts[p] == key:
-			kg.x += Physics.PERSON_KG + Physics.carried_kg(bags[p], snapshot(p).count)
+			kg.x += Physics.PERSON_KG + _carried_kg(p)
 	for row in loose.values():
 		if row.deck == w.deck and Rules.tile(row.anchor) == w.plan.cell:
 			kg.y += Physics.item_kg(row.item)
@@ -92,11 +96,16 @@ func advance_platforms() -> Array:
 		var s: Dictionary = platforms[id]
 		var kg := _external(id)
 		var before: int = s.breaks
+		var previous: Dictionary = s.report
 		s.report = physics.step(s, kg.x, kg.y)
 		if s.breaks != before:
 			_touch(s)
 			s.report.revision = s.revision
 			failures.append(id)
+		# Item revision fences player commands. Publication also advances on
+		# passive physical changes, including the very last tick of damage.
+		if previous != s.report:
+			public_revision += 1
 	return failures
 
 

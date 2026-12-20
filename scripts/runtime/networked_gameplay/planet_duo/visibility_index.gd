@@ -42,6 +42,44 @@ func upsert(state: Dictionary, kind: String, radius_m: float = -1.0) -> void:
 	locations[id] = {"width":width, "key":key}
 
 
+static func _platform(value: Variant) -> bool:
+	if not value is Dictionary or value.size() != 17:
+		return false
+	if value.get("state") not in ["ok","warning","overload","damaged","broken"] or (
+			value.get("container") not in ["box","barrel"]):
+		return false
+	for k in ["units","supports","damage","breaks","repairs","revision"]:
+		if not value.get(k) is int or value[k] < 0:
+			return false
+	for k in ["dead_kg","stored_kg","people_kg","loose_kg","load_n","ground_n","limit_n","link_n","settlement_m"]:
+		if typeof(value.get(k)) not in [TYPE_FLOAT,TYPE_INT] or not is_finite(value[k]) or value[k] < 0:
+			return false
+	return value.supports in [2,4] and value.damage <= 30
+
+
+static func valid_extra(field: String, s: Dictionary) -> bool:
+	if field == "depot":
+		return s.get("model") == "floor" and _platform(s.depot)
+	if field != "joint" or s.get("model") not in ["door","wall"] or not s.joint is Dictionary:
+		return false
+	var j: Dictionary = s.joint
+	if not j.get("revision") is int or j.revision <= 0:
+		return false
+	if j.get("wood") == "":
+		return j.size() == 2
+	if j.get("wood") not in ["pine","oak"] or not j.get("kg") is float or not is_finite(j.kg) or j.kg <= 0:
+		return false
+	if s.model == "door":
+		return j.size() == 7 and j.get("locked") is bool and j.get("angle") is float and (
+			j.angle >= 0 and j.angle <= PI/2) and j.get("speed") is float and is_finite(j.speed) and (
+			j.get("stop") in ["closed","open","free","blocked"])
+	for key in ["com","left","right","x"]:
+		if not j.get(key) is float or not is_finite(j[key]):
+			return false
+	return j.size() == 10 and j.get("fixed") is bool and j.get("stable") is bool and (
+		j.get("units") is int and j.units >= 0)
+
+
 # Explicit public fields only. Owner inventory and private game commands never
 # enter the shared stream. A distant landmark carries no precise pose.
 static func project(record: Dictionary, distance: float) -> Dictionary:
@@ -61,6 +99,10 @@ static func project(record: Dictionary, distance: float) -> Dictionary:
 		for key in PUBLIC_OBJECT:
 			if s.has(key):
 				out[key] = s[key]
+		if record.kind == "building":
+			for field in ["depot","joint"]:
+				if s.has(field) and valid_extra(field,s):
+					out[field] = s[field].duplicate()
 	return out
 
 
