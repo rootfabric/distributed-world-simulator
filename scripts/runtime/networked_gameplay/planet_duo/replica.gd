@@ -27,7 +27,7 @@ func unpack(packet: Dictionary, player: String) -> Dictionary:
 		return {}
 	var mine: Dictionary = packet.own.duplicate()
 	var objects := mine.has("cargo")
-	if objects and (mine.has("placed") or mine.has("loose") or mine.has("containers") or mine.has("ship_x") or mine.has("ship_visible")):
+	if objects and (mine.has("placed") or mine.has("loose") or mine.has("containers") or mine.has("fixtures") or mine.has("ship_x") or mine.has("ship_visible")):
 		return {}
 	if not packet.get("view") is Dictionary or inbound.receive(packet.view) != "" or inbound.visible.has(player):
 		return {}
@@ -36,6 +36,7 @@ func unpack(packet: Dictionary, player: String) -> Dictionary:
 		mine.placed = []
 		mine.loose = []
 		mine.containers = {}
+		mine.fixtures = {}
 		mine.ship_visible = inbound.visible.has("ferry")
 		mine.ship_x = inbound.visible.ferry.pos.x if mine.ship_visible else 0.0
 	for row in inbound.visible.values():
@@ -43,6 +44,8 @@ func unpack(packet: Dictionary, player: String) -> Dictionary:
 			states[row.id] = row
 		elif not objects:
 			return {}
+		elif row.kind == "fixture":
+			mine.fixtures[row.id] = row
 		elif row.kind == "container":
 			mine.containers[row.id] = row
 		elif row.kind in ["building", "crate"]:

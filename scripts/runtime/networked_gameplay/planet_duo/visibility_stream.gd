@@ -90,12 +90,16 @@ func receive(packet: Dictionary) -> String:
 
 
 static func _public_fields(s: Dictionary) -> bool:
+	if s.kind == "fixture":
+		return s.size() == 8 and s.get("owner") in ["A","D","E","F"] and s.get("value") is int and s.get("id") in [
+			"plant/hall","plant/door","plant/generator","plant/lamp","plant/machine","plant/bin"]
 	if s.kind in ["crate", "building", "ship", "container"]:
-		if not s.get("id") is String or s.get("owner") != "gateway" or s.get("publisher") not in ["A","B","C"]:
+		var regional: bool = s.kind == "crate" and s.get("owner") in ["A","E"] and s.get("publisher") == s.owner
+		if not s.get("id") is String or (not regional and (s.get("owner") != "gateway" or s.get("publisher") not in ["A","B","C"])):
 			return false
 		if s.kind == "ship":
 			return s.id == "ferry" and s.publisher == "C" and s.size() == 8
-		if not s.get("deck") is bool or s.deck != (s.publisher == "C"):
+		if not s.get("deck") is bool or (not regional and s.deck != (s.publisher == "C")):
 			return false
 		if s.kind == "container":
 			return s.id.begins_with("container/") and s.size() == 9

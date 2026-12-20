@@ -2,7 +2,7 @@ extends RefCounted
 
 # Positions are confirmed points in the same metric frame. A cell only selects
 # candidates. Never grant interest by cell membership or by worker identity.
-const LIMITS := {"player":250.0, "crate":40.0, "container":40.0, "ship":800.0, "building":800.0, "beacon":1500.0}
+const LIMITS := {"player":250.0, "crate":40.0, "container":40.0, "ship":800.0, "building":800.0, "beacon":1500.0, "fixture":20.0}
 const PUBLIC_POSE := ["layout", "domain", "local_pos", "parent", "door_open", "online", "cargo"]
 const PUBLIC_OBJECT := ["publisher", "deck", "model", "cell", "turn", "order"]
 const MAX_RANGE := 20000.0
@@ -93,6 +93,8 @@ static func project(record: Dictionary, distance: float) -> Dictionary:
 				out[key] = s[key]
 	elif lod == "far":
 		out.pos = s.pos.snapped(Vector2(10, 10))
+	if record.kind == "fixture":
+		out.value = s.value
 	if record.kind == "beacon":
 		out.lit = s.lit
 	if record.kind in ["container", "crate", "building", "ship"]:

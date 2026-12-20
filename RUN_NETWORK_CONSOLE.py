@@ -38,6 +38,8 @@ GROUPS = {
         "runtime/v0_sm1_gateway_failure_restart", "runtime/v0_sm1_authority_recovery",
         "runtime/v0_sm1_repeated_crossings_impaired_network",
     ),
+    "industry": ("runtime/industry", "factory_tour", "factory_one", "factory_slow",
+                 "factory_prepare", "factory_active", "factory_load"),
     "visibility": ("runtime/visibility", "runtime/relay_visibility", "visibility_processes"),
     "duo": ("baseline", "boundary", "probe", "edges"),
     "simulation": ("runtime/duo_transport", "runtime/duo_world", "runtime/duo_simulation"),
@@ -59,6 +61,12 @@ SUMMARY = re.compile(
 
 
 def command(group, case):
+    if case.startswith("factory_"):
+        scenario = case.removeprefix("factory_")
+        args = [sys.executable, "-u", "RUN_INDUSTRY.py"]
+        if scenario in ("active", "prepare", "slow"):
+            return args + ["--fault", scenario]
+        return args if scenario == "tour" else args + ["--" + scenario]
     if case == "visibility_processes":
         return [sys.executable, "-u", "RUN_VISIBILITY.py"]
     if group == "builder" and case == "builder_walk":
@@ -114,7 +122,10 @@ def validate_output(row, text):
     group, case = row["group"], row["case"]
     invalid = r"ERROR:|\[FAIL\]|DUO_FAIL|Traceback |\b[1-9]\d* failures\b(?![=])|failures=[1-9]|^FAIL:"
     ok = row["exit_code"] == 0 and not re.search(invalid, text, re.M)
-    if case == "visibility_processes":
+    if case.startswith("factory_"):
+        ok = ok and len(re.findall("^INDUSTRY_PASS ", text, re.M)) == 1
+        row["details"] = text.splitlines()[0:1] + text.splitlines()[-1:]
+    elif case == "visibility_processes":
         ok = ok and len(re.findall("^VISIBILITY_PASS ", text, re.M)) == 1
         row["details"] = text.splitlines()[:2]
     elif (group == "signal" and case.startswith("signal_")) or (group == "builder" and case == "builder_walk"):
