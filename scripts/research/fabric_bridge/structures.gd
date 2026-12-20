@@ -49,11 +49,13 @@ static func triangle(height := 1.5, width := 4.0) -> Dictionary:
 
 
 # One of two identical side trusses. Deck shares centered load equally.
-static func bridge(count := 8, height := 2.0, redundant := true, capacity := 950.0) -> Dictionary:
+static func bridge(count := 8, height := 2.0, redundant := true, capacity := 950.0, pier_spacing := 0) -> Dictionary:
 	var f = new()
 	var low := ""
 	for i in count + 1:
 		var end := "PIN" if i == 0 else ("ROLLER" if i == count else "FREE")
+		if i > 0 and pier_spacing > 0 and i % pier_spacing == 0:
+			end = "ROLLER"
 		var upper: String = f.joint("deck%03d" % i, 2.0 * i, 0, end, 8.0)
 		var lower: String = f.joint("base%03d" % i, 2.0 * i, -height)
 		f.link("post%03d" % i, upper, lower)

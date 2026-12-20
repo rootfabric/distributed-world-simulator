@@ -71,13 +71,6 @@ func _initialize() -> void:
 		var full: Dictionary = guarded.evaluate(guarded.source, load_map, false)
 		if compact.details.mode != "FULL" or compact.details.proposal != full.details.proposal:
 			return
-	# The bounded dense backend must refuse an oversized monolithic solve.
-	for count in [49, 499, 4999]:
-		var too_big := F.bridge(count)
-		var rejected := Truss.compile(too_big.snapshot, too_big.batch, 9.81)
-		if rejected.success or rejected.error_code not in ["TRUSS_INPUT_LIMIT", "TRUSS_DOF_LIMIT"]:
-			return
-		print("parts=", too_big.snapshot.parts.size(), " refused=", rejected.error_code)
 	var file := FileAccess.open("res://artifacts/bridge/timing.json", FileAccess.WRITE)
 	file.store_string(JSON.stringify(observations, "  ", true, true) + "\n")
 	file.close()

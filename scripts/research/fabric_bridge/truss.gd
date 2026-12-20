@@ -4,6 +4,8 @@ const R2 = preload("res://scripts/research/fabric_bake0/fabric_physics_r2_compil
 const Linear = preload("res://scripts/research/fabric_bake0/fabric_composition_r3_general_graph_v1.gd")
 const U = preload("res://scripts/research/fabric_bake0/fabric_bake_contract_utils_v1.gd")
 const MAX_DOF := 128
+const Band = preload("res://scripts/research/fabric_bridge/band.gd")
+var band
 
 var source := ""
 var nodes := {}
@@ -15,23 +17,28 @@ var basis := {}
 var gravity := 0.0
 
 
-static func compile(snapshot: Dictionary, batch: Dictionary, g: float) -> Dictionary:
-	if not is_finite(g) or g < 0.0 or snapshot.get("parts", []).size() > MAX_DOF:
+static func compile(snapshot: Dictionary, batch: Dictionary, g: float, narrow := false) -> Dictionary:
+	if not is_finite(g) or g < 0.0 or snapshot.get("parts", []).size() > 10000 or snapshot.get("bonds", []).size() > 30000:
 		return U.failure("TRUSS_INPUT_LIMIT")
 	var compiled := R2.compile_mechanical(snapshot, batch)
 	if not compiled.success:
 		return compiled
 	var truss = new()
-	var assembled: Dictionary = truss._assemble(snapshot, compiled.details.model, g)
+	var assembled: Dictionary = truss._assemble(snapshot, compiled.details.model, g, narrow)
 	if not assembled.success:
 		return assembled
 	truss.source = snapshot.checksum
 	return U.success({"truss": truss})
 
 
-func _assemble(snapshot: Dictionary, model: Dictionary, g: float) -> Dictionary:
+func _assemble(snapshot: Dictionary, model: Dictionary, g: float, narrow: bool) -> Dictionary:
 	gravity = g
-	for part in snapshot.parts:
+	var ordered: Array = snapshot.parts.duplicate()
+	ordered.sort_custom(func(a, b):
+		if a.local_position_m[0] == b.local_position_m[0]:
+			return a.part_id < b.part_id
+		return a.local_position_m[0] < b.local_position_m[0])
+	for part in ordered:
 		var id: String = part.part_id
 		var xyz: Array = part.local_position_m
 		var support: String = part.metadata.get("support", "FREE")
@@ -45,9 +52,12 @@ func _assemble(snapshot: Dictionary, model: Dictionary, g: float) -> Dictionary:
 			free.append([id, axis])
 			mass.append(float(part.mass_kg))
 		nodes[id] = {"p": Vector2(xyz[0], xyz[1]), "dof": index, "kg": part.mass_kg}
-	if free.size() > MAX_DOF or free.is_empty():
+	if free.is_empty():
 		return U.failure("TRUSS_DOF_LIMIT")
-	k = Linear._zero_matrix(free.size())
+	if narrow or free.size() > MAX_DOF:
+		band = Band.new(free.size())
+	else:
+		k = Linear._zero_matrix(free.size())
 	for element in model.elements:
 		if not element.active:
 			continue
@@ -61,9 +71,15 @@ func _assemble(snapshot: Dictionary, model: Dictionary, g: float) -> Dictionary:
 				continue
 			for j in 4:
 				if dofs[j] >= 0:
-					k[dofs[i]][dofs[j]] += element.stiffness_n_per_m * projection[i] * projection[j]
+					var term: float = element.stiffness_n_per_m * projection[i] * projection[j]
+					if band == null:
+						k[dofs[i]][dofs[j]] += term
+					elif not band.add(dofs[i], dofs[j], term):
+						return U.failure("TRUSS_BAND_WIDTH")
 		members.append({"e": element, "axis": n})
 	# An unrestrained mechanism is an error, never a physical break event.
+	if band != null:
+		return U.success({}) if band.factor() else U.failure("TRUSS_UNSTABLE")
 	var probe := Linear.solve_dense(k, Linear._zero_vector(free.size()))
 	if not probe.success or probe.details.pivot_condition_estimate > 1.0e10:
 		return U.failure("TRUSS_UNSTABLE")
@@ -88,6 +104,8 @@ func _loads(applied: Dictionary) -> Dictionary:
 # Exact static influence vectors. Coordinates are dead weight and vertical
 # deck loads. No time-dependent or non-linear response is inferred from them.
 func bake(deck: Array) -> Dictionary:
+	if band != null:
+		return U.failure("TRUSS_FULL_ONLY")
 	var next := {}
 	if deck.is_empty() or deck.size() >= free.size():
 		return U.failure("TRUSS_BASIS_SIZE")
@@ -130,7 +148,7 @@ func evaluate(checksum: String, applied: Dictionary, reduced := true) -> Diction
 			var trial := _recover(x, loads.details.forces, "BAKE")
 			if trial.success and trial.details.utilization < 0.85:
 				return trial
-	var full := Linear.solve_dense(k, loads.details.rhs)
+	var full: Dictionary = band.solve(loads.details.rhs) if band != null else Linear.solve_dense(k, loads.details.rhs)
 	if not full.success:
 		return full
 	return _recover(full.details.x, loads.details.forces, "FULL")
@@ -174,6 +192,8 @@ func _recover(x: Array, applied: Dictionary, mode: String) -> Dictionary:
 # Implicit midpoint on the linear system M a + c M v + K u = f.
 # The force argument is evaluated at mid-step. No fracture inside this step.
 func advance(checksum: String, state: Dictionary, applied: Dictionary, dt: float, c: float) -> Dictionary:
+	if band != null:
+		return U.failure("TRUSS_STATIC_ONLY")
 	if checksum != source:
 		return U.failure("TRUSS_STALE")
 	if not is_finite(dt) or dt <= 0.0 or dt > 0.1 or not is_finite(c) or c < 0:
