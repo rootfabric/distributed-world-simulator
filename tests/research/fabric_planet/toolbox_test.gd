@@ -16,6 +16,48 @@ func cmd(fit: String, at := Vector2i.ZERO, p := "P1", tool := "hammer") -> Dicti
 		"at":at,"tool":tool,"turn":false,"dims":SIZE}
 
 
+func clearance(dims: Vector3i, clears: bool) -> void:
+	bank = RigStock.new()
+	stock = bank
+	check(stock.setup(["P1","P2"]),"clearance setup")
+	id = send(plan("floor")).id
+	tick(1)
+	check(act("make"),"case under shelf")
+	var resize := cmd("resize")
+	resize.dims = dims
+	check(send(resize).ok and act("lid") and act("open"),"open resized case")
+	tick(60)
+	var wall: int = send(plan("wall")).id
+	check(send({"work":"pine"}).ok,"shelf material")
+	var install := {"work":"mount","id":wall,"rev":bank.sockets[wall].revision}
+	check(send(install).ok==clears,"late shelf vs resized lid")
+	check(act("lower"),"lower resized lid")
+	tick(60)
+	if bank.sockets[wall].part.is_empty():
+		check(send(install).ok,"fit shelf when closed")
+	check(act("open"),"lift under shelf")
+	tick(60)
+	check(bank.stands[id].accessible()==clears and bank.audit(),"clearance at actual dimensions")
+	check(not send(cmd("left")).ok,"no tilt underneath shelf")
+	if not clears:
+		check(is_equal_approx(bank.stands[id].lid.angle,asin(0.64)),"full size contact")
+
+
+func mixed_removal() -> void:
+	bank = RigStock.new()
+	stock = bank
+	check(stock.setup(["P1","P2"]),"removal setup")
+	id = send(plan("floor")).id
+	tick(1)
+	var stale := request("lid")
+	var previous: int = bank.bags.P1.change
+	var denied := send(stale,"P1",WEST,"remove")
+	check(not denied.ok and bank.bags.P1.change==previous and bank.platforms.has(id) and (
+		bank.receipts.has("op%d"%nonce)),"malformed removal rejected before mutation")
+	stale.erase("chest")
+	check(send(stale,"P1",WEST,"remove").ok and not bank.platforms.has(id) and bank.audit(),"normal removal")
+
+
 func _initialize() -> void:
 	quit(1)
 	stock = bank
@@ -94,5 +136,8 @@ func _initialize() -> void:
 	check(send(cmd("undivide"),"P1",EAST).ok and send(cmd("right"),"P1",EAST).ok,"free path")
 	tick(120)
 	check(box.mounts[Vector2i(6,3)].item.id==loose and bank.audit() and bank.units==80,"right wall and conservation")
+	clearance(Vector3i(24,16,16),true)
+	clearance(Vector3i(56,42,34),false)
+	mixed_removal()
 	print("TOOLBOX checks=",checks," errors=",errors)
 	quit(1 if errors else 0)

@@ -82,12 +82,16 @@ func _ceiling(id: int) -> float:
 	return Lid.ceiling(base_y)
 
 
-func upper_stop(id: int) -> float:
+func _has_shelf(id: int) -> bool:
 	for key in sockets:
 		if walls[key].plan.piece == "wall" and not sockets[key].part.is_empty() and (
 				_overhang(id,walls[key].plan)):
-			return _ceiling(id)
-	return Lid.OPEN
+			return true
+	return false
+
+
+func upper_stop(id: int) -> float:
+	return _ceiling(id) if _has_shelf(id) else Lid.OPEN
 
 
 func advance_platforms() -> Array:

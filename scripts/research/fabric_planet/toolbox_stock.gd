@@ -15,6 +15,17 @@ func _new_chest(kit: Dictionary) -> Chest:
 	return Box.new(kit)
 
 
+func _ceiling(id: int) -> float:
+	# Same conservative bracket plane as the workshop. A small lid may
+	# clear it through the full arc, including when mounting a shelf later.
+	var dim: Vector3i = stands[id].dims
+	var base_y := 0.022 if platforms[id].damage >= Physics.FAILURE_TICKS else 0.105
+	var rim := (dim.z+8)*0.01
+	var length := (dim.y+8)*0.01
+	var gap := Lid.BRACKET_BOTTOM-base_y-rim-Lid.HALF_THICKNESS
+	return minf(Lid.OPEN,asin(clampf(gap/length,0,1)))
+
+
 func _contained_items() -> Array:
 	var result := super._contained_items()
 	for tray in hand.values():
@@ -68,6 +79,8 @@ func advance_platforms() -> Array:
 func _construct(p: String, kind: String, spec: Dictionary, pos: Vector2,
 		deck: bool, ship_x: float, bodies: Array) -> Dictionary:
 	var id = spec.get("id")
+	if kind == "remove" and (spec.has("chest") or spec.has("fit") or spec.has("move")):
+		return _result(false,"Некорректная команда разборки")
 	if kind == "build" and spec.has("fit"):
 		return _fit(p,spec,pos,deck,ship_x)
 	if id is int and stands.has(id):
@@ -83,7 +96,7 @@ func _construct(p: String, kind: String, spec: Dictionary, pos: Vector2,
 			if stands[key].lean and _overhang(key,walls[id].plan):
 				return _result(false,"Сначала выровняйте ящик")
 	var result := super._construct(p,kind,spec,pos,deck,ship_x,bodies)
-	if result.ok and spec.get("chest") == "lid" and stands[id].lid != null:
+	if kind == "build" and result.ok and spec.get("chest") == "lid" and stands[id].lid != null:
 		var lid: Lid = stands[id].lid
 		lid.width = (stands[id].dims.y+8)*0.01
 		lid.inertia = lid.mass*lid.width*lid.width/3.0
@@ -116,7 +129,7 @@ func _fit(p: String, req: Dictionary, pos: Vector2, deck: bool, ship_x: float) -
 	var box: Box = stands[id]
 	var error := ""
 	if req.fit in ["left","right","level"]:
-		if req.fit != "level" and (upper_stop(id) < Lid.OPEN or (
+		if req.fit != "level" and (_has_shelf(id) or (
 				box.lid != null and not box.lid.locked and box.lid.stop != "prop")):
 			return _result(false,"Нужны свободный верх и подпорка или засов")
 		box.incline({"left":-1,"right":1,"level":0}[req.fit])
