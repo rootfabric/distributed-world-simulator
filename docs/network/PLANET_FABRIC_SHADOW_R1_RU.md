@@ -1,5 +1,8 @@
 # FABRIC F1–F4 в «Стройке»
 
+Дальнейшие этапы — [склад F5–F9](PLANET_FABRIC_DEPOT_R1_RU.md) и
+[дорожная карта бытовой физики и приборов](../plans/FABRIC_SURVIVAL_ROADMAP_RU.md).
+
 Исследовательский объём по поручению владельца. База — отдельная ветка
 codex/planet-fabric-integration-r1 от c15aa748418f79bf0bbbaab8d20febb20fb2df90
 (проверенный код 40f472dac, затем документация). Предок Playtest R1
