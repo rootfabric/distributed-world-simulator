@@ -1,0 +1,136 @@
+{
+  "schema": "control_mvp8_ledger_r4_comparison.v1",
+  "base_sha": "e3e9a3b98845a936e42826910f8162e6ec5df2e4",
+  "implementation_sha": "4ce4c3b2f80552c0cd7eb56081c067446d00ea01",
+  "implementation_tree": "0d3d0e3d3a080fd9acb46bf72337508d5ded4b4c",
+  "pc0": {
+    "directional-watch-report.json": {
+      "status": "RED",
+      "matching_base": true,
+      "excluding": [
+        "generated_at_utc"
+      ],
+      "sha256_sorted_compact_utf8": "c0fae7965fcc4f1d95129b4b20e7af6337697af8fa2f9321466f23c5480da983"
+    },
+    "project-control-report.json": {
+      "status": "RED",
+      "matching_base": true,
+      "excluding": [
+        "generated_at_utc"
+      ],
+      "sha256_sorted_compact_utf8": "e42647beab3a3515363fccb27e92f883a4134a747330a184d8f00d756ac73391"
+    }
+  },
+  "maps": {
+    "config/control/harness/executions/E2026-09-09-V0-MVP-R1/evidence/MVP8-EVIDENCE-MAP-90BC1026-R1.v1.json": "9d6d6c676fdca3501ec35b8962c8dca36eaccfd7",
+    "config/control/harness/executions/E2026-09-09-V0-MVP-R1/evidence/MVP8-EVIDENCE-MAP-DC6E7FFF-R1.v1.json": "d33191664ccaa6b00aea11220675a00939ba43b4",
+    "config/control/harness/executions/E2026-09-09-V0-MVP-R1/evidence-ledger-reconciliation.v1.json": "4a93e7233f413870629b70cdedca0e2d7ec6591b",
+    "config/control/harness/executions/E2026-09-09-V0-MVP-R1/external-role-event-witness.v1.json": "a2c07a8d7b24346abafa46513ed614b792126a97"
+  },
+  "full_regression": {
+    "mainRun": 50607383674,
+    "mainJob": 156155693834,
+    "candidateRun": 50637095932,
+    "candidateJob": 156248770496,
+    "baseTests": 382,
+    "tests": 405,
+    "unchangedFailures": [
+      "FAIL: test_consumer_identity_drift (test_mvp6_postmerge_directional_clearance.MVP6PostmergeClearanceTests.test_consumer_identity_drift) (field='passport_blob_sha')",
+      "FAIL: test_consumer_identity_drift (test_mvp6_postmerge_directional_clearance.MVP6PostmergeClearanceTests.test_consumer_identity_drift) (field='passport_path')",
+      "FAIL: test_current_producer_blob_drift_each_path (test_mvp6_postmerge_directional_clearance.MVP6PostmergeClearanceTests.test_current_producer_blob_drift_each_path) (path='scripts/network/prediction/predicted_item_interaction_journal.gd')",
+      "FAIL: test_current_producer_blob_drift_each_path (test_mvp6_postmerge_directional_clearance.MVP6PostmergeClearanceTests.test_current_producer_blob_drift_each_path) (path='scripts/runtime/networked_gameplay/m4/canonical_multiplayer_item_graph_service.gd')",
+      "FAIL: test_incomplete_producer_blob_fence_rejected (test_mvp6_postmerge_directional_clearance.MVP6PostmergeClearanceTests.test_incomplete_producer_blob_fence_rejected)",
+      "FAIL: test_real_merged_main_and_exact_live_dependencies_pass (test_mvp6_postmerge_directional_clearance.MVP6PostmergeClearanceTests.test_real_merged_main_and_exact_live_dependencies_pass)",
+      "FAIL: test_reviewed_producer_blob_drift_each_path (test_mvp6_postmerge_directional_clearance.MVP6PostmergeClearanceTests.test_reviewed_producer_blob_drift_each_path) (path='scripts/network/prediction/predicted_item_interaction_journal.gd')",
+      "FAIL: test_reviewed_producer_blob_drift_each_path (test_mvp6_postmerge_directional_clearance.MVP6PostmergeClearanceTests.test_reviewed_producer_blob_drift_each_path) (path='scripts/runtime/networked_gameplay/m4/canonical_multiplayer_item_graph_service.gd')",
+      "FAIL: test_live_proposed_r3_negative_ownership_mutations_fail_closed (test_project_control_proposed_r3_ownership_projection.ProposedR3OwnershipProjectionTests.test_live_proposed_r3_negative_ownership_mutations_fail_closed) [duplicate one T transition]",
+      "FAIL: test_live_proposed_r3_standard_and_directional_are_non_red (test_project_control_proposed_r3_ownership_projection.ProposedR3OwnershipProjectionTests.test_live_proposed_r3_standard_and_directional_are_non_red)"
+    ],
+    "assertionMessagesIdentical": true
+  },
+  "baseline_error": {
+    "code": "CONTRACT_OR_DEPENDENCY_INVALID",
+    "detail": "SCHEMA_INVALID:evidence:MVP8-EVIDENCE-MAP-90BC1026-R1.v1.json:directional_pc0:'PENDING' is not one of ['NON_RED', 'RED', 'NOT_RUN']; focused_validation:'PASS_TWO_EXACT_RUNS' is not one of ['PASS', 'FAIL', 'NOT_REQUIRED']; full_regression:'PENDING' is not one of ['PASS', 'FAIL', 'NOT_REQUIRED']"
+  },
+  "v0": {
+    "repository": {
+      "current_branch": "codex/mvp8-ledger-repair-r4",
+      "current_branch_head_sha": "4ce4c3b2f80552c0cd7eb56081c067446d00ea01",
+      "event_ledger_head_sha": "163e0ba31866ba180734fa6802bbef26c23bb72e",
+      "event_subject_head_sha": "58338760f3fee7844102f69aa28d77b3a0257fd1",
+      "implementation_head_sha": "4dc211dc7a6d3d33d15331a15701c2f5d3574470",
+      "origin_main_head_sha": "e3e9a3b98845a936e42826910f8162e6ec5df2e4",
+      "worktree_dirty": false
+    },
+    "selected_execution": "config/control/harness/executions/E2026-09-09-V0-MVP-R1",
+    "selected_checkpoint": "V0_PLAYABLE_SEAMLESS_PLANET_COMPOSITION_ACCEPTANCE",
+    "runtime_authorized": false,
+    "findings": [
+      "MAIN_MOVED_REVIEW_REQUIRED",
+      "WORK_ORDER_BRANCH_NOT_CHECKED_OUT",
+      "EVIDENCE_HEAD_STALE"
+    ],
+    "checkpoint_blockers": [
+      "REQUIRED_PREDICATES_INCOMPLETE",
+      "POST_BUILD_REVIEW_NOT_FRESH_PASS",
+      "EVIDENCE_MAP_NOT_FRESH_PASS",
+      "EPOCH_NOT_CONTINUABLE"
+    ],
+    "evidence_heads": [
+      "ad48b24d8cde350db8c26adb958d9a0d62c6ff56",
+      "dc6e7fffa27d764ea09ded949d50b99a32fa4d9b"
+    ],
+    "epoch_validation": {
+      "action": "BLOCK_CONTINUATION",
+      "base_sha": "3d7672cba293d8e7bd72427b803f73fc8fcee5da",
+      "main_sha": "e3e9a3b98845a936e42826910f8162e6ec5df2e4",
+      "reason": "CANONICAL_MAIN_ADVANCED_WITHOUT_RECORDED_AUDIT",
+      "status": "MAIN_MOVED_REVIEW_REQUIRED"
+    }
+  },
+  "commands": {
+    "Status": {
+      "command": "STATUS",
+      "exit_code": 0,
+      "ok": true
+    },
+    "CheckConsistency": {
+      "command": "CHECK_CONSISTENCY",
+      "exit_code": 0,
+      "ok": true,
+      "warning_count": 11
+    },
+    "CheckConsistency-Candidate": {
+      "command": "CHECK_CONSISTENCY",
+      "exit_code": 0,
+      "ok": true,
+      "warning_count": 11
+    },
+    "Drive": {
+      "command": "DRIVE",
+      "exit_code": 0,
+      "ok": true,
+      "status": "CONTINUE_REQUIRED",
+      "next_actor": "INTEGRATOR",
+      "next_action": "CONTINUE_ACTIVE_WORK_ORDER_TO_IMPLEMENTED_AND_VALIDATED"
+    },
+    "CloseRole": {
+      "command": "CLOSE_ROLE",
+      "exit_code": 7,
+      "ok": false,
+      "error": {
+        "code": "ROLE_EXIT_FORBIDDEN",
+        "detail": "ROLE_STILL_OWNS_AUTOMATABLE_WORK:INTEGRATOR:CONTINUE_ACTIVE_WORK_ORDER_TO_IMPLEMENTED_AND_VALIDATED"
+      }
+    },
+    "Close": {
+      "command": "CLOSE_MISSION",
+      "exit_code": 8,
+      "ok": false,
+      "error": {
+        "code": "MISSION_EXIT_FORBIDDEN",
+        "detail": "CHECKPOINT_MISSION_STILL_OPEN:INTEGRATOR:CONTINUE_ACTIVE_WORK_ORDER_TO_IMPLEMENTED_AND_VALIDATED"
+      }
+    }
+  }
+}
