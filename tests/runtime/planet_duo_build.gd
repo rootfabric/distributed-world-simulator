@@ -47,11 +47,10 @@ func _input_tick() -> void:
 		msg.build = role + "-two"
 		second = true
 	if not converged and bag.parts == 4 and bag.count == 0 and s.seq >= 215:
-		var other: Dictionary = seen["P2" if role == "P1" else "P1"].inventory
-		if other.parts == 4 and other.count == 0 and other.attached_ids == bag.attached_ids:
-			print("CONVERGED ", JSON.stringify(bag))
-			converged = true
-			if view != null:
-				await view.capture_frame()
-				print("CAPTURED")
+		# The cluster auditor compares both private reports and all attached IDs.
+		print("CONVERGED ", JSON.stringify(bag))
+		converged = true
+		if view != null:
+			await view.capture_frame()
+			print("CAPTURED")
 	send_to("gateway", msg)

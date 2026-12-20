@@ -363,7 +363,7 @@ func _aim(states: Dictionary) -> void:
 		point.x -= ship_x
 	var cell := Rules.tile(point)
 	_plan = {"cell":cell, "turn":turn, "deck":deck, "piece":Rules.PARTS[selected]}
-	var bodies := [states.P1.pos, states.P2.pos]
+	var bodies := states.values().map(func(actor): return actor.pos)
 	_reason = Rules.check(_plan, mine.placed, mine.pos, deck, mine.ship_x, bodies)
 	if _reason == "" and mine.kits == 0 and mine.scrap < 2:
 		_reason = "Нужно 2 материала"
@@ -406,8 +406,8 @@ func present(states: Dictionary, delta: float, auto_run: bool) -> void:
 		if id != me:
 			tags[id].position = avatars[id].position + Vector3.UP * 2.25
 			tags[id].no_depth_test = not first_person
-	if not first_person:
+	if not first_person and states.has("P1") and states.has("P2"):
 		_separate_tag("P1", "P2")
 		_separate_tag("P2", "P1")
 	_aim(states)
-	_refresh_hud(states[me], states["P2" if me == "P1" else "P1"], auto_run)
+	_refresh_hud(states[me], states.get("P2" if me == "P1" else "P1", {"online":false}), auto_run)

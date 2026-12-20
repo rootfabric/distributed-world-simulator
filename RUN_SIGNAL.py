@@ -43,6 +43,7 @@ def run(args):
         DWS_RELAY_ROUNDS=str(args.rounds),
     )
     env.pop("DWS_CLUSTER_DIR", None)
+    env["DWS_PLAYER_RANGE_M"] = str(args.player_range)
     if args.check:
         env["DWS_CLUSTER_DIR"] = out.as_posix()
     jobs = {}
@@ -261,6 +262,8 @@ if __name__ == "__main__":
     cli.add_argument(
         "--builder", action="store_true", help="construction and first-person camera"
     )
+    cli.add_argument("--player-range", type=float, default=250.0,
+                     help="server-side player visibility radius in metres for interactive play")
     cli.add_argument("--disconnect", action="store_true")
     cli.add_argument("--rounds", type=int, choices=(1, 2, 3), default=1)
     cli.add_argument("--bots", type=int, choices=(10, 50, 100))
@@ -298,6 +301,10 @@ if __name__ == "__main__":
         or args.rounds != 1
     ):
         args.check = True
+    if not 0 <= args.player_range <= 20000 or (
+        args.player_range != 250 and (args.check or (args.tour and not args.graphics))
+    ):
+        cli.error("--player-range requires interactive play and a radius between 0 and 20000 m")
     if args.check and args.manual:
         cli.error("manual controls require interactive play")
     require(

@@ -38,6 +38,7 @@ GROUPS = {
         "runtime/v0_sm1_gateway_failure_restart", "runtime/v0_sm1_authority_recovery",
         "runtime/v0_sm1_repeated_crossings_impaired_network",
     ),
+    "visibility": ("runtime/visibility", "visibility_processes"),
     "duo": ("baseline", "boundary", "probe", "edges"),
     "simulation": ("runtime/duo_transport", "runtime/duo_world", "runtime/duo_simulation"),
     "cluster": ("bots10", "bots50", "bots100", "construction"),
@@ -58,6 +59,8 @@ SUMMARY = re.compile(
 
 
 def command(group, case):
+    if case == "visibility_processes":
+        return [sys.executable, "-u", "RUN_VISIBILITY.py"]
     if group == "builder" and case == "builder_walk":
         return [sys.executable, "-u", "RUN_SIGNAL.py", "--headless", "--builder"]
     if group == "signal" and case.startswith("signal_"):
@@ -111,7 +114,10 @@ def validate_output(row, text):
     group, case = row["group"], row["case"]
     invalid = r"ERROR:|\[FAIL\]|DUO_FAIL|Traceback |\b[1-9]\d* failures\b(?![=])|failures=[1-9]|^FAIL:"
     ok = row["exit_code"] == 0 and not re.search(invalid, text, re.M)
-    if (group == "signal" and case.startswith("signal_")) or (group == "builder" and case == "builder_walk"):
+    if case == "visibility_processes":
+        ok = ok and len(re.findall("^VISIBILITY_PASS ", text, re.M)) == 1
+        row["details"] = text.splitlines()[:2]
+    elif (group == "signal" and case.startswith("signal_")) or (group == "builder" and case == "builder_walk"):
         ok = ok and len(re.findall("^SIGNAL_PASS ", text, re.M)) == 1
         row["details"] = text.splitlines()[:2]
     elif group == "cluster" or (group == "nested" and case.startswith("nested_")):

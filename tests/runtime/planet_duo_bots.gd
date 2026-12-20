@@ -52,7 +52,11 @@ func _process(_delta: float) -> bool:
 					if event.data.has("start"):
 						b.ready = true
 					else:
-						_apply(name, b, event.data, now)
+						var states: Dictionary = b.replica.unpack(event.data, name)
+						if states.is_empty():
+							fail("visibility packet")
+							return false
+						_apply(name, b, states, now)
 				_:
 					fail(str(event))
 	return false

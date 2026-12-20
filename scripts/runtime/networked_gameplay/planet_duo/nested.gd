@@ -192,6 +192,7 @@ func _publish() -> void:
 		frame.revision = inventory.revision
 		frame.parts = wall.size()
 		frames[p] = frame
+	var index := _actor_index(frames)
 	for i in players.size():
 		var p: String = players[i]
 		if not peers.has(p) or (load_run and (router.ticks + i) % 6 != 0):
@@ -203,9 +204,7 @@ func _publish() -> void:
 		if sent_revision.get(p, -1) != mine.revision:
 			mine.ids = stock.snapshot(p).ids
 			sent_revision[p] = mine.revision
-		var remote: Dictionary = frames[other].duplicate()
-		remote.visible = space.visible(mine.pos, remote.pos, mine.layout)
-		send_to(p, {p: mine, other: remote})
+		_send_view(p, mine, index, other, space.visible.bind(mine.layout))
 
 
 func _snapshot(states: Dictionary) -> void:

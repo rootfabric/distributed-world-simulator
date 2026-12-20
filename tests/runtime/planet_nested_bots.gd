@@ -21,7 +21,7 @@ func _initialize() -> void:
 
 
 func _apply(name: String, b: Dictionary, states: Dictionary, now: int) -> void:
-	if not b.ready or states.size() != 2 or not states.has(name) or not states.has(b.next):
+	if not b.ready or not states.has(name) or states.size() > 2:
 		return fail("neighbourhood")
 	var s: Dictionary = states[name]
 	var prev: Dictionary = b.replica.seen.get(name, s)
@@ -38,14 +38,14 @@ func _apply(name: String, b: Dictionary, states: Dictionary, now: int) -> void:
 			return fail("private inventory")
 		print("BAG ", name, " ", s.revision, " ", Marshalls.raw_to_base64(s.ids.to_byte_array()))
 		b.rev = s.revision
-	if states[b.next].has("ids"):
+	if states.get(b.next, {}).has("ids"):
 		return fail("foreign inventory")
 	var axis := Vector2.ZERO
 	var msg := {}
 	if s.bag_count == items:
 		var target := -0.8 if b.inbound else 0.8
 		axis.x = clampf((target - s.pos.x) / 1.35, -1, 1)
-		if b.inbound and not b.sent and absf(s.pos.x - target) < 0.15 and absf(states[b.next].pos.x + target) < 0.15:
+		if b.inbound and states.has(b.next) and not b.sent and absf(s.pos.x - target) < 0.15 and absf(states[b.next].pos.x + target) < 0.15:
 			msg.action = "give"
 			msg.op = "gift"
 			b.sent = true

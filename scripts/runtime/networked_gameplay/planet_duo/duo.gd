@@ -6,6 +6,8 @@ const Authority = preload("res://scripts/runtime/networked_gameplay/planet_duo/a
 const Gateway = preload("res://scripts/runtime/networked_gameplay/planet_duo/gateway.gd")
 const Replica = preload("res://scripts/runtime/networked_gameplay/planet_duo/replica.gd")
 const Regions = preload("res://scripts/runtime/networked_gameplay/planet_duo/regions.gd")
+const VisibilityIndex = preload("res://scripts/runtime/networked_gameplay/planet_duo/visibility_index.gd")
+const VisibilityStream = preload("res://scripts/runtime/networked_gameplay/planet_duo/visibility_stream.gd")
 const VIEW_PATH := "res://scripts/runtime/networked_gameplay/planet_duo/view.gd"
 const PLAYERS := ["P1", "P2"]
 const STEP = Regions.STEP
@@ -18,6 +20,8 @@ var trace: FileAccess
 var drained := false
 var router
 var replica := Replica.new()
+var outbound := {}
+var player_radius: float = VisibilityIndex.LIMITS.player
 var role: String
 var peers := {}
 var identities := {}
@@ -81,6 +85,11 @@ func _start(port: int) -> void:
 		if trace == null:
 			return fail("trace open")
 	if role == "gateway":
+		var radius := OS.get_environment("DWS_PLAYER_RANGE_M")
+		if not radius.is_empty():
+			if not radius.is_valid_float() or not is_finite(float(radius)) or float(radius) < 0 or float(radius) > VisibilityIndex.MAX_RANGE:
+				return fail("invalid player visibility")
+			player_radius = float(radius)
 		router = Gateway.new()
 		router.record = _record
 		router.layout = 1 if servers.size() == 4 else 0
@@ -131,6 +140,7 @@ func _lost(id: String) -> void:
 		return fail("disconnected " + name)
 	if name in players:
 		peers.erase(name)
+		outbound.erase(name)
 		identities.erase(id)
 		if ready:
 			router.input(name, Vector2.ZERO)
@@ -176,7 +186,7 @@ func _process(delta: float) -> bool:
 		return false
 	if not ready:
 		return false
-	if view != null and seen.size() == 2:
+	if view != null and seen.has(role):
 		view.present(seen, delta, auto_run)
 	elapsed += delta
 	if elapsed >= STEP:
@@ -218,7 +228,10 @@ func _receive(peer: String, msg: Dictionary) -> void:
 		for command in msg.get("batch", []):
 			_worker(command)
 	else:
-		_snapshot(msg)
+		var states := replica.unpack(msg, role)
+		if states.is_empty():
+			return fail("visibility packet")
+		_snapshot(states)
 
 
 func _input_tick() -> void:
@@ -323,20 +336,29 @@ func _advance(now: int) -> void:
 
 
 func _publish() -> void:
-	var states: Dictionary = router.published
-	if states.size() != players.size():
-		return
+	var index := _actor_index(router.published)
 	for i in players.size():
 		var p: String = players[i]
-		if not peers.has(p):
-			continue
-		if load_run:
-			# Each independent bot gets its own and one neighbouring replica.
-			if (router.ticks + i) % 6 == 0:
-				var other: String = players[(i + 1) % players.size()]
-				send_to(p, {p: states[p], other: states[other]})
-		else:
-			send_to(p, states)
+		if peers.has(p) and (not load_run or (router.ticks + i) % 6 == 0):
+			_send_view(p, router.published[p], index, players[(i + 1) % players.size()])
+
+
+func _actor_index(frames: Dictionary) -> RefCounted:
+	var index := VisibilityIndex.new()
+	for id in frames:
+		index.upsert(frames[id], "player", player_radius)
+	return index
+
+
+func _send_view(p: String, mine: Dictionary, index: RefCounted, bot_partner: String,
+		sight := Callable()) -> void:
+	# The paired load generator subscribes to just its assigned peer.
+	# Interactive sessions subscribe to all spatially relevant players.
+	var allowed = [bot_partner] if load_run else null
+	var rows: Dictionary = index.query(mine.pos, p, VisibilityIndex.MAX_RANGE, sight, allowed)
+	if not outbound.has(p):
+		outbound[p] = VisibilityStream.new()
+	send_to(p, {"own":mine, "view":outbound[p].publish(rows)})
 
 
 func _gateway(sender: String, m: Dictionary) -> void:
@@ -374,7 +396,7 @@ func _handle_input(source: String, m: Dictionary) -> void:
 
 
 func _snapshot(states: Dictionary) -> void:
-	if states.size() != 2 or not states.has("P1") or not states.has("P2"):
+	if not states.has(role):
 		return fail("incomplete snapshot")
 	var error := replica.accept(states, last_packet)
 	if not error.is_empty():
@@ -382,7 +404,7 @@ func _snapshot(states: Dictionary) -> void:
 	seen = replica.seen
 	if last_packet - last_report >= 1000:
 		last_report = last_packet
-		print("LIVE ", seen.P1.seq, " ", seen.P2.seq)
-		if capture and view != null and seen.P1.epoch >= 2:
+		print("LIVE ", seen.get("P1", {}).get("seq", -1), " ", seen.get("P2", {}).get("seq", -1))
+		if capture and view != null and seen.has("P1") and seen.P1.epoch >= 2:
 			capture = false
 			view.capture_frame()

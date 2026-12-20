@@ -417,10 +417,13 @@ func present(states: Dictionary, delta: float, auto_run: bool) -> void:
 	var shift: float = _ship.position.x - mine.ship_x
 	# The ship moves the passengers. Do not play a run cycle for its velocity.
 	if moving:
-		for id in COLORS:
+		for id in states:
 			shown[id] = states[id].pos
 	super.present(states, delta, auto_run)
 	for id in COLORS:
+		if not states.has(id):
+			_cells[id].visible = false
+			continue
 		var s: Dictionary = states[id]
 		avatars[id].visible = s.online
 		tags[id].visible = s.online
@@ -454,18 +457,19 @@ func present(states: Dictionary, delta: float, auto_run: bool) -> void:
 	_sync_items(mine, shift)
 	_workshop_hints(mine, shift)
 	var here: Vector3 = avatars[me].position
+	var partner: Dictionary = states.get(other, {"id":other, "online":false})
 	var pair: Vector3 = avatars[other].position - here
-	if not states[other].online:
+	if not partner.online:
 		pair = Vector3.ZERO
 	var focus := here + pair.limit_length(8.5) * 0.38
 	focus.y = 0.63
 	var distance := maxf(11.0, minf(15.5, 1.3 * pair.length()))
 	camera.position = focus + Vector3(0.23, 0.64, 0.77).normalized() * distance
 	camera.look_at(focus)
-	if states[other].online:
+	if partner.online:
 		_separate_tag("P1", "P2")
 		_separate_tag("P2", "P1")
-	_update_hud(mine, states[other], auto_run)
+	_update_hud(mine, partner, auto_run)
 
 
 func _separate_tag(id: String, partner: String) -> void:

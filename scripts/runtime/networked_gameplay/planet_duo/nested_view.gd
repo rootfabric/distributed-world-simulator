@@ -247,10 +247,8 @@ func present(states: Dictionary, delta: float, auto_run: bool) -> void:
 	super.present(states, delta, auto_run)
 	var mine: Dictionary = states[me]
 	var other := "P2" if me == "P1" else "P1"
-	avatars[other].visible = states[other].visible
-	tags[other].visible = states[other].visible
 	var a: Vector3 = avatars[me].position
-	var b: Vector3 = avatars[other].position
+	var b: Vector3 = avatars[other].position if states.has(other) else a
 	var focus := a + (b - a).limit_length(12) * 0.46 + Vector3.UP * 1.3
 	var distance := maxf(11.5, a.distance_to(b) * 1.12)
 	camera.position = focus + Vector3(0.16, 0.51, 0.84).normalized() * distance
@@ -263,10 +261,10 @@ func present(states: Dictionary, delta: float, auto_run: bool) -> void:
 	while built.get_child_count() < mini(4, mine.parts):
 		_panel(built.get_child_count())
 	_room_sign.text = "КОМНАТА    /    " + ("C" if mine.layout & Space.ROOM_SERVER else "B")
-	for id in COLORS:
+	for id in states:
 		tags[id].text = "%s  ·  %s" % [id, states[id].owner]
 	# Separate tags while the two characters pass in adjacent lanes.
-	if a.distance_to(b) < 2.1:
+	if states.has(other) and a.distance_to(b) < 2.1:
 		tags.P1.position.y += 0.38
 	hud.text = "%s    /    %s    /    Сервер %s    •    %s" % [
 		me, DOMAINS.get(mine.domain, mine.domain), mine.owner, "Авто" if auto_run else "Вручную"]

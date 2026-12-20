@@ -7,6 +7,7 @@ const Avatar = preload("res://scripts/characters/avatar/player_avatar_host.gd")
 const Contract = preload("res://scripts/characters/avatar/avatar_contract.gd")
 const COLORS := {"P1": Color("71e5ff"), "P2": Color("ffca69")}
 
+var avatar_runtime := {}
 var markers := Node3D.new()
 var built := Node3D.new()
 var layout := -1
@@ -60,24 +61,10 @@ func setup(player: String) -> bool:
 	var runtime: Dictionary = Bootstrap.create_runtime()
 	if not runtime.success:
 		return false
+	avatar_runtime = runtime
 	for id in COLORS:
-		var actor := Avatar.new()
-		add_child(actor)
-		if not actor.setup(runtime.details.catalog, runtime.details.providers, "character/quaternius/regular", id == me).success:
+		if not _add_actor(id):
 			return false
-		actor.set_first_person_mode(false)
-		print("MODEL ", id, " ", actor.create_report().presenter.engine.asset_mode)
-		avatars[id] = actor
-		yaw[id] = 0.0
-		var tag := Label3D.new()
-		tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-		tag.modulate = COLORS[id]
-		tag.font_size = 36
-		tag.outline_size = 12
-		tag.no_depth_test = true
-		tag.pixel_size = 0.007
-		add_child(tag)
-		tags[id] = tag
 	add_child(markers)
 	add_child(built)
 	var panel := PanelContainer.new()
@@ -150,8 +137,47 @@ func read_axis() -> Vector2:
 	).limit_length()
 
 
+func _add_actor(id: String) -> bool:
+	var actor := Avatar.new()
+	add_child(actor)
+	if not actor.setup(avatar_runtime.details.catalog, avatar_runtime.details.providers, "character/quaternius/regular", id == me).success:
+		return false
+	actor.set_first_person_mode(false)
+	print("MODEL ", id, " ", actor.create_report().presenter.engine.asset_mode)
+	avatars[id] = actor
+	yaw[id] = 0.0
+	var tag := Label3D.new()
+	tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	tag.modulate = COLORS.get(id, Color("b4ecbc"))
+	tag.font_size = 36
+	tag.outline_size = 12
+	tag.no_depth_test = true
+	tag.pixel_size = 0.007
+	add_child(tag)
+	tags[id] = tag
+	avatars[id].visible = false
+	tag.visible = false
+	return true
+
+
 func present(states: Dictionary, delta: float, auto_run: bool) -> void:
-	for id in COLORS:
+	for id in avatars.keys():
+		if not states.has(id):
+			avatars[id].visible = false
+			tags[id].visible = false
+			shown.erase(id)
+			if not COLORS.has(id):
+				avatars[id].queue_free()
+				tags[id].queue_free()
+				yaw.erase(id)
+				avatars.erase(id)
+				tags.erase(id)
+	for id in states:
+		if not avatars.has(id) and not _add_actor(id):
+			push_error("avatar setup")
+			continue
+		avatars[id].visible = true
+		tags[id].visible = true
 		var s: Dictionary = states[id]
 		var prev: Vector2 = shown.get(id, s.pos)
 		var pos := prev.lerp(s.pos, 1.0 - exp(-18.0 * delta))
@@ -170,8 +196,10 @@ func present(states: Dictionary, delta: float, auto_run: bool) -> void:
 		tags[id].position = actor.position + Vector3.UP * 2.25
 		tags[id].text = "%s   /   %s" % [id, s.owner]
 	var focus: Vector3 = avatars[me].position
-	var other: Vector3 = avatars["P2" if me == "P1" else "P1"].position
-	focus += (other - focus).limit_length(12.0) * 0.4
+	var partner := "P2" if me == "P1" else "P1"
+	if states.has(partner):
+		var other: Vector3 = avatars[partner].position
+		focus += (other - focus).limit_length(12.0) * 0.4
 	camera.position = focus + Vector3(-4.8, 5.4, 9.5)
 	camera.look_at(focus + Vector3.UP)
 	var mine: Dictionary = states[me]

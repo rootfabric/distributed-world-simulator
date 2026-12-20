@@ -301,6 +301,7 @@ func _publish() -> void:
 		s.target = _target(p,s.cargo,s.ship_x)
 		s.interact = _usable(p,s,s.cargo)
 		frames[p] = s
+	var index := _actor_index(frames)
 	for i in players.size():
 		var p: String = players[i]
 		if not peers.has(p) or (load_run and (router.ticks + i) % 6 != 0):
@@ -313,7 +314,7 @@ func _publish() -> void:
 		if sent.get(p, -1) != mine.revision:
 			mine.ids = stock.snapshot(p).ids
 			sent[p] = mine.revision
-		send_to(p,{p:mine,other:frames[other]})
+		_send_view(p, mine, index, other)
 
 
 func _on_drain() -> bool:
@@ -372,8 +373,9 @@ func _input_tick() -> void:
 			msg.use = true
 			msg.revision = s.revision
 	if auto_run:
-		var other: Dictionary = seen["P2" if role == "P1" else "P1"]
-		msg = _pilot_controls(s, other, msg)
+		var other: Dictionary = seen.get("P2" if role == "P1" else "P1", {})
+		if not other.is_empty():
+			msg = _pilot_controls(s, other, msg)
 		if msg.has("use"):
 			if auto_sent == s.revision:
 				msg.erase("use")

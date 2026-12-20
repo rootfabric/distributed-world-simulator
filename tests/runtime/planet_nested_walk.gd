@@ -27,26 +27,35 @@ func command(kind: String, op: String) -> void:
 	send_to("gateway", {"axis": Vector2.ZERO, "action": kind, "op": op})
 
 
+func _receive(peer: String, msg: Dictionary) -> void:
+	if role in PLAYERS and msg.has("own") and not msg.own.door_open:
+		# The two observers stand on opposite sides of the opaque panel.
+		for event in msg.view.events:
+			if event.op != "LEAVE" or event.size() != 3:
+				return fail("opaque door payload")
+	super._receive(peer, msg)
+
+
 func _input_tick() -> void:
 	if not seen.has(role) or finished:
 		return
 	var s: Dictionary = seen[role]
-	var b: Dictionary = seen[other]
+	var b: Dictionary = seen.get(other, {})
 	var x: float = s.pos.x
 	var axis := Vector2.ZERO
 	if not crossed:
 		var target := -0.85 if role == "P1" else 0.85
 		axis.x = clampf((target - x) * 3, -1, 1)
-		if absf(target - x) < 0.05 and absf(target + b.pos.x) < 0.05:
+		if absf(target - x) < 0.05 and (phase > 0 or (not b.is_empty() and absf(target + b.pos.x) < 0.05)):
 			axis.x = 0
-			if phase == 0 and s.door_open and b.visible:
+			if phase == 0 and s.door_open and not b.is_empty():
 				print("THROUGH ", role, " ", s.owner, " ", b.owner)
 				phase = 1
 				if role == "P1":
 					command("door", "close")
 					command("door", "close")
 			elif not s.door_open and phase == 1:
-				if b.visible:
+				if not b.is_empty():
 					return fail("opaque door")
 				phase = 2
 				print("OCCLUDED ", role)
@@ -56,7 +65,7 @@ func _input_tick() -> void:
 			elif phase == 2 and role == "P1" and s.seq >= closed_at + 14:
 				command("door", "open")
 				phase = 3
-			elif phase == 3 and s.door_open and b.visible:
+			elif phase == 3 and s.door_open and not b.is_empty():
 				command("give", "gift")
 				command("give", "gift")
 				phase = 4
@@ -78,7 +87,7 @@ func _input_tick() -> void:
 			if not (retire_room and delegated) and (not elastic or (goal > 0) == delegated):
 				stage += 1
 	else:
-		if s.parts != 4 or b.parts != 4 or not b.visible:
+		if s.parts != 4 or b.is_empty():
 			return
 		settled += 1
 		if settled >= 12:

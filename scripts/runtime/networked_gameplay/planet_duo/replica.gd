@@ -1,9 +1,22 @@
 extends RefCounted
 
 const Regions = preload("res://scripts/runtime/networked_gameplay/planet_duo/regions.gd")
+const Stream = preload("res://scripts/runtime/networked_gameplay/planet_duo/visibility_stream.gd")
+var inbound := Stream.new()
 var space = Regions
 var seen := {}
 var progress_ms := {}
+var reported_epoch := {}
+
+
+func unpack(packet: Dictionary, player: String) -> Dictionary:
+	if packet.size() != 2 or not packet.get("own") is Dictionary or packet.own.get("id") != player:
+		return {}
+	if not packet.get("view") is Dictionary or inbound.receive(packet.view) != "" or inbound.visible.has(player):
+		return {}
+	var states := inbound.visible.duplicate()
+	states[player] = packet.own
+	return states
 
 
 # Full rate clients require every step. Sampled bot streams can skip steps,
@@ -26,7 +39,8 @@ func accept(states: Dictionary, now: int, sampled: bool = false) -> String:
 			return "snapshot epoch"
 		if epochs <= 1 and epochs != int(s.owner != prev.owner):
 			return "snapshot route"
-		if not sampled and (not seen.has(p) or epochs > 0):
+		if not sampled and reported_epoch.get(p) != s.epoch:
+			reported_epoch[p] = s.epoch
 			print("SEEN ", p, " ", s.owner, " ", s.epoch, " ", s.seq, " ", s.pos)
 			if seen.has(p):
 				print("GAP ", p, " ", s.epoch, " ", now - progress_ms[p])
