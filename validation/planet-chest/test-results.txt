@@ -1,0 +1,7 @@
+acc40088b6fe1e9815b5f3e479d55cd7aa1c38f4
+4.7.1.stable.double.custom_build.a13da4feb
+CHEST checks=71 errors=0
+WORKSHOP checks=60 errors=0
+FABRIC_SHADOW 29 checks 0 failures
+DEPOT_TEST 43 checks 0 failures
+Industry: 1054 assertions, 0 failures
