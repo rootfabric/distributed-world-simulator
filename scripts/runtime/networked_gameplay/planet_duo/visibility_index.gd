@@ -58,10 +58,18 @@ static func _platform(value: Variant) -> bool:
 
 
 static func _chest(c: Variant) -> bool:
-	if not c is Dictionary or c.size() != 8 or not c.get("id") is int or c.id <= 0:
+	if not c is Dictionary or c.size() != (9 if c.has("occupied") else 8) or not c.get("id") is int or c.id <= 0:
 		return false
 	if not c.get("count") is int or c.count < 0 or c.count > 4 or not c.get("tall") is int or (
-			c.tall < 0 or c.tall >= (1 << c.count)):
+			c.tall < 0 or c.tall > 15):
+		return false
+	var mask = c.get("occupied",(1 << c.count)-1)
+	if not mask is int or mask < 0 or mask > 15 or (c.tall & mask) != c.tall:
+		return false
+	var count := 0
+	for i in 4:
+		count += (mask >> i) & 1
+	if count != c.count:
 		return false
 	if not c.get("center") is Vector3 or not c.center.is_finite():
 		return false
@@ -69,7 +77,7 @@ static func _chest(c: Variant) -> bool:
 		if not c.get(field) is float or not is_finite(c[field]):
 			return false
 	return c.kg > 0 and c.angle >= 0 and c.angle <= PI/2 and c.get("mode") in [
-		"bare","bolted","closed","lifting","held","prop","falling","cargo","shelf"]
+		"bare","cart","bolted","closed","lifting","held","prop","falling","cargo","shelf"]
 
 
 static func valid_extra(field: String, s: Dictionary) -> bool:
@@ -107,6 +115,8 @@ static func project(record: Dictionary, distance: float) -> Dictionary:
 	if record.kind == "player":
 		if s.get("chest_held") is int and s.chest_held >= 0:
 			out.chest_held = s.chest_held
+			if s.get("towing") is bool:
+				out.towing = s.towing
 		for key in PUBLIC_POSE:
 			if s.has(key):
 				out[key] = s[key]

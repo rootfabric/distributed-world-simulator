@@ -66,6 +66,9 @@ def run(args):
         runtime = "res://scripts/research/fabric_planet/chest_game.gd"
         walkthrough = "res://tests/research/fabric_planet/chest_walk.gd"
 
+    if args.menu:
+        walkthrough = "res://tests/research/fabric_planet/menu_walk.gd"
+
     def start(name, entry=runtime, *extra):
         role = "P2" if name == "resume" else name
         visual = role in ("P1", "P2") and (
@@ -226,7 +229,17 @@ def run(args):
             if "DRAINED" not in logs["gateway"]:
                 (out / "drain").touch()
                 continue
-            if args.chest:
+            if args.menu:
+                require("CONSERVED 2 80 4 8" in logs["gateway"], "material conservation")
+                for p in ("P1", "P2"):
+                    require("MENU_MATCH " in logs[p], "private inventory " + p)
+                ops = [line for line in logs["gateway"].splitlines() if line.startswith("ASSEMBLY ")]
+                require(len(ops) == 17 and all(" true false " in line for line in ops), "menu operations")
+                matches = [next(line for line in logs[p].splitlines() if line.startswith("MENU_MATCH "))
+                           for p in ("P1", "P2")]
+                require(matches[0] == matches[1], "different item serials")
+                result = {"menu": True, "materials": 80, "clients": 2}
+            elif args.chest:
                 from tools.live2.chest_audit import audit_chest
                 result = audit_chest(logs)
             elif args.workshop:
@@ -254,7 +267,9 @@ def run(args):
                     else ["P1-deck"]
                     + ([] if args.sandbox else ["P1-beacon", "P2-beacon"])
                 )
-                if args.chest:
+                if args.menu:
+                    shots = ["P1-closed", "P1-loaded", "P1-jam", "P1-taken"]
+                elif args.chest:
                     shots = ["P1-shelf", "P1-prop", "P1-cargo", "P1-bolted", "P1-moved", "P1-bare"]
                 elif args.workshop:
                     shots = ["P1-left", "P1-right", "P1-closed", "P1-blocked", "P1-open", "P1-return", "P1-bare", "P1-rehung"]
@@ -317,7 +332,12 @@ if __name__ == "__main__":
     cli.add_argument("--workshop", action="store_true", help="FABRIC timber, shelves and hinges")
     cli.add_argument("--depot-away", action="store_true", help="check depot outside visibility")
     cli.add_argument("--chest", action="store_true", help="FABRIC portable chest with hinged lid")
+    cli.add_argument("--menu", action="store_true", help="FABRIC storage menu trial")
     args = cli.parse_args()
+    if args.menu:
+        if args.disconnect:
+            cli.error("use --chest for the reconnect walkthrough")
+        args.chest = True
     if args.chest:
         args.workshop = True
     if args.depot_away:

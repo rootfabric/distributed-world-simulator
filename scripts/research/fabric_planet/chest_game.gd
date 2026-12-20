@@ -10,3 +10,15 @@ func _initialize() -> void:
 
 func _new_workshop() -> RefCounted:
 	return ChestStock.new()
+
+
+func _input_tick() -> void:
+	if view == null or not view.menu.visible or not seen.has(role):
+		return super._input_tick()
+	# The relay polls physical keys independently of Control._input.
+	auto_run = false
+	for key in _key_actions():
+		held[key] = Input.is_physical_key_pressed(key)
+	var msg: Dictionary = view.consume_placement()
+	msg.axis = Vector2.ZERO
+	_send_controls(msg)

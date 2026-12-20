@@ -15,6 +15,10 @@ func _contained_items() -> Array:
 	return result
 
 
+func _portable(box: Chest) -> bool:
+	return not box.axle.is_empty() or (box.lid != null and box.lid.locked)
+
+
 func carried_chest(p: String) -> int:
 	return carrying[p].body.id if carrying.has(p) else 0
 
@@ -31,7 +35,7 @@ func _carried_kg(p: String) -> float:
 
 func audit() -> bool:
 	for p in carrying:
-		if not bags.has(p) or carrying[p].lid == null or not carrying[p].lid.locked:
+		if not bags.has(p) or not _portable(carrying[p]):
 			return false
 	for id in stands:
 		if not platforms.has(id) or not _empty(platforms[id]) or platforms[id].container != "box":
@@ -41,6 +45,8 @@ func audit() -> bool:
 		if not is_equal_approx(platforms[id].extra_kg,stands[id].load_at_base().kg):
 			return false
 	for box in stands.values() + carrying.values():
+		if not box.valid_slots() or (not box.axle.is_empty() and (box.axle.kind != "kit" or box.lid != null)):
+			return false
 		if box.body.kind != "kit" or box.cargo.size() > Chest.CAPACITY:
 			return false
 		var lid: Lid = box.lid
@@ -91,6 +97,8 @@ func advance_platforms() -> Array:
 			continue
 		var before := box.report()
 		box.lid.step_lid(Regions.STEP,box.lower_stop(),upper_stop(id))
+		if box.lid.stop == "prop":
+			_touch(platforms[id])
 		if before != box.report():
 			public_revision += 1
 	return super.advance_platforms()
@@ -99,6 +107,8 @@ func advance_platforms() -> Array:
 func _construct(p: String, kind: String, spec: Dictionary, pos: Vector2,
 		deck: bool, ship_x: float, bodies: Array) -> Dictionary:
 	var id = spec.get("id")
+	if kind == "build" and spec.has("move"):
+		return _transfer(p,spec,pos,deck,ship_x)
 	if kind == "build" and spec.has("chest"):
 		return _chest_action(p,spec,pos,deck,ship_x)
 	if id is int and stands.has(id):
@@ -151,7 +161,20 @@ func _chest_action(p: String, spec: Dictionary, pos: Vector2, deck: bool, ship_x
 		return _result(false,"Сундук снят")
 	else:
 		match action:
+			"wheels":
+				if box.lid != null:
+					return _result(false,"Снимите крышку перед установкой колёс")
+				if box.axle.is_empty():
+					var axle := _kit(p,pos,deck,ship_x)
+					if axle.is_empty():
+						return _result(false,"Нужен комплект для колёс")
+					box.axle = axle
+				else:
+					bag.kit.append(box.axle)
+					box.axle = {}
 			"lid":
+				if not box.axle.is_empty():
+					return _result(false,"Сначала снимите колёса")
 				if box.lid == null:
 					if box.lower_stop() > 0:
 						return _result(false,"Высокий груз мешает установке")
@@ -170,7 +193,7 @@ func _chest_action(p: String, spec: Dictionary, pos: Vector2, deck: bool, ship_x
 				if action == "take":
 					if box.cargo.is_empty():
 						return _result(false,"Сундук пуст")
-					var part: Dictionary = box.cargo.pop_back()
+					var part: Dictionary = box.extract(box.cargo.size()-1)
 					bag[part.kind].append(part)
 				else:
 					if box.cargo.size() >= Chest.CAPACITY:
@@ -179,18 +202,18 @@ func _chest_action(p: String, spec: Dictionary, pos: Vector2, deck: bool, ship_x
 						var tall := _kit(p,pos,deck,ship_x)
 						if tall.is_empty():
 							return _result(false,"Нужен комплект")
-						box.cargo.append(tall)
+						box.insert(tall,box.free_slot())
 					else:
 						if bag.scrap.is_empty():
 							return _result(false,"Нет материала")
-						box.cargo.append(bag.scrap.pop_back())
+						box.insert(bag.scrap.pop_back(),box.free_slot())
 			"carry":
-				if carrying.has(p) or box.lid == null or not box.lid.locked:
+				if carrying.has(p) or not _portable(box):
 					return _result(false,"Нужен засов и свободные руки")
 				carrying[p] = box
 				stands.erase(id)
 			"salvage":
-				if box.lid != null or not box.cargo.is_empty():
+				if not box.axle.is_empty() or box.lid != null or not box.cargo.is_empty():
 					return _result(false,"Снимите крышку и выньте груз")
 				bag.kit.append(box.body)
 				stands.erase(id)
@@ -200,3 +223,119 @@ func _chest_action(p: String, spec: Dictionary, pos: Vector2, deck: bool, ship_x
 	_touch(s)
 	s.extra_kg = stands[id].load_at_base().kg if stands.has(id) else 0.0
 	return _result(true,"Сундук · готово",id)
+
+
+func towing(p: String) -> bool:
+	return carrying.has(p) and not carrying[p].axle.is_empty()
+
+
+# Positive serials are scrap, negative serials are kits. Zero is a vacant place.
+# Only the private owner packet contains serials. Reuse the actual stock items.
+static func _code(item: Dictionary) -> int:
+	return -item.id if item.kind == "kit" else item.id
+
+
+func _reachable(id: int, pos: Vector2, deck: bool, ship_x: float) -> bool:
+	if not walls.has(id) or walls[id].deck != deck:
+		return false
+	var row: Dictionary = walls[id]
+	var at := _world(row,ship_x)
+	if stands.has(id):
+		at += OFFSET.rotated(row.plan.turn*PI/2)
+	elif not sockets.has(id) or row.plan.piece != "wall" or sockets[id].part.is_empty():
+		return false
+	return pos.distance_to(at) <= DISTANCE
+
+
+func storage_view(p: String, pos: Vector2, deck: bool, ship_x: float) -> Dictionary:
+	var inventory := PackedInt32Array()
+	for item in bags[p].kit + bags[p].scrap:
+		inventory.append(_code(item))
+	var nearby := {}
+	for id in stands.keys() + sockets.keys():
+		if not _reachable(id,pos,deck,ship_x):
+			continue
+		var box: Chest = stands.get(id)
+		var row: Dictionary = platforms[id] if box else sockets[id]
+		var entry := {"revision":row.revision}
+		if box == null:
+			var items := PackedInt32Array()
+			for item in row.items:
+				items.append(_code(item))
+			entry.items = items
+		elif box.accessible():
+			var items := PackedInt32Array([0,0,0,0])
+			for item in box.cargo:
+				items[box.slots[item.id]] = _code(item)
+			entry.items = items
+		nearby[id] = entry
+	return {"bag":inventory,"nearby":nearby}
+
+
+func _transfer(p: String, spec: Dictionary, pos: Vector2, deck: bool, ship_x: float) -> Dictionary:
+	if spec.size() != 6 or not spec.move is String or spec.move not in ["put","take","shift","all","put_stack","take_stack"]:
+		return _result(false,"Неизвестная операция")
+	for key in ["id","revision","change","item","slot"]:
+		if not spec.get(key) is int:
+			return _result(false,"Проверьте выбор")
+	var id: int = spec.id
+	if not _reachable(id,pos,deck,ship_x):
+		return _result(false,"Подойдите к контейнеру")
+	var bag: Dictionary = bags[p]
+	var box: Chest = stands.get(id)
+	var row: Dictionary = platforms[id] if box else sockets[id]
+	if row.revision != spec.revision or bag.change != spec.change:
+		return _result(false,"Вещи изменились. Выберите ещё раз")
+	if box and not box.accessible():
+		return _result(false,"Поднимите крышку до 60°")
+	var contents: Array = box.cargo if box else row.items
+	var placing: bool = spec.move in ["put","put_stack"]
+	var taking: bool = spec.move in ["take","take_stack","all"]
+	if spec.slot < -1 or spec.slot >= Chest.CAPACITY or ((taking or not box) and spec.slot != -1):
+		return _result(false,"Недоступное место")
+	if spec.move == "shift" and (not box or spec.slot == -1):
+		return _result(false,"Выберите место в ящике")
+	if placing and not box and spec.item < 0:
+		return _result(false,"Полка рассчитана на лом")
+	var pocket: Array = bag.kit if spec.item < 0 else bag.scrap
+	var source: Array = pocket if placing else contents
+	var selected := []
+	for item in source:
+		if spec.move == "all" or _code(item) == spec.item:
+			selected.append(item)
+	if selected.is_empty() or (spec.move == "all" and spec.item != 0):
+		return _result(false,"Предмет недоступен")
+	var slot: int = spec.slot
+	if spec.move in ["put_stack","take_stack"]:
+		for other in source:
+			if other.kind == selected[0].kind and other.id != selected[0].id:
+				selected.append(other)
+	if box and not taking:
+		if slot == -1:
+			slot = box.free_slot()
+		if slot == -1 or box.slots.values().has(slot):
+			return _result(false,"Место занято")
+		if placing:
+			selected.resize(mini(selected.size(),Chest.CAPACITY-contents.size()))
+	# Commit only after validating the entire request, including both revisions.
+	for item in selected:
+		if spec.move == "shift":
+			box.slots[item.id] = slot
+			continue
+		if placing:
+			pocket.erase(item)
+			if box:
+				box.insert(item,slot)
+				slot = box.free_slot()
+			else:
+				contents.append(item)
+		else:
+			if box:
+				box.extract(contents.find(item))
+			else:
+				contents.erase(item)
+			bag[item.kind].append(item)
+	_touch(row)
+	if box:
+		row.extra_kg = box.load_at_base().kg
+	return _result(true,"Перемещено · %d" % selected.size(),id)

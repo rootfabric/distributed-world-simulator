@@ -333,6 +333,8 @@ func _publish() -> void:
 		var bag: Dictionary = stock.bags[p]
 		if stock.has_method("carried_chest"):
 			s.chest_held = stock.carried_chest(p)
+			if stock.has_method("towing"):
+				s.towing = stock.towing(p)
 		s.cargo = stock.cargo_for(p)
 		s.cell_id = stock.cell_for(p)
 		s.revision = stock.rev_for(p)
@@ -371,6 +373,8 @@ func _publish() -> void:
 		mine.erase("ship_x")
 		if stock.has_method("personal_workshop"):
 			mine.bench = stock.personal_workshop(p)
+		if stock.has_method("storage_view"):
+			mine.storage = stock.storage_view(p,mine.pos,mine.owner == "C",frames[p].ship_x)
 		if sent.get(p, -1) != mine.revision:
 			mine.ids = stock.snapshot(p).ids
 			sent[p] = mine.revision

@@ -121,6 +121,8 @@ static func _public_fields(s: Dictionary) -> bool:
 	for field in s:
 		if field in ["kind", "id", "owner", "epoch", "seq", "lod", "pos"]:
 			continue
+		if s.kind == "player" and field == "towing" and s[field] is bool and s.has("chest_held"):
+			continue
 		if s.kind == "player" and field == "chest_held" and s[field] is int and s[field] >= 0:
 			continue
 		if s.kind == "player" and field in Index.PUBLIC_POSE:

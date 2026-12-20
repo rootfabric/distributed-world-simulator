@@ -12,6 +12,7 @@ const BRACKET_BOTTOM := 0.94 - 0.13/2
 var item: Dictionary
 var mass: float
 var hold := 0.0
+var auto_support := false
 
 
 func _init(kit: Dictionary, kg: float) -> void:
@@ -39,9 +40,10 @@ func control(action: String) -> bool:
 			if angle != 0 or speed != 0 or stop != "closed":
 				return false
 			locked = not locked
-		"raise":
+		"raise","open":
 			if locked or stop not in ["closed","cargo","falling"]:
 				return false
+			auto_support = action == "open"
 			stop = "lifting"
 		"prop":
 			if stop == "prop":
@@ -78,6 +80,9 @@ func step_lid(dt: float, lower: float, upper: float) -> void:
 		# Only an active hand can then hold it against gravity.
 		if lifting:
 			stop = "held" if upper == OPEN else "shelf"
+			if auto_support and stop == "held":
+				control("prop")
+			auto_support = false
 			hold = HOLD_SECONDS
 		else:
 			stop = "falling"
