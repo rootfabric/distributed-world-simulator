@@ -1,5 +1,6 @@
 extends RefCounted
 
+const Plant = preload("res://scripts/runtime/networked_gameplay/planet_duo/industry/plant.gd")
 const Space = preload("res://scripts/runtime/networked_gameplay/planet_duo/industry/space.gd")
 const Index = preload("res://scripts/runtime/networked_gameplay/planet_duo/visibility_index.gd")
 const Stream = preload("res://scripts/runtime/networked_gameplay/planet_duo/visibility_stream.gd")
@@ -21,7 +22,10 @@ func publish(game) -> void:
 	var hall: Dictionary = ds.hall.state
 	var grid: Dictionary = ds.grid.state
 	var shop: Dictionary = ds.shop.state
-	var x := Space.ship(Space.leg(r.layout))
+	# A batch may still be in flight to C. The ship and all items on it
+	# advance only with the confirmed frame shared by its passengers.
+	var leg := Space.leg(r.published.P1.layout)
+	var x := Space.ship(leg)
 	var index := Index.new()
 	var frames := {}
 	for p in game.players:
@@ -32,19 +36,21 @@ func publish(game) -> void:
 		frames[p] = s
 		if s.online: index.upsert(s,"player",game.player_radius)
 	index.upsert({"id":"ferry","pos":Vector2(x,0),"owner":"gateway","publisher":"C",
-		"epoch":1,"seq":Space.leg(r.layout)},"ship",40)
+		"epoch":1,"seq":leg},"ship",40)
 	if hall.built:
 		_device(index,ds.hall,"hall",Space.ENTRY,1)
 		_device(index,ds.hall,"door",Space.ENTRY,int(hall.closed))
 	if grid.generator: _device(index,ds.grid,"generator",Space.GEN,grid.watts)
 	if grid.lamp: _device(index,ds.grid,"lamp",Space.LAMP,int(grid.light))
 	if shop.machine:
-		_device(index,ds.shop,"machine",Space.MILL,shop.output)
+		index.upsert({"id":"plant/machine","pos":Space.MILL,"owner":ds.shop.published,
+			"epoch":ds.shop.generation,"seq":ds.shop.rev,"value":shop.output,
+			"running":shop.energized and shop.input >= 2 and shop.output < Plant.CAPACITY},"fixture",14.0)
 		_device(index,ds.shop,"bin",Vector2(24.5,-8.5),shop.input)
 	for key in shop.loose:
 		var row: Dictionary = shop.loose[key]
 		index.upsert({"id":key,"owner":ds.shop.published,"publisher":ds.shop.published,
-			"epoch":ds.shop.generation,"seq":row.order+ (Space.leg(r.layout) if row.deck else 0),"deck":row.deck,
+			"epoch":ds.shop.generation,"seq":row.order+ (leg if row.deck else 0),"deck":row.deck,
 			"order":row.order,"model":row.model,"pos":row.pos+Vector2(x if row.deck else 0,0)},"crate",8)
 	var shared := {}
 	for region in game.servers: shared[region] = {}
@@ -70,7 +76,7 @@ func publish(game) -> void:
 		if not game.peers.has(region): continue
 		if not copies.has(region): copies[region] = Stream.new()
 		var stream: RefCounted = copies[region]
-		if shared[region] == stream.visible: continue
+		if shared[region].is_empty() and stream.visible.is_empty(): continue
 		var packet: Dictionary = stream.publish(shared[region])
 		game.send_to(region,{"ghosts":packet,"tick":tick})
 		counts[region] = shared[region].size()

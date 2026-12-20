@@ -15,6 +15,15 @@ const HATCH := 0.84
 const PANES := Vector2(26.65,28.55)
 
 
+# A passenger can start disembarking between the last published frame and T.
+# Never advance a sailing frame on the strength of a stale deck assignment.
+static func on_deck(routes: Dictionary) -> bool:
+	for r in routes.values():
+		if r.wait != "" or r.owner != "C" or r.state.domain != "ship":
+			return false
+	return not routes.is_empty()
+
+
 static func leg(v: int) -> int:
 	return v & 255
 

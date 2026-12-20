@@ -143,15 +143,19 @@ func present(states: Dictionary, delta: float, auto_run: bool) -> void:
 			for child in parts[id].get_children():
 				child.visible = child.get_index()*4 < f[id].value
 		if id == "plant/machine":
-			blade.position.y = 1.42+0.24*sin(_time*6) if f.get("plant/bin",{}).get("value",0)>0 and f.get("plant/lamp",{}).get("value",0)>0 else 1.64
+			blade.position.y = 1.42+0.24*sin(_time*6) if f[id].running else 1.64
 	if not first_person and s.domain in ["shop","hall"]:
 		var target: Vector3 = avatars[me].position+Vector3(0.65,0.55,-0.4)
 		camera.position = target+Vector3(-3,5.0,5.25)
 		camera.look_at(target)
+	elif not first_person and auto_run and me=="P2" and shell != null and shell.visible and absf(s.pos.x-25)<0.4 and s.pos.y>=-1.4:
+		var here: Vector3 = avatars[me].position
+		camera.position = here+Vector3(0.94,2.06,3.35)
+		camera.look_at(here+Vector3(0.2,1,-3))
 	if OS.get_environment("DWS_INDUSTRY_CAPTURE")=="1":
 		if s.owner == "E" and s.domain == "shop" and f.has("plant/bin") and f["plant/bin"].value>0:
 			_shot("workshop")
-		elif me=="P2" and f.get("plant/bin",{}).get("value",0)>0 and s.domain == "site":
+		elif me=="P2" and f.get("plant/bin",{}).get("value",0)>0 and s.domain == "site" and states.get("P1",{}).get("owner")=="E":
 			_shot("observer")
 
 

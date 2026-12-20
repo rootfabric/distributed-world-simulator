@@ -39,10 +39,14 @@ def audit(logs, out, args):
     else:
         for target in ("hall:D","shop:E","grid:F"):
             require(target in active and target.split(":")[0]+":A" in active[active.index(target):],"split/merge",target,active)
-    if args.fault in ("prepare","active"):
-        role = "E" if args.fault=="prepare" else "F"
+    if args.fault in ("prepare", "active", "collect"):
+        role = "F" if args.fault == "active" else "E"
+        event = "aborted" if args.fault == "prepare" else "restore"
         require("FAULT " in logs[role] and "REJOIN_SERVER "+role in gw and
-                any(e["event"]==("restore" if role=="F" else "aborted") for e in events),"fault recovery")
+                any(e["event"] == event and e["detail"] == role for e in events), "fault recovery")
+        if args.fault == "collect":
+            require(logs[role].count("FAULT COLLECT P1 8") == 1 and gw.count("ACTION P1 8 collect OK ") == 1,
+                    "unacknowledged pickup replay")
     if args.fault=="slow":
         mark=next(e["ms"] for e in events if e["event"]=="prepare" and e["detail"]=="F")
         done=next(e["ms"] for e in events if e["event"]=="active" and e["detail"]=="F")
@@ -73,6 +77,9 @@ def audit(logs, out, args):
         copied+=sum(c[9].values())
         for who,f in enumerate((a,b)):
             require(len(set(f[8]))==len(f[8]),"duplicate")
+            require(f[16] or f[4] != "ship", "passenger lost ferry", tick, f)
+            if f[16]:
+                require(abs(f[14]-min(180, f[15])/10) < .000001, "misaligned ferry", tick, f)
             old=previous.get(who,f)
             delta=f[1]-old[1]
             require(delta in (0,1) and math.dist(old[5:7],f[5:7])<=.150001*delta,"jump",tick,f,old)
@@ -100,5 +107,8 @@ def audit(logs, out, args):
         last_tick=next(e["tick"] for e in events if e["event"]=="active" and e["detail"]=="F")
         progressing=[f for f in p1.values() if first_tick < f[0] < last_tick]
         require(len({f[1] for f in progressing})>=10,"other actors stalled")
-        result.update(delay_ms=done-mark,player_steps=len({f[1] for f in progressing}))
+        positions = {tuple(f[5:7]) for f in p2.values() if first_tick < f[0] < last_tick}
+        require(len(positions) >= 5, "other player did not move", len(positions))
+        result.update(delay_ms=done-mark, player_steps=len({f[1] for f in progressing}),
+                      observer_positions=len(positions))
     return result

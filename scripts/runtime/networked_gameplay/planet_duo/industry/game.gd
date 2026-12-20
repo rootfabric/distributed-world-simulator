@@ -20,6 +20,7 @@ var ghosts := VisibilityStream.new()
 var projections := {}
 var driver := Driver.new()
 var missing := {}
+var boarding := false
 var sailing := false
 var arrived := false
 var leg := 0
@@ -104,6 +105,10 @@ func _receive(peer: String, m: Dictionary) -> void:
 				print("FAULT GRANT")
 				quit(77)
 				return
+			if role == "E" and fault == "collect" and job.op == "step" and job.cmd.get("action") == "collect" and answer.get("result") == "OK":
+				print("FAULT COLLECT ",job.cmd.p," ",job.cmd.seq)
+				quit(77)
+				return
 			if role == "F" and fault == "slow" and job.op == "prepare":
 				OS.delay_msec(900)
 				fault = ""
@@ -160,7 +165,7 @@ func can_sail() -> bool:
 func _handle_input(p: String, m: Dictionary) -> void:
 	router.input(p,m.axis)
 	if m.get("action") == "sail":
-		if can_sail(): sailing = true
+		if can_sail(): boarding = true
 		return
 	if not m.get("action") is String or not m.get("seq") is int or m.seq <= 0:
 		return
@@ -187,16 +192,20 @@ func _advance(now: int) -> void:
 	if ds.hall.inflight.get("op") == "step":
 		for route in router.routes.values():
 			if route.wait == "": route.hold_once = true
-	if sailing:
+	if boarding or sailing:
 		if router.routes.values().any(func(r): return r.wait != ""):
 			for route in router.routes.values():
 				if route.wait == "": route.hold_once = true
-		else:
+		elif sailing or (can_sail() and Space.on_deck(router.routes)):
+			boarding = false
+			sailing = true
 			leg += 1
 			if leg == Space.TRAVEL+1:
 				sailing = false
 				arrived = true
 				print("DOCK ",router.ticks)
+		else:
+			boarding = false
 	var bits := leg
 	if ds.hall.state.built: bits |= Space.BUILT
 	if ds.hall.state.closed: bits |= Space.SHUT
@@ -236,7 +245,7 @@ func _dashboard() -> void:
 	var file := FileAccess.open(folder.path_join("world.json"),FileAccess.WRITE)
 	if file != null:
 		file.store_string(JSON.stringify({"tick":router.ticks,"domains":domains,"actors":actors,
-			"servers":metrics,"events":director.events,"ship":Space.ship(leg),"missing":missing.keys(),
+			"servers":metrics,"events":director.events,"ship":Space.ship(Space.leg(router.published.P1.layout)),"missing":missing.keys(),
 			"watts":state.grid.state.watts,"made":s.made,"heat":s.heat,"input":s.input,"output":s.output,
 			"door":not state.hall.state.closed,"loose":s.loose.size(),"built":state.hall.state.built}))
 		file.close()
@@ -251,7 +260,7 @@ func _input_tick() -> void:
 	var s: Dictionary = seen[role]
 	var msg := {"axis":Vector2.ZERO}
 	if not pending.is_empty() and s.ack.get("seq",0) >= sequence:
-		if auto_run: driver.received(s.ack)
+		if pending.automatic: driver.received(s.ack)
 		pending = {}
 	if view != null:
 		msg.axis = view.read_axis()
@@ -275,6 +284,7 @@ func _input_tick() -> void:
 					msg.target = "item/%d" % item.id
 					reach = s.pos.distance_to(item.pos)
 		pending = msg.duplicate()
+		pending.automatic = auto_run
 	send_to("gateway",msg)
 
 
@@ -285,4 +295,4 @@ func _snapshot(states: Dictionary) -> void:
 	if checking:
 		var other: Dictionary = states.get("P2" if role == "P1" else "P1",{})
 		print("VIEW ",JSON.stringify([s.tick,s.seq,s.epoch,s.owner,s.domain,s.pos.x,s.pos.y,
-			other.get("seq",-1),s.fixtures.keys(),s.loose.size(),s.scrap,s.kits,s.ack,Time.get_ticks_msec()]))
+			other.get("seq",-1),s.fixtures.keys(),s.loose.size(),s.scrap,s.kits,s.ack,Time.get_ticks_msec(),s.ship_x,Space.leg(s.layout),s.ship_visible]))

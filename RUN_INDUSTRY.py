@@ -71,8 +71,17 @@ def run(args):
     server = dashboard(out, args.port)
     restarted = set()
 
+    offsets = {}
+
     def read(role):
-        return (out / f"{role}.log").read_text(encoding="utf8", errors="replace")
+        # Bound the cost of supervising long interactive sessions. The audit
+        # still reads each complete file in finite runs.
+        with (out / f"{role}.log").open("rb") as stream:
+            stream.seek(offsets.get(role, 0))
+            data = stream.read()
+            if args.live:
+                offsets[role] = max(0, stream.tell()-128)
+        return data.decode("utf8", errors="replace")
 
     def start(role, extra=()):
         player = role in ("P1", "P2")
@@ -162,7 +171,7 @@ if __name__ == "__main__":
     cli.add_argument("--load", action="store_true")
     cli.add_argument("--one", action="store_true", help="keep all industrial domains on A")
     cli.add_argument("--port", default=0, type=int)
-    cli.add_argument("--fault", choices=("prepare", "active", "slow"), default="")
+    cli.add_argument("--fault", choices=("prepare", "active", "collect", "slow"), default="")
     args = cli.parse_args()
     if args.manual and not (args.live and args.graphics):
         cli.error("--manual requires --graphics --live")

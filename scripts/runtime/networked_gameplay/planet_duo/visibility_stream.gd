@@ -91,8 +91,9 @@ func receive(packet: Dictionary) -> String:
 
 static func _public_fields(s: Dictionary) -> bool:
 	if s.kind == "fixture":
-		return s.size() == 8 and s.get("owner") in ["A","D","E","F"] and s.get("value") is int and s.get("id") in [
-			"plant/hall","plant/door","plant/generator","plant/lamp","plant/machine","plant/bin"]
+		if s.get("owner") not in ["A","D","E","F"] or not s.get("value") is int: return false
+		if s.get("id") == "plant/machine": return s.size() == 9 and s.get("running") is bool
+		return s.size() == 8 and s.get("id") in ["plant/hall","plant/door","plant/generator","plant/lamp","plant/bin"]
 	if s.kind in ["crate", "building", "ship", "container"]:
 		var regional: bool = s.kind == "crate" and s.get("owner") in ["A","E"] and s.get("publisher") == s.owner
 		if not s.get("id") is String or (not regional and (s.get("owner") != "gateway" or s.get("publisher") not in ["A","B","C"])):

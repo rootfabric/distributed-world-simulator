@@ -95,6 +95,7 @@ static func project(record: Dictionary, distance: float) -> Dictionary:
 		out.pos = s.pos.snapped(Vector2(10, 10))
 	if record.kind == "fixture":
 		out.value = s.value
+		if s.id == "plant/machine": out.running = s.running
 	if record.kind == "beacon":
 		out.lit = s.lit
 	if record.kind in ["container", "crate", "building", "ship"]:

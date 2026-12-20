@@ -27,7 +27,7 @@ func received(m: Dictionary) -> void:
 	if opening_door:
 		opening_door = false
 		return
-	if m.result in ["OK","EXISTS"]:
+	if m.result in ["OK","EXISTS","EMPTY"]:
 		step += 1
 		wait_since = -1
 
@@ -48,7 +48,7 @@ func drive(s: Dictionary) -> Dictionary:
 			Vector2(25,-7.5),"machine","load",55,"collect","drop",8,"drop",
 			Vector2(25,-1),Vector2(18,-1),400,Vector2(25,-1),Vector2(25,-7.5),"collect",12,Vector2(25,-1)])
 	else:
-		path.append_array([Vector2(25,-0.8),175,Vector2(18,1),425,Vector2(25,1)])
+		path.append_array([Vector2(25,-0.8),98,Vector2(25,1.8),Vector2(25,-0.8),36,Vector2(18,1),425,Vector2(25,1)])
 	if step >= path.size() and not completed:
 		completed = true
 		print("TOUR_COMPLETE ",s.id," ",s.epoch," ",s.scrap," ",s.kits)
@@ -58,6 +58,16 @@ func drive(s: Dictionary) -> Dictionary:
 		if step >= path.size()+patrol.size(): step = path.size()
 		path.append_array(patrol)
 	var part = path[step]
+	if part is String and part == "build" and s.fixtures.has("plant/hall"):
+		step += 1
+		return {}
+	if part is String:
+		# Manual movement while an action was queued may have left its station.
+		for i in range(step-1,-1,-1):
+			if path[i] is Vector2:
+				if s.pos.distance_to(path[i]) > 0.45: step = i
+				break
+		part = path[step]
 	if part is Vector2:
 		# Reacquire the passage after manual steering.
 		if s.fixtures.has("plant/hall") and (s.pos.y < -2.4 or part.y < -2.4):

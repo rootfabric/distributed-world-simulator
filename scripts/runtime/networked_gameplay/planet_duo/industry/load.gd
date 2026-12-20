@@ -5,7 +5,7 @@ var space := Campus.new()
 var pages := {}
 var scans := {}
 var store: FileAccess
-var entered := {}
+var census_ready := false
 var left := {}
 var peak := 0
 var summaries := {}
@@ -86,7 +86,6 @@ func _advance(_now: int) -> void:
 	for p in router.published:
 		var s: Dictionary = router.published[p]
 		if s.domain.begins_with("room/"):
-			entered[p] = true
 			tenants += 1
 		if s.pos.y >= 41.5: left[p] = true
 	if router.layout == 0 and tenants >= 32:
@@ -98,12 +97,15 @@ func _advance(_now: int) -> void:
 		print("MERGE ",left.size())
 	if router.ticks % 12 == 0:
 		for region in servers: send_to(region,{"heartbeat":router.ticks,"version":router.layout})
+	var ready_to_close: bool = router.layout == 2 and summaries.size()==6 and summaries.values().all(func(info): return info.resident == 0)
+	if not census_ready and (router.ticks % 12 == 0 or ready_to_close):
 		var file := FileAccess.open(folder.path_join("world.json"),FileAccess.WRITE)
 		if file:
 			file.store_string(JSON.stringify({"tick":router.ticks,"load":true,"buildings":100,
 				"rooms":1000,"players":players.size(),"active":tenants,"servers":summaries,
 				"layout":router.layout,"completed":left.size()}))
 			file.close()
+			census_ready = ready_to_close
 
 
 func _publish() -> void:
@@ -112,5 +114,5 @@ func _publish() -> void:
 		var p: String = players[i]
 		var own: Dictionary = router.published[p].duplicate()
 		own.scan = scans.get(p,0)
-		own.drained = router.layout == 2 and summaries.size()==6 and summaries.values().all(func(info): return info.resident == 0)
+		own.drained = census_ready
 		send_visible(p,own,{})

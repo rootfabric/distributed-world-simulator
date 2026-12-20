@@ -39,7 +39,7 @@ GROUPS = {
         "runtime/v0_sm1_repeated_crossings_impaired_network",
     ),
     "industry": ("runtime/industry", "factory_tour", "factory_one", "factory_slow",
-                 "factory_prepare", "factory_active", "factory_load"),
+                 "factory_prepare", "factory_active", "factory_collect", "factory_load"),
     "visibility": ("runtime/visibility", "runtime/relay_visibility", "visibility_processes"),
     "duo": ("baseline", "boundary", "probe", "edges"),
     "simulation": ("runtime/duo_transport", "runtime/duo_world", "runtime/duo_simulation"),
@@ -64,7 +64,7 @@ def command(group, case):
     if case.startswith("factory_"):
         scenario = case.removeprefix("factory_")
         args = [sys.executable, "-u", "RUN_INDUSTRY.py"]
-        if scenario in ("active", "prepare", "slow"):
+        if scenario in ("active", "prepare", "collect", "slow"):
             return args + ["--fault", scenario]
         return args if scenario == "tour" else args + ["--" + scenario]
     if case == "visibility_processes":

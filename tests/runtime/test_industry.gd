@@ -36,6 +36,18 @@ func _init() -> void:
 	check(g.convert(motion * Vector3.ONE,"planet",parent).is_equal_approx(Vector3.ONE),"local pose")
 	check(not g.remove_leaf("deck/0") and g.remove_leaf(parent),"remove only leaves")
 	var area := Space.new()
+	var deck := {"wait":"","owner":"C","state":area.frame(Vector2(-2.49,1),0)}
+	var riders := {"P1":deck.duplicate(true),"P2":deck}
+	check(Space.on_deck(riders),"ready after boarding")
+	deck.wait = "step"
+	check(not Space.on_deck(riders),"pending movement")
+	var pier := area.integrate(Vector2(-2.49,1),Vector2.LEFT,0)
+	deck.state = area.frame(pier,0)
+	deck.wait = "warm"
+	check(not Space.on_deck(riders),"disembarking")
+	deck.wait = ""
+	deck.owner = area.owner(pier,0)
+	check(deck.owner == "B" and not Space.on_deck(riders),"cancel departure after disembark")
 	var shut := Space.BUILT | Space.SHUT | 181
 	var open := Space.BUILT | 181
 	for v in [open,shut,open|Space.HALL,open|Space.HALL|Space.SHOP]:
@@ -50,6 +62,16 @@ func _init() -> void:
 		for i in 50:
 			pos = area.integrate(pos,Vector2.UP,shut)
 		check(pos.y > -2.4,"solid doorway")
+	var pilot := Driver.new()
+	var status := {"id":"P1","arrived":true,"phase":"LOAD","pos":Vector2(25,-1),"fixtures":{"plant/hall":{}}}
+	pilot.drive(status)
+	check(pilot.drive(status).is_empty() and pilot.step==2,"resume after manual construction")
+	pilot.step = 1
+	pilot.received({"result":"OK"})
+	check(pilot.step==2,"build acknowledgement during manual movement")
+	pilot.step = 4
+	status.pos = Vector2(23,-1)
+	check(pilot.drive(status).has("axis") and pilot.step==3,"navigate back before resuming action")
 	var camp := Campus.new()
 	for i in 1000:
 		var point := Vector2(32*(i/10)+2,4*(i%10)+2)
