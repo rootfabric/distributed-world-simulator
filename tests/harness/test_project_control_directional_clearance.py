@@ -177,7 +177,8 @@ class DirectionalWatchClearanceTests(unittest.TestCase):
         ]
         # Current MVP6 has its own exact rebind; historical P4 must not apply.
         self.assertEqual(
-            ["V0-MVP6-NX-POSTMERGE-CRITICAL-WATCH-CLEARANCE-005"],
+            ["V0-MVP6-NX-POSTMERGE-CRITICAL-WATCH-CLEARANCE-005",
+             "V0-MVP6-NX-DEV-FLOW-CRITICAL-WATCH-CLEARANCE-006"],
             [item["clearance_id"] for item in matching],
         )
         producer = dict(self.producer, branch=current_v0_branch)
