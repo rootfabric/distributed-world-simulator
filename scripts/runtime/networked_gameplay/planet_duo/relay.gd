@@ -5,6 +5,14 @@ const Workshop = preload("res://scripts/runtime/networked_gameplay/planet_duo/re
 const Pilot = preload("res://scripts/runtime/networked_gameplay/planet_duo/relay_pilot.gd")
 const KEYS := {KEY_Q:"handle", KEY_C:"craft", KEY_G:"give", KEY_B:"build", KEY_X:"remove", KEY_T:"sail", KEY_ENTER:"again"}
 const Monitor = preload("res://scripts/runtime/networked_gameplay/planet_duo/world_monitor.gd")
+const Delivery = preload("res://scripts/runtime/networked_gameplay/planet_duo/relay_delivery.gd")
+const Publisher = preload("res://scripts/runtime/networked_gameplay/planet_duo/relay_publisher.gd")
+const Routes = preload("res://scripts/runtime/networked_gameplay/planet_duo/visibility_routes.gd")
+var delivery := Delivery.new()
+var publisher := Publisher.new()
+var replica_stream := VisibilityStream.new()
+var projections := {}
+var ranges := {}
 var monitor := Monitor.new()
 var space := Map.new()
 var stock: RefCounted
@@ -47,13 +55,44 @@ func _process(delta: float) -> bool:
 	return exit_requested
 
 
+func _tick(now: int) -> void:
+	# A burst of concurrent handoffs shares the ordered regional link. Apply
+	# backpressure before scheduling more simulation work, never drop a cut.
+	if delivery.cuts.size() >= Delivery.MAX_PENDING:
+		var oldest: Dictionary = delivery.cuts[delivery.cuts.keys().front()]
+		if now - oldest.sent > 3000:
+			return fail("regional publication timeout " + str(oldest.answers.keys()))
+		return
+	super._tick(now)
+
+
 func _record(line: String) -> void:
 	super._record(line)
 	if role == "gateway":
 		monitor.record(line)
 
 
+func _receive(peer: String, msg: Dictionary) -> void:
+	if role in servers and ready and msg.has("sample"):
+		var answer := publisher.sample(role, msg.sample, ranges)
+		if answer.has("error"):
+			return fail(answer.error)
+		send_to("gateway", {"publication":answer})
+	elif role in servers and ready and msg.has("replicas"):
+		var error := replica_stream.receive(msg.replicas)
+		if error != "":
+			return fail(error)
+		projections = Routes.replicas(replica_stream.visible, role, msg.tick)
+		if projections.has("error"):
+			return fail(projections.error)
+	else:
+		super._receive(peer, msg)
+
+
 func _gateway(sender: String, m: Dictionary) -> void:
+	if m.has("publication") and identities.get(sender) in servers:
+		delivery.reply(self, identities[sender], m.publication)
+		return
 	var joining: bool = m.get("hello") in players and not identities.has(sender)
 	super._gateway(sender, m)
 	if joining and identities.get(sender) == m.hello:
@@ -89,6 +128,12 @@ func _configure() -> bool:
 		print("RELAY ", players.size(), " ", items, " ", stock.units)
 	elif role in servers:
 		worker.space = space
+		for kind in ["crate", "building", "ship", "container"]:
+			var raw := OS.get_environment("DWS_" + kind.to_upper() + "_RANGE_M")
+			if not raw.is_empty():
+				if not raw.is_valid_float() or not is_finite(float(raw)) or float(raw) < 0 or float(raw) > VisibilityIndex.MAX_RANGE:
+					return false
+				ranges[kind] = float(raw)
 	return true
 
 
@@ -112,7 +157,9 @@ func _handle_input(p: String, m: Dictionary) -> void:
 		m.action = "cell"
 	if m.has("action") and m.action in KEYS.values() + ["cell"] and jobs[p].size() < 16:
 		if m.get("op") is String and m.op.length() <= 72 and not m.op.is_empty():
-			jobs[p].append({"kind":m.action,"op":p + "/" + m.op,"rev":m.get("revision",-1),"round":m.get("round_id",-1),"layout":m.get("layout",-1)})
+			jobs[p].append({"kind":m.action,"op":p + "/" + m.op,"rev":m.get("revision",-1),
+				"round":m.get("round_id",-1),"layout":m.get("layout",-1),
+				"partner":m.partner if m.get("partner") is String else ""})
 
 
 func _report_carry(m: Dictionary, reply: Dictionary) -> void:
@@ -183,14 +230,17 @@ func _action(p: String, cmd: Dictionary) -> void:
 		_:
 			var partner := ""
 			var distance := INF
-			if cmd.kind == "give":
-				partner = players[(int(p.substr(1))-1) ^ 1]
-				var other: Dictionary = router.routes[partner]
-				if other.wait != "":
-					r.hold_once = true
-					return
-				if peers.has(partner):
-					distance = s.pos.distance_to(other.state.pos)
+			if cmd.kind == "give" and cmd.partner in players and peers.has(cmd.partner):
+				# Bind to the selected avatar. A delayed command cannot retarget
+				# another neighbour or disclose a guessed, invisible player.
+				var other: Dictionary = router.routes[cmd.partner]
+				var gap: float = s.pos.distance_to(other.state.pos)
+				if gap <= player_radius and outbound.has(p) and outbound[p].visible.has(cmd.partner):
+					if other.wait != "":
+						r.hold_once = true
+						return
+					partner = cmd.partner
+					distance = gap
 			result = stock.act(p,cmd.kind,cmd.op,s.pos,r.owner=="C",s.ship_x,partner,distance)
 			_notice(p,result.notice)
 			if result.ok and not result.replay and partner != "":
@@ -276,9 +326,7 @@ func _advance(now: int) -> void:
 
 func _publish() -> void:
 	var frames := {}
-	var ship_x: float = router.published.P1.ship_x
-	var placed: Array = stock.projections(stock.walls,ship_x)
-	var loose: Array = stock.projections(stock.loose,ship_x)
+	var recipients := {}
 	for p in players:
 		var s: Dictionary = router.published[p].duplicate()
 		s.erase("inventory")
@@ -298,29 +346,55 @@ func _publish() -> void:
 		s.dest_x = 18.0 - s.source_x
 		s.direction = Map.heading(s.layout)
 		s.free_away = free_away
-		s.target = _target(p,s.cargo,s.ship_x)
+		# A navigation marker is a stationary loading point. Never copy the
+		# ferry's moving position into the private actor payload.
+		s.target = _target(p,s.cargo,s.ship_x) if phase != "FLIGHT" else Vector2.ZERO
 		s.interact = _usable(p,s,s.cargo)
 		frames[p] = s
 	var index := _actor_index(frames)
+	var connected := peers.size() == servers.size() + players.size()
+	var can_depart: bool = phase == "LOAD" and not started_trip and frames.values().all(
+		func(s): return s.online and s.owner == "C")
 	for i in players.size():
 		var p: String = players[i]
 		if not peers.has(p) or (load_run and (router.ticks + i) % 6 != 0):
 			continue
 		var mine: Dictionary = frames[p].duplicate()
-		var other: String = players[i ^ 1]
 		# Cooperative permissions are independent of visibility. Never substitute
 		# a hidden actor's position, owner or inventory for these signals.
-		mine.partner_online = peers.has(other)
+		mine.partner_online = connected
 		mine.cargo_started = started_trip
-		mine.sail_ready = phase == "LOAD" and not started_trip and mine.owner == "C" and (
-			mine.partner_online and frames[other].owner == "C")
+		mine.sail_ready = can_depart
 		mine.notice = notices[p].text if notices.has(p) and notices[p].until > router.ticks else ""
-		mine.placed = placed
-		mine.loose = loose
+		mine.erase("ship_x")
 		if sent.get(p, -1) != mine.revision:
 			mine.ids = stock.snapshot(p).ids
 			sent[p] = mine.revision
-		_send_view(p, mine, index, other)
+		var allowed = _bot_interest(p, frames) if load_run else null
+		var visible: Dictionary = index.query(mine.pos, p, VisibilityIndex.MAX_RANGE, Callable(), allowed)
+		recipients[p] = {"own":mine, "visible":visible}
+	delivery.begin(self, frames, recipients)
+
+
+# The synthetic load generator samples four nearby avatars. Real sessions
+# see every eligible actor. No peer has a permanently assigned neighbour.
+func _bot_interest(p: String, frames: Dictionary) -> Array:
+	var point: Vector2 = frames[p].pos
+	var by_distance := {}
+	var result := []
+	for id in frames:
+		if id == p or not frames[id].online:
+			continue
+		var distance := point.distance_squared_to(frames[id].pos)
+		var slot := result.size()
+		while slot > 0 and by_distance[result[slot-1]] > distance:
+			slot -= 1
+		if slot < 4:
+			result.insert(slot,id)
+			by_distance[id] = distance
+			if result.size() > 4:
+				result.pop_back()
+	return result
 
 
 func _on_drain() -> bool:
@@ -339,6 +413,8 @@ func _send_controls(msg: Dictionary) -> void:
 		msg.op = "%s-%d" % [instance,local_id]
 		msg.round_id = seen[role].round_id
 		msg.layout = seen[role].layout
+		if msg.get("action") == "give":
+			msg.partner = Replica.nearest(seen, role)
 	send_to("gateway",msg)
 
 
@@ -379,7 +455,7 @@ func _input_tick() -> void:
 			msg.use = true
 			msg.revision = s.revision
 	if auto_run:
-		var other: Dictionary = seen.get("P2" if role == "P1" else "P1", {})
+		var other: Dictionary = seen.get(Replica.nearest(seen, role), {})
 		msg = _pilot_controls(s, other, msg)
 		if msg.has("use"):
 			if auto_sent == s.revision:

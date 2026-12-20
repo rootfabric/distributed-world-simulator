@@ -106,6 +106,12 @@ func poll(runtime, now: int) -> void:
 					reply.world = snapshot(runtime)
 			else:
 				reply.merge(region_snapshot(runtime.worker.slots))
+				var remote := {}
+				for copy in runtime.projections.values():
+					var sender: String = copy.state.get("publisher", copy.state.owner)
+					remote[sender] = remote.get(sender, 0) + 1
+				reply.visibility = {"incoming":runtime.projections.size(), "sources":remote,
+					"indexed":runtime.publisher.index.locations.size(), "tick":runtime.publisher.last_tick}
 		var port := peer.get_packet_port()
 		peer.set_dest_address("127.0.0.1",port)
 		peer.put_packet(JSON.stringify(reply).to_utf8_buffer())

@@ -43,7 +43,8 @@ def run(args):
         DWS_RELAY_ROUNDS=str(args.rounds),
     )
     env.pop("DWS_CLUSTER_DIR", None)
-    env["DWS_PLAYER_RANGE_M"] = str(args.player_range)
+    for name in ("player", "crate", "building", "ship", "container"):
+        env["DWS_" + name.upper() + "_RANGE_M"] = str(getattr(args, name + "_range"))
     if args.check:
         env["DWS_CLUSTER_DIR"] = out.as_posix()
     jobs = {}
@@ -273,6 +274,10 @@ if __name__ == "__main__":
     )
     cli.add_argument("--player-range", type=float, default=250.0,
                      help="server-side player visibility radius in metres for interactive play")
+    cli.add_argument("--crate-range", type=float, default=40.0, help="loose material visibility, metres")
+    cli.add_argument("--building-range", type=float, default=800.0, help="structure visibility, metres")
+    cli.add_argument("--ship-range", type=float, default=800.0, help="ferry visibility, metres")
+    cli.add_argument("--container-range", type=float, default=40.0, help="cargo box visibility, metres")
     cli.add_argument("--disconnect", action="store_true")
     cli.add_argument("--rounds", type=int, choices=(1, 2, 3), default=1)
     cli.add_argument("--bots", type=int, choices=(10, 50, 100))
@@ -319,6 +324,13 @@ if __name__ == "__main__":
         args.player_range != 250 and (args.check or (args.tour and not args.graphics))
     ):
         cli.error("--player-range requires interactive play and a radius between 0 and 20000 m")
+    for kind, minimum, default in (("ship", 4, 800), ("building", 5.5, 800),
+                                   ("crate", 1.55, 40), ("container", 2.1, 40)):
+        value = getattr(args, kind + "_range")
+        if not minimum <= value <= 20000 or (
+            value != default and (args.check or (args.tour and not args.graphics))
+        ):
+            cli.error(f"--{kind}-range requires interactive play and {minimum}..20000 m")
     if args.check and args.manual:
         cli.error("manual controls require interactive play")
     require(

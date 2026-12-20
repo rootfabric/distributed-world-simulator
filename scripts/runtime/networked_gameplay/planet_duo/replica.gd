@@ -9,13 +9,55 @@ var progress_ms := {}
 var reported_epoch := {}
 
 
+static func nearest(states: Dictionary, player: String) -> String:
+	var result := ""
+	var distance := INF
+	for id in states:
+		if id == player or not states[id].get("online", true):
+			continue
+		var gap: float = states[player].pos.distance_squared_to(states[id].pos)
+		if gap < distance or (gap == distance and id < result):
+			distance = gap
+			result = id
+	return result
+
+
 func unpack(packet: Dictionary, player: String) -> Dictionary:
 	if packet.size() != 2 or not packet.get("own") is Dictionary or packet.own.get("id") != player:
 		return {}
+	var mine: Dictionary = packet.own.duplicate()
+	var objects := mine.has("cargo")
+	if objects and (mine.has("placed") or mine.has("loose") or mine.has("containers") or mine.has("ship_x") or mine.has("ship_visible")):
+		return {}
 	if not packet.get("view") is Dictionary or inbound.receive(packet.view) != "" or inbound.visible.has(player):
 		return {}
-	var states := inbound.visible.duplicate()
-	states[player] = packet.own
+	var states := {}
+	if objects:
+		mine.placed = []
+		mine.loose = []
+		mine.containers = {}
+		mine.ship_visible = inbound.visible.has("ferry")
+		mine.ship_x = inbound.visible.ferry.pos.x if mine.ship_visible else 0.0
+	for row in inbound.visible.values():
+		if row.kind == "player":
+			states[row.id] = row
+		elif not objects:
+			return {}
+		elif row.kind == "container":
+			mine.containers[row.id] = row
+		elif row.kind in ["building", "crate"]:
+			var item := {"id":int(row.id.get_file()), "kind":row.model, "pos":row.pos, "deck":row.deck,
+				"order":row.order}
+			if row.has("cell"):
+				item.plan = {"cell":row.cell, "deck":row.deck, "piece":row.model, "turn":row.turn}
+			if row.kind == "building":
+				mine.placed.append(item)
+			else:
+				mine.loose.append(item)
+	if objects:
+		mine.placed.sort_custom(func(a,b): return a.order < b.order)
+		mine.loose.sort_custom(func(a,b): return a.order < b.order)
+	states[player] = mine
 	return states
 
 
@@ -33,6 +75,9 @@ func accept(states: Dictionary, now: int, sampled: bool = false) -> String:
 			return "snapshot jump"
 		var frame: Dictionary = space.frame(s.pos, s.layout)
 		for key in frame:
+			if key == "ship_x" and s.has("cargo"):
+				# The ferry has its own stream and may be outside this view.
+				continue
 			if s.get(key) != frame[key]:
 				return "snapshot frame"
 		if s.owner != space.owner(s.pos, s.layout) or epochs < 0 or epochs > gap:

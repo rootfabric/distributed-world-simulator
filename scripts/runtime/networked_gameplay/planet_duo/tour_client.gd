@@ -68,7 +68,8 @@ func _pilot_controls(s: Dictionary, _mate: Dictionary, _msg: Dictionary) -> Dict
 		return _piece(part[0], part[1], false)
 	var bank := 26.0 if s.free_away else -8.0
 	var lane := Map.lane(role)
-	var target: float = s.ship_x if returning else bank
+	var dock: float = Map.DISTANCE if s.free_away else 0.0
+	var target: float = dock if returning else bank
 	# After manual movement the nearest road may be on the other side of the
 	# window. Stay on that side until clear of both door frames.
 	if absf(s.pos.x + 5.0) < 1.5:

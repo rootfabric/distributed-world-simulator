@@ -30,6 +30,13 @@ func remove(op: String, id: int) -> Dictionary:
 
 func _initialize() -> void:
 	check(world.setup(["P1","P2"]) and world.audit(), "initial stock")
+	var remote := Stock.new()
+	var eye := Vector2(-10,-1)
+	check(remote.setup(["P1","P2"]), "remote support setup")
+	check(not remote.construct("P1","build","unsupported",part("roof",0),eye,false,0,[]).ok, "server rejects missing support")
+	check(remote.construct("P2","build","wall",part("wall",1),origin,false,0,[]).ok, "remote wall")
+	check(eye.distance_to(remote.projections(remote.walls,0)[0].pos) == 6, "support outside range")
+	check(remote.construct("P1","build","cover",part("roof",0),eye,false,0,[]).ok, "server sees real support")
 	var before := world.snapshot("P1")
 	check(not world.act("P1","build","old",origin,false,0).ok, "reject legacy placement")
 	for plan in [{}, part("wall",-1), part("wall",4),part("invalid",0),

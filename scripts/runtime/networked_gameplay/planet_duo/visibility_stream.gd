@@ -3,7 +3,7 @@ extends RefCounted
 # One instance per recipient and per transport session. The V2 port provides
 # RELIABLE_ORDERED delivery and rejects frames from a previous session.
 const Index = preload("res://scripts/runtime/networked_gameplay/planet_duo/visibility_index.gd")
-const SCHEMA := "planet_duo.visibility.v1"
+const SCHEMA := "planet_duo.visibility.v2"
 var sequence := 0
 var visible := {}
 var generations := {}
@@ -65,7 +65,7 @@ func receive(packet: Dictionary) -> String:
 			continue
 		elif op not in ["UPDATE", "LOD_CHANGE", "REBIND"]:
 			return "visibility op"
-		if not event.get("state") is Dictionary:
+		if event.size() != 4 or not event.get("state") is Dictionary:
 			return "visibility state"
 		var s: Dictionary = event.state
 		if not Index.LIMITS.has(s.get("kind")) or not _public_fields(s):
@@ -90,10 +90,31 @@ func receive(packet: Dictionary) -> String:
 
 
 static func _public_fields(s: Dictionary) -> bool:
+	if s.kind in ["crate", "building", "ship", "container"]:
+		if not s.get("id") is String or s.get("owner") != "gateway" or s.get("publisher") not in ["A","B","C"]:
+			return false
+		if s.kind == "ship":
+			return s.id == "ferry" and s.publisher == "C" and s.size() == 8
+		if not s.get("deck") is bool or s.deck != (s.publisher == "C"):
+			return false
+		if s.kind == "container":
+			return s.id.begins_with("container/") and s.size() == 9
+		if not s.id.begins_with("item/") or not s.id.trim_prefix("item/").is_valid_int() or not s.get("order") is int:
+			return false
+		if s.kind == "crate":
+			return s.get("model") in ["kit","scrap"] and s.size() == 11
+		if not s.has("cell"):
+			return s.get("model") == "wall" and s.size() == 11
+		if s.get("model") not in ["floor","roof","wall","window","door"] or not s.cell is Vector2i:
+			return false
+		if not s.get("turn") is int or s.turn < 0 or s.turn > 3:
+			return false
 	for field in s:
 		if field in ["kind", "id", "owner", "epoch", "seq", "lod", "pos"]:
 			continue
 		if s.kind == "player" and field in Index.PUBLIC_POSE:
+			continue
+		if s.kind in ["crate", "building", "ship", "container"] and field in Index.PUBLIC_OBJECT:
 			continue
 		if s.kind == "beacon" and field == "lit":
 			continue

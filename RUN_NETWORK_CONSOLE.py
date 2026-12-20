@@ -38,7 +38,7 @@ GROUPS = {
         "runtime/v0_sm1_gateway_failure_restart", "runtime/v0_sm1_authority_recovery",
         "runtime/v0_sm1_repeated_crossings_impaired_network",
     ),
-    "visibility": ("runtime/visibility", "visibility_processes"),
+    "visibility": ("runtime/visibility", "runtime/relay_visibility", "visibility_processes"),
     "duo": ("baseline", "boundary", "probe", "edges"),
     "simulation": ("runtime/duo_transport", "runtime/duo_world", "runtime/duo_simulation"),
     "cluster": ("bots10", "bots50", "bots100", "construction"),

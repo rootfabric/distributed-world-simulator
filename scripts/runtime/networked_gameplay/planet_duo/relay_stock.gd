@@ -22,6 +22,7 @@ var _cache := {}
 var _receipts := {}
 var _per_player := 0
 var _round := 0
+var public_revision := 0
 
 
 func setup(players: Array, items_per_player: int = 1) -> bool:
@@ -113,6 +114,7 @@ func advance(p: String, expected: String, op: String) -> Dictionary:
 	if not result.success:
 		return _reject(result.error_code)
 	_steps[p] = step + 1
+	public_revision += 1
 	_receipts[op] = {"player": p, "expected": expected}
 	return {"ok": true, "replay": false}
 
@@ -128,6 +130,7 @@ func next_round() -> bool:
 	_source = _beacon
 	_beacon = previous
 	_round += 1
+	public_revision += 1
 	for p in _steps:
 		_steps[p] = 0
 	return true

@@ -122,13 +122,13 @@ func _input_tick() -> void:
 		counter+=1
 		if counter>6:
 			_shot("house")
-		if counter<20 or other.change<2:
+		if counter<20 or s.placed.size()!=6 or s.placed.back().kind!="door":
 			return _move(Vector2.ZERO)
 		if view!=null and (view.first_person or not view.avatars[role].visible):
 			return fail("third person")
 		stage=2
 	if role=="P2" and stage==0:
-		if other.change<6 or other.pos.y<0.45:
+		if s.placed.size()<6 or other.pos.y<0.45:
 			return _move(Vector2.ZERO)
 		if s.pos.y > -0.95:
 			return _move(Vector2(0,clampf((-1-s.pos.y)*4,-1,0)))

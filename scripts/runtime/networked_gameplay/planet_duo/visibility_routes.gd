@@ -72,7 +72,7 @@ static func distribute(groups: Array, observers: Dictionary, source: String) -> 
 	var shared := {}
 	for group in groups:
 		var row: Dictionary = group.state
-		if row.owner != source:
+		if row.get("publisher", row.owner) != source:
 			return {"error":"invalid publisher"}
 		for player in group.recipients:
 			if not observers.has(player):

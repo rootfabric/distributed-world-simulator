@@ -49,6 +49,7 @@ func construct(p: String, kind: String, op: String, spec: Dictionary, pos: Vecto
 	var result := _construct(p, kind, spec, pos, deck, ship_x, bodies)
 	receipts[op] = {"p":p, "kind":kind, "spec":spec.duplicate(true), "result":result}
 	if result.ok:
+		public_revision += 1
 		bags[p].change += 1
 	return result
 

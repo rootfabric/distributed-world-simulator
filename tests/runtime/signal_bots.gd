@@ -11,13 +11,12 @@ func _initialize() -> void:
 	for p in bots:
 		var b: Dictionary = bots[p]
 		b.replica.space = space
-		b.next = "P%d" % (((int(p.substr(1))-1)^1)+1)
 		b.last_action = -2
 		b.rev = -1
 
 
 func _apply(p: String, b: Dictionary, states: Dictionary, now: int) -> void:
-	if not b.ready or not states.has(p) or not states.has(b.next):
+	if not b.ready or not states.has(p) or states.size() != 5:
 		return fail("incomplete peer")
 	var s: Dictionary = states[p]
 	var err: String = b.replica.accept(states,now,true)

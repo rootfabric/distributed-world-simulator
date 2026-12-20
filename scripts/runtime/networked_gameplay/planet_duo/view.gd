@@ -1,5 +1,6 @@
 extends Node3D
 
+const Replica = preload("res://scripts/runtime/networked_gameplay/planet_duo/replica.gd")
 const Regions = preload("res://scripts/runtime/networked_gameplay/planet_duo/regions.gd")
 const Earth = preload("res://scripts/world/earth/procedural_earth_world.gd")
 const Bootstrap = preload("res://scripts/characters/runtime/production_avatar_bootstrap.gd")
@@ -7,6 +8,7 @@ const Avatar = preload("res://scripts/characters/avatar/player_avatar_host.gd")
 const Contract = preload("res://scripts/characters/avatar/avatar_contract.gd")
 const COLORS := {"P1": Color("71e5ff"), "P2": Color("ffca69")}
 
+var companion := ""
 var avatar_runtime := {}
 var markers := Node3D.new()
 var built := Node3D.new()
@@ -196,9 +198,9 @@ func present(states: Dictionary, delta: float, auto_run: bool) -> void:
 		tags[id].position = actor.position + Vector3.UP * 2.25
 		tags[id].text = "%s   /   %s" % [id, s.owner]
 	var focus: Vector3 = avatars[me].position
-	var partner := "P2" if me == "P1" else "P1"
-	if states.has(partner):
-		var other: Vector3 = avatars[partner].position
+	companion = Replica.nearest(states, me)
+	if companion != "":
+		var other: Vector3 = avatars[companion].position
 		focus += (other - focus).limit_length(12.0) * 0.4
 	camera.position = focus + Vector3(-4.8, 5.4, 9.5)
 	camera.look_at(focus + Vector3.UP)

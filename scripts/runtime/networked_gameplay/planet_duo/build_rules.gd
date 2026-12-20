@@ -7,6 +7,7 @@ const NORMALS := [Vector2i.UP, Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT]
 const HEIGHT := 2.5
 const RADIUS := 0.26
 const REACH := 5.5
+const NEEDS_SUPPORT := "Сначала установите стену"
 
 
 static func tile(local: Vector2) -> Vector2i:
@@ -107,7 +108,7 @@ static func check(plan: Dictionary, rows: Array, player: Vector2, deck: bool, sh
 			upright(plan) or built.piece == plan.piece):
 			return "Место занято"
 	if plan.piece == "roof" and not supported(plan, rows):
-		return "Сначала установите стену"
+		return NEEDS_SUPPORT
 	var rects := barriers([{"plan":plan}], ship_x)
 	for body in bodies:
 		if blocked(rects, body):

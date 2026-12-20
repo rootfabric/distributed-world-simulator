@@ -10,6 +10,7 @@ var walls := {}
 var receipts := {}
 var serial := 0
 var units := 0
+var placement_order := 0
 
 
 func setup(players: Array, items_per_player: int = 1) -> bool:
@@ -65,7 +66,8 @@ func snapshot(p: String) -> Dictionary:
 
 
 func _place(store: Dictionary, item: Dictionary, pos: Vector2, deck: bool, ship_x: float) -> void:
-	store[item.id] = {"item":item, "deck":deck, "anchor":pos - Vector2(ship_x if deck else 0.0,0)}
+	placement_order += 1
+	store[item.id] = {"item":item, "order":placement_order, "deck":deck, "anchor":pos - Vector2(ship_x if deck else 0.0,0)}
 
 
 func _world(entry: Dictionary, ship_x: float) -> Vector2:
@@ -108,6 +110,8 @@ func act(p: String, kind: String, op: String, pos: Vector2, deck: bool, ship_x: 
 	var result := _apply(p,kind,pos,deck,ship_x,partner,distance)
 	receipts[op] = {"p":p,"partner":partner,"kind":kind,"result":result.duplicate()}
 	if result.ok:
+		if kind in ["handle", "build", "remove"]:
+			public_revision += 1
 		bags[p].change += 1
 	return result
 

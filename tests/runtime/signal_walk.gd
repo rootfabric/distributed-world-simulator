@@ -96,7 +96,7 @@ func _input_tick() -> void:
 						return _send_controls(zero)
 					return _once("give","give")
 				4: return _once("own","craft")
-		if s.phase=="LOAD" and (seen.P1.change<5 or seen.P2.change<1):
+		if s.phase=="LOAD" and (s.change < (5 if role == "P1" else 1)):
 			return _send_controls(zero)
 		if s.phase=="FLIGHT":
 			if role=="P1":

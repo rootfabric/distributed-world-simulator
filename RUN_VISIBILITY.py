@@ -8,6 +8,7 @@ import subprocess
 import time
 
 from RUN_PLANET_DUO import ENGINE, ROOT
+from tools.live2.visibility_audit import arrival, audit_objects
 
 PLAYERS = ("P1", "P2", "P3")
 SCRIPT = "res://tests/runtime/visibility_lab.gd"
@@ -22,12 +23,14 @@ def require(condition, *why):
 def run(mode, out):
     out.mkdir()
     env = dict(os.environ, BREAKPOINT_RUNTIME_DISABLED="1", DWS_DUO_KEY=secrets.token_hex(16))
+    for kind in ("CRATE", "BUILDING", "SHIP", "CONTAINER"):
+        env.pop(f"DWS_{kind}_RANGE_M", None)
     with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
         sock.bind(("127.0.0.1", 0))
         port = str(sock.getsockname()[1])
     roles = ["gateway", "C"] + (["A"] if mode == "split" else []) + list(PLAYERS)
     walk = mode == "walk"
-    tour = mode == "tour"
+    tour = mode in ("tour", "objects")
     if walk or tour:
         roles = ["gateway", "A", "B", "P1", "P2"]
         env.update(DWS_PLAYER_RANGE_M="5", DWS_DUO_BOTS="", DWS_DUO_REGIONS="2",
@@ -37,6 +40,9 @@ def run(mode, out):
             roles.insert(3, "C")
             env.update(DWS_PLAYER_RANGE_M="1", DWS_DUO_REGIONS="3", DWS_RELAY_ITEMS="1",
                        DWS_RELAY_ROUNDS="1", DWS_RELAY_FREE="0", DWS_MONITOR_TOKEN="")
+            if mode == "objects":
+                env.update(DWS_CRATE_RANGE_M="2", DWS_CONTAINER_RANGE_M="3",
+                           DWS_SHIP_RANGE_M="7.5", DWS_BUILDING_RANGE_M="5.5")
     procs = {}
     paths = {role: out / (role + ".log") for role in roles}
     deadline = time.monotonic() + 40
@@ -60,8 +66,14 @@ def run(mode, out):
             if walk or tour:
                 logs = {k: path.read_text(encoding="utf8", errors="replace") for k, path in paths.items()}
                 require(all("ERROR:" not in log and "DUO_FAIL" not in log for log in logs.values()), "walk", out)
+                if mode == "objects" and (end := arrival(logs)):
+                    # Wait for the next frame so every log includes the complete arrival cut.
+                    if all(logs[r].count("\nREAD ") > end for r in "ABC") and all(
+                            logs[p].count("\nWIRE ") > end for p in ("P1", "P2")):
+                        return logs
                 if tour and all("HIDDEN_DOCK " in logs[p] for p in ("P1", "P2")):
-                    return dict(player_range_m=1, placed=7, remote_actors=0,
+                    require("HIDDEN_GIVE_REJECTED" in logs["P1"], "missing transfer rejection")
+                    return dict(player_range_m=1, placed=7, remote_actors=0, hidden_transfer_rejected=True,
                                 client_frames=[int(logs[p].split("HIDDEN_DOCK ")[1].split()[0])
                                                for p in ("P1", "P2")])
                 if walk and all(logs[p].count("\nRX ") >= 171 for p in ("P1", "P2")):
@@ -208,7 +220,8 @@ def main():
     require(candidate == baseline, "different views across deployments")
     walk = run("walk", out / "walk")
     tour = run("tour", out / "tour")
-    report = dict(status="PASS", engine=VERSION, local=local, split=remote, walk=walk, tour=tour,
+    objects = audit_objects(run("objects", out / "objects"))
+    report = dict(status="PASS", engine=VERSION, local=local, split=remote, walk=walk, tour=tour, objects=objects,
                   identical_views=len(candidate))
     (out / "summary.json").write_text(json.dumps(report, indent=2), encoding="utf8")
     print("VISIBILITY_PASS", json.dumps(report))

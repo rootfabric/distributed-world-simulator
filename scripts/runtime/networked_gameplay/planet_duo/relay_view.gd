@@ -19,6 +19,7 @@ var _pickup := Node3D.new()
 var _site := Node3D.new()
 var _hotkeys := Label.new()
 var _cells := {}
+var _containers := {}
 var _items := {}
 var _mats := {}
 var _time := 0.0
@@ -45,8 +46,10 @@ func setup(player: String) -> bool:
 	_harbour(-9, 1)
 	_harbour(27, -1)
 	_ferry()
+	_ship.visible = false
 	for id in COLORS:
 		_cells[id] = _cell(TINT[id])
+		_cells[id].visible = false
 		tags[id].font_size = 36
 		tags[id].pixel_size = 0.008
 	add_child(_target)
@@ -410,41 +413,41 @@ func _update_hud(mine: Dictionary, partner: Dictionary, auto_run: bool) -> void:
 
 func present(states: Dictionary, delta: float, auto_run: bool) -> void:
 	var mine: Dictionary = states[me]
-	var other := "P2" if me == "P1" else "P1"
 	var moving: bool = mine.phase == "FLIGHT"
 	_time += delta
-	if not _started:
-		_ship.position.x = mine.ship_x
-		_started = true
-	_ship.position.x = lerpf(_ship.position.x, mine.ship_x, 1.0 - exp(-18.0 * delta))
-	var shift: float = _ship.position.x - mine.ship_x
+	_ship.visible = mine.get("ship_visible", true)
+	if _ship.visible:
+		if not _started:
+			_ship.position.x = mine.ship_x
+		_ship.position.x = lerpf(_ship.position.x, mine.ship_x, 1.0 - exp(-18.0 * delta))
+	else:
+		_ship.position.x = 0.0
+	_started = _ship.visible
+	var shift: float = _ship.position.x - mine.ship_x if _ship.visible else 0.0
 	# The ship moves the passengers. Do not play a run cycle for its velocity.
 	if moving:
 		for id in states:
 			shown[id] = states[id].pos
 	super.present(states, delta, auto_run)
-	for id in COLORS:
-		if not states.has(id):
-			_cells[id].visible = false
-			continue
+	for id in _cells:
+		_cells[id].visible = false
+	for id in states:
 		var s: Dictionary = states[id]
 		avatars[id].visible = s.online
 		tags[id].visible = s.online
-		if moving:
+		if moving and s.owner == "C":
 			avatars[id].position.x += shift
 			tags[id].position.x += shift
-		var box: Node3D = _cells[id]
-		box.visible = s.online or s.cargo != "HELD"
-		match s.cargo:
-			"HELD":
-				box.position = avatars[id].position + Vector3(0.48 * mine.direction, 0.89, 0.08)
-			"SECURED":
-				box.position = Vector3(_ship.position.x + 0.79 * mine.direction, 0.36, LANE[id])
-			"DELIVERED":
-				box.position = Vector3(mine.dest_x + signf(mine.dest_x - 9.0) * 0.78, 0.36, LANE[id])
-			_:
-				box.position = Vector3(mine.source_x + signf(mine.source_x - 9.0) * 0.78,
-					0.52 + 0.07 * sin(3 * _time), LANE[id])
+		if s.online and s.cargo == "HELD":
+			if not _cells.has(id):
+				_cells[id] = _cell(TINT.get(id, CYAN))
+			_cells[id].visible = true
+			_cells[id].position = avatars[id].position + Vector3(0.48 * mine.direction, 0.89, 0.08)
+	for id in _cells.keys():
+		if not states.has(id) and not COLORS.has(id):
+			_cells[id].queue_free()
+			_cells.erase(id)
+	_sync_containers(mine.get("containers", {}), shift)
 	_target.visible = not moving and not mine.free_away and mine.cargo != "DELIVERED" and not (
 		mine.phase == "LOAD" and mine.cargo == "SECURED")
 	_target.position = ground(mine.target) + Vector3.UP * 0.092
@@ -460,19 +463,30 @@ func present(states: Dictionary, delta: float, auto_run: bool) -> void:
 	_sync_items(mine, shift)
 	_workshop_hints(mine, shift)
 	var here: Vector3 = avatars[me].position
-	var partner: Dictionary = states.get(other, {})
-	var pair: Vector3 = avatars[other].position - here
-	if not partner.get("online", false):
-		pair = Vector3.ZERO
+	var partner: Dictionary = states.get(companion, {})
+	var pair: Vector3 = avatars[companion].position - here if companion != "" else Vector3.ZERO
 	var focus := here + pair.limit_length(8.5) * 0.38
 	focus.y = 0.63
 	var distance := maxf(11.0, minf(15.5, 1.3 * pair.length()))
 	camera.position = focus + Vector3(0.23, 0.64, 0.77).normalized() * distance
 	camera.look_at(focus)
-	if partner.get("online", false):
-		_separate_tag("P1", "P2")
-		_separate_tag("P2", "P1")
+	if companion != "":
+		_separate_tag(me, companion)
+		_separate_tag(companion, me)
 	_update_hud(mine, partner, auto_run)
+
+
+func _sync_containers(current: Dictionary, shift: float) -> void:
+	for id in current:
+		var item: Dictionary = current[id]
+		if not _containers.has(id):
+			_containers[id] = _cell(CYAN if item.pos.y < 0 else AMBER)
+		var height := 0.36 if item.deck else 0.52 + 0.07 * sin(3 * _time)
+		_containers[id].position = Vector3(item.pos.x + (shift if item.deck else 0.0), height, item.pos.y)
+	for id in _containers.keys():
+		if not current.has(id):
+			_containers[id].queue_free()
+			_containers.erase(id)
 
 
 func _separate_tag(id: String, partner: String) -> void:

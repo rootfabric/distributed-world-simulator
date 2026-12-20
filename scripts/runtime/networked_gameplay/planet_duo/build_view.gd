@@ -354,7 +354,10 @@ func _aim(states: Dictionary) -> void:
 		pixel = Vector2(size.x * 0.5, size.y * 0.45)
 	var start := camera.project_ray_origin(pixel)
 	var ray := camera.project_ray_normal(pixel)
-	_picked = Rules.pick(mine.placed, ship_x, start, ray)
+	# Only the current frame is editable. A distant deck piece may be
+	# visible even when the ferry itself is outside the observer's range.
+	var editable: Array = mine.placed.filter(func(row): return row.deck == deck)
+	_picked = Rules.pick(editable, ship_x, start, ray)
 	_task.text = ""
 	if _picked != 0 and building:
 		for row in mine.placed:
@@ -369,6 +372,11 @@ func _aim(states: Dictionary) -> void:
 	_plan = {"cell":cell, "turn":turn, "deck":deck, "piece":Rules.PARTS[selected]}
 	var bodies := states.values().map(func(actor): return actor.pos)
 	_reason = Rules.check(_plan, mine.placed, mine.pos, deck, mine.ship_x, bodies)
+	# A support on the opposite edge can be one metre beyond the roof's
+	# centre. Let the workshop check it without revealing a hidden wall.
+	if _reason == Rules.NEEDS_SUPPORT and mine.pos.distance_to(Rules.centre(_plan, mine.ship_x)) + 1.0 > Rules.REACH:
+		_reason = ""
+		_task.text = "Опору проверит сервер"
 	if _reason == "" and mine.kits == 0 and mine.scrap < 2:
 		_reason = "Нужно 2 материала"
 	if ray.y > -0.02 or start.distance_to(target) > 30:
@@ -406,12 +414,12 @@ func present(states: Dictionary, delta: float, auto_run: bool) -> void:
 		var aim := here + Vector3(0, 0.42, -1.7)
 		camera.position = aim + Vector3(-3.6, 7.5, 7.0)
 		camera.look_at(aim)
-	for id in COLORS:
+	for id in states:
 		if id != me:
 			tags[id].position = avatars[id].position + Vector3.UP * 2.25
 			tags[id].no_depth_test = not first_person
-	if not first_person and states.has("P1") and states.has("P2"):
-		_separate_tag("P1", "P2")
-		_separate_tag("P2", "P1")
+	if not first_person and companion != "":
+		_separate_tag(me, companion)
+		_separate_tag(companion, me)
 	_aim(states)
-	_refresh_hud(states[me], states.get("P2" if me == "P1" else "P1", {}), auto_run)
+	_refresh_hud(states[me], states.get(companion, {}), auto_run)

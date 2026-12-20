@@ -469,6 +469,7 @@ class Monitor:
                                     "actors",
                                     "commands",
                                     "received",
+                                    "visibility",
                                 )
                                 if k in packet
                             }

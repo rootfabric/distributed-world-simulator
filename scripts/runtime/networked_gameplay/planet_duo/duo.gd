@@ -356,6 +356,10 @@ func _send_view(p: String, mine: Dictionary, index: RefCounted, bot_partner: Str
 	# Interactive sessions subscribe to all spatially relevant players.
 	var allowed = [bot_partner] if load_run else null
 	var rows: Dictionary = index.query(mine.pos, p, VisibilityIndex.MAX_RANGE, sight, allowed)
+	send_visible(p, mine, rows)
+
+
+func send_visible(p: String, mine: Dictionary, rows: Dictionary) -> void:
 	if not outbound.has(p):
 		outbound[p] = VisibilityStream.new()
 	send_to(p, {"own":mine, "view":outbound[p].publish(rows)})
