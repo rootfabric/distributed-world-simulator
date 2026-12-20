@@ -1,0 +1,35 @@
+Godot Engine v4.7.1.stable.double.custom_build.a13da4feb (2026-07-13 21:00:28 UTC) - https://godotengine.org
+
+ERROR: late shelf vs resized lid
+   at: VariantUtilityFunctions::push_error (core\variant\variant_utility.cpp:1023)
+   GDScript backtrace (most recent call first):
+       [0] check (res://tests/research/fabric_planet/chest_test.gd:18)
+       [1] clearance (res://tests/research/fabric_planet/toolbox_test.gd:33)
+       [2] _initialize (res://tests/research/fabric_planet/toolbox_test.gd:139)
+ERROR: clearance at actual dimensions
+   at: VariantUtilityFunctions::push_error (core\variant\variant_utility.cpp:1023)
+   GDScript backtrace (most recent call first):
+       [0] check (res://tests/research/fabric_planet/chest_test.gd:18)
+       [1] clearance (res://tests/research/fabric_planet/toolbox_test.gd:40)
+       [2] _initialize (res://tests/research/fabric_planet/toolbox_test.gd:139)
+SCRIPT ERROR: Invalid access to property or key '81' on a base object of type 'Dictionary'.
+   at: _construct (res://scripts/research/fabric_planet/toolbox_stock.gd:86)
+   GDScript backtrace (most recent call first):
+       [0] _construct (res://scripts/research/fabric_planet/toolbox_stock.gd:86)
+       [1] construct (res://scripts/runtime/networked_gameplay/planet_duo/build_stock.gd:49)
+       [2] send (res://tests/research/fabric_planet/chest_test.gd:24)
+       [3] mixed_removal (res://tests/research/fabric_planet/toolbox_test.gd:54)
+       [4] _initialize (res://tests/research/fabric_planet/toolbox_test.gd:141)
+SCRIPT ERROR: Invalid access to property or key 'ok' on a base object of type 'Dictionary'.
+   at: construct (res://scripts/runtime/networked_gameplay/planet_duo/build_stock.gd:51)
+   GDScript backtrace (most recent call first):
+       [0] construct (res://scripts/runtime/networked_gameplay/planet_duo/build_stock.gd:51)
+       [1] send (res://tests/research/fabric_planet/chest_test.gd:24)
+       [2] mixed_removal (res://tests/research/fabric_planet/toolbox_test.gd:54)
+       [3] _initialize (res://tests/research/fabric_planet/toolbox_test.gd:141)
+SCRIPT ERROR: Invalid access to property or key 'ok' on a base object of type 'Dictionary'.
+   at: mixed_removal (res://tests/research/fabric_planet/toolbox_test.gd:55)
+   GDScript backtrace (most recent call first):
+       [0] mixed_removal (res://tests/research/fabric_planet/toolbox_test.gd:55)
+       [1] _initialize (res://tests/research/fabric_planet/toolbox_test.gd:141)
+TOOLBOX checks=66 errors=2

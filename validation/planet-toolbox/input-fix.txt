@@ -1,0 +1,47 @@
+6a2232abe3887b70d491095f56d27bd000d00574
+{
+  version: '4.7.1.stable.double.custom_build.a13da4feb',
+  raw: {
+    code: 0,
+    stdout: '4.7.1.stable.double.custom_build.a13da4feb\r\n',
+    stderr: '',
+    timedOut: false
+  }
+}
+managed godot-1
+Снять крышку [ 294, 353 ]
+Снять крышку {"kg":4,"mode":"bare","rig":{"dims":"(48, 32, 24)","lean":0,"line":0,"shapes":[]},"tray":{},"valid":true,"visible":true}
+Размеры [ 490, 433 ]
+Размеры {"kg":4,"mode":"bare","rig":{"dims":"(48, 32, 24)","lean":0,"line":0,"shapes":[]},"tray":{},"valid":true,"visible":true}
+Применить размеры [ 532, 314 ]
+Применить размеры {"kg":4,"mode":"bare","rig":{"dims":"(56, 42, 34)","lean":0,"line":0,"shapes":[]},"tray":{},"valid":true,"visible":true}
+Крышка [ 408, 451 ]
+Крышка {"kg":8,"mode":"closed","rig":{"dims":"(56, 42, 34)","lean":0,"line":0,"shapes":[]},"tray":{},"valid":true,"visible":true}
+Открыть [ 131, 353 ]
+Открыть {"kg":8,"mode":"prop","rig":{"dims":"(56, 42, 34)","lean":0,"line":0,"shapes":[]},"tray":{},"valid":true,"visible":true}
+Собрать кассету  ·  1 комплект [ 211, 228 ]
+Собрать кассету {"kg":8,"mode":"prop","rig":{"dims":"(56, 42, 34)","lean":0,"line":0,"shapes":[]},"tray":{"clips":[{},{}],"id":84,"kind":"tray"},"valid":true,"visible":true}
+1     +  Молоток [ 211, 269 ]
+1     + {"kg":8,"mode":"prop","rig":{"dims":"(56, 42, 34)","lean":0,"line":0,"shapes":[]},"tray":{"clips":[{"id":42,"kind":"hammer"},{}],"id":84,"kind":"tray"},"valid":true,"visible":true}
+Ключ  ×0 [ 274, 164 ]
+Ключ {"kg":8,"mode":"prop","rig":{"dims":"(56, 42, 34)","lean":0,"line":0,"shapes":[]},"tray":{"clips":[{"id":42,"kind":"hammer"},{}],"id":84,"kind":"tray"},"valid":true,"visible":true}
+2     +  Ключ [ 211, 310 ]
+2     + {"kg":8,"mode":"prop","rig":{"dims":"(56, 42, 34)","lean":0,"line":0,"shapes":[]},"tray":{"clips":[{"id":42,"kind":"hammer"},{"id":41,"kind":"wrench"}],"id":84,"kind":"tray"},"valid":true,"visible":true}
+Кассета [ 487, 354 ]
+Кассета {"kg":8,"mode":"prop","rig":{"dims":"(56, 42, 34)","lean":0,"line":0,"shapes":[]},"tray":{"clips":[{"id":42,"kind":"hammer"},{"id":41,"kind":"wrench"}],"id":84,"kind":"tray"},"valid":true,"visible":true}
+Позиция 4 × 1 [ 531, 162 ]
+Позиция 4 × 1 {"kg":16,"mode":"prop","rig":{"dims":"(56, 42, 34)","lean":0,"line":0,"shapes":[["(3, 0)","tray",false,["hammer","wrench"]]]},"tray":{},"valid":true,"visible":true}
+Лом [ 110, 353 ]
+Лом {"kg":16,"mode":"prop","rig":{"dims":"(56, 42, 34)","lean":0,"line":0,"shapes":[["(3, 0)","tray",false,["hammer","wrench"]]]},"tray":{},"valid":true,"visible":true}
+Позиция 1 × 4 [ 375, 273 ]
+Позиция 1 × 4 {"kg":18,"mode":"prop","rig":{"dims":"(56, 42, 34)","lean":0,"line":0,"shapes":[["(3, 0)","tray",false,["hammer","wrench"]],["(0, 3)","scrap",false,[]]]},"tray":{},"valid":true,"visible":true}
+Наклон ▶ [ 324, 451 ]
+Наклон ▶ {"kg":18,"mode":"prop","rig":{"dims":"(56, 42, 34)","lean":1,"line":0,"shapes":[["(3, 0)","tray",false,["hammer","wrench"]],["(6, 3)","scrap",false,[]]]},"tray":{},"valid":true,"visible":true}
+Выровнять [ 134, 372 ]
+Выровнять {"kg":18,"mode":"prop","rig":{"dims":"(56, 42, 34)","lean":0,"line":0,"shapes":[["(3, 0)","tray",false,["hammer","wrench"]],["(6, 3)","scrap",false,[]]]},"tray":{},"valid":true,"visible":true}
+Вынуть [ 674, 353 ]
+Вынуть {"kg":18,"mode":"prop","rig":{"dims":"(56, 42, 34)","lean":0,"line":0,"shapes":[["(3, 0)","tray",false,["hammer","wrench"]],["(6, 3)","scrap",false,[]]]},"tray":{},"valid":true,"visible":true}
+Кассета №84   ·   Молоток №42   ·   Ключ №41 [ 635, 199 ]
+Кассета № {"kg":10,"mode":"prop","rig":{"dims":"(56, 42, 34)","lean":0,"line":0,"shapes":[["(6, 3)","scrap",false,[]]]},"tray":{"clips":[{"id":42,"kind":"hammer"},{"id":41,"kind":"wrench"}],"id":84,"kind":"tray"},"valid":true,"visible":true}
+Esc false true
+errors []

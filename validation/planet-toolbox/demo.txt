@@ -1,0 +1,46 @@
+[P1.log]
+READY P1
+TRAY_IN {"clips":[{"id":34,"kind":"hammer"},{"id":33,"kind":"wrench"}],"id":86,"kind":"tray"} 39 24.0
+BOX mount {"angle":1.30899693899575,"center":"(0.01666666666667, 0.17886419420964, 0.05470603182992)","count":0,"id":84,"kg":24.0,"mode":"prop","rig":{"dims":"(56, 32, 24)","lean":0,"line":4,"shapes":[["(0, 2)","scrap",false,[]],["(1, 1)","holder",false,["hammer"]],["(4, 0)","tray",false,["hammer","wrench"]]]},"speed":0.0,"tall":0}
+BOX frame {"angle":1.30899693899575,"center":"(0.01666666666667, 0.17886419420964, 0.05470603182992)","count":0,"id":84,"kg":24.0,"mode":"prop","rig":{"dims":"(56, 32, 24)","lean":0,"line":4,"shapes":[["(0, 2)","scrap",false,[]],["(1, 1)","holder",false,["hammer"]],["(4, 0)","tray",false,["hammer","wrench"]]]},"speed":0.0,"tall":0}
+BOX incline {"angle":1.30899693899575,"center":"(0.03666666666667, 0.17886419420964, 0.05470603182992)","count":0,"id":84,"kg":24.0,"mode":"prop","rig":{"dims":"(56, 32, 24)","lean":1,"line":4,"shapes":[["(1, 1)","holder",false,["hammer"]],["(4, 0)","tray",false,["hammer","wrench"]],["(3, 2)","scrap",false,[]]]},"speed":0.0,"tall":0}
+BOX empty {"angle":1.30899693899575,"center":"(-0.025, 0.22004629131445, 0.04205904774487)","count":0,"id":84,"kg":16.0,"mode":"prop","rig":{"dims":"(56, 32, 24)","lean":0,"line":4,"shapes":[["(1, 1)","holder",false,["hammer"]],["(3, 2)","scrap",false,[]]]},"speed":0.0,"tall":0}
+TRAY_OUT {} 16.0
+FINISHED P1 TOOLBOX_READY 82
+LIVE 2059 2057
+[P2.log]
+READY P2
+TRAY_IN {"clips":[{"id":34,"kind":"hammer"},{"id":33,"kind":"wrench"}],"id":86,"kind":"tray"} 39 24.0
+TOOL_CROSS 84 B 24.0
+BOX incline {"angle":1.30899693899575,"center":"(0.03666666666667, 0.17886419420964, 0.05470603182992)","count":0,"id":84,"kg":24.0,"mode":"prop","rig":{"dims":"(56, 32, 24)","lean":1,"line":4,"shapes":[["(1, 1)","holder",false,["hammer"]],["(4, 0)","tray",false,["hammer","wrench"]],["(3, 2)","scrap",false,[]]]},"speed":0.0,"tall":0}
+BOX empty {"angle":1.30899693899575,"center":"(-0.025, 0.22004629131445, 0.04205904774487)","count":0,"id":84,"kg":16.0,"mode":"prop","rig":{"dims":"(56, 32, 24)","lean":0,"line":4,"shapes":[["(1, 1)","holder",false,["hammer"]],["(3, 2)","scrap",false,[]]]},"speed":0.0,"tall":0}
+TRAY_OUT {"clips":[{"id":34,"kind":"hammer"},{"id":33,"kind":"wrench"}],"id":86,"kind":"tray"} 16.0
+FINISHED P2 TOOLBOX_READY 82
+LIVE 2059 2057
+[gateway.log]
+READY gateway 2 3
+ASSEMBLY P1 build 81 A true false P1/24952-1797776586229000-1
+ASSEMBLY P1 build 82 A true false P1/24952-1797776586229000-2
+ASSEMBLY P1 build 82 A true false P1/24952-1797776586229000-3
+ASSEMBLY P1 build 81 A true false P1/24952-1797776586229000-4
+ASSEMBLY P1 build 81 A true false P1/24952-1797776586229000-5
+ASSEMBLY P1 build 81 A true false P1/24952-1797776586229000-6
+ASSEMBLY P1 build 81 A true false P1/24952-1797776586229000-7
+ASSEMBLY P1 build 81 A true false P1/24952-1797776586229000-8
+ASSEMBLY P1 build 81 A true false P1/24952-1797776586229000-9
+ASSEMBLY P1 build 81 A true false P1/24952-1797776586229000-10
+ASSEMBLY P1 build 81 A true false P1/24952-1797776586229000-11
+ASSEMBLY P1 build 81 A true false P1/24952-1797776586229000-12
+ASSEMBLY P1 build 81 A true false P1/24952-1797776586229000-13
+ASSEMBLY P1 build 81 A true false P1/24952-1797776586229000-14
+ASSEMBLY P1 build 81 A true false P1/24952-1797776586229000-15
+ASSEMBLY P1 build 81 A true true P1/24952-1797776586229000-15
+ASSEMBLY P1 build 81 A true false P1/24952-1797776586229000-16
+ASSEMBLY P1 build 81 A true false P1/24952-1797776586229000-17
+ASSEMBLY P2 build 81 A true false P2/35872-1797776586238000-1
+ASSEMBLY P2 build 82 B true false P2/35872-1797776586238000-2
+ASSEMBLY P2 build 82 B true false P2/35872-1797776586238000-3
+ASSEMBLY P2 build 82 B true false P2/35872-1797776586238000-4
+ASSEMBLY P2 build 82 B true false P2/35872-1797776586238000-5
+ASSEMBLY P2 build 82 B true false P2/35872-1797776586238000-6
+ASSEMBLY P2 build 82 B true false P2/35872-1797776586238000-7
