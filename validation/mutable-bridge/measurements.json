@@ -1,0 +1,77 @@
+{
+  "code": "1736e2fcc7389346bfcb691bb2d95c5992438816",
+  "tree": "2fb96f804abe579264e17819e3e0a5620bf0ad9e",
+  "engine": "Godot Engine v4.7.1.stable.double.custom_build.a13da4feb",
+  "gravity_m_s2": 9.81,
+  "axial_limit_N": 950,
+  "cuts": {
+    "side": {
+      "removed_mass_kg": 6475.19410125094,
+      "store_hash": "c5670f15a5922b9d62c39c302aaca1d399b82b3dc81d738606f8929bdd3d12e9"
+    },
+    "under": {
+      "removed_mass_kg": 6475.19410125094,
+      "store_hash": "91e6c7761d58431448e96a61866219b5ecd05e71916f9dce14ecf721345660df"
+    }
+  },
+  "cases": [
+    {
+      "cargo_kg": 80,
+      "after_diagonal_N": [
+        399.771431046933,
+        399.771431046932
+      ],
+      "before": {
+        "bearing_N": [
+          190.229938705739,
+          806.550122588524,
+          190.229938705739
+        ],
+        "peak": 0.14346431729264,
+        "proposal": "",
+        "deflection_mm": 0.0,
+        "source": "6c950344bf4443b645758d936e651f23c4d0d0245de28bac5e9b3bdc9bab6186"
+      },
+      "after": {
+        "bearing_N": [
+          593.505000000014,
+          -4.69e-12,
+          593.505000000014
+        ],
+        "peak": 0.42081203268098,
+        "proposal": "",
+        "deflection_mm": 1.01686008749772,
+        "source": "d3367229caf4572482df88c8e30b5bf42866523edef7f746821bcf73cef16877"
+      }
+    },
+    {
+      "cargo_kg": 400,
+      "after_diagonal_N": [
+        1025.29740096457,
+        1025.29740096457
+      ],
+      "before": {
+        "bearing_N": [
+          190.229938705739,
+          2376.15012258852,
+          190.229938705739
+        ],
+        "peak": 0.14346431729264,
+        "proposal": "",
+        "deflection_mm": 0.0,
+        "source": "6c950344bf4443b645758d936e651f23c4d0d0245de28bac5e9b3bdc9bab6186"
+      },
+      "after": {
+        "bearing_N": [
+          1378.30500000004,
+          -1.785e-11,
+          1378.30500000004
+        ],
+        "peak": 1.07926042206797,
+        "proposal": "bond/down001",
+        "deflection_mm": 2.99573721941612,
+        "source": "d3367229caf4572482df88c8e30b5bf42866523edef7f746821bcf73cef16877"
+      }
+    }
+  ]
+}
