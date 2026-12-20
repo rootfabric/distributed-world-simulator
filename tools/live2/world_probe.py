@@ -171,6 +171,43 @@ def valid_projections(world):
     return sum(links.values()) == world["moves"] + len(view["current"])
 
 
+def valid_depot(world, data):
+    if (set(data) != {"profile", "generation", "parts", "status"}
+            or data["status"] != "ready" or data["generation"] != world.get("tick")
+            or not isinstance(data["parts"], list)):
+        return False
+    floors = {o[0] for o in world["objects"] if o[1] == "floor"}
+    counts = {"id", "units", "supports", "damage", "breaks", "repairs", "revision"}
+    masses = {"dead_kg", "stored_kg", "people_kg", "loose_kg"}
+    numbers = masses | {"load_n", "ground_n", "limit_n", "link_n", "settlement_m"}
+    for row in data["parts"]:
+        if (not isinstance(row, dict) or set(row) != counts | numbers | {"container", "state"}
+                or not all(count(row[k]) for k in counts)
+                or not all(coordinate(row[k]) and 0 <= row[k] <= 1e7 for k in numbers)
+                or row["id"] not in floors or row["container"] not in ("box", "barrel")
+                or row["damage"] > 30 or row["supports"] not in (2, 4)):
+            return False
+        floors.remove(row["id"])
+        box = row["container"] == "box"
+        units = row["units"]
+        if (units > (80 if box else 200) or (not box and units % 10)
+                or row["stored_kg"] != units * (2 if box else 1)
+                or row["dead_kg"] != row["supports"] * 2):
+            return False
+        demand = sum(row[k] for k in masses) * 9.81
+        broken = row["damage"] == 30
+        load = 0 if broken else demand
+        limit = 850 * row["supports"]
+        state = ("broken" if broken else "overload" if demand > limit else
+                 "damaged" if row["damage"] else "warning" if demand >= 0.85 * limit else "ok")
+        if (row["state"] != state or row["limit_n"] != limit
+                or abs(row["load_n"] - load) > 1e-5 or abs(row["ground_n"] - demand) > 1e-5
+                or abs(row["link_n"] * row["supports"] - load) > 1e-5
+                or (row["settlement_m"] == 0) != broken):
+            return False
+    return not floors
+
+
 def valid_fabric(world):
     """Check the optional observation against the same cut of the placement registry."""
     data = world.get("fabric")
@@ -180,6 +217,8 @@ def valid_fabric(world):
         return set(data) == {"status"}
     if not count(data.get("generation")):
         return False
+    if data.get("profile") == "depot-v1":
+        return valid_depot(world, data)
     if data.get("status") == "pending":
         return set(data) == {"status", "generation"}
     if data.get("status") == "error":

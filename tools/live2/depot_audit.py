@@ -1,0 +1,44 @@
+"""Read the gateway audit and two independent ENet client observations."""
+import json
+import math
+import re
+
+from tools.live2.planet_duo_audit import require
+from tools.live2.world_probe import valid_fabric
+
+
+def audit_depot(logs):
+    gw = logs["gateway"]
+    require("CONSERVED 2 80 1 8\n" in gw, "inventory")
+    require(len(re.findall(r"^DEPOT_BREAK 81 1 \d+$", gw, re.M)) == 1, "failure count")
+    ops = re.findall(r"^ASSEMBLY P1 build 81 A true (true|false) (\S+)$", gw, re.M)
+    require(len(ops) == gw.count("ASSEMBLY ") == 14, "committed operations")
+    seen = set()
+    for replay, op in ops:
+        require((op in seen) == (replay == "true"), "replayed write")
+        seen.add(op)
+    require(len(seen) == 12, "unique commits")
+    clients = {}
+    for p, scrap, route in (("P1", 32, "B"), ("P2", 36, "BAB")):
+        log = logs[p]
+        path = "".join(re.findall(rf"^PIVOT {p} (.) ", gw, re.M))
+        require(route == path and f"FINISHED {p} {scrap} {1+len(route)}" in log, "handoff " + p)
+        stages = {k: json.loads(s) for k, s in re.findall(r"^DEPOT_SEEN (\w+) (.+)$", log, re.M)}
+        require(list(stages) == ["box", "loaded", "overload", "broken", "repaired"], list(stages))
+        for stage in stages.values():
+            part = dict(stage, id=81)
+            world = dict(objects=[[81, "floor", -5, -1, "B", 0]], tick=1,
+                         fabric=dict(profile="depot-v1", status="ready", generation=1, parts=[part]))
+            require(valid_fabric(world), "monitor rejected observation")
+            part["load_n"] += 100
+            require(not valid_fabric(world), "monitor accepted unbalanced load")
+        for label, kg in (("box", 14), ("loaded", 34), ("overload", 181), ("repaired", 294)):
+            require(math.isclose(stages[label]["load_n"], kg * 9.81), label)
+        b, r = stages["broken"], stages["repaired"]
+        require(b["damage"] == 30 and b["breaks"] == 1 and b["load_n"] == 0, "broken")
+        require(r["repairs"] == r["breaks"] == 1 and r["damage"] == 0 and r["state"] == "ok"
+                and r["limit_n"] == 3400 and r["units"] == 0, "recovery")
+        clients[p] = stages
+    for key in ("box", "loaded", "broken", "repaired"):
+        require(clients["P1"][key] == clients["P2"][key], "replica mismatch " + key)
+    return dict(commits=len(seen), replays=2, crossings=4, materials=80, observations=clients)

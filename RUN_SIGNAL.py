@@ -50,6 +50,9 @@ def run(args):
 
     runtime = ENTRY.replace("relay.gd", "builder.gd") if args.builder else ENTRY
     walkthrough = "res://tests/runtime/builder_walk.gd" if args.builder else TEST
+    if args.depot:
+        runtime = "res://scripts/research/fabric_planet/depot.gd"
+        walkthrough = "res://tests/research/fabric_planet/depot_walk.gd"
 
     def start(name, entry=runtime, *extra):
         role = "P2" if name == "resume" else name
@@ -142,7 +145,7 @@ def run(args):
         else:
             client = walkthrough if args.check else runtime
             if args.tour:
-                client = VISUAL_TOUR if args.graphics else TOUR
+                client = walkthrough if args.depot else (VISUAL_TOUR if args.graphics else TOUR)
             for role in ["P1", "P2"]:
                 start(role, client)
         delayed = None
@@ -211,7 +214,11 @@ def run(args):
             if "DRAINED" not in logs["gateway"]:
                 (out / "drain").touch()
                 continue
-            result = audit_builder(logs, args) if args.builder else audit(logs, args)
+            if args.depot:
+                from tools.live2.depot_audit import audit_depot
+                result = audit_depot(logs)
+            else:
+                result = audit_builder(logs, args) if args.builder else audit(logs, args)
             result.update(
                 seconds=round(time.monotonic() - t, 3),
                 graphics=args.graphics,
@@ -229,6 +236,8 @@ def run(args):
                     else ["P1-deck"]
                     + ([] if args.sandbox else ["P1-beacon", "P2-beacon"])
                 )
+                if args.depot:
+                    shots = ["P1-loaded", "P1-broken", "P1-repaired"]
                 for shot in shots:
                     require((out / (shot + ".png")).stat().st_size > 1024, shot)
             (out / "summary.json").write_text(
@@ -278,7 +287,12 @@ if __name__ == "__main__":
         action="store_true",
         help="continuous builder demo, add --graphics to watch both clients",
     )
+    cli.add_argument("--depot", action="store_true", help="experimental FABRIC storage platforms")
     args = cli.parse_args()
+    if args.depot:
+        if args.items != 1 or args.sandbox:
+            cli.error("depot uses two Builder players and one standard loadout")
+        args.builder = True
     if args.tour:
         if args.manual or args.check or args.sandbox or args.headless:
             cli.error("--tour is a standalone run, use --name to label it")

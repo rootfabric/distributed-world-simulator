@@ -179,8 +179,26 @@ const inspector = (() => {
       "Шлюз относит предметы и постройки к региону по положению. Рюкзаки и энергоэлементы учтены в счётчиках. Предметы на палубе следуют за паромом.",
     );
   }
+  function depot(w, role) {
+    const regions = new Map(w.objects.map(o => [o[0], o[4]]));
+    const here = w.fabric.parts.filter(p => role === "gateway" || regions.get(p.id) === role);
+    const status = { ok: "Исправен", warning: "У предела", overload: "Перегрузка",
+      damaged: "Повреждён", broken: "Сломан" };
+    const sum = key => here.reduce((v, p) => v + p[key], 0);
+    summary([["Помосты", here.length], ["Груз, кг", sum("stored_kg") + sum("loose_kg")],
+      ["Поломки", sum("breaks")], ["Ремонты", sum("repairs")]]);
+    display(["Помост", "Тара", "Игроки, кг", "На полу, кг", "Нагрузка / предел, Н", "Осадка, мм", "Состояние"],
+      here.map(p => [
+        "№" + fmt(p.id) + " " + endpoint(regions.get(p.id)),
+        (p.container === "box" ? "Ящик " : "Бочка ") + fmt(p.stored_kg) + " кг",
+        fmt(p.people_kg), fmt(p.loose_kg), fmt(p.load_n) + " / " + fmt(p.limit_n),
+        fmt(p.settlement_m * 1000), status[p.state] + " · " + fmt(p.damage * 100 / 30) + "%",
+      ]), "Поставьте помост клавишей 1 и левой кнопкой мыши",
+      "Склад · Игроки взвешены с рюкзаками. Процент показывает накопленный урон. После разрыва связей груз лежит на основании. Для ремонта освободите помост и нажмите H.");
+  }
   function fabric(w, role) {
     const f = w?.fabric;
+    if (f?.profile === "depot-v1") return depot(w, role);
     const header = ["Деталь", "Регион", "Масса, кг", "Нагрузка, Н", "Связи", "Осадка, мкм"];
     const states = {
       off: "Расчёт выключен на шлюзе",

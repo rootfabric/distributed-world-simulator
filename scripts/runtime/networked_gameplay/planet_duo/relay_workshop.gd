@@ -166,12 +166,16 @@ func _apply(p: String, kind: String, pos: Vector2, deck: bool, ship_x: float,
 	return _result(false,"Нет такого действия")
 
 
+func _contained_items() -> Array:
+	return []
+
+
 func audit() -> bool:
 	if not super.audit():
 		return false
 	var seen := {}
 	var used := {}
-	var all_items := []
+	var all_items := _contained_items()
 	for b in bags.values():
 		all_items.append_array(b.scrap)
 		all_items.append_array(b.kit)
