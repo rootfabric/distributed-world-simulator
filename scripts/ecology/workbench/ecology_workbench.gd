@@ -67,6 +67,11 @@ var staged_r3_off_main_enabled := false
 # R3.2.3 explicitly opt-in: precomputed worker snapshot and staged visuals.
 # Both A14.5 and R3.2.2 continue to use their legacy synchronous GUI path.
 var staged_r323_presentation_enabled := false
+var staged_r2e2_owned_fast := false
+var staged_r2e3_original_a4 := false
+var staged_r2f_worksets_per_resume := 1
+var staged_r2f_parallel_workers := 1
+var _r2f_toggle: CheckBox
 var staged_r323_items_per_frame := 6
 var staged_r323_soft_budget_us := 12000
 var _r323_pending := false
@@ -129,6 +134,9 @@ func setup(deps: Dictionary) -> void:
 func bind_controller(new_controller: Object) -> void:
 	_cancel_staged_pending()
 	controller = new_controller
+	if staged_r2e2_owned_fast:
+		configure_staged_live(false)
+	_sync_r2f_toggle()
 	running = false
 	pending_target = {}
 	_elapsed = 0.0
@@ -473,7 +481,9 @@ func _process_staged_live(interval: float) -> void:
 		staged_worksets_per_resume, staged_max_members,
 		staged_cursor_cap_bytes, staged_r3_allocator_enabled,
 		staged_r3_allocator_items, staged_r3_off_main_enabled,
-		staged_r323_presentation_enabled)
+		staged_r323_presentation_enabled,
+		staged_r2e2_owned_fast, staged_r2e3_original_a4,
+		staged_r2f_worksets_per_resume, staged_r2f_parallel_workers)
 	if not bool(result.get("success", false)):
 		running = false
 		_refresh_from_controller(false)
@@ -493,8 +503,9 @@ func _process_staged_live(interval: float) -> void:
 		# Pending asynchronous frames avoid the expensive canonical
 		# get_snapshot() presentation rebuild on the MAIN thread.
 		if staged_r3_off_main_enabled:
-			_status_bar.text = "LAB R3.2 CPU worker · canonical tick %d · %s" % [
-				int(controller.tick()), String(result.get("phase", "BACKGROUND"))]
+			_status_bar.text = "LAB %s · tick %d · %s · debt %d" % [
+				"R2F 16/4" if _r2f_toggle != null and _r2f_toggle.button_pressed else "R3.2",
+				int(controller.tick()), String(result.get("phase", "BACKGROUND")), int(_elapsed / interval)]
 		else:
 			# Historical accepted A14.5/R3 UI behavior stays unchanged.
 			_update_status_bar(controller.get_snapshot())
@@ -506,7 +517,19 @@ func configure_staged_live(enabled: bool, soft_budget_us: int = 30000,
 		max_members: int = 8, cursor_cap_bytes: int = 8388608,
 		use_r3_allocator: bool = false, allocator_items_per_call: int = 16,
 		use_off_main_r3: bool = false,
-		use_r323_presentation: bool = false) -> bool:
+		use_r323_presentation: bool = false,
+		use_r2e2_owned_fast: bool = false, use_r2e3_original_a4: bool = false,
+		r2f_worksets_per_resume: int = 1, r2f_parallel_workers: int = 1) -> bool:
+	# Reject before cancelling a valid in-flight generation.
+	if r2f_worksets_per_resume < 1 or r2f_worksets_per_resume > 64 \
+			or r2f_parallel_workers < 1 or r2f_parallel_workers > 8:
+		return false
+	if (r2f_worksets_per_resume != 1 or r2f_parallel_workers != 1) and not use_r2e3_original_a4:
+		return false
+	if use_r2e3_original_a4 and not use_r2e2_owned_fast:
+		return false
+	if use_r2e2_owned_fast and not (enabled and use_r3_allocator and use_off_main_r3 and _is_lab()):
+		return false
 	if use_off_main_r3 and not use_r3_allocator:
 		return false
 	if use_r323_presentation and not (enabled and use_r3_allocator and use_off_main_r3):
@@ -531,11 +554,34 @@ func configure_staged_live(enabled: bool, soft_budget_us: int = 30000,
 	staged_r3_off_main_enabled = enabled and use_r3_allocator and use_off_main_r3
 	staged_r323_presentation_enabled = enabled and use_r323_presentation \
 		and use_r3_allocator and use_off_main_r3
+	staged_r2e2_owned_fast = use_r2e2_owned_fast
+	staged_r2e3_original_a4 = use_r2e3_original_a4
+	staged_r2f_worksets_per_resume = r2f_worksets_per_resume
+	staged_r2f_parallel_workers = r2f_parallel_workers
+	_sync_r2f_toggle()
 	if had_deferred_ui:
 		# Explicit human mode change discards unfinished geometry and
 		# redraws the currently admitted canonical snapshot exactly.
 		_refresh_from_controller(false)
 	return true
+
+func _is_lab() -> bool:
+	return controller != null and controller.has_method("get_manifest") \
+		and controller.get_manifest().get("mode", "") == "LAB"
+
+func _sync_r2f_toggle() -> void:
+	if _r2f_toggle != null:
+		_r2f_toggle.visible = _is_lab()
+		_r2f_toggle.set_pressed_no_signal(staged_r2e3_original_a4 \
+			and staged_r2f_worksets_per_resume == 16 and staged_r2f_parallel_workers == 4)
+
+func _toggle_r2f(enabled: bool) -> void:
+	if enabled:
+		if not configure_staged_live(true, 30000, 1, 1, 64, 8388608,
+				true, 4096, true, true, true, true, 16, 4):
+			_sync_r2f_toggle()
+	else:
+		configure_staged_live(false)
 
 func _cancel_staged_pending() -> void:
 	_r323_cancel_presentation()
@@ -1237,6 +1283,15 @@ func _ready() -> void:
 	_morphology_root.name = "OrganismMorphology"
 	add_child(_morphology_root)
 	_status_bar = get_node_or_null("WorkbenchUI/StatusBar")
+	var placement := get_node_or_null("WorkbenchUI/PlacementControls")
+	if placement != null:
+		_r2f_toggle = CheckBox.new()
+		_r2f_toggle.name = "R2F"
+		_r2f_toggle.text = "R2F 16/4"
+		_r2f_toggle.tooltip_text = "LAB · Off-main CPU · RUN / FAST / RUN TO TICK"
+		placement.add_child(_r2f_toggle)
+		_r2f_toggle.toggled.connect(_toggle_r2f)
+		_sync_r2f_toggle()
 	_run_button = get_node_or_null("WorkbenchUI/ExperimentControls/Run") as Button
 	_connect_button("WorkbenchUI/ExperimentControls/Run", command_run)
 	_connect_button("WorkbenchUI/ExperimentControls/Pause", command_pause)

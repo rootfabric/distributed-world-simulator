@@ -36,7 +36,7 @@ func _check(condition: bool, label: String) -> void:
 
 func _args() -> Dictionary:
 	var result: Dictionary = {"mode": "preflight", "population": 4,
-		"seconds": 160, "ticks": 2, "require_hardware": true,
+		"seconds": 160, "ticks": 2, "r2f": false, "period": 1, "require_hardware": true,
 		"output": "res://a147-evidence/a147-gui.json"}
 	var args: PackedStringArray = OS.get_cmdline_user_args()
 	var i := 0
@@ -46,10 +46,12 @@ func _args() -> Dictionary:
 			result.mode = "preflight"
 		elif key == "--a147-gui":
 			result.mode = "gui"
+		elif key == "--a147-r2f":
+			result.r2f = true
 		elif key == "--a147-allow-software":
 			# Diagnostic only. Explicitly excludes real hardware acceptance.
 			result.require_hardware = false
-		elif key in ["--a147-population", "--a147-seconds", "--a147-ticks",
+		elif key in ["--a147-population", "--a147-seconds", "--a147-ticks", "--a147-period",
 				"--a147-output"]:
 			if i + 1 >= args.size():
 				return {}
@@ -62,6 +64,8 @@ func _args() -> Dictionary:
 					return {}
 				if key == "--a147-population":
 					result.population = int(value)
+				elif key == "--a147-period":
+					result.period = int(value)
 				elif key == "--a147-seconds":
 					result.seconds = int(value)
 				else:
@@ -71,10 +75,12 @@ func _args() -> Dictionary:
 		i += 1
 	if not int(result.population) in SIZES or int(result.seconds) < 25 \
 			or int(result.seconds) > 900 or int(result.ticks) < 1 \
-			or int(result.ticks) > 4:
+			or int(result.ticks) > 64 or int(result.period) < 1 or int(result.period) > 30:
 		return {}
 	# Evidence output is restricted to an untracked project subtree.
-	if not String(result.output).begins_with("res://a147-evidence/") \
+	if not (String(result.output).begins_with("res://a147-evidence/") \
+			or String(result.output).begins_with("res://artifacts/eco/")) \
+			or String(result.output).contains("\\") \
 			or not String(result.output).ends_with(".json") \
 			or String(result.output).contains(".."):
 		return {}
@@ -182,13 +188,22 @@ func _gui_soak(cfg: Dictionary) -> void:
 	_check(bench._marker_by_id.size() == int(cfg.population) \
 		and bench._morphology_by_id.size() == int(cfg.population),
 		"REAL_UI_INITIAL_P3_P6")
-	var optin: bool = bench.configure_staged_live(true, 1000000000, 1, 1,
-		64, 8388608, true, 4096, true, true)
+	var optin := false
+	if cfg.r2f:
+		var toggle: CheckBox = bench.get_node("WorkbenchUI/PlacementControls/R2F")
+		toggle.button_pressed = true
+		optin = toggle.visible and toggle.button_pressed and bench.staged_r2e3_original_a4
+	else:
+		optin = bench.configure_staged_live(true, 1000000000, 1, 1,
+			64, 8388608, true, 4096, true, true)
 	_check(optin, "A147_REAL_UI_R323_EXPLICIT_OPT_IN")
 	if not _errors.is_empty():
 		_finish({}, "UI_SETUP_FAILED")
 		return
-	bench.ticks_per_second = 1.0
+	# Warm up before requesting work so even fast frames cannot hide a commit.
+	for i in 30:
+		await process_frame
+	bench.ticks_per_second = 1.0 / float(cfg.period)
 	var command_start_us: int = Time.get_ticks_usec()
 	var accepted: bool = bench.command_run_to_tick(int(cfg.ticks))
 	var command_wall_us: int = Time.get_ticks_usec() - command_start_us
@@ -207,8 +222,7 @@ func _gui_soak(cfg: Dictionary) -> void:
 			delivered_at[t] = Time.get_ticks_usec()
 	)
 	# Wait for actual rendered frames, not a simulated _process() loop.
-	for i in 30:
-		await process_frame
+	var worker_samples: Array = []
 	var intervals_us: Array[int] = []
 	var frame_rows: Array = []
 	var last_us: int = Time.get_ticks_usec()
@@ -242,6 +256,21 @@ func _gui_soak(cfg: Dictionary) -> void:
 			commits_at[next_tick] = now_us
 			if next_tick == 1:
 				first_tick_hash = String(controller._runtime.integrity_hash)
+			var task: Dictionary = controller.get_staged_telemetry().off_main
+			var phase: Dictionary = task.last_worker_phase_profile
+			if cfg.r2f:
+				_check(task.last_worker_r2e2_owned_fast and task.last_worker_r2e3_original_a4
+					and task.last_worker_worksets_per_resume == 16 and task.last_r2c_parallel_workset_workers == 4
+					and phase.get("r2e3_original_global_a4_barriers", 0) == 1
+					and phase.get("allocate_begin_calls", 0) == 1 and phase.get("allocate_resume_calls", -1) == 0
+					and task.last_worker_candidate_validate_wall_us > 0 and task.last_worker_source_validate_wall_us > 0
+					and (int(cfg.population) < 96 or phase.get("r2c_parallel_threaded_worksets", 0) > 0),
+					"R2F_ACTUAL_WORKER_POLICY_AND_SINGLE_ALLOCATION")
+			worker_samples.append({"tick": current_tick, "commit_us": now_us - start_us,
+				"worker_us": task.last_worker_wall_us, "e2": task.last_worker_r2e2_owned_fast,
+				"e3": task.last_worker_r2e3_original_a4, "batch": task.last_worker_worksets_per_resume,
+				"workers": task.last_r2c_parallel_workset_workers, "a4": phase.get("r2e3_original_global_a4_barriers", 0),
+				"peak_workers": phase.get("r2c_peak_workers", 0), "hash": controller._runtime.integrity_hash})
 			next_tick = current_tick + 1
 		var projection: Dictionary = bench.get_r323_ui_telemetry()
 		if bool(projection.get("pending", false)):
@@ -282,6 +311,7 @@ func _gui_soak(cfg: Dictionary) -> void:
 	var final_tick: int = int(controller.tick())
 	var gpu_proof: Dictionary = driver.proof()
 	var memory_last: int = int(Performance.get_monitor(Performance.MEMORY_STATIC))
+	memory_peak = maxi(memory_peak, memory_last)
 	var status: Dictionary = bench.get_r323_ui_telemetry()
 	var worker: Dictionary = controller.get_staged_telemetry().off_main
 	_check(not timed_out and complete, "SOAK_TARGET_AND_SETTLE_COMPLETED")
@@ -327,6 +357,7 @@ func _gui_soak(cfg: Dictionary) -> void:
 	var quality: Dictionary = _intervals(intervals_us)
 	var report: Dictionary = {
 		"schema": SCHEMA, "mode": "native-gui", "population": int(cfg.population),
+		"r2f": cfg.r2f, "period_s": cfg.period, "worker_samples": worker_samples,
 		"requested_ticks": int(cfg.ticks), "committed_ticks": final_tick,
 		"rendering_display": display_name, "rendering_adapter": adapter_name,
 		"adapter_vendor": adapter_vendor, "drawable_window": window_drawable,
@@ -403,7 +434,7 @@ func _without_samples(report: Dictionary) -> Dictionary:
 
 func _save(report: Dictionary, path: String) -> void:
 	var directory_error: Error = DirAccess.make_dir_recursive_absolute(
-		ProjectSettings.globalize_path("res://a147-evidence"))
+		ProjectSettings.globalize_path(path.get_base_dir()))
 	_check(directory_error == OK, "EVIDENCE_OUTPUT_DIRECTORY")
 	if directory_error != OK:
 		return
