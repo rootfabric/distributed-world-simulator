@@ -45,7 +45,7 @@ func _piece(kind: String, turn: int, deck: bool) -> Dictionary:
 			"turn":turn, "deck":deck}}
 
 
-func _pilot_controls(s: Dictionary, mate: Dictionary) -> Dictionary:
+func _pilot_controls(s: Dictionary, mate: Dictionary, _msg: Dictionary) -> Dictionary:
 	var idle := {"axis":Vector2.ZERO}
 	if s.phase == "FLIGHT":
 		landing = -1
@@ -69,6 +69,10 @@ func _pilot_controls(s: Dictionary, mate: Dictionary) -> Dictionary:
 	var bank := 26.0 if s.free_away else -8.0
 	var lane := Map.lane(role)
 	var target: float = s.ship_x if returning else bank
+	# After manual movement the nearest road may be on the other side of the
+	# window. Stay on that side until clear of both door frames.
+	if absf(s.pos.x + 5.0) < 1.5:
+		lane = 1.0 if s.pos.y > 0.0 else -1.0
 	# Enter the two-door house on its centre line. Return from the building
 	# yard via the outer edge to avoid running into the back wall.
 	if s.pos.y < -2.3 and absf(s.pos.x - bank) > 0.22:

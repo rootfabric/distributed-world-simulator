@@ -346,9 +346,11 @@ func _select_driver(axis: Vector2) -> void:
 		auto_run = true
 
 
-func _pilot_controls(s: Dictionary, other: Dictionary) -> Dictionary:
+func _pilot_controls(s: Dictionary, other: Dictionary, msg: Dictionary) -> Dictionary:
 	if role == "P2" and s.cargo == "SOURCE" and other.cargo == "SOURCE" and not checking:
-		return {"axis": Vector2(clampf((other.pos.x - s.pos.x) * 2,-1,1),clampf(1-s.pos.y,-1,1))}
+		# Following only steers P2. Preserve a simultaneous manual cargo request.
+		msg.axis = Vector2(clampf((other.pos.x - s.pos.x) * 2,-1,1),clampf(1-s.pos.y,-1,1))
+		return msg
 	return Pilot.controls(s)
 
 
@@ -371,7 +373,7 @@ func _input_tick() -> void:
 			msg.revision = s.revision
 	if auto_run:
 		var other: Dictionary = seen["P2" if role == "P1" else "P1"]
-		msg = _pilot_controls(s, other)
+		msg = _pilot_controls(s, other, msg)
 		if msg.has("use"):
 			if auto_sent == s.revision:
 				msg.erase("use")

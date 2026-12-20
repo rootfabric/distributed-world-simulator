@@ -88,5 +88,29 @@ func _run() -> void:
 	view._tour_key(KEY_F)
 	_input_tick()
 	check(auto_run and messages.back() == {"axis":Vector2.ZERO}, "P2 waits for P1")
+	_check_routes()
 	print("Tour controls: %d assertions, %d failures" % [checks, failures])
 	quit(int(failures != 0))
+
+
+func _check_routes() -> void:
+	var rows := []
+	for part in HOUSE:
+		rows.append({"plan":_piece(part[0],part[1],false).spec})
+	var barriers := Rules.barriers(rows, 0.0)
+	var yard := Yard.new()
+	for player in ["P1","P2"]:
+		role = player
+		for pos in [Vector2(-5,1), Vector2(-5,-1), Vector2(-5,-6), Vector2(-7.2,0)]:
+			var state := {"pos":pos,"owner":"A","seq":100,"ship_x":0.0,
+				"free_away":false,"cargo":"SOURCE","phase":"LOAD"}
+			_set_pilot(false)
+			_set_pilot(true)
+			for step in 230:
+				var msg := _pilot_controls(state,{"cargo":"SOURCE","owner":"A"},{})
+				var next := yard.integrate(state.pos,msg.axis,0)
+				if Rules.blocked(barriers,next):
+					break
+				state.pos = next
+				state.seq += 1
+			check(absf(state.pos.x)<0.2, player + " can resume from " + str(pos))
