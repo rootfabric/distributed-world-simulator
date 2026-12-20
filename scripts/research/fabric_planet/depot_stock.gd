@@ -2,6 +2,7 @@ extends "res://scripts/runtime/networked_gameplay/planet_duo/build_stock.gd"
 
 const Physics = preload("res://scripts/research/fabric_planet/depot_model.gd")
 const DISTANCE := 3.0
+const BIN_OFFSET := Vector2(0.47,-0.48)
 const BATCH := 5
 const BOX_LIMIT := 80
 const BARREL_LIMIT := 200

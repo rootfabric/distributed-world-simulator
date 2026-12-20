@@ -130,6 +130,32 @@ func sockets() -> void:
 	check(not command({"work":"oak"}).ok and bench.audit(),"finite timber")
 
 
+func depot_obstacle() -> void:
+	bench = Bench.new()
+	check(bench.setup(["P1","P2"]) and command({"work":"oak"}).ok,"fresh site")
+	id = command(plan("door",0)).id
+	check(command(work("mount")).ok,"hang oak")
+	var h: Hinge = bench.sockets[id].hinge
+	var floor_id: int = command(plan("floor",0)).id
+	check(floor_id != 0,"install bin beside closed leaf")
+	for container in ["box","barrel"]:
+		if container == "barrel":
+			check(command({"id":floor_id,"revision":bench.platforms[floor_id].revision,
+				"task":"switch"}).ok,"change liner")
+		h.advance(200.0,1.0,bench.obstacles(id,[],0))
+		check(h.stop == "blocked" and h.angle > 0 and h.angle < 0.46,"swept "+container)
+		h.advance(-200.0,1.0,bench.obstacles(id,[],0))
+		check(h.stop == "closed","reverse away from bin")
+	check(command({"id":floor_id,"revision":bench.platforms[floor_id].revision},
+		"P1",SIDE,"remove").ok,"clear bin")
+	h.advance(200.0,1.0,bench.obstacles(id,[],0))
+	check(h.stop == "open","full travel")
+	h.advance(-h.inertia * (PI/2 - 0.46) - h.friction,1.0,[])
+	check(is_equal_approx(h.angle,0.46) and not command(plan("floor",0)).ok,
+		"cannot install penetrating bin")
+	check(command(plan("floor",2)).ok and bench.audit(),"rotated bin clears panel")
+
+
 func stream() -> void:
 	var out := Stream.new()
 	var inbound := Stream.new()
@@ -159,6 +185,7 @@ func _initialize() -> void:
 	parts()
 	dynamics()
 	sockets()
+	depot_obstacle()
 	stream()
 	print("WORKSHOP checks=",n," errors=",errors)
 	quit(1 if errors else 0)

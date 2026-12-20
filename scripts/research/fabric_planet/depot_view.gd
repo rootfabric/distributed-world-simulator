@@ -83,7 +83,7 @@ func _details(parent: Node3D, f: Dictionary) -> void:
 		if broken:
 			var plank := _part(parent,Vector3(side*0.42,0.07,0.24),Vector3(0.21,0.07,1.25),TRIM)
 			plank.rotation.y = side * 0.48
-	var bin := _node(parent, Vector3(0.47,y,-0.48))
+	var bin := _node(parent, Vector3(Depot.BIN_OFFSET.x,y,Depot.BIN_OFFSET.y))
 	if broken:
 		bin.rotation.z = -0.22
 	if f.container == "box":

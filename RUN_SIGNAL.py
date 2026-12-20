@@ -45,7 +45,7 @@ def run(args):
     env.pop("DWS_CLUSTER_DIR", None)
     for name in ("player", "crate", "building", "ship", "container"):
         env["DWS_" + name.upper() + "_RANGE_M"] = str(getattr(args, name + "_range"))
-    if args.depot_away:
+    if args.depot_away or (args.workshop and (args.tour or args.check)):
         env["DWS_BUILDING_RANGE_M"] = "5.5"
     env["DWS_DEPOT_TEST"] = "away" if args.depot_away else "standard"
     if args.check:
@@ -248,7 +248,7 @@ def run(args):
                     + ([] if args.sandbox else ["P1-beacon", "P2-beacon"])
                 )
                 if args.workshop:
-                    shots = ["P1-left", "P1-right", "P1-closed", "P1-open", "P1-return"]
+                    shots = ["P1-left", "P1-right", "P1-closed", "P1-blocked", "P1-open", "P1-return", "P1-bare", "P1-rehung"]
                 elif args.depot:
                     shots = ["P1-loaded", "P1-broken", "P1-repaired"]
                 for shot in shots:

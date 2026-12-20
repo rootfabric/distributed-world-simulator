@@ -87,11 +87,8 @@ func _construct(p: String, kind: String, spec: Dictionary, pos: Vector2,
 				return _result(false, "Крепление изменилось")
 			if not sockets[id].part.is_empty():
 				return _result(false, "Сначала снимите доску")
-	elif Rules.valid(spec) and Rules.upright(spec):
-		for socket in sockets.values():
-			var h: Hinge = socket.hinge
-			if h != null and h.obstructed(h.angle, _edges(spec)):
-				return _result(false, "Здесь створка")
+	elif Rules.valid(spec) and _intersects_leaf(_edges(spec)):
+		return _result(false, "Здесь створка")
 	var result := super._construct(p, kind, spec, pos, deck, ship_x, bodies)
 	if result.ok:
 		if kind == "remove":
@@ -129,6 +126,8 @@ func _work(p: String, spec: Dictionary, pos: Vector2, deck: bool, ship_x: float,
 				if h.obstructed(0, obstacles(id, bodies, ship_x)):
 					return _result(false, "Освободите проём")
 				s.hinge = h
+			elif _intersects_leaf(_shelf_edges(walls[id].plan)):
+				return _result(false, "Здесь створка")
 			s.part = hand.pop_at(i)
 			_touch(s)
 			return _result(true, "Закреплено", id)
@@ -175,7 +174,33 @@ func _work(p: String, spec: Dictionary, pos: Vector2, deck: bool, ship_x: float,
 	return _result(true, "Готово", id)
 
 
+func _intersects_leaf(edges: Array) -> bool:
+	for socket in sockets.values():
+		var h: Hinge = socket.hinge
+		if h != null and h.obstructed(h.angle,edges):
+			return true
+	return false
+
+
+func _shelf_edges(plan: Dictionary) -> Array:
+	var u := Vector2.RIGHT.rotated(plan.turn * PI/2)
+	var centre := Rules.centre(plan,0) + u.rotated(PI/2)*0.23
+	return [[centre-u*0.60, centre+u*0.60, 0.16]]
+
+
 func _edges(plan: Dictionary) -> Array:
+	if plan.piece == "floor" and not plan.deck:
+		# Reserve a common footprint for both liners, including tilt after
+		# failure. A liner switch must never grow through an existing leaf.
+		var turn: float = plan.turn * PI/2
+		var centre := Rules.centre(plan,0) + BIN_OFFSET.rotated(turn)
+		var u := Vector2.RIGHT.rotated(turn)
+		var v := u.rotated(PI/2)
+		var a := centre - 0.35*u - 0.35*v
+		var b := a + 0.86*u
+		var c := b + 0.70*v
+		var d := a + 0.70*v
+		return [[a,b,0.0],[b,c,0.0],[c,d,0.0],[d,a,0.0]]
 	if plan.deck or not Rules.upright(plan):
 		return []
 	var result := []
@@ -198,7 +223,10 @@ func obstacles(id: int, bodies: Array, ship_x: float) -> Array:
 		if key == id:
 			continue
 		result.append_array(_edges(walls[key].plan))
-		if sockets.has(key) and sockets[key].hinge != null:
+		if sockets.has(key) and not sockets[key].part.is_empty():
+			if sockets[key].hinge == null:
+				result.append_array(_shelf_edges(walls[key].plan))
+				continue
 			var other: Hinge = sockets[key].hinge
 			result.append([other.pivot, other.point(other.width,other.angle), Hinge.HALF_DEPTH])
 	return result
