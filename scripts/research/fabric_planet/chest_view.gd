@@ -83,9 +83,17 @@ func _refresh_hud(mine: Dictionary, partner: Dictionary, auto_run: bool) -> void
 	if c.mode == "bare":
 		_hotkeys.text = "O  крышка    Y  груз    N  высокий    U  взять    J  разобрать"
 	elif c.mode in ["held","prop"]:
-		_hotkeys.text = "P  подпорка    Y  груз    N  высокий    U  взять    9  закрыть    O  снять"
+		_hotkeys.text = "P  подпорка    Y  груз    N  высокий    U  взять    9  закрыть"
+		if c.mode == "prop":
+			_hotkeys.text += "    O  снять"
+	elif c.mode == "bolted":
+		_hotkeys.text = "0  снять засов    I  перенести"
+	elif c.mode in ["lifting","shelf"]:
+		_hotkeys.text = "9  отпустить    •    P  подпорка при полном открытии"
+	elif c.mode in ["cargo","falling"]:
+		_hotkeys.text = "8  поднять крышку" + ("    O  снять" if c.mode == "cargo" else "")
 	else:
-		_hotkeys.text = "8  открыть    9  отпустить    P  подпорка    0  засов    I  перенос    O  снять"
+		_hotkeys.text = "8  открыть    0  засов    O  снять крышку"
 
 
 func _model(parent: Node3D, c: Dictionary) -> Node3D:

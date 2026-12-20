@@ -68,6 +68,51 @@ func dynamics() -> void:
 	check(lid.speed == 0 and lid.angle == PI/3,"static friction")
 
 
+func release_and_repair() -> void:
+	var lid := Lid.new({},4.0)
+	lid.control("raise")
+	for i in 11:
+		lid.step_lid(1.0/30,0,Lid.OPEN)
+	check(lid.stop == "lifting" and lid.speed > 0 and lid.control("lower"),"release near upper stop")
+	lid.step_lid(1.0/30,0,Lid.OPEN)
+	check(lid.stop == "falling" and lid.speed == 0 and lid.angle == Lid.OPEN and (
+		not lid.accessible() and not lid.control("prop")),"free impact never grants access")
+	lid.step_lid(1.0/30,0,Lid.OPEN)
+	check(lid.angle < Lid.OPEN and lid.speed < 0,"falls immediately after impact")
+
+	lid = Lid.new({},4.0)
+	lid.control("raise")
+	var ceiling := Lid.ceiling(0.105)
+	for i in 8:
+		lid.step_lid(1.0/30,0,ceiling)
+	check(lid.stop == "lifting" and lid.control("lower"),"release near bracket")
+	lid.step_lid(1.0/30,0,ceiling)
+	check(lid.stop == "falling" and lid.angle == ceiling and lid.speed == 0,"free impact on shelf")
+	lid.step_lid(1.0/30,0,ceiling)
+	check(lid.angle < ceiling and lid.speed < 0,"free drop from bracket")
+
+	stock = Stock.new()
+	check(stock.setup(["P1","P2"]),"repair site")
+	id = send(plan("floor")).id
+	var wall: int = send(plan("wall")).id
+	check(send({"work":"pine"}).ok and send({"work":"mount","id":wall,
+		"rev":stock.sockets[wall].revision}).ok and act("make") and act("lid"),"assembly below bracket")
+	stock.contacts.P1 = [false,Vector2i(-5,-1)]
+	stock.contacts.P2 = [false,Vector2i(-5,-1)]
+	tick(35)
+	stock.contacts.clear()
+	check(stock.platforms[id].breaks == 1 and act("raise"),"overload before lift")
+	tick(20)
+	var box: Stock.Chest = stock.stands[id]
+	check(box.lid.angle > Lid.ceiling(0.105) and box.lid.stop == "shelf","low stand increases clearance")
+	check(not send({"task":"repair","id":id,"revision":stock.platforms[id].revision}).ok and (
+		box.lid.angle <= stock.upper_stop(id)),"repair cannot push lid through shelf")
+	check(act("lower"),"release under shelf")
+	tick(20)
+	check(act("bolt") and act("carry") and send({"task":"repair","id":id,
+		"revision":stock.platforms[id].revision}).ok and stock.audit(),"repair after removal")
+
+
 func storage() -> void:
 	check(stock.setup(["P1","P2"]), "setup")
 	id = send(plan("floor")).id
@@ -162,5 +207,6 @@ func _initialize() -> void:
 	quit(1)
 	dynamics()
 	storage()
+	release_and_repair()
 	print("CHEST checks=",checks," errors=",errors)
 	quit(1 if errors else 0)

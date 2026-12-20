@@ -36,6 +36,8 @@ func audit() -> bool:
 	for id in stands:
 		if not platforms.has(id) or not _empty(platforms[id]) or platforms[id].container != "box":
 			return false
+		if stands[id].lid != null and stands[id].lid.angle > upper_stop(id):
+			return false
 		if not is_equal_approx(platforms[id].extra_kg,stands[id].load_at_base().kg):
 			return false
 	for box in stands.values() + carrying.values():
@@ -100,7 +102,7 @@ func _construct(p: String, kind: String, spec: Dictionary, pos: Vector2,
 	if kind == "build" and spec.has("chest"):
 		return _chest_action(p,spec,pos,deck,ship_x)
 	if id is int and stands.has(id):
-		if kind == "remove" or (spec.has("task") and spec.task not in ["brace","repair"]):
+		if kind == "remove" or (spec.has("task") and spec.task != "brace"):
 			return _result(false,"Сначала снимите сундук")
 	if spec.get("work") == "mount" and id is int and sockets.has(id) and walls[id].plan.piece == "wall":
 		for key in stands:

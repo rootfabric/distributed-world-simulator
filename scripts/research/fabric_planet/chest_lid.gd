@@ -74,8 +74,13 @@ func step_lid(dt: float, lower: float, upper: float) -> void:
 	# to the first contact, even if one tick spans the whole travel.
 	if next >= upper and speed >= 0:
 		angle = upper
-		stop = "held" if upper == OPEN else "shelf"
-		hold = HOLD_SECONDS
+		# Momentum can still carry a released lid into the upper stop.
+		# Only an active hand can then hold it against gravity.
+		if lifting:
+			stop = "held" if upper == OPEN else "shelf"
+			hold = HOLD_SECONDS
+		else:
+			stop = "falling"
 		speed = 0
 	elif next <= lower and speed <= 0:
 		angle = lower
