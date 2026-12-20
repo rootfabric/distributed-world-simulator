@@ -1,0 +1,28 @@
+extends SceneTree
+class AimFixture extends "res://scripts/research/fabric_planet/depot_view.gd":
+	var hit := 81
+	func _aim(_states: Dictionary) -> void:
+		_picked = hit
+
+func _initialize():
+	quit(1)
+	var previous := Node.get_orphan_node_ids()
+	var ui = AimFixture.new()
+	ui.me = "P1"
+	ui._latest = {"P1":{"placed":[{"id":80,"kind":"wall"},{"id":81,"depot":{"revision":17}}]}}
+	ui._queue(true)
+	ui._latest.P1.placed[1].depot.revision = 18
+	if ui.consume_placement() != {"action":"remove","spec":{"id":81,"revision":17}}:
+		return
+	print("DEPOT_REMOVE version captured at click PASS")
+	ui.hit = 80
+	ui._queue(true)
+	if ui.consume_placement() != {"action":"remove","spec":{"id":80}}:
+		return
+	print("DEPOT_REMOVE ordinary wall unchanged PASS")
+	ui.free()
+	for orphan in Node.get_orphan_node_ids():
+		var node = instance_from_id(orphan)
+		if not previous.has(orphan) and is_instance_valid(node) and node.get_parent() == null:
+			node.free()
+	quit(0)
