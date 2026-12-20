@@ -59,7 +59,7 @@ func solve(contact: Dictionary, kg: float) -> Dictionary:
 		return {}
 	# Generate a derived boundary condition, never edit the original joint records.
 	var bridge := F.bridge(8, 2.0, true, 950.0, 4 if contact.solid == 9 else 0)
-	var original := bridge.snapshot.duplicate(true)
+	var original: Dictionary = bridge.snapshot.duplicate(true)
 	var model := Truss.compile(bridge.snapshot, bridge.batch, G)
 	if not check(model.success, "compile"):
 		return {}
@@ -79,6 +79,12 @@ func solve(contact: Dictionary, kg: float) -> Dictionary:
 	check(reactions.x >= -EPS and reactions.z >= -EPS and
 		(reactions.y > EPS if contact.solid == 9 else absf(reactions.y) < EPS), "bearing")
 	check(d.mode == "FULL" and is_finite(d.utilization) and d.utilization > 0.0, "finite FULL")
+	if contact.solid == 0:
+		var left: float = d.axial["bond/down001"]
+		var right: float = d.axial["bond/up008"]
+		check(absf(left - right) < EPS and absf(absf(left) - 950.0 * d.utilization) < EPS,
+			"symmetric critical pair")
+		print("kg=", kg, " diagonal_N=", left, ", ", right)
 	return {"bearing_N": reactions, "peak": d.utilization, "proposal": d.proposal,
 		"deflection_mm": -1000.0 * d.u[bridge.deck[4]].y, "source": d.source}
 
