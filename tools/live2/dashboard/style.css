@@ -1001,6 +1001,23 @@ dialog::backdrop {
   color: var(--muted);
   white-space: normal;
 }
+.fabricLoad {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--mint);
+}
+.fabricLoad meter {
+  width: clamp(36px, 6vw, 85px);
+  height: 12px;
+}
+.fabricLoad meter::-webkit-meter-bar {
+  background: #25394f;
+  border: none;
+}
+.fabricLoad meter::-webkit-meter-optimum-value {
+  background: var(--mint);
+}
 #nodeHint {
   margin-top: 13px;
   color: #98adc5;

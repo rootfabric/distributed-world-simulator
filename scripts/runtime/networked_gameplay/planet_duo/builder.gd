@@ -3,6 +3,8 @@ extends "res://scripts/runtime/networked_gameplay/planet_duo/relay.gd"
 const Rules = preload("res://scripts/runtime/networked_gameplay/planet_duo/build_rules.gd")
 const Store = preload("res://scripts/runtime/networked_gameplay/planet_duo/build_stock.gd")
 const Yard = preload("res://scripts/runtime/networked_gameplay/planet_duo/build_space.gd")
+const FabricShadow = preload("res://scripts/research/fabric_planet/builder_shadow.gd")
+var _fabric: FabricShadow
 const ACTIONS := {KEY_Q:"handle", KEY_C:"craft", KEY_G:"give", KEY_T:"sail", KEY_ENTER:"again"}
 
 
@@ -10,6 +12,18 @@ func _initialize() -> void:
 	super._initialize()
 	space = Yard.new()
 	view_path = "res://scripts/runtime/networked_gameplay/planet_duo/build_view.gd"
+	if role == "gateway" and OS.get_environment("DWS_FABRIC_SHADOW") != "0":
+		_fabric = FabricShadow.new()
+
+
+func fabric_snapshot() -> Dictionary:
+	return _fabric.snapshot() if _fabric != null else {"status":"off"}
+
+
+func _finalize() -> void:
+	if _fabric != null:
+		_fabric.close()
+	super._finalize()
 
 
 func _new_workshop() -> RefCounted:
@@ -55,6 +69,8 @@ func _action(p: String, cmd: Dictionary) -> void:
 			bodies.append(r.expected)
 	var result: Dictionary = stock.construct(p, cmd.kind, cmd.op, cmd.spec, state.pos,
 		route.owner == "C", state.ship_x, bodies)
+	if _fabric != null and result.ok and not result.replay:
+		_fabric.changed(stock.walls)
 	_notice(p, result.notice)
 	_record("ASSEMBLY %s %s %d %s %s %s %s" % [
 		p, cmd.kind, result.id, route.owner, result.ok, result.replay, cmd.op])
@@ -62,6 +78,8 @@ func _action(p: String, cmd: Dictionary) -> void:
 
 func _advance(now: int) -> void:
 	super._advance(now)
+	if _fabric != null:
+		_fabric.poll()
 	if phase == "FLIGHT" or stock.walls.is_empty():
 		return
 	# Filter the requested direction once at the gateway. Both the regional

@@ -179,6 +179,43 @@ const inspector = (() => {
       "Шлюз относит предметы и постройки к региону по положению. Рюкзаки и энергоэлементы учтены в счётчиках. Предметы на палубе следуют за паромом.",
     );
   }
+  function fabric(w, role) {
+    const f = w?.fabric;
+    const header = ["Деталь", "Регион", "Масса, кг", "Нагрузка, Н", "Связи", "Осадка, мкм"];
+    const states = {
+      off: "Расчёт выключен на шлюзе",
+      pending: "Пересчёт после изменения постройки…",
+      error: "Расчёт недоступен",
+    };
+    if (!w || f?.status !== "ready") {
+      summary([]);
+      const reason = !w ? "Нет связи со шлюзом" : states[f?.status] || "Нет данных FABRIC";
+      display(header, [], reason, f?.status === "error"
+        ? "SHADOW · " + f.reason + ". Правила стройки не изменены."
+        : "Наблюдение доступно в «Стройке» и «Авторейсе» с поддержкой FABRIC.");
+      return;
+    }
+    const objects = new Map(w.objects.map(o => [o[0], o]));
+    const here = f.parts.filter(p => role === "gateway" || objects.get(p.id)[4] === role);
+    const mass = here.reduce((sum, p) => sum + p.kg, 0);
+    const peak = Math.max(0, ...here.map(p => p.load_n));
+    summary([["Детали", here.length], ["Масса, кг", mass], ["Пик, Н", peak],
+      role === "gateway" ? ["Реакция основания, Н", f.reaction_n] : ["Версия расчёта", f.generation]]);
+    const rows = here.sort((a, b) => b.load_n - a.load_n || a.id - b.id).map(p => {
+      const [id, kind, , , server] = objects.get(p.id);
+      return [
+        (parts[kind] || esc(kind)) + " №" + fmt(id),
+        endpoint(server),
+        fmt(p.kg),
+        '<span class="fabricLoad"><b>' + fmt(p.load_n) + '</b><meter min="0" max="' +
+          peak + '" value="' + p.load_n + '" aria-label="Доля максимальной нагрузки"></meter></span>',
+        p.links.map(v => "№" + fmt(v)).join(", ") || "—",
+        kind === "roof" ? fmt(p.settlement_m * 1e6) : "—",
+      ];
+    });
+    display(header, rows, "Пока нет установленных деталей",
+      "SHADOW · Оценка собственного веса. Сталь занимает 1 % объёма, g = 9,81 м/с². Стены принимают вес крыши. Пол и стены опираются на основание. Полосы сравнивают нагрузки с пиком в таблице. Расчёт не меняет мир.");
+  }
   function show(s, role) {
     const n = s.servers[role],
       gw = role === "gateway",
@@ -217,6 +254,7 @@ const inspector = (() => {
         meter("Время ответа", n.rtt, " мс"),
     );
     if (section === "copies") copies(s.world, n, role);
+    else if (section === "fabric") fabric(s.world, role);
     else if (section === "objects") objects(s.world, role);
     else players(s.world, n, role);
   }

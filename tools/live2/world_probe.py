@@ -171,6 +171,61 @@ def valid_projections(world):
     return sum(links.values()) == world["moves"] + len(view["current"])
 
 
+def valid_fabric(world):
+    """Check the optional observation against the same cut of the placement registry."""
+    data = world.get("fabric")
+    if not isinstance(data, dict):
+        return False
+    if data.get("status") == "off":
+        return set(data) == {"status"}
+    if not count(data.get("generation")):
+        return False
+    if data.get("status") == "pending":
+        return set(data) == {"status", "generation"}
+    if data.get("status") == "error":
+        return (set(data) == {"status", "reason", "generation"}
+                and isinstance(data["reason"], str)
+                and bool(re.fullmatch(r"[A-Z0-9_]{1,80}", data["reason"])))
+    if (data.get("status") != "ready" or data.get("profile") != "steel-frame-1pct-v1"
+            or set(data) != {"status", "profile", "generation", "mass_kg", "reaction_n", "parts"}
+            or not isinstance(data["parts"], list) or len(data["parts"]) > 128
+            or not coordinate(data["mass_kg"]) or not coordinate(data["reaction_n"])):
+        return False
+    kinds = {"wall", "window", "door", "floor", "roof"}
+    objects = {o[0]: o[1] for o in world["objects"] if o[1] in kinds}
+    rows = {}
+    for row in data["parts"]:
+        if (not isinstance(row, dict)
+                or set(row) != {"id", "kg", "links", "load_n", "settlement_m"}
+                or not count(row["id"]) or row["id"] not in objects or row["id"] in rows
+                or not all(coordinate(row[k]) and row[k] > 0 for k in ("kg", "load_n"))
+                or not coordinate(row["settlement_m"]) or row["settlement_m"] < 0
+                or not isinstance(row["links"], list) or len(row["links"]) > 4
+                or not all(map(count, row["links"])) or len(set(row["links"])) != len(row["links"])):
+            return False
+        rows[row["id"]] = row
+    if rows.keys() != objects.keys():
+        return False
+    for key, row in rows.items():
+        roof = objects[key] == "roof"
+        if (roof and not row["links"]) or (objects[key] == "floor" and row["links"]):
+            return False
+        weight = row["kg"] * 9.81
+        if (roof and (row["settlement_m"] <= 0 or abs(row["load_n"] - weight) > 1e-5)
+                or not roof and row["settlement_m"] != 0
+                or not row["links"] and abs(row["load_n"] - weight) > 1e-5
+                or not roof and row["links"] and row["load_n"] <= weight):
+            return False
+        for other in row["links"]:
+            if (other not in rows or key not in rows[other]["links"]
+                    or (objects[other] == "roof") == roof):
+                return False
+    mass = sum(r["kg"] for r in rows.values())
+    reaction = sum(r["load_n"] for k, r in rows.items() if objects[k] != "roof")
+    return (abs(mass - data["mass_kg"]) < 1e-5 and abs(reaction - data["reaction_n"]) < 1e-5
+            and abs(reaction - mass * 9.81) < 1e-5)
+
+
 def valid_reply(packet, role):
     if packet.get("role") != role or packet.get("ready") is not True:
         return False
@@ -234,6 +289,9 @@ def query(root: Path, timeout=0.22):
                 info, role, sent = pending[addr, packet["nonce"]]
                 if not valid_reply(packet, role):
                     continue
+                if role == "gateway" and "fabric" in packet["world"] and not valid_fabric(packet["world"]):
+                    # A broken optional observer must not take the live server monitor down.
+                    packet["world"]["fabric"] = {"status": "error", "reason": "INVALID_SAMPLE"}
                 json.dumps(packet, allow_nan=False)
                 del pending[addr, packet["nonce"]]
                 hits.append((info, role, packet, round(1000 * (elapsed - sent), 1)))

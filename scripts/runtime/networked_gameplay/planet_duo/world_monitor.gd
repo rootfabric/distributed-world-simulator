@@ -157,8 +157,11 @@ func snapshot(game) -> Dictionary:
 			regions[server][category] += 1
 			objects.append([row.id,row.kind,snappedf(row.pos.x,0.01),snappedf(row.pos.y,0.01),
 				server,row.get("plan",{}).get("turn",0)])
-	return {"regions":regions, "players":roster, "objects":objects, "phase":game.phase,
+	var summary := {"regions":regions, "players":roster, "objects":objects, "phase":game.phase,
 		"ship":snappedf(ship,0.01), "heading":game.Map.heading(world.P1.layout),
 		"round":game.round_id,"tick":game.router.ticks,"moves":crossings,
 		"durations":durations,"events":events,
 		"projections":{"current":pending.values(),"recent":recent,"links":links}}
+	if game.has_method("fabric_snapshot"):
+		summary.fabric = game.fabric_snapshot()
+	return summary
