@@ -97,3 +97,13 @@ foreach ($test in @("research/fabric_bridge/undercut", "research/fabric_bridge/s
 двухклиентская игра, сохранение общей операции и сцена Earth не запускались.
 Следующий опыт Б1 визуализирует пятно контакта и сравнит выемки под краем,
 под центром и ниже сохранившегося слоя.
+
+## Проектный контроль
+
+Общий Harness на `-Drive` и `-Close` вернул код 3, `CONTRACT_OR_DEPENDENCY_INVALID`.
+В существующей [карте MVP8](../../config/control/harness/executions/E2026-09-09-V0-MVP-R1/evidence/MVP8-EVIDENCE-MAP-90BC1026-R1.v1.json)
+поля `directional_pc0` и `full_regression` содержат `PENDING`,
+а `focused_validation` содержит `PASS_TWO_EXACT_RUNS`. Схема не принимает
+эти значения. Объект Git `9d6d6c676fdca3501ec35b8962c8dca36eaccfd7`
+одинаков на Playtest R1 и в ветке опыта. Карта оставлена без изменений.
+Продуктовая приёмка или разрешение на запись в Earth из Б0 не следуют.
