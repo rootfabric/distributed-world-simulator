@@ -8,6 +8,7 @@ import socket
 import tempfile
 from threading import Thread
 import unittest
+from unittest.mock import patch
 
 from RUN_DASHBOARD import Handler
 from tools.live2.world_probe import LOOPBACK, Monitor, query, valid_reply
@@ -156,6 +157,71 @@ class ProbeTest(unittest.TestCase):
             self.assertEqual(worlds[0]["servers"]["B"]["status"], "unknown")
             self.assertNotIn(key, json.dumps(worlds))
 
+    @patch("tools.live2.world_probe.process_sample")
+    def test_load_rate_cpu_and_stale_samples(self, sample):
+        def observation(tick, commands):
+            info, role, packet, rtt = hit("A", tick=tick)
+            packet.update(commands=commands, received=0, actors=[])
+            return info, role, packet, rtt
+
+        sample.side_effect = [
+            (1, 2.0, 1048576),
+            (1, 2.25, 2097152),
+            (1, 3.0, 2097152),
+            None,
+        ]
+        m = Monitor()
+        first = m.update([observation(0, 0)], 0)[0]["servers"]["A"]["load"]
+        self.assertIsNone(first["cpu_pct"])
+        second = m.update([observation(30, 60)], 1)[0]["servers"]["A"]["load"]
+        self.assertEqual(
+            second, dict(cpu_pct=25.0, rss_mib=2.0, rate=60.6, cpu_history=[25.0])
+        )
+        self.assertNotIn("load", m.update([], 4)[0]["servers"]["A"])
+        third = m.update([observation(150, 90)], 5)[0]["servers"]["A"]["load"]
+        self.assertEqual(third["cpu_history"], [])
+        self.assertIsNone(third["rate"])
+        fourth = m.update([observation(180, 90)], 6)[0]["servers"]["A"]["load"]
+        self.assertEqual(fourth["rate"], 0)
+        self.assertIsNone(fourth["rss_mib"])
+
+    def test_shadows_do_not_inflate_inventory(self):
+        worker = hit("A")[2]
+        actor = dict(id="P1", epoch=2, phase="active", x=0, z=1.0, bag=4)
+        worker.update(
+            commands=99,
+            received=1,
+            shadow=1,
+            frozen=1,
+            actors=[
+                actor,
+                dict(actor, id="P2", phase="shadow"),
+                dict(actor, id="P3", phase="frozen"),
+            ],
+        )
+        self.assertTrue(valid_reply(worker, "A"))
+        self.assertFalse(valid_reply(dict(worker, carried=12), "A"))
+        self.assertFalse(valid_reply(dict(worker, shadow=0), "A"))
+        worker["actors"][1]["id"] = "P1"
+        self.assertFalse(valid_reply(worker, "A"))
+
+    def test_projection_lifecycle(self):
+        packet = hit()[2]
+        world = packet["world"]
+        copy = dict(id="P1", source="A", target="B", epoch=1, ts=1234, bag=9)
+        projections = dict(current=[copy], recent=[], links={"AB": 1})
+        world["projections"] = projections
+        self.assertTrue(valid_reply(packet, "gateway"))
+        projections["current"] = []
+        self.assertFalse(valid_reply(packet, "gateway"))
+        world["moves"] = 1
+        projections["recent"] = [copy]
+        self.assertFalse(valid_reply(packet, "gateway"))
+        copy["ms"] = 31
+        self.assertTrue(valid_reply(packet, "gateway"))
+        copy["target"] = "A"
+        self.assertFalse(valid_reply(packet, "gateway"))
+
     def test_http_only_serves_assets_and_snapshot(self):
         with ThreadingHTTPServer((LOOPBACK, 0), Handler) as api:
             api.latest = b'{"sample":1,"worlds":[]}'
@@ -164,7 +230,14 @@ class ProbeTest(unittest.TestCase):
             try:
                 client = HTTPConnection(LOOPBACK, api.server_port, timeout=2)
                 self.addCleanup(client.close)
-                for path in ["/", "/map.svg", "/app.js", "/style.css", "/api/worlds"]:
+                for path in [
+                    "/",
+                    "/map.svg",
+                    "/app.js",
+                    "/servers.js",
+                    "/style.css",
+                    "/api/worlds",
+                ]:
                     client.request("GET", path)
                     response = client.getresponse()
                     self.assertEqual(response.status, 200)

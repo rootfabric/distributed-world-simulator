@@ -12,6 +12,11 @@ var events := []
 var durations := []
 var owners := {}
 var event_id := 0
+var commands := 0
+var received := 0
+var pending := {}
+var links := {}
+var recent := []
 
 
 func open(role: String) -> void:
@@ -39,6 +44,20 @@ func note(kind: String, who := "", detail := "", region := "", duration := 0) ->
 		events.pop_back()
 
 
+func _size(bag: Dictionary) -> int:
+	return bag.count + bag.materials.size() + bag.bundles.size()
+
+
+# Called only after the gateway has verified the warm reply. A shadow can
+# exist for less than a polling interval, so keep a bounded transfer history.
+func confirm_copy(player: String, route: Dictionary) -> void:
+	var key: String = route.owner + route.target
+	links[key] = links.get(key, 0) + 1
+	pending[player] = {"id":player, "source":route.owner, "target":route.target,
+		"bag":_size(route.state.inventory), "epoch":route.state.epoch,
+		"ts":int(Time.get_unix_time_from_system())}
+
+
 func record(line: String) -> void:
 	if peer == null:
 		return
@@ -50,7 +69,14 @@ func record(line: String) -> void:
 			durations.push_front(elapsed)
 			if durations.size() > 100:
 				durations.pop_back()
-			note("move", words[1], owners.get(words[1], "A"), words[2], elapsed)
+			var copy: Dictionary = pending.get(words[1], {})
+			if not copy.is_empty():
+				pending.erase(words[1])
+				copy.ms = elapsed
+				recent.push_front(copy)
+				if recent.size() > LIMIT:
+					recent.pop_back()
+			note("move", words[1], copy.get("source", owners.get(words[1], "A")), words[2], elapsed)
 			owners[words[1]] = words[2]
 		"ASSEMBLY", "WORK":
 			if words[5] == "true" and words[6] == "false":
@@ -86,12 +112,16 @@ func poll(runtime, now: int) -> void:
 
 
 func region_snapshot(slots: Dictionary) -> Dictionary:
-	var result := {"active":0, "shadow":0, "frozen":0, "carried":0}
+	var result := {"active":0, "shadow":0, "frozen":0, "carried":0,
+		"commands":commands, "received":received, "actors":[]}
 	for slot in slots.values():
+		var state: Dictionary = slot.state
+		var count := _size(state.inventory)
 		result[slot.phase] += 1
 		if slot.phase == "active":
-			var bag: Dictionary = slot.state.inventory
-			result.carried += bag.count + bag.materials.size() + bag.bundles.size()
+			result.carried += count
+		result.actors.append({"id":state.id, "phase":slot.phase, "epoch":state.epoch,
+			"bag":count, "x":snappedf(state.pos.x,0.01), "z":snappedf(state.pos.y,0.01)})
 	return result
 
 
@@ -130,4 +160,5 @@ func snapshot(game) -> Dictionary:
 	return {"regions":regions, "players":roster, "objects":objects, "phase":game.phase,
 		"ship":snappedf(ship,0.01), "heading":game.Map.heading(world.P1.layout),
 		"round":game.round_id,"tick":game.router.ticks,"moves":crossings,
-		"durations":durations,"events":events}
+		"durations":durations,"events":events,
+		"projections":{"current":pending.values(),"recent":recent,"links":links}}

@@ -1,6 +1,6 @@
 """Run the console suites and cross-check telemetry from their live Godot processes."""
 
-from collections import defaultdict
+from collections import Counter, defaultdict
 import json
 from pathlib import Path
 import subprocess
@@ -15,6 +15,69 @@ ROOT = Path(__file__).resolve().parents[2]
 def require(condition, message):
     if not condition:
         raise AssertionError(message)
+
+
+def audit_servers(directory, frames):
+    # Match the monitor to the independent command logs, even when the
+    # collector did not sample the short interval between warm and activate.
+    def rows(role, tag):
+        for line in (directory / (role + ".events")).read_text().splitlines():
+            if line.startswith(tag + " "):
+                yield line.split()[1:]
+
+    manifests = {}
+    for role in ROLES[1:]:
+        for player, epoch, _, _, count, _, scrap, kits in rows(role, "CARRY"):
+            manifests[player, int(epoch)] = (role, int(count) + int(scrap) + int(kits))
+    expected = {}
+    owners = {}
+    routes = []
+    for player, target, epoch, _, ms in rows("gateway", "PIVOT"):
+        owner = owners.get(player, "A")
+        destination, items = manifests[player, int(epoch)]
+        require(target == destination, ("log route", player, epoch))
+        expected[player, int(epoch) - 1] = (owner, target, items, int(ms))
+        routes.append(owner + target)
+        owners[player] = target
+
+    witnessed = set()
+    shadow_samples = 0
+    per_role = Counter()
+    for frame in frames:
+        world = frame["gateway"]["world"]
+        projections = world["projections"]
+        active = projections["current"]
+        links = Counter(routes[: world["moves"]])
+        links.update(p["source"] + p["target"] for p in active)
+        require(
+            links == projections["links"],
+            ("projection totals", links, projections["links"]),
+        )
+        for p in active + projections["recent"]:
+            key = p["id"], p["epoch"]
+            origin, destination, items, ms = expected[key]
+            require(
+                (origin, destination, items) == (p["source"], p["target"], p["bag"]),
+                ("copy", key),
+            )
+            if "ms" in p:
+                require(ms == p["ms"], ("pivot time", key))
+            witnessed.add(key)
+        for role in ROLES[1:]:
+            if role not in frame:
+                continue
+            node = frame[role]
+            require(
+                node["received"] <= sum(link[1] == role for link in routes),
+                ("warm count", role),
+            )
+            require(node["commands"] >= node["received"], "command count")
+            if node["commands"] and node["actors"]:
+                per_role[role] += 1
+            shadow_samples += node["shadow"]
+    require(witnessed, "missing transfer history")
+    require(all(per_role[r] for r in ROLES[1:]), ("missing worker roster", per_role))
+    return dict(verified_routes=len(witnessed), shadow_observations=shadow_samples)
 
 
 def audit(case, frames):
@@ -100,7 +163,9 @@ def main():
     for case in report["cases"]:
         if "details" in case:
             subject = Path(case["details"][0]).name
-            results.append(audit(case, frames[subject]))
+            summary = audit(case, frames[subject])
+            summary.update(audit_servers(ROOT / "artifacts" / subject, frames[subject]))
+            results.append(summary)
             print(results[-1], flush=True)
     require(len(results) == 5, "missing scenarios")
     result = dict(head=report["head"], dirty=report["dirty"], checks=results)

@@ -9,6 +9,11 @@ import secrets
 import socket
 import time
 
+try:
+    import psutil
+except ImportError:
+    psutil = None
+
 ROLES = ("gateway", "A", "B", "C")
 LOOPBACK = "127.0.0.1"
 STALE = 2.5
@@ -103,13 +108,76 @@ def valid_event(row):
     )
 
 
+def valid_region(packet):
+    phases = ("active", "shadow", "frozen")
+    if not counters(packet, (*phases, "carried")):
+        return False
+    if "actors" not in packet:
+        return True  # An existing R7 process supplies aggregate counts only.
+    actors = packet["actors"]
+    if not isinstance(actors, list) or not counters(packet, ("received", "commands")):
+        return False
+    seen = set()
+    totals = dict.fromkeys(phases, 0)
+    carried = 0
+    for actor in actors:
+        if not (
+            counters(actor, ("epoch", "bag"))
+            and isinstance(actor.get("id"), str)
+            and actor["id"]
+            and actor["id"] not in seen
+            and actor.get("phase") in phases
+            and coordinate(actor.get("x"))
+            and coordinate(actor.get("z"))
+        ):
+            return False
+        seen.add(actor["id"])
+        totals[actor["phase"]] += 1
+        if actor["phase"] == "active":
+            carried += actor["bag"]
+    return carried == packet["carried"] and all(packet[k] == totals[k] for k in phases)
+
+
+def valid_projections(world):
+    if "projections" not in world:
+        return True
+    view = world["projections"]
+    if not isinstance(view, dict) or not isinstance(view.get("links"), dict):
+        return False
+    links = view["links"]
+    if any(
+        len(key) != 2
+        or key[0] == key[1]
+        or key[0] not in ROLES[1:]
+        or key[1] not in ROLES[1:]
+        or not count(value)
+        for key, value in links.items()
+    ):
+        return False
+    for key in ("current", "recent"):
+        if not isinstance(view.get(key), list):
+            return False
+        for row in view[key]:
+            if not (
+                counters(row, ("epoch", "bag", "ts"))
+                and isinstance(row.get("id"), str)
+                and row["id"]
+                and row.get("source") in ROLES[1:]
+                and row.get("target") in ROLES[1:]
+                and links.get(row["source"] + row["target"], 0) > 0
+                and (key == "current" or count(row.get("ms")))
+            ):
+                return False
+    return sum(links.values()) == world["moves"] + len(view["current"])
+
+
 def valid_reply(packet, role):
     if packet.get("role") != role or packet.get("ready") is not True:
         return False
     if not counters(packet, ("pid", "uptime")):
         return False
     if role != "gateway":
-        return counters(packet, ("active", "shadow", "frozen", "carried"))
+        return valid_region(packet)
     world = packet.get("world")
     return (
         counters(world, ("tick", "moves", "round"))
@@ -131,6 +199,7 @@ def valid_reply(packet, role):
         and all(map(valid_object, world["objects"]))
         and all(map(valid_event, world["events"]))
         and all(map(count, world["durations"]))
+        and valid_projections(world)
     )
 
 
@@ -175,6 +244,67 @@ def query(root: Path, timeout=0.22):
     return hits
 
 
+def process_sample(pid):
+    # Only read the local Godot process. Never expose paths or command lines.
+    if psutil is None:
+        return None
+    try:
+        proc = psutil.Process(pid)
+        with proc.oneshot():
+            if not proc.name().lower().startswith("godot"):
+                return None
+            t = proc.cpu_times()
+            return (proc.create_time(), t.user + t.system, proc.memory_info().rss)
+    except (OSError, psutil.Error, ValueError, OverflowError):
+        return None
+
+
+class Load:
+    def __init__(self):
+        self.last = None
+        self.history = deque(maxlen=60)
+        self.values = {}
+
+    def observe(self, packet, now):
+        # Game counters use process uptime. CPU uses elapsed wall time between
+        # process reads and reports 100% for one fully occupied logical core.
+        counter = (
+            packet["world"]["tick"]
+            if packet["role"] == "gateway"
+            else packet.get("commands")
+        )
+        sample = process_sample(packet["pid"])
+        rate = cpu = memory = None
+        if sample:
+            started, used, rss = sample
+            memory = round(rss / (1024 * 1024), 1)
+        if self.last:
+            pid, uptime, before, stamp, old = self.last
+            if (
+                pid != packet["pid"]
+                or packet["uptime"] < uptime
+                or now - stamp >= STALE
+                or (sample and old and old[0] != started)
+            ):
+                self.history.clear()
+            else:
+                dt = packet["uptime"] - uptime
+                if (
+                    dt > 0
+                    and before is not None
+                    and counter is not None
+                    and counter >= before
+                ):
+                    rate = round((counter - before) * 1000 / dt, 1)
+                if sample and old and now > stamp and used >= old[1]:
+                    cpu = round((used - old[1]) * 100 / (now - stamp), 1)
+                    self.history.append(cpu)
+        self.last = packet["pid"], packet["uptime"], counter, now, sample
+        self.values = dict(
+            cpu_pct=cpu, rss_mib=memory, rate=rate, cpu_history=list(self.history)
+        )
+
+
 class Monitor:
     def __init__(self):
         self.sessions = {}
@@ -182,8 +312,12 @@ class Monitor:
     def update(self, hits, now):
         for info, role, packet, rtt in hits:
             session = self.sessions.setdefault(
-                info["id"], dict(info=info, servers={}, history=deque(maxlen=120))
+                info["id"],
+                dict(info=info, servers={}, history=deque(maxlen=120), loads={}),
             )
+            if role not in session["loads"]:
+                session["loads"][role] = Load()
+            session["loads"][role].observe(packet, now)
             if role == "gateway":
                 prior = session["servers"].get(role)
                 if prior:
@@ -218,14 +352,28 @@ class Monitor:
                 )
                 entry = dict(status=status, age=round(age, 1))
                 if status != "offline":
-                    entry.update(rtt=rtt, pid=packet["pid"], uptime=packet["uptime"])
+                    entry.update(
+                        rtt=rtt,
+                        pid=packet["pid"],
+                        uptime=packet["uptime"],
+                        load=session["loads"][role].values,
+                    )
                     if role == "gateway":
                         summary["world"] = packet["world"]
                     else:
                         entry.update(
                             {
                                 k: packet[k]
-                                for k in ("active", "shadow", "frozen", "carried")
+                                for k in (
+                                    "active",
+                                    "shadow",
+                                    "frozen",
+                                    "carried",
+                                    "actors",
+                                    "commands",
+                                    "received",
+                                )
+                                if k in packet
                             }
                         )
                 summary["servers"][role] = entry

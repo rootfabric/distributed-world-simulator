@@ -15,6 +15,7 @@ ROOT = Path(__file__).resolve().parent
 STATIC = ROOT / "tools/live2/dashboard"
 FILES = {
     "/": ("index.html", "text/html"),
+    "/servers.js": ("servers.js", "text/javascript"),
     "/app.js": ("app.js", "text/javascript"),
     "/style.css": ("style.css", "text/css"),
     "/map.svg": ("map.svg", "image/svg+xml"),

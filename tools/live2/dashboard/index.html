@@ -6,6 +6,7 @@
     <meta name="color-scheme" content="dark" />
     <title>Сигнал · Мониторинг миров</title>
     <link rel="stylesheet" href="/style.css" />
+    <script src="/servers.js" defer></script>
     <script src="/app.js" defer></script>
   </head>
   <body>
@@ -176,13 +177,33 @@
         <span id="stamp"></span>
       </footer>
     </main>
-    <dialog id="dialog">
+    <dialog id="dialog" aria-labelledby="dialogTitle">
       <div class="row">
         <h2 id="dialogTitle"></h2>
         <div class="spacer"></div>
         <button class="plain" id="close" data-icon="close" aria-label="Закрыть"></button>
       </div>
       <div id="details"></div>
+      <div id="inspector" hidden>
+        <div class="row switcher" aria-label="Серверы мира">
+          <button data-role="gateway">Шлюз</button>
+          <button data-role="A"><b class="green">A</b> Планета</button>
+          <button data-role="B"><b class="gold">B</b> Причалы</button>
+          <button data-role="C"><b class="blue">C</b> Паром</button>
+          <div class="spacer"></div>
+          <button id="freezeView" class="square"></button>
+        </div>
+        <div id="nodeStatus"></div>
+        <div id="nodeLoad"></div>
+        <div class="row tabs" aria-label="Данные сервера">
+          <button class="plain" data-section="actors">Игроки</button>
+          <button class="plain" data-section="copies">Проекции</button>
+          <button class="plain" data-section="objects">Предметы и постройки</button>
+        </div>
+        <div id="nodeTotals"></div>
+        <div id="nodeScroll"><table id="nodeTable"></table></div>
+        <div id="nodeHint"></div>
+      </div>
     </dialog>
   </body>
 </html>

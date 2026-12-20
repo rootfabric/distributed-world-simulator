@@ -58,6 +58,18 @@ func _gateway(sender: String, m: Dictionary) -> void:
 	super._gateway(sender, m)
 	if joining and identities.get(sender) == m.hello:
 		monitor.note("join", m.hello)
+	if monitor.peer != null and router.error == "" and identities.get(sender) in servers:
+		for ack in m.get("batch", []):
+			if ack.event == "warm":
+				monitor.confirm_copy(ack.p, router.routes[ack.p])
+
+
+func _worker(m: Dictionary) -> void:
+	super._worker(m)
+	if not failed and monitor.peer != null:
+		monitor.commands += 1
+		if m.op == "warm":
+			monitor.received += 1
 
 
 func _configure() -> bool:

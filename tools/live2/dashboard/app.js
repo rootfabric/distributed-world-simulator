@@ -175,7 +175,9 @@ function serverRow(s, role) {
     (gateway ? icon("gateway") : role) +
     '</div><div class="info"><strong>' +
     labels[role] +
-    "</strong><small>" +
+    "</strong>" +
+    (n.load?.cpu_pct != null ? '<span class="cpuTag">ЦП ' + fmt(n.load.cpu_pct) + "%</span>" : "") +
+    "<small>" +
     summary +
     "</small></div>" +
     (gateway && n.uptime ? trend(s.history) : "") +
@@ -183,7 +185,7 @@ function serverRow(s, role) {
     light(n) +
     "<small>" +
     (n.rtt == null ? "—" : fmt(n.rtt) + " мс") +
-    "</small></div></button>"
+    '</small></div><span class="nodeArrow" aria-hidden="true">›</span></button>'
   );
 }
 function renderServers(s) {
@@ -376,43 +378,20 @@ function events(w) {
   html("events", markup || '<div class="empty">Пока нет событий</div>');
 }
 function showDetails(role) {
+  if (!focusNode) inspector.reset();
   focusNode = role;
+  $("dialog").classList.toggle("wide", Boolean(role));
+  $("inspector").hidden = !role;
+  $("details").hidden = Boolean(role);
   const s = session();
   $("dialogTitle").textContent = role
-    ? labels[role] + " · " + (role === "gateway" ? "шлюз мира" : "сервер " + role)
+    ? (role === "gateway" ? "Шлюз" : labels[role] + " · Сервер " + role) + " · " + s.name
     : "Как читать показатели";
   if (!role) {
     $("details").innerHTML =
       "<p><strong>Игроки.</strong> Подключённые клиенты. После выхода персонаж и его рюкзак остаются в мире до завершения сессии.</p><p><strong>Предметы.</strong> Содержимое рюкзаков, свободные предметы и энергоэлементы вне рюкзаков. Комплект из двух материалов считается одним предметом.</p><p><strong>Постройки.</strong> Количество установленных деталей. Они учитываются отдельно от предметов.</p><p><strong>Переходы.</strong> Завершённые смены сервера с начала сессии. Медиана рассчитана по последним 100 переходам.</p><p><strong>Серверы.</strong> Время ответа на опрос в мс включает ожидание обработки. Нажмите на сервер, чтобы увидеть его собственные данные. Если ответа нет 2,5 с, показатели скрываются.</p>";
   } else if (s) {
-    const n = s.servers[role],
-      r = s.world?.regions[role];
-    const rows = [
-      ["Состояние", light(n)],
-      ["Время ответа", n.rtt == null ? "—" : fmt(n.rtt) + " мс"],
-      ["Время работы", n.uptime ? elapsed(n.uptime) : "—"],
-      ["Процесс Godot", n.pid ?? "—"],
-    ];
-    if (role === "gateway")
-      rows.push(["Игровой порт", s.port], ["Шаг симуляции", s.world?.tick ?? "—"]);
-    else
-      rows.push(
-        ["Игроки в сети", r?.players ?? "—"],
-        ["Активные персонажи", n.active ?? "—"],
-        ["Копии при передаче", n.shadow ?? "—"],
-        ["Ожидают передачи", n.frozen ?? "—"],
-        ["Предметы в активных рюкзаках", n.carried ?? "—"],
-        ["Постройки", r?.parts ?? "—"],
-      );
-    html(
-      "details",
-      rows
-        .map(
-          ([key, v]) => '<div class="row"><span>' + key + "</span><strong>" + v + "</strong></div>",
-        )
-        .join("") +
-        "<p>Шлюз учитывает каждого игрока один раз. Серверы отвечают независимо, поэтому при переходе их данные могут кратковременно различаться.</p>",
-    );
+    inspector.show(s, role);
   }
   if (!$("dialog").open) $("dialog").showModal();
 }
@@ -521,6 +500,7 @@ document.addEventListener("keydown", (e) => {
   if (e.key === "Escape" && !$("dialog").open && $("mapPanel").classList.contains("full"))
     toggleMap();
 });
+$("freezeView").onclick = () => $("pause").click();
 $("pause").innerHTML = icon("pause");
 $("pause").onclick = () => {
   paused = !paused;
@@ -546,6 +526,7 @@ document.addEventListener("click", (e) => {
   if (!b) return;
   const d = b.dataset;
   if (d.role) showDetails(d.role);
+  if (d.section) inspector.select(d.section);
   if (d.tab) {
     tab = d.tab;
     render();
