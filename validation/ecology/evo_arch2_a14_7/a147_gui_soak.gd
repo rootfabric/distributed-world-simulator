@@ -164,6 +164,7 @@ func _gui_soak(cfg: Dictionary) -> void:
 	var driver: Node = CameraDriver.new()
 	lab.add_child(driver)
 	driver.bind_camera(camera)
+	driver.bounded_motion = int(cfg.ticks) > 4
 
 	# Same options/fixture as R3.2.3 exact profiles. Inject test-only
 	# BEFORE any worker lease. No user-facing 256 founder manifest change.
@@ -203,7 +204,9 @@ func _gui_soak(cfg: Dictionary) -> void:
 	# Warm up before requesting work so even fast frames cannot hide a commit.
 	for i in 30:
 		await process_frame
-	bench.ticks_per_second = 1.0 / float(cfg.period)
+	var period: SpinBox = bench.get_node("WorkbenchUI/PlacementControls/TickPeriod")
+	period.value = float(cfg.period)
+	_check(is_equal_approx(bench.ticks_per_second, 1.0 / float(cfg.period)), "REAL_GUI_PERIOD")
 	var command_start_us: int = Time.get_ticks_usec()
 	var accepted: bool = bench.command_run_to_tick(int(cfg.ticks))
 	var command_wall_us: int = Time.get_ticks_usec() - command_start_us
@@ -323,7 +326,9 @@ func _gui_soak(cfg: Dictionary) -> void:
 	var max_visual_lag_ms := 0.0
 	for row in delivered:
 		var tick_value: int = int(row.tick)
-		if not commits_at.has(tick_value) \
+		if tick_value < 1 or tick_value > worker_samples.size() \
+				or String(row.hash) != String(worker_samples[tick_value - 1].hash) \
+				or not commits_at.has(tick_value) \
 				or int(row.at_us) < int(commits_at[tick_value]):
 			publication_order_ok = false
 		else:

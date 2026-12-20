@@ -8,6 +8,9 @@ var received := 0
 var mouse_received := 0
 var key_received := 0
 var first_position := Vector3.ZERO
+# Long runs orbit slightly around the original heading. Continuous forward
+# motion would eventually leave the patch and benchmark an empty viewport.
+var bounded_motion := false
 
 func bind_camera(target: Camera3D) -> void:
 	camera = target
@@ -22,9 +25,11 @@ func inject(frame_number: int) -> void:
 		var ev := InputEventMouseMotion.new()
 		ev.relative = Vector2(1.5 + sin(float(frame_number) * 0.037),
 			cos(float(frame_number) * 0.041) * 0.75)
+		if bounded_motion:
+			ev.relative = Vector2(1.0 if frame_number % 180 < 90 else -1.0, 0.0)
 		sent += 1
 		Input.parse_input_event(ev)
-	if frame_number % 30 == 0:
+	if frame_number % 30 == 0 and (not bounded_motion or frame_number < 180):
 		var down := InputEventKey.new()
 		down.keycode = KEY_W
 		down.pressed = true

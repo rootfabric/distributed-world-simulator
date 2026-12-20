@@ -20,6 +20,11 @@ func _run() -> void:
 	var c = lab.controller
 	var toggle: CheckBox = bench.get_node("WorkbenchUI/PlacementControls/R2F")
 	check(toggle.visible and not toggle.button_pressed and not bench.staged_live_enabled, "default")
+	var period: SpinBox = bench.get_node("WorkbenchUI/PlacementControls/TickPeriod")
+	period.value = 10.0
+	check(bench.ticks_per_second == 0.1 and not bench.staged_live_enabled, "LAB period independent of opt-in")
+	period.value = 0.5
+	check(bench.ticks_per_second == 2.0, "restore default rate")
 	var initial: Dictionary = c.serialize_state()
 	check(initial.success and bench.command_step(), "reference tick")
 	var reference: Dictionary = c.serialize_state()
@@ -65,6 +70,42 @@ func _run() -> void:
 		and w.last_worker_phase_profile.get("r2e3_original_global_a4_barriers", 0) == 1, "E2 E3 16/4")
 	check(bench.get_r323_ui_telemetry().completed == 1 and c.tick() == 1
 		and c.serialize_state().state_text == reference.state_text, "A8 byte exact")
+	var expected = Lab.instantiate()
+	root.add_child(expected)
+	check(expected.workbench.command_step_n(2), "legacy reference pair")
+	var pair_checkpoint: Dictionary = expected.controller.serialize_state()
+	expected.queue_free()
+	# Switch policies while the previous generation is still in flight.
+	bench.command_run_to_tick(2)
+	bench._process(1.0)
+	check(c.has_pending_staged_tick(), "switch source pending")
+	check(bench.configure_staged_live(true, 30000, 1, 1, 64, 8388608, true, 4096, true, true), "switch to 1/1")
+	bench._process(0.0)
+	check(bench.running, "reconfiguration must not stop RUN")
+	while (bench.running or bench.get_r323_ui_telemetry().pending) and Time.get_ticks_msec() < deadline:
+		await process_frame
+	check(c.tick() == 2 and c.serialize_state().state_text == pair_checkpoint.state_text
+		and c.get_staged_telemetry().off_main.last_worker_worksets_per_resume == 1,
+		"resume 1/1 after cancelled 16/4")
+	# Rebinding must not cancel an incoming controller's own pending work.
+	var other = Lab.instantiate()
+	root.add_child(other)
+	var incoming = other.controller
+	toggle.button_pressed = true
+	bench.command_run()
+	bench._process(1.0)
+	incoming.run_staged_frame(30000, 1, 1, 64, 8388608, true, 4096, true, true, true, true, 16, 4)
+	check(c.has_pending_staged_tick() and incoming.has_pending_staged_tick(), "both tasks pending")
+	bench.bind_controller(incoming)
+	check(not toggle.button_pressed and incoming.has_pending_staged_tick(), "incoming task preserved")
+	incoming.cancel_staged_tick()
+	# A telemetry read itself reaps tasks. Check the pool id directly here.
+	while (c._staged_session._off_main._task_id >= 0 or incoming._staged_session._off_main._task_id >= 0) \
+			and Time.get_ticks_msec() < deadline:
+		await process_frame
+	check(c._staged_session._off_main._task_id == -1 and incoming._staged_session._off_main._task_id == -1,
+		"workbench drained detached task")
+	other.queue_free()
 	lab.queue_free()
 	await process_frame
 	print("R2F_GUI checks=%d failed=%d" % [checks, failed])

@@ -72,6 +72,9 @@ var staged_r2e3_original_a4 := false
 var staged_r2f_worksets_per_resume := 1
 var staged_r2f_parallel_workers := 1
 var _r2f_toggle: CheckBox
+var _r2f_period: SpinBox
+# Hold a detached controller only until its abandoned worker has joined.
+var _draining: Array[Object] = []
 var staged_r323_items_per_frame := 6
 var staged_r323_soft_budget_us := 12000
 var _r323_pending := false
@@ -133,9 +136,9 @@ func setup(deps: Dictionary) -> void:
 
 func bind_controller(new_controller: Object) -> void:
 	_cancel_staged_pending()
-	controller = new_controller
 	if staged_r2e2_owned_fast:
 		configure_staged_live(false)
+	controller = new_controller
 	_sync_r2f_toggle()
 	running = false
 	pending_target = {}
@@ -166,6 +169,7 @@ func command_pause() -> void:
 	pending_target = {}
 	if controller != null:
 		controller.pause()
+		_track_draining()
 	_refresh_from_controller(false)
 
 func command_step() -> bool:
@@ -202,12 +206,14 @@ func command_reset() -> bool:
 
 func command_fast() -> void:
 	# FAST = higher tick cadence only; simulation dt never changes.
-	ticks_per_second = FAST_TICKS_PER_SECOND
+	set_ticks_per_second(FAST_TICKS_PER_SECOND)
 	command_run()
 
 func set_ticks_per_second(value: float) -> void:
 	if value > 0.0:
 		ticks_per_second = value
+		if _r2f_period != null:
+			_r2f_period.set_value_no_signal(1.0 / value)
 
 func command_run_to_tick(target_tick: int) -> bool:
 	_cancel_staged_pending()
@@ -415,9 +421,15 @@ func _set_branch_status(text: String) -> void:
 # --- Tick-driven update with wall-clock budget ------------------------------
 
 func _process(delta: float) -> void:
+	if _r2f_period != null and _r2f_period.editable == running:
+		_r2f_period.editable = not running
 	# Even after PAUSE or opt-out, continue nonblocking cleanup of an
 	# abandoned CPU worker so its pool task is eventually joined exactly
 	# once. This operation NEVER starts or commits ecology.
+	for i in range(_draining.size() - 1, -1, -1):
+		var previous := _draining[i]
+		if previous.reap_cancelled_staged_worker() or not _is_draining(previous):
+			_draining.remove_at(i)
 	if controller != null and controller.has_method("reap_cancelled_staged_worker"):
 		controller.reap_cancelled_staged_worker()
 	# R3.2.3 presentation may continue after the requested tick finishes
@@ -464,6 +476,10 @@ func _process(delta: float) -> void:
 ## decreases by exactly one tick ONLY after a fully committed global tick.
 ## Workbench never owns A5 cursor/biology; host controller owns it transiently.
 func _process_staged_live(interval: float) -> void:
+	# The old worker has a frozen policy. Keep accumulating time until it
+	# releases its task before submitting a different batch/worker policy.
+	if controller in _draining:
+		return
 	var due: int = mini(int(_elapsed / interval), MAX_TICKS_PER_FRAME)
 	if due <= 0:
 		return
@@ -572,6 +588,8 @@ func _is_lab() -> bool:
 func _sync_r2f_toggle() -> void:
 	if _r2f_toggle != null:
 		_r2f_toggle.visible = _is_lab()
+		_r2f_period.visible = _r2f_toggle.visible
+		_r2f_period.set_value_no_signal(1.0 / ticks_per_second)
 		_r2f_toggle.set_pressed_no_signal(staged_r2e3_original_a4 \
 			and staged_r2f_worksets_per_resume == 16 and staged_r2f_parallel_workers == 4)
 
@@ -587,6 +605,16 @@ func _cancel_staged_pending() -> void:
 	_r323_cancel_presentation()
 	if controller != null and controller.has_method("cancel_staged_tick"):
 		controller.cancel_staged_tick()
+		_track_draining()
+
+func _is_draining(owner: Object) -> bool:
+	return owner.has_method("get_staged_telemetry") and bool(
+		owner.get_staged_telemetry().get("off_main", {}).get("abandoned_draining", false))
+
+func _track_draining() -> void:
+	if controller.has_method("reap_cancelled_staged_worker") and _is_draining(controller) \
+			and not controller in _draining:
+		_draining.append(controller)
 
 ## Actual _process path: account logical time only when a WHOLE canonical
 ## tick was successfully committed. Unspent ticks remain owed on later frames.
@@ -1291,6 +1319,20 @@ func _ready() -> void:
 		_r2f_toggle.tooltip_text = "LAB · Off-main CPU · RUN / FAST / RUN TO TICK"
 		placement.add_child(_r2f_toggle)
 		_r2f_toggle.toggled.connect(_toggle_r2f)
+		_r2f_period = SpinBox.new()
+		_r2f_period.name = "TickPeriod"
+		_r2f_period.min_value = 0.05
+		_r2f_period.max_value = 60.0
+		_r2f_period.step = 0.05
+		_r2f_period.suffix = "s/tick"
+		_r2f_period.tooltip_text = "LAB · Pause to change the requested seconds per tick"
+		placement.add_child(_r2f_period)
+		_r2f_period.value_changed.connect(func(seconds: float) -> void:
+			if not running and seconds > 0.0:
+				set_ticks_per_second(1.0 / seconds)
+			else:
+				_r2f_period.set_value_no_signal(1.0 / ticks_per_second)
+		)
 		_sync_r2f_toggle()
 	_run_button = get_node_or_null("WorkbenchUI/ExperimentControls/Run") as Button
 	_connect_button("WorkbenchUI/ExperimentControls/Run", command_run)

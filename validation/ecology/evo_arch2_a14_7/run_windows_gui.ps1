@@ -6,6 +6,8 @@ param(
   [int]$Ticks = 2,
   [string]$EvidenceRoot = "a147-evidence",
   [switch]$AllowSoftware,
+  [switch]$R2F,
+  [switch]$Sustained,
   [switch]$SkipImport
 )
 $ErrorActionPreference = "Stop"
@@ -18,6 +20,20 @@ if ($sha -ne '3633c3e609c8ce2f9bae334a9c7e75c7f974de3af0415ab4a8050a625a15a7a5')
   throw "A147_GODOT_SHA256_MISMATCH $sha"
 }
 if ($Ticks -lt 1 -or $Ticks -gt 4) { throw "A147_TICKS_OUT_OF_RANGE $Ticks" }
+$sizes = @(4,32,96,256)
+$period = 1
+if ($Sustained) {
+  if (-not $R2F -or $AllowSoftware) { throw "A147_SUSTAINED_REQUIRES_HARDWARE_R2F" }
+  $sizes = @(32)
+  $Ticks = 60
+  $period = 10
+}
+if ($R2F -and -not $PSBoundParameters.ContainsKey('EvidenceRoot')) {
+  $EvidenceRoot = if ($Sustained) { 'artifacts/eco/sustained' } else { 'artifacts/eco/r2f' }
+}
+if ($EvidenceRoot -notmatch '^(a147-evidence|artifacts/eco)(/[a-zA-Z0-9_-]+)*$') {
+  throw "A147_INVALID_EVIDENCE_ROOT"
+}
 $project = (Get-Location).Path
 $evidence = Join-Path $project $EvidenceRoot
 New-Item -ItemType Directory -Path $evidence -Force | Out-Null
@@ -29,7 +45,10 @@ $meta = @{
   started_utc = (Get-Date).ToUniversalTime().ToString("o")
   os = [Environment]::OSVersion.VersionString
   user_interactive = [Environment]::UserInteractive
-  sizes = @(4,32,96,256)
+  sizes = $sizes
+  r2f = $R2F.IsPresent
+  ticks = $Ticks
+  period_seconds = $period
 }
 $meta | ConvertTo-Json -Depth 5 | Set-Content -Path (Join-Path $evidence "a147-win-identity.json") -Encoding utf8
 if (-not [Environment]::UserInteractive) {
@@ -41,7 +60,8 @@ if (-not $SkipImport) {
 }
 $seconds = @{4=65;32=110;96=190;256=380}
 $results = @()
-foreach ($n in @(4,32,96,256)) {
+if ($Sustained) { $seconds[32] = 880 }
+foreach ($n in $sizes) {
   $stdout = Join-Path $evidence "gui-$n.stdout.log"
   $stderr = Join-Path $evidence "gui-$n.stderr.log"
   $relative = "res://$EvidenceRoot/a147-$n.json"
@@ -49,6 +69,9 @@ foreach ($n in @(4,32,96,256)) {
     '--', '--a147-gui', '--a147-population', "$n",
     '--a147-ticks', "$Ticks", '--a147-seconds', "$($seconds[$n])",
     '--a147-output', $relative)
+  if ($R2F) {
+    $argv = @('--max-fps', '90') + $argv + @('--a147-r2f', '--a147-period', "$period")
+  }
   if ($AllowSoftware) { $argv += '--a147-allow-software' }
   Write-Host "A147_R1_GUI_PROCESS_BEGIN population=$n native_window=true"
   $started = Get-Date
@@ -98,10 +121,9 @@ foreach ($n in @(4,32,96,256)) {
 }
 $validator = Join-Path $project 'validation/ecology/evo_arch2_a14_7/validate_gui_evidence.py'
 $python = if (Get-Command python -ErrorAction SilentlyContinue) { 'python' } elseif (Get-Command py -ErrorAction SilentlyContinue) { 'py' } else { throw 'A147_PYTHON_MISSING' }
-if ($AllowSoftware) {
-  & $python $validator @results --allow-software
-} else {
-  & $python $validator @results
-}
+if ($AllowSoftware) { $results += '--allow-software' }
+if ($R2F) { $results += '--r2f' }
+if ($Sustained) { $results += '--sustained' }
+& $python $validator @results
 if ($LASTEXITCODE -ne 0) { throw "A147_R1_STRICT_EVIDENCE_INVALID" }
 Write-Host "A147_R1_WINDOWS_GUI_EVIDENCE_COMPLETE"

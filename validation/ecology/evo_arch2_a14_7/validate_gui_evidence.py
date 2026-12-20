@@ -28,7 +28,7 @@ def rank(values, q):
     return sorted(values)[math.ceil(q * len(values)) - 1] / 1000.0
 
 
-def validate(profile, expected_population=None, require_hardware=True):
+def validate(profile, expected_population=None, require_hardware=True, r2f=False, sustained=False):
     errors = []
     def require(test, message):
         if not test:
@@ -97,6 +97,25 @@ def validate(profile, expected_population=None, require_hardware=True):
             require(math.isclose(p.get("frame_under_25ms_ratio", -1),
                 sum(v <= 25000 for v in vals) / len(vals), abs_tol=0.00001),
                 "UNDER_25MS_RATIO")
+    if r2f or sustained:
+        samples = p.get("worker_samples", [])
+        require(p.get("r2f") is True and len(samples) == ticks and ticks > 0, "R2F_SAMPLES")
+        for tick, worker in enumerate(samples, 1):
+            require(worker.get("tick") == tick and worker.get("worker_us", 0) > 0
+                    and worker.get("e2") is True and worker.get("e3") is True
+                    and worker.get("batch") == 16 and worker.get("workers") == 4
+                    and worker.get("a4") == 1 and (pop not in (96, 256) or worker.get("peak_workers", 0) >= 2),
+                    "R2F_POLICY")
+            require(tick <= len(deliveries) and worker.get("hash")
+                    and worker["hash"] == deliveries[tick - 1].get("hash"), "R2F_VISUAL_HASH")
+        require(samples and samples[0].get("hash") == p.get("first_tick_hash")
+                and samples[-1].get("hash") == p.get("canonical_hash"), "R2F_ENDPOINTS")
+        require(rows and max(row["debt_ticks"] for row in rows) == p.get("max_backlog_ticks")
+                and rows[-1]["debt_ticks"] == p.get("last_backlog_ticks"), "R2F_DEBT")
+    if sustained:
+        require(pop == 32 and ticks == 60 and p.get("period_s") == 10
+                and require_hardware and p.get("sample_wall_seconds", 0) >= 600
+                and sum(row["interval_us"] for row in rows) >= 600_000_000, "R2F_DURATION")
     return errors
 
 
@@ -132,6 +151,8 @@ def selftest():
     ]:
         bad = {**good, **mutation}
         assert validate(bad, 4), mutation
+    assert "R2F_SAMPLES" in validate(good, r2f=True)
+    assert "R2F_DURATION" in validate(good, sustained=True)
     print("A147_R1_VALIDATOR_SELFTEST_PASS")
 
 
@@ -139,6 +160,8 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("reports", nargs="*", type=pathlib.Path)
     parser.add_argument("--self-test", action="store_true")
+    parser.add_argument("--r2f", action="store_true")
+    parser.add_argument("--sustained", action="store_true")
     parser.add_argument("--allow-software", action="store_true",
                         help="diagnostic only; never hardware acceptance")
     args = parser.parse_args()
@@ -150,7 +173,7 @@ def main():
     profiles = []
     for path in args.reports:
         obj = json.loads(path.read_text(encoding="utf-8"))
-        errors = validate(obj, require_hardware=not args.allow_software)
+        errors = validate(obj, require_hardware=not args.allow_software, r2f=args.r2f, sustained=args.sustained)
         if errors:
             print(f"A147_R1_GUI_INVALID path={path} errors={errors}")
             return 1
@@ -159,6 +182,11 @@ def main():
               "backlog_max=%d memory_delta=%d" % (
               obj["population"], obj["frames"], obj["frame_interval_ms"]["p99"],
               obj["max_backlog_ticks"], obj["static_memory_bytes"]["delta"]))
+    if args.sustained:
+        if len(profiles) != 1:
+            return 1
+        print("A147_R2F_SUSTAINED_GUI_EVIDENCE_PASS")
+        return 0
     if [p["population"] for p in profiles] != [4, 32, 96, 256]:
         print("A147_R1_GUI_INVALID mandatory 4/32/96/256 evidence incomplete")
         return 1
