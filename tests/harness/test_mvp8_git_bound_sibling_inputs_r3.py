@@ -50,7 +50,7 @@ def proof(root: Path, mutation: str = "none") -> subprocess.CompletedProcess:
 from pathlib import Path
 import subprocess, sys
 from harness.contracts import read_json, ContractValidationError
-from harness.state_builder import _external_reviewer_witnesses, _validate_event_git_provenance
+from harness.state_builder import _validate_event_git_provenance
 root=Path.cwd()
 epoch=root / 'config/control/harness/executions/E2026-09-09-V0-MVP-R1'
 work=read_json(epoch / 'work-orders/V0-MVP-R1-WO-001.v1.json')
@@ -64,8 +64,9 @@ elif sys.argv[1]=='float':
     event['sequence']=float(event['sequence'])
 head=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()
 try:
-    proven=_external_reviewer_witnesses(root,epoch,work,[event_path],[event],head)
-    _validate_event_git_provenance(root,[event_path],[event],head,proven)
+    _validate_event_git_provenance(
+        root, [event_path], [event], head, execution_dir=epoch, work_order=work,
+    )
 except ContractValidationError as exc:
     print('R3_PROVENANCE_DENIED='+str(exc),flush=True)
     sys.exit(3)
