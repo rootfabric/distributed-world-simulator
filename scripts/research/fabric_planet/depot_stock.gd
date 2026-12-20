@@ -109,8 +109,12 @@ func _construct(p: String, kind: String, spec: Dictionary, pos: Vector2,
 	if kind == "build" and spec.has("task"):
 		return _operate(p, spec, pos, deck, ship_x)
 	var id = spec.get("id")
+	if kind == "remove" and spec.has("revision") and (not id is int or not platforms.has(id)):
+		return _result(false, "Помост уже снят")
 	if kind == "remove" and id is int and platforms.has(id):
 		var s: Dictionary = platforms[id]
+		if not spec.get("revision") is int or spec.revision != s.revision:
+			return _result(false, "Помост изменился")
 		if s.damage > 0 or not _empty(s) or not _external(id).is_zero_approx():
 			return _result(false, "Освободите и почините помост")
 	var result := super._construct(p, kind, spec, pos, deck, ship_x, bodies)

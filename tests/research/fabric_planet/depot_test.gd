@@ -48,7 +48,7 @@ func _initialize() -> void:
 	check(not stock.construct("P2","build","wrong",req,SIDE,true,0,[]).ok, "frame")
 	req.load_n = -1
 	check(not stock.construct("P2","build","fake",req,SIDE,false,0,[]).ok, "force injection")
-	check(not stock.construct("P1","remove","lose",{"id":id},SIDE,false,0,[]).ok, "loaded salvage")
+	check(not stock.construct("P1","remove","lose",{"id":id,"revision":s.revision},SIDE,false,0,[]).ok, "loaded salvage")
 	check(not do_task("switch").ok and do_task("take","P2").ok and stock.audit(), "transfer")
 	check(stock.bags.P2.scrap.size()==41, "recipient")
 	check(do_task("switch").ok, "barrel")
@@ -62,7 +62,7 @@ func _initialize() -> void:
 	stock.sample({}, {})
 	stock.advance_platforms()
 	check(s.report.state=="damaged" and s.damage==1,"unload preserves damage")
-	check(not stock.construct("P1","remove","dismount",{"id":id},SIDE,false,0,[]).ok, "damaged salvage")
+	check(not stock.construct("P1","remove","dismount",{"id":id,"revision":s.revision},SIDE,false,0,[]).ok, "damaged salvage")
 	stock.sample({"P2":r},{"P2":true})
 	var events := []
 	for i in 45:
@@ -85,7 +85,7 @@ func _initialize() -> void:
 	stock.advance_platforms()
 	check(s.report.loose_kg==2,"loose item")
 	check(stock.act("P2","handle","lift",Vector2(CELL),false,0).ok,"pick")
-	check(stock.construct("P1","remove","salvage",{"id":id},SIDE,false,0,[]).ok and stock.audit(), "salvage")
+	check(stock.construct("P1","remove","salvage",{"id":id,"revision":s.revision},SIDE,false,0,[]).ok and stock.audit(), "salvage")
 	check(stock.bags.P1.kit.size()==2 and stock.platforms.is_empty(), "return both kits")
 	var plan := floor_plan()
 	plan.deck = true
@@ -108,5 +108,21 @@ func _initialize() -> void:
 	stock.sample({"P2":{"owner":"B","state":{"pos":Vector2(1,1),"ship_x":0.0}}},{"P2":true})
 	stock.advance_platforms()
 	check(fresh.report.people_kg==0,"no shore leak")
+	var old := {"id":placed.id,"revision":rev}
+	var pos := Vector2(19,1)
+	check(not stock.construct("P1","remove","missing",{"id":placed.id},pos,true,18,[]).ok,"missing version")
+	check(stock.construct("P1","remove","uninstall",old,pos,true,18,[]).ok,"versioned removal")
+	check(stock.construct("P1","build","again",plan,pos,true,18,[]).id==placed.id,"same kit")
+	check(not stock.construct("P1","remove","late",old,pos,true,18,[]).ok,"late removal")
+	check(stock.construct("P1","remove","uninstall",old,pos,true,18,[]).replay and (
+		stock.platforms.has(placed.id) and stock.audit()),"replay after reinstallation")
+	var near := {"id":1,"deck":false,"pos":Vector2.ZERO,"depot":{}}
+	var far := {"id":2,"deck":false,"pos":Vector2(2,0),"depot":{}}
+	var mine := {"placed":[near,far],"owner":"B","pos":Vector2.ZERO}
+	check(YardView.target_platform(mine,2)==far,"focus over closest")
+	mine.placed.reverse()
+	check(YardView.target_platform(mine,2)==far,"focus order")
+	far.pos = Vector2(4,0)
+	check(YardView.target_platform(mine,2)==near,"focus range")
 	print("DEPOT_TEST ",n," checks ",errors," failures")
 	quit(0 if errors==0 else 1)

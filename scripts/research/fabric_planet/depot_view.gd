@@ -26,19 +26,33 @@ func _input(event: InputEvent) -> void:
 				"id":focus_row.id, "revision":focus_row.depot.revision}}
 
 
-func _refresh_hud(mine: Dictionary, partner: Dictionary, auto_run: bool) -> void:
-	super._refresh_hud(mine, partner, auto_run)
-	focus_row = {}
+func _queue(removing: bool) -> void:
+	super._queue(removing)
+	if removing and _pending.get("action") == "remove" and _picked != 0 and _latest.has(me):
+		for row in _latest[me].placed:
+			if row.id == _picked and row.has("depot"):
+				_pending.spec.revision = row.depot.revision
+				break
+
+
+static func target_platform(mine: Dictionary, picked: int) -> Dictionary:
+	var target := {}
 	var nearest := Depot.DISTANCE
 	for row in mine.placed:
 		if not row.has("depot") or row.deck != (mine.owner == "C"):
 			continue
 		var dist: float = mine.pos.distance_to(row.pos)
+		if row.id == picked and dist <= Depot.DISTANCE:
+			return row
 		if dist <= nearest:
-			focus_row = row
+			target = row
 			nearest = dist
-			if row.id == _picked:
-				break
+	return target
+
+
+func _refresh_hud(mine: Dictionary, partner: Dictionary, auto_run: bool) -> void:
+	super._refresh_hud(mine, partner, auto_run)
+	focus_row = target_platform(mine, _picked)
 	if focus_row.is_empty():
 		ledger.text = "СКЛАД     1  Выберите помост и поставьте его на площадке     •     Подойдите ближе к ящику"
 		ledger.modulate = Color(TEAL)
