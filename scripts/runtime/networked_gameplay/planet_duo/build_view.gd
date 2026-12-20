@@ -1,10 +1,13 @@
 extends "res://scripts/runtime/networked_gameplay/planet_duo/relay_view.gd"
 
+signal pilot_requested(enabled: bool)
+
 const Rules = preload("res://scripts/runtime/networked_gameplay/planet_duo/build_rules.gd")
 const TEAL := "59f5d2"
 const WOOD := "c88148"
 const TRIM := "453425"
 const TILE := "336783"
+var touring := false
 var first_person := false
 var building := true
 var selected := 0
@@ -151,10 +154,22 @@ func set_camera_mode(enabled: bool, capture_mouse := true) -> void:
 	_mouse = Vector2(-1,-1)
 
 
+func _tour_key(key: int) -> void:
+	if key == KEY_F:
+		_manual = false
+		building = false
+		pilot_requested.emit(true)
+	elif key in [KEY_SPACE, KEY_W, KEY_A, KEY_S, KEY_D, KEY_V, KEY_B, KEY_Q, KEY_E,
+			KEY_C, KEY_G, KEY_T, KEY_ENTER, KEY_X, KEY_Z] or (key >= KEY_1 and key <= KEY_5):
+		pilot_requested.emit(false)
+
+
 func _input(event: InputEvent) -> void:
 	super._input(event)
 	if event is InputEventKey and event.pressed and not event.echo:
 		var key: int = event.physical_keycode
+		if touring:
+			_tour_key(key)
 		if key == KEY_V:
 			set_camera_mode(not first_person)
 			_manual = true
@@ -284,6 +299,8 @@ func _update_hud(_mine: Dictionary, _partner: Dictionary, _auto_run: bool) -> vo
 
 func _refresh_hud(mine: Dictionary, partner: Dictionary, auto_run: bool) -> void:
 	hud.text = "СИГНАЛ    /    %s · %s    %s" % [me, mine.owner, "АВТО" if auto_run else ""]
+	if touring:
+		hud.text = "%s  ·  %s     %s" % [me, mine.owner, "АВТО" if auto_run else "ВРУЧНУЮ"]
 	_stock.text = "Материалы  %d      Комплекты  %d" % [mine.scrap, mine.kits]
 	_status.text = "V   " + ("От третьего лица" if first_person else "От первого лица")
 	_toolbar.visible = building
@@ -300,6 +317,10 @@ func _refresh_hud(mine: Dictionary, partner: Dictionary, auto_run: bool) -> void
 	_hint.text = "Z   %d°" % (turn * 90)
 	_hotkeys.text = "WASD  ход    ЛКМ  собрать    ПКМ  снять    Z  поворот    B  выйти    Esc  курсор" if building else (
 		"WASD  ход    B  стройка    Q  взять / бросить    C  крафт    G  отдать    T  паром    E  груз    F  авто")
+	if touring and auto_run:
+		_hotkeys.text = "Пробел или WASD   взять управление        V   камера        B   стройка"
+	elif touring and building:
+		_hotkeys.text = "WASD  ход    ЛКМ  поставить    ПКМ  снять    Z  поворот    B  выйти    F  авто"
 	_notice.modulate = Color("fff0c1")
 	if not partner.online:
 		_notice.text = "Напарник вышел    R  вернуть"

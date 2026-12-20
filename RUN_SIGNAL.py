@@ -16,6 +16,7 @@ from tools.live2.planet_duo_audit import require
 ENTRY = "res://scripts/runtime/networked_gameplay/planet_duo/relay.gd"
 TEST = "res://tests/runtime/signal_walk.gd"
 TOUR = "res://tests/runtime/monitor_tour.gd"
+VISUAL_TOUR = "res://scripts/runtime/networked_gameplay/planet_duo/tour_client.gd"
 BOTS = "res://tests/runtime/signal_bots.gd"
 
 
@@ -138,10 +139,11 @@ def run(args):
             for i in range(0, args.bots, 10):
                 start(f"bots{i}", BOTS, i, i + 10)
         else:
+            client = walkthrough if args.check else runtime
+            if args.tour:
+                client = VISUAL_TOUR if args.graphics else TOUR
             for role in ["P1", "P2"]:
-                start(
-                    role, TOUR if args.tour else walkthrough if args.check else runtime
-                )
+                start(role, client)
         delayed = None
         ready = False
         while True:

@@ -339,6 +339,19 @@ func _key_actions() -> Dictionary:
 	return KEYS
 
 
+func _select_driver(axis: Vector2) -> void:
+	if axis != Vector2.ZERO or Input.is_physical_key_pressed(KEY_SPACE):
+		auto_run = false
+	if Input.is_physical_key_pressed(KEY_F):
+		auto_run = true
+
+
+func _pilot_controls(s: Dictionary, other: Dictionary) -> Dictionary:
+	if role == "P2" and s.cargo == "SOURCE" and other.cargo == "SOURCE" and not checking:
+		return {"axis": Vector2(clampf((other.pos.x - s.pos.x) * 2,-1,1),clampf(1-s.pos.y,-1,1))}
+	return Pilot.controls(s)
+
+
 func _input_tick() -> void:
 	if not seen.has(role):
 		return
@@ -346,10 +359,7 @@ func _input_tick() -> void:
 	var msg := {"axis": Vector2.ZERO}
 	if view != null:
 		msg.axis = view.read_axis()
-		if msg.axis != Vector2.ZERO or Input.is_physical_key_pressed(KEY_SPACE):
-			auto_run = false
-		if Input.is_physical_key_pressed(KEY_F):
-			auto_run = true
+		_select_driver(msg.axis)
 		var actions := _key_actions()
 		for key in actions:
 			var down := Input.is_physical_key_pressed(key)
@@ -361,10 +371,7 @@ func _input_tick() -> void:
 			msg.revision = s.revision
 	if auto_run:
 		var other: Dictionary = seen["P2" if role == "P1" else "P1"]
-		if role == "P2" and s.cargo == "SOURCE" and other.cargo == "SOURCE" and not checking:
-			msg.axis = Vector2(clampf((other.pos.x - s.pos.x) * 2,-1,1),clampf(1-s.pos.y,-1,1))
-		else:
-			msg = Pilot.controls(s)
+		msg = _pilot_controls(s, other)
 		if msg.has("use"):
 			if auto_sent == s.revision:
 				msg.erase("use")
