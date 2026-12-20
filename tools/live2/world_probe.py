@@ -2,6 +2,7 @@
 
 from collections import deque
 import json
+import math
 from pathlib import Path
 import re
 import secrets
@@ -16,7 +17,7 @@ LABELS = {
     "tour": "Переправа",
     "builder": "Стройка",
     "relay": "Мастерская",
-    "test": "Проверка",
+    "test": "Тестовый мир",
 }
 
 
@@ -51,9 +52,54 @@ def discover(root: Path):
         yield info, token, ports
 
 
+def count(value):
+    return type(value) is int and 0 <= value < 2**53
+
+
+def coordinate(value):
+    if type(value) is int:
+        return count(abs(value))
+    return type(value) is float and math.isfinite(value)
+
+
 def counters(record, keys):
-    return isinstance(record, dict) and all(
-        type(record.get(k)) is int and record[k] >= 0 for k in keys
+    return isinstance(record, dict) and all(count(record.get(k)) for k in keys)
+
+
+def valid_player(p):
+    return (
+        counters(p, ("bag", "moves", "kits", "scrap"))
+        and isinstance(p.get("id"), str)
+        and bool(p["id"])
+        and isinstance(p.get("online"), bool)
+        and isinstance(p.get("cargo"), str)
+        and p.get("server") in ROLES[1:]
+        and coordinate(p.get("x"))
+        and coordinate(p.get("z"))
+    )
+
+
+def valid_object(row):
+    return (
+        isinstance(row, list)
+        and len(row) == 6
+        and count(row[0])
+        and isinstance(row[1], str)
+        and coordinate(row[2])
+        and coordinate(row[3])
+        and row[4] in ROLES[1:]
+        and count(row[5])
+    )
+
+
+def valid_event(row):
+    return (
+        isinstance(row, list)
+        and len(row) == 7
+        and count(row[0])
+        and count(row[1])
+        and all(isinstance(field, str) for field in row[2:6])
+        and count(row[6])
     )
 
 
@@ -67,6 +113,9 @@ def valid_reply(packet, role):
     world = packet.get("world")
     return (
         counters(world, ("tick", "moves", "round"))
+        and coordinate(world.get("ship"))
+        and isinstance(world.get("phase"), str)
+        and world.get("heading") in (-1, 1)
         and isinstance(world.get("regions"), dict)
         and all(
             counters(
@@ -78,15 +127,10 @@ def valid_reply(packet, role):
             isinstance(world.get(k), list)
             for k in ("objects", "players", "events", "durations")
         )
-        and all(
-            isinstance(p, dict)
-            and p.get("server") in ROLES[1:]
-            and isinstance(p.get("x"), (float, int))
-            and isinstance(p.get("z"), (float, int))
-            for p in world["players"]
-        )
-        and all(isinstance(row, list) and len(row) == 6 for row in world["objects"])
-        and all(isinstance(row, list) and len(row) == 7 for row in world["events"])
+        and all(map(valid_player, world["players"]))
+        and all(map(valid_object, world["objects"]))
+        and all(map(valid_event, world["events"]))
+        and all(map(count, world["durations"]))
     )
 
 

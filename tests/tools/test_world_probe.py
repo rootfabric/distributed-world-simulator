@@ -20,6 +20,9 @@ def hit(role="gateway", session="signal-1-1", tick=30):
         packet["world"] = dict(
             tick=tick,
             round=1,
+            ship=0.0,
+            heading=1,
+            phase="LOAD",
             moves=0,
             objects=[],
             players=[],
@@ -69,6 +72,41 @@ class ProbeTest(unittest.TestCase):
         self.assertFalse(valid_reply(dict(worker, ready=False), "A"))
         self.assertFalse(valid_reply(dict(worker, active=-1), "A"))
         self.assertFalse(valid_reply(dict(worker, uptime=None), "A"))
+
+    def test_incompatible_world_rows(self):
+        packet = hit()[2]
+        player = dict(
+            server="A",
+            x=1.0,
+            z=-2,
+            id="P1",
+            online=True,
+            bag=8,
+            kits=0,
+            scrap=6,
+            moves=1,
+            cargo="SOURCE",
+        )
+        world = packet["world"]
+        world.update(
+            players=[player],
+            objects=[[1, "wall", 3.5, 2, "C", 1]],
+            events=[[1, 10, "move", "P1", "A", "B", 36]],
+            durations=[36],
+        )
+        self.assertTrue(valid_reply(packet, "gateway"))
+        for key, row in [
+            ("players", dict(server="A", x=1, z=0)),
+            ("players", dict(player, online="true")),
+            ("players", dict(player, x=float("nan"))),
+            ("players", dict(player, bag=True)),
+            ("objects", [1, "wall", 1, 2, "X", 0]),
+            ("events", [1, 10, "move", "P1", "A", "B", "36"]),
+            ("durations", -1),
+        ]:
+            with self.subTest(key=key, row=row):
+                bad = dict(world, **{key: [row]})
+                self.assertFalse(valid_reply(dict(packet, world=bad), "gateway"))
 
     def test_loopback_correlation_and_missing_peer(self):
         with (
