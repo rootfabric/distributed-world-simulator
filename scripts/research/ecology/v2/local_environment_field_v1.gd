@@ -64,11 +64,24 @@ static func allocate_demands(source: Dictionary, demands: Array, owner_token: St
 	var pre := _write_precondition(source, owner_token, owner_epoch, revision)
 	if not pre.is_empty():
 		return _fail(pre)
+	var state := source.duplicate(true)
+	var allocation := _allocate_owned_batch(state, demands)
+	if not allocation.success:
+		return allocation
+	state = _seal_mutated_state(state)
+	var state_error := F.validate_state(state)
+	if not state_error.is_empty():
+		return _fail(state_error)
+	return {"success": true, "state": state, "grants": allocation.grants, "revision": state.revision, "state_hash": state_hash(state)}
+
+## Internal kernel for an already detached, owner-controlled working copy.
+## Public A4 callers must still pass through preconditions, sealing and validation above.
+static func _allocate_owned_batch(state: Dictionary, demands: Array) -> Dictionary:
 	if demands.is_empty():
 		return _fail("DEMAND_BATCH_EMPTY")
 	if demands.size() > F.MAX_BATCH:
 		return _fail("DEMAND_BATCH_LIMIT")
-	if source.operation_count > C.MAX_INT - demands.size():
+	if state.operation_count > C.MAX_INT - demands.size():
 		return _fail("OPERATION_COUNT_LIMIT")
 	var normalized: Array = []
 	var seen := {}
@@ -77,7 +90,7 @@ static func allocate_demands(source: Dictionary, demands: Array, owner_token: St
 		if not error.is_empty() or seen.has(demand.request_id):
 			return _fail(error if not error.is_empty() else "DUPLICATE_REQUEST")
 		seen[demand.request_id] = true
-		var indices := _indices(source, demand.position_mm, demand.extent_mm)
+		var indices := _indices(state, demand.position_mm, demand.extent_mm)
 		if indices.is_empty():
 			return _fail("DEMAND_OUT_OF_BOUNDS")
 		normalized.append({"demand": demand.duplicate(true), "indices": indices})
@@ -99,7 +112,6 @@ static func allocate_demands(source: Dictionary, demands: Array, owner_token: St
 			if not claim_buckets.has(key):
 				claim_buckets[key] = []
 			claim_buckets[key].append({"request_id": d.request_id, "amount": claim})
-	var state := source.duplicate(true)
 	var keys: Array = claim_buckets.keys()
 	keys.sort()
 	for key in keys:
@@ -138,13 +150,9 @@ static func allocate_demands(source: Dictionary, demands: Array, owner_token: St
 		grants[id].unmet = grants[id].requested - grants[id].granted
 	state.revision += 1
 	state.operation_count += normalized.size()
-	state = _seal_mutated_state(state)
-	var state_error := F.validate_state(state)
-	if not state_error.is_empty():
-		return _fail(state_error)
 	var result_grants: Array = grants.values()
 	result_grants.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.request_id < b.request_id)
-	return {"success": true, "state": state, "grants": result_grants, "revision": state.revision, "state_hash": state_hash(state)}
+	return {"success": true, "grants": result_grants}
 
 static func _allocate_residual_pro_rata(state: Dictionary, normalized: Array, grants: Dictionary) -> void:
 	var buckets := {}

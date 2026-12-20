@@ -1,0 +1,97 @@
+extends RefCounted
+## Local LAB binary envelope. The digest detects damaged files. Never deserialize objects.
+const Patch = preload("patch.gd")
+const Arch = preload("architecture.gd")
+
+static func checksum(bytes: PackedByteArray) -> PackedByteArray:
+	var ctx := HashingContext.new()
+	ctx.start(HashingContext.HASH_SHA256)
+	ctx.update(bytes)
+	return ctx.finish()
+
+static func encode(s: Dictionary) -> PackedByteArray:
+	var data := var_to_bytes(s)
+	return checksum(data) + data
+
+static func decode(bytes: PackedByteArray) -> Dictionary:
+	if bytes.size() <= 32 or bytes.size() > 128 * 1024 * 1024:
+		return {}
+	var payload := bytes.slice(32)
+	if checksum(payload) != bytes.slice(0,32):
+		return {}
+	var s: Variant = bytes_to_var(payload)
+	if not s is Dictionary or s.get("schema") != Patch.SCHEMA:
+		return {}
+	return s if valid(s) else {}
+
+static func bounded(row: Dictionary, key: String, limit: int) -> bool:
+	return row.get(key) is int and row[key] >= 0 and row[key] < limit
+
+static func linked(s: Dictionary, row: Dictionary, index: int, bank: bool) -> bool:
+	if not row.get("g") is Dictionary or not Arch.valid(row.g) or not bounded(row,"cell",64) \
+			or not bounded(row,"line",4) or not row.get("parent") is int or not row.get("key") is String:
+		return false
+	if row.parent == -1:
+		return not bank and row.get("generation") == 0 and row.get("born") == 0 and row.get("sent") == 0 \
+			and row.cell == row.get("origin") and row.key == "start.%d" % row.cell
+	if not bounded(row, "parent", index) or not bounded(row, "sent", s.tick + 1):
+		return false
+	var parent: Dictionary = s.history[row.parent]
+	var age: int = row.sent - parent.born + int(parent.parent >= 0)
+	if age < parent.g.ripe or age > parent.g.span or (age - parent.g.ripe) % (2 + parent.g.span / 12) != 0 or row.key.get_slice(".", 2) not in ["0","1"]:
+		return false
+	var expected := Patch.seed_for({"seed": s.seed, "tick": row.sent, "mutation": s.mutation, "opts": s.opts},
+		{"id": row.parent, "g": parent.g, "cell": parent.cell, "line": parent.line}, row.key.get_slice(".", 2).to_int())
+	if bank:
+		return row == expected and s.tick <= row.sent + Patch.LIFETIME
+	if not bounded(row, "born", s.tick + 1) or row.born < expected.wake or row.born > row.sent + Patch.LIFETIME:
+		return false
+	expected.erase("wake")
+	expected.born = row.born
+	expected.generation = parent.generation + 1
+	return row == expected
+
+static func valid(s: Dictionary) -> bool:
+	for k in ["cells", "history", "plants", "bank", "events", "initial"]:
+		if not s.get(k) is Array:
+			return false
+	if not bounded(s,"tick",1000000000) or not s.get("seed") is int or not s.get("opts") is Dictionary \
+			or not s.get("flows") is Dictionary or s.get("mutation") not in ["structural","small","off"] \
+			or s.cells.size() != 64 or s.bank.size() > Patch.MAX_BANK or s.history.size() > Patch.MAX_HISTORY:
+		return false
+	for k in ["disperse","barrier","mineral","common","dry"]:
+		if not s.opts.get(k) is bool:
+			return false
+	if s.opts.get("zero") not in ["","water","food","light"]:
+		return false
+	for k in ["rain","evap","runoff","transpired","sun","spent","recycled","shed","death","lost","launched","roots","basal"]:
+		if not bounded(s.flows,k,9007199254740991):
+			return false
+	for c in s.cells:
+		if not c is Dictionary or not Patch.F.valid_stock(c.get("stocks")) or not bounded(c,"light",1001) \
+				or not bounded(c,"wet",8) or not bounded(c,"shade",1001) or not bounded(c,"litter",6):
+			return false
+	var seen := {}
+	var i := 0
+	for rows in [s.history, s.bank]:
+		var bank := is_same(rows, s.bank)
+		for row in rows:
+			if not row is Dictionary or not linked(s,row,i,bank) or seen.has(row.key):
+				return false
+			seen[row.key] = true
+			if not bank:
+				i += 1
+	var occupied := {}
+	for p in s.plants:
+		if not p is Dictionary or not bounded(p,"id",i) or not bounded(p,"stage",6):
+			return false
+		var row: Dictionary = s.history[p.id]
+		if row.cell != p.get("cell") or row.line != p.get("line") or row.g != p.get("g") or occupied.has(p.cell):
+			return false
+		occupied[p.cell] = true
+		for k in ["age","mass","food","energy","stress","seeds","water"]:
+			if not bounded(p,k,1000000):
+				return false
+		if p.age != s.tick - row.born + int(row.parent >= 0) or not p.get("budget") is Dictionary or not p.get("reason") is String:
+			return false
+	return Patch.totals(s) == s.initial
