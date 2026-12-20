@@ -24,7 +24,7 @@ try {
         & $binary --path $PSScriptRoot --log-file (Join-Path $logs "play.log") res://scenes/labs/ecology/eco_living_patch.tscn
     } else {
         $test = $Mode.ToLowerInvariant()
-        $options = if ($Mode -eq "Scene") { @("--resolution","1440x810","--max-fps","60") } else { @("--headless") }
+        [string[]]$options = if ($Mode -eq "Scene") { @("--resolution","1440x810","--max-fps","60") } else { @("--headless") }
         $log = Join-Path $logs "$test.log"
         & $binary @options --path $PSScriptRoot --log-file $log --script "res://validation/ecology/living_patch/$test.gd"
         if ($LASTEXITCODE -ne 0 -or (Select-String -LiteralPath $log -Pattern 'SCRIPT ERROR:|^ERROR:' -Quiet) -or

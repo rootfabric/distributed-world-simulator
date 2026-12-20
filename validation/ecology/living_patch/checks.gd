@@ -64,6 +64,13 @@ func genetics() -> void:
 		check(Arch.inherit_genes(g,0,"small").rise != g.rise,"regulatory")
 		check(Arch.inherit_genes(g,0,"structural").buds != g.buds,"structural")
 	check(distinct.size() == 4,"topologies")
+	var low := Arch.founder(0)
+	low.rise = 50
+	low.fork = 85
+	low.blade = 340
+	for module in Arch.compile(low)[5].body:
+		if module.role not in ["attachment","absorber"]:
+			check(module.end_mm[1] >= 10,"aerial tissue above soil")
 	var invalid := Arch.founder(2)
 	invalid.buds = 4
 	check(not Arch.valid(invalid),"module bound")
@@ -86,6 +93,11 @@ func genetics() -> void:
 	print("common garden ",inherited.size()," genotypes, ",raised.size()," phenotypes")
 
 func neighbors() -> void:
+	var dry := m.create(20260921)
+	for tick in range(1,151):
+		dry = m.step(dry,false,"dry" if tick == 25 else ("rain" if tick == 107 else ""))
+		if tick in [106,150]:
+			check(dry.plants.is_empty() and dry.bank.is_empty(),"extinction is absorbing")
 	var settled := {}
 	for key in ["open","still","wall"]:
 		var s := m.create(20260912,"ancestor","off",{"disperse": key!="still","barrier":key=="wall"})
@@ -132,6 +144,17 @@ func replay() -> void:
 			var broken := a.duplicate(true)
 			broken.history.back().parent = broken.history.size()
 			check(Record.decode(Record.encode(broken)).is_empty(),"invalid ancestry")
+			for problem in ["mode","sun","stage","mass"]:
+				broken = a.duplicate(true)
+				var plant: Dictionary = broken.plants[0]
+				match problem:
+					"mode": broken.erase("mode")
+					"sun": plant.budget.erase("sun")
+					"stage": plant.stage = (plant.stage + 1) % 6
+					"mass":
+						plant.mass -= 1
+						plant.food += 1
+				check(Record.decode(Record.encode(broken)).is_empty(),"inconsistent snapshot "+problem)
 			restored = true
 		if a.history.size() >= 257:
 			for n in [255,256,257]:

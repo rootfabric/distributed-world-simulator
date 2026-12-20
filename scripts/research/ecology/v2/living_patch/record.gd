@@ -51,7 +51,19 @@ static func linked(s: Dictionary, row: Dictionary, index: int, bank: bool) -> bo
 	expected.generation = parent.generation + 1
 	return row == expected
 
+static func valid_budget(p: Dictionary) -> bool:
+	if not p.get("budget") is Dictionary:
+		return false
+	if p.age == 0:
+		return p.budget.is_empty()
+	for k in ["sun","water","food","use","light","maintenance","growth","demand","reproduction","heat","shed"]:
+		if not bounded(p.budget,k,1000000):
+			return false
+	return p.budget.get("basal") is bool and p.budget.growth <= p.budget.demand
+
 static func valid(s: Dictionary) -> bool:
+	if s.get("schema") != Patch.SCHEMA or s.get("mode") not in ["empty","community","ancestor"]:
+		return false
 	for k in ["cells", "history", "plants", "bank", "events", "initial"]:
 		if not s.get(k) is Array:
 			return false
@@ -82,6 +94,7 @@ static func valid(s: Dictionary) -> bool:
 			if not bank:
 				i += 1
 	var occupied := {}
+	var model := Patch.new()
 	for p in s.plants:
 		if not p is Dictionary or not bounded(p,"id",i) or not bounded(p,"stage",6):
 			return false
@@ -92,6 +105,8 @@ static func valid(s: Dictionary) -> bool:
 		for k in ["age","mass","food","energy","stress","seeds","water"]:
 			if not bounded(p,k,1000000):
 				return false
-		if p.age != s.tick - row.born + int(row.parent >= 0) or not p.get("budget") is Dictionary or not p.get("reason") is String:
+		if p.age != s.tick - row.born + int(row.parent >= 0) or not valid_budget(p) or not p.get("reason") is String:
+			return false
+		if p.stage > p.age or p.age >= p.g.span or p.stress >= 4 or p.mass != model.form(p).cost:
 			return false
 	return Patch.totals(s) == s.initial

@@ -246,7 +246,7 @@ func build_panel() -> void:
 
 func show_layer(index: int) -> void:
 	layer_index = index
-	legend.text = ["","   0  →  128 мг","   0  →  300 мг","   0  →  94 %"][index]
+	legend.text = ["","   0  →  128 мг","   0  →  300 мг","   0  →  94 %   до роста и отмирания"][index]
 	surface.visible = index > 0
 	if index == 0:
 		return

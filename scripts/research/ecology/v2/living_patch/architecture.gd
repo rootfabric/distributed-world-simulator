@@ -56,6 +56,12 @@ static func axis(up: Vector3, azimuth: float, tilt: float) -> Vector3:
 static func extend(body: Array, parent: int, role: String, delta: Vector3, radius: int, area := 0) -> int:
 	var origin: Array = body[parent].end_mm
 	var end := (xyz(origin) + delta).round()
+	# Deflect a descending aerial axis along the ground, retaining its length.
+	if role != "absorber" and end.y < 10:
+		var dy: float = 10 - origin[1]
+		var horizontal := Vector3(delta.x,0,delta.z).normalized()
+		end = (xyz(origin) + horizontal * sqrt(maxf(0,delta.length_squared()-dy*dy))).round()
+		end.y = 10
 	var m := {"id": "m%06d" % body.size(), "parent": body[parent].id, "role": role,
 		"start_mm": origin, "end_mm": [int(end.x), int(end.y), int(end.z)],
 		"radius_mm": radius, "area_mm2": area, "reach_mm": 100 if role == "absorber" else 0}
