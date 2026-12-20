@@ -1,0 +1,324 @@
+{
+  "schema": "v0_nx_dev_flow_r3_validation.v1",
+  "scope": "CONTROL_ONLY_CANDIDATE_NOT_PRODUCT_ACCEPTANCE",
+  "subject": {
+    "sha": "37c511e963fb2d8322b7aae9d93c783a245c4e58",
+    "tree": "afa9823a32f26097b89e0eb944fce82bebc2ad40",
+    "base": "e3e9a3b98845a936e42826910f8162e6ec5df2e4",
+    "branch": "codex/v0-nx-clearance-r3",
+    "pr": 883
+  },
+  "consumer": {
+    "previous": "1a56fe0e845c941f14ce7b9296ee939e9d0ca8bc",
+    "head": "8a3e62920c016ad30f69d4089c1e63182c44a6da",
+    "exact_equal_objects": {
+      "scripts/network": "ab0164771ae7e7699a9bf5a26c39857c0c4c4053",
+      "scripts/runtime": "1c3de06cd0ad3c388c85faeab64437c4fdc9c1d8",
+      "scripts/app": "11f2876c077c45bfa5568283fcf67094cc4e767e",
+      "tests": "f8a0d28b819efde3ba6cffb268127fc23ce4de5d",
+      "scenes": "eeed2fa89acec794ade49d77930ccbb6f3f1ffe5",
+      "project.godot": "4ea9705806cb0e7ab3e638f562762833dbe75907",
+      "config/control/branches": "50378556fb09b99b96aadc316bea655d47f8808e",
+      "config/architecture": "44c8dff05bc63b888377f0fd2ec5171435e57219",
+      "config/control/branches/feature__h0-2-nx-c1-owner-authority-r3.v1.json": "c3af1974228c9ee5c34bf4d54c72896c99fc4d1a"
+    },
+    "delta": [
+      ".github/workflows/project-control.yml",
+      "AGENTS.md",
+      "HARNESS_CONTROL.md",
+      "config/control/harness/development-flow-policy.v1.json",
+      "docs/control/HARNESS_REVIEW_AND_EVIDENCE_RU.md",
+      "docs/network/SEAMLESS_WORLD_ROADMAP_RU.md",
+      "docs/plans/DEVELOPMENT_FLOW_OPTIMIZATION_RU.md",
+      "docs/plans/PLAYABLE_NETWORK_MILESTONES_RU.md",
+      "scripts/harness/development_flow.py"
+    ]
+  },
+  "producer": {
+    "reviewed": "73b8818184c93986e3313f35f9f4548c608e47e6",
+    "observed": "d942601cca0790c7e1bcdca817cca66e144dd832",
+    "unchanged_watched_files": {
+      "scripts/network/prediction/predicted_item_interaction_journal.gd": "abdf0c0a335f4e2c968933156fb17f94a7b45bd1",
+      "scripts/runtime/networked_gameplay/m4/canonical_multiplayer_item_graph_service.gd": "44841fb3719b1cf36fd5afdfc0f8a0e4d0eacb30"
+    }
+  },
+  "activation": "31a15605e9d77241a504e9b86ff350263e9742bc",
+  "rollout_files": {
+    "docs/network/SEAMLESS_WORLD_ROADMAP_RU.md": "100644 blob 5693f98d02138fb6e76064f62db78579761fe3e2",
+    "docs/plans/DEVELOPMENT_FLOW_OPTIMIZATION_RU.md": "100644 blob a2fe20113b6f3c852271507645ea89658427d33f",
+    "docs/plans/PLAYABLE_NETWORK_MILESTONES_RU.md": "100644 blob b77ac6de90a313cd92b563d36d0502b5778e2ecf",
+    "scripts/harness/development_flow.py": "100644 blob b62122fe1a8bc6d475a7e62affc42ad1f7c6a456"
+  },
+  "before": {
+    "overlap_count": 10,
+    "pc0": "RED",
+    "directional": "RED",
+    "programs": {
+      "HARNESS": "GREEN",
+      "G": "RED",
+      "ECO": "RED",
+      "T": "RED",
+      "TS": "GREEN",
+      "CH": "RED",
+      "DOCTRINE": "RED",
+      "NX": "RED",
+      "V0": "RED",
+      "MATTER": "GREEN",
+      "S1": "GREEN"
+    }
+  },
+  "checks_in_disposable_repository": {
+    "canonical-registry": {
+      "pc0": {
+        "code": 2,
+        "health": "RED",
+        "programs": {
+          "HARNESS": "GREEN",
+          "G": "RED",
+          "ECO": "RED",
+          "T": "RED",
+          "TS": "GREEN",
+          "CH": "RED",
+          "DOCTRINE": "RED",
+          "NX": "YELLOW",
+          "V0": "YELLOW",
+          "MATTER": "GREEN",
+          "S1": "GREEN"
+        },
+        "overlaps": 0,
+        "other_findings_unchanged": true
+      },
+      "directional": {
+        "code": 2,
+        "health": "RED",
+        "critical": {
+          "level": "RED",
+          "raw_level": "RED",
+          "kind": "CRITICAL_WATCH_HIT",
+          "producer": "V0",
+          "producer_branch": "feature/v0-mvp-playable-seamless-planet-r1",
+          "consumer": "NX",
+          "consumer_branch": "feature/h0-2-nx-c1-owner-authority-r3",
+          "global_blocking": true,
+          "files": [
+            "scripts/runtime/networked_gameplay/m4/canonical_multiplayer_item_graph_service.gd"
+          ],
+          "clearance_status": "UNRESOLVED",
+          "clearance_rejections": [
+            {
+              "clearance_id": "V0-MVP6-NX-POSTMERGE-CRITICAL-WATCH-CLEARANCE-005",
+              "reason": "CONSUMER_HEAD_DRIFT"
+            }
+          ]
+        }
+      }
+    },
+    "candidate-as-main": {
+      "pc0": {
+        "code": 2,
+        "health": "RED",
+        "programs": {
+          "HARNESS": "GREEN",
+          "G": "RED",
+          "ECO": "RED",
+          "T": "RED",
+          "TS": "GREEN",
+          "CH": "RED",
+          "DOCTRINE": "RED",
+          "NX": "YELLOW",
+          "V0": "YELLOW",
+          "MATTER": "GREEN",
+          "S1": "GREEN"
+        },
+        "overlaps": 0,
+        "other_findings_unchanged": true
+      },
+      "directional": {
+        "code": 0,
+        "health": "YELLOW",
+        "critical": {
+          "level": "YELLOW",
+          "raw_level": "RED",
+          "kind": "CRITICAL_WATCH_HIT",
+          "producer": "V0",
+          "producer_branch": "feature/v0-mvp-playable-seamless-planet-r1",
+          "consumer": "NX",
+          "consumer_branch": "feature/h0-2-nx-c1-owner-authority-r3",
+          "global_blocking": true,
+          "files": [
+            "scripts/runtime/networked_gameplay/m4/canonical_multiplayer_item_graph_service.gd"
+          ],
+          "clearance_status": "ACCEPTED",
+          "clearance_id": "V0-MVP6-NX-DEV-FLOW-CRITICAL-WATCH-CLEARANCE-006",
+          "clearance_decision": "DEPENDENCY_REVALIDATED_NO_FOUNDATION_MUTATION",
+          "reviewed_producer_head": "73b8818184c93986e3313f35f9f4548c608e47e6"
+        }
+      }
+    },
+    "unapproved-nx": {
+      "directional": {
+        "code": 2,
+        "health": "RED",
+        "critical": {
+          "level": "RED",
+          "raw_level": "RED",
+          "kind": "CRITICAL_WATCH_HIT",
+          "producer": "V0",
+          "producer_branch": "feature/v0-mvp-playable-seamless-planet-r1",
+          "consumer": "NX",
+          "consumer_branch": "feature/h0-2-nx-c1-owner-authority-r3",
+          "global_blocking": true,
+          "files": [
+            "scripts/runtime/networked_gameplay/m4/canonical_multiplayer_item_graph_service.gd"
+          ],
+          "clearance_status": "UNRESOLVED",
+          "clearance_rejections": [
+            {
+              "clearance_id": "V0-MVP6-NX-POSTMERGE-CRITICAL-WATCH-CLEARANCE-005",
+              "reason": "CONSUMER_HEAD_DRIFT"
+            },
+            {
+              "clearance_id": "V0-MVP6-NX-DEV-FLOW-CRITICAL-WATCH-CLEARANCE-006",
+              "reason": "CONSUMER_HEAD_DRIFT"
+            }
+          ]
+        }
+      }
+    },
+    "changed-m4": {
+      "directional": {
+        "code": 2,
+        "health": "RED",
+        "critical": {
+          "level": "RED",
+          "raw_level": "RED",
+          "kind": "CRITICAL_WATCH_HIT",
+          "producer": "V0",
+          "producer_branch": "feature/v0-mvp-playable-seamless-planet-r1",
+          "consumer": "NX",
+          "consumer_branch": "feature/h0-2-nx-c1-owner-authority-r3",
+          "global_blocking": true,
+          "files": [
+            "scripts/runtime/networked_gameplay/m4/canonical_multiplayer_item_graph_service.gd"
+          ],
+          "clearance_status": "UNRESOLVED",
+          "clearance_rejections": [
+            {
+              "clearance_id": "V0-MVP6-NX-POSTMERGE-CRITICAL-WATCH-CLEARANCE-005",
+              "reason": "CONSUMER_HEAD_DRIFT"
+            },
+            {
+              "clearance_id": "V0-MVP6-NX-DEV-FLOW-CRITICAL-WATCH-CLEARANCE-006",
+              "reason": "PRODUCER_BLOB_DRIFT:scripts/runtime/networked_gameplay/m4/canonical_multiplayer_item_graph_service.gd"
+            }
+          ]
+        }
+      }
+    },
+    "changed-journal": {
+      "directional": {
+        "code": 2,
+        "health": "RED",
+        "critical": {
+          "level": "RED",
+          "raw_level": "RED",
+          "kind": "CRITICAL_WATCH_HIT",
+          "producer": "V0",
+          "producer_branch": "feature/v0-mvp-playable-seamless-planet-r1",
+          "consumer": "NX",
+          "consumer_branch": "feature/h0-2-nx-c1-owner-authority-r3",
+          "global_blocking": true,
+          "files": [
+            "scripts/runtime/networked_gameplay/m4/canonical_multiplayer_item_graph_service.gd"
+          ],
+          "clearance_status": "UNRESOLVED",
+          "clearance_rejections": [
+            {
+              "clearance_id": "V0-MVP6-NX-POSTMERGE-CRITICAL-WATCH-CLEARANCE-005",
+              "reason": "CONSUMER_HEAD_DRIFT"
+            },
+            {
+              "clearance_id": "V0-MVP6-NX-DEV-FLOW-CRITICAL-WATCH-CLEARANCE-006",
+              "reason": "PRODUCER_BLOB_DRIFT:scripts/network/prediction/predicted_item_interaction_journal.gd"
+            }
+          ]
+        }
+      }
+    },
+    "mode-drift": {
+      "pc0": {
+        "code": 2,
+        "health": "RED",
+        "programs": {
+          "HARNESS": "GREEN",
+          "G": "RED",
+          "ECO": "RED",
+          "T": "RED",
+          "TS": "GREEN",
+          "CH": "RED",
+          "DOCTRINE": "RED",
+          "NX": "RED",
+          "V0": "RED",
+          "MATTER": "GREEN",
+          "S1": "GREEN"
+        },
+        "overlaps": 10,
+        "other_findings_unchanged": false
+      },
+      "directional": {
+        "code": 2,
+        "health": "RED",
+        "critical": {
+          "level": "RED",
+          "raw_level": "RED",
+          "kind": "CRITICAL_WATCH_HIT",
+          "producer": "V0",
+          "producer_branch": "feature/v0-mvp-playable-seamless-planet-r1",
+          "consumer": "NX",
+          "consumer_branch": "feature/h0-2-nx-c1-owner-authority-r3",
+          "global_blocking": true,
+          "files": [
+            "scripts/runtime/networked_gameplay/m4/canonical_multiplayer_item_graph_service.gd"
+          ],
+          "clearance_status": "UNRESOLVED",
+          "clearance_rejections": [
+            {
+              "clearance_id": "V0-MVP6-NX-POSTMERGE-CRITICAL-WATCH-CLEARANCE-005",
+              "reason": "CONSUMER_HEAD_DRIFT"
+            },
+            {
+              "clearance_id": "V0-MVP6-NX-DEV-FLOW-CRITICAL-WATCH-CLEARANCE-006",
+              "reason": "CONSUMER_HEAD_DRIFT"
+            }
+          ]
+        }
+      }
+    }
+  },
+  "preservation": {
+    "scope_changed_files": true,
+    "other_pc0_findings": 15,
+    "other_directional_findings": 6
+  },
+  "ci": {
+    "base": {
+      "run_id": 50607383674,
+      "job_id": 156155693834,
+      "tests": 382,
+      "failures": 10
+    },
+    "candidate": {
+      "run_id": 50697351430,
+      "job_id": 156438125202,
+      "tests": 386,
+      "failures": 2,
+      "focused_passed": 35,
+      "remaining_failures": [
+        "FAIL: test_live_proposed_r3_negative_ownership_mutations_fail_closed (test_project_control_proposed_r3_ownership_projection.ProposedR3OwnershipProjectionTests.test_live_proposed_r3_negative_ownership_mutations_fail_closed) [duplicate one T transition]",
+        "FAIL: test_live_proposed_r3_standard_and_directional_are_non_red (test_project_control_proposed_r3_ownership_projection.ProposedR3OwnershipProjectionTests.test_live_proposed_r3_standard_and_directional_are_non_red)"
+      ]
+    }
+  },
+  "runtime_modified": false,
+  "merge_performed": false
+}
