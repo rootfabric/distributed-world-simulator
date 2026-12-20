@@ -51,8 +51,8 @@ def run(args):
 
     def start(name, entry=runtime, *extra):
         role = "P2" if name == "resume" else name
-        visual = (
-            not args.tour and role in ("P1", "P2") and (not args.check or args.graphics)
+        visual = role in ("P1", "P2") and (
+            args.graphics or not (args.tour or args.check)
         )
         display = (
             [
@@ -152,6 +152,12 @@ def run(args):
                         return
                     for name, job in jobs.items():
                         if job.poll() is not None:
+                            if (
+                                args.graphics
+                                and name in ("P1", "P2")
+                                and job.returncode == 0
+                            ):
+                                return
                             raise RuntimeError(read(name)[-1200:])
                 if all(jobs[p].poll() is not None for p in ["P1", "P2"]):
                     require(all(jobs[p].returncode == 0 for p in ["P1", "P2"]), out)
@@ -263,11 +269,13 @@ if __name__ == "__main__":
         "--name", default="", help="world name shown on the local dashboard"
     )
     cli.add_argument(
-        "--tour", action="store_true", help="two continuous headless builder clients"
+        "--tour",
+        action="store_true",
+        help="continuous builder demo, add --graphics to watch both clients",
     )
     args = cli.parse_args()
     if args.tour:
-        if args.manual or args.graphics or args.check or args.sandbox or args.headless:
+        if args.manual or args.check or args.sandbox or args.headless:
             cli.error("--tour is a standalone run, use --name to label it")
         args.builder = True
     if not 1 <= args.items <= 500:
