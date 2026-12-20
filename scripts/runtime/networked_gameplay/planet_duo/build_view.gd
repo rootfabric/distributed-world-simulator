@@ -22,7 +22,6 @@ var _target_tile := Node3D.new()
 var _options := []
 var _shown_selection := -1
 var _latest := {}
-var _aimed := Label.new()
 var _toolbar: PanelContainer
 var _cross := Control.new()
 var _mouse := Vector2(-1, -1)
@@ -35,6 +34,9 @@ func setup(player: String) -> bool:
 		return false
 	get_window().title = "Сигнал   /   Стройка   /   " + me
 	get_window().focus_exited.connect(_unlock)
+	# present() follows the already smoothed network pose every render frame.
+	# A second physics interpolation would offset the reticle from the aim ray.
+	camera.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	camera.near = 0.045
 	for x in [-8, 26]:
 		_yard(x)
@@ -260,9 +262,9 @@ func _overlay() -> void:
 	_task_tab.offset_right = 10
 	_notice.add_theme_font_size_override("font_size", 14)
 	box.add_child(_notice)
-	_aimed.add_theme_font_size_override("font_size", 14)
-	_aimed.modulate = Color("ffca89")
-	box.add_child(_aimed)
+	_task.add_theme_font_size_override("font_size", 14)
+	_task.modulate = Color("ffca89")
+	box.add_child(_task)
 	add_child(_cross)
 	_cross.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 	_cross.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -328,11 +330,11 @@ func _aim(states: Dictionary) -> void:
 	var start := camera.project_ray_origin(pixel)
 	var ray := camera.project_ray_normal(pixel)
 	_picked = Rules.pick(mine.placed, ship_x, start, ray)
-	_aimed.text = ""
+	_task.text = ""
 	if _picked != 0 and building:
 		for row in mine.placed:
 			if row.id == _picked:
-				_aimed.text = "ПКМ  снять · " + Rules.LABELS[Rules.PARTS.find(row.kind)]
+				_task.text = "ПКМ  снять · " + Rules.LABELS[Rules.PARTS.find(row.kind)]
 				break
 	var target := start + ray * (start.y / maxf(-ray.y, 0.001))
 	var point := Vector2(target.x, target.z)
