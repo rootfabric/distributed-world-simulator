@@ -1,0 +1,46 @@
+{
+  "engine": "4.7.1.stable.double.custom_build.a13da4feb",
+  "groups": [
+    "visibility"
+  ],
+  "head": "a008332c6230857dcf66bfd767d6cf0cdf34bd86",
+  "dirty": true,
+  "planned": 3,
+  "cases": [
+    {
+      "group": "visibility",
+      "case": "runtime/visibility",
+      "seconds": 0.84,
+      "log": "visibility.log",
+      "exit_code": 0,
+      "assertions": 68,
+      "status": "PASS",
+      "iteration": 1
+    },
+    {
+      "group": "visibility",
+      "case": "runtime/relay_visibility",
+      "seconds": 0.86,
+      "log": "relay_visibility.log",
+      "exit_code": 0,
+      "assertions": 36,
+      "status": "PASS",
+      "iteration": 1
+    },
+    {
+      "group": "visibility",
+      "case": "visibility_processes",
+      "seconds": 38.84,
+      "log": "visibility_processes.log",
+      "exit_code": 0,
+      "details": [
+        "C:\\distributed-world-simulator\\worktrees\\codex-planet-fabric-integration-r1-preview-a008332c6\\artifacts\\visibility-1797762629862781700",
+        "VISIBILITY_PASS {\"status\": \"PASS\", \"engine\": \"4.7.1.stable.double.custom_build.a13da4feb\", \"local\": {\"client_frames\": 51, \"removals\": 9, \"active_ticks\": 12, \"quiet_ticks\": 5, \"far_client_updates\": 0}, \"split\": {\"client_frames\": 51, \"removals\": 9, \"active_ticks\": 12, \"quiet_ticks\": 5, \"far_client_updates\": 0}, \"walk\": {\"client_frames\": 340, \"range_m\": 5, \"rebinds\": 2, \"visibility_changes\": [true, false]}, \"tour\": {\"player_range_m\": 1, \"placed\": 7, \"remote_actors\": 0, \"hidden_transfer_rejected\": true, \"client_frames\": [273, 273]}, \"objects\": {\"client_frames\": 796, \"server_frames\": 1194, \"routes\": [\"B->A\", \"B->C\", \"C->A\", \"C->B\"], \"checks\": {\"ENTER\": 27, \"server_copies\": 1062, \"change_1\": 2, \"empty_deltas\": 403, \"LEAVE\": 26, \"change_2\": 2, \"change_3\": 1, \"building_near\": 49, \"building_hidden\": 49, \"UPDATE\": 745, \"loose_on_deck\": 70}}, \"identical_views\": 51}"
+      ],
+      "status": "PASS",
+      "iteration": 1
+    }
+  ],
+  "status": "PASS",
+  "passed": 3
+}

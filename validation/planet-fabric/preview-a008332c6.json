@@ -1,0 +1,223 @@
+{
+  "on": {
+    "audit": {
+      "crossings": 8,
+      "pivot_ms": {
+        "p50": 28,
+        "p99": 34,
+        "max": 34
+      },
+      "min_crossings": 4,
+      "client_gap_ms": {
+        "p50": 50,
+        "p99": 67,
+        "max": 67
+      },
+      "parts": 7,
+      "materials": 80,
+      "seconds": 15.782,
+      "graphics": false,
+      "head": "a008332c6230857dcf66bfd767d6cf0cdf34bd86",
+      "dirty": true
+    },
+    "registry": [
+      [
+        81,
+        "floor",
+        "B",
+        0
+      ],
+      [
+        82,
+        "window",
+        "B",
+        2
+      ],
+      [
+        83,
+        "door",
+        "B",
+        1
+      ],
+      [
+        84,
+        "wall",
+        "B",
+        0
+      ],
+      [
+        85,
+        "door",
+        "B",
+        3
+      ],
+      [
+        86,
+        "roof",
+        "B",
+        0
+      ],
+      [
+        87,
+        "window",
+        "C",
+        0
+      ]
+    ],
+    "samples": 200,
+    "generations": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9
+    ],
+    "final": {
+      "generation": 9,
+      "mass_kg": 278.12864,
+      "parts": [
+        {
+          "id": 81,
+          "kg": 31.4,
+          "links": [],
+          "load_n": 308.034,
+          "settlement_m": 0.0
+        },
+        {
+          "id": 82,
+          "kg": 45.7184,
+          "links": [
+            86
+          ],
+          "load_n": 517.409453379983,
+          "settlement_m": 0.0
+        },
+        {
+          "id": 83,
+          "kg": 30.54592,
+          "links": [
+            86
+          ],
+          "load_n": 355.472947333524,
+          "settlement_m": 0.0
+        },
+        {
+          "id": 84,
+          "kg": 62.8,
+          "links": [
+            86
+          ],
+          "load_n": 743.555106352969,
+          "settlement_m": 0.0
+        },
+        {
+          "id": 85,
+          "kg": 30.54592,
+          "links": [
+            86
+          ],
+          "load_n": 355.472947333524,
+          "settlement_m": 0.0
+        },
+        {
+          "id": 86,
+          "kg": 31.4,
+          "links": [
+            84,
+            83,
+            82,
+            85
+          ],
+          "load_n": 308.034,
+          "settlement_m": 4.97996509191285e-07
+        },
+        {
+          "id": 87,
+          "kg": 45.7184,
+          "links": [],
+          "load_n": 448.497504,
+          "settlement_m": 0.0
+        }
+      ],
+      "profile": "steel-frame-1pct-v1",
+      "reaction_n": 2728.4419584,
+      "status": "ready"
+    }
+  },
+  "off": {
+    "audit": {
+      "crossings": 8,
+      "pivot_ms": {
+        "p50": 34,
+        "p99": 35,
+        "max": 35
+      },
+      "min_crossings": 4,
+      "client_gap_ms": {
+        "p50": 50,
+        "p99": 67,
+        "max": 67
+      },
+      "parts": 7,
+      "materials": 80,
+      "seconds": 16.047,
+      "graphics": false,
+      "head": "a008332c6230857dcf66bfd767d6cf0cdf34bd86",
+      "dirty": true
+    },
+    "registry": [
+      [
+        81,
+        "floor",
+        "B",
+        0
+      ],
+      [
+        82,
+        "window",
+        "B",
+        2
+      ],
+      [
+        83,
+        "door",
+        "B",
+        1
+      ],
+      [
+        84,
+        "wall",
+        "B",
+        0
+      ],
+      [
+        85,
+        "door",
+        "B",
+        3
+      ],
+      [
+        86,
+        "roof",
+        "B",
+        0
+      ],
+      [
+        87,
+        "window",
+        "C",
+        0
+      ]
+    ],
+    "samples": 197,
+    "generations": [],
+    "final": {
+      "status": "off"
+    }
+  }
+}

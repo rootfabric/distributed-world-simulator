@@ -1,0 +1,4 @@
+Godot Engine v4.7.1.stable.double.custom_build.a13da4feb (2026-07-13 21:00:28 UTC) - https://godotengine.org
+
+STATIC { "status": "ready", "profile": "steel-frame-1pct-v1", "mass_kg": 156.14592, "reaction_n": 1531.7914752, "parts": [{ "kg": 62.8, &"id": 1, &"load_n": 830.303583434836, &"links": [3], &"settlement_m": 0.0 }, { "kg": 30.54592, &"id": 2, &"load_n": 393.453891765164, &"links": [3], &"settlement_m": 0.0 }, { "kg": 31.4, &"id": 3, &"load_n": 308.034, &"links": [1, 2], &"settlement_m": 0.00000083685775 }, { "kg": 31.4, &"id": 4, &"load_n": 308.034, &"links": [], &"settlement_m": 0.0 }] }
+FABRIC_SHADOW 29 checks 0 failures
