@@ -10,6 +10,7 @@ from typing import Any
 from .contracts import ContractBundle, ContractValidationError, _validator, read_json
 from .evidence_sink_guard import validate_optional_evidence_sinks
 from .mission import _parse_json_object
+from .state_builder import _EVIDENCE_MAP_SCHEMA, _load_evidence_maps
 
 REGISTRY = "config/control/project-program-registry.v1.json"
 SCHEDULER = "config/control/harness/scheduler-policy.v1.json"
@@ -83,6 +84,26 @@ def validate_generation(root: Path, base: str | None, changed: list[str]) -> int
     return generation
 
 
+def validate_evidence_maps(bundle: ContractBundle, base: str | None) -> int:
+    """Run the status loader, including its historical exclusions, for every epoch."""
+    directory = bundle.root / "config/control/harness/executions"
+    count = 0
+    for epoch in sorted(directory.iterdir()):
+        if epoch.is_dir():
+            count += len(_load_evidence_maps(bundle, epoch / "evidence"))
+
+    # An unrelated schema or a deletion must not silently withdraw a prior map.
+    # Compare to the actual CI base even on a push after origin/main advanced.
+    if base is not None:
+        prior = _git(bundle.root, "diff", "--no-renames", "--name-only", "--diff-filter=MDT",
+                     "-z", base, "HEAD", "--", "config/control/harness/executions/*/evidence/*.json")
+        for path in filter(None, prior.split("\0")):
+            old = _parse_json_object(_git(bundle.root, "show", f"{base}:{path}"), path)
+            if old.get("schema") == _EVIDENCE_MAP_SCHEMA:
+                raise ContractValidationError(f"EVIDENCE_MAP_APPEND_ONLY:{path}")
+    return count
+
+
 def validate_control(root: Path, *, event_name: str = "", event: dict[str, Any] | None = None) -> dict[str, Any]:
     root = root.resolve()
     base = comparison_base(root, event_name, event or {})
@@ -98,6 +119,8 @@ def validate_control(root: Path, *, event_name: str = "", event: dict[str, Any] 
             _validator(value).check_schema(value)
         print(f"JSON DUPLICATE-KEY VALIDATION OK: {path}")
     generation = validate_generation(root, base, changed)
+    evidence_count = validate_evidence_maps(bundle, base)
+    print(f"AUTHORITATIVE EVIDENCE MAPS VALIDATED: {evidence_count}")
     checked_test_sinks = validate_optional_evidence_sinks(root, changed_test_paths(root, base))
     for path in checked_test_sinks:
         print(f"OPTIONAL EVIDENCE SINK VALIDATION OK: {path}")

@@ -34,7 +34,7 @@ def _validator(schema: dict[str, Any]):
     return Draft202012Validator(schema, format_checker=FormatChecker())
 
 
-def read_json(path: Path) -> dict[str, Any]:
+def read_json(path: Path, *, raw: bytes | None = None) -> dict[str, Any]:
     def reject_duplicate_keys(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
         value: dict[str, Any] = {}
         for key, item in pairs:
@@ -45,7 +45,8 @@ def read_json(path: Path) -> dict[str, Any]:
 
     try:
         value = json.loads(
-            path.read_text(encoding="utf-8"), object_pairs_hook=reject_duplicate_keys
+            (path.read_bytes() if raw is None else raw).decode("utf-8"),
+            object_pairs_hook=reject_duplicate_keys,
         )
     except ContractValidationError:
         raise
@@ -438,6 +439,6 @@ class ContractBundle:
         if errors:
             detail = "; ".join(
                 f"{'.'.join(str(part) for part in error.absolute_path) or '$'}:{error.message}"
-                for error in errors[:3]
+                for error in (errors if schema_name == "evidence_map_schema" else errors[:3])
             )
             raise ContractValidationError(f"SCHEMA_INVALID:{label}:{detail}")

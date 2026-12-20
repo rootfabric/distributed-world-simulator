@@ -106,6 +106,26 @@ class ProjectControlValidationTests(unittest.TestCase):
         path = f"{prefix}/TEST-ONLY-P7-ACCEPTANCE.v1.json"
         return self.commit({path: fixture}, canonical=True)
 
+    def test_ci_rejects_invalid_or_disguised_evidence_before_work_order_filter(self):
+        path = "config/control/harness/executions/E2026-09-09-V0-MVP-R1/evidence/"
+        original = self.read(path + "MVP8-EVIDENCE-MAP-DC6E7FFF-R1.v1.json")
+        for field, wrong, code in (
+            ("full_regression", "PENDING", "SCHEMA_INVALID"),
+            ("review_verdict", "READY", "SCHEMA_INVALID"),
+            ("schema", "helper.report", "EVIDENCE_MAP_SCHEMA_AMBIGUOUS"),
+        ):
+            with self.subTest(field=field):
+                self.commit({path + "NEW.v1.json": {**original, "work_order_id": "OTHER", field: wrong}})
+                with self.assertRaisesRegex(ContractValidationError, code):
+                    validation.validate_evidence_maps(validation.ContractBundle.load(self.root), self.base)
+
+    def test_ci_rejects_replacement_by_auxiliary_receipt(self):
+        path = ("config/control/harness/executions/E2026-09-09-V0-MVP-R1/evidence/"
+                "MVP8-EVIDENCE-MAP-DC6E7FFF-R1.v1.json")
+        self.commit({path: {"schema": "auxiliary.report"}})
+        with self.assertRaisesRegex(ContractValidationError, "EVIDENCE_MAP_APPEND_ONLY"):
+            validation.validate_evidence_maps(validation.ContractBundle.load(self.root), self.base)
+
     def test_valid_hold_routes_without_loading_obsolete_execution(self):
         head = self.p7_fixture(False)
         with patch.object(cli, "build_state", side_effect=AssertionError("Obsolete execution must not load")):
