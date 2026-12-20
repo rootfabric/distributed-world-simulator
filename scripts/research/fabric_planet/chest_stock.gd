@@ -97,7 +97,8 @@ func advance_platforms() -> Array:
 			continue
 		var before := box.report()
 		box.lid.step_lid(Regions.STEP,box.lower_stop(),upper_stop(id))
-		if box.lid.stop == "prop":
+		if box.lid.stop == "prop" or (before.has("rig") and before.mode != box.lid.stop and (
+				box.lid.stop == "held" or before.mode == "held")):
 			_touch(platforms[id])
 		if before != box.report():
 			public_revision += 1
@@ -121,6 +122,10 @@ func _construct(p: String, kind: String, spec: Dictionary, pos: Vector2,
 					box.lower_stop() > _ceiling(key))):
 				return _result(false,"Полке мешает крышка или груз")
 	return super._construct(p,kind,spec,pos,deck,ship_x,bodies)
+
+
+func _new_chest(kit: Dictionary) -> Chest:
+	return Chest.new(kit)
 
 
 func _kit(p: String, pos: Vector2, deck: bool, ship_x: float) -> Dictionary:
@@ -156,7 +161,7 @@ func _chest_action(p: String, spec: Dictionary, pos: Vector2, deck: bool, ship_x
 			var body := _kit(p,pos,deck,ship_x)
 			if body.is_empty():
 				return _result(false,"Нужны два материала для корпуса")
-			stands[id] = Chest.new(body)
+			stands[id] = _new_chest(body)
 	elif box == null:
 		return _result(false,"Сундук снят")
 	else:

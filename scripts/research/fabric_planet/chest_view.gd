@@ -16,12 +16,13 @@ var parcels := {}
 var showcase := false
 var inspect_chest := false
 const Menu = preload("res://scripts/research/fabric_planet/storage_menu.gd")
-var menu := Menu.new()
+var menu: Menu
 var choices := []
 
 
 func _overlay() -> void:
 	super._overlay()
+	menu = _new_menu()
 	menu.hide()
 	add_child(menu)
 	menu.dismiss.connect(close_menu)
@@ -31,6 +32,10 @@ func _overlay() -> void:
 	menu.command.connect(func(request):
 		if menu.visible and _pending.is_empty():
 			_pending = {"action":"build","spec":request})
+
+
+func _new_menu() -> Menu:
+	return Menu.new()
 
 
 func open_menu(id: int) -> void:
@@ -213,6 +218,7 @@ func _model(parent: Node3D, c: Dictionary) -> Node3D:
 			"b5cbd4" if tall else "568a8a")
 	var axis := _node(root_box,Vector3(0,Lid.RIM,Lid.LENGTH/2))
 	axis.name = "Pivot"
+	root_box.set_meta("axis",axis)
 	if c.mode not in ["bare","cart"]:
 		for i in 4:
 			_part(axis,Vector3(0,0,-0.0625-i*0.125),Vector3(0.65,0.06,0.122),"d18a49")
@@ -243,7 +249,7 @@ func _sync_items(mine: Dictionary, shift: float) -> void:
 			models[key] = _model(parent,c)
 		var pos := Storage.OFFSET
 		models[key].position = Vector3(pos.x,0.022 if row.depot.state == "broken" else 0.105,pos.y)
-		models[key].get_node("Pivot").rotation.x = c.angle
+		models[key].get_meta("axis").rotation.x = c.angle
 	for key in models.keys():
 		if not keep.has(key):
 			if is_instance_valid(models[key]):

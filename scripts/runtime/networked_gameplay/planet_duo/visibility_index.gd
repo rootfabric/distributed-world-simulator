@@ -57,8 +57,37 @@ static func _platform(value: Variant) -> bool:
 	return value.supports in [2,4] and value.damage <= 30
 
 
+# Public shape only. Never accept inventory tokens or arbitrary metadata.
+static func _rig(r: Variant) -> bool:
+	if not r is Dictionary or r.size() != 4 or not r.get("dims") is Vector3i or (
+			not r.get("lean") is int or r.lean not in [-1,0,1] or not r.get("line") is int or
+			not r.get("shapes") is Array or r.shapes.size() > 35):
+		return false
+	var v: Vector3i = r.dims
+	var cols := floori(v.x/8.0)
+	var rows := floori(v.y/8.0)
+	if v.x < 24 or v.x > 56 or v.y < 16 or v.y > 42 or v.z < 16 or v.z > 34 or (
+			r.line < 0 or r.line >= cols):
+		return false
+	for shape in r.shapes:
+		if not shape is Array or shape.size() != 4 or not shape[0] is Vector2i or (
+				not Rect2i(0,0,cols,rows).has_point(shape[0]) or not shape[1] is String or
+				shape[1] not in ["hammer","wrench","scrap","holder","tray"] or
+				not shape[2] is bool or not shape[3] is Array):
+			return false
+		if shape[3].size() != {"tray":2,"holder":1}.get(shape[1],0):
+			return false
+		for tool in shape[3]:
+			if not tool is String or tool not in ["","hammer","wrench"]:
+				return false
+	return true
+
+
 static func _chest(c: Variant) -> bool:
-	if not c is Dictionary or c.size() != (9 if c.has("occupied") else 8) or not c.get("id") is int or c.id <= 0:
+	if not c is Dictionary or c.size() != 8 + int(c.has("occupied")) + int(c.has("rig")) or (
+			not c.get("id") is int or c.id <= 0):
+		return false
+	if c.has("rig") and (not _rig(c.rig) or c.get("count") != 0):
 		return false
 	if not c.get("count") is int or c.count < 0 or c.count > 4 or not c.get("tall") is int or (
 			c.tall < 0 or c.tall > 15):

@@ -31,6 +31,7 @@ def run(args):
         os.environ,
         BREAKPOINT_RUNTIME_DISABLED="1",
         DWS_DUO_OUT=out.as_posix(),
+        DWS_TOOLBOX=str(int(args.toolbox)),
         DWS_DUO_KEY=secrets.token_hex(16),
         DWS_MONITOR_TOKEN=secrets.token_hex(16),
         DWS_DUO_INDEPENDENT=str(int(not args.check)),
@@ -68,6 +69,9 @@ def run(args):
 
     if args.menu:
         walkthrough = "res://tests/research/fabric_planet/menu_walk.gd"
+
+    if args.toolbox:
+        walkthrough = "res://tests/research/fabric_planet/toolbox_walk.gd"
 
     def start(name, entry=runtime, *extra):
         role = "P2" if name == "resume" else name
@@ -229,7 +233,10 @@ def run(args):
             if "DRAINED" not in logs["gateway"]:
                 (out / "drain").touch()
                 continue
-            if args.menu:
+            if args.toolbox:
+                from tools.live2.toolbox_audit import audit_toolbox
+                result = audit_toolbox(logs)
+            elif args.menu:
                 require("CONSERVED 2 80 4 8" in logs["gateway"], "material conservation")
                 for p in ("P1", "P2"):
                     require("MENU_MATCH " in logs[p], "private inventory " + p)
@@ -267,7 +274,9 @@ def run(args):
                     else ["P1-deck"]
                     + ([] if args.sandbox else ["P1-beacon", "P2-beacon"])
                 )
-                if args.menu:
+                if args.toolbox:
+                    shots = ["P1-mount", "P1-frame", "P1-incline", "P1-empty"]
+                elif args.menu:
                     shots = ["P1-closed", "P1-loaded", "P1-jam", "P1-taken"]
                 elif args.chest:
                     shots = ["P1-shelf", "P1-prop", "P1-cargo", "P1-bolted", "P1-moved", "P1-bare"]
@@ -333,8 +342,11 @@ if __name__ == "__main__":
     cli.add_argument("--depot-away", action="store_true", help="check depot outside visibility")
     cli.add_argument("--chest", action="store_true", help="FABRIC portable chest with hinged lid")
     cli.add_argument("--menu", action="store_true", help="FABRIC storage menu trial")
+    cli.add_argument("--toolbox", action="store_true", help="FABRIC tool case and detachable cassette")
     args = cli.parse_args()
-    if args.menu:
+    if args.toolbox and args.menu:
+        cli.error("choose --toolbox or --menu")
+    if args.menu or args.toolbox:
         if args.disconnect:
             cli.error("use --chest for the reconnect walkthrough")
         args.chest = True

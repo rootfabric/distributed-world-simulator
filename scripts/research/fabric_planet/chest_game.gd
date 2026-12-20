@@ -6,9 +6,13 @@ const ChestStock = preload("res://scripts/research/fabric_planet/chest_stock.gd"
 func _initialize() -> void:
 	super._initialize()
 	view_path = "res://scripts/research/fabric_planet/chest_view.gd"
+	if OS.get_environment("DWS_TOOLBOX") == "1":
+		view_path = "res://scripts/research/fabric_planet/toolbox_view.gd"
 
 
 func _new_workshop() -> RefCounted:
+	if OS.get_environment("DWS_TOOLBOX") == "1":
+		return load("res://scripts/research/fabric_planet/toolbox_stock.gd").new()
 	return ChestStock.new()
 
 

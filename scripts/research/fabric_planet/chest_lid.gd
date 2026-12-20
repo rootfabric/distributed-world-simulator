@@ -27,7 +27,7 @@ static func ceiling(base_y: float) -> float:
 
 
 func gravity() -> float:
-	return -mass * 9.81 * LENGTH * 0.5 * cos(angle)
+	return -mass * 9.81 * width * 0.5 * cos(angle)
 
 
 func accessible() -> bool:
@@ -70,7 +70,7 @@ func step_lid(dt: float, lower: float, upper: float) -> void:
 			return
 		stop = "falling"
 	var lifting := stop == "lifting"
-	integrate_speed(gravity() + (HAND_NM if lifting else 0.0),dt)
+	integrate_speed(gravity() + (HAND_NM * width / LENGTH if lifting else 0.0),dt)
 	var next := angle + speed*dt
 	# The admissible interval is continuous. Clip the entire swept arc
 	# to the first contact, even if one tick spans the whole travel.
