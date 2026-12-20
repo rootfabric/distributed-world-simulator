@@ -69,11 +69,15 @@ func tick(dt: float, obstacles: Array) -> void:
 	advance(force * GRIP, dt, obstacles)
 
 
+func integrate_speed(torque: float, dt: float) -> void:
+	# Dry friction cannot reverse velocity by itself.
+	speed = move_toward(speed + torque * dt / inertia, 0.0, friction * dt / inertia)
+
+
 func advance(torque: float, dt: float, obstacles: Array) -> void:
 	if locked:
 		return
-	# Dry friction cannot reverse velocity by itself.
-	speed = move_toward(speed + torque * dt / inertia, 0.0, friction * dt / inertia)
+	integrate_speed(torque, dt)
 	if speed == 0.0:
 		return
 	var goal := clampf(angle + speed * dt, 0.0, LIMIT)

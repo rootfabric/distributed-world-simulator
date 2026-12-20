@@ -72,7 +72,7 @@ func _refresh_hud(mine: Dictionary, partner: Dictionary, auto_run: bool) -> void
 	_task_tab.reset_size()
 
 
-func _details(parent: Node3D, f: Dictionary) -> void:
+func _details(parent: Node3D, f: Dictionary, show_bin := true) -> void:
 	var broken: bool = f.state == "broken"
 	var tone := "63e1b9" if f.state == "ok" else ("ffbd59" if f.state == "warning" else "ed624e")
 	var y := 0.105 if not broken else 0.022
@@ -83,6 +83,8 @@ func _details(parent: Node3D, f: Dictionary) -> void:
 		if broken:
 			var plank := _part(parent,Vector3(side*0.42,0.07,0.24),Vector3(0.21,0.07,1.25),TRIM)
 			plank.rotation.y = side * 0.48
+	if not show_bin:
+		return
 	var bin := _node(parent, Vector3(Depot.BIN_OFFSET.x,y,Depot.BIN_OFFSET.y))
 	if broken:
 		bin.rotation.z = -0.22
@@ -116,7 +118,7 @@ func _sync_items(mine: Dictionary, shift: float) -> void:
 		keep[key] = true
 		if not visuals.has(key):
 			visuals[key] = _node(obj)
-			_details(visuals[key],f)
+			_details(visuals[key],f,not row.has("chest"))
 	for key in visuals.keys():
 		if not keep.has(key):
 			if is_instance_valid(visuals[key]):

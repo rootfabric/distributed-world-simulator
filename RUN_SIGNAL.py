@@ -62,6 +62,10 @@ def run(args):
         runtime = "res://scripts/research/fabric_planet/workshop.gd"
         walkthrough = "res://tests/research/fabric_planet/workshop_walk.gd"
 
+    if args.chest:
+        runtime = "res://scripts/research/fabric_planet/chest_game.gd"
+        walkthrough = "res://tests/research/fabric_planet/chest_walk.gd"
+
     def start(name, entry=runtime, *extra):
         role = "P2" if name == "resume" else name
         visual = role in ("P1", "P2") and (
@@ -209,7 +213,7 @@ def run(args):
                     if delayed is None:
                         delayed = time.monotonic()
                     if time.monotonic() - delayed >= 1.5:
-                        start("resume", TEST, "resume")
+                        start("resume", walkthrough if args.chest else TEST, "resume")
                 continue
             if args.bots:
                 if sum(log.count("COMPLETE P") for log in logs.values()) < args.bots:
@@ -222,7 +226,10 @@ def run(args):
             if "DRAINED" not in logs["gateway"]:
                 (out / "drain").touch()
                 continue
-            if args.workshop:
+            if args.chest:
+                from tools.live2.chest_audit import audit_chest
+                result = audit_chest(logs)
+            elif args.workshop:
                 from tools.live2.workshop_audit import audit_workshop
                 result = audit_workshop(logs)
             elif args.depot:
@@ -247,7 +254,9 @@ def run(args):
                     else ["P1-deck"]
                     + ([] if args.sandbox else ["P1-beacon", "P2-beacon"])
                 )
-                if args.workshop:
+                if args.chest:
+                    shots = ["P1-shelf", "P1-prop", "P1-cargo", "P1-bolted", "P1-moved", "P1-bare"]
+                elif args.workshop:
                     shots = ["P1-left", "P1-right", "P1-closed", "P1-blocked", "P1-open", "P1-return", "P1-bare", "P1-rehung"]
                 elif args.depot:
                     shots = ["P1-loaded", "P1-broken", "P1-repaired"]
@@ -307,7 +316,10 @@ if __name__ == "__main__":
     cli.add_argument("--depot", action="store_true", help="experimental FABRIC storage platforms")
     cli.add_argument("--workshop", action="store_true", help="FABRIC timber, shelves and hinges")
     cli.add_argument("--depot-away", action="store_true", help="check depot outside visibility")
+    cli.add_argument("--chest", action="store_true", help="FABRIC portable chest with hinged lid")
     args = cli.parse_args()
+    if args.chest:
+        args.workshop = True
     if args.depot_away:
         if args.workshop or args.tour or args.manual:
             cli.error("--depot-away is a standalone check")
@@ -324,7 +336,7 @@ if __name__ == "__main__":
         args.builder = True
     if not 1 <= args.items <= 500:
         cli.error("items must be between 1 and 500")
-    if args.builder and (args.bots or args.disconnect or args.rounds != 1):
+    if args.builder and (args.bots or (args.disconnect and not args.chest) or args.rounds != 1):
         cli.error("builder check uses two players and one free crossing")
     if args.bots and (
         args.disconnect or args.graphics or args.sandbox or args.rounds != 1

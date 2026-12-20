@@ -331,6 +331,8 @@ func _publish() -> void:
 		var s: Dictionary = router.published[p].duplicate()
 		s.erase("inventory")
 		var bag: Dictionary = stock.bags[p]
+		if stock.has_method("carried_chest"):
+			s.chest_held = stock.carried_chest(p)
 		s.cargo = stock.cargo_for(p)
 		s.cell_id = stock.cell_for(p)
 		s.revision = stock.rev_for(p)

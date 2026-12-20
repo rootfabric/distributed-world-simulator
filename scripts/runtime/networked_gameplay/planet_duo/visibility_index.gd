@@ -57,7 +57,24 @@ static func _platform(value: Variant) -> bool:
 	return value.supports in [2,4] and value.damage <= 30
 
 
+static func _chest(c: Variant) -> bool:
+	if not c is Dictionary or c.size() != 8 or not c.get("id") is int or c.id <= 0:
+		return false
+	if not c.get("count") is int or c.count < 0 or c.count > 4 or not c.get("tall") is int or (
+			c.tall < 0 or c.tall >= (1 << c.count)):
+		return false
+	if not c.get("center") is Vector3 or not c.center.is_finite():
+		return false
+	for field in ["kg","angle","speed"]:
+		if not c.get(field) is float or not is_finite(c[field]):
+			return false
+	return c.kg > 0 and c.angle >= 0 and c.angle <= PI/2 and c.get("mode") in [
+		"bare","bolted","closed","lifting","held","prop","falling","cargo","shelf"]
+
+
 static func valid_extra(field: String, s: Dictionary) -> bool:
+	if field == "chest":
+		return s.get("model") == "floor" and _platform(s.get("depot")) and _chest(s.chest)
 	if field == "depot":
 		return s.get("model") == "floor" and _platform(s.depot)
 	if field != "joint" or s.get("model") not in ["door","wall"] or not s.joint is Dictionary:
@@ -88,6 +105,8 @@ static func project(record: Dictionary, distance: float) -> Dictionary:
 	var out := {"kind":record.kind, "id":s.id, "owner":s.owner, "epoch":s.epoch,
 		"seq":s.seq, "lod":lod, "pos":s.pos}
 	if record.kind == "player":
+		if s.get("chest_held") is int and s.chest_held >= 0:
+			out.chest_held = s.chest_held
 		for key in PUBLIC_POSE:
 			if s.has(key):
 				out[key] = s[key]
@@ -103,7 +122,7 @@ static func project(record: Dictionary, distance: float) -> Dictionary:
 			if s.has(key):
 				out[key] = s[key]
 		if record.kind == "building":
-			for field in ["depot","joint"]:
+			for field in ["depot","joint","chest"]:
 				if s.has(field) and valid_extra(field,s):
 					out[field] = s[field].duplicate()
 	return out

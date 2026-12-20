@@ -80,7 +80,7 @@ func setup() -> bool:
 func step(s: Dictionary, people_kg: float, loose_kg: float) -> Dictionary:
 	var count := 2 if s.brace.is_empty() else 4
 	var curve: Dictionary = curves[count]
-	var stored: float = s.items.size() * unit_kg() + s.litres * WATER_KG_L
+	var stored: float = s.items.size() * unit_kg() + s.litres * WATER_KG_L + s.get("extra_kg",0.0)
 	var dead := shell_kg() + (0.0 if count == 2 else item_kg(s.brace))
 	var demand := (dead + stored + people_kg + loose_kg) * G
 	var ratio: float = demand / curve.limit_n
