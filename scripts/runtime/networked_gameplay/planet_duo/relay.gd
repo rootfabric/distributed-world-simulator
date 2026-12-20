@@ -308,6 +308,12 @@ func _publish() -> void:
 			continue
 		var mine: Dictionary = frames[p].duplicate()
 		var other: String = players[i ^ 1]
+		# Cooperative permissions are independent of visibility. Never substitute
+		# a hidden actor's position, owner or inventory for these signals.
+		mine.partner_online = peers.has(other)
+		mine.cargo_started = started_trip
+		mine.sail_ready = phase == "LOAD" and not started_trip and mine.owner == "C" and (
+			mine.partner_online and frames[other].owner == "C")
 		mine.notice = notices[p].text if notices.has(p) and notices[p].until > router.ticks else ""
 		mine.placed = placed
 		mine.loose = loose
@@ -348,7 +354,7 @@ func _select_driver(axis: Vector2) -> void:
 
 
 func _pilot_controls(s: Dictionary, other: Dictionary, msg: Dictionary) -> Dictionary:
-	if role == "P2" and s.cargo == "SOURCE" and other.cargo == "SOURCE" and not checking:
+	if role == "P2" and s.cargo == "SOURCE" and other.get("cargo") == "SOURCE" and not checking:
 		# Following only steers P2. Preserve a simultaneous manual cargo request.
 		msg.axis = Vector2(clampf((other.pos.x - s.pos.x) * 2,-1,1),clampf(1-s.pos.y,-1,1))
 		return msg
@@ -374,8 +380,7 @@ func _input_tick() -> void:
 			msg.revision = s.revision
 	if auto_run:
 		var other: Dictionary = seen.get("P2" if role == "P1" else "P1", {})
-		if not other.is_empty():
-			msg = _pilot_controls(s, other, msg)
+		msg = _pilot_controls(s, other, msg)
 		if msg.has("use"):
 			if auto_sent == s.revision:
 				msg.erase("use")

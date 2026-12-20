@@ -38,10 +38,14 @@ func _process(delta: float) -> bool:
 		s.seq += 1
 		s.pos.x = -7.2 + 0.1 * sin(frames/25.0)
 	var solo := frames in [12, 32, 52, 72]
+	states.P1.partner_online = frames != 32
+	scene.building = not solo
 	scene.present({"P1":states.P1} if solo else states,delta,false)
 	if solo:
 		check(not scene.avatars.P2.visible and not scene.tags.P2.visible, "out of interest")
 		check(not scene.shown.has("P2"), "forget hidden position")
+		var label := "вне видимости" if states.P1.partner_online else "вышел"
+		check(label in scene._notice.text, "distinguish hidden from disconnected")
 	if frames % 20 == 15:
 		var first := frames % 40 == 15
 		check(scene.first_person == first, "camera mode")
@@ -52,6 +56,6 @@ func _process(delta: float) -> bool:
 		scene._queue(false)
 		check(scene.consume_placement().get("spec") == scene._plan, "preview matches command")
 	if frames >= 80:
-		print("Builder camera: 32 assertions, %d failures" % failures)
+		print("Builder camera: 36 assertions, %d failures" % failures)
 		quit(int(failures != 0))
 	return false

@@ -391,7 +391,10 @@ func _objective(s: Dictionary) -> String:
 func _update_hud(mine: Dictionary, partner: Dictionary, auto_run: bool) -> void:
 	hud.text = "СИГНАЛ    /    %s  ·  %s    %s" % [me, mine.owner, "АВТО" if auto_run else ""]
 	_stock.text = "Материалы  %d     Комплекты  %d" % [mine.scrap, mine.kits]
-	_status.text = "%s   %s" % [partner.id, CARGO.get(partner.cargo, "") if partner.online else "нет связи"]
+	if partner.is_empty():
+		_status.text = "Напарник вне видимости" if mine.get("partner_online", false) else "Нет связи"
+	else:
+		_status.text = "%s   %s" % [partner.id, CARGO.get(partner.cargo, "") if partner.online else "нет связи"]
 	_task.text = "Груз %02d    /    %s" % [mine.round_id, _objective(mine)]
 	_task_tab.reset_size()
 	_task.modulate = COLORS[me] if mine.interact or mine.phase == "WON" else Color("d7e5ef")
@@ -457,16 +460,16 @@ func present(states: Dictionary, delta: float, auto_run: bool) -> void:
 	_sync_items(mine, shift)
 	_workshop_hints(mine, shift)
 	var here: Vector3 = avatars[me].position
-	var partner: Dictionary = states.get(other, {"id":other, "online":false})
+	var partner: Dictionary = states.get(other, {})
 	var pair: Vector3 = avatars[other].position - here
-	if not partner.online:
+	if not partner.get("online", false):
 		pair = Vector3.ZERO
 	var focus := here + pair.limit_length(8.5) * 0.38
 	focus.y = 0.63
 	var distance := maxf(11.0, minf(15.5, 1.3 * pair.length()))
 	camera.position = focus + Vector3(0.23, 0.64, 0.77).normalized() * distance
 	camera.look_at(focus)
-	if partner.online:
+	if partner.get("online", false):
 		_separate_tag("P1", "P2")
 		_separate_tag("P2", "P1")
 	_update_hud(mine, partner, auto_run)

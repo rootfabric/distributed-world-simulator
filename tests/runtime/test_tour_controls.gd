@@ -39,8 +39,16 @@ func _run() -> void:
 	for id in ["P1", "P2"]:
 		seen[id] = {"id":id, "online":true, "owner":"A", "seq":10, "layout":0, "phase":"LOAD",
 			"pos":Vector2(-7.2,Map.lane(id)), "cargo":"SOURCE", "free_away":false, "ship_x":0.0}
+	var partner: Dictionary = seen.P2
+	seen.erase("P2")
 	_input_tick()
-	check(auto_run and messages.back().get("action") == "build", "opening")
+	check(auto_run and messages.back().get("action") == "build", "opening while out of sight")
+	var on_ship := {"phase":"LOAD", "ship_x":0.0, "cargo":"SOURCE", "seq":50, "owner":"C",
+		"free_away":false, "pos":Vector2(0,-1), "sail_ready":false}
+	opening = false
+	check(not _pilot_controls(on_ship, {}, {}).has("action"), "await party permission")
+	on_ship.sail_ready = true
+	check(_pilot_controls(on_ship, {}, {}).get("action") == "sail", "sail without a remote position")
 	view._tour_key(KEY_SPACE)
 	_input_tick()
 	check(not auto_run and messages.back() == {"axis":Vector2.ZERO}, "Space cancels immediately")
@@ -52,7 +60,8 @@ func _run() -> void:
 	check(not auto_run and messages.back().axis == Vector2.ZERO, "manual on release")
 	view._tour_key(KEY_F)
 	_input_tick()
-	check(auto_run and messages.back() == {"axis":Vector2.RIGHT}, "resume navigation without rebuilding")
+	check(auto_run and messages.back() == {"axis":Vector2.RIGHT}, "resume without seeing partner")
+	seen.P2 = partner
 	view.axis = Vector2.UP
 	_input_tick()
 	check(not auto_run and messages.back().axis == Vector2.UP, "held movement overrides pilot")

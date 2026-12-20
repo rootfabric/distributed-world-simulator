@@ -27,17 +27,22 @@ def run(mode, out):
         port = str(sock.getsockname()[1])
     roles = ["gateway", "C"] + (["A"] if mode == "split" else []) + list(PLAYERS)
     walk = mode == "walk"
-    if walk:
+    tour = mode == "tour"
+    if walk or tour:
         roles = ["gateway", "A", "B", "P1", "P2"]
         env.update(DWS_PLAYER_RANGE_M="5", DWS_DUO_BOTS="", DWS_DUO_REGIONS="2",
                    DWS_DUO_INDEPENDENT="0", DWS_DUO_WORLD="0")
         env.pop("DWS_CLUSTER_DIR", None)
+        if tour:
+            roles.insert(3, "C")
+            env.update(DWS_PLAYER_RANGE_M="1", DWS_DUO_REGIONS="3", DWS_RELAY_ITEMS="1",
+                       DWS_RELAY_ROUNDS="1", DWS_RELAY_FREE="0", DWS_MONITOR_TOKEN="")
     procs = {}
     paths = {role: out / (role + ".log") for role in roles}
     deadline = time.monotonic() + 40
     try:
         for role in roles:
-            script = SCRIPT if not walk else "res://tests/runtime/visibility_walk.gd"
+            script = f"res://tests/runtime/visibility_{mode}.gd" if walk or tour else SCRIPT
             cmd = [ENGINE, "--headless", "--path", ROOT, "--script", script, "--", role, port, mode]
             if walk and role == "P1":
                 cmd.append("auto")
@@ -52,10 +57,14 @@ def run(mode, out):
             require(time.monotonic() < deadline, "timeout", out)
             for role, p in procs.items():
                 require(p.poll() in (None, 0), "process", role, paths[role])
-            if walk:
+            if walk or tour:
                 logs = {k: path.read_text(encoding="utf8", errors="replace") for k, path in paths.items()}
                 require(all("ERROR:" not in log and "DUO_FAIL" not in log for log in logs.values()), "walk", out)
-                if all(logs[p].count("\nRX ") >= 171 for p in ("P1", "P2")):
+                if tour and all("HIDDEN_DOCK " in logs[p] for p in ("P1", "P2")):
+                    return dict(player_range_m=1, placed=7, remote_actors=0,
+                                client_frames=[int(logs[p].split("HIDDEN_DOCK ")[1].split()[0])
+                                               for p in ("P1", "P2")])
+                if walk and all(logs[p].count("\nRX ") >= 171 for p in ("P1", "P2")):
                     return audit_walk(logs)
             time.sleep(0.03)
         logs = {k: path.read_text(encoding="utf8") for k, path in paths.items()}
@@ -169,10 +178,17 @@ def audit(logs):
         require(source[i][1:] == [str(tick), str(tick % 2), str(len(wanted))], "source", tick)
         require(len(groups) == len(wanted) and "PRIVATE_C" not in str(groups) and
                 {g["state"]["lod"]: sorted(g["recipients"]) for g in groups} == wanted, "fanout", tick)
+        for group in groups:
+            for recipient in group["recipients"]:
+                require(group["state"] == views[recipient][i]["beacon"], "source to client", tick)
         if split:
             require(set(ghosts[i]) == ({"beacon"} if wanted else set()), "ghost count", tick)
             if wanted:
                 g = ghosts[i]["beacon"]
+                best = min(groups, key=lambda item: ("near", "mid", "far").index(item["state"]["lod"]))
+                events = server_rx[i]["view"]["events"]
+                require(len(events) == 1 and events[0]["state"] == best["state"] == g["state"],
+                        "source to A", tick)
                 require(g["metadata"]["read_only"] and g["metadata"]["source_owner_node_id"] == "C"
                         and g["state"]["seq"] == tick, "ghost state")
             else:
@@ -191,7 +207,8 @@ def main():
     candidate, remote = audit(run("split", out / "split"))
     require(candidate == baseline, "different views across deployments")
     walk = run("walk", out / "walk")
-    report = dict(status="PASS", engine=VERSION, local=local, split=remote, walk=walk,
+    tour = run("tour", out / "tour")
+    report = dict(status="PASS", engine=VERSION, local=local, split=remote, walk=walk, tour=tour,
                   identical_views=len(candidate))
     (out / "summary.json").write_text(json.dumps(report, indent=2), encoding="utf8")
     print("VISIBILITY_PASS", json.dumps(report))

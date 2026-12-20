@@ -322,8 +322,12 @@ func _refresh_hud(mine: Dictionary, partner: Dictionary, auto_run: bool) -> void
 	elif touring and building:
 		_hotkeys.text = "WASD  ход    ЛКМ  поставить    ПКМ  снять    Z  поворот    B  выйти    F  авто"
 	_notice.modulate = Color("fff0c1")
-	if not partner.online:
+	if not mine.get("partner_online", partner.get("online", false)):
 		_notice.text = "Напарник вышел    R  вернуть"
+	elif partner.is_empty() and touring and auto_run and mine.owner == "C" and mine.phase == "LOAD" and not mine.get("sail_ready", false):
+		_notice.text = "Ждём посадки напарника"
+	elif partner.is_empty() and not building and mine.notice.is_empty():
+		_notice.text = "Напарник вне видимости"
 	elif first_person and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED and not OS.has_environment("DWS_CLUSTER_DIR"):
 		_notice.text = "ЛКМ  вернуть управление мышью"
 	elif building and _reason != "" and _reason != "Место занято":
@@ -410,4 +414,4 @@ func present(states: Dictionary, delta: float, auto_run: bool) -> void:
 		_separate_tag("P1", "P2")
 		_separate_tag("P2", "P1")
 	_aim(states)
-	_refresh_hud(states[me], states.get("P2" if me == "P1" else "P1", {"online":false}), auto_run)
+	_refresh_hud(states[me], states.get("P2" if me == "P1" else "P1", {}), auto_run)

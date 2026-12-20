@@ -45,7 +45,7 @@ func _piece(kind: String, turn: int, deck: bool) -> Dictionary:
 			"turn":turn, "deck":deck}}
 
 
-func _pilot_controls(s: Dictionary, mate: Dictionary, _msg: Dictionary) -> Dictionary:
+func _pilot_controls(s: Dictionary, _mate: Dictionary, _msg: Dictionary) -> Dictionary:
 	var idle := {"axis":Vector2.ZERO}
 	if s.phase == "FLIGHT":
 		landing = -1
@@ -54,7 +54,7 @@ func _pilot_controls(s: Dictionary, mate: Dictionary, _msg: Dictionary) -> Dicti
 			opening = false
 			return _piece("window", 0, true)
 		return idle
-	if s.cargo != "SOURCE" or mate.cargo != "SOURCE" or s.phase != "LOAD":
+	if s.cargo != "SOURCE" or s.get("cargo_started", false) or s.phase != "LOAD":
 		opening = false
 		return Pilot.controls(s)
 	# Build through normal server commands once. Both doors are placed directly
@@ -88,7 +88,7 @@ func _pilot_controls(s: Dictionary, mate: Dictionary, _msg: Dictionary) -> Dicti
 			landing = s.seq
 		if s.seq - landing >= 110:
 			returning = true
-	elif role == "P1" and s.owner == "C" and mate.owner == "C" and mate.online and s.seq >= next_action:
+	elif role == "P1" and s.owner == "C" and s.get("sail_ready", false) and s.seq >= next_action:
 		next_action = s.seq + 30
 		return {"axis":Vector2.ZERO, "action":"sail"}
 	return idle
