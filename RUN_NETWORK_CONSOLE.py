@@ -41,6 +41,7 @@ GROUPS = {
     "duo": ("baseline", "boundary", "probe", "edges"),
     "simulation": ("runtime/duo_transport", "runtime/duo_world", "runtime/duo_simulation"),
     "cluster": ("bots10", "bots50", "bots100", "construction"),
+    "builder": ("runtime/builder", "builder_walk"),
     "signal": (
         "runtime/relay_stock", "runtime/relay_workshop", "signal_sandbox", "signal_rounds",
         "signal_reconnect", "signal_load",
@@ -57,6 +58,8 @@ SUMMARY = re.compile(
 
 
 def command(group, case):
+    if group == "builder" and case == "builder_walk":
+        return [sys.executable, "-u", "RUN_SIGNAL.py", "--headless", "--builder"]
     if group == "signal" and case.startswith("signal_"):
         flags = {"signal_sandbox": ["--sandbox"], "signal_rounds": ["--rounds", "2"],
                  "signal_reconnect": ["--disconnect"], "signal_load": ["--bots", "100", "--items", "500"]}
@@ -108,7 +111,7 @@ def validate_output(row, text):
     group, case = row["group"], row["case"]
     invalid = r"ERROR:|\[FAIL\]|DUO_FAIL|Traceback |\b[1-9]\d* failures\b(?![=])|failures=[1-9]|^FAIL:"
     ok = row["exit_code"] == 0 and not re.search(invalid, text, re.M)
-    if group == "signal" and case.startswith("signal_"):
+    if (group == "signal" and case.startswith("signal_")) or (group == "builder" and case == "builder_walk"):
         ok = ok and len(re.findall("^SIGNAL_PASS ", text, re.M)) == 1
         row["details"] = text.splitlines()[:2]
     elif group == "cluster" or (group == "nested" and case.startswith("nested_")):

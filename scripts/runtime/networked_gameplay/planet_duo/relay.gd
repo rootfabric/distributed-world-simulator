@@ -34,11 +34,15 @@ func _initialize() -> void:
 	super._initialize()
 
 
+func _new_workshop() -> RefCounted:
+	return Workshop.new()
+
+
 func _configure() -> bool:
 	replica.space = space
 	if role == "gateway":
 		router.space = space
-		stock = Workshop.new()
+		stock = _new_workshop()
 		if not stock.setup(players, items):
 			return false
 		router.world = stock
@@ -294,6 +298,10 @@ func _send_controls(msg: Dictionary) -> void:
 	send_to("gateway",msg)
 
 
+func _key_actions() -> Dictionary:
+	return KEYS
+
+
 func _input_tick() -> void:
 	if not seen.has(role):
 		return
@@ -305,10 +313,11 @@ func _input_tick() -> void:
 			auto_run = false
 		if Input.is_physical_key_pressed(KEY_F):
 			auto_run = true
-		for key in KEYS:
+		var actions := _key_actions()
+		for key in actions:
 			var down := Input.is_physical_key_pressed(key)
 			if down and not held.get(key,false):
-				_send_controls({"axis":msg.axis, "action":KEYS[key]})
+				_send_controls({"axis":msg.axis, "action":actions[key]})
 			held[key] = down
 		if view.consume_build():
 			msg.use = true

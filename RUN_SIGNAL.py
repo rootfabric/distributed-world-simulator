@@ -10,6 +10,7 @@ import time
 
 from RUN_PLANET_DUO import ROOT, ENGINE
 from tools.live2.signal_audit import audit
+from tools.live2.builder_audit import audit_builder
 from tools.live2.planet_duo_audit import require
 
 ENTRY = "res://scripts/runtime/networked_gameplay/planet_duo/relay.gd"
@@ -43,7 +44,10 @@ def run(args):
         env["DWS_CLUSTER_DIR"] = out.as_posix()
     jobs = {}
 
-    def start(name, entry=ENTRY, *extra):
+    runtime = ENTRY.replace("relay.gd", "builder.gd") if args.builder else ENTRY
+    walkthrough = "res://tests/runtime/builder_walk.gd" if args.builder else TEST
+
+    def start(name, entry=runtime, *extra):
         role = "P2" if name == "resume" else name
         visual = role in ("P1", "P2") and (not args.check or args.graphics)
         display = (
@@ -106,7 +110,7 @@ def run(args):
                 start(f"bots{i}", BOTS, i, i + 10)
         else:
             for role in ["P1", "P2"]:
-                start(role, TEST if args.check else ENTRY)
+                start(role, walkthrough if args.check else runtime)
         delayed = None
         ready = False
         while True:
@@ -161,7 +165,7 @@ def run(args):
             if "DRAINED" not in logs["gateway"]:
                 (out / "drain").touch()
                 continue
-            result = audit(logs, args)
+            result = audit_builder(logs, args) if args.builder else audit(logs, args)
             result.update(
                 seconds=round(time.monotonic() - t, 3),
                 graphics=args.graphics,
@@ -173,9 +177,13 @@ def run(args):
                 ),
             )
             if args.graphics:
-                for shot in ["P1-deck"] + (
-                    [] if args.sandbox else ["P1-beacon", "P2-beacon"]
-                ):
+                shots = (
+                    ["P1-preview", "P1-door", "P1-house", "P1-deck"]
+                    if args.builder
+                    else ["P1-deck"]
+                    + ([] if args.sandbox else ["P1-beacon", "P2-beacon"])
+                )
+                for shot in shots:
                     require((out / (shot + ".png")).stat().st_size > 1024, shot)
             (out / "summary.json").write_text(
                 json.dumps(result, indent=2), encoding="utf8"
@@ -204,6 +212,9 @@ if __name__ == "__main__":
     cli.add_argument(
         "--sandbox", action="store_true", help="check free sailing without a mission"
     )
+    cli.add_argument(
+        "--builder", action="store_true", help="construction and first-person camera"
+    )
     cli.add_argument("--disconnect", action="store_true")
     cli.add_argument("--rounds", type=int, choices=(1, 2, 3), default=1)
     cli.add_argument("--bots", type=int, choices=(10, 50, 100))
@@ -213,6 +224,8 @@ if __name__ == "__main__":
     args = cli.parse_args()
     if not 1 <= args.items <= 500:
         cli.error("items must be between 1 and 500")
+    if args.builder and (args.bots or args.disconnect or args.rounds != 1):
+        cli.error("builder check uses two players and one free crossing")
     if args.bots and (
         args.disconnect or args.graphics or args.sandbox or args.rounds != 1
     ):

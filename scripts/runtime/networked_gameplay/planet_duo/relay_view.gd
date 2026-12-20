@@ -131,6 +131,10 @@ func _ring(parent: Node3D, at: Vector3, rad: float, tone: String) -> void:
 	_mesh(parent, at, shape, tone)
 
 
+func _cliff_height(_x: float, _z: float, h: float) -> float:
+	return h
+
+
 func _river() -> void:
 	var water := PlaneMesh.new()
 	water.size = Vector2(200, 210)
@@ -162,6 +166,7 @@ void fragment() {
 			var z := -4.4 * i
 			var x: float = 9.0 + side * rng.randf_range(12, 16)
 			var h := 4.2 if absf(z) < 7 else rng.randf_range(5.0, 11.0)
+			h = _cliff_height(x, z, h)
 			var rock := _node(self, Vector3(x, h - 5, z))
 			_drum(rock, Vector3.DOWN * h * 0.5, 5.8, h, "334958", 0.76)
 			_drum(rock, Vector3.DOWN * 0.95, 4.97, 0.32, "587080", 0.98)
