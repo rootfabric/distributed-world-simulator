@@ -1,0 +1,86 @@
+{
+  "scope": "FABRIC_TOOLBOX_CONTROL_DIAGNOSTIC_ONLY",
+  "canonical_main": "e3e9a3b98845a936e42826910f8162e6ec5df2e4",
+  "original_toolbox": "1ebec23aa2dccf666eb53d764ba29b501f5eae4f",
+  "original_status": {
+    "exit": 3,
+    "ok": false,
+    "error": {
+      "code": "CONTRACT_OR_DEPENDENCY_INVALID",
+      "detail": "SCHEMA_INVALID:evidence:MVP8-EVIDENCE-MAP-90BC1026-R1.v1.json:directional_pc0:'PENDING' is not one of ['NON_RED', 'RED', 'NOT_RUN']; focused_validation:'PASS_TWO_EXACT_RUNS' is not one of ['PASS', 'FAIL', 'NOT_REQUIRED']; full_regression:'PENDING' is not one of ['PASS', 'FAIL', 'NOT_REQUIRED']"
+    }
+  },
+  "repair_pr": "https://github.com/rootfabric/distributed-world-simulator/pull/882",
+  "repair_head": "4ce4c3b2f80552c0cd7eb56081c067446d00ea01",
+  "replay_commits": [
+    "e1faa4d964e4707e791d79dc0b686c6b8877edbf",
+    "0a13e3efa2bbcfce2d9c5f68f6017dd1a5e3fc81"
+  ],
+  "repository": {
+    "current_branch": "codex/planet-fabric-toolbox-r1-mvp8-r4",
+    "current_branch_head_sha": "0a13e3efa2bbcfce2d9c5f68f6017dd1a5e3fc81",
+    "event_ledger_head_sha": "163e0ba31866ba180734fa6802bbef26c23bb72e",
+    "event_subject_head_sha": "58338760f3fee7844102f69aa28d77b3a0257fd1",
+    "implementation_head_sha": "3b634cea35d5ed2ddf3a80952e9bcd0b1916d901",
+    "origin_main_head_sha": "e3e9a3b98845a936e42826910f8162e6ec5df2e4",
+    "worktree_dirty": false
+  },
+  "adapter": "CONTROL_DEVELOPMENT.ps1",
+  "results": {
+    "STATUS": {
+      "exit": 0,
+      "ok": true
+    },
+    "CHECK_CONSISTENCY": {
+      "exit": 0,
+      "ok": true,
+      "warnings": 11
+    },
+    "DRIVE": {
+      "exit": 0,
+      "ok": true,
+      "status": "CONTINUE_REQUIRED",
+      "next_actor": "INTEGRATOR",
+      "next_action": "CONTINUE_ACTIVE_WORK_ORDER_TO_IMPLEMENTED_AND_VALIDATED"
+    },
+    "CLOSE_ROLE": {
+      "exit": 7,
+      "ok": false,
+      "error": {
+        "code": "ROLE_EXIT_FORBIDDEN",
+        "detail": "ROLE_STILL_OWNS_AUTOMATABLE_WORK:INTEGRATOR:CONTINUE_ACTIVE_WORK_ORDER_TO_IMPLEMENTED_AND_VALIDATED"
+      }
+    },
+    "CLOSE_MISSION": {
+      "exit": 8,
+      "ok": false,
+      "error": {
+        "code": "MISSION_EXIT_FORBIDDEN",
+        "detail": "CHECKPOINT_MISSION_STILL_OPEN:INTEGRATOR:CONTINUE_ACTIVE_WORK_ORDER_TO_IMPLEMENTED_AND_VALIDATED"
+      }
+    }
+  },
+  "selected_checkpoint": "V0_PLAYABLE_SEAMLESS_PLANET_COMPOSITION_ACCEPTANCE",
+  "work_order": "V0-MVP-R1-WO-001",
+  "epoch_base": "3d7672cba293d8e7bd72427b803f73fc8fcee5da",
+  "evidence_heads": [
+    "ad48b24d8cde350db8c26adb958d9a0d62c6ff56",
+    "dc6e7fffa27d764ea09ded949d50b99a32fa4d9b"
+  ],
+  "findings": [
+    "MAIN_MOVED_REVIEW_REQUIRED",
+    "WORK_ORDER_BRANCH_NOT_CHECKED_OUT",
+    "EVIDENCE_HEAD_STALE"
+  ],
+  "checkpoint_blockers": [
+    "REQUIRED_PREDICATES_INCOMPLETE",
+    "POST_BUILD_REVIEW_NOT_FRESH_PASS",
+    "EVIDENCE_MAP_NOT_FRESH_PASS",
+    "EPOCH_NOT_CONTINUABLE"
+  ],
+  "runtime_authorized": false,
+  "tests": {
+    "command": "python -B -m unittest discover -s tests/harness -p \"test_mvp8*.py\" -v",
+    "passed": 21
+  }
+}
