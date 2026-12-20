@@ -1,10 +1,10 @@
 # Сетевые проверки без графики
 
-Рабочая ветка `feature/planet-relay-r5`. Проверено на Windows, Python 3.11 и
+Рабочая ветка `feature/planet-builder-r6`. Проверено на Windows, Python 3.11 и
 Godot Double 4.7.1 a13da4feb. На свежей копии сначала выполнить импорт
 по [инструкции](../GODOT_LOCAL_TESTING_RU.md). В данном worktree импорт выполнен.
 
-С добавлением [мастерской и парома R5](SIGNAL_R5_RU.md) набор содержит 56 проверок.
+С добавлением [стройки R6](BUILDER_R6_RU.md) набор содержит 58 проверок.
 
 ## Запуск
 
@@ -31,13 +31,15 @@ python RUN_NETWORK_CONSOLE.py
 | simulation | 3 | Транспорт V2, предметы и постройка, симуляция без сокетов |
 | cluster | 4 | Четыре сервера, 10/50/100 ботов и строительство с переподключением |
 | nested | 9 | Дерево координат, инвентарь, помещение, передача комнаты, отказ C и 10/50/100 ботов с 500 предметами у каждого |
-| signal | 6 | Крафт, передача, постройка, переправа через три сервера, повторный вход, 100 ботов и 50 000 предметов |
+| builder | 2 | Сетка, комнаты, опоры, проходимость и совместная стройка на границе и пароме |
+| signal | 6 | [Мастерская R5](SIGNAL_R5_RU.md), крафт, передача, постройка, переправа через три сервера, повторный вход, 100 ботов и 50 000 предметов |
 
 ```powershell
 # Один набор или несколько
 python RUN_NETWORK_CONSOLE.py --group duo
 python RUN_NETWORK_CONSOLE.py --group nested
 python RUN_NETWORK_CONSOLE.py --group signal
+python RUN_NETWORK_CONSOLE.py --group builder
 python RUN_NETWORK_CONSOLE.py --group process --group sm1
 # Три независимых запуска с чистыми процессами
 python RUN_NETWORK_CONSOLE.py --group duo --repeat 3
