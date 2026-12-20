@@ -44,5 +44,24 @@ func _initialize() -> void:
 	print("after repair ", restored.view().revision, " ", restored.players)
 	if restored.players[0].x < 16 or restored.players[1].x > 0 or restored.view().epoch != 3:
 		return
+	for index in 2:
+		var heavy = World.new()
+		if not heavy.start().success or not heavy.command("cargo", index).success:
+			return
+		for step in 180:
+			if not heavy.step([1,0] if index == 0 else [0,-1]).success:
+				return
+		var damaged := heavy.view()
+		print("cargo side ", index, " events ", damaged.events)
+		if damaged.supported or damaged.events.size() != 2:
+			return
+		if not heavy.command("upgrade", index).success or not heavy.view().supported:
+			printerr("repair failed on side ", index)
+			return
+		if not heavy.command("repair", index).success:
+			return
+		for bond in heavy.view().bonds:
+			if bond.state == "BROKEN":
+				return
 	print("TRUSS_WORLD_PASS")
 	quit(0)

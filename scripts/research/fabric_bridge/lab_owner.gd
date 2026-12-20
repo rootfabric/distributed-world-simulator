@@ -31,7 +31,7 @@ func _rebuild() -> Dictionary:
 	var result := Truss.compile(data.snapshot, data.batch, G)
 	if not result.success:
 		# The pin-jointed rectangular panel loses its shear constraint when
-		# both diagonals are gone. A numerical error alone cannot remove a floor.
+		# all diagonals are gone. A numerical error alone cannot remove a floor.
 		if result.error_code == "TRUSS_UNSTABLE" and _unbraced_panel():
 			return U.success({"supported": false})
 		return result
@@ -39,13 +39,35 @@ func _rebuild() -> Dictionary:
 	return U.success({"supported": true})
 
 
-func _unbraced_panel() -> bool:
-	var broken := {}
+func panels() -> Array:
+	# Group the diagonals of the laboratory's rectangular panels by geometry.
+	# Bond names and endpoint order carry no mechanical information.
+	var positions := {}
+	for part in data.snapshot.parts:
+		var p: Array = part.local_position_m
+		positions[part.part_id] = Vector2(p[0], p[1])
+	var groups := {}
 	for b in data.snapshot.bonds:
-		if b.state == "BROKEN":
-			broken[b.bond_id] = true
-	for i in range(1, data.deck.size()):
-		if broken.has("bond/up%03d" % i) and broken.has("bond/down%03d" % i):
+		var a: Vector2 = positions[b.part_a_id]
+		var z: Vector2 = positions[b.part_b_id]
+		if a.x == z.x or a.y == z.y:
+			continue
+		var interval := Vector2(minf(a.x,z.x), maxf(a.x,z.x))
+		if not groups.has(interval):
+			groups[interval] = []
+		groups[interval].append({"id": b.bond_id, "broken": b.state == "BROKEN",
+			"rising": (z.y-a.y)*(z.x-a.x) > 0})
+	var keys := groups.keys()
+	keys.sort()
+	var result := []
+	for interval in keys:
+		result.append(groups[interval])
+	return result
+
+
+func _unbraced_panel() -> bool:
+	for panel in panels():
+		if panel.all(func(brace): return brace.broken):
 			return true
 	return false
 
@@ -64,6 +86,13 @@ func edit(event: String, expected: String, lease: int, action: String, id: Strin
 		return U.failure("LAB_STALE")
 	if action not in ["break", "repair", "upgrade"]:
 		return U.failure("LAB_ACTION")
+	var editable := false
+	for panel in panels():
+		for brace in panel:
+			if brace.id == id:
+				editable = true
+	if not editable:
+		return U.failure("LAB_DIAGONAL_REQUIRED")
 	var bonds: Array = data.snapshot.bonds.duplicate(true)
 	var found := false
 	var damaged := false

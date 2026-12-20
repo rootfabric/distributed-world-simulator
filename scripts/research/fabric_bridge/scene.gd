@@ -15,7 +15,6 @@ var frame := {}
 var positions := {}
 var warning := ""
 var last_input := 0
-var sent := 0
 var elapsed := 0.0
 var message := ""
 var flash := 0.0
@@ -217,7 +216,7 @@ func _draw() -> void:
 	_label(50, 866, "C   Груз  +320 кг       R   На берег", 21, MUTED)
 	var hint := "Поставьте А в центр, снимите раскос и выведите Б на мост."
 	if not frame.supported:
-		hint = "Пролёт потерял опору. Нажмите 2, затем R и повторите проход."
+		hint = "Нет опоры. Снимите груз, нажмите 2, затем R."
 	if flash > 0:
 		hint = message
 	_label(565, 866, hint, 20, PALE)

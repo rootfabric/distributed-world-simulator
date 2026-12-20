@@ -76,5 +76,18 @@ func _initialize() -> void:
 	print("cascade ", cascade)
 	if not cascade.success or cascade.details.supported or cascade.details.events.size() < 2:
 		return
+	var simple = Owner.new()
+	if not simple.setup(F.bridge(8, 2.0, false)).success:
+		return
+	var source: String = simple.data.snapshot.checksum
+	if simple.edit("invalid", source, 1, "break", "bond/post000").success:
+		return
+	if not simple.edit("only", source, 1, "break", "bond/up001").success:
+		return
+	var reopened := Owner.restore(simple.save())
+	if not reopened.success or reopened.details.owner.settle([]).details.supported:
+		return
+	if not reopened.details.owner.edit("only", source, 1, "break", "bond/up001").details.replay:
+		return
 	print("TRUSS_LIFECYCLE_PASS")
 	quit(0)

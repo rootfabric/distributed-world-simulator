@@ -59,12 +59,30 @@ func refresh() -> Dictionary:
 	return U.success()
 
 
+func _select_brace(action: String) -> String:
+	var fallback := ""
+	for panel in owner.panels():
+		for brace in panel:
+			if action == "cut":
+				if not brace.rising and not brace.broken:
+					return brace.id
+			elif brace.broken:
+				if panel.size() == 2 and panel[0].broken and panel[1].broken:
+					if brace.rising == (action == "upgrade"):
+						return brace.id
+				elif fallback.is_empty():
+					fallback = brace.id
+	return fallback
+
+
 func command(action: String, index: int) -> Dictionary:
 	if index < 0 or index >= players.size():
 		return U.failure("WORLD_PLAYER")
 	match action:
 		"cut", "repair", "upgrade":
-			var id := "bond/up001" if action == "upgrade" else "bond/down001"
+			var id := _select_brace(action)
+			if id.is_empty():
+				return U.failure("LAB_NO_CHANGE")
 			var verb := "break" if action == "cut" else action
 			var result: Dictionary = owner.edit("edit/%d" % last_revision, owner.data.snapshot.checksum, owner.epoch, verb, id)
 			if not result.success:
