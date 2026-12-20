@@ -1,0 +1,447 @@
+{
+  "head": "35489210bbc7f3d1b422fba8599721b2b6d02b72",
+  "tree": "e07047150f3c051703f2caea4cb457cdb0df0bb6",
+  "profiles": {
+    "sustained/a147-32": {
+      "population": 32,
+      "period_s": 10,
+      "frames": 54300,
+      "committed_ticks": 60,
+      "frame_interval_ms": {
+        "max": 142.927,
+        "p50": 11.103,
+        "p95": 11.234,
+        "p99": 11.524
+      },
+      "frame_over_50ms": 7,
+      "max_backlog_ticks": 1,
+      "last_backlog_ticks": 0,
+      "max_commit_to_visual_ms": 255.754,
+      "static_memory_bytes": {
+        "delta": 69036013,
+        "first": 52342352,
+        "last": 121378365,
+        "peak": 136406805
+      },
+      "canonical_hash": "a897173b9e64fd7aec861edc70359b163e54a403104e5f96824b3a7e1fe58fa6",
+      "renderer_draw_calls_peak": 373,
+      "rendering_adapter": "NVIDIA GeForce RTX 4060",
+      "sha256": "19aca12fa19ee19fc83f6ec4e46736f3c296ba20ac596eca83732ca04e47c9ff",
+      "seconds": 603.826275,
+      "peak_wset_mib": 368.59,
+      "worker_seconds": {
+        "median": 2.136,
+        "mean": 2.28,
+        "p95": 3.002,
+        "max": 3.868
+      },
+      "commit_lateness_s": {
+        "median": 2.018,
+        "mean": 2.165,
+        "p95": 2.892,
+        "max": 3.751
+      },
+      "peak_workers": 2,
+      "minutes": [
+        [
+          5,
+          1,
+          5401
+        ],
+        [
+          11,
+          1,
+          5400
+        ],
+        [
+          17,
+          1,
+          5392
+        ],
+        [
+          23,
+          1,
+          5400
+        ],
+        [
+          29,
+          1,
+          5390
+        ],
+        [
+          35,
+          1,
+          5380
+        ],
+        [
+          41,
+          1,
+          5400
+        ],
+        [
+          47,
+          1,
+          5393
+        ],
+        [
+          53,
+          1,
+          5399
+        ],
+        [
+          59,
+          1,
+          5400
+        ]
+      ],
+      "missed_next_period": 0
+    },
+    "base-4-2-1": {
+      "population": 4,
+      "period_s": 1,
+      "frames": 385,
+      "committed_ticks": 2,
+      "frame_interval_ms": {
+        "max": 16.246,
+        "p50": 11.131,
+        "p95": 11.234,
+        "p99": 11.796
+      },
+      "frame_over_50ms": 0,
+      "max_backlog_ticks": 1,
+      "last_backlog_ticks": 0,
+      "max_commit_to_visual_ms": 24.74,
+      "static_memory_bytes": {
+        "delta": 2366851,
+        "first": 48820372,
+        "last": 51187223,
+        "peak": 53445327
+      },
+      "canonical_hash": "2c4abcc9996cd4206c9f412724aceadb3c0eba14f3c31cbeac511f3c5d52b812",
+      "renderer_draw_calls_peak": 121,
+      "rendering_adapter": "NVIDIA GeForce RTX 4060",
+      "sha256": "29c4e5ed1f5a0253b0daa2c7bf7b995c762f8c4974896ab6b2b408f27815b9a5",
+      "seconds": 4.257476,
+      "peak_wset_mib": 203.32,
+      "worker_seconds": {
+        "median": 0.927,
+        "mean": 0.927,
+        "p95": 0.932,
+        "max": 0.932
+      },
+      "commit_lateness_s": {
+        "median": 0.896,
+        "mean": 0.896,
+        "p95": 0.902,
+        "max": 0.902
+      },
+      "peak_workers": 0
+    },
+    "fast-4-2-1": {
+      "population": 4,
+      "period_s": 1,
+      "frames": 346,
+      "committed_ticks": 2,
+      "frame_interval_ms": {
+        "max": 12.751,
+        "p50": 11.124,
+        "p95": 11.226,
+        "p99": 11.948
+      },
+      "frame_over_50ms": 0,
+      "max_backlog_ticks": 1,
+      "last_backlog_ticks": 0,
+      "max_commit_to_visual_ms": 23.962,
+      "static_memory_bytes": {
+        "delta": 2325271,
+        "first": 48820472,
+        "last": 51145743,
+        "peak": 53934911
+      },
+      "canonical_hash": "2c4abcc9996cd4206c9f412724aceadb3c0eba14f3c31cbeac511f3c5d52b812",
+      "renderer_draw_calls_peak": 121,
+      "rendering_adapter": "NVIDIA GeForce RTX 4060",
+      "sha256": "b88b830ecec4ea0b35b5ce7c1fc4b57d2878a012d966cbebaff84ece4942f08e",
+      "seconds": 3.824108,
+      "peak_wset_mib": 204.85,
+      "worker_seconds": {
+        "median": 0.495,
+        "mean": 0.495,
+        "p95": 0.501,
+        "max": 0.501
+      },
+      "commit_lateness_s": {
+        "median": 0.463,
+        "mean": 0.463,
+        "p95": 0.468,
+        "max": 0.468
+      },
+      "peak_workers": 0
+    },
+    "base-32-4-1": {
+      "population": 32,
+      "period_s": 1,
+      "frames": 2086,
+      "committed_ticks": 4,
+      "frame_interval_ms": {
+        "max": 22.054,
+        "p50": 11.099,
+        "p95": 11.321,
+        "p99": 12.263
+      },
+      "frame_over_50ms": 0,
+      "max_backlog_ticks": 18,
+      "last_backlog_ticks": 17,
+      "max_commit_to_visual_ms": 234.567,
+      "static_memory_bytes": {
+        "delta": 7926103,
+        "first": 52342220,
+        "last": 60268323,
+        "peak": 74021587
+      },
+      "canonical_hash": "08d7fbc397d366d4074162e1fda81fe73f15eed9b9726ebeb65ac115c05cdf8b",
+      "renderer_draw_calls_peak": 356,
+      "rendering_adapter": "NVIDIA GeForce RTX 4060",
+      "sha256": "eace2c778e7faa17bcd77e0e31a0e62478ca3b74e0098daf6b86a4a670e828ff",
+      "seconds": 23.158808,
+      "peak_wset_mib": 242.99,
+      "worker_seconds": {
+        "median": 4.971,
+        "mean": 4.978,
+        "p95": 5.346,
+        "max": 5.346
+      },
+      "commit_lateness_s": {
+        "median": 11.27,
+        "mean": 11.162,
+        "p95": 17.592,
+        "max": 17.592
+      },
+      "peak_workers": 0
+    },
+    "fast-32-4-1": {
+      "population": 32,
+      "period_s": 1,
+      "frames": 1190,
+      "committed_ticks": 4,
+      "frame_interval_ms": {
+        "max": 12.579,
+        "p50": 11.148,
+        "p95": 11.259,
+        "p99": 12.028
+      },
+      "frame_over_50ms": 0,
+      "max_backlog_ticks": 8,
+      "last_backlog_ticks": 7,
+      "max_commit_to_visual_ms": 233.612,
+      "static_memory_bytes": {
+        "delta": 6901643,
+        "first": 52341992,
+        "last": 59243635,
+        "peak": 73467975
+      },
+      "canonical_hash": "08d7fbc397d366d4074162e1fda81fe73f15eed9b9726ebeb65ac115c05cdf8b",
+      "renderer_draw_calls_peak": 373,
+      "rendering_adapter": "NVIDIA GeForce RTX 4060",
+      "sha256": "4459ae6f9f4c89809ded2f62adf846967cf10333b304ae8b5691cbee8fa7d15c",
+      "seconds": 13.203088,
+      "peak_wset_mib": 246.7,
+      "worker_seconds": {
+        "median": 2.438,
+        "mean": 2.489,
+        "p95": 2.756,
+        "max": 2.756
+      },
+      "commit_lateness_s": {
+        "median": 5.003,
+        "mean": 5.012,
+        "p95": 7.636,
+        "max": 7.636
+      },
+      "peak_workers": 2
+    },
+    "base-96-2-1": {
+      "population": 96,
+      "period_s": 1,
+      "frames": 3047,
+      "committed_ticks": 2,
+      "frame_interval_ms": {
+        "max": 19.828,
+        "p50": 11.135,
+        "p95": 11.275,
+        "p99": 12.028
+      },
+      "frame_over_50ms": 0,
+      "max_backlog_ticks": 30,
+      "last_backlog_ticks": 29,
+      "max_commit_to_visual_ms": 711.34,
+      "static_memory_bytes": {
+        "delta": 17384243,
+        "first": 60373228,
+        "last": 77757471,
+        "peak": 117680227
+      },
+      "canonical_hash": "9569649b71bc20c5ed3e6a00ca787e95b1de97336aa790e2c05eddd3e34e37e3",
+      "renderer_draw_calls_peak": 549,
+      "rendering_adapter": "NVIDIA GeForce RTX 4060",
+      "sha256": "6c481622c743aed77082f67370b0505ae82247eff4e39d30dcdbe6e27258baed",
+      "seconds": 33.838129,
+      "peak_wset_mib": 320.0,
+      "worker_seconds": {
+        "median": 15.094,
+        "mean": 15.094,
+        "p95": 15.271,
+        "max": 15.271
+      },
+      "commit_lateness_s": {
+        "median": 22.288,
+        "mean": 22.288,
+        "p95": 29.794,
+        "max": 29.794
+      },
+      "peak_workers": 0
+    },
+    "fast-96-2-1": {
+      "population": 96,
+      "period_s": 1,
+      "frames": 1277,
+      "committed_ticks": 2,
+      "frame_interval_ms": {
+        "max": 12.149,
+        "p50": 11.142,
+        "p95": 11.238,
+        "p99": 11.551
+      },
+      "frame_over_50ms": 0,
+      "max_backlog_ticks": 11,
+      "last_backlog_ticks": 10,
+      "max_commit_to_visual_ms": 711.267,
+      "static_memory_bytes": {
+        "delta": 15271195,
+        "first": 60373328,
+        "last": 75644523,
+        "peak": 114744103
+      },
+      "canonical_hash": "9569649b71bc20c5ed3e6a00ca787e95b1de97336aa790e2c05eddd3e34e37e3",
+      "renderer_draw_calls_peak": 181,
+      "rendering_adapter": "NVIDIA GeForce RTX 4060",
+      "sha256": "d864b956b9d1c352e8f6bcedb2b2068bf69a1e5a8b2dd3c7750643a1d805cbc4",
+      "seconds": 14.169764,
+      "peak_wset_mib": 309.87,
+      "worker_seconds": {
+        "median": 5.251,
+        "mean": 5.251,
+        "p95": 5.565,
+        "max": 5.565
+      },
+      "commit_lateness_s": {
+        "median": 7.47,
+        "mean": 7.47,
+        "p95": 10.125,
+        "max": 10.125
+      },
+      "peak_workers": 4
+    },
+    "base-256-2-1": {
+      "population": 256,
+      "period_s": 1,
+      "frames": 6548,
+      "committed_ticks": 2,
+      "frame_interval_ms": {
+        "max": 19.723,
+        "p50": 11.1,
+        "p95": 11.191,
+        "p99": 11.354
+      },
+      "frame_over_50ms": 0,
+      "max_backlog_ticks": 68,
+      "last_backlog_ticks": 67,
+      "max_commit_to_visual_ms": 1910.177,
+      "static_memory_bytes": {
+        "delta": 43648883,
+        "first": 80600472,
+        "last": 124249355,
+        "peak": 237360147
+      },
+      "canonical_hash": "fd1e97b55d7706d5db3a81637a35bfa11ae3cac6cd37acd2a3ca16d2f0407387",
+      "renderer_draw_calls_peak": 2389,
+      "rendering_adapter": "NVIDIA GeForce RTX 4060",
+      "sha256": "05548437060b17e86ff6a751a77d2f5e413033f3c5a9b88e51d07fa1a9d0a54c",
+      "seconds": 72.765503,
+      "peak_wset_mib": 498.87,
+      "worker_seconds": {
+        "median": 33.347,
+        "mean": 33.347,
+        "p95": 36.685,
+        "max": 36.685
+      },
+      "commit_lateness_s": {
+        "median": 48.714,
+        "mean": 48.714,
+        "p95": 67.522,
+        "max": 67.522
+      },
+      "peak_workers": 0
+    },
+    "fast-256-2-1": {
+      "population": 256,
+      "period_s": 1,
+      "frames": 2955,
+      "committed_ticks": 2,
+      "frame_interval_ms": {
+        "max": 15.074,
+        "p50": 11.134,
+        "p95": 11.172,
+        "p99": 11.258
+      },
+      "frame_over_50ms": 0,
+      "max_backlog_ticks": 28,
+      "last_backlog_ticks": 27,
+      "max_commit_to_visual_ms": 1889.097,
+      "static_memory_bytes": {
+        "delta": 39399503,
+        "first": 80600572,
+        "last": 120000075,
+        "peak": 232231923
+      },
+      "canonical_hash": "fd1e97b55d7706d5db3a81637a35bfa11ae3cac6cd37acd2a3ca16d2f0407387",
+      "renderer_draw_calls_peak": 2317,
+      "rendering_adapter": "NVIDIA GeForce RTX 4060",
+      "sha256": "9f112c0ebaa17fc6fc520dd17b9f434b35b067ca4bf27087a717824a715b642f",
+      "seconds": 32.817508,
+      "peak_wset_mib": 496.37,
+      "worker_seconds": {
+        "median": 13.383,
+        "mean": 13.383,
+        "p95": 14.493,
+        "max": 14.493
+      },
+      "commit_lateness_s": {
+        "median": 19.886,
+        "mean": 19.886,
+        "p95": 27.599,
+        "max": 27.599
+      },
+      "peak_workers": 4
+    }
+  },
+  "paired": {
+    "4": {
+      "identical_tick_hashes": 2,
+      "worker_reduction_pct": 46.55
+    },
+    "32": {
+      "identical_tick_hashes": 4,
+      "worker_reduction_pct": 50.01
+    },
+    "96": {
+      "identical_tick_hashes": 2,
+      "worker_reduction_pct": 65.21
+    },
+    "256": {
+      "identical_tick_hashes": 2,
+      "worker_reduction_pct": 59.87
+    }
+  },
+  "engine_sha256": "3633c3e609c8ce2f9bae334a9c7e75c7f974de3af0415ab4a8050a625a15a7a5"
+}
