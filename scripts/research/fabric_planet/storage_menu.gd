@@ -32,6 +32,8 @@ class Place extends Button:
 	var side := ""
 	var slot := -1
 	var receive: Callable
+	var press_at := Vector2.ZERO
+	var armed := false
 
 	func _draw() -> void:
 		if payload.is_empty():
@@ -48,13 +50,18 @@ class Place extends Button:
 			for i in 3:
 				draw_line(p+Vector2(-8,i*5-3),p+Vector2(8,i*5-8),tint,3)
 
-	func _get_drag_data(_pos: Vector2) -> Variant:
-		if payload.is_empty() or disabled:
-			return null
-		var preview := Button.new()
-		preview.text = text
-		set_drag_preview(preview)
-		return payload
+	# Some input providers omit the button mask on motion events. Check
+	# the actual button state before starting the standard viewport drag.
+	func _gui_input(event: InputEvent) -> void:
+		if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+			armed = event.pressed and not payload.is_empty() and not disabled
+			press_at = event.position
+		elif armed and event is InputEventMouseMotion and press_at.distance_to(event.position) > 10:
+			armed = false
+			if Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and not get_viewport().gui_is_dragging():
+				var preview := Button.new()
+				preview.text = text
+				force_drag(payload,preview)
 
 	func _can_drop_data(_pos: Vector2,data: Variant) -> bool:
 		return data is Dictionary and data.has("side") and (side != data.side or (
