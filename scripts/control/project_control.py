@@ -2,14 +2,14 @@
 """PC0 outer auditor for fail-closed historical ownership compatibility.
 
 The accepted architecture-compatibility auditor remains byte-preserved in
-project_control_architecture_compat.py. This module only filters exact historical
-FOUNDATION_OWNERSHIP_CONFLICT findings after that preserved layer has proved one
-immutable historical passport identity.
+project_control_architecture_compat.py. This layer checks historical passport
+identity and limits cross-branch overlap to outstanding work.
 """
 
 from __future__ import annotations
 
 import json
+import re
 from copy import deepcopy
 from typing import Any
 
@@ -329,22 +329,65 @@ def _fully_merged_into_main(program: dict[str, Any]) -> bool:
     return merge_base == head
 
 
+# The same DEV-FLOW rollout was applied to several active branches. Only
+# this exact bundle is eligible. Never suppress arbitrary shared code.
+_DEV_FLOW_ACTIVATION = "31a15605e9d77241a504e9b86ff350263e9742bc"
+_DEV_FLOW_PATHS = (
+    "docs/network/SEAMLESS_WORLD_ROADMAP_RU.md",
+    "docs/plans/DEVELOPMENT_FLOW_OPTIMIZATION_RU.md",
+    "docs/plans/PLAYABLE_NETWORK_MILESTONES_RU.md",
+    "scripts/harness/development_flow.py",
+)
+
+
+def _dev_flow_tree(ref: str) -> str:
+    # Compare complete entries, including modes. An absent, truncated or
+    # unreadable tree must never establish equality by matching empty output.
+    tree = _core.git("--no-replace-objects", "ls-tree", "-z", ref, "--", *_DEV_FLOW_PATHS, allow_fail=True)
+    entries = tree.split("\0")
+    if len(entries) != len(_DEV_FLOW_PATHS) + 1 or entries[-1]:
+        return ""
+    for entry, path in zip(entries, _DEV_FLOW_PATHS):
+        metadata, _, name = entry.partition("\t")
+        if name != path or not re.fullmatch(r"100644 blob [0-9a-f]{40}", metadata):
+            return ""
+    return tree
+
+
+def _shared_dev_flow(programs: list[dict[str, Any]]) -> bool:
+    if len(programs) < 2:
+        return False
+    canonical = _dev_flow_tree(_DEV_FLOW_ACTIVATION)
+    return bool(canonical) and _dev_flow_tree("origin/main") == canonical and all(
+        p.get("head") and _dev_flow_tree(p["head"]) == canonical for p in programs
+    )
+
+
 def apply_cross_branch_overlap(
     programs: list[dict[str, Any]], policy: dict[str, Any]
 ) -> list[dict[str, Any]]:
     restored_scopes: list[tuple[dict[str, Any], list[str]]] = []
-    for program in programs:
-        scope = program.get("scope_changed_files")
-        if not isinstance(scope, list) or not scope or not _fully_merged_into_main(program):
-            continue
-        restored_scopes.append((program, scope))
-        program["scope_changed_files"] = []
-        program["overlap_scope_state"] = "FULLY_MERGED_INTO_MAIN"
+    participants = []
     try:
+        for program in programs:
+            scope = program.get("scope_changed_files")
+            if not isinstance(scope, list) or not scope:
+                continue
+            if _fully_merged_into_main(program):
+                restored_scopes.append((program, scope))
+                program["scope_changed_files"] = []
+                program["overlap_scope_state"] = "FULLY_MERGED_INTO_MAIN"
+            elif program.get("branch") and set(_DEV_FLOW_PATHS).intersection(scope):
+                participants.append(program)
+
+        if _shared_dev_flow(participants):
+            for program in participants:
+                scope = program["scope_changed_files"]
+                restored_scopes.append((program, scope))
+                program["scope_changed_files"] = [path for path in scope if path not in _DEV_FLOW_PATHS]
+                program["overlap_main_equivalent_files"] = [path for path in scope if path in _DEV_FLOW_PATHS]
         return _ORIGINAL_APPLY_CROSS_BRANCH_OVERLAP(programs, policy)
     finally:
-        # Keep the diagnostic source scope visible in PC0 output while ensuring
-        # the overlap decision itself is based only on outstanding branch deltas.
         for program, scope in restored_scopes:
             program["scope_changed_files"] = scope
 
