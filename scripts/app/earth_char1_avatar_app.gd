@@ -10,6 +10,14 @@ const EarthNetworkAvatarPresenterScript = preload(
 const RangeView = preload("res://scripts/world/earth/earth_mvp_range.gd")
 const FreeCamera = preload("res://scripts/world/earth/earth_mvp_free_camera.gd")
 const RangeHud = preload("res://scripts/world/earth/earth_mvp_hud.gd")
+const Buildings = preload("res://scripts/world/earth/earth_buildings.gd")
+const Pickaxe = preload("res://scripts/world/earth/earth_pickaxe.gd")
+var _buildings: Buildings
+var _first_pick: Pickaxe
+var _pick_time := -1000
+var _pick_due := 0
+var _last_swing := {}
+var _swing_at := 0
 var _range: RangeView
 var _range_hud: RangeHud
 var _flight: FreeCamera
@@ -126,6 +134,12 @@ func attach_m3_multiplayer_client(runtime) -> Dictionary:
 		_flight = FreeCamera.new()
 		_flight.name = "SpectatorCamera"
 		_range.add_child(_flight)
+		_buildings = Buildings.new()
+		_range.add_child(_buildings)
+		_buildings.setup(false)
+		_first_pick = Pickaxe.new()
+		earth_explorer.get_camera().add_child(_first_pick)
+		_first_pick.setup(true, char1_avatar_presentation)
 		_range_hud = RangeHud.new()
 		_range_hud.name = "EarthRangeHUD"
 		add_child(_range_hud)
@@ -138,6 +152,11 @@ func attach_m3_multiplayer_client(runtime) -> Dictionary:
 		_live2_action_label.offset_bottom = -100
 		_i2s_prompt_label.add_theme_color_override("font_outline_color", Color.BLACK)
 		_i2s_prompt_label.add_theme_constant_override("outline_size", 4)
+	if not runtime.earth_house_frame.is_connected(_buildings.receive):
+		runtime.earth_house_frame.connect(_buildings.receive)
+		runtime.earth_swing.connect(_on_earth_swing)
+	for packet in runtime.earth_frames.values():
+		_buildings.receive(packet)
 	if _user1_journey_overlay != null:
 		_user1_journey_overlay.hide()
 	_refresh_ux0_product_hud()
@@ -281,6 +300,66 @@ func _process(delta: float) -> void:
 		char1_avatar_presentation.apply_explorer_motion()
 	_update_body_pose()
 	char1_avatar_presentation.refresh_projection()
+	if _buildings != null and _m3_attached:
+		_update_picks()
+
+
+func _external_pick(presenter: Node3D) -> Pickaxe:
+	var pick: Pickaxe = presenter.get_node_or_null("EarthPickaxe")
+	if pick == null:
+		pick = Pickaxe.new()
+		pick.name = "EarthPickaxe"
+		presenter.add_child(pick)
+		pick.setup(false)
+	return pick
+
+
+func _update_picks() -> void:
+	var client = m3_multiplayer_client_runtime
+	var free := not bool(_carry_for(client.get_local_player_id()).held)
+	_first_pick.visible = free and not (_mvp_spectator_enabled or _char1_third_person or _mvp_inventory_visible or _live2_build_mode)
+	_external_pick(char1_avatar_presentation).visible = free and (_mvp_spectator_enabled or _char1_third_person)
+	for id in _m3_remote_presenters:
+		var remote = _m3_remote_presenters[id]
+		if is_instance_valid(remote):
+			_external_pick(remote).visible = not _carry_for(id).held
+	if _pick_due and Time.get_ticks_msec() >= _pick_due:
+		_pick_due = 0
+		if free and not (_mvp_spectator_enabled or _mvp_inventory_visible or _live2_build_mode):
+			client.earth_strike(float(_body_pose.pitch))
+
+
+func _command_live2_primary(args: Array[String]) -> Dictionary:
+	if _buildings == null or _live2_build_mode or _mvp_inventory_visible:
+		return super._command_live2_primary(args)
+	if _mvp_spectator_enabled:
+		return _spectator_blocked()
+	if not _m3_attached or _carry_for(m3_multiplayer_client_runtime.get_local_player_id()).held:
+		return {"success":false, "error_code":"PICK_HANDS_BUSY", "output":"G — освободить руки"}
+	var now := Time.get_ticks_msec()
+	if now - _pick_time < Buildings.INTERVAL_MS:
+		return {"success":true, "output":""}
+	_pick_time = now
+	_pick_due = now + 150
+	_first_pick.swing()
+	_external_pick(char1_avatar_presentation).swing()
+	return {"success":true, "output":""}
+
+
+func _on_earth_swing(event: Dictionary) -> void:
+	var id := String(event.actor)
+	if id == m3_multiplayer_client_runtime.get_local_player_id():
+		_last_swing = event
+		_swing_at = Time.get_ticks_msec()
+	elif is_instance_valid(_m3_remote_presenters.get(id)):
+		_external_pick(_m3_remote_presenters[id]).swing()
+
+
+func _house_status(_args: Array[String]) -> Dictionary:
+	if _buildings == null:
+		return {"success":false, "error_code":"EARTH_HOUSES_NOT_READY"}
+	var report := {"buildings":_buildings.reports, "swing":_last_swing, "pitch":_body_pose.pitch}
+	return {"success":true, "details":report, "output":JSON.stringify(report)}
 
 
 # Shape only the local keyboard stick. Replicated movement still comes from
@@ -431,6 +510,10 @@ func _on_live2_async_command_result(result: Dictionary) -> void:
 func register_runtime_commands(registry, owner_id: String) -> void:
 	super.register_runtime_commands(registry, owner_id)
 	if _mvp_free_camera:
+		_register_command(registry, owner_id, {
+			"id": "earth.houses", "category": "character", "description": "Состояние зданий полигона",
+			"usage": "earth.houses"
+		}, _house_status)
 		_register_command(registry, owner_id, {
 			"id": "earth.spectator", "category": "character", "description": "Свободная камера над Землёй",
 			"usage": "earth.spectator [status|on|off|move <right> <up> <forward>]"
@@ -896,6 +979,10 @@ func _refresh_range_hud() -> void:
 		item += "     F  Свет"
 	_live2_connection_label.visible = _live2_connection_state != "CONNECTED"
 	var seam: Dictionary = client.get_product_seam_state() if client.has_method("get_product_seam_state") else {}
+	if not _last_swing.is_empty() and Time.get_ticks_msec() - _swing_at < 1450:
+		var site := int(_last_swing.site)
+		peer_text = "Вне досягаемости   ·   Подойдите к стене" if site < 0 else "%s   ·   Отделено частей %d" % [
+			Buildings.TITLES[site], _buildings.reports[site].removed]
 	_range_hud.refresh(client.get_local_player_id(), seam, peer_text, item,
 		_mvp_spectator_enabled, camera.global_position.distance_to(earth_explorer.global_position),
 		_char1_third_person, _flight.speed_mps(), _flight.clearance_m)
@@ -915,6 +1002,7 @@ func _set_mvp_spectator_enabled(enabled: bool) -> void:
 		_submit_mvp_neutral_input()
 		_clear_i2s_focus()
 		char1_avatar_presentation.set_first_person_mode(false)
+		_pick_due = 0
 		_flight.enter(char1_avatar_presentation, earth_explorer.get_camera(), _range.anchor, earth_world)
 	else:
 		set_char1_camera_third_person(_char1_third_person)

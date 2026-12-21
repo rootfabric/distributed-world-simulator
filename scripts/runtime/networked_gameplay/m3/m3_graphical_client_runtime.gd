@@ -2,6 +2,19 @@ extends "res://scripts/runtime/networked_gameplay/m3/m3_graphical_client_runtime
 
 signal resource_mining_updated(snapshot: Dictionary)
 signal product_seam_updated(state: Dictionary)
+signal earth_house_frame(packet: Dictionary)
+signal earth_swing(event: Dictionary)
+var earth_frames := {}
+var _earth_strike_serial := 0
+
+
+func earth_strike(pitch: float) -> bool:
+	if not _joined or OS.get_environment("DWS_EARTH_MVP") != "1":
+		return false
+	_earth_strike_serial += 1
+	return _send_on_channel("EARTH_STRIKE", {"pitch":pitch, "serial":_earth_strike_serial},
+		RealtimeChannelPolicy.CONTROL, "RELIABLE_ORDERED", false)
+
 
 const ResourceMiningSnapshot = preload(
 	"res://scripts/runtime/networked_gameplay/p3/resource_mining_snapshot.gd"
@@ -25,6 +38,7 @@ var _product_seam_rejections := 0
 
 
 func _reset_extended_reconnect_replica_state() -> void:
+	earth_frames.clear()
 	_resource_mining_snapshot.clear()
 	_resource_snapshot_updates = 0
 	_resource_delta_updates = 0
@@ -68,6 +82,13 @@ func _accept_compact_snapshot(snapshot: Dictionary) -> void:
 func _handle_message(payload: Dictionary) -> void:
 	var message_type := String(payload.get("type", ""))
 	match message_type:
+		"EARTH_HOUSE_FRAME":
+			if OS.get_environment("DWS_EARTH_MVP") == "1" and payload.get("stats") is Dictionary:
+				earth_frames[int(payload.stats.site)] = payload
+				earth_house_frame.emit(payload)
+		"EARTH_SWING":
+			if OS.get_environment("DWS_EARTH_MVP") == "1":
+				earth_swing.emit(payload)
 		"PRODUCT_SEAM_STATE":
 			_accept_product_seam_state(Dictionary(payload.get("state", {})))
 			return

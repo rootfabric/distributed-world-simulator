@@ -8,7 +8,7 @@ from live2.live2_automation_client import request
 SHOVEL = "item/grip/shovel/1"
 
 
-def run(game):
+def run(game, houses=False):
     trace = []
     identities = {}
 
@@ -207,6 +207,11 @@ def run(game):
         game.wait(lambda: check_grip(""), "avatars and tools visible", 35)
         look("a",0,-.8)
         checkpoint("spawn","aa")
+        if houses:
+            from earth_house_trial import exercise
+            exercise(game, call, command, status, capture, toggle, walk, look, pos, act, trace)
+            passed = True
+            return
         act("a","pickup shovel","a")
         walk("b",-3,0)
         look("b",math.pi/2)

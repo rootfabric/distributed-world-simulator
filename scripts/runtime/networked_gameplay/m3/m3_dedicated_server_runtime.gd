@@ -40,6 +40,44 @@ var _live2_diagnostics = Live2Diagnostics.new()
 # M3 is still the only transport and M6 persistence gateway.
 var _outpost = null
 var _spatial_link = null
+var _earth_houses = null
+
+
+func _send_house_frame(peer: String, packet: Dictionary) -> void:
+	_send_on_channel(peer, "EARTH_HOUSE_FRAME", packet, RealtimeChannelPolicy.RESYNC, "RELIABLE_ORDERED")
+
+
+func _broadcast_house_frame(packet: Dictionary) -> void:
+	for peer in _peer_to_player:
+		_send_house_frame(peer, packet)
+
+
+func _earth_strike(peer: String, session: String, payload: Dictionary) -> void:
+	if _earth_houses == null or not _is_peer_compatible(peer, session):
+		return
+	if not _peer_to_player.has(peer) or _peer_to_session.get(peer) != session:
+		return
+	var actor: String = _peer_to_player[peer]
+	var row: Dictionary = _service.get_player(actor)
+	if not row.get("connected", false) or row.get("transport_session_id") != session:
+		return
+	if not _service.product_mutation_allowed(actor) or _service.get_product_seam_state(actor).region_id != "region/user1/a":
+		return
+	if not _p1b_item_pending.is_empty() or not _outpost.pending.is_empty():
+		return
+	if not _service.get_canonical_item_graph_port().earth_carried_ids(actor).is_empty():
+		return
+	var pitch = payload.get("pitch")
+	var serial = payload.get("serial")
+	if typeof(pitch) not in [TYPE_FLOAT, TYPE_INT] or not is_finite(pitch) or absf(pitch) > 1.55:
+		return
+	if typeof(serial) not in [TYPE_INT, TYPE_FLOAT] or not is_finite(serial) or serial < 1 or serial > 2147483647 or serial != int(serial):
+		return
+	var event: Dictionary = _earth_houses.strike(actor, row, pitch, int(serial))
+	if not event.is_empty():
+		for other in _peer_to_player:
+			_send(other, "EARTH_SWING", event)
+
 
 func setup(config: Dictionary) -> Dictionary:
 	var enabled := OS.has_environment("DWS_SPATIAL_PORT")
@@ -56,6 +94,11 @@ func setup(config: Dictionary) -> Dictionary:
 		_service.bind_spatial_link(_spatial_link)
 		_outpost = preload("res://scripts/runtime/networked_gameplay/spatial_lab/earth_outpost_port.gd").new()
 		_outpost.bind(self, _spatial_link)
+		if OS.get_environment("DWS_EARTH_MVP") == "1":
+			_earth_houses = load("res://scripts/world/earth/earth_buildings.gd").new()
+			add_child(_earth_houses)
+			_earth_houses.setup(true)
+			_earth_houses.changed.connect(_broadcast_house_frame)
 	return result
 
 func _run_fixed_tick(server_tick: int) -> void:
@@ -267,6 +310,9 @@ func _handle_message(peer_id: String, session_id: String, payload: Dictionary) -
 
 func _handle_v0_message(peer_id: String, session_id: String, payload: Dictionary) -> void:
 	var message_type := String(payload.get("type", ""))
+	if message_type == "EARTH_STRIKE":
+		_earth_strike(peer_id, session_id, payload)
+		return
 	if message_type == "RESOURCE_COMMAND" or message_type == "RESOURCE_RESYNC_REQUEST":
 		if not _is_peer_compatible(peer_id, session_id):
 			_reject_pre_handshake_message(peer_id, payload)
@@ -284,6 +330,9 @@ func _publish_join_replica_extensions(peer_id: String) -> void:
 	# Admission may complete from the deferred queue, outside this dispatcher.
 	# Keep resources on the same reliable RESYNC stream after a successful ACK.
 	_send_resource_snapshot(peer_id, "PLAYER_JOINED")
+	if _earth_houses != null:
+		for frame in _earth_houses.join_frames():
+			_send_house_frame(peer_id, frame)
 
 
 func _reject_construction_id_collision(peer_id: String, operation_id: String, kind: String) -> bool:

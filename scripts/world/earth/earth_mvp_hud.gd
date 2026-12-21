@@ -90,4 +90,4 @@ func refresh(identity: String, seam: Dictionary, peer: String, item: String,
 	elif not item.is_empty():
 		_actions.text = "%s     Y  Передать     G  Положить     T  Бросить     F3  Полёт" % item
 	else:
-		_actions.text = "E  Подобрать     V  Камера     F3  Полёт     Лента — граница серверов"
+		_actions.text = "ЛКМ  Удар киркой     E  Подобрать     V  Камера     F3  Полёт"

@@ -23,6 +23,16 @@ class RemoteMovement extends "res://scripts/runtime/networked_gameplay/services/
 				and next.get("ownership_epoch") == record.ownership_epoch
 				and next.get("transport_session_id") == record.get("transport_session_id")
 				and next.get("last_input_sequence") == sequence):
+				if not earth_walls.is_empty():
+					var old := Vector3(record.position.x, record.position.y, record.position.z)
+					var goal := Vector3(next.position.x, next.position.y, next.position.z)
+					var allowed := slide_walls(old, goal)
+					if goal.x != allowed.x:
+						next.position.x = allowed.x
+						next.velocity.x = 0.0
+					if goal.z != allowed.z:
+						next.position.z = allowed.z
+						next.velocity.z = 0.0
 				return body
 		link.failed = true
 		return {"success": false, "error_code": "SPATIAL_COMPUTE_FAILED"}

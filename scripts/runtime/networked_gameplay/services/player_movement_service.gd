@@ -1,5 +1,29 @@
 extends RefCounted
 
+# Registered only by the Earth range in its M3 and client processes.
+static var earth_walls := {}
+
+
+static func slide_walls(before: Vector3, pos: Vector3) -> Vector3:
+	for center: Vector2 in earth_walls:
+		if absf(pos.x - center.x) > 6.0 or absf(pos.z - center.y) > 6.0:
+			continue
+		for box: AABB in earth_walls[center]:
+			if pos.y + 1.78 <= box.position.y or pos.y + 0.24 >= box.end.y:
+				continue
+			if before.z > box.position.z and before.z < box.end.z:
+				if before.x <= box.position.x and pos.x > box.position.x:
+					pos.x = box.position.x
+				elif before.x >= box.end.x and pos.x < box.end.x:
+					pos.x = box.end.x
+			if pos.x > box.position.x and pos.x < box.end.x:
+				if before.z <= box.position.z and pos.z > box.position.z:
+					pos.z = box.position.z
+				elif before.z >= box.end.z and pos.z < box.end.z:
+					pos.z = box.end.z
+	return pos
+
+
 const InputSequence = preload("res://scripts/network/simulation/input_sequence.gd")
 const StateCodec = preload("res://scripts/runtime/listen_host/playable_state_codec.gd")
 const SCHEMA := "planet_simulator.player_movement_service.v1"
@@ -130,6 +154,13 @@ func _apply_movement(
 	else:
 		velocity.y -= _gravity_mps2 * delta_seconds
 	position += velocity * delta_seconds
+	if not earth_walls.is_empty():
+		var allowed := slide_walls(previous_position, position)
+		if position.x != allowed.x:
+			velocity.x = 0
+		if position.z != allowed.z:
+			velocity.z = 0
+		position = allowed
 	if position.y < PLAYGROUND_GROUND_HEIGHT_M:
 		position.y = PLAYGROUND_GROUND_HEIGHT_M
 		velocity.y = 0.0
