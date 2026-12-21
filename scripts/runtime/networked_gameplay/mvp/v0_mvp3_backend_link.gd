@@ -102,6 +102,8 @@ func _complete_rpc(result: Dictionary) -> Dictionary:
 
 func rpc_call(body: Dictionary) -> Dictionary:
 	if not failure_code.is_empty() or sequence >= Protocol.MAX_RPC_CALLS or _rpc_in_flight:
+		push_warning("Backend %s unavailable for %s (cause=%s sequence=%d in_flight=%s disconnects=%d)" % [
+			authority, body.get("kind", ""), failure_code, sequence, _rpc_in_flight, disconnects])
 		return Protocol.failure("MVP3_BACKEND_LINK_UNAVAILABLE")
 	_rpc_in_flight = true
 	sequence += 1

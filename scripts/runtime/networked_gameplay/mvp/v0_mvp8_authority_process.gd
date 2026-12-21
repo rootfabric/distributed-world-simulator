@@ -707,6 +707,14 @@ func _recovery_init8(body: Dictionary) -> Dictionary:
 
 
 func handle_rpc(body: Dictionary) -> Dictionary:
+	# These commands can synchronously serialize an entire 100-part structure.
+	# Use the same bounded ENet protection as the gateway, including on failure.
+	if body.get("kind", "") in ["MVP8_BUILD_APPLY", "MVP8_CHECKPOINT", "MVP8_RECOVERY_CONSTRUCTION"]:
+		return _guarded_authority_call6(_dispatch_mvp8.bind(body))
+	return _dispatch_mvp8(body)
+
+
+func _dispatch_mvp8(body: Dictionary) -> Dictionary:
 	var kind := String(body.get("kind", ""))
 	if bool(cfg.get("mvp8_recovery", false)):
 		if kind == "MVP8_RECOVERY_SETUP":
