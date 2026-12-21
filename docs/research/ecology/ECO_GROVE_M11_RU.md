@@ -91,3 +91,5 @@
 [Независимая проверка](grove-m11/m11-review.md) · [Контроль M10](grove-m11/m11-regression.log) · [Повтор](grove-m11/m11-replay.log) · [Растр](grove-m11/m11_raster.log) · [Сравнение скорости](grove-m11/m11_bench.log) · [Сцена](grove-m11/m11_scene.log)
 
 Исследовательская ветка LAB. PC0 RED, активная миссия ECO-GROVE-M11 отсутствует. В World не интегрировано.
+
+[Следующий опыт M12 — непрерывные координаты и LOD на 100 000 шагов](ECO_GROVE_M12_RU.md)

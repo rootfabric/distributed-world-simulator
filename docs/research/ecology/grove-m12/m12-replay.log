@@ -1,0 +1,3 @@
+PASS steps 100000 median/p99 ns 477200 1582900 stock 1658705 bytes 983080
+.csv identical True
+-100000.bin identical True
