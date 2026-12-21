@@ -70,3 +70,5 @@ python validation/ecology/living_patch/m16_hydrology.py
 ```
 
 Python требует NumPy. В validation/ecology/living_patch доступны m16_checks.gd для Godot Double без окна и m16_scene.gd для разрешения 1600 × 900. В галерею входят PNG из Godot и измерения. Большие бинарные состояния формируются локально. [Независимый разбор](grove-m16/m16-review.md) и [лог](grove-m16/m16-independent.log) относятся к исследовательскому полигону LAB. PC0 RED. Миссии ECO-GROVE-M16 нет в каталоге. Продуктовая интеграция в World не проводилась.
+
+Продолжение — [M17 · Живая долина на 64 км²](ECO_GROVE_M17_RU.md).

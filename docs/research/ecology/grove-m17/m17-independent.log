@@ -1,0 +1,17 @@
+D8 PASS, outlets 1996 largest catchment ha 3673.2160000000003
+100000 changed links 0 range cm -16 32
+D8 PASS, outlets 1996 largest catchment ha 3683.8912
+250000 changed links 14271 range cm -32 49
+D8 PASS, outlets 1996 largest catchment ha 3672.4480000000003
+500000 changed links 20680 range cm -64 79
+D8 PASS, outlets 1996 largest catchment ha 3696.5632
+750000 changed links 24383 range cm -91 98
+D8 PASS, outlets 1996 largest catchment ha 3682.4320000000002
+1000000 changed links 28102 range cm -111 107
+main meadow first 81394 last 37820 all_five 31168 any 92612
+main lakes first 32837 last 34334 all_five 31525 any 35670
+main rivers first 11815 last 16506 all_five 2175 any 32126
+main flooded first 67455 last 79043 all_five 44351 any 105395
+main riparian first 14068 last 31309 all_five 4049 any 58684
+main trees first 72585 last 112754 all_five 39979 any 144715
+main PASS 110 water balances, sediment and spatial checks

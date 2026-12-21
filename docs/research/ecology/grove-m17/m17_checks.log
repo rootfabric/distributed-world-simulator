@@ -1,0 +1,28 @@
+Godot Engine v4.7.1.stable.double.custom_build.a13da4feb (2026-07-13 21:00:28 UTC) - https://godotengine.org
+
+restored 0 advanced to 512
+restored 500000 advanced to 500512
+restored 750000 advanced to 750512
+replay across drainage rebuild exact
+464 steps replay exact
+families 618 897 full bytes 156037356
+tick 1000001 changed 20 bytes 686932
+tick 1000002 changed 20 bytes 841484
+tick 1000003 changed 20 bytes 867020
+tick 1000004 changed 20 bytes 839076
+tick 1000005 changed 20 bytes 788684
+tick 1000006 changed 20 bytes 769028
+tick 1000007 changed 20 bytes 765756
+tick 1000008 changed 20 bytes 854404
+tick 1000009 changed 20 bytes 818172
+tick 1000010 changed 20 bytes 880292
+tick 1000011 changed 20 bytes 817188
+tick 1000012 changed 20 bytes 835052
+tick 1000013 changed 20 bytes 781980
+tick 1000014 changed 20 bytes 854740
+tick 1000015 changed 20 bytes 891388
+tick 1000016 changed 20 bytes 860596
+evicted 1910
+warm 8 steps incl transfer median/max us 21463 25752
+incremental statistics identical to full recount
+M17 CHECKS PASS
