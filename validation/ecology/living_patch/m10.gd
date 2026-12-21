@@ -19,7 +19,7 @@ func _init():
 				quit(1)
 				return
 			if value==20260912 and edge and model.storms and model.dormancy:
-				var file := FileAccess.open("res://artifacts/living/m10-%d.bin"%t,FileAccess.WRITE)
+				var file := FileAccess.open("res://artifacts/living/m10-v3-%d.bin"%t,FileAccess.WRITE)
 				file.store_buffer(model.snapshot())
 				file.close()
 		if t==ticks:

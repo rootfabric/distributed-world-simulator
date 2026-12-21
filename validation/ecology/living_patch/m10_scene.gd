@@ -3,8 +3,9 @@ func _initialize():
 	call_deferred("run")
 
 func capture(name: String):
-	await process_frame
-	await RenderingServer.frame_post_draw
+	for frame in 3:
+		await process_frame
+		await RenderingServer.frame_post_draw
 	if root.get_texture().get_image().save_png("res://artifacts/living/m10-"+name+".png")!=OK:
 		push_error("capture failed")
 		quit(1)
@@ -13,7 +14,7 @@ func run():
 	var lab = load("res://scenes/labs/ecology/eco_mosaic.tscn").instantiate()
 	root.add_child(lab)
 	for t in [0,40,80,120,180,240,320,450,600,1000,2000,3000,5000,10000]:
-		if not lab.model.restore(FileAccess.get_file_as_bytes("res://artifacts/living/m10-%d.bin"%t)) or lab.model.tick!=t:
+		if not lab.model.restore(FileAccess.get_file_as_bytes("res://artifacts/living/m10-v3-%d.bin"%t)) or lab.model.tick!=t:
 			push_error("load "+str(t))
 			quit(1)
 			return

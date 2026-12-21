@@ -13,7 +13,7 @@ var landing := PackedInt32Array()
 const Record = preload("record.gd")
 const SIDE := 64
 const COUNT := SIDE*SIDE
-const VERSION := "eco.mosaic.v2"
+const VERSION := "eco.mosaic.v3"
 const TILE := 64
 enum { X,Z,WET,SOIL,HUMUS,LOG,LOG_AGE,GRASS,BUSH,BUSH_AGE,BUSH_MASS,
 	SPECIES,GENE,GENERATION,AGE,MASS,HEIGHT,RADIUS,STRESS,
@@ -119,6 +119,15 @@ func disperse(out: PackedInt32Array):
 		var bush := data[a+BUSH_MASS]>=21
 		if not tree and not bush:
 			continue
+		# Shrub dispersal is independent of tree landing and dormancy.
+		var brush_roll := hash([seed_value,tick,i,772])
+		if bush and brush_roll%3==0:
+			var x := data[a+X]/400+(brush_roll/61)%7-2
+			var z := data[a+Z]/400+(brush_roll/701)%7-3
+			if x>=0 and x<SIDE and z>=0 and z<SIDE:
+				var b := landing[z*SIDE+x]
+				if b>=0:
+					out[b+BRUSH]=data[a+BUSH]
 		var h := hash([seed_value,tick,i,91])
 		if tree and h%(3 if data[a+SPECIES]%2==1 else 5)==0:
 			var span := 15 if data[a+SPECIES]%2==1 else 9
@@ -142,13 +151,6 @@ func disperse(out: PackedInt32Array):
 					out[b+INHERIT]=clampi(data[a+GENE]+(h/59)%17-8,-90,90)
 					out[b+LINE]=data[a+GENERATION]+1
 					out[b+TTL]=LIFE[data[a+SPECIES]-1]
-		if bush and h%3==0:
-			var x := data[a+X]/400+(h/61)%7-2
-			var z := data[a+Z]/400+(h/701)%7-3
-			if x>=0 and x<SIDE and z>=0 and z<SIDE:
-				var b := landing[z*SIDE+x]
-				if b>=0:
-					out[b+BRUSH]=data[a+BUSH]
 
 # The previous canopy is read-only. Each tile writes only its own rows.
 func grow(tile: int,source: PackedInt32Array,rain: int,parts: Array):
@@ -235,7 +237,7 @@ func grow(tile: int,source: PackedInt32Array,rain: int,parts: Array):
 			var penalty := mismatch+kin*75+grass
 			# Exposed seedlings of shade specialists suffer desiccation.
 			if kind%2==0 and sunlight>720:
-				penalty+=(sunlight-720)*2
+				penalty+=sunlight-720
 			var suitable := mismatch<185 and data[a+WET]>155 and data[a+WET]<935
 			if suitable and sap==0 and food>=3 and wet>150 and sunlight>(330 if kind%2==1 else 115) and h%1000<maxi(15,480-penalty):
 				out[q+YOUNG]=kind

@@ -2,7 +2,7 @@ extends SceneTree
 const W = preload("res://scripts/research/ecology/v2/living_patch/mosaic.gd")
 
 func _init():
-	var state := FileAccess.get_file_as_bytes("res://artifacts/living/m10-1000.bin")
+	var state := FileAccess.get_file_as_bytes("res://artifacts/living/m10-v3-1000.bin")
 	var models := [W.new(),W.new()]
 	var times := [[],[]]
 	for model in models:
