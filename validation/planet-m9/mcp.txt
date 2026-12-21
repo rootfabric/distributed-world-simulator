@@ -1,0 +1,22 @@
+{
+  version: '4.7.1.stable.double.custom_build.a13da4feb',
+  raw: {
+    code: 0,
+    stdout: '4.7.1.stable.double.custom_build.a13da4feb\r\n',
+    stderr: '',
+    timedOut: false
+  }
+}
+managed godot-1
+{"active":0,"auto":false,"balance":-8.73114913702011e-11,"busy":false,"chain":[],"contacts":0,"control":0,"hits":0,"lost":0,"peak":0,"stage":0,"target":[1116.68364228589,260.318990222106],"zoom":false}
+{"active":0,"auto":true,"balance":-8.73114913702011e-11,"busy":false,"chain":[],"contacts":2,"control":0,"hits":1,"lost":0,"peak":10,"stage":1,"target":[1116.68364228589,260.318990222106],"zoom":false}
+{"active":0,"auto":true,"balance":-8.73114913702011e-11,"busy":false,"chain":[],"contacts":2,"control":0,"hits":2,"lost":0,"peak":10,"stage":2,"target":[1116.68364228589,260.318990222106],"zoom":false}
+{"active":36,"auto":true,"balance":0,"busy":true,"chain":[{"cause":"shot","face":0,"floor":5,"joules":0,"live":0,"ratio":0,"shot":3,"tick":0},{"cause":"impact","face":0,"floor":4,"joules":11200.6790624407,"live":16,"ratio":2.54498506486251,"shot":3,"tick":30}],"contacts":3,"control":1,"hits":3,"lost":2,"peak":36,"stage":3,"target":[1116.68364228589,260.318990222106],"zoom":false}
+{"active":54,"auto":true,"balance":-2.91038304567337e-11,"busy":true,"chain":[{"cause":"shot","face":0,"floor":5,"joules":0,"live":0,"ratio":0,"shot":3,"tick":0},{"cause":"impact","face":0,"floor":4,"joules":11200.6790624407,"live":16,"ratio":2.54498506486251,"shot":3,"tick":30},{"cause":"impact","face":0,"floor":3,"joules":3208.18381421115,"live":36,"ratio":1.29592322318651,"shot":3,"tick":77}],"contacts":5,"control":1,"hits":3,"lost":3,"peak":54,"stage":3,"target":[1116.68364228589,260.318990222106],"zoom":false}
+{"active":0,"auto":false,"balance":-5.82076609134674e-11,"busy":false,"chain":[{"cause":"shot","face":0,"floor":5,"joules":0,"live":0,"ratio":0,"shot":3,"tick":0},{"cause":"impact","face":0,"floor":4,"joules":11200.6790624407,"live":16,"ratio":2.54498506486251,"shot":3,"tick":30},{"cause":"impact","face":0,"floor":3,"joules":3208.18381421115,"live":36,"ratio":1.29592322318651,"shot":3,"tick":77},{"cause":"impact","face":0,"floor":2,"joules":2728.11872360825,"live":54,"ratio":1.00190104542557,"shot":3,"tick":109},{"cause":"impact","face":0,"floor":1,"joules":6015.81152423018,"live":72,"ratio":1.30274483213183,"shot":3,"tick":152}],"contacts":9,"control":1,"hits":3,"lost":5,"peak":90,"stage":3,"target":[1116.68364228589,260.318990222106],"zoom":false}
+{"active":0,"auto":false,"balance":-5.82076609134674e-11,"busy":false,"chain":[{"cause":"shot","face":0,"floor":5,"joules":0,"live":0,"ratio":0,"shot":3,"tick":0},{"cause":"impact","face":0,"floor":4,"joules":11200.6790624407,"live":16,"ratio":2.54498506486251,"shot":3,"tick":30},{"cause":"impact","face":0,"floor":3,"joules":3208.18381421115,"live":36,"ratio":1.29592322318651,"shot":3,"tick":77},{"cause":"impact","face":0,"floor":2,"joules":2728.11872360825,"live":54,"ratio":1.00190104542557,"shot":3,"tick":109},{"cause":"impact","face":0,"floor":1,"joules":6015.81152423018,"live":72,"ratio":1.30274483213183,"shot":3,"tick":152}],"contacts":9,"control":1,"hits":3,"lost":5,"peak":90,"stage":3,"target":[830.787923669578,-99.2749227178628],"zoom":true}
+{"active":0,"auto":false,"balance":-8.73114913702011e-11,"busy":false,"chain":[],"contacts":0,"control":0,"hits":0,"lost":0,"peak":0,"stage":0,"target":[1116.68364228589,260.318990222106],"zoom":false}
+{"active":0,"auto":false,"balance":-8.73114913702011e-11,"busy":false,"chain":[],"contacts":2,"control":0,"hits":1,"lost":0,"peak":10,"stage":0,"target":[1116.68364228589,260.318990222106],"zoom":false}
+{"active":0,"auto":false,"balance":-8.73114913702011e-11,"busy":false,"chain":[],"contacts":0,"control":0,"hits":0,"lost":0,"peak":0,"stage":0,"target":[1116.68364228589,260.318990222106],"zoom":false}
+INPUT_DONE
+errors []
