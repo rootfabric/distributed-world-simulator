@@ -1,0 +1,265 @@
+{
+  "head": "8dc60fa52b4baa10dfcce3b85167280a3efce20c",
+  "trial": "earth-pair-8ca57bb5a9",
+  "passed": true,
+  "server": {
+    "event": "ready",
+    "tick": 0,
+    "time_ms": 1797854087082,
+    "m3": 18308,
+    "items": 100,
+    "workers": {
+      "A": 17448,
+      "B": 19624
+    }
+  },
+  "camera": {
+    "orbit": "a",
+    "top": {
+      "active": true,
+      "body": [
+        -4.999999999899891,
+        -2.204854911691534e-05,
+        15.999999998994426
+      ],
+      "camera": [
+        -404.2411758975335,
+        10659731.630977303,
+        48.112384725094294
+      ],
+      "third_person": false,
+      "posts": 160,
+      "body_visible": true,
+      "speed_mps": 7800000.0,
+      "clearance_m": 10659731.544895414,
+      "distance_m": 10659731.638524152
+    },
+    "opposite": {
+      "active": true,
+      "body": [
+        -4.99999999989989,
+        -2.2048549117803518e-05,
+        15.99999999899443
+      ],
+      "camera": [
+        4564850.8858851725,
+        -22780532.707296792,
+        -46.74596885626578
+      ],
+      "third_person": false,
+      "posts": 160,
+      "body_visible": true,
+      "speed_mps": 7800000.0,
+      "clearance_m": 10660700.635842837,
+      "distance_m": 23233393.6326584
+    },
+    "back": {
+      "active": true,
+      "body": [
+        -4.99999999989989,
+        -2.204854911735943e-05,
+        15.999999998994431
+      ],
+      "camera": [
+        -2994549.5448772805,
+        10394411.037741682,
+        47.62125265559562
+      ],
+      "third_person": false,
+      "posts": 160,
+      "body_visible": true,
+      "speed_mps": 7800000.0,
+      "clearance_m": 10660700.635843012,
+      "distance_m": 10817165.888264755
+    },
+    "descent": {
+      "active": true,
+      "body": [
+        -4.99999999989989,
+        -2.2048549117137384e-05,
+        15.99999999899443
+      ],
+      "camera": [
+        -2786999.9833314265,
+        9232348.172060477,
+        44.32066605349797
+      ],
+      "third_person": false,
+      "posts": 160,
+      "body_visible": true,
+      "speed_mps": 7800000.0,
+      "clearance_m": 9480248.635843018,
+      "distance_m": 9643837.08948218
+    }
+  },
+  "spectators": [
+    {
+      "spectator": "a",
+      "initial": {
+        "active": true,
+        "body": [
+          -4.999999999899891,
+          -2.2048549117803518e-05,
+          15.999999998994431
+        ],
+        "camera": [
+          -9.999999999899872,
+          3.249977951869368,
+          16.000000430412822
+        ],
+        "third_person": false,
+        "posts": 160,
+        "body_visible": true,
+        "speed_mps": 9.0,
+        "clearance_m": 3.2500058859586716,
+        "distance_m": 5.963430221166351
+      },
+      "moved": {
+        "active": true,
+        "body": [
+          -4.999999999899891,
+          -2.2048549118025562e-05,
+          15.999999998994431
+        ],
+        "camera": [
+          -18.254112006195996,
+          11.837443604134023,
+          16.000022705719815
+        ],
+        "third_person": false,
+        "posts": 160,
+        "body_visible": true,
+        "speed_mps": 9.0,
+        "clearance_m": 11.837489837780595,
+        "distance_m": 17.770680295205675
+      },
+      "far": {
+        "active": true,
+        "body": [
+          -4.99999999989989,
+          -2.204854911691534e-05,
+          15.99999999899443
+        ],
+        "camera": [
+          -151.23954570177148,
+          134.63402216508985,
+          18.000381065312645
+        ],
+        "third_person": false,
+        "posts": 160,
+        "body_visible": true,
+        "speed_mps": 9.0,
+        "clearance_m": 134.5448952978477,
+        "distance_m": 198.7871527861405
+      },
+      "back": {
+        "active": false,
+        "body": [
+          -4.999999999899891,
+          -2.2048549118247607e-05,
+          15.999999998994433
+        ],
+        "camera": [
+          -4.741514724636692,
+          1.7499781542753494,
+          16.000004607862536
+        ],
+        "third_person": false,
+        "posts": 160,
+        "body_visible": true,
+        "speed_mps": 7800000.0,
+        "clearance_m": 9480248.635843018,
+        "distance_m": 1.7689870964579733
+      }
+    },
+    {
+      "spectator": "b",
+      "initial": {
+        "active": true,
+        "body": [
+          -3.000000000007912,
+          -2.0793110615313637e-05,
+          15.999999999977703
+        ],
+        "camera": [
+          1.999999999987084,
+          3.2499792072922,
+          16.000007073813734
+        ],
+        "third_person": true,
+        "posts": 160,
+        "body_visible": true,
+        "speed_mps": 9.0,
+        "clearance_m": 3.249999607913196,
+        "distance_m": 5.963430221157811
+      },
+      "moved": {
+        "active": true,
+        "body": [
+          -3.0000000000079123,
+          -2.079311061642386e-05,
+          15.999999999977703
+        ],
+        "camera": [
+          10.25410122472038,
+          11.837455222383143,
+          16.00004031457664
+        ],
+        "third_person": true,
+        "posts": 160,
+        "body_visible": true,
+        "speed_mps": 9.0,
+        "clearance_m": 11.83748355973512,
+        "distance_m": 17.770679156812193
+      },
+      "far": {
+        "active": true,
+        "body": [
+          -3.000000000007912,
+          -2.0793110614869548e-05,
+          15.9999999999777
+        ],
+        "camera": [
+          143.23938375132715,
+          134.6342107914388,
+          14.000498257060373
+        ],
+        "third_person": true,
+        "posts": 160,
+        "body_visible": true,
+        "speed_mps": 9.0,
+        "clearance_m": 134.48020013514906,
+        "distance_m": 198.78715170139202
+      },
+      "back": {
+        "active": false,
+        "body": [
+          -3.0000000000079123,
+          -2.0793110615313637e-05,
+          15.999999999977703
+        ],
+        "camera": [
+          0.29155519213269043,
+          3.3773104956812667,
+          15.550011540498733
+        ],
+        "third_person": true,
+        "posts": 160,
+        "body_visible": true,
+        "speed_mps": 9.0,
+        "clearance_m": 134.48020013514906,
+        "distance_m": 4.737424598959296
+      }
+    }
+  ],
+  "crossings": {
+    "a": 20,
+    "b": 20
+  },
+  "items_sha256": "66d585a943dc876f23b2328567fc020aae20cb8863e51f08a77bab688a1af26f",
+  "images_sha256": {
+    "camera-orbit.png": "0c6d38ad5b66773747885104f76edb6a01f92ca3aa71322fd4097e284fb53b0e",
+    "camera-antipode.png": "2eccff5eabedead91cc15fa123998961f74a529747cee826b4317147589de598",
+    "camera-lap.png": "e37b40c2fd9760b1f42a0221db770c20294ce837e22e7b818e99f46edb3e1646"
+  }
+}
