@@ -59,8 +59,8 @@ class Earth:
         self.godot, self.folder = str(godot), Path(folder)
         self.folder.mkdir(parents=True, exist_ok=False)
         self.items, self.steps = items, steps
-        # A local simulation budget of 8 ms within a 60 Hz gameplay step.
-        self.policy = Placement(125, Policy.fast() if fast else Policy())
+        # Ore runs every sixth M3 tick. Reserve 1/3 of its 100 ms period for a worker.
+        self.policy = Placement(30, Policy.fast() if fast else Policy())
         self.demand = Event()
         self.stop = Event()
         self.bound = Event()
@@ -156,7 +156,8 @@ class Earth:
 
     def boot(self):
         self.directory = Directory(self.folder / "spatial.sqlite", world_id="world/earth")
-        self.counts = {"1-1": 0, OUTPOST: self.items * 3 // 5, "3-1": self.items - self.items * 3 // 5, EAST: 0}
+        hot = (self.items - 2) * 3 // 5
+        self.counts = {"1-1": 1, OUTPOST: hot, "3-1": self.items - 2 - hot, EAST: 1}
         states = {}
         for role in ("A", "B"):
             self.workers[role] = self.spawn(role)

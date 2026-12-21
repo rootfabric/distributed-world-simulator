@@ -101,7 +101,7 @@ def main():
     parser.add_argument('--expected-head')
     parser.add_argument('--restart-after-seconds', type=int, default=110)
     parser.add_argument('--items', type=int, default=6000)
-    parser.add_argument('--steps', type=int, default=20)
+    parser.add_argument('--steps', type=int, default=52)
     args = parser.parse_args()
     args.godot = Path(engine_path(str(args.godot)))
     require(args.restart_after_seconds >= 60, 'RESTART_WINDOW_TOO_SHORT')
