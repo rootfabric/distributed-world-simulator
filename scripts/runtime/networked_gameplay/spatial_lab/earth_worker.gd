@@ -7,12 +7,17 @@ const Movement = preload("res://scripts/runtime/networked_gameplay/services/play
 const Outpost = preload("res://scripts/runtime/networked_gameplay/spatial_lab/earth_outpost.gd")
 var domains := {}
 var staged_domains := {}
+var proposals := {}
 var movement := Movement.new()
 var identity := OS.get_environment("LAB_TOKEN")
 var active := {}
 var staged := {}
 var generations := {}
 var simulation := Thread.new()
+var validation := Thread.new()
+var checking := ""
+var checked := ""
+var summary_cache := {}
 var prepared_tick := -1
 var prepared_steps := 0
 
@@ -30,7 +35,35 @@ func _initialize() -> void:
 			break
 	if simulation.is_started():
 		simulation.wait_to_finish()
+	finish_validation()
 	quit()
+
+# This job has no active lease or mutable simulation references. The only
+# reusable result is a summary of the exact bytes validated in this process.
+func finish_validation() -> void:
+	if validation.is_started():
+		summary_cache = validation.wait_to_finish()
+		checked = checking
+		checking = ""
+
+func prepare_outpost(req: Dictionary) -> Dictionary:
+	if not domains.is_empty():
+		return {"error": "ACTIVE_OUTPOST_VALIDATION"}
+	if validation.is_started() and not validation.is_alive():
+		finish_validation()
+	if checked == req.digest:
+		if summary_cache.has("error"):
+			return summary_cache
+		return {"ready": true, "digest": checked}
+	if not validation.is_started():
+		if req.get("blob", "").is_empty():
+			return {"ready": false, "required": true}
+		if req.blob.sha256_text() != req.digest:
+			return {"error": "OUTPOST_INVALID_PREVIEW"}
+		checking = req.digest
+		if validation.start(Outpost.run.bind(req.blob)) != OK:
+			return {"error": "OUTPOST_PREVIEW_THREAD"}
+	return {"ready": false, "required": checking != req.digest}
 
 func owns(key: String, generation: int) -> bool:
 	return active.has(key) and generations.get(key, -1) == generation
@@ -44,6 +77,8 @@ func handle(req: Dictionary) -> Dictionary:
 				active[key] = Model.seed(key, int(req.counts[key]), {})
 				generations[key] = 1
 			return {"cells": active}
+		"outpost_prepare":
+			return prepare_outpost(req)
 		"stage":
 			for key in req.cells:
 				if active.has(key) or key != req.cells[key].id:
@@ -51,17 +86,24 @@ func handle(req: Dictionary) -> Dictionary:
 				staged[key] = req.cells[key]
 			var digest := ""
 			var summary := {}
+			var warmed := false
 			for key in staged:
 				if staged[key].has("domain"):
 					var blob := String(req.get("blob", ""))
 					digest = blob.sha256_text()
 					if digest != staged[key].domain:
 						return {"error": "OUTPOST_DIGEST_MISMATCH"}
-					summary = Outpost.run(blob)
+					# A new commit may have landed while the preview was running.
+					# Join before using this process's private M0 workspace.
+					finish_validation()
+					warmed = checked == digest
+					summary = summary_cache if warmed else Outpost.run(blob)
+					checked = ""
+					summary_cache = {}
 					if summary.has("error"):
 						return summary
 					staged_domains[key] = blob
-			return {"cells": staged, "digest": digest, "summary": summary}
+			return {"cells": staged, "digest": digest, "summary": summary, "warmed": warmed}
 		"activate":
 			for key in req.generations:
 				if not staged.has(key):
@@ -77,6 +119,7 @@ func handle(req: Dictionary) -> Dictionary:
 			for key in req.generations:
 				if not owns(key, int(req.generations[key])):
 					return {"error": "RETIRE_STALE"}
+				proposals.erase(key)
 				domains.erase(key)
 				active.erase(key)
 				generations.erase(key)
@@ -85,14 +128,18 @@ func handle(req: Dictionary) -> Dictionary:
 			if not owns(req.key, int(req.generation)) or active[req.key].get("domain", "") != req.base:
 				return {"error": "OUTPOST_FENCED"}
 			if req.op == "outpost_install":
-				if req.blob.sha256_text() != req.digest:
+				var blob: String = req.get("blob", proposals.get(req.key, ""))
+				if blob.is_empty() or blob.sha256_text() != req.digest:
 					return {"error": "OUTPOST_INSTALL_CORRUPT"}
-				domains[req.key] = req.blob
+				domains[req.key] = blob
+				proposals.erase(req.key)
 				active[req.key].domain = req.digest
 				return {"digest": req.digest}
 			if not domains.has(req.key) or domains[req.key].sha256_text() != req.base:
 				return {"error": "OUTPOST_MISSING"}
 			var response := Outpost.run(domains[req.key], Outpost.unpack(req.command))
+			if not response.get("proposal", "").is_empty():
+				proposals[req.key] = response.proposal
 			response.generation = req.generation
 			response.base = req.base
 			return response

@@ -112,7 +112,11 @@ static func validate(value: Dictionary) -> Dictionary:
 		return _failure("AUTHORITATIVE_SESSION_MISMATCH", "checkpoint session does not match authority state")
 	if typeof(value["checksum"]) != TYPE_STRING or not _is_sha256(String(value["checksum"])):
 		return _failure("INVALID_AUTHORITATIVE_CHECKPOINT_CHECKSUM", "checkpoint checksum must be lowercase SHA-256")
-	if String(value["checksum"]) != compute_checksum(value):
+	# The JSON safety walk above produced the same normalized, detached
+	# payload as compute_checksum. Only its envelope checksum is excluded.
+	var payload: Dictionary = safe.value
+	payload.erase("checksum")
+	if String(value["checksum"]) != JSON.stringify(payload, "", true, true).sha256_text():
 		return _failure("AUTHORITATIVE_CHECKPOINT_CHECKSUM_MISMATCH", "checkpoint checksum mismatch")
 	return {"success": true, "error_code": "", "message": ""}
 
@@ -124,6 +128,12 @@ static func validate_progression(candidate: Dictionary, current: Dictionary) -> 
 	var current_validation: Dictionary = validate(current)
 	if not bool(current_validation.get("success", false)):
 		return _failure("CURRENT_AUTHORITATIVE_CHECKPOINT_INVALID", "Current checkpoint is invalid")
+	return _compare_validated(candidate, current)
+
+
+# Internal to the repository's synchronous write. Both inputs have just
+# passed validate(), including the currently committed file read from disk.
+static func _compare_validated(candidate: Dictionary, current: Dictionary) -> Dictionary:
 	if int(candidate["generation"]) <= int(current["generation"]):
 		return _failure("AUTHORITATIVE_GENERATION_ROLLBACK", "checkpoint generation must increase")
 	if int(candidate["previous_generation"]) != int(current["generation"]):

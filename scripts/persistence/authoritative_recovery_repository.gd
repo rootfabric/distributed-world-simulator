@@ -38,7 +38,7 @@ func save_atomic(checkpoint: Dictionary) -> Dictionary:
 		var current_result: Dictionary = _read_checkpoint(active_path)
 		if not bool(current_result.get("success", false)):
 			return _failure("CURRENT_AUTHORITATIVE_CHECKPOINT_CORRUPTED", {"cause": current_result})
-		var progression: Dictionary = CheckpointScript.validate_progression(checkpoint, current_result["details"]["checkpoint"])
+		var progression: Dictionary = CheckpointScript._compare_validated(checkpoint, current_result["details"]["checkpoint"])
 		if not bool(progression.get("success", false)):
 			var failure_details: Dictionary = {"message": String(progression.get("message", ""))}
 			if OS.get_environment("DWS_NET_SMOOTH_TEST_HOOKS") == "1" and String(progression.get("error_code", "")) == "SAME_REVISION_AUTHORITATIVE_MUTATION":
@@ -61,10 +61,7 @@ func save_atomic(checkpoint: Dictionary) -> Dictionary:
 					"ownership_revision_current": int(Dictionary(current_raw.get("ownership", {})).get("revision", -1)),
 				}
 			return _failure(String(progression.get("error_code", "AUTHORITATIVE_CHECKPOINT_ROLLBACK")), failure_details)
-	var prepared: Dictionary = prepare(checkpoint)
-	if not bool(prepared.get("success", false)):
-		return prepared
-	return commit_prepared(String(prepared["details"]["pending_path"]))
+	return _write_validated(checkpoint, true)
 
 
 func prepare(checkpoint: Dictionary) -> Dictionary:
@@ -73,6 +70,10 @@ func prepare(checkpoint: Dictionary) -> Dictionary:
 	var validation: Dictionary = CheckpointScript.validate(checkpoint)
 	if not bool(validation.get("success", false)):
 		return _failure(String(validation.get("error_code", "INVALID_AUTHORITATIVE_CHECKPOINT")), {"message": String(validation.get("message", ""))})
+	return _write_validated(checkpoint, false)
+
+
+func _write_validated(checkpoint: Dictionary, commit_now: bool) -> Dictionary:
 	var pending_path: String = root_path.path_join(
 		".authoritative-checkpoint.%d.%d.pending.json" % [OS.get_process_id(), Time.get_ticks_usec()]
 	)
@@ -87,10 +88,15 @@ func prepare(checkpoint: Dictionary) -> Dictionary:
 	if write_error != OK:
 		_remove(pending_path)
 		return _failure("AUTHORITATIVE_PENDING_WRITE_FAILED", {"path": pending_path, "godot_error": write_error})
-	var verify: Dictionary = _read_checkpoint(pending_path)
+	# Validate the actual serialized representation, including the round-trip
+	# through the JSON parser. Bind it to the exact bytes we just wrote.
+	var expected := encoded.to_utf8_buffer()
+	var verify: Dictionary = _read_checkpoint(pending_path, expected)
 	if not bool(verify.get("success", false)):
 		_remove(pending_path)
 		return _failure("AUTHORITATIVE_PENDING_VERIFY_FAILED", {"cause": verify})
+	if commit_now:
+		return _replace_verified(pending_path, expected, int(checkpoint["generation"]))
 	return _success({"pending_path": pending_path, "generation": int(checkpoint["generation"])})
 
 
@@ -100,11 +106,22 @@ func commit_prepared(pending_path: String) -> Dictionary:
 	var normalized_pending: String = _global_path(pending_path).simplify_path()
 	if normalized_pending.get_base_dir() != root_path or not normalized_pending.get_file().ends_with(".pending.json"):
 		return _failure("INVALID_AUTHORITATIVE_PENDING_PATH")
-	var pending_result: Dictionary = _read_checkpoint(normalized_pending)
+	var expected := FileAccess.get_file_as_bytes(normalized_pending)
+	if expected.is_empty():
+		return _failure("AUTHORITATIVE_PENDING_INVALID")
+	var pending_result: Dictionary = _read_checkpoint(normalized_pending, expected)
 	if not bool(pending_result.get("success", false)):
 		return _failure("AUTHORITATIVE_PENDING_INVALID", {"cause": pending_result})
+	return _replace_verified(normalized_pending, expected, int(pending_result.details.checkpoint.generation))
+
+
+# Only this call owns the proof of a full validation. Check both sides of
+# rename byte-for-byte. Never cache an assertion across writes or processes.
+func _replace_verified(normalized_pending: String, expected: PackedByteArray, generation: int) -> Dictionary:
 	var had_active: bool = FileAccess.file_exists(active_path)
 	for _attempt in range(MAX_REPLACE_ATTEMPTS):
+		if FileAccess.get_file_as_bytes(normalized_pending) != expected:
+			return _failure("AUTHORITATIVE_PENDING_INVALID")
 		if had_active:
 			_remove(previous_path)
 			var backup_error: int = DirAccess.rename_absolute(active_path, previous_path)
@@ -113,17 +130,16 @@ func commit_prepared(pending_path: String) -> Dictionary:
 				continue
 		var replace_error: int = DirAccess.rename_absolute(normalized_pending, active_path)
 		if replace_error == OK:
-			var active_result: Dictionary = _read_checkpoint(active_path)
-			if bool(active_result.get("success", false)):
+			if FileAccess.get_file_as_bytes(active_path) == expected:
 				return _success({
 					"path": active_path,
 					"previous_path": previous_path if had_active else "",
-					"generation": int(active_result["details"]["checkpoint"]["generation"]),
+					"generation": generation,
 				})
 			_remove(active_path)
 			if had_active and FileAccess.file_exists(previous_path):
 				DirAccess.rename_absolute(previous_path, active_path)
-			return _failure("AUTHORITATIVE_COMMIT_VERIFY_FAILED", {"cause": active_result})
+			return _failure("AUTHORITATIVE_COMMIT_VERIFY_FAILED", {"cause": "COMMITTED_BYTES_CHANGED"})
 		if had_active and FileAccess.file_exists(previous_path) and not FileAccess.file_exists(active_path):
 			DirAccess.rename_absolute(previous_path, active_path)
 		OS.delay_msec(RETRY_DELAY_MS)
@@ -176,14 +192,17 @@ func cleanup_pending_files() -> Dictionary:
 	return _success({"removed": removed})
 
 
-func _read_checkpoint(path: String) -> Dictionary:
+func _read_checkpoint(path: String, expected: PackedByteArray = PackedByteArray()) -> Dictionary:
 	if not FileAccess.file_exists(path):
 		return _failure("AUTHORITATIVE_CHECKPOINT_FILE_NOT_FOUND", {"path": path})
 	var file := FileAccess.open(path, FileAccess.READ)
 	if file == null:
 		return _failure("AUTHORITATIVE_CHECKPOINT_OPEN_FAILED", {"path": path, "godot_error": FileAccess.get_open_error()})
-	var text: String = file.get_as_text()
+	var bytes := file.get_buffer(file.get_length())
 	file.close()
+	if not expected.is_empty() and bytes != expected:
+		return _failure("AUTHORITATIVE_CHECKPOINT_BYTES_CHANGED", {"path": path})
+	var text: String = bytes.get_string_from_utf8()
 	if text.strip_edges().is_empty():
 		return _failure("AUTHORITATIVE_CHECKPOINT_EMPTY", {"path": path})
 	var parser := JSON.new()

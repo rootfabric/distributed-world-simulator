@@ -4,44 +4,56 @@ const MAX_SAFE_JSON_INTEGER: int = 9007199254740991
 
 
 static func canonicalize(value, path: String = "$") -> Dictionary:
+	# Build the diagnostic path only on failure. On success the only containers
+	# allocated per tree node are the detached arrays and dictionaries themselves.
+	var error: Array[String] = []
+	var normalized = _normalize(value, error)
+	if not error.is_empty():
+		return _failure(path + error[0], error[1])
+	return {"success": true, "value": normalized, "error": ""}
+
+
+static func _normalize(value, error: Array[String]):
 	match typeof(value):
 		TYPE_NIL, TYPE_BOOL, TYPE_STRING:
-			return {"success": true, "value": value, "error": ""}
+			return value
 		TYPE_INT:
-			var integer_value: int = int(value)
-			if integer_value < -MAX_SAFE_JSON_INTEGER or integer_value > MAX_SAFE_JSON_INTEGER:
-				return _failure(path, "Integer exceeds the safe JSON range")
-			return {"success": true, "value": integer_value, "error": ""}
+			if value >= -MAX_SAFE_JSON_INTEGER and value <= MAX_SAFE_JSON_INTEGER:
+				return value
+			error.assign(["", "Integer exceeds the safe JSON range"])
 		TYPE_FLOAT:
-			var number: float = float(value)
+			var number: float = value
 			if is_nan(number) or is_inf(number):
-				return _failure(path, "Non-finite floating-point value")
-			if number == floor(number):
-				if absf(number) > float(MAX_SAFE_JSON_INTEGER):
-					return _failure(path, "Integer-valued number exceeds the safe JSON range")
-				return {"success": true, "value": int(number), "error": ""}
-			return {"success": true, "value": number, "error": ""}
+				error.assign(["", "Non-finite floating-point value"])
+			elif number != floor(number):
+				return number
+			elif absf(number) <= float(MAX_SAFE_JSON_INTEGER):
+				return int(number)
+			else:
+				error.assign(["", "Integer-valued number exceeds the safe JSON range"])
 		TYPE_ARRAY:
 			var output: Array = []
+			output.resize(value.size())
 			for index in range(value.size()):
-				var child: Dictionary = canonicalize(value[index], "%s[%d]" % [path, index])
-				if not bool(child.get("success", false)):
-					return child
-				output.append(child.get("value"))
-			return {"success": true, "value": output, "error": ""}
+				output[index] = _normalize(value[index], error)
+				if not error.is_empty():
+					error[0] = "[%d]" % index + error[0]
+					return null
+			return output
 		TYPE_DICTIONARY:
 			var output: Dictionary = {}
-			for key_value in value.keys():
-				if typeof(key_value) != TYPE_STRING:
-					return _failure(path, "Dictionary keys must be String")
-				var key: String = String(key_value)
-				var child: Dictionary = canonicalize(value[key_value], "%s.%s" % [path, key])
-				if not bool(child.get("success", false)):
-					return child
-				output[key] = child.get("value")
-			return {"success": true, "value": output, "error": ""}
+			for key in value:
+				if typeof(key) != TYPE_STRING:
+					error.assign(["", "Dictionary keys must be String"])
+					return null
+				output[key] = _normalize(value[key], error)
+				if not error.is_empty():
+					error[0] = "." + key + error[0]
+					return null
+			return output
 		_:
-			return _failure(path, "Godot runtime value is forbidden in network DTO: %s" % type_string(typeof(value)))
+			error.assign(["", "Godot runtime value is forbidden in network DTO: %s" % type_string(typeof(value))])
+	return null
 
 
 static func canonical_json(value) -> String:
@@ -57,13 +69,14 @@ static func payload_hash(value) -> String:
 
 
 static func finalize_json_checksum(value: Dictionary) -> Dictionary:
-	var candidate: Dictionary = value.duplicate(true)
+	var candidate: Dictionary = value.duplicate(false)
 	candidate["checksum"] = ""
 	var round_trip: Dictionary = json_round_trip(candidate)
 	if not bool(round_trip.get("success", false)) or not round_trip.get("value") is Dictionary:
 		return {}
-	candidate = Dictionary(round_trip.get("value", {})).duplicate(true)
-	var payload := candidate.duplicate(true)
+	# JSON.parse_string has already detached every descendant.
+	candidate = round_trip.value
+	var payload := candidate.duplicate(false)
 	payload.erase("checksum")
 	candidate["checksum"] = payload_hash(payload)
 	return candidate

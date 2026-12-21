@@ -101,8 +101,11 @@ class Outpost:
         role = owner(earth.directory.routes()[OUTPOST])
         proc = earth.workers[role]
         try:
+            # A proposal already lives on this exact process. Only a bootstrap
+            # or a session update needs to resend the complete graph.
+            data = {} if fields else {"blob": blob}
             installed = proc.request("outpost_install", key=OUTPOST, generation=fence[1],
-                                     base=base, digest=self.ref, blob=blob)
+                                     base=base, digest=self.ref, **data)
             require(installed["digest"] == self.ref, "OUTPOST_INSTALL")
         except OSError:
             # M6 and SQLite have committed. Restart from that cut, never re-execute.
