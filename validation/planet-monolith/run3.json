@@ -1,0 +1,195 @@
+{
+  "after": {
+    "frame": {
+      "max": 102,
+      "median": 4,
+      "n": 300,
+      "p95": 5
+    },
+    "scheduler": {
+      "max": 0.2128,
+      "median": 0.186233333333333,
+      "n": 21,
+      "p95": 0.208633333333333
+    },
+    "visits": 0
+  },
+  "before": {
+    "frame": {
+      "max": 86,
+      "median": 5,
+      "n": 300,
+      "p95": 5
+    },
+    "scheduler": {
+      "max": 0.211266666666667,
+      "median": 0.184833333333333,
+      "n": 21,
+      "p95": 0.204233333333333
+    },
+    "visits": 0
+  },
+  "compaction_frame": 445,
+  "cpu": "13th Gen Intel(R) Core(TM) i9-13900H",
+  "empty": {
+    "frame": {
+      "max": 66,
+      "median": 4,
+      "n": 300,
+      "p95": 5
+    },
+    "scheduler": {
+      "max": 0.250733333333333,
+      "median": 0.190166666666667,
+      "n": 21,
+      "p95": 0.2088
+    },
+    "visits": 0
+  },
+  "engine": "4.7.1-stable (custom_build)",
+  "failed": false,
+  "impact_frame": 16981,
+  "impacts": {
+    "1200": {
+      "bake_inside_model": {
+        "max": 614,
+        "median": 478,
+        "n": 25,
+        "p95": 594
+      },
+      "geometry": {
+        "max": 2466,
+        "median": 1645,
+        "n": 25,
+        "p95": 2034
+      },
+      "holes": 0,
+      "model": {
+        "max": 1204,
+        "median": 880,
+        "n": 25,
+        "p95": 1030
+      },
+      "total": {
+        "max": 3280,
+        "median": 2525,
+        "n": 25,
+        "p95": 3070
+      }
+    },
+    "2352": {
+      "bake_inside_model": {
+        "max": 1771,
+        "median": 1449,
+        "n": 25,
+        "p95": 1710
+      },
+      "geometry": {
+        "max": 2751,
+        "median": 2193,
+        "n": 25,
+        "p95": 2680
+      },
+      "holes": 3,
+      "model": {
+        "max": 2524,
+        "median": 2030,
+        "n": 25,
+        "p95": 2371
+      },
+      "total": {
+        "max": 5172,
+        "median": 4242,
+        "n": 25,
+        "p95": 4769
+      }
+    },
+    "24": {
+      "bake_inside_model": {
+        "max": 1,
+        "median": 0,
+        "n": 25,
+        "p95": 1
+      },
+      "geometry": {
+        "max": 143,
+        "median": 29,
+        "n": 25,
+        "p95": 49
+      },
+      "holes": 0,
+      "model": {
+        "max": 127,
+        "median": 87,
+        "n": 25,
+        "p95": 118
+      },
+      "total": {
+        "max": 270,
+        "median": 119,
+        "n": 25,
+        "p95": 180
+      }
+    },
+    "43008": {
+      "bake_inside_model": {
+        "max": 5279,
+        "median": 4063,
+        "n": 25,
+        "p95": 5163
+      },
+      "geometry": {
+        "max": 9592,
+        "median": 7752,
+        "n": 25,
+        "p95": 9258
+      },
+      "holes": 385,
+      "model": {
+        "max": 9697,
+        "median": 8154,
+        "n": 25,
+        "p95": 9576
+      },
+      "total": {
+        "max": 18106,
+        "median": 16030,
+        "n": 25,
+        "p95": 17312
+      }
+    },
+    "96": {
+      "bake_inside_model": {
+        "max": 479,
+        "median": 335,
+        "n": 25,
+        "p95": 444
+      },
+      "geometry": {
+        "max": 1914,
+        "median": 991,
+        "n": 25,
+        "p95": 1264
+      },
+      "holes": 0,
+      "model": {
+        "max": 620,
+        "median": 472,
+        "n": 25,
+        "p95": 580
+      },
+      "total": {
+        "max": 2351,
+        "median": 1494,
+        "n": 25,
+        "p95": 1793
+      }
+    }
+  },
+  "scheduler_batch": 30000,
+  "setup": 411202,
+  "ticks": 259,
+  "unit": "us",
+  "visits": 259,
+  "walls": 1000
+}

@@ -1,0 +1,6 @@
+Godot Engine v4.7.1.stable.double.custom_build.a13da4feb (2026-07-13 21:00:28 UTC) - https://godotengine.org
+
+CYCLE 1 ticks 101 direct 13 lost 28 crushed 0 decks 3 roof 6 mass 730.0 bodies 26 groups 3
+CYCLE 2 ticks 84 direct 30 lost 47 crushed 0 decks 4 roof 8 mass 1052.0 bodies 49 groups 6
+CYCLE 0 ticks 39 direct 0 lost 17 crushed 1 decks 2 roof 4 mass 460.0 bodies 9 groups 1
+HOUSE_TEST 4965 errors 0
