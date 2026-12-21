@@ -83,6 +83,13 @@ def exercise(game, call, command, status, capture, walk, look, pos, act, trace):
     strike("a")
     strike("a")
     assert 1.10 < initial-pos("a")["y"] < 1.20
+    if game.station=="slope":
+        call("a","movement.set",jump=True,move_z=-.63,look_yaw=0,look_pitch=-.15,ttl_ms=3200)
+        time.sleep(4.3)
+        exit_pos=pos("a")
+        print("left slope",exit_pos,flush=True)
+        assert exit_pos["z"] > 7 and abs(exit_pos["y"]) < .01
+        trace.append(dict(left_slope=exit_pos))
     if game.station=="deep":
         before=pos("a")
         strike("a",-.25)

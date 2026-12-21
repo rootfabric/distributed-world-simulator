@@ -71,7 +71,9 @@ func project_excavation(old: Dictionary, next: Dictionary, input: Dictionary, dt
 			pos.z = snappedf(dest.z, 0.000001)
 		# Never reset a falling/ascending player to the uncut plane while
 		# the client is still receiving the chunks around the player.
-		if prev.y < 0.0:
+		# A step off the last edited tile can leave a submillimetre
+		# penetration. Match the contact tolerance used on that tile.
+		if prev.y < -CONTACT_M:
 			next.position = prev.duplicate()
 			next.velocity = {"x":0.0, "y":0.0, "z":0.0}
 		return
