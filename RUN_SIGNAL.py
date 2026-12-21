@@ -73,6 +73,10 @@ def run(args):
     if args.toolbox:
         walkthrough = "res://tests/research/fabric_planet/toolbox_walk.gd"
 
+    if args.room:
+        runtime = "res://scripts/research/fabric_planet/room.gd"
+        walkthrough = "res://tests/research/fabric_planet/room_walk.gd"
+
     def start(name, entry=runtime, *extra):
         role = "P2" if name == "resume" else name
         visual = role in ("P1", "P2") and (
@@ -233,7 +237,10 @@ def run(args):
             if "DRAINED" not in logs["gateway"]:
                 (out / "drain").touch()
                 continue
-            if args.toolbox:
+            if args.room:
+                from tools.live2.room_audit import audit_room
+                result = audit_room(logs)
+            elif args.toolbox:
                 from tools.live2.toolbox_audit import audit_toolbox
                 result = audit_toolbox(logs)
             elif args.menu:
@@ -274,7 +281,9 @@ def run(args):
                     else ["P1-deck"]
                     + ([] if args.sandbox else ["P1-beacon", "P2-beacon"])
                 )
-                if args.toolbox:
+                if args.room:
+                    shots = ["P1-built", "P1-loaded", "P1-fall", "P1-restored", "P1-held", "P1-ready"]
+                elif args.toolbox:
                     shots = ["P1-mount", "P1-frame", "P1-incline", "P1-empty"]
                 elif args.menu:
                     shots = ["P1-closed", "P1-loaded", "P1-jam", "P1-taken"]
@@ -343,7 +352,12 @@ if __name__ == "__main__":
     cli.add_argument("--chest", action="store_true", help="FABRIC portable chest with hinged lid")
     cli.add_argument("--menu", action="store_true", help="FABRIC storage menu trial")
     cli.add_argument("--toolbox", action="store_true", help="FABRIC tool case and detachable cassette")
+    cli.add_argument("--room", action="store_true", help="F13 destructible block workshop")
     args = cli.parse_args()
+    if args.room:
+        if args.depot or args.depot_away or args.workshop or args.chest or args.menu or args.toolbox:
+            cli.error("--room is a separate FABRIC mode")
+        args.depot = True
     if args.toolbox and args.menu:
         cli.error("choose --toolbox or --menu")
     if args.menu or args.toolbox:

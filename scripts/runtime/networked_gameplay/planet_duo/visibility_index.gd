@@ -109,7 +109,33 @@ static func _chest(c: Variant) -> bool:
 		"bare","cart","bolted","closed","lifting","held","prop","falling","cargo","shelf"]
 
 
+static func _room(r: Variant) -> bool:
+	if not r is Dictionary or r.size() != 11 or not r.get("blocks") is PackedInt32Array:
+		return false
+	for key in ["revision","failed","repairs","falling","groups","fragments","cuts"]:
+		if not r.get(key) is int or r[key] < 0:
+			return false
+	for key in ["mass","force","peak"]:
+		if not r.get(key) is float or not is_finite(r[key]) or r[key] < 0:
+			return false
+	var a: PackedInt32Array = r.blocks
+	if a.size() > 630 or a.size()%9 or r.revision < 1:
+		return false
+	var used := {}
+	for i in range(0,a.size(),9):
+		var p := Vector3i(a[i],a[i+1],a[i+2])
+		if p.x < -3 or p.x > 3 or p.z < -2 or p.z > 2 or p.y < 0 or p.y > 5 or used.has(p):
+			return false
+		if a[i+3] not in [0,1,2] or a[i+4] < 0 or a[i+4] > 30 or a[i+5] not in [0,5] or (
+				a[i+6] < 0 or a[i+7] < 0 or a[i+7] > 550*p.y or a[i+8] < -1 or a[i+8] > r.fragments):
+			return false
+		used[p] = true
+	return true
+
+
 static func valid_extra(field: String, s: Dictionary) -> bool:
+	if field == "room":
+		return s.get("model") == "floor" and _room(s.room)
 	if field == "chest":
 		return s.get("model") == "floor" and _platform(s.get("depot")) and _chest(s.chest)
 	if field == "depot":
@@ -161,7 +187,7 @@ static func project(record: Dictionary, distance: float) -> Dictionary:
 			if s.has(key):
 				out[key] = s[key]
 		if record.kind == "building":
-			for field in ["depot","joint","chest"]:
+			for field in ["depot","joint","chest","room"]:
 				if s.has(field) and valid_extra(field,s):
 					out[field] = s[field].duplicate()
 	return out

@@ -24,7 +24,7 @@ func changes(stock: RefCounted, players: Array, round_id: int, space: RefCounted
 			if row.has("plan"):
 				item.cell = row.plan.cell
 				item.turn = row.plan.turn
-			for extra in ["depot","joint","chest"]:
+			for extra in ["depot","joint","chest","room"]:
 				if row.has(extra):
 					item[extra] = row[extra].duplicate()
 			current[id] = item
