@@ -54,7 +54,7 @@ func _edge(a: Vector2, b: Vector2) -> void:
 		var next := a.lerp(b, float(span + 1) / SPANS)
 		var right: Vector3 = _sample.call(next)
 		_post(left, span % 5 == 0)
-		if span == SPANS / 2 + 1:
+		if span == SPANS / 2 + 4:
 			_sign(left + inward * 0.08, inward, "ЗЕМЛЯ   A", "Переход через ленту")
 			_sign(left - inward * 0.08, -inward, "ПОЛИГОН   B", "Переход через ленту")
 		_ribbon(left, right, 0.97, 0.145)

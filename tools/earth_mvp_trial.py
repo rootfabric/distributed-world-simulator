@@ -87,13 +87,21 @@ def run(game):
             if observe:
                 observe = False
                 peer = "a" if role=="b" else "b"
-                time.sleep(.7)
-                view = command(peer, "character.remote.status")["details"]["remote_players"][role]
-                assert view["ready"] and not view["legacy_capsule_visible"], view
-                assert view["engine"]["semantic"] in ("walk", "run"), view
-                trace.append(dict(moving=role, observer=peer, avatar=view))
-                capture(peer, "moving")
-                time.sleep(max(0,seconds-.7)+.55)
+                started = time.monotonic()
+                samples = []
+                while time.monotonic() - started < seconds + .2:
+                    time.sleep(.12)
+                    view = command(peer, "character.remote.status")["details"]["remote_players"][role]
+                    visual = command(peer, "character.remote.visual")["details"]["players"][role]
+                    assert view["ready"] and not view["legacy_capsule_visible"] and visual["visible_in_tree"], view
+                    samples.append([visual["planar_presented"][1], view["engine"]["semantic"], visual["anchors_in_frame"]])
+                    if len(samples) == 4:
+                        capture(peer, "moving")
+                print(role, samples, flush=True)
+                trace.append(dict(moving=role, observer=peer, samples=samples))
+                assert sum(s[1] in ("walk", "run") and s[2] for s in samples) >= 2, samples
+                assert max(s[0] for s in samples) - min(s[0] for s in samples) > 5, samples
+                time.sleep(.45)
             else:
                 time.sleep(seconds+.55)
         raise AssertionError((role, pos(role), x,z))
@@ -159,11 +167,13 @@ def run(game):
         walk("b",-3,0)
         look("b",math.pi/2)
         capture("b","observer")
+        look("b",math.pi-.24,-.09)
         walk("a",-5,24,observe=True)
         checkpoint("apart","ba")
         game.wait(lambda: check_grip("a"),"shovel across seam")
         look("a",0,-.75)
         act("a","drop","")
+        look("a",-.25,-.09)
         walk("b",-3,24,observe=True)
         checkpoint("outside","bb")
         look("b",math.pi/4,-.68)
@@ -199,22 +209,36 @@ def run(game):
         act("a","give","b")
         walk("b",-3,16)
         checkpoint("finish","aa")
+        # Exercise repeated transfers with one held object and one empty hand.
+        for lap in range(3,11):
+            for target, expected in [(23, 2*lap-1), (17, 2*lap)]:
+                for r in "ab":
+                    dz = target - pos(r)["z"]
+                    call(r, "movement.set", move_z=-dz/10, sprint=True, ttl_ms=835, look_yaw=0)
+                time.sleep(1.13)
+                for r in "ab":
+                    if status(r)["seam_crossings"] < expected:
+                        walk(r, pos(r)["x"], target)
+                    assert status(r)["seam_crossings"] == expected
+                assert check_grip("b")
+            print("Round trip", lap, flush=True)
+        checkpoint("repeated","aa")
         actions = [e for e in game.earth.events if e["event"] == "region_item" and e["success"]]
         assert [event["role"] for event in actions] == list("BAAAAAB"), actions
         for role in "ab":
             events = [e for e in game.earth.events if e.get("actor")==role]
             assert {e["role"] for e in events if e["event"] == "movement"} == {"A","B"}
             assert any(e["event"] == "presence" and e["role"] == "A" and e["carried"] == [SHOVEL] for e in events)
-            assert status(role)["seam_crossings"] == 4
+            assert status(role)["seam_crossings"] == 20
         for log in list(game.folder.glob("*/runtime.log")) + list((game.folder/"spatial").glob("*.log")):
             txt = log.read_text(encoding="utf-8",errors="replace")
             assert "SCRIPT ERROR:" not in txt and "ERROR:" not in txt, log
         for role in "ab":
             state = status(role)
-            assert state["seam_roundtrips"] == 2, state
-        assert status("a")["item_graph_checksum"] == status("b")["item_graph_checksum"]
+            assert state["seam_roundtrips"] == 10, state
+        checksum = status("a")["item_graph_checksum"]
+        assert checksum and checksum == status("b")["item_graph_checksum"]
         passed = True
     finally:
         (game.folder/"trial.json").write_text(json.dumps(dict(head=game.head,passed=passed,
             identities=identities,trace=trace,events=game.earth.events),indent=2))
-
