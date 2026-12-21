@@ -77,6 +77,10 @@ def run(args):
         runtime = "res://scripts/research/fabric_planet/room.gd"
         walkthrough = "res://tests/research/fabric_planet/room_walk.gd"
 
+    if args.house:
+        runtime = "res://scripts/research/fabric_planet/house_game.gd"
+        walkthrough = "res://tests/research/fabric_planet/house_walk.gd"
+
     if args.bricks:
         runtime = "res://scripts/research/fabric_planet/brick_game.gd"
         walkthrough = "res://tests/research/fabric_planet/brick_walk.gd"
@@ -241,7 +245,10 @@ def run(args):
             if "DRAINED" not in logs["gateway"]:
                 (out / "drain").touch()
                 continue
-            if args.bricks:
+            if args.house:
+                from tools.live2.house_audit import audit_house
+                result = audit_house(logs)
+            elif args.bricks:
                 from tools.live2.brick_audit import audit_bricks
                 result = audit_bricks(logs)
             elif args.room:
@@ -288,7 +295,9 @@ def run(args):
                     else ["P1-deck"]
                     + ([] if args.sandbox else ["P1-beacon", "P2-beacon"])
                 )
-                if args.bricks:
+                if args.house:
+                    shots = ["P1-born", "P1-fall", "P1-pile", "P1-sleep", "P1-ready"]
+                elif args.bricks:
                     shots = ["P1-born", "P1-flight", "P1-hole", "P1-cascade", "P1-sleep"]
                 elif args.room:
                     shots = ["P1-built", "P1-loaded", "P1-fall", "P1-restored", "P1-held", "P1-ready"]
@@ -363,9 +372,11 @@ if __name__ == "__main__":
     cli.add_argument("--toolbox", action="store_true", help="FABRIC tool case and detachable cassette")
     cli.add_argument("--room", action="store_true", help="F13 destructible block workshop")
     cli.add_argument("--bricks", action="store_true", help="FABRIC brick wall impact trial")
+    cli.add_argument("--house", action="store_true", help="FABRIC destructible masonry house")
     args = cli.parse_args()
-    if args.room or args.bricks:
-        if (args.room and args.bricks) or args.depot or args.depot_away or args.workshop or args.chest or args.menu or args.toolbox:
+    if args.room or args.bricks or args.house:
+        if sum((args.house, args.room, args.bricks, args.depot, args.depot_away,
+                args.workshop, args.chest, args.menu, args.toolbox)) > 1:
             cli.error("choose a single FABRIC mode")
         args.depot = True
     if args.toolbox and args.menu:

@@ -54,7 +54,7 @@ func unpack(packet: Dictionary, player: String) -> Dictionary:
 			if row.has("cell"):
 				item.plan = {"cell":row.cell, "deck":row.deck, "piece":row.model, "turn":row.turn}
 			if row.kind == "building":
-				for extra in ["depot","joint","chest","room","bricks"]:
+				for extra in ["depot","joint","chest","room","bricks","house"]:
 					if row.has(extra):
 						item[extra] = row[extra].duplicate()
 				mine.placed.append(item)

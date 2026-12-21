@@ -146,7 +146,29 @@ static func _bricks(r: Variant) -> bool:
 		r.direct<=320 and r.lost<=320 and r.crushed<=320 and r.direct+r.lost+r.crushed==holes)
 
 
+static func _house(r: Variant) -> bool:
+	if not r is Dictionary or r.size()!=18 or not r.get("hp") is PackedByteArray or (
+			r.hp.size()!=560 or not r.get("poses") is PackedVector3Array or
+			not r.get("ball") is Vector3 or not r.ball.is_finite() or r.ball.length()>48):
+		return false
+	for k in ["phase","revision","age","shots","hits","preset","decks","roofs","direct",
+			"lost","crushed","bodies","moving","bakes","packed"]:
+		if not r.get(k) is int or r[k]<0:
+			return false
+	var holes: int = r.hp.count(0)
+	if r.poses.size()!=holes*2:
+		return false
+	for v in r.poses:
+		if not v.is_finite():
+			return false
+	return r.phase<=3 and r.preset<=2 and r.revision>0 and r.decks<=8 and r.roofs<=16 and (
+		r.bodies<=holes and r.moving<=r.bodies and r.hits<=r.shots and r.direct<=holes and
+		r.lost<=holes and r.crushed<=holes and r.direct+r.lost+r.crushed==holes)
+
+
 static func valid_extra(field: String, s: Dictionary) -> bool:
+	if field == "house":
+		return s.get("model") == "floor" and _house(s.get("house"))
 	if field == "bricks":
 		return s.get("model") == "floor" and _bricks(s.bricks)
 	if field == "room":
@@ -202,7 +224,7 @@ static func project(record: Dictionary, distance: float) -> Dictionary:
 			if s.has(key):
 				out[key] = s[key]
 		if record.kind == "building":
-			for field in ["depot","joint","chest","room","bricks"]:
+			for field in ["depot","joint","chest","room","bricks","house"]:
 				if s.has(field) and valid_extra(field,s):
 					out[field] = s[field].duplicate()
 	return out

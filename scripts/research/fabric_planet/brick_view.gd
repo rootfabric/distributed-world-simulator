@@ -17,7 +17,12 @@ var dust := []
 func setup(player: String) -> bool:
 	if not super.setup(player):
 		return false
-	get_window().title = "FABRIC   /   Кирпичная стена   /   " + me
+	_setup_range(player)
+	return true
+
+
+func _setup_range(player: String) -> void:
+	get_window().title = "FABRIC   /   Кирпичная стена   /   " + player
 	selected = 2
 	for i in _options.size():
 		if i < 3:
@@ -43,7 +48,11 @@ func setup(player: String) -> bool:
 	batch.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	batch.multimesh = bricks
 	site.add_child(batch)
-	cursor = _part(site,Vector3.ZERO,Wall.SIZE+Vector3.ONE*0.012,"62ffd69f")
+	_projectile(Wall.SIZE)
+
+
+func _projectile(cursor_size: Vector3) -> void:
+	cursor = _part(site,Vector3.ZERO,cursor_size+Vector3.ONE*0.012,"62ffd69f")
 	ball = _node(site)
 	var sphere := SphereMesh.new()
 	sphere.radius = 1
@@ -55,7 +64,6 @@ func setup(player: String) -> bool:
 		var trace := _part(site,Vector3.ZERO,Vector3.ONE*(0.035+i*0.008),AMBER)
 		trace.visible = false
 		dust.append(trace)
-	return true
 
 
 func _input(event: InputEvent) -> void:
@@ -96,7 +104,11 @@ func _sync_items(mine: Dictionary, shift: float) -> void:
 	var copy := mine.duplicate()
 	copy.placed = []
 	super._sync_items(copy,shift)
-	var r: Dictionary = mine.placed[0].get("bricks",{}) if not mine.placed.is_empty() else {}
+	_update_range(mine.placed[0] if not mine.placed.is_empty() else {})
+
+
+func _update_range(row: Dictionary) -> void:
+	var r: Dictionary = row.get("bricks",{})
 	site.visible = not r.is_empty()
 	if r.is_empty():
 		state = {}
@@ -107,15 +119,7 @@ func _sync_items(mine: Dictionary, shift: float) -> void:
 	var redraw: bool = state.is_empty() or r.bakes != state.bakes or r.phase != Wall.SHOT and r.poses != state.poses
 	state = r
 	draw_step = r.age
-	ball.visible = r.phase == Wall.SHOT
-	for i in dust.size():
-		if ball.visible:
-			dust[i].position = dust[i+1].position if i+1 < dust.size() else ball.position
-			dust[i].visible = i >= dust.size()-draw_step
-		else:
-			dust[i].visible = false
-	ball.position = r.ball
-	ball.scale = Vector3.ONE*Wall.RADIUS[r.preset]
+	_draw_ball(r,Wall.RADIUS[r.preset])
 	if not redraw:
 		return
 	var idx := 0
@@ -166,6 +170,10 @@ func _aim(states: Dictionary) -> void:
 
 func _refresh_hud(mine: Dictionary, partner: Dictionary, auto_run: bool) -> void:
 	super._refresh_hud(mine,partner,auto_run)
+	_range_hud(mine)
+
+
+func _range_hud(mine: Dictionary) -> void:
 	hud.text = "FABRIC   /   "+me
 	_hotkeys.text = "ЛКМ  выстрел    1–3  масса    H  новая стена    Z  ракурс    WASD  ход    V  камера"
 	_hint.text = "Колесо   /   сменить ядро"
@@ -186,3 +194,15 @@ func _refresh_hud(mine: Dictionary, partner: Dictionary, auto_run: bool) -> void
 	if mine.notice != "" and mine.notice not in ["Выстрел","Кладка восстановлена"]:
 		_task.text = mine.notice
 	_task_tab.reset_size()
+
+
+func _draw_ball(r: Dictionary, radius: float) -> void:
+	ball.visible = r.phase == Wall.SHOT
+	for i in dust.size():
+		if ball.visible:
+			dust[i].position = dust[i+1].position if i+1 < dust.size() else ball.position
+			dust[i].visible = i >= dust.size()-draw_step
+		else:
+			dust[i].visible = false
+	ball.position = r.ball
+	ball.scale = Vector3.ONE*radius
