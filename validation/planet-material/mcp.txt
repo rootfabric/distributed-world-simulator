@@ -1,0 +1,26 @@
+{
+  version: '4.7.1.stable.double.custom_build.a13da4feb',
+  raw: {
+    code: 0,
+    stdout: '4.7.1.stable.double.custom_build.a13da4feb\r\n',
+    stderr: '',
+    timedOut: false
+  }
+}
+managed godot-1
+{"busy":false,"flex":true,"heat":false,"height":2,"hits":0,"kind":2,"level":2,"lost":0,"materials":true,"mode":2,"pause":false,"rim_mm":0,"speed":37.3716804545902,"stage":0,"stop":false,"ticks":0,"tyre":0,"wall":true}
+{"busy":false,"flex":true,"heat":false,"height":35,"hits":0,"kind":1,"level":2,"lost":0,"materials":true,"mode":0,"pause":false,"rim_mm":0,"speed":0,"stage":0,"stop":false,"ticks":0,"tyre":0,"wall":false}
+{"busy":true,"flex":true,"heat":false,"height":6,"hits":1,"kind":1,"level":1,"lost":0,"materials":true,"mode":0,"pause":true,"rim_mm":9.71967687531305,"speed":0,"stage":2,"stop":true,"ticks":68,"tyre":0,"wall":false}
+{"busy":false,"flex":true,"heat":false,"height":6,"hits":1,"kind":1,"level":1,"lost":0,"materials":true,"mode":0,"pause":false,"rim_mm":9.71967687531305,"speed":0,"stage":2,"stop":false,"ticks":111,"tyre":0,"wall":false}
+{"busy":false,"flex":true,"heat":true,"height":6,"hits":0,"kind":1,"level":1,"lost":0,"materials":true,"mode":0,"pause":false,"rim_mm":0,"speed":0,"stage":0,"stop":false,"ticks":0,"tyre":1,"wall":false}
+{"busy":false,"flex":true,"heat":true,"height":6,"hits":1,"kind":1,"level":1,"lost":0,"materials":true,"mode":0,"pause":false,"rim_mm":0,"speed":0,"stage":1,"stop":false,"ticks":111,"tyre":1,"wall":false}
+{"busy":false,"flex":true,"heat":true,"height":6,"hits":0,"kind":1,"level":1,"lost":0,"materials":true,"mode":0,"pause":false,"rim_mm":0,"speed":0,"stage":0,"stop":false,"ticks":0,"tyre":2,"wall":false}
+{"busy":false,"flex":true,"heat":true,"height":6,"hits":1,"kind":1,"level":1,"lost":0,"materials":true,"mode":0,"pause":false,"rim_mm":28.8411787140202,"speed":0,"stage":2,"stop":false,"ticks":110,"tyre":2,"wall":false}
+{"busy":false,"flex":true,"heat":true,"height":6,"hits":0,"kind":1,"level":1,"lost":0,"materials":false,"mode":0,"pause":false,"rim_mm":0,"speed":0,"stage":0,"stop":false,"ticks":0,"tyre":2,"wall":false}
+{"busy":false,"flex":true,"heat":true,"height":6,"hits":2,"kind":1,"level":1,"lost":0,"materials":false,"mode":0,"pause":false,"rim_mm":0,"speed":0,"stage":2,"stop":false,"ticks":116,"tyre":2,"wall":false}
+{"busy":false,"flex":true,"heat":true,"height":5,"hits":0,"kind":1,"level":1,"lost":0,"materials":true,"mode":1,"pause":false,"rim_mm":0,"speed":15,"stage":0,"stop":false,"ticks":0,"tyre":0,"wall":true}
+{"busy":false,"flex":true,"heat":true,"height":5,"hits":6,"kind":1,"level":1,"lost":0,"materials":true,"mode":1,"pause":false,"rim_mm":46.2668090671405,"speed":15,"stage":3,"stop":false,"ticks":152,"tyre":0,"wall":true}
+{"busy":false,"flex":true,"heat":true,"height":2,"hits":9,"kind":2,"level":2,"lost":2,"materials":true,"mode":2,"pause":false,"rim_mm":0,"speed":37.3716804545902,"stage":4,"stop":false,"ticks":344,"tyre":0,"wall":true}
+{"busy":false,"flex":true,"heat":true,"height":2,"hits":0,"kind":2,"level":2,"lost":0,"materials":true,"mode":2,"pause":false,"rim_mm":0,"speed":37.3716804545902,"stage":0,"stop":false,"ticks":0,"tyre":0,"wall":true}
+INPUT_DONE
+errors []
