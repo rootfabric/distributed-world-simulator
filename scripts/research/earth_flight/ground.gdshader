@@ -1,0 +1,160 @@
+shader_type spatial;
+render_mode cull_disabled, specular_disabled, ambient_light_disabled;
+#include "res://scripts/research/earth_flight/common.gdshaderinc"
+#include "res://scripts/research/earth_flight/terrain.gdshaderinc"
+#include "res://scripts/research/earth_flight/air.gdshaderinc"
+uniform sampler2D earth_day : source_color, filter_linear_mipmap, repeat_enable;
+uniform sampler2D earth_night : source_color, filter_linear_mipmap, repeat_enable;
+uniform sampler2D rock : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D meadow : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D fields_tex : source_color, filter_linear_mipmap, repeat_enable;
+uniform sampler2D gravel : source_color, filter_linear_mipmap, repeat_enable;
+uniform vec2 phase;
+varying vec3 ground;
+varying vec3 planet;
+varying vec3 smooth_normal;
+varying float bed;
+varying float sunlit;
+
+void vertex() {
+	float scale = max(1., eye*.36);
+	float dist = scale*(exp(log(1.+1.63*R/scale)*VERTEX.y)-1.);
+	float angle = dist/R;
+	float s = sin(angle*.5);
+	vec3 arc = vec3(VERTEX.x*sin(angle),-2.*s*s,VERTEX.z*sin(angle));
+	vec3 up = arc+vec3(0.,1.,0.);
+	vec3 offset = frame*(arc*R);
+	planet = frame*up;
+	float spacing = max(.003,(dist+scale)*.012);
+	bed = elevation(offset,planet,spacing);
+	float h = max(0.,bed);
+	ground = arc*R+up*h-vec3(0.,base+eye,0.);
+	smooth_normal = up;
+	if (dist<180000. && bed>0.) {
+		float ds = max(.26,spacing*.84);
+		vec3 dx = frame[0]*ds;
+		vec3 dz = frame[2]*ds;
+		float a = elevation(offset+dx,normalize(planet+dx/R),spacing) - elevation(offset-dx,normalize(planet-dx/R),spacing);
+		float b = elevation(offset+dz,normalize(planet+dz/R),spacing) - elevation(offset-dz,normalize(planet-dz/R),spacing);
+		smooth_normal = normalize(up-vec3(a,0.,b)/(2.*ds));
+	}
+	sunlit = 1.;
+	if (dist < 40000. && bed > 0. && sunward.y>0.) {
+		vec3 along = frame*vec3(sunward.x,0.,sunward.z);
+		float reach = max(5.,spacing*2.);
+		for (int i=0; i<7; i++) {
+			float ridge = elevation(offset+along*reach,planet,max(spacing,reach*.035));
+			sunlit = min(sunlit,smoothstep(-.045,.025,sunward.y+(bed-ridge)/reach));
+			reach *= 3.4;
+		}
+		sunlit = mix(sunlit,1.,smoothstep(16000.,40000.,dist));
+	}
+	VERTEX = ground;
+	NORMAL = up;
+}
+
+vec3 ocean(vec3 ray,vec3 up,float d,vec2 p,float light,float time) {
+	float shallow = exp(min(0.,bed)/75.);
+	vec3 water = mix(vec3(.023,.09,.166),vec3(.045,.50,.54),shallow);
+	float facing = clamp(-dot(up,ray),0.,1.);
+	vec3 normal = up;
+	if (d<36000.) {
+		float lod = log2(1.+d*.012);
+		vec2 a = p/128.;
+		vec2 b = p/32.;
+		vec2 ripple = vec2(textureLod(detail_map,a+vec2(.003,.008)*time,lod).r,
+			textureLod(detail_map,b-vec2(.011,.014)*time,lod).r);
+		ripple += .5*vec2(textureLod(detail_map,b*5.+time*.043,lod).r,
+			textureLod(detail_map,a*16.-time*.031,lod).r);
+		normal = normalize(up+vec3(ripple.x,0.,ripple.y)*.093*(1.-smoothstep(400.,32000.,d)));
+		float foam = smoothstep(-2.,.1,bed+.64*ripple.x+.44*sin(bed*4.+time*1.8+ripple.y));
+		water = mix(water,vec3(.8,.94,.93),foam);
+	}
+	vec3 reflected = reflect(ray,normal);
+	float sparkle = max(0.,dot(reflected,sunward));
+	vec3 sky_col = sky_light(reflected,0.,light);
+	float fresnel = .068+.74*pow(1.-facing,4.);
+	vec3 col = mix(water*(.075+.95*sqrt(max(light,0.))),sky_col,fresnel);
+	return col+light_color(light)*(1.24*pow(sparkle,480.)+.34*pow(sparkle,40.))*smoothstep(-.05,.1,light);
+}
+
+void fragment() {
+	float d = length(ground);
+	vec3 ray = ground/d;
+	vec3 n = normalize(planet);
+	vec3 up = transpose(frame)*n;
+	float light = dot(up,sunward);
+	float incidence = clamp(-dot(ray,up),0.,1.);
+	vec2 uv = coords(n);
+	float mip = max(0.,log2(d/2400000.));
+	vec3 satellite = textureLod(earth_day,uv,mip).rgb;
+	vec3 city = textureLod(earth_night,uv,mip).rgb;
+	vec3 normal = normalize(smooth_normal);
+	vec2 p = phase+ground.xz;
+	float close = 1.-smoothstep(12000.,125000.,d);
+	float cloud = textureLod(weather,coords(normalize(n+frame*sunward*.001)),mip).r;
+	vec3 color = satellite;
+	float slope = clamp(dot(normal,up),0.,1.);
+	if (close>0. && bed > -12.) {
+		float temp = abs(n.y);
+		float dry = smoothstep(.032,.103,satellite.r-satellite.b)*smoothstep(.35,.6,satellite.r);
+		float mottling = texture(detail_map,p/8192.).r;
+		float broad = texture(detail_map,p/1024.).r;
+		float crag = 1.-smoothstep(.59,.86,slope+.047*broad);
+		float line = 4870.-4350.*pow(temp,2.3)+mottling*95.+broad*41.;
+		float snow = smoothstep(-375.,110.,bed-line-1950.*(1.-slope));
+		crag = max(crag,smoothstep(1760.,2480.,bed+160.*mottling+70.*broad));
+		snow = max(snow,smoothstep(.89,.98,temp)*smoothstep(.42,.8,satellite.b));
+		vec3 turf = texture(meadow,p/8.).rgb;
+		vec3 hillside = texture(fields_tex,p/128.).rgb;
+		vec3 soil = texture(gravel,p/16.).rgb;
+		// Integer cycles per 128 m keep the rock and sand phases continuous
+		// across both axes of the 8192 m floating texture origin.
+		vec2 stone_uv = vec2(dot(p,vec2(4.,3.)),bed*5.+p.y)/128.;
+		vec3 stone = texture(rock,stone_uv).rgb;
+		vec3 green = mix(vec3(.092,.164,.116),vec3(.465,.49,.265),smoothstep(-1.75,1.65,mottling+.47*broad));
+		green *= mix(vec3(1.),hillside*2.24,.34);
+		green = mix(green,turf*vec3(.92,1.03,.96),.75*(1.-smoothstep(7.,80.,d)));
+		vec3 sand = vec3(.93,.735,.504)*(.83+.41*soil.r+.045*mottling);
+		color = mix(green,sand,max(dry,1.-smoothstep(2.,13.,bed+broad*2.)));
+		color = mix(color,stone*vec3(.97,1.,1.055)*(.88+.13*broad),crag);
+		color = mix(color,vec3(.82,.88,.93)*(.92+.14*soil.r),snow);
+		float flecks = texture(detail_map,p/128.).r;
+		float forest_tint = smoothstep(-.54,.54,broad+.8*mottling)*(1.-max(max(snow,crag),dry));
+		float grove = smoothstep(40.,310.,d)*(1.-smoothstep(1760.,2130.,bed))*forest_tint;
+		color = mix(color,vec3(.082,.165,.107)*(.91+.21*flecks),grove*.8);
+		color *= clamp(.99+.062*flecks+.034*texture(detail_map,p/32.).r,.65,1.22);
+		vec2 dune = fract(p/128.);
+		float drift = sin(TAU*dot(dune,vec2(41.,61.)));
+		float sand_ripples = sin(TAU*dot(dune,vec2(1080.,244.))+2.*flecks+drift);
+		color *= 1.+dry*.062*sand_ripples*(1.-smoothstep(2.,10.,d));
+		color = mix(satellite,color,close);
+	}
+	float diffuse = mix(max(0.,light),max(0.,dot(normal,sunward)),close);
+	float day = smoothstep(-.1,.12,light);
+	vec3 sun = light_color(light);
+	float shadow = (1.-.48*smoothstep(.1,.85,cloud))*sunlit;
+	vec3 light_factor = mix(vec3(.18,.23,.34),vec3(.035),day)+vec3(.32,.39,.52)*day + sun*(.87*sqrt(diffuse)*shadow*day);
+	color *= light_factor;
+	color += vec3(.016,.028,.058)*(1.-day)*close;
+	if (d>15000.) {
+		float glint = pow(max(0.,dot(reflect(ray,up),sunward)),29.);
+		float ocean_mask = smoothstep(.02,.15,satellite.b-satellite.r);
+		vec3 blue = vec3(.023,.071,.137)+satellite*vec3(.31,.52,.57);
+		blue = blue*light_factor+vec3(.68,.63,.57)*glint*day;
+		color = mix(color,blue,ocean_mask*smoothstep(15000.,180000.,d));
+	}
+	color += city*vec3(1.1,.88,.67)*(1.-day)*smoothstep(12000.,90000.,d);
+	float sea = 1.-smoothstep(-max(.7,d*.00085),max(.7,d*.00085),bed);
+	sea *= 1.-smoothstep(33000.,240000.,d);
+	if (sea>0.) color = mix(color,ocean(ray,up,d,p,light,TIME),sea);
+	color = air(color,ray,d,light,incidence);
+	// Only the nearby part receives projected vegetation shadows.
+	float local_light = (1.-smoothstep(52.,100.,d))*day*.63*(1.-sea);
+	ALBEDO = color*local_light;
+	EMISSION = color*(1.-local_light);
+	NORMAL = normalize((VIEW_MATRIX*vec4(normal,0.)).xyz);
+}
+void light() {
+	DIFFUSE_LIGHT += ALBEDO*ATTENUATION;
+}

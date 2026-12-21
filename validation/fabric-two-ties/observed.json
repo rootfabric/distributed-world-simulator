@@ -1,0 +1,1044 @@
+{
+  "batch": {
+    "batch_id": "batch/ties",
+    "bulk_volume_m3": 0.0003821656050955414,
+    "checksum": "a57798d4a55fb17abdbc915660f936e8c9e1fb21fb77733a0ac5395f012fe35e",
+    "composition": {
+      "checksum": "7e984051249492bb4a041c8b0b578ef71f62fc2311ddbfb065d399203c602390",
+      "components": [
+        {
+          "mass_fraction": 1.0,
+          "material_id": "material/steel"
+        }
+      ],
+      "schema": "planet_simulator.matter_composition.v1"
+    },
+    "container_id": "container/ties",
+    "schema": "planet_simulator.matter_material_batch.v1",
+    "source_body_id": "body/ties",
+    "source_operation_id": "operation/ties",
+    "temperature_k": 293.15,
+    "total_mass_kg": 3.0
+  },
+  "rejected": {
+    "area": "PHYSICS_R2_AREA_REQUIRED",
+    "checksum": "PHYSICS_R2_CONSTRUCTION_INVALID",
+    "unanchored": "R3_GENERAL_MECHANICAL_UNDERDETERMINED"
+  },
+  "runs": [
+    {
+      "areas_mm2": [
+        100,
+        100
+      ],
+      "input": {
+        "ids": [
+          "bond/ties/0",
+          "bond/ties/1"
+        ],
+        "snapshot": {
+          "bonds": [
+            {
+              "bond_id": "bond/ties/0",
+              "bond_kind": "AXIAL_SPRING",
+              "metadata": {
+                "area_m2": 0.0001,
+                "damping_ns_per_m": 0.0
+              },
+              "part_a_id": "part/ties/0",
+              "part_b_id": "part/ties/crosshead",
+              "schema": "planet_simulator.construction_bond_record.v1",
+              "state": "INTACT",
+              "strength_n": 2000.0
+            },
+            {
+              "bond_id": "bond/ties/1",
+              "bond_kind": "AXIAL_SPRING",
+              "metadata": {
+                "area_m2": 0.0001,
+                "damping_ns_per_m": 0.0
+              },
+              "part_a_id": "part/ties/1",
+              "part_b_id": "part/ties/crosshead",
+              "schema": "planet_simulator.construction_bond_record.v1",
+              "state": "INTACT",
+              "strength_n": 650.0
+            }
+          ],
+          "build_state": "OPERATIONAL",
+          "checksum": "80b0a7771c81df7094e7dd9590d155065906f8fa15b99c25f891bbe364f94209",
+          "compiled_facets": {},
+          "construct_id": "construct/ties",
+          "parts": [
+            {
+              "item_instance_id": "item/ties-0",
+              "local_position_m": [
+                0.0,
+                1.0,
+                0.0
+              ],
+              "mass_kg": 1.0,
+              "metadata": {
+                "physics_r2_anchor": true
+              },
+              "part_id": "part/ties/0",
+              "part_kind": "BEAM",
+              "role": "anchor",
+              "schema": "planet_simulator.construction_part_record.v1"
+            },
+            {
+              "item_instance_id": "item/ties-1",
+              "local_position_m": [
+                0.0,
+                1.0,
+                0.0
+              ],
+              "mass_kg": 1.0,
+              "metadata": {
+                "physics_r2_anchor": true
+              },
+              "part_id": "part/ties/1",
+              "part_kind": "BEAM",
+              "role": "anchor",
+              "schema": "planet_simulator.construction_part_record.v1"
+            },
+            {
+              "item_instance_id": "item/ties-crosshead",
+              "local_position_m": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "mass_kg": 1.0,
+              "metadata": {
+                "physics_r2_anchor": false
+              },
+              "part_id": "part/ties/crosshead",
+              "part_kind": "BEAM",
+              "role": "member",
+              "schema": "planet_simulator.construction_part_record.v1"
+            }
+          ],
+          "root_item_instance_id": "item/ties-root",
+          "schema": "planet_simulator.construct_snapshot.v1",
+          "state_revision": 0
+        },
+        "supports": [
+          "part/ties/0",
+          "part/ties/1"
+        ]
+      },
+      "samples": [
+        {
+          "applied_n": 9.81,
+          "construction_n": [
+            4.905,
+            4.905
+          ],
+          "construction_state": "STABLE",
+          "decisions": [
+            "SAFE",
+            "SAFE"
+          ],
+          "displacement_m": 2.4525e-07,
+          "energy_j": 1.2029512500000001e-06,
+          "external_n": 0.0,
+          "fabric_n": [
+            4.905,
+            4.905
+          ],
+          "gravity_m_s2": 9.81,
+          "reaction_n": 9.81
+        },
+        {
+          "applied_n": 1009.81,
+          "construction_n": [
+            504.90500000000003,
+            504.90500000000003
+          ],
+          "construction_state": "STABLE",
+          "decisions": [
+            "SAFE",
+            "SAFE"
+          ],
+          "displacement_m": 2.5245249999999997e-05,
+          "energy_j": 0.012746452951249996,
+          "external_n": 1000.0,
+          "fabric_n": [
+            504.9049999999999,
+            504.9049999999999
+          ],
+          "gravity_m_s2": 9.81,
+          "reaction_n": 1009.8100000000001
+        },
+        {
+          "applied_n": 1000.0,
+          "construction_n": [
+            500.00000000000006,
+            500.00000000000006
+          ],
+          "construction_state": "STABLE",
+          "decisions": [
+            "SAFE",
+            "SAFE"
+          ],
+          "displacement_m": 2.4999999999999998e-05,
+          "energy_j": 0.012499999999999997,
+          "external_n": 990.19,
+          "fabric_n": [
+            499.99999999999994,
+            499.99999999999994
+          ],
+          "gravity_m_s2": 9.81,
+          "reaction_n": 1000.0000000000001
+        }
+      ],
+      "swapped": false
+    },
+    {
+      "areas_mm2": [
+        100,
+        100
+      ],
+      "input": {
+        "ids": [
+          "bond/ties/1",
+          "bond/ties/0"
+        ],
+        "snapshot": {
+          "bonds": [
+            {
+              "bond_id": "bond/ties/0",
+              "bond_kind": "AXIAL_SPRING",
+              "metadata": {
+                "area_m2": 0.0001,
+                "damping_ns_per_m": 0.0
+              },
+              "part_a_id": "part/ties/0",
+              "part_b_id": "part/ties/crosshead",
+              "schema": "planet_simulator.construction_bond_record.v1",
+              "state": "INTACT",
+              "strength_n": 650.0
+            },
+            {
+              "bond_id": "bond/ties/1",
+              "bond_kind": "AXIAL_SPRING",
+              "metadata": {
+                "area_m2": 0.0001,
+                "damping_ns_per_m": 0.0
+              },
+              "part_a_id": "part/ties/1",
+              "part_b_id": "part/ties/crosshead",
+              "schema": "planet_simulator.construction_bond_record.v1",
+              "state": "INTACT",
+              "strength_n": 2000.0
+            }
+          ],
+          "build_state": "OPERATIONAL",
+          "checksum": "c60ce5caf85a75557513570fcad0c975082938d7322e64bb30ecf9e82861c487",
+          "compiled_facets": {},
+          "construct_id": "construct/ties",
+          "parts": [
+            {
+              "item_instance_id": "item/ties-0",
+              "local_position_m": [
+                0.0,
+                1.0,
+                0.0
+              ],
+              "mass_kg": 1.0,
+              "metadata": {
+                "physics_r2_anchor": true
+              },
+              "part_id": "part/ties/0",
+              "part_kind": "BEAM",
+              "role": "anchor",
+              "schema": "planet_simulator.construction_part_record.v1"
+            },
+            {
+              "item_instance_id": "item/ties-1",
+              "local_position_m": [
+                0.0,
+                1.0,
+                0.0
+              ],
+              "mass_kg": 1.0,
+              "metadata": {
+                "physics_r2_anchor": true
+              },
+              "part_id": "part/ties/1",
+              "part_kind": "BEAM",
+              "role": "anchor",
+              "schema": "planet_simulator.construction_part_record.v1"
+            },
+            {
+              "item_instance_id": "item/ties-crosshead",
+              "local_position_m": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "mass_kg": 1.0,
+              "metadata": {
+                "physics_r2_anchor": false
+              },
+              "part_id": "part/ties/crosshead",
+              "part_kind": "BEAM",
+              "role": "member",
+              "schema": "planet_simulator.construction_part_record.v1"
+            }
+          ],
+          "root_item_instance_id": "item/ties-root",
+          "schema": "planet_simulator.construct_snapshot.v1",
+          "state_revision": 0
+        },
+        "supports": [
+          "part/ties/1",
+          "part/ties/0"
+        ]
+      },
+      "samples": [
+        {
+          "applied_n": 9.81,
+          "construction_n": [
+            4.905,
+            4.905
+          ],
+          "construction_state": "STABLE",
+          "decisions": [
+            "SAFE",
+            "SAFE"
+          ],
+          "displacement_m": 2.4525e-07,
+          "energy_j": 1.2029512500000001e-06,
+          "external_n": 0.0,
+          "fabric_n": [
+            4.905,
+            4.905
+          ],
+          "gravity_m_s2": 9.81,
+          "reaction_n": 9.81
+        },
+        {
+          "applied_n": 1009.81,
+          "construction_n": [
+            504.90500000000003,
+            504.90500000000003
+          ],
+          "construction_state": "STABLE",
+          "decisions": [
+            "SAFE",
+            "SAFE"
+          ],
+          "displacement_m": 2.5245249999999997e-05,
+          "energy_j": 0.012746452951249996,
+          "external_n": 1000.0,
+          "fabric_n": [
+            504.9049999999999,
+            504.9049999999999
+          ],
+          "gravity_m_s2": 9.81,
+          "reaction_n": 1009.8100000000001
+        },
+        {
+          "applied_n": 1000.0,
+          "construction_n": [
+            500.00000000000006,
+            500.00000000000006
+          ],
+          "construction_state": "STABLE",
+          "decisions": [
+            "SAFE",
+            "SAFE"
+          ],
+          "displacement_m": 2.4999999999999998e-05,
+          "energy_j": 0.012499999999999997,
+          "external_n": 990.19,
+          "fabric_n": [
+            499.99999999999994,
+            499.99999999999994
+          ],
+          "gravity_m_s2": 9.81,
+          "reaction_n": 1000.0000000000001
+        }
+      ],
+      "swapped": true
+    },
+    {
+      "areas_mm2": [
+        100,
+        300
+      ],
+      "input": {
+        "ids": [
+          "bond/ties/0",
+          "bond/ties/1"
+        ],
+        "snapshot": {
+          "bonds": [
+            {
+              "bond_id": "bond/ties/0",
+              "bond_kind": "AXIAL_SPRING",
+              "metadata": {
+                "area_m2": 0.0001,
+                "damping_ns_per_m": 0.0
+              },
+              "part_a_id": "part/ties/0",
+              "part_b_id": "part/ties/crosshead",
+              "schema": "planet_simulator.construction_bond_record.v1",
+              "state": "INTACT",
+              "strength_n": 2000.0
+            },
+            {
+              "bond_id": "bond/ties/1",
+              "bond_kind": "AXIAL_SPRING",
+              "metadata": {
+                "area_m2": 0.0003,
+                "damping_ns_per_m": 0.0
+              },
+              "part_a_id": "part/ties/1",
+              "part_b_id": "part/ties/crosshead",
+              "schema": "planet_simulator.construction_bond_record.v1",
+              "state": "INTACT",
+              "strength_n": 650.0
+            }
+          ],
+          "build_state": "OPERATIONAL",
+          "checksum": "ff0eb8c80ced90bfd52c71c8dfe7534e4b2a13290c239493431bf8f43ac7280f",
+          "compiled_facets": {},
+          "construct_id": "construct/ties",
+          "parts": [
+            {
+              "item_instance_id": "item/ties-0",
+              "local_position_m": [
+                0.0,
+                1.0,
+                0.0
+              ],
+              "mass_kg": 1.0,
+              "metadata": {
+                "physics_r2_anchor": true
+              },
+              "part_id": "part/ties/0",
+              "part_kind": "BEAM",
+              "role": "anchor",
+              "schema": "planet_simulator.construction_part_record.v1"
+            },
+            {
+              "item_instance_id": "item/ties-1",
+              "local_position_m": [
+                0.0,
+                1.0,
+                0.0
+              ],
+              "mass_kg": 1.0,
+              "metadata": {
+                "physics_r2_anchor": true
+              },
+              "part_id": "part/ties/1",
+              "part_kind": "BEAM",
+              "role": "anchor",
+              "schema": "planet_simulator.construction_part_record.v1"
+            },
+            {
+              "item_instance_id": "item/ties-crosshead",
+              "local_position_m": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "mass_kg": 1.0,
+              "metadata": {
+                "physics_r2_anchor": false
+              },
+              "part_id": "part/ties/crosshead",
+              "part_kind": "BEAM",
+              "role": "member",
+              "schema": "planet_simulator.construction_part_record.v1"
+            }
+          ],
+          "root_item_instance_id": "item/ties-root",
+          "schema": "planet_simulator.construct_snapshot.v1",
+          "state_revision": 0
+        },
+        "supports": [
+          "part/ties/0",
+          "part/ties/1"
+        ]
+      },
+      "samples": [
+        {
+          "applied_n": 9.81,
+          "construction_n": [
+            4.905,
+            4.905
+          ],
+          "construction_state": "STABLE",
+          "decisions": [
+            "SAFE",
+            "SAFE"
+          ],
+          "displacement_m": 1.22625e-07,
+          "energy_j": 6.01475625e-07,
+          "external_n": 0.0,
+          "fabric_n": [
+            2.4525,
+            7.357499999999999
+          ],
+          "gravity_m_s2": 9.81,
+          "reaction_n": 9.81
+        },
+        {
+          "applied_n": 1009.81,
+          "construction_n": [
+            504.90500000000003,
+            504.90500000000003
+          ],
+          "construction_state": "STABLE",
+          "decisions": [
+            "SAFE",
+            "FAILURE_PROPOSAL"
+          ],
+          "displacement_m": 1.2622624999999998e-05,
+          "energy_j": 0.006373226475624998,
+          "external_n": 1000.0,
+          "fabric_n": [
+            252.45249999999996,
+            757.3574999999998
+          ],
+          "gravity_m_s2": 9.81,
+          "reaction_n": 1009.8100000000001
+        },
+        {
+          "applied_n": 1000.0,
+          "construction_n": [
+            500.00000000000006,
+            500.00000000000006
+          ],
+          "construction_state": "STABLE",
+          "decisions": [
+            "SAFE",
+            "FAILURE_PROPOSAL"
+          ],
+          "displacement_m": 1.2499999999999999e-05,
+          "energy_j": 0.006249999999999999,
+          "external_n": 990.19,
+          "fabric_n": [
+            249.99999999999997,
+            749.9999999999999
+          ],
+          "gravity_m_s2": 9.81,
+          "reaction_n": 1000.0000000000001
+        }
+      ],
+      "swapped": false
+    },
+    {
+      "areas_mm2": [
+        100,
+        300
+      ],
+      "input": {
+        "ids": [
+          "bond/ties/1",
+          "bond/ties/0"
+        ],
+        "snapshot": {
+          "bonds": [
+            {
+              "bond_id": "bond/ties/0",
+              "bond_kind": "AXIAL_SPRING",
+              "metadata": {
+                "area_m2": 0.0003,
+                "damping_ns_per_m": 0.0
+              },
+              "part_a_id": "part/ties/0",
+              "part_b_id": "part/ties/crosshead",
+              "schema": "planet_simulator.construction_bond_record.v1",
+              "state": "INTACT",
+              "strength_n": 650.0
+            },
+            {
+              "bond_id": "bond/ties/1",
+              "bond_kind": "AXIAL_SPRING",
+              "metadata": {
+                "area_m2": 0.0001,
+                "damping_ns_per_m": 0.0
+              },
+              "part_a_id": "part/ties/1",
+              "part_b_id": "part/ties/crosshead",
+              "schema": "planet_simulator.construction_bond_record.v1",
+              "state": "INTACT",
+              "strength_n": 2000.0
+            }
+          ],
+          "build_state": "OPERATIONAL",
+          "checksum": "c61573d4b26b7d1ce48303bdf9166c301130eb1f31ffb5178de3a5bae0cc9f13",
+          "compiled_facets": {},
+          "construct_id": "construct/ties",
+          "parts": [
+            {
+              "item_instance_id": "item/ties-0",
+              "local_position_m": [
+                0.0,
+                1.0,
+                0.0
+              ],
+              "mass_kg": 1.0,
+              "metadata": {
+                "physics_r2_anchor": true
+              },
+              "part_id": "part/ties/0",
+              "part_kind": "BEAM",
+              "role": "anchor",
+              "schema": "planet_simulator.construction_part_record.v1"
+            },
+            {
+              "item_instance_id": "item/ties-1",
+              "local_position_m": [
+                0.0,
+                1.0,
+                0.0
+              ],
+              "mass_kg": 1.0,
+              "metadata": {
+                "physics_r2_anchor": true
+              },
+              "part_id": "part/ties/1",
+              "part_kind": "BEAM",
+              "role": "anchor",
+              "schema": "planet_simulator.construction_part_record.v1"
+            },
+            {
+              "item_instance_id": "item/ties-crosshead",
+              "local_position_m": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "mass_kg": 1.0,
+              "metadata": {
+                "physics_r2_anchor": false
+              },
+              "part_id": "part/ties/crosshead",
+              "part_kind": "BEAM",
+              "role": "member",
+              "schema": "planet_simulator.construction_part_record.v1"
+            }
+          ],
+          "root_item_instance_id": "item/ties-root",
+          "schema": "planet_simulator.construct_snapshot.v1",
+          "state_revision": 0
+        },
+        "supports": [
+          "part/ties/1",
+          "part/ties/0"
+        ]
+      },
+      "samples": [
+        {
+          "applied_n": 9.81,
+          "construction_n": [
+            4.905,
+            4.905
+          ],
+          "construction_state": "STABLE",
+          "decisions": [
+            "SAFE",
+            "SAFE"
+          ],
+          "displacement_m": 1.22625e-07,
+          "energy_j": 6.01475625e-07,
+          "external_n": 0.0,
+          "fabric_n": [
+            2.4525,
+            7.357499999999999
+          ],
+          "gravity_m_s2": 9.81,
+          "reaction_n": 9.81
+        },
+        {
+          "applied_n": 1009.81,
+          "construction_n": [
+            504.90500000000003,
+            504.90500000000003
+          ],
+          "construction_state": "STABLE",
+          "decisions": [
+            "SAFE",
+            "FAILURE_PROPOSAL"
+          ],
+          "displacement_m": 1.2622624999999998e-05,
+          "energy_j": 0.006373226475624998,
+          "external_n": 1000.0,
+          "fabric_n": [
+            252.45249999999996,
+            757.3574999999998
+          ],
+          "gravity_m_s2": 9.81,
+          "reaction_n": 1009.8100000000001
+        },
+        {
+          "applied_n": 1000.0,
+          "construction_n": [
+            500.00000000000006,
+            500.00000000000006
+          ],
+          "construction_state": "STABLE",
+          "decisions": [
+            "SAFE",
+            "FAILURE_PROPOSAL"
+          ],
+          "displacement_m": 1.2499999999999999e-05,
+          "energy_j": 0.006249999999999999,
+          "external_n": 990.19,
+          "fabric_n": [
+            249.99999999999997,
+            749.9999999999999
+          ],
+          "gravity_m_s2": 9.81,
+          "reaction_n": 1000.0000000000001
+        }
+      ],
+      "swapped": true
+    },
+    {
+      "areas_mm2": [
+        300,
+        100
+      ],
+      "input": {
+        "ids": [
+          "bond/ties/0",
+          "bond/ties/1"
+        ],
+        "snapshot": {
+          "bonds": [
+            {
+              "bond_id": "bond/ties/0",
+              "bond_kind": "AXIAL_SPRING",
+              "metadata": {
+                "area_m2": 0.0003,
+                "damping_ns_per_m": 0.0
+              },
+              "part_a_id": "part/ties/0",
+              "part_b_id": "part/ties/crosshead",
+              "schema": "planet_simulator.construction_bond_record.v1",
+              "state": "INTACT",
+              "strength_n": 2000.0
+            },
+            {
+              "bond_id": "bond/ties/1",
+              "bond_kind": "AXIAL_SPRING",
+              "metadata": {
+                "area_m2": 0.0001,
+                "damping_ns_per_m": 0.0
+              },
+              "part_a_id": "part/ties/1",
+              "part_b_id": "part/ties/crosshead",
+              "schema": "planet_simulator.construction_bond_record.v1",
+              "state": "INTACT",
+              "strength_n": 650.0
+            }
+          ],
+          "build_state": "OPERATIONAL",
+          "checksum": "86b0df8df2b1a90056d47a6e58ce95d3561a2eb45999042a4c19bfe7e9d90407",
+          "compiled_facets": {},
+          "construct_id": "construct/ties",
+          "parts": [
+            {
+              "item_instance_id": "item/ties-0",
+              "local_position_m": [
+                0.0,
+                1.0,
+                0.0
+              ],
+              "mass_kg": 1.0,
+              "metadata": {
+                "physics_r2_anchor": true
+              },
+              "part_id": "part/ties/0",
+              "part_kind": "BEAM",
+              "role": "anchor",
+              "schema": "planet_simulator.construction_part_record.v1"
+            },
+            {
+              "item_instance_id": "item/ties-1",
+              "local_position_m": [
+                0.0,
+                1.0,
+                0.0
+              ],
+              "mass_kg": 1.0,
+              "metadata": {
+                "physics_r2_anchor": true
+              },
+              "part_id": "part/ties/1",
+              "part_kind": "BEAM",
+              "role": "anchor",
+              "schema": "planet_simulator.construction_part_record.v1"
+            },
+            {
+              "item_instance_id": "item/ties-crosshead",
+              "local_position_m": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "mass_kg": 1.0,
+              "metadata": {
+                "physics_r2_anchor": false
+              },
+              "part_id": "part/ties/crosshead",
+              "part_kind": "BEAM",
+              "role": "member",
+              "schema": "planet_simulator.construction_part_record.v1"
+            }
+          ],
+          "root_item_instance_id": "item/ties-root",
+          "schema": "planet_simulator.construct_snapshot.v1",
+          "state_revision": 0
+        },
+        "supports": [
+          "part/ties/0",
+          "part/ties/1"
+        ]
+      },
+      "samples": [
+        {
+          "applied_n": 9.81,
+          "construction_n": [
+            4.905,
+            4.905
+          ],
+          "construction_state": "STABLE",
+          "decisions": [
+            "SAFE",
+            "SAFE"
+          ],
+          "displacement_m": 1.22625e-07,
+          "energy_j": 6.01475625e-07,
+          "external_n": 0.0,
+          "fabric_n": [
+            7.357499999999999,
+            2.4525
+          ],
+          "gravity_m_s2": 9.81,
+          "reaction_n": 9.81
+        },
+        {
+          "applied_n": 1009.81,
+          "construction_n": [
+            504.90500000000003,
+            504.90500000000003
+          ],
+          "construction_state": "STABLE",
+          "decisions": [
+            "SAFE",
+            "SAFE"
+          ],
+          "displacement_m": 1.2622624999999998e-05,
+          "energy_j": 0.006373226475624998,
+          "external_n": 1000.0,
+          "fabric_n": [
+            757.3574999999998,
+            252.45249999999996
+          ],
+          "gravity_m_s2": 9.81,
+          "reaction_n": 1009.8100000000001
+        },
+        {
+          "applied_n": 1000.0,
+          "construction_n": [
+            500.00000000000006,
+            500.00000000000006
+          ],
+          "construction_state": "STABLE",
+          "decisions": [
+            "SAFE",
+            "SAFE"
+          ],
+          "displacement_m": 1.2499999999999999e-05,
+          "energy_j": 0.006249999999999999,
+          "external_n": 990.19,
+          "fabric_n": [
+            749.9999999999999,
+            249.99999999999997
+          ],
+          "gravity_m_s2": 9.81,
+          "reaction_n": 1000.0000000000001
+        }
+      ],
+      "swapped": false
+    },
+    {
+      "areas_mm2": [
+        300,
+        100
+      ],
+      "input": {
+        "ids": [
+          "bond/ties/1",
+          "bond/ties/0"
+        ],
+        "snapshot": {
+          "bonds": [
+            {
+              "bond_id": "bond/ties/0",
+              "bond_kind": "AXIAL_SPRING",
+              "metadata": {
+                "area_m2": 0.0001,
+                "damping_ns_per_m": 0.0
+              },
+              "part_a_id": "part/ties/0",
+              "part_b_id": "part/ties/crosshead",
+              "schema": "planet_simulator.construction_bond_record.v1",
+              "state": "INTACT",
+              "strength_n": 650.0
+            },
+            {
+              "bond_id": "bond/ties/1",
+              "bond_kind": "AXIAL_SPRING",
+              "metadata": {
+                "area_m2": 0.0003,
+                "damping_ns_per_m": 0.0
+              },
+              "part_a_id": "part/ties/1",
+              "part_b_id": "part/ties/crosshead",
+              "schema": "planet_simulator.construction_bond_record.v1",
+              "state": "INTACT",
+              "strength_n": 2000.0
+            }
+          ],
+          "build_state": "OPERATIONAL",
+          "checksum": "7fd1fb4a68593b595c5ab76510c2c4a7fa19fd66925342e48ae36054de886dba",
+          "compiled_facets": {},
+          "construct_id": "construct/ties",
+          "parts": [
+            {
+              "item_instance_id": "item/ties-0",
+              "local_position_m": [
+                0.0,
+                1.0,
+                0.0
+              ],
+              "mass_kg": 1.0,
+              "metadata": {
+                "physics_r2_anchor": true
+              },
+              "part_id": "part/ties/0",
+              "part_kind": "BEAM",
+              "role": "anchor",
+              "schema": "planet_simulator.construction_part_record.v1"
+            },
+            {
+              "item_instance_id": "item/ties-1",
+              "local_position_m": [
+                0.0,
+                1.0,
+                0.0
+              ],
+              "mass_kg": 1.0,
+              "metadata": {
+                "physics_r2_anchor": true
+              },
+              "part_id": "part/ties/1",
+              "part_kind": "BEAM",
+              "role": "anchor",
+              "schema": "planet_simulator.construction_part_record.v1"
+            },
+            {
+              "item_instance_id": "item/ties-crosshead",
+              "local_position_m": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "mass_kg": 1.0,
+              "metadata": {
+                "physics_r2_anchor": false
+              },
+              "part_id": "part/ties/crosshead",
+              "part_kind": "BEAM",
+              "role": "member",
+              "schema": "planet_simulator.construction_part_record.v1"
+            }
+          ],
+          "root_item_instance_id": "item/ties-root",
+          "schema": "planet_simulator.construct_snapshot.v1",
+          "state_revision": 0
+        },
+        "supports": [
+          "part/ties/1",
+          "part/ties/0"
+        ]
+      },
+      "samples": [
+        {
+          "applied_n": 9.81,
+          "construction_n": [
+            4.905,
+            4.905
+          ],
+          "construction_state": "STABLE",
+          "decisions": [
+            "SAFE",
+            "SAFE"
+          ],
+          "displacement_m": 1.22625e-07,
+          "energy_j": 6.01475625e-07,
+          "external_n": 0.0,
+          "fabric_n": [
+            7.357499999999999,
+            2.4525
+          ],
+          "gravity_m_s2": 9.81,
+          "reaction_n": 9.81
+        },
+        {
+          "applied_n": 1009.81,
+          "construction_n": [
+            504.90500000000003,
+            504.90500000000003
+          ],
+          "construction_state": "STABLE",
+          "decisions": [
+            "SAFE",
+            "SAFE"
+          ],
+          "displacement_m": 1.2622624999999998e-05,
+          "energy_j": 0.006373226475624998,
+          "external_n": 1000.0,
+          "fabric_n": [
+            757.3574999999998,
+            252.45249999999996
+          ],
+          "gravity_m_s2": 9.81,
+          "reaction_n": 1009.8100000000001
+        },
+        {
+          "applied_n": 1000.0,
+          "construction_n": [
+            500.00000000000006,
+            500.00000000000006
+          ],
+          "construction_state": "STABLE",
+          "decisions": [
+            "SAFE",
+            "SAFE"
+          ],
+          "displacement_m": 1.2499999999999999e-05,
+          "energy_j": 0.006249999999999999,
+          "external_n": 990.19,
+          "fabric_n": [
+            749.9999999999999,
+            249.99999999999997
+          ],
+          "gravity_m_s2": 9.81,
+          "reaction_n": 1000.0000000000001
+        }
+      ],
+      "swapped": true
+    }
+  ]
+}
