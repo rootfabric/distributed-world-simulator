@@ -115,6 +115,11 @@ def run():
         call("b","movement.set", move_x=0.65, ttl_ms=900, look_yaw=0)
         time.sleep(1.6)
         b=player("b")["position"]
+    if b["x"] - a["x"] > 9:
+        call("b","movement.set", move_x=-0.78, ttl_ms=1350, look_yaw=0)
+        time.sleep(2)
+        b=player("b")["position"]
+        print("observer",b,flush=True)
     yaw = math.atan2(a["x"]-b["x"], a["z"]-b["z"])
     call("b","movement.set",look_yaw=yaw+math.pi,look_pitch=-0.24,ttl_ms=9000)
     call("a","movement.set",look_yaw=yaw,look_pitch=-0.40,ttl_ms=9000)

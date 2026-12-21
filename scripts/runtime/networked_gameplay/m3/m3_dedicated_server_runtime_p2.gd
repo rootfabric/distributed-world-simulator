@@ -1608,7 +1608,7 @@ func _relay_avatar_pose(peer_id: String, session_id: String, payload: Dictionary
 	var lean = payload.get("lean")
 	if typeof(tilt) not in [TYPE_FLOAT, TYPE_INT] or typeof(lean) not in [TYPE_FLOAT, TYPE_INT]:
 		return
-	if not is_finite(tilt) or absf(tilt) > 85.0 or lean not in [-1, 0, 1]:
+	if not is_finite(tilt) or absf(tilt) > 85.0 or not is_finite(lean) or absf(lean) > 1.0 or lean != roundf(lean):
 		return
 	if typeof(payload.get("held")) != TYPE_BOOL or typeof(payload.get("crouch")) != TYPE_BOOL:
 		return
