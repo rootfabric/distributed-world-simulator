@@ -1,0 +1,1234 @@
+{
+  "base": "e3e9a3b98845a936e42826910f8162e6ec5df2e4",
+  "source": "d5336658b830d78b32995089e14d78a5b417b22c",
+  "candidate": {
+    "head": "66424f68ba19613b305ac238c80ff7cfbf7d900a",
+    "tree": "f88527ff831702f8c2d433522268f76c915797b5"
+  },
+  "playtest": {
+    "head": "949e191748b665dfa3b635d074e806059bfe0985",
+    "tree": "ba5df6254aba3690589383ed68575762cd7488bf",
+    "publication_checks": 10,
+    "publication_log_sha256": "927e8fdf02c6a3346373bc5c541d5a42aabbefd83178f427f6ab5c461f28dd44"
+  },
+  "runs": {
+    "negative": {
+      "target": "candidate",
+      "run_id": "1797840417167799100",
+      "args": "--mode auto --ticks 3 --scenario idle --fault after",
+      "log_sha256": "530241ec2810d73d4830c3aed9b1d5503622a6287ed3d5a7ee018ba18c38ef4a",
+      "error": "FAULT_NOT_TRIGGERED",
+      "no_summary": true
+    },
+    "waves": {
+      "target": "candidate",
+      "run_id": "1797840418174536500",
+      "args": "--mode auto --fast --items 10000 --cycles 3 --cells 1-1,2-1,3-1,4-1 --pre 18 --hold 140",
+      "log_sha256": "d2239a7e4cd6b0f77d4d6ffc02b89bbdfd0cdb00e94cd5b450132ae51559f4c9",
+      "summary_sha256": "862c9372e2336eceec81801ccc8d7c9d31934035d48f273a89c5f96bf5a421c2",
+      "measurements": {
+        "auto": {
+          "mode": "auto",
+          "fault": "",
+          "build": "a13da4feb8d8aefc283c3763d33a2f170a18d541",
+          "hz": 30,
+          "initial": "4aa04ded201fb8a12f355aec77aac5f7a67e0e10cefbd9a246cfa2f69e89337e",
+          "state_excluding_epochs": "6dd776386001374e6699118280c4281ba25bbefcc4400233fe6ef2ce43c86154",
+          "receipts_sha256": "91f30982c2fc055ae80ad9da8b6c9147137328c8c108c11c00fb82b353391d87",
+          "balance": {
+            "dug": 70,
+            "walls": 34,
+            "box": "box/1",
+            "items": 10000
+          },
+          "walks": {
+            "BA": 8,
+            "AC": 8,
+            "CA": 6,
+            "AB": 8
+          },
+          "tick_count": 1104,
+          "receipt_count": 2208,
+          "transitions": [
+            {
+              "plan": "A-C-9",
+              "cells": [
+                "3-1",
+                "4-1"
+              ],
+              "source": "A",
+              "target": "C",
+              "epochs": {
+                "3-1": 2,
+                "4-1": 2
+              },
+              "barrier_ms": 3.076,
+              "total_ms": 400.283,
+              "bytes": 27054,
+              "players": [],
+              "cut_hash": "2e293ff27ee1e3cf068f4db4cb332d9e5f6725590d4552f98fd29c00389918c6",
+              "stale_rejected": true,
+              "recovered": false
+            },
+            {
+              "plan": "C-A-34",
+              "cells": [
+                "3-1",
+                "4-1"
+              ],
+              "source": "C",
+              "target": "A",
+              "epochs": {
+                "3-1": 3,
+                "4-1": 3
+              },
+              "barrier_ms": 2.652,
+              "total_ms": 71.553,
+              "bytes": 27272,
+              "players": [
+                "P2"
+              ],
+              "cut_hash": "807c892cc2c7e106110a3bdcd8694c54ebe7a1b1e7ad8060ad021fe874b929c8",
+              "stale_rejected": true,
+              "recovered": false
+            },
+            {
+              "plan": "A-C-60",
+              "cells": [
+                "2-1",
+                "3-1"
+              ],
+              "source": "A",
+              "target": "C",
+              "epochs": {
+                "2-1": 2,
+                "3-1": 4
+              },
+              "barrier_ms": 2.558,
+              "total_ms": 330.563,
+              "bytes": 27056,
+              "players": [],
+              "cut_hash": "cb5eb506e8e9463906d47e910bcae8f3bd29503a09385e35d682674a19d55190",
+              "stale_rejected": true,
+              "recovered": false
+            },
+            {
+              "plan": "C-A-85",
+              "cells": [
+                "2-1",
+                "3-1"
+              ],
+              "source": "C",
+              "target": "A",
+              "epochs": {
+                "2-1": 3,
+                "3-1": 5
+              },
+              "barrier_ms": 5.259,
+              "total_ms": 75.812,
+              "bytes": 27273,
+              "players": [
+                "P2"
+              ],
+              "cut_hash": "6617d377e58c3841d42bcc4b73be95efe184ef509042c77362370f5dcb1a2edd",
+              "stale_rejected": true,
+              "recovered": false
+            },
+            {
+              "plan": "A-C-111",
+              "cells": [
+                "2-1",
+                "3-1"
+              ],
+              "source": "A",
+              "target": "C",
+              "epochs": {
+                "2-1": 4,
+                "3-1": 6
+              },
+              "barrier_ms": 3.164,
+              "total_ms": 339.322,
+              "bytes": 27056,
+              "players": [],
+              "cut_hash": "a3659d718b52615539d8ccb5a83c459bbb94c2d7793f6bcafe441346674551d6",
+              "stale_rejected": true,
+              "recovered": false
+            },
+            {
+              "plan": "C-A-135",
+              "cells": [
+                "2-1",
+                "3-1"
+              ],
+              "source": "C",
+              "target": "A",
+              "epochs": {
+                "2-1": 5,
+                "3-1": 7
+              },
+              "barrier_ms": 4.951,
+              "total_ms": 77.122,
+              "bytes": 27056,
+              "players": [],
+              "cut_hash": "efd6c2ca8dbcb6d9e97afc0a83189042470513a4ce0a83cbd3120c9e37038a59",
+              "stale_rejected": true,
+              "recovered": false
+            }
+          ],
+          "final_phase": "AB",
+          "events_sha256": "bce606f769bce27f5e4b3e572928468f2f56ddef2c8b726bf07e93c2e3ef5d63",
+          "phases": {
+            "AB": {
+              "ticks": 550,
+              "over_budget": 120,
+              "tick_ms": {
+                "p50": 7.098,
+                "p95": 41.921,
+                "p99": 47.016,
+                "max": 55.969,
+                "mean": 14.338
+              }
+            },
+            "ABC": {
+              "ticks": 524,
+              "over_budget": 0,
+              "tick_ms": {
+                "p50": 21.154,
+                "p95": 26.747,
+                "p99": 29.226,
+                "max": 32.942,
+                "mean": 15.656
+              }
+            },
+            "COPY_C": {
+              "ticks": 6,
+              "over_budget": 6,
+              "tick_ms": {
+                "p50": 40.925,
+                "p95": 45.247,
+                "p99": 45.247,
+                "max": 45.247,
+                "mean": 41.659
+              }
+            },
+            "RETURN": {
+              "ticks": 6,
+              "over_budget": 0,
+              "tick_ms": {
+                "p50": 7.681,
+                "p95": 16.801,
+                "p99": 16.801,
+                "max": 16.801,
+                "mean": 10.125
+              }
+            },
+            "START_C": {
+              "ticks": 18,
+              "over_budget": 18,
+              "tick_ms": {
+                "p50": 40.088,
+                "p95": 55.784,
+                "p99": 55.784,
+                "max": 55.784,
+                "mean": 44.324
+              }
+            }
+          }
+        }
+      }
+    },
+    "before": {
+      "target": "candidate",
+      "run_id": "1797840457466190400",
+      "args": "--mode dynamic --pre 20 --hold 95 --fault before --items 10000 --compare",
+      "log_sha256": "12ab5292be52f697d7adb313fed2ea5a974fe0bc194a58506c8272f4bedc951d",
+      "summary_sha256": "370fae205c28a35a625d362c0a5e9d062d40fd4437d944265a886d79061c86c1",
+      "measurements": {
+        "dynamic": {
+          "mode": "dynamic",
+          "fault": "before",
+          "build": "a13da4feb8d8aefc283c3763d33a2f170a18d541",
+          "hz": 30,
+          "initial": "0f44c330c0267f5b1d98cad1944422806c00c860a05a9a312e36a3bdbe4f0e10",
+          "state_excluding_epochs": "e248b6db4e7036e41367a87924b04bba87c09ab4b49899840a93c6795c8b8cf0",
+          "receipts_sha256": "6a800f3d519391e5d64c7bb8fcceaee4b68c9180a2e70e7266d6100ffba0569d",
+          "balance": {
+            "dug": 12,
+            "walls": 5,
+            "box": "box/1",
+            "items": 10000
+          },
+          "walks": {
+            "BA": 2,
+            "CA": 1,
+            "AB": 1
+          },
+          "tick_count": 162,
+          "receipt_count": 324,
+          "transitions": [
+            {
+              "plan": "A-C-4",
+              "cells": [
+                "2-1",
+                "2-2",
+                "3-1",
+                "3-2"
+              ],
+              "source": "A",
+              "target": "C",
+              "epochs": {
+                "2-1": 2,
+                "2-2": 2,
+                "3-1": 2,
+                "3-2": 2
+              },
+              "barrier_ms": 5.625,
+              "total_ms": 377.764,
+              "bytes": 54318,
+              "players": [
+                "P1",
+                "P2"
+              ],
+              "cut_hash": "6e59fb87d39f7bb02e076265fcb3f837ab97502116d396afcb476f0ab63db75d",
+              "stale_rejected": true,
+              "recovered": false
+            },
+            {
+              "plan": "C-A-7",
+              "cells": [
+                "2-1",
+                "2-2",
+                "3-1",
+                "3-2"
+              ],
+              "source": "C",
+              "target": "A",
+              "epochs": {
+                "2-1": 3,
+                "2-2": 3,
+                "3-1": 3,
+                "3-2": 3
+              },
+              "barrier_ms": 6.225,
+              "total_ms": 142.625,
+              "bytes": 54325,
+              "players": [
+                "P1"
+              ],
+              "cut_hash": "dd2ce8320431834b0aef35788b3052f7ecf689040ab77c57afb44cc6daf2586d",
+              "stale_rejected": true,
+              "recovered": false
+            }
+          ],
+          "final_phase": "AB",
+          "events_sha256": "87391031af33a7fb04be6c7eb2eb241b9863af64c090018ea459f04904ccf47a",
+          "phases": {
+            "AB": {
+              "ticks": 41,
+              "over_budget": 0,
+              "tick_ms": {
+                "p50": 6.95,
+                "p95": 10.927,
+                "p99": 15.193,
+                "max": 15.193,
+                "mean": 7.416
+              }
+            },
+            "ABC": {
+              "ticks": 95,
+              "over_budget": 0,
+              "tick_ms": {
+                "p50": 5.611,
+                "p95": 7.928,
+                "p99": 9.244,
+                "max": 9.244,
+                "mean": 5.67
+              }
+            },
+            "COPY_C": {
+              "ticks": 8,
+              "over_budget": 0,
+              "tick_ms": {
+                "p50": 8.346,
+                "p95": 19.659,
+                "p99": 19.659,
+                "max": 19.659,
+                "mean": 10.037
+              }
+            },
+            "RETURN": {
+              "ticks": 4,
+              "over_budget": 0,
+              "tick_ms": {
+                "p50": 7.661,
+                "p95": 15.83,
+                "p99": 15.83,
+                "max": 15.83,
+                "mean": 9.535
+              }
+            },
+            "START_C": {
+              "ticks": 14,
+              "over_budget": 0,
+              "tick_ms": {
+                "p50": 6.903,
+                "p95": 9.793,
+                "p99": 9.793,
+                "max": 9.793,
+                "mean": 7.012
+              }
+            }
+          }
+        },
+        "baseline": {
+          "mode": "baseline",
+          "fault": "",
+          "build": "a13da4feb8d8aefc283c3763d33a2f170a18d541",
+          "hz": 30,
+          "initial": "0f44c330c0267f5b1d98cad1944422806c00c860a05a9a312e36a3bdbe4f0e10",
+          "state_excluding_epochs": "e248b6db4e7036e41367a87924b04bba87c09ab4b49899840a93c6795c8b8cf0",
+          "receipts_sha256": "6a800f3d519391e5d64c7bb8fcceaee4b68c9180a2e70e7266d6100ffba0569d",
+          "balance": {
+            "dug": 12,
+            "walls": 5,
+            "box": "box/1",
+            "items": 10000
+          },
+          "walks": {
+            "BA": 2,
+            "AB": 1
+          },
+          "tick_count": 162,
+          "receipt_count": 324,
+          "transitions": [],
+          "final_phase": "AB",
+          "events_sha256": "645bd8a9fbd7288c8a770feae8be9f83e3bcb7956bd648258b880df21b81b21d",
+          "phases": {
+            "AB": {
+              "ticks": 162,
+              "over_budget": 0,
+              "tick_ms": {
+                "p50": 7.283,
+                "p95": 9.785,
+                "p99": 14.483,
+                "max": 14.902,
+                "mean": 7.625
+              }
+            }
+          }
+        },
+        "static": {
+          "mode": "static",
+          "fault": "",
+          "build": "a13da4feb8d8aefc283c3763d33a2f170a18d541",
+          "hz": 30,
+          "initial": "0f44c330c0267f5b1d98cad1944422806c00c860a05a9a312e36a3bdbe4f0e10",
+          "state_excluding_epochs": "e248b6db4e7036e41367a87924b04bba87c09ab4b49899840a93c6795c8b8cf0",
+          "receipts_sha256": "6a800f3d519391e5d64c7bb8fcceaee4b68c9180a2e70e7266d6100ffba0569d",
+          "balance": {
+            "dug": 12,
+            "walls": 5,
+            "box": "box/1",
+            "items": 10000
+          },
+          "walks": {
+            "BA": 2,
+            "AC": 2,
+            "CA": 1,
+            "AB": 1
+          },
+          "tick_count": 162,
+          "receipt_count": 324,
+          "transitions": [],
+          "final_phase": "ABC",
+          "events_sha256": "c0e9b07ba819a61ce658cf8937b7421df9c9f30187456ca64e7d1192b479085e",
+          "phases": {
+            "ABC": {
+              "ticks": 162,
+              "over_budget": 0,
+              "tick_ms": {
+                "p50": 5.519,
+                "p95": 7.864,
+                "p99": 9.183,
+                "max": 10.987,
+                "mean": 5.649
+              }
+            }
+          }
+        }
+      }
+    },
+    "after": {
+      "target": "candidate",
+      "run_id": "1797840476186927000",
+      "args": "--mode dynamic --pre 20 --hold 95 --fault after --items 10000 --compare",
+      "log_sha256": "8cf29c487aff9afa1f7507a2ef435c5f056d66f6c193243a6aba7ab3a3ec5bd4",
+      "summary_sha256": "31c896a8623f4e04afb17b153964f7a515294bebc84943175fbfbde0d7189b26",
+      "measurements": {
+        "dynamic": {
+          "mode": "dynamic",
+          "fault": "after",
+          "build": "a13da4feb8d8aefc283c3763d33a2f170a18d541",
+          "hz": 30,
+          "initial": "0f44c330c0267f5b1d98cad1944422806c00c860a05a9a312e36a3bdbe4f0e10",
+          "state_excluding_epochs": "45213938b53aeef63a8dadba443e2161d947b81200e123b0ca37511d2b57a719",
+          "receipts_sha256": "e1a89f64864fa1e7a9f39d76b8fc9a0f8fd8a83f5276062cb1f366dba8e3b546",
+          "balance": {
+            "dug": 10,
+            "walls": 4,
+            "box": "box/1",
+            "items": 10000
+          },
+          "walks": {
+            "BA": 2,
+            "AC": 1,
+            "CA": 1,
+            "AB": 1
+          },
+          "tick_count": 151,
+          "receipt_count": 302,
+          "transitions": [
+            {
+              "plan": "A-C-1",
+              "cells": [
+                "2-1",
+                "2-2",
+                "3-1",
+                "3-2"
+              ],
+              "source": "A",
+              "target": "C",
+              "epochs": {
+                "2-1": 2,
+                "2-2": 2,
+                "3-1": 2,
+                "3-2": 2
+              },
+              "barrier_ms": 270.603,
+              "total_ms": 674.777,
+              "bytes": 54317,
+              "players": [
+                "P1"
+              ],
+              "cut_hash": "9b69b0ee3d1fbefb43a6a3a4b6ac62a888c83ac38b33ff1f2ac8e6ffb5d279b3",
+              "stale_rejected": true,
+              "recovered": true
+            },
+            {
+              "plan": "C-A-5",
+              "cells": [
+                "2-1",
+                "2-2",
+                "3-1",
+                "3-2"
+              ],
+              "source": "C",
+              "target": "A",
+              "epochs": {
+                "2-1": 4,
+                "2-2": 4,
+                "3-1": 4,
+                "3-2": 4
+              },
+              "barrier_ms": 4.03,
+              "total_ms": 141.89,
+              "bytes": 54323,
+              "players": [
+                "P1"
+              ],
+              "cut_hash": "66833a5f6091f607428edcf8e4f465a8ceec6952ce27bc5def90cc9c981fd7f8",
+              "stale_rejected": true,
+              "recovered": false
+            }
+          ],
+          "final_phase": "AB",
+          "events_sha256": "a9c7164b1740c07b665c100b96b8a0969f4e408ff7859b1ae13049ad97d889b3",
+          "phases": {
+            "AB": {
+              "ticks": 40,
+              "over_budget": 0,
+              "tick_ms": {
+                "p50": 6.478,
+                "p95": 8.615,
+                "p99": 13.333,
+                "max": 13.333,
+                "mean": 6.895
+              }
+            },
+            "ABC": {
+              "ticks": 95,
+              "over_budget": 0,
+              "tick_ms": {
+                "p50": 5.6,
+                "p95": 7.368,
+                "p99": 8.61,
+                "max": 8.61,
+                "mean": 5.687
+              }
+            },
+            "COPY_C": {
+              "ticks": 4,
+              "over_budget": 1,
+              "tick_ms": {
+                "p50": 8.528,
+                "p95": 276.678,
+                "p99": 276.678,
+                "max": 276.678,
+                "mean": 75.741
+              }
+            },
+            "RETURN": {
+              "ticks": 4,
+              "over_budget": 0,
+              "tick_ms": {
+                "p50": 7.137,
+                "p95": 12.45,
+                "p99": 12.45,
+                "max": 12.45,
+                "mean": 8.534
+              }
+            },
+            "START_C": {
+              "ticks": 8,
+              "over_budget": 0,
+              "tick_ms": {
+                "p50": 7.529,
+                "p95": 9.497,
+                "p99": 9.497,
+                "max": 9.497,
+                "mean": 7.645
+              }
+            }
+          }
+        },
+        "baseline": {
+          "mode": "baseline",
+          "fault": "",
+          "build": "a13da4feb8d8aefc283c3763d33a2f170a18d541",
+          "hz": 30,
+          "initial": "0f44c330c0267f5b1d98cad1944422806c00c860a05a9a312e36a3bdbe4f0e10",
+          "state_excluding_epochs": "45213938b53aeef63a8dadba443e2161d947b81200e123b0ca37511d2b57a719",
+          "receipts_sha256": "e1a89f64864fa1e7a9f39d76b8fc9a0f8fd8a83f5276062cb1f366dba8e3b546",
+          "balance": {
+            "dug": 10,
+            "walls": 4,
+            "box": "box/1",
+            "items": 10000
+          },
+          "walks": {
+            "BA": 2,
+            "AB": 1
+          },
+          "tick_count": 151,
+          "receipt_count": 302,
+          "transitions": [],
+          "final_phase": "AB",
+          "events_sha256": "20a4531911e51a9c77d9e9aa651d6e5661c9d5860ecc194d512a57f17a3fb06f",
+          "phases": {
+            "AB": {
+              "ticks": 151,
+              "over_budget": 0,
+              "tick_ms": {
+                "p50": 6.673,
+                "p95": 9.466,
+                "p99": 12.322,
+                "max": 13.462,
+                "mean": 7.036
+              }
+            }
+          }
+        },
+        "static": {
+          "mode": "static",
+          "fault": "",
+          "build": "a13da4feb8d8aefc283c3763d33a2f170a18d541",
+          "hz": 30,
+          "initial": "0f44c330c0267f5b1d98cad1944422806c00c860a05a9a312e36a3bdbe4f0e10",
+          "state_excluding_epochs": "45213938b53aeef63a8dadba443e2161d947b81200e123b0ca37511d2b57a719",
+          "receipts_sha256": "e1a89f64864fa1e7a9f39d76b8fc9a0f8fd8a83f5276062cb1f366dba8e3b546",
+          "balance": {
+            "dug": 10,
+            "walls": 4,
+            "box": "box/1",
+            "items": 10000
+          },
+          "walks": {
+            "BA": 2,
+            "AC": 1,
+            "CA": 1,
+            "AB": 1
+          },
+          "tick_count": 151,
+          "receipt_count": 302,
+          "transitions": [],
+          "final_phase": "ABC",
+          "events_sha256": "43aa12aebf73268ff61cac56fc77e37041f02bb57db08255c6b2fdcdca1e4ae1",
+          "phases": {
+            "ABC": {
+              "ticks": 151,
+              "over_budget": 0,
+              "tick_ms": {
+                "p50": 5.537,
+                "p95": 7.728,
+                "p99": 8.635,
+                "max": 9.833,
+                "mean": 5.744
+              }
+            }
+          }
+        }
+      }
+    },
+    "heavy": {
+      "target": "candidate",
+      "run_id": "1797840494062876300",
+      "args": "--mode dynamic --items 100000 --compare --pre 35 --hold 120",
+      "log_sha256": "3a58a18e96323c2acb920218bca46d31c97f83e55c9e557e7bf7788aa7f49b8f",
+      "summary_sha256": "e4cd41929120f7bb2447478d1877c92df1beaa2d1e62e6fcca3134bd18a2ec8f",
+      "measurements": {
+        "dynamic": {
+          "mode": "dynamic",
+          "fault": "",
+          "build": "a13da4feb8d8aefc283c3763d33a2f170a18d541",
+          "hz": 30,
+          "initial": "761b7df98b581a1454f3362c9b38614da8bd8cc6e22e3bb01c0ea13104535cc6",
+          "state_excluding_epochs": "0a569fe9f7d00cb946615c145cc14cb214ded571137ab7066fc5aaacf2ab2f68",
+          "receipts_sha256": "b3d66294d10272f983b3a7cb662d8b5c84be437c550c9d2982185e84560f31a7",
+          "balance": {
+            "dug": 14,
+            "walls": 6,
+            "box": "box/1",
+            "items": 100000
+          },
+          "walks": {
+            "BA": 2,
+            "CA": 1,
+            "AB": 1,
+            "AC": 1
+          },
+          "tick_count": 206,
+          "receipt_count": 412,
+          "transitions": [
+            {
+              "plan": "A-C-1",
+              "cells": [
+                "2-1",
+                "2-2",
+                "3-1",
+                "3-2"
+              ],
+              "source": "A",
+              "target": "C",
+              "epochs": {
+                "2-1": 2,
+                "2-2": 2,
+                "3-1": 2,
+                "3-2": 2
+              },
+              "barrier_ms": 17.214,
+              "total_ms": 468.075,
+              "bytes": 534532,
+              "players": [
+                "P1",
+                "P2"
+              ],
+              "cut_hash": "9e485600eb6455e53fb8e79bf4eb7a4e657772ffce5a02411169efe3341e7c11",
+              "stale_rejected": true,
+              "recovered": false
+            },
+            {
+              "plan": "C-A-4",
+              "cells": [
+                "2-1",
+                "2-2",
+                "3-1",
+                "3-2"
+              ],
+              "source": "C",
+              "target": "A",
+              "epochs": {
+                "2-1": 3,
+                "2-2": 3,
+                "3-1": 3,
+                "3-2": 3
+              },
+              "barrier_ms": 15.085,
+              "total_ms": 166.494,
+              "bytes": 534542,
+              "players": [
+                "P1",
+                "P2"
+              ],
+              "cut_hash": "e4903fcf384bc1396a9df761bf1c84e9776eac3af9489e3ab0c920e3914ee87f",
+              "stale_rejected": true,
+              "recovered": false
+            }
+          ],
+          "final_phase": "AB",
+          "events_sha256": "0e4ce854e7ade5ba3486b2c911fc03b5673354512702ff31a21165db4012b59e",
+          "phases": {
+            "AB": {
+              "ticks": 70,
+              "over_budget": 15,
+              "tick_ms": {
+                "p50": 30.569,
+                "p95": 38.968,
+                "p99": 41.443,
+                "max": 41.443,
+                "mean": 31.691
+              }
+            },
+            "ABC": {
+              "ticks": 120,
+              "over_budget": 0,
+              "tick_ms": {
+                "p50": 23.239,
+                "p95": 27.967,
+                "p99": 31.716,
+                "max": 33.044,
+                "mean": 23.227
+              }
+            },
+            "COPY_C": {
+              "ticks": 4,
+              "over_budget": 4,
+              "tick_ms": {
+                "p50": 41.928,
+                "p95": 54.546,
+                "p99": 54.546,
+                "max": 54.546,
+                "mean": 45.771
+              }
+            },
+            "RETURN": {
+              "ticks": 4,
+              "over_budget": 2,
+              "tick_ms": {
+                "p50": 30.855,
+                "p95": 56.898,
+                "p99": 56.898,
+                "max": 56.898,
+                "mean": 38.679
+              }
+            },
+            "START_C": {
+              "ticks": 8,
+              "over_budget": 4,
+              "tick_ms": {
+                "p50": 32.586,
+                "p95": 41.569,
+                "p99": 41.569,
+                "max": 41.569,
+                "mean": 33.674
+              }
+            }
+          }
+        },
+        "baseline": {
+          "mode": "baseline",
+          "fault": "",
+          "build": "a13da4feb8d8aefc283c3763d33a2f170a18d541",
+          "hz": 30,
+          "initial": "761b7df98b581a1454f3362c9b38614da8bd8cc6e22e3bb01c0ea13104535cc6",
+          "state_excluding_epochs": "0a569fe9f7d00cb946615c145cc14cb214ded571137ab7066fc5aaacf2ab2f68",
+          "receipts_sha256": "b3d66294d10272f983b3a7cb662d8b5c84be437c550c9d2982185e84560f31a7",
+          "balance": {
+            "dug": 14,
+            "walls": 6,
+            "box": "box/1",
+            "items": 100000
+          },
+          "walks": {
+            "BA": 2,
+            "AB": 1
+          },
+          "tick_count": 206,
+          "receipt_count": 412,
+          "transitions": [],
+          "final_phase": "AB",
+          "events_sha256": "b21486103a5fd4f6e3f788df4128725f473e1f244e421b6477c61365a00d2eba",
+          "phases": {
+            "AB": {
+              "ticks": 206,
+              "over_budget": 124,
+              "tick_ms": {
+                "p50": 34.148,
+                "p95": 45.811,
+                "p99": 49.831,
+                "max": 64.344,
+                "mean": 35.183
+              }
+            }
+          }
+        },
+        "static": {
+          "mode": "static",
+          "fault": "",
+          "build": "a13da4feb8d8aefc283c3763d33a2f170a18d541",
+          "hz": 30,
+          "initial": "761b7df98b581a1454f3362c9b38614da8bd8cc6e22e3bb01c0ea13104535cc6",
+          "state_excluding_epochs": "0a569fe9f7d00cb946615c145cc14cb214ded571137ab7066fc5aaacf2ab2f68",
+          "receipts_sha256": "b3d66294d10272f983b3a7cb662d8b5c84be437c550c9d2982185e84560f31a7",
+          "balance": {
+            "dug": 14,
+            "walls": 6,
+            "box": "box/1",
+            "items": 100000
+          },
+          "walks": {
+            "BA": 2,
+            "AC": 2,
+            "CA": 2,
+            "AB": 1
+          },
+          "tick_count": 206,
+          "receipt_count": 412,
+          "transitions": [],
+          "final_phase": "ABC",
+          "events_sha256": "ac16cc636d58a0715ee6fe64e6546ddf66f2e76c362a98c1b84d5238a212b78c",
+          "phases": {
+            "ABC": {
+              "ticks": 206,
+              "over_budget": 1,
+              "tick_ms": {
+                "p50": 23.209,
+                "p95": 29.334,
+                "p99": 31.405,
+                "max": 33.778,
+                "mean": 23.668
+              }
+            }
+          }
+        }
+      }
+    },
+    "playtest": {
+      "target": "playtest",
+      "run_id": "1797840612090802000",
+      "args": "--mode dynamic --pre 20 --hold 95 --fault after --items 10000 --compare",
+      "log_sha256": "cf93c3bdb71bba75a0b01255adc88642f0001601feddce259fd6bab9de10c9a8",
+      "summary_sha256": "a34cc0aab041caf6e9bb94f015a32fcf47fd295064d09824793ef9700ce27831",
+      "measurements": {
+        "dynamic": {
+          "mode": "dynamic",
+          "fault": "after",
+          "build": "a13da4feb8d8aefc283c3763d33a2f170a18d541",
+          "hz": 30,
+          "initial": "0f44c330c0267f5b1d98cad1944422806c00c860a05a9a312e36a3bdbe4f0e10",
+          "state_excluding_epochs": "74c7ce9082d558f699b5ad8aae20488b35bced239e22b8718f93cb280b56fe26",
+          "receipts_sha256": "fe550026b068f12a934903e1ce6dba555f5af8d8dff2c68ef9fcd6695e172893",
+          "balance": {
+            "dug": 10,
+            "walls": 5,
+            "box": "box/1",
+            "items": 10000
+          },
+          "walks": {
+            "BA": 2,
+            "AC": 1,
+            "CA": 1,
+            "AB": 1
+          },
+          "tick_count": 157,
+          "receipt_count": 314,
+          "transitions": [
+            {
+              "plan": "A-C-1",
+              "cells": [
+                "2-1",
+                "2-2",
+                "3-1",
+                "3-2"
+              ],
+              "source": "A",
+              "target": "C",
+              "epochs": {
+                "2-1": 2,
+                "2-2": 2,
+                "3-1": 2,
+                "3-2": 2
+              },
+              "barrier_ms": 481.068,
+              "total_ms": 1085.443,
+              "bytes": 54317,
+              "players": [
+                "P1"
+              ],
+              "cut_hash": "ba0b40daebd855de99b66d23261320a430a7d1913d145ae0868ca27386b7d8f8",
+              "stale_rejected": true,
+              "recovered": true
+            },
+            {
+              "plan": "C-A-5",
+              "cells": [
+                "2-1",
+                "2-2",
+                "3-1",
+                "3-2"
+              ],
+              "source": "C",
+              "target": "A",
+              "epochs": {
+                "2-1": 4,
+                "2-2": 4,
+                "3-1": 4,
+                "3-2": 4
+              },
+              "barrier_ms": 4.952,
+              "total_ms": 142.611,
+              "bytes": 54325,
+              "players": [
+                "P1"
+              ],
+              "cut_hash": "4364e41e707bad0578548b96a539f88eaf87da5c4d4111fb4a5bd4bd62e47bcc",
+              "stale_rejected": true,
+              "recovered": false
+            }
+          ],
+          "final_phase": "AB",
+          "events_sha256": "86097e6adda59dd228d4869e964ce21d3018c72ed6a0782aad0ede248a4c9bb1",
+          "phases": {
+            "AB": {
+              "ticks": 40,
+              "over_budget": 0,
+              "tick_ms": {
+                "p50": 8.48,
+                "p95": 13.642,
+                "p99": 27.232,
+                "max": 27.232,
+                "mean": 9.14
+              }
+            },
+            "ABC": {
+              "ticks": 95,
+              "over_budget": 0,
+              "tick_ms": {
+                "p50": 7.528,
+                "p95": 11.79,
+                "p99": 14.246,
+                "max": 14.246,
+                "mean": 7.98
+              }
+            },
+            "COPY_C": {
+              "ticks": 4,
+              "over_budget": 1,
+              "tick_ms": {
+                "p50": 11.505,
+                "p95": 490.09,
+                "p99": 490.09,
+                "max": 490.09,
+                "mean": 131.331
+              }
+            },
+            "RETURN": {
+              "ticks": 4,
+              "over_budget": 0,
+              "tick_ms": {
+                "p50": 6.841,
+                "p95": 14.778,
+                "p99": 14.778,
+                "max": 14.778,
+                "mean": 9.269
+              }
+            },
+            "START_C": {
+              "ticks": 14,
+              "over_budget": 0,
+              "tick_ms": {
+                "p50": 11.13,
+                "p95": 15.382,
+                "p99": 15.382,
+                "max": 15.382,
+                "mean": 11.528
+              }
+            }
+          }
+        },
+        "baseline": {
+          "mode": "baseline",
+          "fault": "",
+          "build": "a13da4feb8d8aefc283c3763d33a2f170a18d541",
+          "hz": 30,
+          "initial": "0f44c330c0267f5b1d98cad1944422806c00c860a05a9a312e36a3bdbe4f0e10",
+          "state_excluding_epochs": "74c7ce9082d558f699b5ad8aae20488b35bced239e22b8718f93cb280b56fe26",
+          "receipts_sha256": "fe550026b068f12a934903e1ce6dba555f5af8d8dff2c68ef9fcd6695e172893",
+          "balance": {
+            "dug": 10,
+            "walls": 5,
+            "box": "box/1",
+            "items": 10000
+          },
+          "walks": {
+            "BA": 2,
+            "AB": 1
+          },
+          "tick_count": 157,
+          "receipt_count": 314,
+          "transitions": [],
+          "final_phase": "AB",
+          "events_sha256": "c1047165236f860503c8679d3b5917b1e268886b3dfcfc281017a848646d1455",
+          "phases": {
+            "AB": {
+              "ticks": 157,
+              "over_budget": 0,
+              "tick_ms": {
+                "p50": 8.313,
+                "p95": 12.22,
+                "p99": 14.07,
+                "max": 17.983,
+                "mean": 8.716
+              }
+            }
+          }
+        },
+        "static": {
+          "mode": "static",
+          "fault": "",
+          "build": "a13da4feb8d8aefc283c3763d33a2f170a18d541",
+          "hz": 30,
+          "initial": "0f44c330c0267f5b1d98cad1944422806c00c860a05a9a312e36a3bdbe4f0e10",
+          "state_excluding_epochs": "74c7ce9082d558f699b5ad8aae20488b35bced239e22b8718f93cb280b56fe26",
+          "receipts_sha256": "fe550026b068f12a934903e1ce6dba555f5af8d8dff2c68ef9fcd6695e172893",
+          "balance": {
+            "dug": 10,
+            "walls": 5,
+            "box": "box/1",
+            "items": 10000
+          },
+          "walks": {
+            "BA": 2,
+            "AC": 2,
+            "CA": 1,
+            "AB": 1
+          },
+          "tick_count": 157,
+          "receipt_count": 314,
+          "transitions": [],
+          "final_phase": "ABC",
+          "events_sha256": "634c4508952ce5f2e4eb9e16885d6fef7e4fe19c5e3970f600a6615c69820a13",
+          "phases": {
+            "ABC": {
+              "ticks": 157,
+              "over_budget": 0,
+              "tick_ms": {
+                "p50": 7.544,
+                "p95": 10.758,
+                "p99": 13.317,
+                "max": 13.761,
+                "mean": 8.03
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "review_sha256": "d93ef1b7db4e9a6b2d156074e887899a614437ceccd14e6469e7deec289413a3",
+  "verification_sha256": "1c618388f437a92b963b1bdcf5f2c0ebb2d015868b416931a9e8ce51b1886669",
+  "mvp5": [
+    {
+      "subject_head": "66424f68ba19613b305ac238c80ff7cfbf7d900a",
+      "subject_tree": "f88527ff831702f8c2d433522268f76c915797b5",
+      "run_id": "b73c18b171dce6980a4767e443d71a83",
+      "engine_sha256": "3633c3e609c8ce2f9bae334a9c7e75c7f974de3af0415ab4a8050a625a15a7a5",
+      "error": "RuntimeError:GATEWAY_NOT_LISTENING;KeyError:'captures'",
+      "passed": false,
+      "duration_seconds": 49.57799999999952,
+      "negative_controls": [],
+      "sha256": "bb80b7e03818efaaa41472f9f9c2a3370871fe00e7cd4c3378bc36045d7d09b3"
+    },
+    {
+      "subject_head": "66424f68ba19613b305ac238c80ff7cfbf7d900a",
+      "subject_tree": "f88527ff831702f8c2d433522268f76c915797b5",
+      "run_id": "2fe51a93430ab42aa2b6038687c8b0aa",
+      "engine_sha256": "3633c3e609c8ce2f9bae334a9c7e75c7f974de3af0415ab4a8050a625a15a7a5",
+      "error": "RuntimeError:GATEWAY_NOT_LISTENING;KeyError:'captures'",
+      "passed": false,
+      "duration_seconds": 49.01499999999942,
+      "negative_controls": [],
+      "sha256": "80d9fd422d14aa1466c3ca6d9a321cbcd980ad80e2948e7eee3315f83f925d87"
+    },
+    {
+      "subject_head": "e3e9a3b98845a936e42826910f8162e6ec5df2e4",
+      "subject_tree": "f51323f1cd9120cf4d33c4b41df22266c63c4ba3",
+      "run_id": "643c48bcc8bb1780ce06bd0343ed00e2",
+      "engine_sha256": "3633c3e609c8ce2f9bae334a9c7e75c7f974de3af0415ab4a8050a625a15a7a5",
+      "error": "",
+      "passed": true,
+      "duration_seconds": 32.59400000000096,
+      "negative_controls": [
+        "inflated_receipt",
+        "different_replay_item",
+        "replay_mutates_graph",
+        "missing_retry",
+        "lost_residual",
+        "client_b_disagrees",
+        "duplicate_canonical_item",
+        "stale_subject",
+        "client_owns_material",
+        "fake_native_receipt",
+        "native_residual_outside_tolerance",
+        "mvp4:unchanged_client_b_geometry",
+        "mvp4:wrong_client_a_canonical_store",
+        "mvp4:recreated_camera",
+        "mvp4:observer_b_without_input",
+        "mvp4:no_canonical_mutation",
+        "mvp4:hud_visible_capture",
+        "mvp4:fake_manual",
+        "mvp4:shared_process",
+        "mvp4:reconnect"
+      ],
+      "sha256": "dafa43b189dcc09cdc18705badecfd0058150aa670f513ca272266d9051af46b"
+    },
+    {
+      "subject_head": "66424f68ba19613b305ac238c80ff7cfbf7d900a",
+      "subject_tree": "f88527ff831702f8c2d433522268f76c915797b5",
+      "run_id": "fae19bb4b5a26ab12d87ed4bb4ae1899",
+      "engine_sha256": "3633c3e609c8ce2f9bae334a9c7e75c7f974de3af0415ab4a8050a625a15a7a5",
+      "error": "",
+      "passed": true,
+      "duration_seconds": 32.07800000000134,
+      "negative_controls": [
+        "inflated_receipt",
+        "different_replay_item",
+        "replay_mutates_graph",
+        "missing_retry",
+        "lost_residual",
+        "client_b_disagrees",
+        "duplicate_canonical_item",
+        "stale_subject",
+        "client_owns_material",
+        "fake_native_receipt",
+        "native_residual_outside_tolerance",
+        "mvp4:unchanged_client_b_geometry",
+        "mvp4:wrong_client_a_canonical_store",
+        "mvp4:recreated_camera",
+        "mvp4:observer_b_without_input",
+        "mvp4:no_canonical_mutation",
+        "mvp4:hud_visible_capture",
+        "mvp4:fake_manual",
+        "mvp4:shared_process",
+        "mvp4:reconnect"
+      ],
+      "sha256": "da49615699a93df14926c9a25acb49b0adc4fca781b68d4cf0fd8722af95b8d4"
+    }
+  ],
+  "project_control": {
+    "main_run": 41162880356,
+    "pr_run": 50757163777,
+    "tests": 382,
+    "same_failures": [
+      "FAIL: test_consumer_identity_drift (test_mvp6_postmerge_directional_clearance.MVP6PostmergeClearanceTests.test_consumer_identity_drift) (field='passport_blob_sha')",
+      "FAIL: test_consumer_identity_drift (test_mvp6_postmerge_directional_clearance.MVP6PostmergeClearanceTests.test_consumer_identity_drift) (field='passport_path')",
+      "FAIL: test_current_producer_blob_drift_each_path (test_mvp6_postmerge_directional_clearance.MVP6PostmergeClearanceTests.test_current_producer_blob_drift_each_path) (path='scripts/network/prediction/predicted_item_interaction_journal.gd')",
+      "FAIL: test_current_producer_blob_drift_each_path (test_mvp6_postmerge_directional_clearance.MVP6PostmergeClearanceTests.test_current_producer_blob_drift_each_path) (path='scripts/runtime/networked_gameplay/m4/canonical_multiplayer_item_graph_service.gd')",
+      "FAIL: test_incomplete_producer_blob_fence_rejected (test_mvp6_postmerge_directional_clearance.MVP6PostmergeClearanceTests.test_incomplete_producer_blob_fence_rejected)",
+      "FAIL: test_real_merged_main_and_exact_live_dependencies_pass (test_mvp6_postmerge_directional_clearance.MVP6PostmergeClearanceTests.test_real_merged_main_and_exact_live_dependencies_pass)",
+      "FAIL: test_reviewed_producer_blob_drift_each_path (test_mvp6_postmerge_directional_clearance.MVP6PostmergeClearanceTests.test_reviewed_producer_blob_drift_each_path) (path='scripts/network/prediction/predicted_item_interaction_journal.gd')",
+      "FAIL: test_reviewed_producer_blob_drift_each_path (test_mvp6_postmerge_directional_clearance.MVP6PostmergeClearanceTests.test_reviewed_producer_blob_drift_each_path) (path='scripts/runtime/networked_gameplay/m4/canonical_multiplayer_item_graph_service.gd')",
+      "FAIL: test_live_proposed_r3_negative_ownership_mutations_fail_closed (test_project_control_proposed_r3_ownership_projection.ProposedR3OwnershipProjectionTests.test_live_proposed_r3_negative_ownership_mutations_fail_closed) [duplicate one T transition]",
+      "FAIL: test_live_proposed_r3_standard_and_directional_are_non_red (test_project_control_proposed_r3_ownership_projection.ProposedR3OwnershipProjectionTests.test_live_proposed_r3_standard_and_directional_are_non_red)"
+    ]
+  }
+}
