@@ -1,0 +1,91 @@
+{
+  "head": "fc9be00188b9c5dab3bc995ddf64c6c08d9164a7",
+  "tree": "c9557df5ee6877b2332ca3008341cd9897305d80",
+  "base": "2297b43b31b9d2e51024c1b2a733e83f3116c6dd",
+  "status_tracked_before_tests": "",
+  "status_after_tests": "M docs/network/PLANET_FABRIC_CRASH_RU.md\n M docs/plans/FABRIC_SURVIVAL_ROADMAP_RU.md",
+  "os": "Windows NT 10.0.19045.0",
+  "cpu": "13th Gen Intel(R) Core(TM) i9-13900H",
+  "engine": "Godot Engine v4.7.1.stable.double.custom_build.a13da4feb (2026-07-13 21:00:28 UTC)",
+  "GODOT_BIN": "C:\\Godot\\godot\\bin\\godot.windows.editor.double.x86_64.console.exe",
+  "mcp": "breakpoint-mcp 1.95.0",
+  "node": "22.18.0",
+  "runs": [
+    {
+      "command": "GODOT_BIN --headless --fixed-fps 60 --path . --quit-after 50000 --log-file artifacts/crash/test.log --script res://tests/research/fabric_planet/crash_test.gd",
+      "env": {
+        "BREAKPOINT_RUNTIME_DISABLED": "1"
+      },
+      "log": "test.txt",
+      "exit_code": 0
+    },
+    {
+      "command": "GODOT_BIN --headless --fixed-fps 60 --path . --quit-after 50000 --log-file artifacts/crash/run1.log --script res://tests/research/fabric_planet/crash_bench.gd",
+      "env": {
+        "BREAKPOINT_RUNTIME_DISABLED": "1"
+      },
+      "log": "run1.txt",
+      "exit_code": 0
+    },
+    {
+      "command": "GODOT_BIN --headless --fixed-fps 60 --path . --quit-after 50000 --log-file artifacts/crash/run2.log --script res://tests/research/fabric_planet/crash_bench.gd",
+      "env": {
+        "BREAKPOINT_RUNTIME_DISABLED": "1"
+      },
+      "log": "run2.txt",
+      "exit_code": 0
+    },
+    {
+      "command": "GODOT_BIN --headless --fixed-fps 60 --path . --quit-after 50000 --log-file artifacts/crash/run3.log --script res://tests/research/fabric_planet/crash_bench.gd",
+      "env": {
+        "BREAKPOINT_RUNTIME_DISABLED": "1"
+      },
+      "log": "run3.txt",
+      "exit_code": 0
+    },
+    {
+      "command": "GODOT_BIN --headless --fixed-fps 60 --path . --quit-after 50000 --log-file artifacts/crash/highrise.log --script res://tests/research/fabric_planet/highrise_test.gd",
+      "env": {
+        "BREAKPOINT_RUNTIME_DISABLED": "1"
+      },
+      "log": "highrise.txt",
+      "exit_code": 0
+    },
+    {
+      "command": "GODOT_BIN --headless --fixed-fps 60 --path . --quit-after 50000 --log-file artifacts/crash/m9.log --script res://tests/research/fabric_planet/m9_test.gd",
+      "env": {
+        "BREAKPOINT_RUNTIME_DISABLED": "1"
+      },
+      "log": "m9.txt",
+      "exit_code": 0
+    },
+    {
+      "command": "node artifacts/crash/mcp.cjs",
+      "env": {
+        "BREAKPOINT_RUNTIME_PORT": "9197"
+      },
+      "log": "mcp.txt",
+      "exit_code": 0
+    }
+  ],
+  "sha256": {
+    "test.txt": "da7150bae6ef1c1a5bcf7580f6957a5447da7582db8097202edba1869c1a390c",
+    "run1.txt": "67ed49591a41ac1b94cf57c3c8712c2df0cb0b17e9709d786cbec6900b66fd59",
+    "run1.json": "77ce9d5d831a897d00c163b27cda3051a35d79552664805aad50288a9fb2e8ac",
+    "run2.txt": "f1a35650ba026f7a95a71590a0278d40469130e1f4f2bf07949edbea742ac267",
+    "run2.json": "65f304e89016a7add5e108e8883e9c978a7d385b8892f8ac8c18a807f4b01ac3",
+    "run3.txt": "5f8aa349056000ad7c5a91b1634f455dc1a5172e72139850d48d9fcb364a5596",
+    "run3.json": "c995cec4d117041ce4742254121d76ace878f7a0a9e5c98c0e24cc7d9f7ad5ba",
+    "highrise.txt": "f7600214cccb874c86f2b63aaee8d51bbc5e52761091cba4bc2c5c39eb33f0be",
+    "m9.txt": "a3e1b748d02f2d4d138ea0bb70b626ec152dae502512b86737fe580ac2bde9b0",
+    "mcp.txt": "ea4c374ff6ddf97a9ac815a878cea18402be613248ae305bea77fd1be05b68e9",
+    "lift.png": "f963d60ddd5cf03d6082814658397414a3c441f2663f58ac511a118441f8b562",
+    "impact.png": "297e3a88c9a86867b126a2398642f90171be7b01088f574b194cf71655f1577f",
+    "result.png": "162fd6377d73872b607cd4954d067120fff388bfdfefb0b764642bbf8885c5b1",
+    "cart.png": "ef761fd0af03333b16af6106f247ca3d76902e51d66959a9e64f298d1243f509",
+    "car.png": "30bfdc03acf6e1db34d6611fe948831c794b0a740a943fd7aa8e9d24d9b01a64",
+    "front.png": "59becc8a32a5ffea1186474fbcf1a634bf951c1e442db00c6f036344562612a4",
+    "fall.png": "9ed02acd0ee21ed2adf051a7523ad60e46e1baa5dda7aa74add24479b94cde9a",
+    "mcp.cjs": "6e298e8d989161f5b6043b9d2d3854209abb41f665dbabc12fbe992f54cb1d38"
+  }
+}
