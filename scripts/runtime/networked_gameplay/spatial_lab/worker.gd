@@ -121,6 +121,8 @@ func step(req: Dictionary) -> Dictionary:
 	if active.size() != req.routes.size():
 		return {"error": "MISSING_CELL"}
 	ghosts = req.ghosts
+	# A manual lab already running when C launches can still send v1 ticks.
+	var substeps: Dictionary = req.get("substeps", {})
 	for live in [true, false]:
 		var group: Dictionary = active if live else shadow
 		for key in group:
@@ -145,7 +147,7 @@ func step(req: Dictionary) -> Dictionary:
 				if live:
 					results[actor] = code
 			cell.tick = int(req.tick)
-			for substep in int(req.substeps.get(key, 1)):
+			for substep in int(substeps.get(key, 1)):
 				Model.step_bodies(particles[key])
 			cell.bodies = Marshalls.raw_to_base64(particles[key].to_byte_array())
 			if live:
