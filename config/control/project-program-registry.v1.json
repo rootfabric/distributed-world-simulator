@@ -592,7 +592,7 @@
     "playtest_observations": {
       "PLAYTEST": {
         "branch": "codex/playtest-durable-r2",
-        "source_head": "86d8063ca394b56bac485918f43e04f52a23373a",
+        "source_head": "6a59b081871470fff2ac74dc0f7d7c5e9125d025",
         "next_experiment": "CHECK_TWO_AUTHORITIES_RESTART_AND_CLIENT_CONVERGENCE"
       },
       "FABRIC": {

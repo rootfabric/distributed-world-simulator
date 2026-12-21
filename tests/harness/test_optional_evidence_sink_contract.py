@@ -1,16 +1,18 @@
 from __future__ import annotations
 
 import json
+import sys
 import unittest
 from pathlib import Path
 
-from scripts.harness.evidence_sink_guard import (
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "scripts"))
+
+from harness.evidence_sink_guard import (
     FAILURE_CODE,
     find_optional_evidence_sink_violations,
     guarded_test_path,
 )
-
-ROOT = Path(__file__).resolve().parents[2]
 
 
 class OptionalEvidenceSinkContractTests(unittest.TestCase):
