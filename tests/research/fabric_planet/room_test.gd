@@ -120,6 +120,21 @@ func contacts() -> void:
 	check(absf(model.cells[Vector3i.RIGHT].reaction-58.86)<1e-5,"redistribution")
 
 
+func missing_foot() -> void:
+	reset()
+	for y in 4:
+		check(command(Vector3i(0,y,0),2).ok,"build upright")
+	check(command(BASE,5).ok,"dismantle bottom block")
+	advance(35)
+	var before := stock.report()
+	var denied := command(BASE,6)
+	check(not denied.ok and stock.report()==before,"refuse repair in midair")
+	check(not command(BASE,2).ok,"landed blocks occupy the footprint")
+	for y in range(3,0,-1):
+		check(command(Vector3i(0,y,0),5).ok,"pick up rubble")
+	check(command(BASE,2).ok and stock.audit(),"rebuild lost support")
+
+
 func scenario(props: int) -> void:
 	reset()
 	for p in preload("res://tests/research/fabric_planet/room_layout.gd").layout():
@@ -151,6 +166,7 @@ func scenario(props: int) -> void:
 func run() -> void:
 	guards()
 	contacts()
+	missing_foot()
 	for n in 3:
 		scenario(n)
 	print("ROOM_TEST ",count," errors ",errors)

@@ -108,6 +108,13 @@ func _construct(p: String, kind: String, spec: Dictionary, pos: Vector2, deck: b
 		for cell in frame.cells:
 			if _occupied(cell,bodies):
 				return _result(false,"Освободите место ремонта")
+		# Removed parts were returned to a bag. Restoring the remaining
+		# shapes must not launch the same unsupported fragment a second time.
+		var preview := Frame.new()
+		preview.cells = frame.cells.duplicate(true)
+		preview.restore()
+		if not preview.valid or not preview.falls.is_empty():
+			return _result(false,"Нет опоры · разберите обломки ПКМ")
 		frame.restore()
 		return _result(true,"Восстановлены исходные блоки",foundation)
 	if tool == 7:
