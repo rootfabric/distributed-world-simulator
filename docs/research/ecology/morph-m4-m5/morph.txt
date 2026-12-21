@@ -1,0 +1,15 @@
+Godot Engine v4.7.1.stable.double.custom_build.a13da4feb (2026-07-13 21:00:28 UTC) - https://godotengine.org
+
+0 746 buds 993 order 3 mass 42222 height 9.65
+1 212 buds 258 order 3 mass 12430 height 7.403
+2 182 buds 232 order 3 mass 11197 height 5.579
+3 289 buds 377 order 3 mass 17039 height 6.912
+4 771 buds 206 order 4 mass 16307 height 3.071
+5 1176 buds 364 order 4 mass 22118 height 1.994
+kind 1 screen -1 mean x -1.70430821917808
+kind 1 screen 0 mean x -0.56356603773585
+kind 1 screen 1 mean x 2.09951875
+kind 4 screen -1 mean x -0.78842323651452
+kind 4 screen 0 mean x -0.33785084306096
+kind 4 screen 1 mean x 0.4489008
+MORPH failures 0
