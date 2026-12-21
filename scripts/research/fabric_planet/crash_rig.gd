@@ -4,6 +4,8 @@ const Chunk = preload("crash_body.gd")
 const PUSH_TIME := 0.2
 const GRAVITY := 9.81
 const WALL_X := 6.0
+const Payload = preload("crash_payload.gd")
+var payload: Payload
 var stock: Stock
 var bodies := []
 var wear := []
@@ -49,6 +51,8 @@ func _surface(title: String, at: Vector3, size: Vector3) -> StaticBody3D:
 
 func setup(kind: int, altitude: float, force: Vector3, tilt: Vector3, barrier: bool) -> void:
 	stock = Stock.new(kind)
+	if payload:
+		payload.install(stock)
 	old_iterations = PhysicsServer3D.space_get_param(get_world_3d().space,PhysicsServer3D.SPACE_PARAM_SOLVER_ITERATIONS)
 	PhysicsServer3D.space_set_param(get_world_3d().space,PhysicsServer3D.SPACE_PARAM_SOLVER_ITERATIONS,32)
 	height = altitude
@@ -84,7 +88,12 @@ func _spawn(ids: Array, frame: Transform3D, velocity: Vector3, omega: Vector3, f
 		var p: Dictionary = stock.parts[id]
 		mass += p.kg
 		b.pivot += p.at*p.kg
+	if payload and ids[0]==0:
+		mass += payload.kg
+		b.pivot += stock.parts[0].at*payload.kg+payload.moment
 	b.pivot /= mass
+	if payload and ids[0]==0:
+		_update_inertia(b)
 	b.mass = mass
 	b.center_of_mass_mode = RigidBody3D.CENTER_OF_MASS_MODE_CUSTOM
 	b.center_of_mass = Vector3.ZERO
@@ -132,6 +141,14 @@ func _spawn(ids: Array, frame: Transform3D, velocity: Vector3, omega: Vector3, f
 	b.angular_velocity = omega
 	add_child(b)
 	bodies.append(b)
+
+
+func _update_inertia(b: Chunk) -> void:
+	var diagonal := payload.about(b.pivot-stock.parts[0].at)
+	for id in b.ids:
+		var p: Dictionary = stock.parts[id]
+		diagonal += Payload.box_inertia(p.kg,p.size,p.at-b.pivot)
+	b.inertia = diagonal
 
 
 func launch() -> void:

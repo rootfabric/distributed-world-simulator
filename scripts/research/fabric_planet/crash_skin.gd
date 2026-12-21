@@ -201,3 +201,83 @@ func _part(p: Dictionary) -> void:
 		"fin":
 			_shell(d,OCHRE,0.7,-0.22)
 			box(Vector3(-0.21,0.424,0),Vector3(0.56,0.047,0.13),INK)
+
+# Detailed display stays on the root panel through any exterior split.
+# One visual group per functional module, independent of cell count.
+var rack: Node3D
+var bays := []
+var straps := []
+
+
+func fit_payload(rig: Node3D) -> void:
+	bays.clear()
+	straps.clear()
+	rack = Node3D.new()
+	rig.visuals[0].add_child(rack)
+	holder = rack
+	var floor_y: float = 0.11 if rig.stock.parts[0].style=="frame" else -0.28
+	for s in [-1,1]:
+		box(Vector3(0,floor_y,s*0.55),Vector3(4,0.13,0.115),STEEL)
+		box(Vector3(s*1.45,floor_y,0),Vector3(0.17,0.13,1.6),STEEL)
+	for x in [-0.49,0.49]:
+		box(Vector3(x,floor_y,0),Vector3(0.1,0.09,1.2),STEEL)
+	for m in rig.payload.modules:
+		var d: Vector3 = m.size
+		var housing := Node3D.new()
+		rig.visuals[0].add_child(housing)
+		bays.append(housing)
+		holder = housing
+		var paint: Color = [Color("e66032"),Color("079c9a"),Color("247cdb"),OAK][m.type]
+		box(Vector3.ZERO,d,paint)
+		match m.type:
+			0:
+				for side in [-1,1]:
+					box(Vector3(0,d.y*0.51,d.z*side*0.25),d*Vector3(0.87,0.22,0.32),STEEL)
+					for j in 4:
+						box(d*Vector3((j-1.5)*0.21,0.64,side*0.25),d*Vector3(0.095,0.08,0.30),SILVER)
+			1:
+				box(Vector3.UP*d.y*0.51,d*Vector3(1.02,0.12,1.02),INK)
+				for side in [-1,1]:
+					_disc(d*Vector3(0.21,0.64,side*0.31),d.x*0.08,d.y*0.16,RED if side>0 else AQUA)
+			2:
+				_disc(d*Vector3(0.27,0.59,0.20),d.x*0.11,d.y*0.19,SILVER)
+			3:
+				for j in 5:
+					box(d*Vector3(0,0.5,0.20*(j-2)),d*Vector3(0.99,0.05,0.17),Color("d39853"))
+		var belt := Node3D.new()
+		rig.visuals[0].add_child(belt)
+		straps.append(belt)
+		belt.position = m.at
+		holder = belt
+		for side in [-1,1]:
+			var x: float = side*d.x*0.34
+			for z in [-1,1]:
+				box(Vector3(x,0,z*d.z*0.5),Vector3(0.045,d.y*1.08,0.032),INK)
+			if m.type>=2:
+				box(Vector3(x,d.y*0.54,0),Vector3(0.045,0.028,d.z+0.03),INK)
+			else:
+				box(Vector3(x,-d.y*0.47,0),Vector3(0.07,0.05,d.z+0.11),SILVER)
+
+
+func show_payload(rig: Node3D, cut: bool) -> void:
+	var deck: bool = rig.stock.parts[0].style=="deck"
+	rack.visible = cut and not deck
+	var root: Node3D = rig.visuals[0]
+	for node in root.get_children():
+		if node is MeshInstance3D:
+			node.visible = not cut or deck
+	for id in range(1,rig.visuals.size()):
+		var shell: Node3D = rig.visuals[id]
+		shell.visible = not cut or shell.get_parent()!=root.get_parent() or rig.stock.parts[id].style in [
+			"wheel","axle","grip","fan","pylon","leg","pad","fin","bumper"]
+	for i in bays.size():
+		var m: Dictionary = rig.payload.modules[i]
+		bays[i].visible = cut or deck
+		bays[i].position = m.at+m.offset
+		straps[i].visible = (cut or deck) and m.wear<1.0
+		if m.damage>=1.0 and not bays[i].has_meta("failed"):
+			bays[i].set_meta("failed",true)
+			holder = bays[i]
+			var d: Vector3 = m.size
+			for angle in [-42,42]:
+				box(Vector3.UP*d.y*0.8,Vector3(0.05,0.026,minf(d.x,d.z)),RED,Vector3(0,angle,0))

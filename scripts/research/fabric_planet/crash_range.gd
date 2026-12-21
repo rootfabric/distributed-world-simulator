@@ -37,6 +37,14 @@ var demo := 0
 var peak_us := 0
 var flexible := true
 var materials := true
+var loaded := true
+var cut := false
+var mounts := 0
+var inside_buttons := []
+var inside_summary: Label
+var module_labels := []
+var payload_strip: ColorRect
+var last_hit := -1
 var layered := true
 var pressure := 0
 var joint := 0
@@ -194,16 +202,64 @@ func _ui() -> void:
 	_panel(22,735,1055,143)
 	for entry in [[22,158,_layers],[188,148,_pressure],[344,161,_joint],[513,189,_frontal],[710,187,_repair],[905,172,_again]]:
 		layer_buttons.append(_button(Rect2(entry[0],147,entry[1],39),"",entry[2]))
-	legend.position.y = 193
+	legend.position.y = 237
+	for entry in [[22,211,_loadout],[241,164,_cutaway],[413,235,_mounts]]:
+		inside_buttons.append(_button(Rect2(entry[0],191,entry[1],39),"",entry[2]))
+	_panel(656,191,421,39)
+	inside_summary = _label(667,199,"",16,MINT)
+	_panel(22,626,1055,38)
+	payload_strip = hud.get_child(-1)
+	for j in 4:
+		var label := _label(29+263*j,634,"",17)
+		label.add_theme_color_override("font_shadow_color",Color.BLACK)
+		label.add_theme_constant_override("shadow_offset_x",2)
+		label.add_theme_constant_override("shadow_offset_y",2)
+		module_labels.append(label)
 	layer_info = _label(44,836,"",17,DIM)
 	numbers = _label(44,750,"",23,MINT)
 	log_line = _label(44,794,"",19,GOLD)
 
 
 
+func _loadout() -> void:
+	loaded = not loaded
+	_reweigh()
+
+
+func _package() -> Rig.Payload:
+	if flexible and materials and layered and loaded:
+		return Rig.Payload.new(kind,mounts)
+	return null
+
+
+func _reweigh() -> void:
+	var mass: float = Rig.Stock.new(kind).kg
+	var package := _package()
+	if package:
+		mass += package.kg
+	for i in range(1,4):
+		var force: float = knobs[i].value*mass/rig.stock.kg
+		var bound := 40.0*mass/Rig.PUSH_TIME
+		knobs[i].min_value = -bound
+		knobs[i].max_value = bound
+		knobs[i].set_value_no_signal(force)
+	_reset(false,package)
+
+
+func _mounts() -> void:
+	mounts = (mounts+1)%Rig.Payload.MODES.size()
+	_reset(false)
+
+
+func _cutaway() -> void:
+	cut = not cut
+	last_hit = -1
+	_refresh()
+
+
 func _layers() -> void:
 	layered = not layered
-	_reset(false)
+	_reweigh()
 
 
 func _pressure() -> void:
@@ -251,7 +307,7 @@ func _material() -> void:
 	if not flexible:
 		return
 	materials = not materials
-	_reset(false)
+	_reweigh()
 
 
 func _tyre() -> void:
@@ -263,7 +319,7 @@ func _tyre() -> void:
 
 func _version() -> void:
 	flexible = not flexible
-	_reset(false)
+	_reweigh()
 
 
 func _map() -> void:
@@ -294,6 +350,9 @@ func _preset() -> void:
 	var preset := Rig.preset(mode,level)
 	barrier = preset.barrier
 	var kg: float = Rig.Stock.new(kind).kg
+	var package := _package()
+	if package:
+		kg += package.kg
 	for i in 7:
 		var value: float = preset.height
 		if i>0 and i<4:
@@ -307,7 +366,7 @@ func _preset() -> void:
 	yaw = -0.37 if barrier else 0.71
 	pitch = 0.98 if mode==2 else 0.55
 	zoom = 1
-	_reset(true)
+	_reset(true,package)
 
 
 func _toggle() -> void:
@@ -319,7 +378,7 @@ func _tune(_value: float) -> void:
 	requested = true
 
 
-func _reset(standard: bool) -> void:
+func _reset(standard: bool, package: Rig.Payload = null) -> void:
 	notice = ""
 	requested = false
 	demo = 0
@@ -341,6 +400,8 @@ func _reset(standard: bool) -> void:
 			rig.layers = Flex.Layers.new()
 			rig.layers.pressure = Flex.Layers.Pressure[pressure]
 			rig.layers.joint_mode = joint
+			if loaded:
+				rig.payload = package if package else _package()
 	rig.setup(kind,knobs[0].value,force,tilt,barrier)
 	skin.attach(rig)
 	if flexible:
@@ -348,6 +409,9 @@ func _reset(standard: bool) -> void:
 		d.heat = heat
 		for id in rig.visuals.size():
 			rig.visuals[id].prepare(d.cells[id],heat)
+	last_hit = -1
+	if rig.payload:
+		skin.fit_payload(rig)
 	if barrier:
 		skin.holder = rig.wall
 		skin.box(Vector3.ZERO,Vector3(8,80,2000),Color("31465a"))
@@ -427,6 +491,39 @@ func _follow(blend: float) -> void:
 		rig.wall.visible = cam.position.x<Rig.WALL_X-0.10
 
 
+func _inside(active: bool) -> void:
+	var loadout := rig.payload
+	payload_strip.visible = loadout!=null
+	inside_buttons[0].text = "U    "+("С нагрузкой" if loadout else "Пустой корпус")
+	inside_buttons[1].text = "X    Разрез "+("+" if cut and loadout else "–")
+	inside_buttons[2].text = "K    "+Rig.Payload.MODES[mounts]+" крепл."
+	inside_buttons[0].disabled = not active
+	for i in [1,2]:
+		inside_buttons[i].disabled = not loadout
+	for label in module_labels:
+		label.visible = false
+	if not loadout:
+		inside_summary.text = "Внутренние узлы отключены"
+		return
+	if last_hit!=rig.hits.size():
+		skin.show_payload(rig,cut)
+		last_hit = rig.hits.size()
+	var state := "Груз" if kind==0 else ("Пуск возможен" if loadout.drive else "Пуск запрещён")
+	if not rig.ticks and not rig.hits:
+		inside_summary.text = "+%d кг    %d эл. → %d узл.     %s"%[
+			loadout.kg,loadout.elements,loadout.modules.size(),state]
+	else:
+		inside_summary.text = "%s   Срыв %d   Отказ %d   Сдвиг %.0f мм"%[
+			state,loadout.loose,loadout.failures,loadout.peak_shift*1000]
+	for m in loadout.modules:
+		var label: Label = module_labels[m.type]
+		var health: String = ["Отказ","Изоляция","Течь","Разбит"][m.type] if m.damage>=1.0 else "%.0f%%"%[100*m.damage]
+		label.text = "%s   %s   /   %s"%[Rig.Payload.NAMES[m.type],health,
+			"срыв" if m.wear>=1.0 else "креп. %.0f%%"%(100*m.wear)]
+		label.add_theme_color_override("font_color",Color("ff7861") if m.damage>=1.0 else (GOLD if m.wear>=1.0 else LIGHT))
+		label.visible = true
+
+
 func _refresh() -> void:
 	var phase := "ПОЛЁТ" if rig.busy() else ("ГОТОВ" if not rig.ticks else "ПОКОЙ")
 	if rig.busy() and rig.hits:
@@ -494,14 +591,16 @@ func _refresh() -> void:
 			loss,stack.original-1,rig.bodies.size(),rig.ticks/60.0,peak_us/1000.0]
 		if not rig.ticks:
 			layer_info.text = "Собрано   %d элементов   →   %d коллизий   →   1 тело      Q / W / E   сценарий      P   пауза"%[
-				stack.nodes,stack.original]
+				stack.nodes+(rig.payload.elements if rig.payload else 0),stack.original]
 		else:
 			layer_info.text = "Проколы %d    Ход %.0f мм    Пробои %d    Ядро %.0f%%    Вставка %.0f%%    Трещины %d    Осколки %d"%[
 				stack.leaks,stack.peak_travel*1000,stack.stop_hits,stack.peak_core*100,stack.spent*100,stack.cracked,stack.shards]
 	if notice:
 		layer_info.text = notice
 	var rim_mm := (rig as Flex).rim_set*1000 if flexible else 0.0
-	status = JSON.stringify({"layered":active,"pressure":pressure,"joint":joint,
+	_inside(active)
+	status = JSON.stringify({"loaded":rig.payload!=null,"cut":cut,"mounts":mounts,"mass":rig.stock.kg,
+		"failures":rig.payload.failures if rig.payload else 0,"loose":rig.payload.loose if rig.payload else 0,"layered":active,"pressure":pressure,"joint":joint,
 		"spent":stack.spent if active else 0,"repairs":stack.repairs if active else 0,
 		"shards":stack.shards if active else 0,"cracks":stack.cracked if active else 0,
 		"materials":materials,"tyre":tyre_mode,"rim_mm":rim_mm,"flex":flexible,"heat":heat,"stage":stage,"kind":kind,"mode":mode,"level":level,"wall":barrier,
@@ -515,6 +614,10 @@ func _input(event: InputEvent) -> void:
 		if key==KEY_P:
 			get_tree().paused = not get_tree().paused
 			_refresh()
+		elif key in [KEY_U,KEY_X,KEY_K]:
+			var button: Button = inside_buttons[[KEY_U,KEY_X,KEY_K].find(key)]
+			if not button.disabled:
+				button.pressed.emit()
 		elif key in [KEY_L,KEY_I,KEY_J,KEY_G,KEY_B,KEY_V]:
 			var index := [KEY_L,KEY_I,KEY_J,KEY_G,KEY_B,KEY_V].find(key)
 			if not layer_buttons[index].disabled:

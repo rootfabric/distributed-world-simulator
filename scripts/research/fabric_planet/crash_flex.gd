@@ -113,6 +113,10 @@ func _impact(b: Chunk) -> void:
 	b.impacts.clear()
 	var normal: Vector3 = main.normal.normalized()
 	var work: float = 0.275*b.mass*main.speed*main.speed
+	var loaded: bool = payload!=null and b.ids[0]==0
+	var shell_work := work
+	if loaded:
+		shell_work *= (b.mass-payload.kg)/b.mass
 	var weight := 0.0
 	var centroid := Vector3.ZERO
 	for id in patches:
@@ -131,7 +135,7 @@ func _impact(b: Chunk) -> void:
 	for id in patches:
 		var patch: Dictionary = patches[id]
 		var cell: Cage = cells[id]
-		var share: float = work*patch.weight/weight
+		var share: float = shell_work*patch.weight/weight
 		var mat := cell.material
 		var incoming: float = 0.275*patch.speed*patch.speed
 		var specific := cell.transmitted(incoming,normal)
@@ -173,6 +177,14 @@ func _impact(b: Chunk) -> void:
 			wear[id] = minf(1.0,wear[id]+residual/stock.parts[id].work)
 			if wear[id]>=1.0:
 				broken.append(id)
+	var inner_work := 0.0
+	var shifted := false
+	if loaded:
+		var before := payload.moment
+		var transmission := clampf(1.0-(absorbed+layer_work)/shell_work,0.0,1.0)
+		var specific := (work-shell_work)/payload.kg*(0.32+0.68*transmission)
+		inner_work = payload.impact(centroid-stock.parts[0].at,normal,specific,stock.span)
+		shifted = before!=payload.moment
 	if bend_ratio>0.0 and (b.ids.size()>1 or cells[b.ids[0]].tyre.is_empty()):
 		var span := stock.span if b.ids[0]==0 else Vector3(stock.parts[b.ids[0]].size).length()
 		# A coherent bend across attached parts follows the load-bearing root.
@@ -209,7 +221,7 @@ func _impact(b: Chunk) -> void:
 			updates += 1
 			if visuals:
 				visuals[id].apply_cage(cell,heat)
-	if updates:
+	if updates or shifted:
 		_recenter(b)
 	else:
 		for id in patches:
@@ -227,7 +239,7 @@ func _impact(b: Chunk) -> void:
 	peak_stage = maxi(peak_stage,stage)
 	stages[stage] += 1
 	hits.append({"tick":ticks,"surface":main.surface,"part":main.id,"speed":main.speed,
-		"work":work,"tyre_work":absorbed,"layer_work":layer_work,"joint_work":joint_work,"stage":stage,"patches":patches.keys(),
+		"work":work,"inner_work":inner_work,"tyre_work":absorbed,"layer_work":layer_work,"joint_work":joint_work,"stage":stage,"patches":patches.keys(),
 		"rebuilds":updates,"broken":broken})
 	if broken:
 		_separate(b,main,broken)
@@ -240,12 +252,16 @@ func _recenter(b: Chunk) -> void:
 	for id in b.ids:
 		var cell: Cage = cells[id]
 		mass_center += (cell.center+cell.shift)*stock.parts[id].kg
+	if payload and b.ids[0]==0:
+		mass_center += (cells[0].center+cells[0].shift)*payload.kg+payload.moment
 	var correction := mass_center/b.mass-b.pivot
 	for id in b.ids:
 		var cell: Cage = cells[id]
 		cell.center -= correction
 		stock.parts[id].at = cell.center+cell.shift
 		_place(id)
+	if payload and b.ids[0]==0:
+		_update_inertia(b)
 
 
 func _shatter(b: Chunk, id: int, broken: Array) -> void:

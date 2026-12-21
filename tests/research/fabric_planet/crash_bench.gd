@@ -4,6 +4,7 @@ const Schedule = preload("res://scripts/research/fabric_planet/mono_schedule.gd"
 var schedule := Schedule.new()
 var failed := false
 const Flex = preload("res://scripts/research/fabric_planet/crash_flex.gd")
+var loaded := "--loaded" in OS.get_cmdline_user_args()
 var layered := "--plain" not in OS.get_cmdline_user_args()
 var materials := "--uniform" not in OS.get_cmdline_user_args()
 var flex := "--rigid" not in OS.get_cmdline_user_args()
@@ -46,6 +47,8 @@ func verify_groups(rig: Rig) -> void:
 		var pivot := Vector3.ZERO
 		for id in b.ids:
 			pivot += rig.stock.parts[id].kg*rig.stock.parts[id].at
+		if rig.payload and b.ids[0]==0:
+			pivot += rig.stock.parts[0].at*rig.payload.kg+rig.payload.moment
 		check(pivot.distance_to(b.mass*b.pivot)<0.001,"centroid")
 		check(b.transform.is_finite() and b.position.y>=-0.03,"escape")
 		check(not rig.wall or b.position.x<Rig.WALL_X+0.03,"barrier")
@@ -61,13 +64,16 @@ func verify_groups(rig: Rig) -> void:
 func trial(k: int, mode: int, level: int) -> Dictionary:
 	var preset := Rig.preset(mode,level)
 	var mass: float = Rig.Stock.new(k).kg
-	var force: Vector3 = preset.v*mass/Rig.PUSH_TIME
 	var start_setup := Time.get_ticks_usec()
 	var rig: Rig = Flex.new() if flex else Rig.new()
 	if flex:
 		(rig as Flex).materials = materials
 		if layered and materials:
 			(rig as Flex).layers = Flex.Layers.new()
+	if loaded and flex and layered and materials:
+		rig.payload = Rig.Payload.new(k)
+		mass += rig.payload.kg
+	var force: Vector3 = preset.v*mass/Rig.PUSH_TIME
 	root.add_child(rig)
 	rig.setup(k,preset.height,force,preset.tilt,preset.barrier)
 	var setup_us := Time.get_ticks_usec()-start_setup
@@ -116,12 +122,15 @@ func trial(k: int, mode: int, level: int) -> Dictionary:
 		check(rig.hits.size()>0 and rig.hits[0].surface=="Barrier","side hit")
 	if flex:
 		var d := rig as Flex
+		if d.payload:
+			data.payload = d.payload.report()
+			check(data.payload.visits>0 and data.payload.kg>0.0,"internal load")
 		if d.layers:
 			var l := d.layers
 			check(l.moving.is_empty() and l.nodes>=l.original,"recompiled")
 			if level==2:
 				check(d.peak_stage==4 and rig.lost>0,"severe separation")
-			if k==1 and mode==1 and level==1:
+			if not d.payload and k==1 and mode==1 and level==1:
 				check(l.cracked==2 and not l.shattered,"cracked only")
 			check(l.shards==3*l.shattered and l.shattered<=l.cracked,"fragment count")
 			data.layers = {"logical":l.nodes,"parts":l.original,"visits":l.visits,
@@ -154,7 +163,7 @@ func trial(k: int, mode: int, level: int) -> Dictionary:
 		check(d.springs.is_empty() and d.peak_spring>0.0,"spring recovery")
 		check(d.peak_stage==1 or d.permanent>0.0,"permanent deformation")
 		for hit in d.hits:
-			check(hit.joint_work+hit.tyre_work+hit.layer_work<=hit.work+0.001,"joint budget")
+			check(hit.joint_work+hit.inner_work+hit.tyre_work+hit.layer_work<=hit.work+0.001,"joint budget")
 			for id in hit.broken:
 				check(id in hit.patches or (d.layers and d.stock.parts[id].style=="shard"),"remote tear")
 	data.impact_peak = impact.max() if impact else 0
@@ -164,6 +173,8 @@ func trial(k: int, mode: int, level: int) -> Dictionary:
 	data.frame = stats(samples)
 	data.split_peak = 0 if split.is_empty() else split.max()
 	data.after = await idle()
+	if rig.payload:
+		check(data.payload==rig.payload.report(),"payload at rest")
 	if data.has("layers"):
 		check(data.layers.visits==(rig as Flex).layers.visits,"layer activity at rest")
 	print("TRIAL ",k," ",mode," ",level," lost ",rig.lost," ticks ",rig.ticks,
@@ -185,6 +196,6 @@ func run() -> void:
 					check(data.lost>=previous if flex else data.lost>previous,"severity ordering")
 				previous = data.lost
 				trials.append(data)
-	print("CRASH_BENCH ",JSON.stringify({"layered":layered and materials and flex,"materials":materials and flex,"flex":flex,"cpu":OS.get_processor_name(),"unit":"us",
+	print("CRASH_BENCH ",JSON.stringify({"loaded":trials[0].has("payload"),"layered":layered and materials and flex,"materials":materials and flex,"flex":flex,"cpu":OS.get_processor_name(),"unit":"us",
 		"failed":failed,"trials":trials}))
 	quit(int(failed))
