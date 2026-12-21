@@ -123,6 +123,13 @@ func _physics_process(_delta: float) -> void:
 		var home: Home = houses[i]
 		if home.phase != Home.SLEEP and _clock % 2 == 0:
 			home.tick()
+			# A floor can lose a second bearing while settling on another
+			# slab. Restore free-fall damping when the support moves away.
+			for group in home.moving:
+				var body: RigidBody3D = group.body
+				if body.position.y > 1.2 and body.linear_damp > 1.0 and body.linear_velocity.y < -0.5:
+					body.linear_damp = 0.55
+					body.angular_damp = 1.9
 			if _clock % 4 == 0 or home.phase == Home.SLEEP:
 				_dirty[i] = true
 		if not _dirty.has(i):
