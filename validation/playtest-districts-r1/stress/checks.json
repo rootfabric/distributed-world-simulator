@@ -1,0 +1,433 @@
+{
+  "head": "489ecf1f264cf6c32a657d1a579ae4bda85892a9",
+  "run": "20261221-205409-30512",
+  "sha256": {
+    "a-secondary.json": "941211295c7eed4433beee9f88063dd44f2ebdb36fc263b6109601c73354d587",
+    "after-seam-a.json": "1e1663665ee919d46cc0f66996369145f96524df877bc27626d7c514182a26ef",
+    "after-seam-b.json": "d297c4c9b0b2200ce1b812d1447a30e76e7259fd2b654d0f2e1c2c6a36086cbd",
+    "b-secondary.json": "5cf3929d445891ec61424955b5d5c9c52de59c0246214a7215d9b3957e398c6d",
+    "before-foundation.json": "c46e5e8a6624efb45f31918a8fb3ecc033babc4dd6a47827d2e96ec67a5765d8",
+    "commands.json": "87b23a8248bb7b93a4af3cce3f6046122301fcb65df0abfa58a7abf914712ed7",
+    "complete.json": "7bbd9481d55bd2b4a32267b05be395e30f2601230445f0ecb270e53ee666aee5",
+    "districts.json": "66026926b18c6af7c40029b2bc3368c26ba02d6f570680dea30e59a58c41654a",
+    "foundation.json": "daf51da2fc26bfb0191f285ad64f1a667e337ad717978fae28e97bf207f8594b",
+    "handoff-recovered.json": "9cf8a1fa43d61ee7b98e511adae1bfbce227b3c314bab0b864fa5635d5ce16bc",
+    "initial.json": "4de2ecd50709256d43a6279cdf26a8331be8f85c67351f0d3d61b208db8cced0",
+    "last-ore.json": "c5b8c02a032b7c98bbcfd963e4fec80c626a8fce6299ab9712def834e1e24518",
+    "mine-replay.json": "0077d04cc4d490def2856387da4d9015e7dbff5d5a0e23d6f26844801133dad6",
+    "mined.json": "a7ff4e817140b38a5d928ade92b8ea6cb7056118a17bb53619f095f1cd38e690",
+    "processes.json": "1753383062a04e360ba4d25933efa71b6081a9060ad08c3240acc18dc4cebc90",
+    "received.json": "d0848d976dabe5730f91533505e81413302b23ec1d9ed0ff7922ee77b0a50bb9",
+    "reconnected.json": "b1babf09361bc0ce37896f2a8cf7dbaea444bee68779bf0cc39d1b6d1962e2c8",
+    "recovered.json": "0ff3bdabb2188c686e59269012674a08cc2949552523638bf8d89008aa9811dd",
+    "recovery-mine.json": "6904fa9ec625636954e87ba8ffa566d03b72406906d49997158806b2839ee95c",
+    "replay-on-C.json": "451c30cdc9867e913a500942809ab2f3697567e412bd76743746bb221515b8e9",
+    "replicas-merged.json": "dab67e3b7d7284812dc42315d86349a1b0e199330bb15bcdc228665d38d5fc9b",
+    "replicas-prepared.json": "90e87f11c46dc3996dda5fa2fb22c17f0ff06ec100bcf7e214113dfa77fe22f6",
+    "replicas-recovered.json": "90e87f11c46dc3996dda5fa2fb22c17f0ff06ec100bcf7e214113dfa77fe22f6",
+    "replicas-restarted.json": "dab67e3b7d7284812dc42315d86349a1b0e199330bb15bcdc228665d38d5fc9b",
+    "report.json": "b090ce1400be9799ee5a57a5422a235e7a448fe049f1e1b5c42c6914b2f82dbc",
+    "returned.json": "9ed96011bfe5269025dec483754700e791e859004357b3589a4283115705369f",
+    "seed.log": "3a1e4b41e5cf244ccaa854caf403d987781d93e6b062106ae01e5807efb14a7f",
+    "stored.json": "54407985fa4793d3b058bbba227f5d2575cb4324b8632408dd8060140e8853d9",
+    "transfer-ready.json": "1bede3112260a189c4a27093144efe6ec71a1062fa64f8deee67d3ac583330d5",
+    "walls.json": "e21a8376a0e496656befec9dccbc82605f3c26cb27a155fa41b070f3c4344554",
+    "a/config.json": "69db6ee642474f7e93d363df7a496ce4672e15eeab6ca35e0d2ab2f5739fc192",
+    "a/reply.json": "7f2e2a54f9568f83162108e22fe00f3633f472b300abc10c7d31dec7043932b2",
+    "a/request.json": "b7a363a44e2b9bcceaa74401b9e6e2696eeb5f50ef96679f4c65f66c75d2bea2",
+    "a/runtime.log": "5f1fdb7d44bff49d8908ed7c74d05b0dba8f29c6686a27339650048645e8a69f",
+    "a/setup.json": "17e54f890dd884ea33c6ea75ee4f199ecb8bef4cfd28d61e7f7019810604cd11",
+    "a/state.json": "c10e3f42d6719213229160dadfb2b6abb984e4d8f5a4918671d09c612a7600f1",
+    "a/Godot/app_userdata/Real Scale Procedural Moon/logs/godot.log": "ebe13a81ab3ae9e2fb2d5ae82cd737f5128afcac11f43876a2104beee78d7510",
+    "b/config.json": "e5fcaf9872488de5dd861b04776dd3b16902a775fc673d960e30e52b8ebe1909",
+    "b/reply.json": "c6e8be2431ea80fd702da8924ac4cbf5628a41e05d93a612f75c5702fdd52aa1",
+    "b/request.json": "3811f2136b344bbf6ce5384a3001b1071d6a8b29048e1c14b3057f81082c60c7",
+    "b/runtime.log": "8bcc7dd12e0dee476b59571f93a91048642fee0387e2e88503ac928aeb13e232",
+    "b/setup.json": "17e54f890dd884ea33c6ea75ee4f199ecb8bef4cfd28d61e7f7019810604cd11",
+    "b/state.json": "20d212c870239e4a5e1823a7cac0897c059ac099225d29d957d2d70e5280c9c2",
+    "b/Godot/app_userdata/Real Scale Procedural Moon/logs/godot.log": "213b3f441e0a03d34c557058d184582096595ed56079b20351c4d5dd4c4350ac",
+    "server/runtime.log": "1a94c5e2f042558c62081cd89e75dab8af49b94f1e756dfea2a074ec9b1bd55c",
+    "server/Godot/app_userdata/Real Scale Procedural Moon/v0-s1-network-mvp-runtime.json": "31bf241a511d344176dfa0cde2009b6076fd6ee252182cc7841d0b0f01757664",
+    "server/Godot/app_userdata/Real Scale Procedural Moon/logs/godot.log": "959bec447537d73e5a134afda96a6ab32fc1a75f95ecc3e8d200e3d3077dff07",
+    "server/Godot/app_userdata/Real Scale Procedural Moon/logs/lunar_simulation.jsonl": "05fe0ddaae8c0083bb8362f387328bfb90b6d0398289c3b7a4da3e35713b7992",
+    "server/Godot/app_userdata/Real Scale Procedural Moon/logs/terrain_performance.jsonl": "f318e02ba793b9b8d97a4adc189d403fb60b537371f102446b09c22538fd2543",
+    "server-recovered/runtime.log": "96c9cce1930accab13e3326eb7a92ae992a2eb030e56e166460a07942bb6c18b",
+    "server-recovered/Godot/app_userdata/Real Scale Procedural Moon/v0-s1-network-mvp-runtime.json": "49e5b62ca8892271bf4184009e3d24f797ae36bd370bf245729e6f4f06ce6f35",
+    "server-recovered/Godot/app_userdata/Real Scale Procedural Moon/logs/godot.log": "bd491c059d9e558dcf4a3ebf0029c4f787c7c9d99c2005b3d813eeb8cbeef33b",
+    "server-recovered/Godot/app_userdata/Real Scale Procedural Moon/logs/lunar_simulation.jsonl": "7ff29c04d93ddec42a5da15900400b4c56b59173a485b496bafbda6bbde7ee3e",
+    "server-recovered/Godot/app_userdata/Real Scale Procedural Moon/logs/terrain_performance.jsonl": "6408b5963e72dfe62502e63aa695b32a6fba8163c486abe4cecc40adb391f279",
+    "server-recovered-spatial/A-1.log": "7e13b74061328cb38002de86c89b160a49fe4d3df65f763fc0d8c691893803c2",
+    "server-recovered-spatial/B-1.log": "7e13b74061328cb38002de86c89b160a49fe4d3df65f763fc0d8c691893803c2",
+    "server-recovered-spatial/events.jsonl": "e47b9e6abb0c609fdcd58901c0bf76d1c76241288a337c229e67fcd7f1924c29",
+    "server-recovered-spatial/frames.jsonl": "182f22e69c6f849c2280eb648db52172f8b4732287b44ca2148ccac496143622",
+    "server-recovered-spatial/spatial.sqlite": "b9c022a9ffc4b06203af22b578794b1710ff5117d4081dcbf8336afd1c4a6a95",
+    "server-spatial/A-1.log": "7e13b74061328cb38002de86c89b160a49fe4d3df65f763fc0d8c691893803c2",
+    "server-spatial/B-1.log": "7e13b74061328cb38002de86c89b160a49fe4d3df65f763fc0d8c691893803c2",
+    "server-spatial/C-1.log": "7e13b74061328cb38002de86c89b160a49fe4d3df65f763fc0d8c691893803c2",
+    "server-spatial/C-2.log": "7e13b74061328cb38002de86c89b160a49fe4d3df65f763fc0d8c691893803c2",
+    "server-spatial/C-3.log": "7e13b74061328cb38002de86c89b160a49fe4d3df65f763fc0d8c691893803c2",
+    "server-spatial/C-4.log": "7e13b74061328cb38002de86c89b160a49fe4d3df65f763fc0d8c691893803c2",
+    "server-spatial/events.jsonl": "6cf4fdba2d6bb4eac2e408b513b419b544bf1adb579f9b6d9cf0017769bbef5d",
+    "server-spatial/frames.jsonl": "5b6370b361c445ddb14eefe10e30e0dd2323ffcc0b972c33e810cba79dc62f14",
+    "server-spatial/spatial.sqlite": "d4d353c67e68b06dda182f6926c8acc8c12022a9810b869a523820c8e226f7a7"
+  },
+  "summary": [
+    {
+      "phase": "AB",
+      "steps": 1,
+      "samples": 985,
+      "ms": {
+        "p50": 4.314,
+        "p95": 11.342,
+        "p99": 18.309,
+        "max": 56.791
+      }
+    },
+    {
+      "phase": "AB",
+      "steps": 50,
+      "samples": 40,
+      "ms": {
+        "p50": 5.798,
+        "p95": 84.393,
+        "p99": 116.455,
+        "max": 116.455
+      }
+    },
+    {
+      "phase": "ABC",
+      "steps": 50,
+      "samples": 275,
+      "ms": {
+        "p50": 4.679,
+        "p95": 43.246,
+        "p99": 56.363,
+        "max": 110.185
+      }
+    }
+  ],
+  "steps": [
+    {
+      "event": "pre_decision_loss",
+      "tick": 231,
+      "pid": 24428,
+      "generation": null,
+      "foreground_ms": 38.687,
+      "recover_ms": null
+    },
+    {
+      "event": "post_decision_loss",
+      "tick": 252,
+      "pid": 23524,
+      "generation": null,
+      "foreground_ms": 116.455,
+      "recover_ms": null
+    },
+    {
+      "event": "restart",
+      "tick": 252,
+      "pid": 23568,
+      "generation": {
+        "1-1": 3,
+        "2-1": 3,
+        "3-1": 3
+      },
+      "foreground_ms": 116.455,
+      "recover_ms": null
+    },
+    {
+      "event": "recovered",
+      "tick": 252,
+      "pid": 23568,
+      "generation": null,
+      "foreground_ms": 116.455,
+      "recover_ms": 16.0
+    },
+    {
+      "event": "transfer",
+      "tick": 252,
+      "pid": 23524,
+      "generation": {
+        "1-1": 2,
+        "2-1": 2,
+        "3-1": 2
+      },
+      "foreground_ms": 116.455,
+      "recover_ms": null
+    },
+    {
+      "event": "transfer",
+      "tick": 527,
+      "pid": 29876,
+      "generation": {
+        "1-1": 4,
+        "2-1": 4,
+        "3-1": 4
+      },
+      "foreground_ms": 110.185,
+      "recover_ms": null
+    }
+  ],
+  "replicas": {
+    "prepared": {
+      "checksums": {
+        "1-1": {
+          "0": "c9055830668fcbdc9ff6299197eff8b93a6000a00a04b7fff76359985e496d51",
+          "1": "b261a56ec89dd20f0a48f0ac86be48cafacd350ebb71ebaba5513482755155b6",
+          "2": "563b73b6cb184f0e2108ab146f20dd2b01129060d375891957cf4a12cd4534a2",
+          "3": "159adda63d85d65d4b123c2f8b88440189ba51b21c6d87ea1e834f5ebdd90068",
+          "4": "4095aed69518eac05d7d44dadd5943261b6d72dc444a97e22e617780e8689d43",
+          "5": "e84c2a434fcfa2304a01e34b99dc158476da0e3749149918f21bf9554d43cc9c",
+          "6": "3023ca0fa2b9d66481396b37cd6e4efad4f8739d7d7644fa09438e1d496524b7",
+          "7": "2581e49eb43974179617c74abff3910782adc711f5dc67c80a6445498eab3ecb"
+        },
+        "2-1": {
+          "0": "066f3cbe9656f70a36ba80a2f08a398d49ab3af7c3a9c8916a356342dd3aff2a",
+          "1": "bceaaf536782480cfa7b766e7190b0105014ca29f9654391ac5148d78c223077",
+          "2": "b1566b6a23fe407c470db5d9ceb1191fee87d1a71574fca2e907d98219e1cb79",
+          "3": "b51112a9862f2c89f2c9bee143193b2bf6fa9588e0f0ac1b23f44234b1facf67",
+          "4": "4faa9e39fbf9c5eec4e3d15bbff791eb05967ecd653891441c408cccd335728e",
+          "5": "e5fbbaaf5ac0eb29970ec3af0bbeacff8c3030c87b3502aed5bb29588859071b",
+          "6": "52c8c966257c06ea3f712c29bee5c14f1c712f1073814672b2290b79880eb183",
+          "7": "4bbb8a55f610e89a7f83d3f2ffce883ad624a17eb57a79edc8d901859370e839"
+        },
+        "3-1": {
+          "0": "2d8c5bbc73056b015f98d55daf7b51593082a6d085366962fe8db282f71044db",
+          "1": "8f0c77a72adeb3f0abd61c9bfeab8a41ee27abccad28bb04a993917b5d33448c",
+          "2": "a413aba9169feb107d51eb1e4a0b1a5cc6f227b83deb8a5157bdbcba36e897a5",
+          "3": "f9dc79240086df8f4f572494f1c92c37786dd92bada36a1608adce5b11876fc7",
+          "4": "be91a44ff896fd5567f3f892bcbf291567cbdd740ff4cace7dd90c0ccb653996",
+          "5": "86ea8bd87ec07b3b97f7d21c03119a31a3388531c27c7e7d1c1a1a76f6831b86",
+          "6": "f8531802a711fbfff9898129c959867f09cdfa099d3ffa484657f74d699bbc99",
+          "7": "a4aef959b79daa628408406b30ec074b402608396e296b14459a8fe9f2741f10"
+        }
+      },
+      "taken": {
+        "item/1-1/0/0/ore0": "a",
+        "item/2-1/0/0/ore0": "b",
+        "item/3-1/0/0/ore0": "a"
+      },
+      "repaired": {
+        "construct/1-1/0/0": [
+          2,
+          "OPERATIONAL",
+          "INTACT"
+        ],
+        "construct/2-1/0/0": [
+          2,
+          "OPERATIONAL",
+          "INTACT"
+        ],
+        "construct/3-1/0/0": [
+          2,
+          "OPERATIONAL",
+          "INTACT"
+        ]
+      }
+    },
+    "recovered": {
+      "checksums": {
+        "1-1": {
+          "0": "c9055830668fcbdc9ff6299197eff8b93a6000a00a04b7fff76359985e496d51",
+          "1": "b261a56ec89dd20f0a48f0ac86be48cafacd350ebb71ebaba5513482755155b6",
+          "2": "563b73b6cb184f0e2108ab146f20dd2b01129060d375891957cf4a12cd4534a2",
+          "3": "159adda63d85d65d4b123c2f8b88440189ba51b21c6d87ea1e834f5ebdd90068",
+          "4": "4095aed69518eac05d7d44dadd5943261b6d72dc444a97e22e617780e8689d43",
+          "5": "e84c2a434fcfa2304a01e34b99dc158476da0e3749149918f21bf9554d43cc9c",
+          "6": "3023ca0fa2b9d66481396b37cd6e4efad4f8739d7d7644fa09438e1d496524b7",
+          "7": "2581e49eb43974179617c74abff3910782adc711f5dc67c80a6445498eab3ecb"
+        },
+        "2-1": {
+          "0": "066f3cbe9656f70a36ba80a2f08a398d49ab3af7c3a9c8916a356342dd3aff2a",
+          "1": "bceaaf536782480cfa7b766e7190b0105014ca29f9654391ac5148d78c223077",
+          "2": "b1566b6a23fe407c470db5d9ceb1191fee87d1a71574fca2e907d98219e1cb79",
+          "3": "b51112a9862f2c89f2c9bee143193b2bf6fa9588e0f0ac1b23f44234b1facf67",
+          "4": "4faa9e39fbf9c5eec4e3d15bbff791eb05967ecd653891441c408cccd335728e",
+          "5": "e5fbbaaf5ac0eb29970ec3af0bbeacff8c3030c87b3502aed5bb29588859071b",
+          "6": "52c8c966257c06ea3f712c29bee5c14f1c712f1073814672b2290b79880eb183",
+          "7": "4bbb8a55f610e89a7f83d3f2ffce883ad624a17eb57a79edc8d901859370e839"
+        },
+        "3-1": {
+          "0": "2d8c5bbc73056b015f98d55daf7b51593082a6d085366962fe8db282f71044db",
+          "1": "8f0c77a72adeb3f0abd61c9bfeab8a41ee27abccad28bb04a993917b5d33448c",
+          "2": "a413aba9169feb107d51eb1e4a0b1a5cc6f227b83deb8a5157bdbcba36e897a5",
+          "3": "f9dc79240086df8f4f572494f1c92c37786dd92bada36a1608adce5b11876fc7",
+          "4": "be91a44ff896fd5567f3f892bcbf291567cbdd740ff4cace7dd90c0ccb653996",
+          "5": "86ea8bd87ec07b3b97f7d21c03119a31a3388531c27c7e7d1c1a1a76f6831b86",
+          "6": "f8531802a711fbfff9898129c959867f09cdfa099d3ffa484657f74d699bbc99",
+          "7": "a4aef959b79daa628408406b30ec074b402608396e296b14459a8fe9f2741f10"
+        }
+      },
+      "taken": {
+        "item/1-1/0/0/ore0": "a",
+        "item/2-1/0/0/ore0": "b",
+        "item/3-1/0/0/ore0": "a"
+      },
+      "repaired": {
+        "construct/1-1/0/0": [
+          2,
+          "OPERATIONAL",
+          "INTACT"
+        ],
+        "construct/2-1/0/0": [
+          2,
+          "OPERATIONAL",
+          "INTACT"
+        ],
+        "construct/3-1/0/0": [
+          2,
+          "OPERATIONAL",
+          "INTACT"
+        ]
+      }
+    },
+    "merged": {
+      "checksums": {
+        "1-1": {
+          "0": "c9055830668fcbdc9ff6299197eff8b93a6000a00a04b7fff76359985e496d51",
+          "1": "b261a56ec89dd20f0a48f0ac86be48cafacd350ebb71ebaba5513482755155b6",
+          "2": "563b73b6cb184f0e2108ab146f20dd2b01129060d375891957cf4a12cd4534a2",
+          "3": "159adda63d85d65d4b123c2f8b88440189ba51b21c6d87ea1e834f5ebdd90068",
+          "4": "4095aed69518eac05d7d44dadd5943261b6d72dc444a97e22e617780e8689d43",
+          "5": "e84c2a434fcfa2304a01e34b99dc158476da0e3749149918f21bf9554d43cc9c",
+          "6": "3023ca0fa2b9d66481396b37cd6e4efad4f8739d7d7644fa09438e1d496524b7",
+          "7": "5586ffc56c86a7b53edda396a12cd74e3e947c86630730a2633cecb7892a01b9"
+        },
+        "2-1": {
+          "0": "066f3cbe9656f70a36ba80a2f08a398d49ab3af7c3a9c8916a356342dd3aff2a",
+          "1": "bceaaf536782480cfa7b766e7190b0105014ca29f9654391ac5148d78c223077",
+          "2": "b1566b6a23fe407c470db5d9ceb1191fee87d1a71574fca2e907d98219e1cb79",
+          "3": "b51112a9862f2c89f2c9bee143193b2bf6fa9588e0f0ac1b23f44234b1facf67",
+          "4": "4faa9e39fbf9c5eec4e3d15bbff791eb05967ecd653891441c408cccd335728e",
+          "5": "e5fbbaaf5ac0eb29970ec3af0bbeacff8c3030c87b3502aed5bb29588859071b",
+          "6": "52c8c966257c06ea3f712c29bee5c14f1c712f1073814672b2290b79880eb183",
+          "7": "b0ce025aab37abc617c5d6dcd5a3601d40f00b6ab3b117f4ee64c89acb2debad"
+        },
+        "3-1": {
+          "0": "2d8c5bbc73056b015f98d55daf7b51593082a6d085366962fe8db282f71044db",
+          "1": "8f0c77a72adeb3f0abd61c9bfeab8a41ee27abccad28bb04a993917b5d33448c",
+          "2": "a413aba9169feb107d51eb1e4a0b1a5cc6f227b83deb8a5157bdbcba36e897a5",
+          "3": "f9dc79240086df8f4f572494f1c92c37786dd92bada36a1608adce5b11876fc7",
+          "4": "be91a44ff896fd5567f3f892bcbf291567cbdd740ff4cace7dd90c0ccb653996",
+          "5": "86ea8bd87ec07b3b97f7d21c03119a31a3388531c27c7e7d1c1a1a76f6831b86",
+          "6": "f8531802a711fbfff9898129c959867f09cdfa099d3ffa484657f74d699bbc99",
+          "7": "cb6949e72f9880e556c0c41443413591b4c497d7e520203b2e4c1716412a3882"
+        }
+      },
+      "taken": {
+        "item/1-1/0/0/ore0": "a",
+        "item/1-1/7/9/ore0": "b",
+        "item/2-1/0/0/ore0": "b",
+        "item/2-1/7/9/ore0": "a",
+        "item/3-1/0/0/ore0": "a",
+        "item/3-1/7/9/ore0": "b"
+      },
+      "repaired": {
+        "construct/1-1/0/0": [
+          2,
+          "OPERATIONAL",
+          "INTACT"
+        ],
+        "construct/1-1/7/9": [
+          2,
+          "OPERATIONAL",
+          "INTACT"
+        ],
+        "construct/2-1/0/0": [
+          2,
+          "OPERATIONAL",
+          "INTACT"
+        ],
+        "construct/2-1/7/9": [
+          2,
+          "OPERATIONAL",
+          "INTACT"
+        ],
+        "construct/3-1/0/0": [
+          2,
+          "OPERATIONAL",
+          "INTACT"
+        ],
+        "construct/3-1/7/9": [
+          2,
+          "OPERATIONAL",
+          "INTACT"
+        ]
+      }
+    },
+    "restarted": {
+      "checksums": {
+        "1-1": {
+          "0": "c9055830668fcbdc9ff6299197eff8b93a6000a00a04b7fff76359985e496d51",
+          "1": "b261a56ec89dd20f0a48f0ac86be48cafacd350ebb71ebaba5513482755155b6",
+          "2": "563b73b6cb184f0e2108ab146f20dd2b01129060d375891957cf4a12cd4534a2",
+          "3": "159adda63d85d65d4b123c2f8b88440189ba51b21c6d87ea1e834f5ebdd90068",
+          "4": "4095aed69518eac05d7d44dadd5943261b6d72dc444a97e22e617780e8689d43",
+          "5": "e84c2a434fcfa2304a01e34b99dc158476da0e3749149918f21bf9554d43cc9c",
+          "6": "3023ca0fa2b9d66481396b37cd6e4efad4f8739d7d7644fa09438e1d496524b7",
+          "7": "5586ffc56c86a7b53edda396a12cd74e3e947c86630730a2633cecb7892a01b9"
+        },
+        "2-1": {
+          "0": "066f3cbe9656f70a36ba80a2f08a398d49ab3af7c3a9c8916a356342dd3aff2a",
+          "1": "bceaaf536782480cfa7b766e7190b0105014ca29f9654391ac5148d78c223077",
+          "2": "b1566b6a23fe407c470db5d9ceb1191fee87d1a71574fca2e907d98219e1cb79",
+          "3": "b51112a9862f2c89f2c9bee143193b2bf6fa9588e0f0ac1b23f44234b1facf67",
+          "4": "4faa9e39fbf9c5eec4e3d15bbff791eb05967ecd653891441c408cccd335728e",
+          "5": "e5fbbaaf5ac0eb29970ec3af0bbeacff8c3030c87b3502aed5bb29588859071b",
+          "6": "52c8c966257c06ea3f712c29bee5c14f1c712f1073814672b2290b79880eb183",
+          "7": "b0ce025aab37abc617c5d6dcd5a3601d40f00b6ab3b117f4ee64c89acb2debad"
+        },
+        "3-1": {
+          "0": "2d8c5bbc73056b015f98d55daf7b51593082a6d085366962fe8db282f71044db",
+          "1": "8f0c77a72adeb3f0abd61c9bfeab8a41ee27abccad28bb04a993917b5d33448c",
+          "2": "a413aba9169feb107d51eb1e4a0b1a5cc6f227b83deb8a5157bdbcba36e897a5",
+          "3": "f9dc79240086df8f4f572494f1c92c37786dd92bada36a1608adce5b11876fc7",
+          "4": "be91a44ff896fd5567f3f892bcbf291567cbdd740ff4cace7dd90c0ccb653996",
+          "5": "86ea8bd87ec07b3b97f7d21c03119a31a3388531c27c7e7d1c1a1a76f6831b86",
+          "6": "f8531802a711fbfff9898129c959867f09cdfa099d3ffa484657f74d699bbc99",
+          "7": "cb6949e72f9880e556c0c41443413591b4c497d7e520203b2e4c1716412a3882"
+        }
+      },
+      "taken": {
+        "item/1-1/0/0/ore0": "a",
+        "item/1-1/7/9/ore0": "b",
+        "item/2-1/0/0/ore0": "b",
+        "item/2-1/7/9/ore0": "a",
+        "item/3-1/0/0/ore0": "a",
+        "item/3-1/7/9/ore0": "b"
+      },
+      "repaired": {
+        "construct/1-1/0/0": [
+          2,
+          "OPERATIONAL",
+          "INTACT"
+        ],
+        "construct/1-1/7/9": [
+          2,
+          "OPERATIONAL",
+          "INTACT"
+        ],
+        "construct/2-1/0/0": [
+          2,
+          "OPERATIONAL",
+          "INTACT"
+        ],
+        "construct/2-1/7/9": [
+          2,
+          "OPERATIONAL",
+          "INTACT"
+        ],
+        "construct/3-1/0/0": [
+          2,
+          "OPERATIONAL",
+          "INTACT"
+        ],
+        "construct/3-1/7/9": [
+          2,
+          "OPERATIONAL",
+          "INTACT"
+        ]
+      }
+    }
+  }
+}

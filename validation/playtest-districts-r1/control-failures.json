@@ -1,0 +1,17 @@
+{
+  "run": 50784470053,
+  "job": 156718922660,
+  "tests": 382,
+  "failures": [
+    "FAIL: test_consumer_identity_drift (test_mvp6_postmerge_directional_clearance.MVP6PostmergeClearanceTests.test_consumer_identity_drift) (field='passport_blob_sha')",
+    "FAIL: test_consumer_identity_drift (test_mvp6_postmerge_directional_clearance.MVP6PostmergeClearanceTests.test_consumer_identity_drift) (field='passport_path')",
+    "FAIL: test_current_producer_blob_drift_each_path (test_mvp6_postmerge_directional_clearance.MVP6PostmergeClearanceTests.test_current_producer_blob_drift_each_path) (path='scripts/network/prediction/predicted_item_interaction_journal.gd')",
+    "FAIL: test_current_producer_blob_drift_each_path (test_mvp6_postmerge_directional_clearance.MVP6PostmergeClearanceTests.test_current_producer_blob_drift_each_path) (path='scripts/runtime/networked_gameplay/m4/canonical_multiplayer_item_graph_service.gd')",
+    "FAIL: test_incomplete_producer_blob_fence_rejected (test_mvp6_postmerge_directional_clearance.MVP6PostmergeClearanceTests.test_incomplete_producer_blob_fence_rejected)",
+    "FAIL: test_live_proposed_r3_negative_ownership_mutations_fail_closed (test_project_control_proposed_r3_ownership_projection.ProposedR3OwnershipProjectionTests.test_live_proposed_r3_negative_ownership_mutations_fail_closed) [duplicate one T transition]",
+    "FAIL: test_live_proposed_r3_standard_and_directional_are_non_red (test_project_control_proposed_r3_ownership_projection.ProposedR3OwnershipProjectionTests.test_live_proposed_r3_standard_and_directional_are_non_red)",
+    "FAIL: test_real_merged_main_and_exact_live_dependencies_pass (test_mvp6_postmerge_directional_clearance.MVP6PostmergeClearanceTests.test_real_merged_main_and_exact_live_dependencies_pass)",
+    "FAIL: test_reviewed_producer_blob_drift_each_path (test_mvp6_postmerge_directional_clearance.MVP6PostmergeClearanceTests.test_reviewed_producer_blob_drift_each_path) (path='scripts/network/prediction/predicted_item_interaction_journal.gd')",
+    "FAIL: test_reviewed_producer_blob_drift_each_path (test_mvp6_postmerge_directional_clearance.MVP6PostmergeClearanceTests.test_reviewed_producer_blob_drift_each_path) (path='scripts/runtime/networked_gameplay/m4/canonical_multiplayer_item_graph_service.gd')"
+  ]
+}
