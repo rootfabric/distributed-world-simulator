@@ -1,14 +1,14 @@
 extends "res://scripts/research/fabric_planet/m9_tower.gd"
-## Partial compaction only after the last live deck has been released.
+## Compact settled debris in small batches, including on surviving decks.
 const HEIGHTS := [10,20,30,40]
 const GROUND := Vector3(800,256,800)
 var compacted := 0
 
 
 func step(dt: float) -> void:
-	debris.rest_distance = 0.085 if decks.is_empty() else 0.024
+	debris.rest_distance = 0.085 if deck_losses>0 else 0.024
 	super.step(dt)
-	if decks.is_empty() and debris.frames>60 and not debris.active.is_empty():
+	if deck_losses>0 and debris.frames>(60 if decks.is_empty() else 150) and not debris.active.is_empty():
 		_compact()
 
 
@@ -43,6 +43,13 @@ func _compact() -> void:
 			continue
 		g.still += 1
 		if g.still>=(24 if seat else 48) and b.linear_velocity.length_squared()<0.16 and b.angular_velocity.length_squared()<0.5:
+			# Preserve the direct reaction computed by _transfer before
+			# removing a body from the active contact monitors. _fail clears
+			# this ledger and wakes the load if the supporting deck is lost.
+			if decks.has(g.seat):
+				if g.age<12:
+					continue
+				_parked[g.seat] = _parked.get(g.seat,Vector2.ZERO)+_shares(b.position.z)*g.kg
 			debris.active.remove_at(i)
 			_watch.remove_at(i)
 			debris.park(g)

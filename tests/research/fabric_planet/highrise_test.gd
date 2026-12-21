@@ -57,5 +57,30 @@ func run() -> void:
 	check(old==v.schedule.visits,"idle work")
 	v.reset(false)
 	check(not v.tower.hits and not v._busy() and v.tower.decks.size()==10,"reset")
+	# A small supported plate is parked while another body is still
+	# moving. Its weight must neither vanish nor count twice.
+	var load_case := v.tower
+	load_case._fail(18,"shot",0.0,0.0)
+	load_case.step(1.0/60)
+	var cargo := AABB(Vector3(-1,0,-1),Vector3(2,0.24,2))
+	load_case.stock += 2304.0
+	load_case._queue([cargo],Transform3D(Basis.IDENTITY,Vector3(0,9*Tower.HEIGHT+0.01,0)),Vector3.ZERO,Vector3.ZERO)
+	load_case.step(1.0/60)
+	var g: Dictionary = load_case.debris.active.back()
+	g.seat = 8
+	g.age = 12
+	g.touch = 1
+	g.still = 48
+	g.origin = g.body.position
+	g.rotation = g.body.quaternion
+	load_case._transfer()
+	var force := load_case.walls[16].force
+	load_case._compact()
+	load_case._transfer()
+	check(load_case._parked.has(8) and is_equal_approx(load_case._parked[8].x,1152.0),"carry load")
+	check(is_equal_approx(load_case.walls[16].force,force),"reaction stable")
+	load_case._fail(16,"shot",0.0,0.0)
+	check(not load_case._parked.has(8) and load_case.debris.parked.is_empty(),"unpark")
+	check(absf(load_case.balance())<0.001 and load_case._watch.size()==load_case.debris.active.size(),"wake balance")
 	print("HIGHRISE_TEST ",checks," errors ",errors)
 	quit(int(errors>0))
