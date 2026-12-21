@@ -124,8 +124,10 @@ class Earth:
                             secrets.compare_digest(hello["key"], self.key) and
                             hello["pid"] == self.server.pid and hello["serial"] == 1, "M3_IDENTITY")
                     self.build = hello["build"]
-                    self.boot()
-                    conn.settimeout(30)
+                    seed = self.boot()
+                    # Earth can spend tens of seconds loading terrain and avatars
+                    # after M3 setup. Never issue a lease before the first real tick.
+                    conn.settimeout(90)
                     serial, response = 1, {"ready": True}
                     while not self.stop.is_set():
                         data = encode(dict(response, serial=serial)).encode()
@@ -135,6 +137,10 @@ class Earth:
                             break
                         serial += 1
                         require(msg["serial"] == serial, "M3_SEQUENCE")
+                        if seed is not None:
+                            self.seed_world(seed)
+                            seed = None
+                            conn.settimeout(30)
                         if msg["op"] == "move":
                             response = self.move(msg)
                         else:
@@ -173,6 +179,9 @@ class Earth:
             require(proc.build == self.build, "ENGINE_MISMATCH")
             counts = {k: self.counts[k] for k, r in INITIAL.items() if r == role}
             states.update(proc.request("seed", counts=counts)["cells"])
+        return states
+
+    def seed_world(self, states):
         self.directory.seed(states, INITIAL, {r: p.token for r, p in self.workers.items()})
         self.event("ready", m3=self.server.pid, items=self.items,
                    workers={r: p.proc.pid for r, p in self.workers.items()})
