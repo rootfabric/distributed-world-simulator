@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>M10 · Лес площадью 6,55 га</title>
+<style>
+body{background:#0e2027;color:#eff5da;font:16px system-ui;max-width:1180px;margin:auto;padding:1rem}
+header,nav{display:flex;align-items:center;gap:1em;flex-wrap:wrap}h1{font-size:1.4em;margin:0 auto 0 0}
+img{width:100%;display:block;margin:1em 0}input{flex:1;accent-color:#b6de89}
+button,a{background:#223e44;color:#c5efba;border:0;padding:.55rem;font:inherit;cursor:pointer}output{color:#ffd695}
+section{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:1em;margin:1rem 0}meter{width:100%;height:1.3em}b{display:block;font-size:1.4em}
+</style>
+<header><h1>От луга к смешанному лесу</h1>M10 · 256 × 256 м · опыт 20260912</header>
+<img id="shot" src="m10-0.png" alt="Участок в Godot">
+<nav><button id="prev">←</button><input type="range" aria-label="Стадия" id="phase" min="0" max="13" value="0"><button id="next">→</button><output id="info"></output></nav>
+<section id="bars"></section>
+<p>В каждой паре сначала идут светолюбивые деревья, затем теневыносливые. Полосы показывают долю в древостое. Шаги между кадрами неодинаковы.</p>
+<nav><a href="m10-map450.png">Сверху · 450</a><a href="m10-map10000.png">Сверху · 10 000</a><a href="m10-detail.png">Кроны вблизи</a><a href="m10-under.png">Под пологом</a></nav>
+<script>
+const rows=[[0,0,0,0,0,0,0,0,0],[40,96,1.3,5,2,27,20,22,20],[80,161,3.2,8,3,64,28,32,26],[120,264,6.7,16,6,126,37,46,33],[180,485,13.8,29,9,262,54,93,38],[240,683,20.9,40,8,384,63,149,39],[320,1065,31.8,50,8,684,79,209,35],[450,1577,48,105,5,1048,91,287,41],[600,1888,60.4,146,7,1214,109,369,43],[1000,2056,64.4,280,6,1052,147,518,53],[2000,2183,67.8,462,35,869,247,539,31],[3000,2237,66.3,601,57,749,298,499,33],[5000,2315,68,741,87,441,554,429,63],[10000,2307,69.7,691,200,358,599,431,28]]
+const slider=document.querySelector('#phase')
+function show(delta){
+ slider.value=Number(slider.value)+delta
+ const [t,total,cover,...groups]=rows[slider.value]
+ document.querySelector('#shot').src='m10-'+t+'.png'
+ document.querySelector('#info').textContent='Шаг '+t+' · '+total+' деревьев · полог '+cover+'%'
+ document.querySelector('#bars').innerHTML=groups.map((n,i)=>'<div>'+['Сухие','Умеренные','Влажные'][i>>1]+' · '+(i%2?'тень':'свет')+'<b>'+n+'</b><meter value="'+n+'" min="0" max="'+(total||1)+'"></meter></div>').join('')
+}
+slider.oninput=()=>show(0)
+document.querySelector('#prev').onclick=()=>show(-1)
+document.querySelector('#next').onclick=()=>show(1)
+show(0)
+</script></html>
