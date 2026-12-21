@@ -1,0 +1,99 @@
+{
+  "head": "795373cf4161ce422e289137b8a98e6513ecb5ef",
+  "base": "1e3b91f61f6f351ae3be7ad708f3fba65050cfd9",
+  "python": [
+    {
+      "command": "python -m pytest -q tests/network/test_earth_dynamic.py tests/network/test_earth_outpost.py tests/network/test_spatial_lab.py tests/network/test_spatial_placement.py tests/network/test_n3_directory_runner.py",
+      "passed": 41
+    },
+    {
+      "command": "python -m unittest discover -s tools/live2 -p \"test_*_check.py\"",
+      "passed": 15
+    }
+  ],
+  "godot": {
+    "p4": [
+      "[V0-P4 publication] PASS: p4-5-post-commit-publication",
+      "[V0-P4 publication] PASS: p4-4-live-mvp-composition",
+      "[V0-P4 publication] PASS: p4-3-live-m4",
+      "[V0-P4 publication] PASS: p4-3-authoritative-m0",
+      "[V0-P4 publication] PASS: p4-2-allocator",
+      "[V0-P4 publication] PASS: p4-1-exact-consume",
+      "[V0-P4 publication] PASS: m4-canonical",
+      "[V0-P4 publication] PASS: p3-mining",
+      "[V0-P4 publication] PASS: mvp-m3-construction-bridge",
+      "[V0-P4 publication] PASS: v0-c1-client-adapter",
+      "V0-P4 post-commit publication/fallback GREEN on exact HEAD 795373cf4161ce422e289137b8a98e6513ecb5ef"
+    ],
+    "r1_mining_durable_ack": [
+      "PLAYTEST_R1_MINING_DURABLE_ACK: PASS assertions=57 failures=0"
+    ],
+    "r1_repeated_seam_reconnect": [
+      "PLAYTEST_R1_REPEATED_SEAM_RECONNECT: PASS assertions=43 failures=0"
+    ],
+    "r1_resource_join": [
+      "PLAYTEST_R1_RESOURCE_JOIN: PASS assertions=41 failures=0"
+    ],
+    "r2_construction_durable_ack": [
+      "PLAYTEST_R2_CONSTRUCTION: PASS assertions=65 failures=0"
+    ],
+    "r2_wire_roundtrip": [
+      "MVP3_FRAME_ROUNDTRIP passed=true coordinates=1204"
+    ]
+  },
+  "ci": {
+    "action": 50767645175,
+    "job": 156662234537,
+    "compared_to": 50763245317,
+    "total": 382,
+    "identical_failures": [
+      "FAIL: test_consumer_identity_drift (test_mvp6_postmerge_directional_clearance.MVP6PostmergeClearanceTests.test_consumer_identity_drift) (field='passport_blob_sha')",
+      "FAIL: test_consumer_identity_drift (test_mvp6_postmerge_directional_clearance.MVP6PostmergeClearanceTests.test_consumer_identity_drift) (field='passport_path')",
+      "FAIL: test_current_producer_blob_drift_each_path (test_mvp6_postmerge_directional_clearance.MVP6PostmergeClearanceTests.test_current_producer_blob_drift_each_path) (path='scripts/network/prediction/predicted_item_interaction_journal.gd')",
+      "FAIL: test_current_producer_blob_drift_each_path (test_mvp6_postmerge_directional_clearance.MVP6PostmergeClearanceTests.test_current_producer_blob_drift_each_path) (path='scripts/runtime/networked_gameplay/m4/canonical_multiplayer_item_graph_service.gd')",
+      "FAIL: test_incomplete_producer_blob_fence_rejected (test_mvp6_postmerge_directional_clearance.MVP6PostmergeClearanceTests.test_incomplete_producer_blob_fence_rejected)",
+      "FAIL: test_live_proposed_r3_negative_ownership_mutations_fail_closed (test_project_control_proposed_r3_ownership_projection.ProposedR3OwnershipProjectionTests.test_live_proposed_r3_negative_ownership_mutations_fail_closed) [duplicate one T transition]",
+      "FAIL: test_live_proposed_r3_standard_and_directional_are_non_red (test_project_control_proposed_r3_ownership_projection.ProposedR3OwnershipProjectionTests.test_live_proposed_r3_standard_and_directional_are_non_red)",
+      "FAIL: test_real_merged_main_and_exact_live_dependencies_pass (test_mvp6_postmerge_directional_clearance.MVP6PostmergeClearanceTests.test_real_merged_main_and_exact_live_dependencies_pass)",
+      "FAIL: test_reviewed_producer_blob_drift_each_path (test_mvp6_postmerge_directional_clearance.MVP6PostmergeClearanceTests.test_reviewed_producer_blob_drift_each_path) (path='scripts/network/prediction/predicted_item_interaction_journal.gd')",
+      "FAIL: test_reviewed_producer_blob_drift_each_path (test_mvp6_postmerge_directional_clearance.MVP6PostmergeClearanceTests.test_reviewed_producer_blob_drift_each_path) (path='scripts/runtime/networked_gameplay/m4/canonical_multiplayer_item_graph_service.gd')"
+    ]
+  },
+  "controls": {
+    "standard": "RED",
+    "directional": "RED",
+    "registry": 82,
+    "check_consistency": 0,
+    "drive_error": {
+      "code": "CONTRACT_OR_DEPENDENCY_INVALID",
+      "detail": "SCHEMA_INVALID:evidence:MVP8-EVIDENCE-MAP-90BC1026-R1.v1.json:directional_pc0:'PENDING' is not one of ['NON_RED', 'RED', 'NOT_RUN']; focused_validation:'PASS_TWO_EXACT_RUNS' is not one of ['PASS', 'FAIL', 'NOT_REQUIRED']; full_regression:'PENDING' is not one of ['PASS', 'FAIL', 'NOT_REQUIRED']"
+    }
+  },
+  "excluded_attempt": {
+    "run": "20261221-191453-33988",
+    "result": "FAIL",
+    "head": "795373cf4161ce422e289137b8a98e6513ecb5ef",
+    "error": "server-ready TIMEOUT ",
+    "report_sha256": "23d92567d4e2c114592bd09b074b22fb42cabdb7ad1cf89dcf414396896402e6"
+  },
+  "development_runs": [
+    {
+      "id": "20261221-190635-20812",
+      "result": "FAIL",
+      "head": "3f3d093ba1116e2fbce96c3c75f5d93f5f1ef88a",
+      "report_sha256": "9072f7ac0677948c903926ad34e8cd7e3af40d5d19db1aab1e3a92b836be794c"
+    },
+    {
+      "id": "20261221-190805-35676",
+      "result": "FAIL",
+      "head": "0a80fb1ddaeccf49d107a0c655d67b0b09b240e4",
+      "report_sha256": "441c8763f1a63cfb9f44e85d017373b04fff436dad2e9dd348bdbf57796a6ef2"
+    },
+    {
+      "id": "20261221-190918-34388",
+      "result": "PASS",
+      "head": "3c9883c63852a95ab225897ad46d2544d582811d",
+      "report_sha256": "af06ee7578f04fe53bb93c1fff9ccaa6e84fb13f32d86359394ba8a5d3a70d4a"
+    }
+  ]
+}
