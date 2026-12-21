@@ -138,6 +138,7 @@ static func settle(s: Dictionary) -> void:
 	var grove: bool = s.opts.get("grove",false)
 	var occupied := {}
 	if grove:
+		var density := Grove.pressure(s.plants)
 		var ranks := {}
 		for seed in s.bank:
 			var site: Dictionary = s.cells[seed.cell]
@@ -146,7 +147,7 @@ static func settle(s: Dictionary) -> void:
 			var moisture: int = site.wet*110+site.stocks.water_mg*2
 			var optimum: int = clampi((g.pitch-20)*17,60,940)
 			var penalty := absi(moisture-optimum)+absi(exposure-(950-g.width*7))/2
-			ranks[seed.key] = penalty + roll(s,seed.parent,seed.key)%180
+			ranks[seed.key] = penalty + density[g.habit*64+seed.cell]*90 + roll(s,seed.parent,seed.key)%180
 		s.bank = s.bank.duplicate()
 		s.bank.sort_custom(func(a,b): return ranks[a.key]<ranks[b.key] if ranks[a.key]!=ranks[b.key] else a.key<b.key)
 	for p in s.plants:
@@ -392,6 +393,8 @@ func step(source: Dictionary, parallel := true, action := "") -> Dictionary:
 	elif action == "dry" or action == "rain":
 		s.opts.dry = action == "dry"
 	climate(s)
+	if s.opts.get("grove",false):
+		Grove.exchange(s)
 	settle(s)
 	if s.history.size() > MAX_HISTORY:
 		return fail("HISTORY_FULL")

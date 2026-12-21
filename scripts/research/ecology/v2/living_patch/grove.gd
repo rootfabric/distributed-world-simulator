@@ -98,7 +98,30 @@ static func infiltrate(c: Dictionary) -> void:
 		var amount := mini(maxi(0,upper.water_mg-30)/2,128-lower.water_mg)
 		upper.water_mg -= amount
 		lower.water_mg += amount
-		var food := mini(upper.nutrient_mg/6, maxi(0,upper.nutrient_mg-lower.nutrient_mg)/3)
+		var food: int = (upper.nutrient_mg-lower.nutrient_mg)/4
 		upper.nutrient_mg -= food
 		lower.nutrient_mg += food
 		upper = lower
+
+# Exchange dissolved minerals between neighboring surface cells in disjoint pairs.
+static func exchange(s: Dictionary) -> void:
+	var stride := 1 if s.tick%2 else 8
+	for i in 64:
+		var axis := i%8 if stride==1 else i/8
+		if axis==7 or axis%2!=(s.tick/2)%2:
+			continue
+		var a: Dictionary = s.cells[i].stocks
+		var b: Dictionary = s.cells[i+stride].stocks
+		var transfer: int = (a.nutrient_mg-b.nutrient_mg)/8
+		a.nutrient_mg -= transfer
+		b.nutrient_mg += transfer
+
+# Nearby established individuals with the same habit overlap in resource use.
+static func pressure(plants: Array) -> PackedInt32Array:
+	var counts := PackedInt32Array()
+	counts.resize(512)
+	for p in plants:
+		for z in range(maxi(0,p.cell/8-2),mini(8,p.cell/8+3)):
+			for x in range(maxi(0,p.cell%8-2),mini(8,p.cell%8+3)):
+				counts[p.g.habit*64+z*8+x]+=1
+	return counts
