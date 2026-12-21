@@ -2,6 +2,7 @@ extends "res://scripts/runtime/networked_gameplay/m3/m3_dedicated_server_runtime
 
 # P1-B R2: V0 resource resync readers also respect ITEM commit visibility.
 const P1B_MAX_RESOURCE_RESYNC_WAITERS := 32
+var _durable_construction: Dictionary = {}
 var _p1b_resource_resync_waiters: Dictionary = {}
 
 const ResourceMiningDelta = preload(
@@ -83,6 +84,13 @@ func _setup_v0_p4_live_composition(config: Dictionary) -> Dictionary:
 				OS.get_process_id(),
 				get_instance_id(),
 			]
+	var saved: Dictionary = {}
+	if _persistence_enabled:
+		saved = _recovery_authority.construction_checkpoint()
+		repository_root = repository_root.path_join("m6-workspace")
+		var prepared := V0P4EarthOutpostAuthority.prepare_workspace(repository_root, saved)
+		if not prepared.get("success", false):
+			return prepared
 	var authority_result: Dictionary = V0P4EarthOutpostAuthority.create_gateway(
 		canonical_item_graph,
 		_authority_owner_id,
@@ -96,6 +104,14 @@ func _setup_v0_p4_live_composition(config: Dictionary) -> Dictionary:
 		return _failure("V0_P4_CANONICAL_ITEM_GRAPH_IDENTITY_MISMATCH")
 	if bool(details.get("fixture_material_truth_present", true)):
 		return _failure("V0_P4_FIXTURE_MATERIAL_TRUTH_FORBIDDEN")
+	if _persistence_enabled:
+		if not saved.is_empty():
+			var restored := V0P4EarthOutpostAuthority.restore_checkpoint(details, saved)
+			if not restored.get("success", false):
+				return restored
+		if not _service.construction_ledger_matches(saved.get("gateway", {})):
+			return _failure("M6_CONSTRUCTION_REPLAY_MISMATCH")
+		_durable_construction = details
 	var construction_bridge = V0P4ConstructionBridge.new()
 	var bridge_setup: Dictionary = construction_bridge.setup(details.get("gateway"))
 	if not bool(bridge_setup.get("success", false)):
@@ -201,6 +217,67 @@ func _publish_join_replica_extensions(peer_id: String) -> void:
 	_send_resource_snapshot(peer_id, "PLAYER_JOINED")
 
 
+func _reject_construction_id_collision(peer_id: String, operation_id: String, kind: String) -> bool:
+	if not _persistence_enabled or _service == null or not _service.has_method("is_construction_operation"):
+		return false
+	if not _service.is_construction_operation(operation_id):
+		return false
+	_reject_uncommitted_command(peer_id, operation_id, kind, "OPERATION_REPLAY_CONFLICT")
+	return true
+
+
+func _handle_item_command(peer_id: String, session_id: String, payload: Dictionary) -> void:
+	if _peer_to_player.has(peer_id) and _peer_to_session.get(peer_id) == session_id:
+		var id := String(payload.get("operation_id", "")).strip_edges()
+		if _reject_construction_id_collision(peer_id, id, "ITEM_COMMAND"):
+			return
+	super._handle_item_command(peer_id, session_id, payload)
+
+
+func _replay_construction(
+	peer_id: String, session_id: String, logical_id: String, epoch: int,
+	operation_id: String, command: Dictionary
+) -> void:
+	# The transport and current owner are authenticated before this call. M6
+	# matched the entire old command plus actor. Never re-submit its stale session.
+	var saved: Dictionary = _recovery_authority.construction_checkpoint()
+	for row in saved.get("gateway", {}).get("terminal_commands", []):
+		if row.command_id != command.command_id or row.command_checksum != command.checksum:
+			continue
+		var result: Dictionary = row.result.duplicate(true)
+		result["replay"] = true
+		var receipt := _success({"result": result, "replay": true,
+			"snapshot_packet": _construction_bridge.get_snapshot_packet()})
+		if _gate_preflight_success_result(operation_id, peer_id, session_id, logical_id, epoch, receipt):
+			if _send_result(peer_id, operation_id, "CONSTRUCTION_COMMAND", receipt):
+				_mark_operation_delivered(operation_id)
+			_v0_p4_replay_publications_suppressed += 1
+		return
+	_enter_persistence_failure("M6_CONSTRUCTION_REPLAY_MISMATCH")
+
+
+func _construction_durability_allowed() -> bool:
+	return not _persistence_enabled or (
+		not _durable_construction.is_empty() and _recovery_authority != null
+		and _recovery_coordinator != null and _durable_ack_gate != null
+	)
+
+
+func _commit_construction(
+	peer_id: String, session_id: String, logical_id: String, epoch: int,
+	operation_id: String, command: Dictionary, submitted: Dictionary
+) -> bool:
+	var captured := V0P4EarthOutpostAuthority.capture_checkpoint(_durable_construction)
+	if not captured.get("success", false):
+		_enter_persistence_failure(String(captured.get("error_code", "M6_CONSTRUCTION_CAPTURE_FAILED")))
+		return false
+	_recovery_authority.stage_construction(captured.state)
+	_service.record_construction(operation_id, logical_id, command)
+	return _persist_command_result(
+		operation_id, "CONSTRUCTION_COMMAND", logical_id, submitted, peer_id, session_id, epoch
+	)
+
+
 func _handle_construction_command(peer_id: String, session_id: String, payload: Dictionary) -> void:
 	var operation_id := String(payload.get("operation_id", "")).strip_edges()
 	if not _peer_to_player.has(peer_id) or String(_peer_to_session.get(peer_id, "")) != session_id:
@@ -213,8 +290,6 @@ func _handle_construction_command(peer_id: String, session_id: String, payload: 
 	if not command_value is Dictionary:
 		_send_result(peer_id, operation_id, "CONSTRUCTION_COMMAND", _failure("CONSTRUCTION_COMMAND_REQUIRED"))
 		return
-	# The V0/P4 override must obey the SAME M6 durability gate as the P2
-	# base handler. Construction's separate gateway has no proven M6 owner.
 	if not _gate_can_accept():
 		_reject_uncommitted_command(peer_id, operation_id, "CONSTRUCTION_COMMAND",
 			_gate_reject_code())
@@ -237,6 +312,18 @@ func _handle_construction_command(peer_id: String, session_id: String, payload: 
 		)
 		_rejections += 1
 		return
+	var epoch := _stored_ownership_epoch(logical_id, 0)
+	if _persistence_enabled:
+		if not _is_canonical_operation_id(operation_id) or epoch <= 0:
+			_reject_uncommitted_command(peer_id, operation_id, "CONSTRUCTION_COMMAND", "INVALID_CONSTRUCTION_IDENTITY")
+			return
+		var previous: Dictionary = _service.construction_replay(operation_id, logical_id, command_value)
+		if not previous.is_empty() and not previous.get("success", false):
+			_send_result(peer_id, operation_id, "CONSTRUCTION_COMMAND", previous)
+			return
+		if not previous.is_empty():
+			_replay_construction(peer_id, session_id, logical_id, epoch, operation_id, command_value)
+			return
 	var stage_context := _stall_context(peer_id, operation_id, "CONSTRUCTION_COMMAND")
 	var before_probe := _stall_enter("CONSTRUCTION:BEFORE_ITEM_SNAPSHOT", stage_context)
 	var before_item_snapshot: Dictionary = _service.create_canonical_item_graph_snapshot()
@@ -251,10 +338,22 @@ func _handle_construction_command(peer_id: String, session_id: String, payload: 
 
 	var gateway_result: Dictionary = Dictionary(submitted.get("details", {}).get("result", {}))
 	var replay := bool(gateway_result.get("replay", false))
+	if replay and _persistence_enabled:
+		# A terminal command under another outer operation id is not a receipt.
+		_reject_uncommitted_command(peer_id, operation_id, "CONSTRUCTION_COMMAND", "OPERATION_REPLAY_CONFLICT")
+		return
 	if replay:
 		_send_result(peer_id, operation_id, "CONSTRUCTION_COMMAND", submitted)
 		_v0_p4_replay_publications_suppressed += 1
 		_write_report("READY", false)
+		return
+
+	if _persistence_enabled and not _commit_construction(
+		peer_id, session_id, logical_id, epoch, operation_id, command_value, submitted
+	):
+		_send_result(peer_id, operation_id, "CONSTRUCTION_COMMAND", _failure("M6_DURABLE_COMMIT_FAILED"))
+		return
+	if not _gate_preflight_success_result(operation_id, peer_id, session_id, logical_id, epoch, submitted):
 		return
 
 	# The cross-domain commit has succeeded at this point. From here onward all
@@ -298,6 +397,7 @@ func _handle_construction_command(peer_id: String, session_id: String, payload: 
 		{} if item_snapshot_fallback_required else item_delta
 	)
 	_stall_exit(send_probe)
+	_gate_after_result_enqueue(operation_id, peer_id, session_id, logical_id, epoch, submitted, result_sent)
 	var replication_probe := _stall_enter("CONSTRUCTION:REPLICATION", stage_context)
 	if item_snapshot_fallback_required:
 		_broadcast_item_snapshot("V0_P4_CONSTRUCTION_ITEM_DELTA_FALLBACK")
@@ -380,6 +480,8 @@ func _handle_resource_command(peer_id: String, session_id: String, payload: Dict
 			"INVALID_RESOURCE_COMMAND"
 		)
 		_resource_rejections += 1
+		return
+	if _reject_construction_id_collision(peer_id, operation_id, "resource.mine"):
 		return
 	if _service == null or not _service.has_method("handle_resource_mine"):
 		_send_result(peer_id, operation_id, "resource.mine", _failure("RESOURCE_MINING_NOT_READY"))

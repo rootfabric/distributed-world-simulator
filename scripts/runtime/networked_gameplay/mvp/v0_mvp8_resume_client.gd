@@ -153,7 +153,9 @@ func _send_move8(snapshot: Dictionary, round_index: int, neutral: bool = false) 
 			var x := float(player.get("position", {}).get("x", 0.0))
 			# Fresh/recovered B uses the same bounded controller as the original
 			# client: always steer toward x=0, then send the explicit neutral tick.
-			axis = -1.0 if x > 0.0 else 1.0
+			# One MOVE can be held for a second during replication. At 1/8
+			# walk speed the observer travels 0.75 m/s while waiting for STOP.
+			axis = -0.125 if x > 0.0 else 0.125
 	var phase_tag := "neutral" if neutral else "move"
 	var operation := "operation/mvp8/%s/round-%02d/%s-%d" % [actor, round_index, phase_tag, input_sequence]
 	var wire := InputDTO8.create(

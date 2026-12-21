@@ -86,7 +86,9 @@ func _next_mvp8(snapshot: Dictionary) -> void:
 			# B is the stable Matter observer. Keep its non-zero responsiveness
 			# bounded around the Matter bubble instead of accumulating timing-
 			# dependent drift while long canonical RPCs are in flight.
-			axis = -1.0 if x > 0.0 else 1.0
+			# One MOVE can be held for a second during replication. At 1/8
+			# walk speed the observer travels 0.75 m/s while waiting for STOP.
+			axis = -0.125 if x > 0.0 else 0.125
 		send_move(axis)
 		return
 	if _mvp8_neutral_round != round_index:
