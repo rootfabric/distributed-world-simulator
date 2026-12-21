@@ -415,12 +415,12 @@ class Earth:
                    ms=round(1000*(time.monotonic()-started), 3))
         self.policy.settled(time.monotonic(), True)
 
-    def cancel_undecided(self, dst, plan, routes, states, ref, blob, summary):
+    def cancel_undecided(self, dst, plan, routes, states, ref, blob, summary, prevalidated=False):
         require(not self.directory.has_decision(plan) and self.directory.routes() == routes
                 and self.directory.snapshot() == states and load_cut(self.directory, ref) == blob,
                 "UNDECIDED_OWNER_CHANGED")
         self.event("pre_decision_loss", pid=self.workers[dst].proc.pid,
-                   owner=owner(routes[OUTPOST]), digest=ref, summary=summary)
+                   owner=owner(routes[OUTPOST]), digest=ref, summary=summary, prevalidated=prevalidated)
         if dst == "C":
             self.workers.pop(dst).close(kill=True)
         else:
@@ -457,7 +457,7 @@ class Earth:
             proc.proc.kill()
             proc.proc.wait(timeout=5)
         if not restart and proc.proc.poll() is not None:
-            return self.cancel_undecided(dst, plan, routes, states, ref, blob, reply["summary"])
+            return self.cancel_undecided(dst, plan, routes, states, ref, blob, reply["summary"], proof["prevalidated"])
         epochs = self.directory.decide(plan, expected, dst, proc.token, self.tick, staged, restart=restart)
         if split and "after" in self.faults:
             self.faults.remove("after")

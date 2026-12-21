@@ -2,6 +2,7 @@
 import unittest
 from unittest.mock import Mock
 
+from tools.spatial_lab.earth import Worker
 from tools.spatial_lab.directory import Directory, Rejected, instance
 from tools.spatial_lab.outpost import OUTPOST, Outpost, digest, identity, install, load_cut
 
@@ -66,6 +67,8 @@ class OutpostTests(unittest.TestCase):
                 domain.handle(earth, dict(commit, **bad))
         worker.request.return_value = {"digest": commit["digest"]}
         domain.handle(earth, commit)
+        self.assertNotIn("blob", worker.request.call_args.kwargs)
+        self.assertEqual(worker.request.call_args.kwargs["digest"], digest("walls"))
         self.assertEqual(load_cut(self.db, domain.ref), "walls")
         self.assertEqual(self.db.snapshot()[OUTPOST]["tick"], 1)
         with self.assertRaisesRegex(Rejected, "OUTPOST_BASE"):
@@ -85,3 +88,21 @@ class OutpostTests(unittest.TestCase):
         with self.assertRaisesRegex(Rejected, "OUTPOST_REEXECUTION"):
             domain.revalidate(earth, self.token)
         self.assertEqual(load_cut(self.db, domain.ref), "foundation")
+
+    def test_preview_is_read_only_and_bound_to_exact_bytes(self):
+        worker = Worker.__new__(Worker)
+        worker.request = Mock(side_effect=[
+            {"ready": False}, {"ready": True, "digest": self.ref},
+            {"ready": True, "digest": self.ref}])
+        before = self.route()
+        self.assertFalse(worker.prepare_outpost(self.db, self.ref))
+        self.assertEqual(worker.request.call_args.kwargs["blob"], "foundation")
+        self.assertTrue(worker.prepare_outpost(self.db, self.ref))
+        self.assertNotIn("blob", worker.request.call_args.kwargs)
+        self.assertTrue(worker.prepare_outpost(self.db, self.ref))
+        self.assertEqual(worker.request.call_count, 2)
+        self.assertEqual(before, self.route())
+        new = install(self.db, self.fence, self.ref, "walls")
+        with self.assertRaisesRegex(Rejected, "OUTPOST_PREVIEW_MISMATCH"):
+            worker.prepare_outpost(self.db, new)
+        self.assertEqual(worker.request.call_args.kwargs["blob"], "walls")

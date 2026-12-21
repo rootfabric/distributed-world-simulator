@@ -14,45 +14,48 @@ static func canonicalize(value, path: String = "$") -> Dictionary:
 
 
 static func _normalize(value, error: Array[String]):
-	match typeof(value):
-		TYPE_NIL, TYPE_BOOL, TYPE_STRING:
-			return value
-		TYPE_INT:
-			if value >= -MAX_SAFE_JSON_INTEGER and value <= MAX_SAFE_JSON_INTEGER:
-				return value
-			error.assign(["", "Integer exceeds the safe JSON range"])
-		TYPE_FLOAT:
-			var number: float = value
-			if is_nan(number) or is_inf(number):
-				error.assign(["", "Non-finite floating-point value"])
-			elif number != floor(number):
-				return number
-			elif absf(number) <= float(MAX_SAFE_JSON_INTEGER):
-				return int(number)
-			else:
-				error.assign(["", "Integer-valued number exceeds the safe JSON range"])
-		TYPE_ARRAY:
-			var output: Array = []
-			output.resize(value.size())
-			for index in range(value.size()):
-				output[index] = _normalize(value[index], error)
-				if not error.is_empty():
-					error[0] = "[%d]" % index + error[0]
-					return null
-			return output
-		TYPE_DICTIONARY:
-			var output: Dictionary = {}
-			for key in value:
-				if typeof(key) != TYPE_STRING:
-					error.assign(["", "Dictionary keys must be String"])
-					return null
-				output[key] = _normalize(value[key], error)
-				if not error.is_empty():
-					error[0] = "." + key + error[0]
-					return null
-			return output
-		_:
-			error.assign(["", "Godot runtime value is forbidden in network DTO: %s" % type_string(typeof(value))])
+	var kind := typeof(value)
+	if kind == TYPE_STRING or kind == TYPE_BOOL or kind == TYPE_NIL:
+		return value
+	if kind == TYPE_FLOAT:
+		var n: float = value
+		if not is_finite(n):
+			error.assign(["", "Non-finite floating-point value"])
+		elif n != floorf(n):
+			return n
+		elif absf(n) <= float(MAX_SAFE_JSON_INTEGER):
+			return int(n)
+		else:
+			error.assign(["", "Integer-valued number exceeds the safe JSON range"])
+	elif kind == TYPE_INT:
+		var n: int = value
+		if n >= -MAX_SAFE_JSON_INTEGER and n <= MAX_SAFE_JSON_INTEGER:
+			return n
+		error.assign(["", "Integer exceeds the safe JSON range"])
+	elif kind == TYPE_DICTIONARY:
+		var source: Dictionary = value
+		var output := {}
+		for key in source:
+			if typeof(key) != TYPE_STRING:
+				error.assign(["", "Dictionary keys must be String"])
+				return null
+			output[key] = _normalize(source[key], error)
+			if not error.is_empty():
+				error[0] = "." + key + error[0]
+				return null
+		return output
+	elif kind == TYPE_ARRAY:
+		var source: Array = value
+		var output := []
+		output.resize(source.size())
+		for index in range(source.size()):
+			output[index] = _normalize(source[index], error)
+			if not error.is_empty():
+				error[0] = "[%d]" % index + error[0]
+				return null
+		return output
+	else:
+		error.assign(["", "Godot runtime value is forbidden in network DTO: %s" % type_string(kind)])
 	return null
 
 

@@ -195,8 +195,29 @@ func _test_pending_and_corruption() -> void:
 	_assert_ok(loaded, "Committed baseline failed with orphan pending file")
 	_assert(int(loaded["details"]["checkpoint"]["generation"]) == 1, "Uncommitted pending checkpoint became active")
 	_assert(loaded["details"]["pending_files"].size() == 1, "Pending diagnostic missing")
+	var pending_path: String = prepared.details.pending_path
+	var expected := FileAccess.get_file_as_bytes(pending_path)
+	var other := FileAccess.get_file_as_bytes(repository.active_path)
+	# Simulate a different, valid checkpoint replacing the pending bytes
+	# between validation and rename. It must not displace the active file.
+	var replacement := FileAccess.open(pending_path, FileAccess.WRITE)
+	replacement.store_buffer(other)
+	replacement.close()
+	_assert_error(repository._replace_verified(pending_path, expected, 2),
+		"AUTHORITATIVE_PENDING_INVALID", "Verified bytes were substituted")
+	_assert(FileAccess.get_file_as_bytes(repository.active_path) == other, "Lost previous checkpoint")
+	replacement = FileAccess.open(pending_path, FileAccess.WRITE)
+	replacement.store_string("{broken")
+	replacement.close()
+	_assert_error(repository.commit_prepared(pending_path), "AUTHORITATIVE_PENDING_INVALID",
+		"Independent commit reused an old validation")
 	_assert_ok(repository.cleanup_pending_files(), "Pending cleanup failed")
 	_assert(repository.list_pending_files().is_empty(), "Pending cleanup left files")
+	_assert_ok(repository.save_atomic(candidate), "Fresh save after failed preparation")
+	_assert(FileAccess.get_file_as_bytes(repository.active_path) == expected,
+		"Two write paths produced different bytes")
+	_assert(FileAccess.get_file_as_bytes(repository.previous_path) == other, "Previous file changed")
+	_assert_error(repository.save_atomic(candidate), "AUTHORITATIVE_GENERATION_ROLLBACK", "Duplicate generation")
 	var active_path: String = repository.active_path
 	var file := FileAccess.open(active_path, FileAccess.WRITE)
 	file.store_string("{broken")

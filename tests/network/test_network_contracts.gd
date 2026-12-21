@@ -11,6 +11,7 @@ var assertions: int = 0
 
 
 func _init() -> void:
+	_test_canonical_json()
 	var first_payload: Dictionary = {"z": 3, "nested": {"b": 2, "a": 1}, "a": [1.0, 2.0]}
 	var second_payload: Dictionary = {"a": [1.0, 2.0], "nested": {"a": 1, "b": 2}, "z": 3}
 	var first: Dictionary = CommandEnvelopeScript.create(
@@ -194,3 +195,24 @@ func _finish() -> void:
 		push_error(failure)
 	print("N0 network contracts: FAIL (%d failures, %d assertions)" % [failures.size(), assertions])
 	quit(1)
+
+func _test_canonical_json() -> void:
+	var dto := {"rows": [null, true, -0.0, 0.125, {"n": float(UtilsScript.MAX_SAFE_JSON_INTEGER)}]}
+	var result := UtilsScript.canonicalize(dto)
+	_assert(result.success and result.value.rows[0] == null, "Null leaf lost")
+	_assert(typeof(result.value.rows[2]) == TYPE_INT and result.value.rows[2] == 0, "Negative zero")
+	_assert(typeof(result.value.rows[4].n) == TYPE_INT, "Integral float was not normalized")
+	_assert(UtilsScript.canonical_json(dto) == '{"rows":[null,true,0,0.125,{"n":9007199254740991}]}',
+		"Canonical bytes changed")
+	result.value.rows[4].n = 1
+	_assert(dto.rows[4].n == float(UtilsScript.MAX_SAFE_JSON_INTEGER), "Normalization must detach nested dictionaries")
+	for bad in [NAN, INF, -INF, -9007199254740992, 9007199254740992.0, Vector2.ONE]:
+		var rejected := UtilsScript.canonicalize({"rows": [1, {"value": bad}]}, "$.root")
+		_assert(not rejected.success and rejected.value == null
+			and rejected.error.begins_with("$.root.rows[1].value: "), "Wrong unsafe DTO path")
+	var keys := UtilsScript.canonicalize([{"a": {2: 3}}])
+	_assert(not keys.success and keys.error == "$[0].a: Dictionary keys must be String", "Non-string key")
+	var sealed := UtilsScript.finalize_json_checksum(dto)
+	_assert(not dto.has("checksum") and sealed.has("checksum"), "Checksum changed input")
+	sealed.rows[4].n = 2
+	_assert(dto.rows[4].n == float(UtilsScript.MAX_SAFE_JSON_INTEGER), "Sealing must detach nested dictionaries")
