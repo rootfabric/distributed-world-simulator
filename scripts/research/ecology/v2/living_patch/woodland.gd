@@ -74,7 +74,7 @@ func disperse(out: PackedInt32Array):
 			var z := i/SIDE+dz
 			if x>=0 and x<SIDE and z>=0 and z<SIDE:
 				var b := (z*SIDE+x)*WIDTH
-				if out[b+SEED]==0 or h%3==0:
+				if out[b+SEED]==0 or hash([seed_value,tick,i,2047])%3==0:
 					out[b+SEED]=data[a+SPECIES]
 					out[b+INHERIT]=clampi(data[a+GENE]+(h/59)%17-8,-90,90)
 					out[b+LINE]=data[a+GENERATION]+1
