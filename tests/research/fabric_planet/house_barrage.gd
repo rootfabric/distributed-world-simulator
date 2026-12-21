@@ -82,6 +82,13 @@ func _input_tick() -> void:
 		return
 	if role!="P2" or sent_steps.has(op):
 		return
+	# Keep the first falling snapshot visible across several network
+	# updates. A second shot in the same frame can coalesce both for P1.
+	if op==1:
+		wait_ticks += 1
+		if wait_ticks<8:
+			return
+		wait_ticks = 0
 	if op>=2:
 		wait_ticks += 1
 		if wait_ticks<18:

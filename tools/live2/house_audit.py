@@ -48,7 +48,7 @@ def audit_barrage(logs):
     for player in ("P1", "P2"):
         stages = {k: json.loads(v) for k, v in
                   re.findall(r"^HOUSE_STAGE (\w+) (.+)$", logs[player], re.M)}
-        require(stages.pop("busy")[9] > 0, "second shot outside settling")
+        require("busy" in stages and stages.pop("busy")[9] > 0, "missing moving bodies " + player)
         require(stages["settled"][5] == 2 and stages["woken"][5] == 3, "no impact")
         require(stages["woken"][16] > stages["settled"][16], "pile did not wake")
         require(stages["extracted"][9] == 0, "no sleep")
