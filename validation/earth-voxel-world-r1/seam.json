@@ -1,0 +1,28 @@
+{
+  "name": "seam",
+  "head": "ea30b99c8e5cbc1dd3de3516801942269af18d29",
+  "passed": true,
+  "slot": "earth-pair-c56622688a",
+  "clients": {
+    "a": "4376",
+    "b": "19604"
+  },
+  "server": {
+    "event": "ready",
+    "tick": 0,
+    "time_ms": 1797865140520,
+    "m3": 29044,
+    "items": 100,
+    "workers": {
+      "A": 36328,
+      "B": 6296
+    }
+  },
+  "workers": [],
+  "crossings": {
+    "a": 20,
+    "b": 20
+  },
+  "terrain": [],
+  "server_meshes": []
+}

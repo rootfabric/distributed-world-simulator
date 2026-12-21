@@ -1,0 +1,80 @@
+{
+  "name": "return",
+  "head": "ea30b99c8e5cbc1dd3de3516801942269af18d29",
+  "passed": true,
+  "slot": "earth-pair-656cc78100",
+  "clients": {
+    "a": "28292",
+    "b": "24820"
+  },
+  "server": {
+    "event": "ready",
+    "tick": 0,
+    "time_ms": 1797865087346,
+    "m3": 33856,
+    "items": 100,
+    "workers": {
+      "A": 14776,
+      "B": 21900
+    }
+  },
+  "workers": [],
+  "crossings": {
+    "a": 0,
+    "b": 0
+  },
+  "terrain": [
+    {
+      "terrain": "restored",
+      "copies": {
+        "a": {
+          "revision": 23,
+          "geometry": "f85f0db13be5f5164e1e90dd1dcdd288d05d7fec368855e2ade13c9344b450ec",
+          "cuts": 23,
+          "pages": 4,
+          "tiles": 70,
+          "last": {},
+          "feedback": "",
+          "ground": 0.0,
+          "local_y": 0.0,
+          "peers": {
+            "b": 0.0
+          },
+          "pitch": -0.8000000000000002
+        },
+        "b": {
+          "revision": 23,
+          "geometry": "f85f0db13be5f5164e1e90dd1dcdd288d05d7fec368855e2ade13c9344b450ec",
+          "cuts": 23,
+          "pages": 4,
+          "tiles": 70,
+          "last": {},
+          "feedback": "",
+          "ground": 0.0,
+          "local_y": 0.0,
+          "peers": {
+            "a": 0.0
+          },
+          "pitch": -0.56
+        }
+      },
+      "players": {
+        "a": {
+          "x": -5.0,
+          "y": 0.0,
+          "z": 0.0
+        },
+        "b": {
+          "x": -1.785817,
+          "y": 0.0,
+          "z": 5.987482
+        }
+      },
+      "regions": {
+        "a": "region/user1/a",
+        "b": "region/user1/a"
+      }
+    }
+  ],
+  "server_meshes": []
+}
