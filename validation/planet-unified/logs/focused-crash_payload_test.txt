@@ -1,0 +1,16 @@
+Godot Engine v4.7.1.stable.double.custom_build.a13da4feb (2026-07-13 21:00:28 UTC) - https://godotengine.org
+
+drop 0 level 0 kg 118.0 loose 0 failures 0 stops 0
+drop 0 level 2 kg 118.0 loose 1 failures 1 stops 1
+drop 1 level 0 kg 1336.0 loose 0 failures 0 stops 0
+drop 1 level 2 kg 1336.0 loose 4 failures 3 stops 4
+drop 2 level 0 kg 4392.0 loose 0 failures 0 stops 0
+drop 2 level 2 kg 4392.0 loose 4 failures 4 stops 4
+mounts 0 first {"drive":true,"elements":88,"failed":0,"isolated":false,"kg":318.0,"leak":false,"loose":2,"modules":[{"damage":0.0,"kg":160.0,"mm":[0.0,0.0,0.0],"mount":0.826504161926352,"type":0},{"damage":0.239030701777843,"kg":24.0,"mm":[0.000789535893742325,4.41978478594535,77.0],"mount":1.0,"type":1},{"damage":0.0,"kg":54.0,"mm":[0.0,0.0,0.0],"mount":0.829513667441022,"type":2},{"damage":0.0,"kg":80.0,"mm":[0.000205386970096312,1.14974659525657,47.8873926227411],"mount":1.0,"type":3}],"shift":0.0771267430803184,"stops":1,"visits":12}
+second {"drive":false,"elements":88,"failed":1,"isolated":true,"kg":318.0,"leak":false,"loose":4,"modules":[{"damage":0.345558799243963,"kg":160.0,"mm":[0.0000214644537476616,-1.84470690458093,77.0],"mount":1.0,"type":0},{"damage":1.0,"kg":24.0,"mm":[0.000821781421292259,1.64852640627671,77.0],"mount":1.0,"type":1},{"damage":0.519122336644573,"kg":54.0,"mm":[0.000025828497806603,-2.21976337245408,77.0],"mount":1.0,"type":2},{"damage":0.468666004767296,"kg":80.0,"mm":[0.000231922064150232,-1.13074336225304,77.0],"mount":1.0,"type":3}],"shift":0.0771267430803184,"stops":5,"visits":24}
+mounts 1 first {"drive":true,"elements":88,"failed":0,"isolated":false,"kg":318.0,"leak":false,"loose":4,"modules":[{"damage":0.106612973631786,"kg":160.0,"mm":[0.00062472414393094,3.49717636480227,77.0],"mount":1.0,"type":0},{"damage":0.553471544831853,"kg":24.0,"mm":[0.00139371911869052,7.80197405272101,77.0],"mount":1.0,"type":1},{"damage":0.147471017767758,"kg":54.0,"mm":[0.000675592978807818,3.78193770909268,77.0],"mount":1.0,"type":2},{"damage":0.137910556830495,"kg":80.0,"mm":[0.000760856199713798,4.25923720813728,77.0],"mount":1.0,"type":3}],"shift":0.0773942556076469,"stops":4,"visits":12}
+mounts 2 first {"drive":true,"elements":88,"failed":0,"isolated":false,"kg":318.0,"leak":false,"loose":0,"modules":[{"damage":0.0,"kg":160.0,"mm":[0.0,0.0,0.0],"mount":0.39357341044112,"type":0},{"damage":0.0,"kg":24.0,"mm":[0.0,0.0,0.0],"mount":0.799774644033421,"type":1},{"damage":0.0,"kg":54.0,"mm":[0.0,0.0,0.0],"mount":0.395006508305249,"type":2},{"damage":0.0,"kg":80.0,"mm":[0.0,0.0,0.0],"mount":0.567748609777161,"type":3}],"shift":0.0,"stops":0,"visits":12}
+cells 8 elements 32 compile_us 39 response [16, 1, 144, 12, 2, 0, 0.239031, 0.077127]
+cells 64 elements 88 compile_us 82 response [16, 1, 144, 12, 2, 0, 0.239031, 0.077127]
+cells 2048 elements 2072 compile_us 1486 response [16, 1, 144, 12, 2, 0, 0.239031, 0.077127]
+PAYLOAD_TEST failed=false

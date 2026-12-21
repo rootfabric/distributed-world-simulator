@@ -1,6 +1,9 @@
 # FABRIC. От склада до самодельных приборов
 
-План исследовательской ветки `codex/planet-fabric-depot-r1` от 20 декабря 2026 года.
+Начиная с [общей сборки R1](../../FABRIC.md) продолжать опыты в
+`codex/fabric-unified-r1`. [Проверки и ограничения](../../validation/planet-unified/README.md).
+
+Исходный план исследовательской ветки `codex/planet-fabric-depot-r1` от 20 декабря 2026 года.
 [Каталог механик и объектов](FABRIC_SURVIVAL_CATALOG_RU.md) ·
 [Сценарии первых испытаний](FABRIC_SURVIVAL_TRIALS_RU.md).
 База планирования — `f5bfc64b7`. В игре проверены F1–F9 в отдельных режимах.

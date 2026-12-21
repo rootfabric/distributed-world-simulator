@@ -1,0 +1,2 @@
+C:\distributed-world-simulator\worktrees\codex-fabric-unified-r1\artifacts\signal-1797846115884541200-35000
+SIGNAL_PASS {'menu': True, 'materials': 80, 'clients': 2, 'seconds': 10.578, 'graphics': False, 'head': '4aad56df7f51949482512bf47be80a4e352e6a33', 'dirty': True}

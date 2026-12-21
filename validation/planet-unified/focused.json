@@ -1,0 +1,21 @@
+{
+  "head": "9d257525e2f2e8486b3dac476c1ea20bc2cd3aa4",
+  "tree": "b23d6c7486dae32021dba2baeade9e6d014823ba",
+  "engine": "4.7.1.stable.double.custom_build.a13da4feb",
+  "cases": {
+    "collapse_test": {
+      "ok": true,
+      "exit": 0,
+      "marker": "COLLAPSE_PASS",
+      "seconds": 4.09,
+      "sha256": "48875dc7bd59d618fffd27de177e8cc8c810f2cd5c00d49305a1d62adce62b87"
+    },
+    "crash_payload_test": {
+      "ok": true,
+      "exit": 0,
+      "marker": "PAYLOAD_TEST failed=false",
+      "seconds": 2.06,
+      "sha256": "e5b2dc3a53cbec6ded16a59d79ac4f96f0e2ce53c9de3f4c549144d5ba97fdff"
+    }
+  }
+}

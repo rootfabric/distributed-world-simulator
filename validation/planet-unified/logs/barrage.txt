@@ -1,0 +1,2 @@
+C:\distributed-world-simulator\worktrees\codex-fabric-unified-r1\artifacts\signal-1797846205409658200-25332
+SIGNAL_PASS {'clients': 2, 'materials': 81, 'stages': {'settled': [4, 33, 47, 0, 6, 2, 4, 8, 52, 0, 1, 2172251031, 3963480264, 109, 3, 0, 0, 560], 'woken': [6, 44, 56, 0, 8, 3, 5, 10, 73, 0, 2, 1425703379, 805363917, 71, 3, 0, 13, 560], 'extracted': [8, 44, 56, 0, 9, 3, 5, 10, 76, 0, 3, 1425703379, 2177616726, 102, 3, 0, 28, 560]}, 'seconds': 14.906, 'graphics': False, 'head': '4aad56df7f51949482512bf47be80a4e352e6a33', 'dirty': True}

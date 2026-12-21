@@ -1,0 +1,263 @@
+{
+  "head": "4aad56df7f51949482512bf47be80a4e352e6a33",
+  "tree": "cfac41529bdbe046fa232a990ad653c3c8bf3e5e",
+  "engine": "4.7.1.stable.double.custom_build.a13da4feb",
+  "cases": {
+    "bridge": {
+      "ok": true,
+      "exit": 0,
+      "marker": "TRUSS_NETWORK_PASS",
+      "seconds": 42.28,
+      "sha256": "e8fcc35c6ef7cdf54374df9221ffac7d34c44372ce5f11c2599392509857a117",
+      "lf_sha256": "fa3b13b76dcaf073ebb1dc4f75cae94a31da3fb987789c6cc5428e8162c41e47"
+    },
+    "undercut": {
+      "ok": true,
+      "exit": 0,
+      "marker": "TRUSS_UNDERCUT_PASS",
+      "seconds": 41.97,
+      "sha256": "c0866f0c57fe31653e3cd382deb92e27856a333fd314282aa35e32b754a72c51",
+      "lf_sha256": "487cd1ba156783f21c4793ded22d3c846a56b885a7ba855d1312d71802d69d08"
+    },
+    "shadow": {
+      "ok": true,
+      "exit": 0,
+      "marker": "FABRIC_SHADOW 29 checks 0 failures",
+      "seconds": 0.77,
+      "sha256": "e8c9921e5437400293536ab7293e0c4bacef49cd6210877d34ec19eb7ae34e50",
+      "lf_sha256": "c443eabd9d704331f549b523f608dfd5d0824e69e45000f609fc4d5607defff1"
+    },
+    "depot_test": {
+      "ok": true,
+      "exit": 0,
+      "marker": "DEPOT_TEST 43 checks 0 failures",
+      "seconds": 1.22,
+      "sha256": "e1abad5c8ca6d9ddf63d6c4a3e650b7e089b302f97faa13ad82a0ac5957f0026",
+      "lf_sha256": "75684d208e827d1d863f084c32c6103e43666a273da34146c1ad4872fcf4f28b"
+    },
+    "workshop_test": {
+      "ok": true,
+      "exit": 0,
+      "marker": "WORKSHOP checks=60 errors=0",
+      "seconds": 1.05,
+      "sha256": "729b6b8f7cf475422e0e455d7d432cf398ea0d1f46a9221c2f857175de102aa8",
+      "lf_sha256": "6dc86fb5070e660579c7e0f9a531c83c21afd4b1080474a381069e959b84f2ad"
+    },
+    "chest_test": {
+      "ok": true,
+      "exit": 0,
+      "marker": "CHEST checks=71 errors=0",
+      "seconds": 1.03,
+      "sha256": "a6fbeb8bb5e216c0467020fc19b36db81efda06da4318e233cf67976790b0a4e",
+      "lf_sha256": "caf489a6b969c31df7e5dbb677194f6849cc1cd58577969622426c6ef40ede77"
+    },
+    "menu_test": {
+      "ok": true,
+      "exit": 0,
+      "marker": "MENU checks=41 errors=0",
+      "seconds": 1.23,
+      "sha256": "8096d39b6dbfc9642ed8e196b455beccc22ffd9790cbe8ade4f2ee4a21700bc1",
+      "lf_sha256": "e5f1027779ea807e20efdc6958464521494dd25f14df9c6698ed522d8cf593f9"
+    },
+    "toolbox_test": {
+      "ok": true,
+      "exit": 0,
+      "marker": "TOOLBOX checks=67 errors=0",
+      "seconds": 1.8,
+      "sha256": "396d2e0e8ecdb27ec66795458a9cefb1fc6532651022b70400f4411351fce6bc",
+      "lf_sha256": "3aaea63b277a23baff624032a670b54465398d3341abdd93c180b3bbe2ac397a"
+    },
+    "room_test": {
+      "ok": true,
+      "exit": 0,
+      "marker": "ROOM_TEST 299 errors 0",
+      "seconds": 1.8,
+      "sha256": "fe330ffb016f19670d96c5065a662205263cbe747c24446b742bce5c4c59c26a",
+      "lf_sha256": "c021c594b06d8626215fedc5921ed52c0e376a48eb4ef90ffcc120a3508b7a2f"
+    },
+    "brick_test": {
+      "ok": true,
+      "exit": 0,
+      "marker": "BRICK_TEST_PASS 640",
+      "seconds": 0.89,
+      "sha256": "bc1d3b5d445dfcad6191b5bda5cd09ad3d00d6099dc2352e33c0a5c6174af802",
+      "lf_sha256": "7b19a518ae64902da582a008d7f2788e5ee04697e010d3cfb2fa917e0d258149"
+    },
+    "house_test": {
+      "ok": true,
+      "exit": 0,
+      "marker": "HOUSE_TEST 5678 errors 0",
+      "seconds": 1.06,
+      "sha256": "8259a126fc8639aa5d8042da6c85711cfdab02f1ce4cb1b896d676b5d2644e37",
+      "lf_sha256": "b0fb29b8483ed5a75685051a084999516aa2f719f906ed3fd15e7ad1d9a5d43c"
+    },
+    "collapse_test": {
+      "ok": true,
+      "exit": 0,
+      "marker": "COLLAPSE_PASS",
+      "seconds": 2.36,
+      "sha256": "48875dc7bd59d618fffd27de177e8cc8c810f2cd5c00d49305a1d62adce62b87",
+      "lf_sha256": "96027ff08f87070bd26c1a97a622c355e004b86c616535f8ca20fc675a98ca2f"
+    },
+    "mono_test": {
+      "ok": true,
+      "exit": 0,
+      "marker": "MONO_TEST 177 errors 0",
+      "seconds": 1.34,
+      "sha256": "7ce65be594a9f888a70ddb7d010e8f998121fa8aed5a6d3048dbad8c9c00ca55",
+      "lf_sha256": "227c31d981adda81d02fc7c5e931f11f3683dba2363bfb5134bf2755cd9c0dd5"
+    },
+    "m8_test": {
+      "ok": true,
+      "exit": 0,
+      "marker": "M8_TEST 284 errors 0",
+      "seconds": 3.03,
+      "sha256": "4241120b9a1016c9fb9bc1d4744034821e02856cd9191101080511c8ff8b2dfc",
+      "lf_sha256": "55c84589b58f2da2ff7a61a9bd9c4d3270c74b2cbca4ce03538df04927e991d9"
+    },
+    "m9_test": {
+      "ok": true,
+      "exit": 0,
+      "marker": "M9_TEST 545 errors 0",
+      "seconds": 6.8,
+      "sha256": "2d72bb23e627cfffa392f2f9dbb28348cedda5e0efc5031ecd61314e85918665",
+      "lf_sha256": "a3e1b748d02f2d4d138ea0bb70b626ec152dae502512b86737fe580ac2bde9b0"
+    },
+    "highrise_test": {
+      "ok": true,
+      "exit": 0,
+      "marker": "HIGHRISE_TEST 354 errors 0",
+      "seconds": 2.3,
+      "sha256": "a7119f520edb03c83d37866a59aa9871e5c65b6ed14552e66c32b976958479b4",
+      "lf_sha256": "f7600214cccb874c86f2b63aaee8d51bbc5e52761091cba4bc2c5c39eb33f0be"
+    },
+    "crash_test": {
+      "ok": true,
+      "exit": 0,
+      "marker": "CRASH_TEST 204 errors 0",
+      "seconds": 0.52,
+      "sha256": "2da250e3c4420b520d467015cd03129ca77dd926307e8071acbfd76f4665fda9",
+      "lf_sha256": "da7150bae6ef1c1a5bcf7580f6957a5447da7582db8097202edba1869c1a390c"
+    },
+    "crash_flex_test": {
+      "ok": true,
+      "exit": 0,
+      "marker": "FLEX_TEST 2586 errors 0",
+      "seconds": 1.05,
+      "sha256": "e2a56e451011057d96bdc697773dc86afe82b242fd2e599dae879d38c654c96c",
+      "lf_sha256": "073e575859e5a516dc3f712c2ecf775002dae73fac771b8306154e23c7ce4411"
+    },
+    "crash_material_test": {
+      "ok": true,
+      "exit": 0,
+      "marker": "MATERIAL_TEST 884 errors 0",
+      "seconds": 0.78,
+      "sha256": "82d0d38dcfb5a8b985eb2c87f221c8c8fd91ffad105c5769c71a2e991ef519b9",
+      "lf_sha256": "75d8faa7dc2f43e72e539cf1c3f397bc8ab27f7cd767a4df4cc5ea90b5971118"
+    },
+    "crash_layers_test": {
+      "ok": true,
+      "exit": 0,
+      "marker": "LAYERS_TEST failed=false",
+      "seconds": 1.24,
+      "sha256": "5540ecf173ae345ea7dad73de369d02367f55e3875cc652a6cb15e397388d5e3",
+      "lf_sha256": "5f4105d6a877b7806ffcff71b98dd08ce5ca324d1f7784faaf1482bb623e6d57"
+    },
+    "crash_payload_test": {
+      "ok": true,
+      "exit": 0,
+      "marker": "PAYLOAD_TEST failed=false",
+      "seconds": 1.44,
+      "sha256": "84deb087bd5b3ce1077a34e6ad1e343fd236add85f3f0f4cdc91101c346a088d",
+      "lf_sha256": "b00bfd2f65dfad5d6d38fd3578852fc608227dfe1ae6b43c2c082388c8614849"
+    },
+    "builder": {
+      "ok": true,
+      "exit": 0,
+      "marker": "FABRIC_BUILDER_PASS",
+      "seconds": 35.88,
+      "sha256": "c6424f059761965a6e9a80a20136fd85d9bdde80c1979aeea9c9b4b6b05bc7a1",
+      "lf_sha256": "dd9cc57e669ff351e975d5897388aa491590cf335da77fbe4211d4d3a33ea0c1"
+    },
+    "depot": {
+      "ok": true,
+      "exit": 0,
+      "marker": "SIGNAL_PASS {'commits': 12, 'replays': 2, 'crossings': 4, 'materials': 80, 'observations': {'P1': {'box': {'breaks': 0, 'container': 'box', 'damage': 0, 'dead_kg': 4.0, 'ground_n':",
+      "seconds": 10.69,
+      "sha256": "d42acf91a87faca74e96bbe6bb120ddd09b67c7841214f4d6d4b53de14f1c276",
+      "lf_sha256": "510f34c4ec4a63df662c57e01c2f751a08405c33fa2b15ecfd6bb1bf731fad50"
+    },
+    "workshop": {
+      "ok": true,
+      "exit": 0,
+      "marker": "SIGNAL_PASS {'commits': 18, 'replays': 1, 'materials': 80, 'observations': {'P1': {'left': {'com': 0.464028776978417, 'fixed': True, 'kg': 13.9, 'left': 73.0845, 'revision': 3, 'ri",
+      "seconds": 17.05,
+      "sha256": "303bf435873dc99fddd52615d906b8e88c8080b414a00f36ee7c06b217b3995c",
+      "lf_sha256": "ac997c93cee1651e781a88cb0c2820e723d11bc492b3db1c47232b897b6b30ba"
+    },
+    "chest": {
+      "ok": true,
+      "exit": 0,
+      "marker": "SIGNAL_PASS {'reconnect': False, 'commits': 30, 'replays': 1, 'denials': 1, 'crossings': 1, 'materials': 80, 'observations': {'P1': {'shelf': {'angle': 0.694498265626556, 'center':",
+      "seconds": 13.61,
+      "sha256": "31e0621262e0594d0f320f697a3bdf1e73cd651d192afadc86d3a0b163974b62",
+      "lf_sha256": "709068b30b8017dfddaafdc209958a6679842720a9e8514141aaf00b22ded5ef"
+    },
+    "menu": {
+      "ok": true,
+      "exit": 0,
+      "marker": "SIGNAL_PASS {'menu': True, 'materials': 80, 'clients': 2, 'seconds': 10.578, 'graphics': False, 'head': '4aad56df7f51949482512bf47be80a4e352e6a33', 'dirty': True}",
+      "seconds": 11.55,
+      "sha256": "ffada5f7d23afb21cdfb6a7e754aedcd254b8511fbae572becb8b8b172918ef8",
+      "lf_sha256": "0c5d6573fdedc53f08ebe4a15737dfcb000905214c7b536cf9177cb889236feb"
+    },
+    "toolbox": {
+      "ok": true,
+      "exit": 0,
+      "marker": "SIGNAL_PASS {'materials': 80, 'tray': {'clips': [{'id': 34, 'kind': 'hammer'}, {'id': 33, 'kind': 'wrench'}], 'id': 86, 'kind': 'tray'}, 'loose': 39, 'kg': 24.0, 'after_kg': 16, 'c",
+      "seconds": 13.44,
+      "sha256": "0713d15f4187fa66fa619f1f6b6e3e2e69e8d593fc731cfd6b88ee7b7ecf1e4b",
+      "lf_sha256": "513407d69b75f228563ebaf44eebf9bd320df7872800f611f9fa3601211921bf"
+    },
+    "room": {
+      "ok": true,
+      "exit": 0,
+      "marker": "SIGNAL_PASS {'clients': 2, 'materials': 80, 'commands': 72, 'replays': 1, 'failures': [('1', '3', '194'), ('2', '3', '233'), ('6', '4', '263'), ('7', '7', '337')], 'stages': {'buil",
+      "seconds": 24.62,
+      "sha256": "b3a92173a7905912a7cfb0983f8c037e5a30e7503a0580adf455829d2102cae2",
+      "lf_sha256": "909039abe4fcb2c61d0381e9672b507fcb28496173d57a1b106b123b7b73d061"
+    },
+    "bricks": {
+      "ok": true,
+      "exit": 0,
+      "marker": "SIGNAL_PASS {'gateway_tick_us': {'cascade': [3155, 5524, 10113, 5020, 3623, 3296, 4714, 2996, 3860, 5563, 9392, 3586, 3589, 4716, 4468, 3439, 6174, 3438, 5241, 4293, 4904, 3360, 29",
+      "seconds": 19.69,
+      "sha256": "940a4b8d9f7a52aa43c5552f948f1905d997940a7753666931a1c2bc53fa05f3",
+      "lf_sha256": "eb26714f9f0564729022365991745ddb9ca7437dd38cd9ea81396f9d2b698cc4"
+    },
+    "house": {
+      "ok": true,
+      "exit": 0,
+      "marker": "SIGNAL_PASS {'clients': 2, 'materials': 80, 'replays': 1, 'idle': [[3, 3, 6, 42, 27, 3, 3, 1], [5, 4, 8, 79, 51, 6, 5, 2]], 'stages': {'born': [1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 392",
+      "seconds": 20.28,
+      "sha256": "39cfabf1d6a0d0f4803709d75f63c81695facd578b1c0c1e2bab70b9af2f9f41",
+      "lf_sha256": "4042c7b00a1e1f257528a76da050010d1700b9d26d230dedd9a80ca8c576a0ee"
+    },
+    "barrage": {
+      "ok": true,
+      "exit": 0,
+      "marker": "SIGNAL_PASS {'clients': 2, 'materials': 81, 'stages': {'settled': [4, 33, 47, 0, 6, 2, 4, 8, 52, 0, 1, 2172251031, 3963480264, 109, 3, 0, 0, 560], 'woken': [6, 44, 56, 0, 8, 3, 5, ",
+      "seconds": 15.39,
+      "sha256": "517b00148d633d898c5756bc22adfe2e594279db58b1a7a7499a14cb5245c34d",
+      "lf_sha256": "91f916058fc76b148008803832c9e2ae09d79d00a8bab510de4fe386f51d402b"
+    },
+    "settlement": {
+      "ok": true,
+      "exit": 0,
+      "marker": "SIGNAL_PASS {'clients': 2, 'materials': 80, 'replays': 1, 'idle': [[3, 7, 8, 107, 49, 24, 4, 1], [5, 8, 10, 144, 72, 27, 6, 2]], 'stages': {'born': [1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0",
+      "seconds": 17.47,
+      "sha256": "a4bb5f3c69fee0102b7c857041312c8616e2c8bb08f1c7c2adb89361dede472c",
+      "lf_sha256": "e40d3a98461b93f8fcabaad8e2afe575fa167301e816cf393d70ed0397392a4f"
+    }
+  }
+}

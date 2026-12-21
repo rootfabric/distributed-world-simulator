@@ -1,0 +1,6 @@
+Godot Engine v4.7.1.stable.double.custom_build.a13da4feb (2026-07-13 21:00:28 UTC) - https://godotengine.org
+
+SHORES 0 peak 1.27729919962186 failures 6 groups released 4
+SHORES 1 peak 1.23652294631224 failures 6 groups released 5
+SHORES 2 peak 0.97036536440314 failures 1 groups released 3
+ROOM_TEST 299 errors 0
