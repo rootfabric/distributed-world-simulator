@@ -94,3 +94,6 @@ func shutdown() -> Dictionary:
 		_live_player_port.shutdown()
 		_live_player_port = null
 	return super.shutdown()
+
+func bind_spatial_movement(adapter) -> void:
+	_movement = adapter

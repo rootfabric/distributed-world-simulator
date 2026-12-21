@@ -36,6 +36,61 @@ var _v0_p4_replay_publications_suppressed := 0
 var _live2_diagnostics = Live2Diagnostics.new()
 
 
+# Optional local workers compute the existing movement kernel. The primary
+# service remains the only writer for M4, construction, replay and M6.
+var _spatial_link = null
+
+func setup(config: Dictionary) -> Dictionary:
+	var enabled := OS.has_environment("DWS_SPATIAL_PORT")
+	if enabled and (not config.get("product_seam_enabled", false) or not config.get("persistence_root", "")):
+		return _failure("SPATIAL_PRODUCT_SEAM_REQUIRED")
+	var result := super.setup(config)
+	if enabled and result.success:
+		_spatial_link = preload("res://scripts/runtime/networked_gameplay/spatial_lab/earth_link.gd").new()
+		if not _spatial_link.open():
+			stop()
+			return _failure("SPATIAL_LINK_REQUIRED")
+		_service.bind_spatial_link(_spatial_link)
+	return result
+
+func _run_fixed_tick(server_tick: int) -> void:
+	if _spatial_link == null:
+		super._run_fixed_tick(server_tick)
+		return
+	if _fatal_persistence_failure:
+		return
+	_spatial_link.tick = server_tick
+	super._run_fixed_tick(server_tick)
+	if server_tick % 6 == 0 and not _spatial_link.failed:
+		_send_spatial_frame(server_tick)
+	if _spatial_link.failed:
+		# Never run an unfenced local fallback for an unavailable supervisor.
+		_enter_persistence_failure("SPATIAL_LINK_LOST")
+
+func _send_spatial_frame(server_tick: int) -> void:
+	var actors := {}
+	for logical_id in _peer_to_player.values():
+		var row: Dictionary = _service.get_player(logical_id)
+		if row.is_empty():
+			continue
+		var seam: Dictionary = _service.get_product_seam_state(logical_id)
+		actors[logical_id] = {
+			"x": row.position.x, "z": row.position.z, "seq": row.last_input_sequence,
+			"region": "B" if seam.region_id == "region/user1/b" else "A",
+			"entity": row.player_entity_id, "session_epoch": row.ownership_epoch,
+		}
+	var request := {"op": "frame", "tick": server_tick, "actors": actors}
+	# Refresh only on committed command results. Do not publish the tentative
+	# item graph of an in-flight asynchronous mutation.
+	if _spatial_link.projection_dirty and _p1b_item_pending.is_empty():
+		var items: Dictionary = _service.create_canonical_item_graph_snapshot()
+		var build: Dictionary = _construction_bridge.get_snapshot_packet() if _construction_bridge != null else {}
+		request["view"] = {"items": items.get("checksum", ""),
+			"construction": build.get("state_bundle", {}).get("checksum", "")}
+		_spatial_link.projection_dirty = false
+	if not _spatial_link.call_worker(request).get("committed", false):
+		_spatial_link.failed = true
+
 func set_construction_bridge(bridge) -> Dictionary:
 	# Compatibility quarantine for the legacy SimulatorApp Earth prebind.
 	# P4.4 must bind Construction only after the canonical gameplay service has
@@ -183,6 +238,8 @@ func _send_result(peer_id: String, operation_id: String, command_type: String, r
 		})
 		if bool(recorded.get("should_log", false)):
 			_debug_event("COMMAND_REJECTED", recorded.get("entry", {}))
+	if _spatial_link != null and result.get("success", false) and command_type != "PLAYER_INPUT":
+		_spatial_link.projection_dirty = true
 	# Diagnostics never rewrite the canonical result or suppress its delivery.
 	return super._send_result(peer_id, operation_id, command_type, result, item_graph_delta)
 
@@ -629,6 +686,9 @@ func _send_resource_snapshot(peer_id: String, reason: String) -> bool:
 # Drop session-scoped read-only resync waiters on an explicit shutdown.
 # Canonical replay/outbox is separate and remains durable.
 func stop() -> Dictionary:
+	if _spatial_link != null:
+		_spatial_link.close()
+		_spatial_link = null
 	_p1b_resource_resync_waiters.clear()
 	return super.stop()
 
