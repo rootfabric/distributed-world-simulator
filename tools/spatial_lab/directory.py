@@ -36,7 +36,8 @@ def instance():
 
 
 class Directory:
-    def __init__(self, path, clock=now_ms):
+    def __init__(self, path, clock=now_ms, *, world_id=WORLD):
+        self.world_id = world_id
         self.clock = clock
         self.db = sqlite3.connect(path, isolation_level=None, timeout=3)
         self.db.row_factory = sqlite3.Row
@@ -85,7 +86,7 @@ class Directory:
 
     def routes(self):
         rows = self.db.execute("SELECT id,owner,instance,generation,revision,expires FROM cells")
-        return {r[0]: dict(world_id=WORLD, region_id="region/" + r[0],
+        return {r[0]: dict(world_id=self.world_id, region_id="region/" + r[0],
                            authority_id="authority/" + r[1].lower(), server_instance_id=r[2],
                            lease_generation=r[3], route_revision=r[4], expires_at_ms=r[5])
                 for r in rows}

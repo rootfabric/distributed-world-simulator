@@ -1,0 +1,331 @@
+"""Local Earth simulation workers behind the normal M3 ENet dedicated server.
+
+Only M3 commits player rows, items and construction. The catalog owns the
+spatial computation leases and moving ore, never a second M4/M6 save.
+"""
+from collections import Counter
+from contextlib import suppress
+from pathlib import Path
+import json
+import secrets
+import socket
+import struct
+from threading import Event, Thread
+import time
+import traceback
+
+from .directory import Directory, Rejected, encode, now_ms, require
+from .placement import Placement, Policy
+from .processes import Process
+from .world import WEST, owner
+
+# One connected pair of bins around the outpost, a western approach and the
+# original SM1 secondary. SM1 hysteresis (10m out, 0m back) precedes partitioning.
+OUTPOST, EAST = "2-1", "6-1"
+INITIAL = {"1-1": "A", OUTPOST: "A", "3-1": "A", EAST: "B"}
+
+
+def cell_for(actor):
+    require(actor["region"] in ("A", "B"), "UNBOUND_ACTOR")
+    if actor["region"] == "B":
+        return EAST
+    x = actor["x"]
+    return "1-1" if x < -5 else OUTPOST if x < 6 else "3-1"
+
+
+def read_message(stream):
+    head = stream.read(4)
+    if not head:
+        return None
+    require(len(head) == 4, "TRUNCATED_HEADER")
+    size, = struct.unpack(">I", head)
+    require(0 < size <= 1048576, "BAD_SIZE")
+    data = stream.read(size)
+    require(len(data) == size, "TRUNCATED_FRAME")
+    return json.loads(data)
+
+
+class Worker(Process):
+    worker_script = "earth_worker.gd"
+
+    def request(self, op, **fields):
+        return self.call(op, instance=self.token, **fields)
+
+
+class Earth:
+    """One serialized admission loop. Only the load driver changes demand."""
+    def __init__(self, godot, folder, items, steps, fast=False):
+        require(100 <= items <= 100000 and 1 <= steps <= 256, "LOAD_RANGE")
+        self.godot, self.folder = str(godot), Path(folder)
+        self.folder.mkdir(parents=True, exist_ok=False)
+        self.items, self.steps = items, steps
+        # A local simulation budget of 8 ms within a 60 Hz gameplay step.
+        self.policy = Placement(125, Policy.fast() if fast else Policy())
+        self.demand = Event()
+        self.stop = Event()
+        self.bound = Event()
+        self.listener = socket.socket()
+        self.listener.bind(("127.0.0.1", 0))
+        self.listener.listen(1)
+        self.listener.settimeout(.25)
+        self.key = secrets.token_hex(32)
+        self.thread = Thread(target=self._serve, name="earth-spatial")
+        self.error = None
+        self.workers = {}
+        self.serial = Counter()
+        self.pending = None
+        self.moves = Counter()
+        self.view = {}
+        self.tick = 0
+        self.last_frame = -1
+        self.last_route = {}
+        self.patch = []
+        self.history = []
+        self.events = []
+        self.directory = None
+
+    def start(self):
+        self.thread.start()
+        return {"DWS_SPATIAL_PORT": str(self.listener.getsockname()[1]), "DWS_SPATIAL_KEY": self.key}
+
+    def bind(self, process):
+        self.server = process
+        self.bound.set()
+
+    def close(self):
+        self.stop.set()
+        self.thread.join(45)
+        require(not self.thread.is_alive(), "SUPERVISOR_STUCK")
+        require(self.error is None, self.error)
+
+    def event(self, name, **fields):
+        row = dict(event=name, tick=self.tick, time_ms=now_ms(), **fields)
+        self.events.append(row)
+        with (self.folder / "events.jsonl").open("a", encoding="utf8") as log:
+            print(encode(row), file=log)
+
+    def _serve(self):
+        try:
+            while not self.stop.is_set():
+                try:
+                    conn, _ = self.listener.accept()
+                except socket.timeout:
+                    continue
+                with conn, conn.makefile("rb") as stream:
+                    conn.settimeout(5)
+                    conn.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
+                    hello = read_message(stream)
+                    require(self.bound.wait(3) and hello["op"] == "hello" and
+                            secrets.compare_digest(hello["key"], self.key) and
+                            hello["pid"] == self.server.pid and hello["serial"] == 1, "M3_IDENTITY")
+                    self.build = hello["build"]
+                    self.boot()
+                    conn.settimeout(30)
+                    serial, response = 1, {"ready": True}
+                    while not self.stop.is_set():
+                        data = encode(dict(response, serial=serial)).encode()
+                        conn.sendall(struct.pack(">I", len(data)) + data)
+                        msg = read_message(stream)
+                        if msg is None:
+                            break
+                        serial += 1
+                        require(msg["serial"] == serial, "M3_SEQUENCE")
+                        if msg["op"] == "move":
+                            response = self.move(msg)
+                        else:
+                            require(msg["op"] == "frame", "UNKNOWN_REQUEST")
+                            self.frame(msg)
+                            response = {"committed": True}
+                break
+        except Exception as exc:
+            if not (self.stop.is_set() and isinstance(exc, OSError)):
+                self.error = traceback.format_exc()
+                self.event("error", reason=str(exc))
+        finally:
+            self.listener.close()
+            if self.directory:
+                self.directory.close()
+            if self.pending:
+                self.pending.close(kill=True)
+            for proc in self.workers.values():
+                proc.close()
+
+    def spawn(self, role):
+        self.serial[role] += 1
+        return Worker(self.godot, role, self.folder, serial=self.serial[role])
+
+    def boot(self):
+        self.directory = Directory(self.folder / "spatial.sqlite", world_id="world/earth")
+        self.counts = {"1-1": 0, OUTPOST: self.items * 3 // 5, "3-1": self.items - self.items * 3 // 5, EAST: 0}
+        states = {}
+        for role in ("A", "B"):
+            self.workers[role] = self.spawn(role)
+        for role, proc in self.workers.items():
+            proc.wait()
+            require(proc.build == self.build, "ENGINE_MISMATCH")
+            counts = {k: self.counts[k] for k, r in INITIAL.items() if r == role}
+            states.update(proc.request("seed", counts=counts)["cells"])
+        self.directory.seed(states, INITIAL, {r: p.token for r, p in self.workers.items()})
+        self.event("ready", m3=self.server.pid, items=self.items,
+                   workers={r: p.proc.pid for r, p in self.workers.items()})
+
+    def move(self, msg):
+        key = cell_for(msg)
+        for attempt in range(2):
+            route = self.directory.routes()[key]
+            role, generation = owner(route), route["lease_generation"]
+            proc = self.workers[role]
+            require(route["server_instance_id"] == proc.token and now_ms() < route["expires_at_ms"],
+                    "MOVEMENT_FENCED")
+            try:
+                response = proc.request("move", key=key, generation=generation, player=msg["player"],
+                                        seq=msg["seq"], tick=msg["tick"], input=msg["input"])
+            except OSError:
+                if attempt:
+                    raise
+                self.recover(role)
+                continue
+            require(self.directory.routes()[key] == route and now_ms() < route["expires_at_ms"]
+                    and response["generation"] == generation and
+                    all(response[k] == msg[k] for k in ("tick", "seq", "player")), "STALE_MOVEMENT_REPLY")
+            actor = msg["player"]
+            self.moves[actor + "/" + role] += 1
+            binding = (role, proc.proc.pid, generation)
+            if self.last_route.get(actor) != binding:
+                self.event("movement", actor=actor, role=role, pid=proc.proc.pid, generation=generation,
+                           key=key, server_tick=msg["tick"], seq=msg["seq"])
+                self.last_route[actor] = binding
+            return {"result": response["result"]}
+
+    def _batch(self, role, msg, steps):
+        routes = self.directory.routes()
+        epochs = {k: v["lease_generation"] for k, v in routes.items() if owner(v) == role}
+        players = {k: {} for k in epochs}
+        for actor, row in msg["actors"].items():
+            key = cell_for(row)
+            if key in epochs:
+                players[key][actor] = dict(entity=row["entity"], seq=row["seq"],
+                                           x_mm=round(row["x"] * 1000), z_mm=round(row["z"] * 1000),
+                                           session_epoch=row["session_epoch"], authority_epoch=epochs[key])
+        return dict(generations=epochs, players=players, steps=steps, tick=self.tick + 1, view=self.view)
+
+    def frame(self, msg):
+        require(msg["tick"] > self.last_frame, "FRAME_ORDER")
+        self.last_frame = msg["tick"]
+        if "view" in msg:
+            self.view = msg["view"]
+        steps = self.steps if self.demand.is_set() else 1
+        started = time.perf_counter()
+        packets = {r: self._batch(r, msg, steps) for r in self.workers}
+        # Each owner advances a disjoint set in parallel. Retry only the dead
+        # owner against the last SQLite cut. A partial frame never commits.
+        for role, proc in self.workers.items():
+            try:
+                proc.send("frame", instance=proc.token, **packets[role])
+            except OSError:
+                packets[role] = None
+        costs, work, cells = dict.fromkeys(WEST, 0), {}, {}
+        for role in list(self.workers):
+            try:
+                if packets[role] is None:
+                    raise ConnectionError()
+                reply = self.workers[role].receive()
+            except OSError:
+                self.recover(role)
+                packets[role] = self._batch(role, msg, steps)
+                reply = self.workers[role].request("frame", **packets[role])
+            batch = packets[role]
+            require(reply["generations"] == batch["generations"] and
+                    reply["cells"].keys() == batch["players"].keys() == reply["us"].keys(),
+                    "PARTIAL_FRAME")
+            for key, state in reply["cells"].items():
+                require(key not in cells and state["players"] == batch["players"][key] and
+                        state["view"] == self.view and len(state["bodies"]) == 4 * ((8 * self.counts[key]+2)//3),
+                        "DIVERGENT_FRAME")
+            work[role] = sum(reply["us"].values())
+            costs.update(reply["us"])
+            cells.update(reply["cells"])
+        routes = self.directory.routes()
+        self.directory.advance(self.tick+1, {k: (routes[k], state) for k, state in cells.items()}, [])
+        self.tick += 1
+        row = dict(phase="ABC" if self.patch else "AB", work_us=work, cells_us=costs,
+                   ack_ms=round((time.perf_counter()-started)*1000, 3))
+        self.history = (self.history + [row])[-3:]
+        self.rebalance(row)
+        with (self.folder / "frames.jsonl").open("a", encoding="utf8") as log:
+            print(encode(dict(row, tick=self.tick, steps=steps, server_tick=msg["tick"], view=self.view,
+                              moves=dict(self.moves), reason=self.policy.status["reason"])), file=log)
+
+    def rebalance(self, row):
+        now = time.monotonic()
+        decision = self.policy.observe(now, row)
+        if self.pending:
+            if not self.pending.ready():
+                return
+            if not self.policy.still_needed(True, self.keys, self.history):
+                self.pending.close()
+                self.pending = None
+                self.policy.settled(now, False)
+                self.event("cancelled")
+                return
+            self.workers["C"], self.pending = self.pending, None
+            self.transfer(self.keys, "C")
+            self.patch = self.keys
+        elif decision and decision["action"] == "split":
+            self.keys = decision["cells"]
+            require(set(self.keys) <= INITIAL.keys(), "UNMAPPED_CELL")
+            self.pending = self.spawn("C")
+            self.event("starting", keys=self.keys, load=decision["load_pct"])
+            return
+        elif decision and decision["action"] == "merge":
+            self.transfer(self.patch, "A")
+            self.workers.pop("C").close()
+            self.patch = []
+        else:
+            return
+        self.policy.settled(time.monotonic(), True)
+
+    def recover(self, role):
+        started = time.monotonic()
+        old = self.workers[role]
+        old.close(kill=True)
+        self.directory.close()
+        self.directory = Directory(self.folder / "spatial.sqlite", world_id="world/earth")
+        keys = [k for k, t in self.directory.routes().items() if owner(t) == role]
+        replacement = self.workers[role] = self.spawn(role)
+        replacement.wait()
+        self.transfer(keys, role, restart=True)
+        self.event("recovered", role=role, old_pid=old.proc.pid, pid=replacement.proc.pid,
+                   ms=round(1000*(time.monotonic()-started), 3))
+        self.policy.settled(time.monotonic(), True)
+
+    def transfer(self, keys, dst, restart=False):
+        proc = self.workers[dst]
+        require(proc.build == self.build, "ENGINE_MISMATCH")
+        states, routes = self.directory.snapshot(), self.directory.routes()
+        src = owner(routes[keys[0]])
+        expected = {k: routes[k] for k in keys}
+        group = {k: states[k] for k in keys}
+        staged = proc.request("stage", cells=group)["cells"]
+        require(staged == group, "BAD_COPY")
+        plan = f"earth/{self.tick}/{src}/{dst}/{self.serial[dst]}"
+        epochs = self.directory.decide(plan, expected, dst, proc.token, self.tick, staged, restart=restart)
+        if not restart:
+            with suppress(OSError):  # already fenced, no mutation can be published by the old process
+                self.workers[src].request("retire", generations={k: t["lease_generation"] for k,t in expected.items()})
+        try:
+            proc.request("activate", generations=epochs)
+        except OSError:
+            if restart:
+                raise
+            self.recover(dst)
+        try:
+            self.directory.advance(self.tick + 1,
+                                   {k: (routes[k], dict(v, tick=self.tick+1)) for k, v in states.items()}, [])
+        except Rejected as exc:
+            require(str(exc) == "STALE_WRITER", "BAD_FENCE")
+        else:
+            raise Rejected("STALE_LEASE_ACCEPTED")
+        self.event("restart" if restart else "transfer", src=src, dst=dst,
+                   pid=proc.proc.pid, generations=epochs, stale_rejected=True,
+                   players=sorted(a for state in group.values() for a in state["players"]), view=self.view)

@@ -1476,3 +1476,7 @@ func _initial_seam_state(player_id: String) -> Dictionary:
 		"roundtrips": 0,
 		"last_transfer_id": "",
 	}
+
+func bind_spatial_link(link) -> void:
+	bind_spatial_movement(link.movement("A"))
+	_secondary.bind_spatial_movement(link.movement("B"))

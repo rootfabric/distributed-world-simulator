@@ -149,6 +149,12 @@ class SharedGameplayCheck:
     def item(self, role, command, **payload):
         return self.rpc(role, 'item', {'command': command, 'payload': payload})
 
+    def server_environment(self, role):
+        return {}
+
+    def finish_servers(self):
+        pass
+
     def spawn(self, role):
         folder = self.root / role
         folder.mkdir()
@@ -159,6 +165,7 @@ class SharedGameplayCheck:
         env.update({k: '0' for k in self.profile['disabled_environment']})
         argv = [str(self.args.godot), '--headless', '--path', str(self.project), '--max-fps', '60']
         if server:
+            env.update(self.server_environment(role))
             argv += ['--', '--network-mvp', '--world=earth', '--role=dedicated-server',
                      '--server-address=127.0.0.1', '--server-port=' + str(self.port),
                      '--network-build-id=' + self.profile['network_build_id'],
@@ -335,6 +342,10 @@ class SharedGameplayCheck:
                     except subprocess.TimeoutExpired:
                         process.kill()
                         process.wait(timeout=8)
+            try:
+                self.finish_servers()
+            except Exception as error:
+                self.report.update(result="FAIL", shutdown_error=str(error))
             for log in self.logs:
                 log.close()
             unchanged = self.git('rev-parse', 'HEAD').strip() == self.head and not self.git(

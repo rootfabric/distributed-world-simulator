@@ -1,0 +1,92 @@
+extends RefCounted
+
+# Private, opt-in computation port. The ordinary ENet session and the commit
+# of each approved player row stay in M3. No object deserialization on the wire.
+class RemoteMovement extends "res://scripts/runtime/networked_gameplay/services/player_movement_service.gd":
+	var link
+	var region: String
+
+	func apply_fixed_tick(record: Dictionary, sequence: int, intent: Dictionary, delta: float) -> Dictionary:
+		var actor := String(record.logical_player_id)
+		var reply: Dictionary = link.call_worker({
+			"op": "move", "player": actor, "region": region, "x": record.position.x,
+			"seq": sequence, "tick": link.tick,
+			"input": Marshalls.raw_to_base64(var_to_bytes([record, sequence, intent, delta]))
+		})
+		var body = bytes_to_var(Marshalls.base64_to_raw(reply.result)) if reply.has("result") else null
+		if body is Dictionary and body.has("success"):
+			if not body.success:
+				return body
+			var next: Dictionary = body.get("details", {}).get("player", {})
+			if (next.get("logical_player_id") == actor
+				and next.get("player_entity_id") == record.player_entity_id
+				and next.get("ownership_epoch") == record.ownership_epoch
+				and next.get("transport_session_id") == record.get("transport_session_id")
+				and next.get("last_input_sequence") == sequence):
+				return body
+		link.failed = true
+		return {"success": false, "error_code": "SPATIAL_COMPUTE_FAILED"}
+
+var socket := StreamPeerTCP.new()
+var failed := false
+var tick := 0
+var serial := 0
+var projection_dirty := true
+
+func movement(region: String):
+	var adapter := RemoteMovement.new()
+	adapter.link = self
+	adapter.region = region
+	return adapter
+
+func open() -> bool:
+	var token := OS.get_environment("DWS_SPATIAL_KEY")
+	var port := OS.get_environment("DWS_SPATIAL_PORT").to_int()
+	if token.length() < 32 or port < 1 or port > 65535:
+		return false
+	if socket.connect_to_host("127.0.0.1", port) != OK:
+		return false
+	var deadline := Time.get_ticks_msec() + 3000
+	while socket.get_status() == StreamPeerTCP.STATUS_CONNECTING and Time.get_ticks_msec() < deadline:
+		socket.poll()
+		OS.delay_msec(1)
+	if socket.get_status() != StreamPeerTCP.STATUS_CONNECTED:
+		return false
+	socket.set_no_delay(true)
+	socket.big_endian = true
+	return call_worker({"op": "hello", "pid": OS.get_process_id(), "key": token,
+		"build": Engine.get_version_info().hash}).get("ready", false)
+
+func _wait(count: int, deadline: int) -> bool:
+	while socket.get_available_bytes() < count:
+		socket.poll()
+		if socket.get_status() != StreamPeerTCP.STATUS_CONNECTED or Time.get_ticks_msec() >= deadline:
+			return false
+		OS.delay_usec(80)
+	return true
+
+func call_worker(request: Dictionary) -> Dictionary:
+	if failed:
+		return {}
+	serial += 1
+	request["serial"] = serial
+	var data := JSON.stringify(request, "", false, true).to_utf8_buffer()
+	var header := PackedByteArray()
+	header.resize(4)
+	header.encode_u32(0, data.size())
+	header.reverse()
+	header.append_array(data)
+	var deadline := Time.get_ticks_msec() + 8000
+	if socket.put_data(header) == OK and _wait(4, deadline):
+		var size := socket.get_32()
+		if size > 0 and size <= 65536 and _wait(size, deadline):
+			var response := socket.get_data(size)
+			if response[0] == OK:
+				var packet = JSON.parse_string(response[1].get_string_from_utf8())
+				if packet is Dictionary and int(packet.get("serial", -1)) == serial:
+					return packet
+	failed = true
+	return {}
+
+func close() -> void:
+	socket.disconnect_from_host()
