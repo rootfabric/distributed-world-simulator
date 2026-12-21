@@ -51,6 +51,7 @@ func tile_at(b: int,retain := true) -> PackedInt32Array:
 		if bytes.size()!=sizes.y:
 			error="Ошибка чтения участка"
 			return PackedInt32Array()
+		tile=tile.duplicate()
 		tile.append_array(bytes.to_int32_array())
 		if retain:
 			tiles[b]=tile
