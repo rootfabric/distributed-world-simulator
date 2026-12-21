@@ -20,9 +20,30 @@ if ($LASTEXITCODE -ne 0 -or $ActualHead -notmatch '^[0-9a-fA-F]{40}$') {
 if (-not [string]::IsNullOrWhiteSpace($ExpectedHead) -and $ActualHead.ToLowerInvariant() -ne $ExpectedHead.Trim().ToLowerInvariant()) {
     throw "V0-P4 exact-head mismatch. Expected $ExpectedHead, got $ActualHead"
 }
-if (git -C $ProjectRoot status --porcelain) {
-    throw "V0-P4 post-commit publication gate requires a clean tracked checkout."
+function Assert-PublicationCheckout {
+    # A fresh editor import produces untracked UID sidecars for tracked scripts.
+    # Keep tracked changes (including UIDs) and every other new file blocking.
+    $Changes = @(git -C $ProjectRoot status --porcelain=v1 --untracked-files=all)
+    if ($LASTEXITCODE -ne 0) { throw "Cannot inspect V0-P4 checkout." }
+    if (-not $Changes.Count) { return }
+    $Scripts = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal)
+    git -C $ProjectRoot ls-files -- '*.gd' | ForEach-Object { [void]$Scripts.Add($_) }
+    if ($LASTEXITCODE -ne 0) { throw "Cannot inspect V0-P4 script ownership." }
+    foreach ($Change in $Changes) {
+        if ($Change -cmatch '^\?\? (.+\.gd)\.uid$' -and $Scripts.Contains($Matches[1])) {
+            $Sidecar = Get-Item -LiteralPath (Join-Path $ProjectRoot $Change.Substring(3)) -ErrorAction Stop
+            if (-not ($Sidecar.Attributes -band [IO.FileAttributes]::ReparsePoint) -and
+                $Sidecar.Length -le 64 -and
+                (Get-Content -LiteralPath $Sidecar.FullName -Raw) -cmatch '\Auid://[a-z0-9]+\r?\n?\z') {
+                continue
+            }
+        }
+        throw "Unexpected V0-P4 checkout change $Change"
+    }
 }
+
+Assert-PublicationCheckout
+
 
 New-Item -ItemType Directory -Force -Path $ArtifactRoot | Out-Null
 $ProjectHashBefore = (Get-FileHash -Path $ProjectFile -Algorithm SHA256).Hash
@@ -98,10 +119,7 @@ Invoke-GodotContract -Name "p3-mining" -Script "res://tests/runtime/test_v0_p3_r
 Invoke-GodotContract -Name "mvp-m3-construction-bridge" -Script "res://tests/runtime/test_mvp_m3_construction_replication_bridge.gd" -Summary "MVP M3 construction replication bridge: PASS (25 assertions)"
 Invoke-GodotContract -Name "v0-c1-client-adapter" -Script "res://tests/runtime/test_v0_c1_mvp_outpost_client_adapter.gd" -Summary "V0-C1 MVP outpost client adapter: PASS (12 assertions)"
 
-if (git -C $ProjectRoot status --porcelain) {
-    git -C $ProjectRoot status --short
-    throw "V0-P4 post-commit publication gate changed tracked checkout state."
-}
+Assert-PublicationCheckout
 
 Write-Host ""
 Write-Host "V0-P4 post-commit publication/fallback GREEN on exact HEAD $ActualHead" -ForegroundColor Green
