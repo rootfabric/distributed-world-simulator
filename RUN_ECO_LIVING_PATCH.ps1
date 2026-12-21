@@ -1,6 +1,6 @@
 # Godot Double LAB. Never starts the game or joins a network session.
 param(
-    [ValidateSet("Play","Grove","Wide","Forest","Succession","Mosaic","Strata","Canopy","Landscape","District","Basin","Morph","CanopyBuild","LandscapeBuild","DistrictBuild","BasinBuild","Checks","Series","Scene")][string]$Mode = "Play",
+    [ValidateSet("Play","Grove","Wide","Forest","Succession","Mosaic","Strata","Canopy","Landscape","District","Basin","Watershed","Morph","CanopyBuild","LandscapeBuild","DistrictBuild","BasinBuild","WatershedBuild","Checks","Series","Scene")][string]$Mode = "Play",
     [string]$GodotPath = ""
 )
 $ErrorActionPreference = "Stop"
@@ -20,11 +20,11 @@ try {
         & $binary --headless --editor --path $PSScriptRoot --import --log-file (Join-Path $logs "import.log")
         if ($LASTEXITCODE -ne 0) { throw "Godot import failed" }
     }
-    if ($Mode -in "Canopy","CanopyBuild","Landscape","LandscapeBuild","District","Basin","DistrictBuild","BasinBuild") {
-        $kernel = if ($Mode -like "Basin*") { "basin" } elseif ($Mode -like "District*") { "district" } elseif ($Mode -like "Landscape*") { "landscape" } else { "canopy" }
+    if ($Mode -in "Canopy","CanopyBuild","Landscape","LandscapeBuild","District","Basin","Watershed","DistrictBuild","BasinBuild","WatershedBuild") {
+        $kernel = if ($Mode -like "Watershed*") { "watershed" } elseif ($Mode -like "Basin*") { "basin" } elseif ($Mode -like "District*") { "district" } elseif ($Mode -like "Landscape*") { "landscape" } else { "canopy" }
         $source = Join-Path $PSScriptRoot "scripts\research\ecology\v2\living_patch\$kernel.cpp"
         $output = Join-Path $logs "$kernel.exe"
-        if ($Mode -in "CanopyBuild","LandscapeBuild","DistrictBuild","BasinBuild" -or -not (Test-Path -LiteralPath $output) -or
+        if ($Mode -in "CanopyBuild","LandscapeBuild","DistrictBuild","BasinBuild","WatershedBuild" -or -not (Test-Path -LiteralPath $output) -or
             (Get-Item -LiteralPath $output).LastWriteTimeUtc -lt (Get-Item -LiteralPath $source).LastWriteTimeUtc) {
             $locator = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
             $install = & $locator -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
@@ -36,10 +36,10 @@ try {
                 if ($LASTEXITCODE -ne 0) { throw "$kernel build failed" }
             } finally { Pop-Location }
         }
-        if ($Mode -in "CanopyBuild","LandscapeBuild","DistrictBuild","BasinBuild") { return }
+        if ($Mode -in "CanopyBuild","LandscapeBuild","DistrictBuild","BasinBuild","WatershedBuild") { return }
     }
-    if ($Mode -in "Play","Grove","Wide","Forest","Succession","Mosaic","Strata","Canopy","Landscape","District","Basin","Morph") {
-        $scene = if ($Mode -eq "Morph") { "eco_morph" } elseif ($Mode -eq "Basin") { "eco_basin" } elseif ($Mode -eq "District") { "eco_district" } elseif ($Mode -eq "Landscape") { "eco_landscape" } elseif ($Mode -eq "Canopy") { "eco_canopy" } elseif ($Mode -eq "Strata") { "eco_strata" } elseif ($Mode -eq "Mosaic") { "eco_mosaic" } elseif ($Mode -eq "Succession") { "eco_woodland" } elseif ($Mode -eq "Forest") { "eco_grove_forest" } elseif ($Mode -eq "Wide") { "eco_grove_wide" } elseif ($Mode -eq "Grove") { "eco_living_grove" } else { "eco_living_patch" }
+    if ($Mode -in "Play","Grove","Wide","Forest","Succession","Mosaic","Strata","Canopy","Landscape","District","Basin","Watershed","Morph") {
+        $scene = if ($Mode -eq "Morph") { "eco_morph" } elseif ($Mode -eq "Watershed") { "eco_watershed" } elseif ($Mode -eq "Basin") { "eco_basin" } elseif ($Mode -eq "District") { "eco_district" } elseif ($Mode -eq "Landscape") { "eco_landscape" } elseif ($Mode -eq "Canopy") { "eco_canopy" } elseif ($Mode -eq "Strata") { "eco_strata" } elseif ($Mode -eq "Mosaic") { "eco_mosaic" } elseif ($Mode -eq "Succession") { "eco_woodland" } elseif ($Mode -eq "Forest") { "eco_grove_forest" } elseif ($Mode -eq "Wide") { "eco_grove_wide" } elseif ($Mode -eq "Grove") { "eco_living_grove" } else { "eco_living_patch" }
         & $binary --path $PSScriptRoot --log-file (Join-Path $logs "play.log") "res://scenes/labs/ecology/$scene.tscn"
     } else {
         $test = $Mode.ToLowerInvariant()

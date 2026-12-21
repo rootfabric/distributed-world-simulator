@@ -432,10 +432,72 @@ void update(int b, int dt) {
     }
 }
 
-void step() {
+// A live client only needs the first 20 counters. Update the crown union by
+// reference counts so an overlapping neighbour still covers its pixels.
+struct ViewStats {
+    int values[20] = {};
+    vector<unsigned short> cover;
+    void apply(const Block &a, int sign) {
+        bool trees[25] = {}, bushes[25] = {};
+        for (const auto &p : a.plants) {
+            int i = slot(p.x, p.z);
+            if (p.kind > 6)
+                bushes[i] = true;
+            else if (p.mass < 16) {
+                values[16] += sign;
+                continue;
+            }
+            values[p.kind - 1] += sign;
+            if (p.kind > 6 || p.height < 500)
+                continue;
+            trees[i] = true;
+            int x = p.x + p.dx, z = p.z + p.dz, r = p.radius;
+            for (int j = max(0, (z - r) / 100); j <= min(3999, (z + r) / 100); ++j)
+                for (int k = max(0, (x - r) / 100); k <= min(3999, (x + r) / 100); ++k)
+                    if (sq(j * 100 + 50 - z) + sq(k * 100 + 50 - x) <= sq(r)) {
+                        auto &n = cover[k + j * 4000];
+                        if (sign > 0) {
+                            if (!n++)
+                                ++values[18];
+                        } else if (!--n)
+                            --values[18];
+                    }
+        }
+        for (int i = 0; i < 25; i++) {
+            auto &c = a.land[i];
+            int mass = 0;
+            for (int j = 0; j < 4; j++) {
+                mass += c.grass[j];
+                values[12 + j] += sign * c.grass[j];
+                values[19] += sign * ((c.flowers >> j) & 1);
+            }
+            if (trees[i] && bushes[i] && mass >= 5)
+                values[17] += sign;
+        }
+    }
+    void reset() {
+        cover.assign(16000000, 0);
+        fill_n(values, 20, 0);
+        for (auto &b : blocks)
+            apply(b, 1);
+    }
+    void report(ostream &out) {
+        out << s.tick;
+        for (int v : values)
+            out << ',' << v;
+        out << '\n';
+    }
+};
+
+void step(ViewStats *view = nullptr) {
     int lane = s.tick % stride;
-    for (int b = lane; b < P; b += stride)
+    for (int b = lane; b < P; b += stride) {
+        if (view)
+            view->apply(blocks[b], -1);
         update(b, 16);
+        if (view)
+            view->apply(blocks[b], 1);
+    }
     ++s.tick;
 }
 template <class T> void put(ostream &o, const T &x) { o.write((const char *)&x, sizeof(x)); }
@@ -681,7 +743,9 @@ void pagedAdvance(int n) {
     fclose(cache);
 }
 int main(int argc, char **argv) try {
-    if (argc == 2 && string(argv[1]) == "serve") {
+    if (argc == 2 && (string(argv[1]) == "serve" || string(argv[1]) == "live")) {
+        ViewStats stats;
+        bool live = string(argv[1]) == "live";
 #ifdef _WIN32
         _setmode(_fileno(stdin), _O_BINARY);
         _setmode(_fileno(stdout), _O_BINARY);
@@ -692,6 +756,8 @@ int main(int argc, char **argv) try {
                 throw runtime_error("batch");
             if (n <= 0) {
                 readState(cin);
+                if (live)
+                    stats.reset();
                 loaded = 1;
                 n = -n;
             }
@@ -699,11 +765,15 @@ int main(int argc, char **argv) try {
                 throw runtime_error("batch");
             getbin(cin, s.dry);
             fill_n(dirty, P, false);
+            int batch = n;
             while (n--)
-                step();
+                step(live ? &stats : nullptr);
             ostringstream out;
             writeState(out, true);
-            check(true, out);
+            if (live && batch > 0)
+                stats.report(out);
+            else
+                check(true, out);
             auto bytes = out.str();
             put(cout, int(bytes.size()));
             cout << bytes << flush;
