@@ -37,7 +37,9 @@ class CurrentBundlePolicyProvenanceTests(unittest.TestCase):
         shutil.copyfile(ROOT / "config/control/project-program-registry.v1.json", registry)
 
         self.external_authority = "docs/control/external-authority.v1.json"
-        self.external_authority_upper = "docs/control/external-authority.v1.JSON"
+        # Keep both files distinct on case-insensitive worktrees. The upper
+        # extension must exercise the same provenance checks as the lower one.
+        self.external_authority_upper = "docs/control/external-authority-upper.v1.JSON"
         for relative in (self.external_authority, self.external_authority_upper):
             self._write_json(
                 self.root / relative,

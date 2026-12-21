@@ -1,7 +1,7 @@
 {
   "schema": "distributed_world_simulator.project_program_registry.v1",
   "control_plane_revision": "PC0-2026-08-10-R1",
-  "registry_generation": 82,
+  "registry_generation": 83,
   "architecture_revision": "GLOBAL-P0-2026-08-12-R3-REFRESH-R1",
   "canonical_branch": "main",
   "updated_at_utc": "2026-09-09T10:18:03Z",
@@ -127,7 +127,7 @@
           "branch": "feature/t1b-composition-failure-recovery",
           "passport_path": "config/control/branches/feature__t1b-composition-failure-recovery.v1.json",
           "architecture_revision": "GLOBAL-P0-2026-08-10-R2",
-          "pinned_head_sha": "54c6f2700c37ea5379b2e1060f40c5daeb324a5c",
+          "pinned_head_sha": "629645cacd3b0dbf3a6787c0cfb5a5793c82c7dd",
           "passport_blob_sha": "a6c3094e72ce8a8bce3557b6db8366747a6d0f12"
         }
       ],
@@ -192,7 +192,7 @@
           "branch": "feature/ch9-6-playable-network-equipment-lab",
           "passport_path": "config/control/branches/feature__ch9-6-playable-network-equipment-lab.v1.json",
           "architecture_revision": "GLOBAL-P0-2026-08-10-R2",
-          "pinned_head_sha": "59cd5f311adcb5b327634ce00a93e0ee044470db",
+          "pinned_head_sha": "32b161cfacee44f7a44f72b99471903c1affa817",
           "passport_blob_sha": "68138e7ca9b790ab58fa0e1692d2476200926a9e"
         }
       ]
@@ -223,7 +223,7 @@
           "branch": "feature/world-building-doctrine",
           "passport_path": "config/control/branches/feature__world-building-doctrine.v1.json",
           "architecture_revision": "GLOBAL-P0-2026-08-10-R2",
-          "pinned_head_sha": "ae060dfe260d726f3a750a53d2802e0d87f8725f",
+          "pinned_head_sha": "f16ecbae0a60b3f2c1cf58416d3c6b63c14f1463",
           "passport_blob_sha": "c8e4f1212b789bbf407819cb606ae801cad3726d"
         }
       ]
@@ -589,6 +589,28 @@
     "revision": "PROJECT-FOCUS-2026-09-05-R1",
     "observed_main": "3d7672cba293d8e7bd72427b803f73fc8fcee5da",
     "primary_lane": "MVP",
+    "playtest_observations": {
+      "PLAYTEST": {
+        "branch": "codex/playtest-durable-r2",
+        "source_head": "6a59b081871470fff2ac74dc0f7d7c5e9125d025",
+        "next_experiment": "CHECK_TWO_AUTHORITIES_RESTART_AND_CLIENT_CONVERGENCE"
+      },
+      "FABRIC": {
+        "branch": "codex/planet-fabric-bricks-r1",
+        "source_head": "3ad74fb12137c689211a8d77067381ef6c7730cd",
+        "next_experiment": "MEASURE_HOUSE_SETTLING_AND_DEBRIS_REPLICATION"
+      },
+      "ECO": {
+        "branch": "codex/eco-living-patch-r1",
+        "source_head": "4d96ecbf76eafd384223288a16eb5a8aa363d94f",
+        "next_experiment": "CHECK_LONG_RUN_DIVERSITY_AND_REGROWTH_AFTER_RESTART"
+      },
+      "VOXELS": {
+        "branch": "codex/earth-surface-cave-r1",
+        "source_head": "1b4813b796a97e95a415cb232cbaf60a9f63b2d9",
+        "next_experiment": "CHECK_DIG_BACKFILL_AND_COLLISION_AT_SEAM"
+      }
+    },
     "goals_source": "config/control/harness/project-goals.v1.json",
     "status_policy": "SOURCE_REPORT_IS_NOT_MAIN_ACCEPTANCE; MERGED_IS_NOT_COMPOSITION_ACCEPTED",
     "refresh_rule": "Refresh refs, inspect changed evidence, update registry and affected operational mirrors in one reviewed control change; never infer acceptance from branch recency.",
