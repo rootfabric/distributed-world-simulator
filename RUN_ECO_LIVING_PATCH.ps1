@@ -1,6 +1,6 @@
 # Godot Double LAB. Never starts the game or joins a network session.
 param(
-    [ValidateSet("Play","Grove","Wide","Forest","Morph","Checks","Series","Scene")][string]$Mode = "Play",
+    [ValidateSet("Play","Grove","Wide","Forest","Succession","Morph","Checks","Series","Scene")][string]$Mode = "Play",
     [string]$GodotPath = ""
 )
 $ErrorActionPreference = "Stop"
@@ -20,8 +20,8 @@ try {
         & $binary --headless --editor --path $PSScriptRoot --import --log-file (Join-Path $logs "import.log")
         if ($LASTEXITCODE -ne 0) { throw "Godot import failed" }
     }
-    if ($Mode -in "Play","Grove","Wide","Forest","Morph") {
-        $scene = if ($Mode -eq "Morph") { "eco_morph" } elseif ($Mode -eq "Forest") { "eco_grove_forest" } elseif ($Mode -eq "Wide") { "eco_grove_wide" } elseif ($Mode -eq "Grove") { "eco_living_grove" } else { "eco_living_patch" }
+    if ($Mode -in "Play","Grove","Wide","Forest","Succession","Morph") {
+        $scene = if ($Mode -eq "Morph") { "eco_morph" } elseif ($Mode -eq "Succession") { "eco_woodland" } elseif ($Mode -eq "Forest") { "eco_grove_forest" } elseif ($Mode -eq "Wide") { "eco_grove_wide" } elseif ($Mode -eq "Grove") { "eco_living_grove" } else { "eco_living_patch" }
         & $binary --path $PSScriptRoot --log-file (Join-Path $logs "play.log") "res://scenes/labs/ecology/$scene.tscn"
     } else {
         $test = $Mode.ToLowerInvariant()
