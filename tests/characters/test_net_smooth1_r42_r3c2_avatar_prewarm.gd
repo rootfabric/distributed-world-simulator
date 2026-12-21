@@ -10,6 +10,7 @@ class FrameHost:
 	var earth_world
 	func _init():
 		earth_world = Node3D.new()
+		add_child(earth_world)
 
 var assertions := 0
 var failures: Array[String] = []

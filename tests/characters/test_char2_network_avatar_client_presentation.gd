@@ -74,7 +74,7 @@ func _run() -> void:
 	world.render_origin += Vector3(0.0, 25.0, 0.0)
 	await process_frame
 	_check(absf(remote.position.y - projected.y + 25.0) < 0.01, "remote model follows shared floating-origin frame")
-	_check(not remote.get_report().get("char2_remote_avatar", {}).get("legacy_capsule_visible", true), "legacy capsule remains visible after reprojection")
+	_check(not remote.get_report().get("char2_remote_avatar", {}).get("legacy_capsule_visible", true), "legacy capsule remains hidden after reprojection")
 	var next := _record(2, Vector3(2.0, 0.0, 2.0), Vector3(6.0, 0.0, 0.0), 1)
 	var accepted: Dictionary = remote.apply_replica(next, _snapshot(106, 11, 1))
 	_check(bool(accepted.get("success", false)), "new network sample accepted unchanged")
