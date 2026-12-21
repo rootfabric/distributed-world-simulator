@@ -48,11 +48,13 @@ func _mesh(tile: Vector2i) -> Dictionary:
 
 func height(x: float, z: float) -> float:
 	# Movement probes the very same triangles shown by the client.
-	var key := Vector2i(floori(x*2), floori(z*2))
+	# The bias moves a ray off a shared edge. Select the column *after*
+	# applying it, including for positions just below a negative boundary.
+	var ray := Vector3(x + 1e-8, 0.5, z + 2e-8)
+	var key := Vector2i(floori(ray.x*2), floori(ray.z*2))
 	if not _bins.has(key):
 		return 0.0
 	var faces: PackedVector3Array = _bins[key]
-	var ray := Vector3(x + 1e-8, 0.5, z + 2e-8)
 	for j in range(0, faces.size(), 3):
 		var hit = Geometry3D.ray_intersects_triangle(ray, Vector3.DOWN, faces[j], faces[j+1], faces[j+2])
 		if hit != null:

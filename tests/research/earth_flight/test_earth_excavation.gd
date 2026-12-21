@@ -28,8 +28,8 @@ func _initialize() -> void:
 		check(lower < row.position.y and is_equal_approx(client.height(-4,0),lower), "new floor")
 		row.position.y = lower
 		check(host.height(-1,0)==0.0, "outside edge")
-		for x in [-4.001,-4,-3.999]:
-			for z in [-0.001,0,0.001]:
+		for x in [-4.001,-4.000000000000001,-4,-3.999]:
+			for z in [-0.001,-1e-10,0,0.001]:
 				check(absf(lower-host.height(x,z)) < 0.015, "tile join")
 	check(row.position.y < -5.3, "deep shaft")
 	var late := Dig.new()
