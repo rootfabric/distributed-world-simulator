@@ -19,7 +19,7 @@ const GENES := [
 static func plant(kind: int, seed_value: int) -> Dictionary:
 	var g: Array = GENES[kind].duplicate()
 	var p := {"kind":kind,"gene":g,"seed":seed_value,"wood":[],"buds":[],"next":0,
-		"energy":80,"mass":0,"income":80,"spent":0,"water":0,"transport":0,"litter":0,"returned":0,"cuts":0,"pruned":0,"leader":-1}
+		"energy":80,"mass":0,"income":80,"spent":0,"water":0,"transport":0,"litter":0,"returned":0,"cuts":0,"pruned":0,"leader":-1,"layers":{}}
 	for j in g[0]:
 		var angle: float = j*2.39996
 		var tilt: float = 0.0 if g[0]==1 else (78.0 if kind==5 else 8.0+j*7)
@@ -250,6 +250,25 @@ static func cut(s: Dictionary,index := 0) -> int:
 			bud(p,winner,((tip.end-tip.start).normalized()+Vector3.UP*1.8).normalized(),0,0,s.tick+1,1.0)
 	return count
 
+# Low shoots can establish a root while remaining attached to the clone.
+static func layer(p: Dictionary,t: int) -> void:
+	if p.kind!=5:
+		return
+	for i in p.wood.size():
+		var seg: Dictionary = p.wood[i]
+		if seg.state!="live" or seg.end.y>0.12 or seg.end.length()<0.45:
+			continue
+		var paid: int = p.layers.get(i,0)
+		if paid==0 and p.layers.keys().any(func(k): return p.wood[k].state=="live" and p.wood[k].end.distance_to(seg.end)<0.35):
+			continue
+		if paid>=3 or p.energy<4:
+			continue
+		p.energy-=4
+		p.spent+=4
+		p.layers[i]=paid+1
+		if paid==2:
+			bud(p,i,Vector3.UP,0,0,t+1,0.85)
+
 static func step(s: Dictionary, screen := 0, reverse := false) -> bool:
 	var grid := {}
 	var occupied := {}
@@ -275,6 +294,7 @@ static func step(s: Dictionary, screen := 0, reverse := false) -> bool:
 		var upkeep := mini(p.energy,p.wood.filter(func(w):return w.state=="live").size()+p.mass/140)
 		p.energy -= upkeep
 		p.spent += upkeep
+		layer(p,t)
 		var buds: Array = p.buds.duplicate()
 		if reverse:
 			buds.reverse()
@@ -359,6 +379,9 @@ static func balanced(s: Dictionary) -> bool:
 
 # Local snapshot. Verify the pipe area, paid tissue and attachment chain.
 static func valid_body(p: Dictionary) -> bool:
+	for id in p.layers:
+		if p.kind!=5 or id<0 or id>=p.wood.size() or p.layers[id] not in [1,2,3]:
+			return false
 	var fallen := 0
 	var released := 0
 	var moisture := 0

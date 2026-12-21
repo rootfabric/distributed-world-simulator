@@ -7,6 +7,22 @@ func check(ok: bool, label: String):
 		push_error(label)
 
 func _init():
+	var mother := M.plant(5,19)
+	mother.wood.append({"state":"live","end":Vector3(0.6,0.06,0)})
+	var initial: int = mother.next
+	mother.energy=8
+	for t in 4:
+		M.layer(mother,t)
+	check(mother.next==initial and mother.spent==8,"unfunded root")
+	mother.energy=8
+	M.layer(mother,5)
+	M.layer(mother,6)
+	check(mother.next==initial+1 and mother.spent==12 and mother.energy==4,"root payment")
+	var clone := M.garden([5])
+	for t in 15:
+		check(M.step(clone),"layer balance")
+	print("rooted ",clone.plants[0].layers.values().count(3))
+	check(3 in clone.plants[0].layers.values(),"natural contact")
 	var shed := 0
 	for kind in [1,4]:
 		var s := M.garden([kind])
