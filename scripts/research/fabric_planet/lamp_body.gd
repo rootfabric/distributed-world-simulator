@@ -192,10 +192,13 @@ func _physics_process(_dt: float) -> void:
 		if g.age==150:
 			body.linear_damp = 12
 			body.angular_damp = 24
+		if g.age==220:
+			body.linear_damp = 19
+			body.angular_damp = 39
 		if not g.stable:
 			g.anchor = body.transform
 		var at: Transform3D = g.anchor
-		if body.position.distance_to(at.origin)>0.024 or body.quaternion.angle_to(at.basis.get_rotation_quaternion())>0.18:
+		if body.position.distance_to(at.origin)>0.024 or body.quaternion.angle_to(at.basis.get_rotation_quaternion())>(0.35 if g.age>=220 else 0.18):
 			g.stable = 0
 			continue
 		g.stable += 1

@@ -120,7 +120,7 @@ func _reset(play := false) -> void:
 		lamp.free()
 	lamp = Lamp.new()
 	add_child(lamp)
-	lamp.settled.connect(_readout)
+	lamp.settled.connect(_update)
 	auto = play
 	stage = 0
 	wait = 1.45
@@ -168,7 +168,7 @@ func _update() -> void:
 		info.text = "Обрыв цепи"
 	_readout()
 	set_physics_process(auto or out.watts>0)
-	if auto or out.watts>0:
+	if auto or out.watts>0 or lamp.active:
 		clock.start()
 	else:
 		clock.stop()

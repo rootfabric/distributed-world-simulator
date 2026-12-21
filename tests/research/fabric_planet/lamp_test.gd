@@ -151,6 +151,20 @@ func run() -> void:
 	for i in 660:
 		await physics_frame
 	check(not scene.auto and scene.stage==6 and scene.lamp.circuit.builds==5 and scene.lamp.detached.is_empty(),"demo")
+	for gap in range(10,61):
+		scene._reset()
+		scene._manual("led2")
+		for i in gap:
+			await physics_frame
+		scene._manual("upper")
+		for i in 600:
+			if not scene.lamp.active:
+				break
+			await physics_frame
+		for id in scene.lamp.active:
+			var body: RigidBody3D = scene.lamp.detached[id]
+			print("DELAY ",gap," ",id," pos=",body.position," contacts=",body.get_contact_count()," v=",body.linear_velocity.length()," spin=",body.angular_velocity.length())
+		check(scene.lamp.parked.size()==2 and JSON.parse_string(scene.status).parked==2,"delayed parking "+str(gap))
 	scene.queue_free()
 	await process_frame
 	await process_frame
