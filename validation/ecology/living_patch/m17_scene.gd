@@ -79,6 +79,15 @@ func run():
 			push_error("render changed model")
 			quit(1)
 			return
+	var previous: int = lab.terrain_id()
+	if not lab.model.restore(lab.model.snapshot()) or previous==lab.terrain_id():
+		push_error("terrain retained after same-seed restore")
+		quit(1)
+		return
+	lab.redraw()
+	if lab.land_seed!=lab.terrain_id():
+		quit(1)
+		return
 	var warm := Time.get_ticks_usec()
 	lab.redraw()
 	print("cached rebuild us ",Time.get_ticks_usec()-warm," regenerated ",lab.rebuilt)

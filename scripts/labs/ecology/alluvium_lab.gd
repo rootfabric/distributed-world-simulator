@@ -47,7 +47,7 @@ func surface(x: float,z: float) -> Vector3:
 	return Vector3(x,lerpf(lerpf(heights[k],heights[k+1],u-i),lerpf(heights[k+500],heights[k+501],u-i),v-j),z)
 
 func terrain_id() -> int:
-	return hash([model.seed_value,model.data[32],model.data[33],model.data[34]])
+	return hash([model.get_instance_id(),model.restores,model.data[34]])
 
 func build_terrain():
 	if model.data.is_empty() or land_seed==terrain_id():
@@ -532,7 +532,7 @@ func panel():
 		for op in row:
 			var b := Button.new()
 			b.text=op
-			b.custom_minimum_size=Vector2(91,36)
+			b.custom_minimum_size=Vector2(69 if row.size()==4 else 91,36)
 			if op=="Пуск":
 				play=b
 			b.pressed.connect(action.bind(op,b))

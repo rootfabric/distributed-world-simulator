@@ -22,6 +22,7 @@ var changed := []
 var soil_edits := []
 var revisions := PackedInt64Array()
 var revision := 0
+var restores := 0
 var paged := {}
 var cache: FileAccess
 var backing := "user://alluvium-page-%d-%d" % [OS.get_process_id(),get_instance_id()]
@@ -194,6 +195,7 @@ func receive(steps: int,state: PackedByteArray,next: Array) -> bool:
 	if not steps:
 		close_cache()
 		revisions.resize(10000)
+		restores+=1
 	revision+=1
 	if steps and data[34]!=header[34]:
 		revisions.fill(revision)
