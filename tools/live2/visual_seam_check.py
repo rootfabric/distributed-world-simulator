@@ -272,7 +272,14 @@ document.getElementById('play').onclick=()=>{clearTimeout(timer);playing=!playin
                     self.rpc(role, 'command.execute', {'line': 'app.quit'})
                 except Exception:
                     pass
-            time.sleep(1)
+            for role in ('a', 'b'):
+                if role in self.processes:
+                    try:
+                        code = self.processes[role].wait(12)
+                        require(code == 0, 'CLIENT_EXIT_FAILURE')
+                    except (subprocess.TimeoutExpired, AssertionError) as error:
+                        self.report.setdefault('shutdown_errors', {})[role] = str(error)
+                        self.report['result'] = 'FAIL'
             self.prepare_stop()
             for proc in self.processes.values():
                 if proc.poll() is None:

@@ -332,11 +332,15 @@ class SharedGameplayCheck:
             print(traceback.format_exc(), flush=True)
         finally:
             for role in ('a', 'b'):
-                if role in self.processes and self.processes[role].poll() is None:
-                    try:
-                        self.rpc(role, 'quit')
-                    except Exception:
-                        pass
+                try:
+                    proc = self.processes.get(role)
+                    require(proc is not None and proc.poll() is None, 'CLIENT_ALREADY_EXITED')
+                    left = self.rpc(role, 'quit')
+                    require(left.get('details', {}).get('operation_id'), 'LEAVE_ACK_MISSING')
+                    require(proc.wait(timeout=10) == 0, 'CLIENT_EXIT_FAILURE')
+                except Exception as error:
+                    self.report.setdefault('shutdown_errors', {})[role] = str(error)
+                    self.report['result'] = 'FAIL'
             self.prepare_stop()
             for process in self.processes.values():
                 if process.poll() is None:

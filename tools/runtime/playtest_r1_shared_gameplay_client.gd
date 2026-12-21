@@ -102,8 +102,12 @@ func _execute(request: Dictionary) -> Dictionary:
 			return client.request_reconnect_now()
 		"quit":
 			destination = null
-			var result: Dictionary = client.stop()
-			quit(0)
+			# LEAVE is a durable M3 command. Use the same bounded wait as
+			# gameplay commands before invoking the short final cleanup.
+			var result: Dictionary = client.request_graceful_leave(int(config.command_timeout_ms))
+			if result.get("success", false):
+				client.stop()
+			quit(0 if result.get("success", false) else 2)
 			return result
 	return {"success": false, "error_code": "UNKNOWN_DRIVER_METHOD"}
 
