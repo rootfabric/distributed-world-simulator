@@ -55,7 +55,7 @@ func run():
 	print("updates ms ",updates," worst synchronous frame us ",active.back())
 	# Measure the actual interactive path, including worker handoff.
 	var intervals := []
-	var serial := lab.state.tick
+	var serial: int = lab.state.tick
 	var then := Time.get_ticks_usec()
 	for step in 6:
 		lab.launch("")
