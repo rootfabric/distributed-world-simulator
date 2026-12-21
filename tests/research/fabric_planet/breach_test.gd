@@ -104,6 +104,29 @@ func material() -> void:
 	check(not gone.resolve().sections and not gone.resolve(32,true,125,3),"empty")
 
 
+func intact_cost() -> void:
+	var world := World.new()
+	root.add_child(world)
+	var item := world.largest()
+	for ray in [[Vector3(3,4,0.15),Vector3.DOWN],[Vector3(7,1.5,0.15),Vector3.LEFT],
+			[Vector3(-1,1.5,0.15),Vector3.RIGHT],[Vector3(3,-1,0.15),Vector3.UP]]:
+		var hit := world.pick(ray[0],ray[1])
+		check(hit and hit.uid==item.uid and Plate.cell(hit.point)>=0,"rim hit")
+	var elapsed := []
+	var work := 0.0
+	for i in 11:
+		var result := world.wedge(item.uid,Vector2(3,3),true,125)
+		if not result:
+			break
+		work += result.spent
+		elapsed.append(world.elapsed)
+	print("intact_us ",elapsed," work ",work)
+	check(elapsed.size()==11 and world.sections.size()==2 and absf(work-1350)<0.001,"intact comparison")
+	await rest(world)
+	balance(world)
+	world.free()
+
+
 func combined() -> void:
 	var world := World.new()
 	root.add_child(world)
@@ -213,6 +236,7 @@ func run() -> void:
 	ground.position.y = -0.5
 	ground.add_child(floor_shape)
 	root.add_child(ground)
+	await intact_cost()
 	await combined()
 	await moving()
 	ground.free()

@@ -113,12 +113,18 @@ func pick(origin: Vector3,ray: Vector3) -> Dictionary:
 			var xy := Vector2(p.x,p.y)
 			var id := Plate.cell(xy)
 			if id<0 or item.slab.surface(id)<=0:
-				# The smoothed lip can extend slightly beyond its source column.
-				var q: Vector3 = (pts[i]+pts[i+1]+pts[i+2])/3.0
-				xy = Vector2(q.x,q.y)
+				# A side or bore rim can lie exactly on the excluded grid edge.
+				# Keep the visual contact and move the sample into the solid.
+				var normal := (pts[i+2]-pts[i]).cross(pts[i+1]-pts[i]).normalized()
+				var q: Vector3 = p-normal*(0.35*Plate.P)
+				xy = Vector2(q.x,q.y).clamp(Vector2.ZERO,Vector2(6,3)-Vector2.ONE*Plate.MARGIN)
 				id = Plate.cell(xy)
-				if id<0 or item.slab.surface(id)<=0:
-					continue
+				if item.slab.surface(id)<=0:
+					q = (pts[i]+pts[i+1]+pts[i+2])/3.0
+					xy = Vector2(q.x,q.y)
+					id = Plate.cell(xy)
+					if id<0 or item.slab.surface(id)<=0:
+						continue
 			best = start.distance_squared_to(p)
 			hit = {"uid":item.uid,"point":xy,"world":frame_of(item)*p}
 	return hit
