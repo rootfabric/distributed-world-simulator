@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>Живая роща · M8</title>
+<style>
+body{background:#0d2027;color:#e0f0e8;font:16px system-ui;margin:auto;max-width:1200px;padding:16px}
+header,nav{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+h1{font-size:24px;margin:0 auto 0 0}button,select{background:#22434b;border:1px solid #48736c;border-radius:6px;color:inherit;padding:9px;font:inherit;cursor:pointer}
+img{width:100%;aspect-ratio:16/9;background:#152d34;margin:14px 0;border-radius:8px}input{flex:1;min-width:120px;accent-color:#9bdeb4}
+b{color:#b5efd0}p{color:#aac5c1}output{min-width:95px;font-weight:bold}
+</style>
+<header><h1>Живая роща · M8</h1><select aria-label="Участок" id="plot"><option value="8">32 × 32 м</option><option value="16">64 × 64 м</option><option value="32">128 × 128 м</option></select><button id="compare">Сравнить с M7</button></header>
+<img id="frame" alt="Снимок рощи в Godot">
+<nav><button id="back" aria-label="Раньше">←</button><input aria-label="Снимок" type="range" min="0" id="tick"><button id="forward" aria-label="Позже">→</button><output id="step"></output></nav>
+<p><b id="stage"></b> · seed 20260912 · интервалы между снимками различаются</p>
+<script>
+const $=id=>document.getElementById(id),slider=$('tick'),plot=$('plot')
+const steps={8:[4,16,71,72,131,160,180,220,1000,2000,3200,5000],16:[44,160,600],32:[16,44]}
+const titles={4:'Основатели',16:'Первые всходы',44:'Молодая роща',71:'До обрезки',72:'Срез',131:'Конец засухи',160:'После дождей',180:'Расчистка слева',220:'Через 40 шагов после расчистки'}
+function show(old=false){
+ const side=plot.value,i=Number(slider.value),t=steps[side][i]
+ $('frame').src=(old?'../grove-m7/m7-':'m8-')+side+'-'+t+'.png'
+ $('compare').disabled=side==32||t==5000||t==600
+ $('compare').textContent=old?'Вернуться к M8':'Сравнить с M7'
+ $('step').textContent='Шаг '+t
+ $('stage').textContent=(old?'M7':'M8')+' · '+(titles[t]||'Смена поколений')
+ $('back').disabled=!i
+ $('forward').disabled=i==slider.max
+}
+plot.onchange=()=>{slider.max=steps[plot.value].length-1;slider.value=0;show()}
+$('back').onclick=()=>{slider.stepDown();show()}
+$('forward').onclick=()=>{slider.stepUp();show()}
+$('compare').onclick=()=>show($('frame').getAttribute('src').startsWith('m8-'))
+slider.oninput=()=>show()
+plot.onchange()
+</script></html>

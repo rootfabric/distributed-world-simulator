@@ -1,0 +1,125 @@
+Godot Engine v4.7.1.stable.double.custom_build.a13da4feb (2026-07-13 21:00:28 UTC) - https://godotengine.org
+
+recent [0, 0, 0, 0, 0, 0, 0, 0] soil 0 bank 0
+4 tiers [16, 8, 8] habits [4, 4, 4, 4, 4, 4, 4, 4] shared 0 segments 305 births 32 us 11347
+recent [0, 0, 0, 0, 10, 4, 4, 7] soil 0 bank 48
+16 tiers [41, 8, 8] habits [4, 4, 4, 4, 14, 8, 8, 11] shared 13 segments 1824 births 57 us 15405
+recent [1, 3, 8, 19, 44, 19, 21, 40] soil 0 bank 409
+44 tiers [99, 35, 12] habits [5, 7, 12, 23, 30, 19, 17, 33] shared 47 segments 4057 births 187 us 33931
+recent [3, 5, 21, 33, 79, 37, 46, 76] soil 111 bank 747
+71 tiers [118, 60, 15] habits [6, 9, 24, 36, 26, 26, 30, 36] shared 64 segments 7208 births 332 us 27595
+recent [3, 5, 21, 34, 79, 37, 47, 77] soil 257 bank 745
+72 tiers [116, 57, 15] habits [6, 9, 24, 33, 24, 26, 29, 37] shared 62 segments 7607 births 335 us 117933
+recent [5, 6, 30, 51, 107, 57, 78, 112] soil 497 bank 762
+100 tiers [120, 68, 17] habits [7, 10, 27, 41, 20, 31, 34, 35] shared 77 segments 10618 births 478 us 24351
+recent [7, 7, 36, 61, 128, 71, 101, 136] soil 735 bank 794
+120 tiers [118, 65, 20] habits [9, 11, 28, 37, 21, 32, 32, 33] shared 77 segments 9343 births 579 us 45234
+recent [7, 7, 39, 67, 135, 75, 104, 143] soil 1240 bank 722
+131 tiers [90, 56, 18] habits [7, 11, 26, 30, 15, 23, 23, 29] shared 53 segments 8017 births 609 us 23417
+recent [10, 9, 56, 90, 165, 99, 143, 183] soil 1051 bank 716
+160 tiers [122, 70, 20] habits [7, 13, 33, 37, 18, 29, 39, 36] shared 80 segments 9356 births 787 us 25484
+recent [13, 15, 67, 101, 184, 118, 162, 213] soil 1429 bank 754
+180 tiers [115, 73, 19] habits [5, 14, 36, 37, 19, 33, 32, 31] shared 76 segments 8343 births 905 us 47636
+recent [17, 18, 74, 110, 201, 132, 190, 230] soil 1146 bank 754
+200 tiers [120, 71, 23] habits [8, 15, 38, 33, 18, 34, 36, 32] shared 82 segments 10099 births 1004 us 34950
+recent [19, 21, 83, 120, 202, 139, 202, 246] soil 1393 bank 747
+220 tiers [112, 69, 25] habits [10, 15, 37, 32, 14, 35, 33, 30] shared 73 segments 8805 births 1101 us 47302
+recent [22, 23, 96, 102, 183, 164, 225, 219] soil 802 bank 714
+300 tiers [113, 72, 34] habits [16, 18, 44, 28, 20, 40, 35, 18] shared 69 segments 10742 births 1512 us 50876
+recent [20, 23, 107, 106, 179, 169, 225, 214] soil 1161 bank 684
+320 tiers [113, 76, 31] habits [15, 16, 42, 34, 17, 37, 38, 21] shared 69 segments 10569 births 1622 us 53452
+recent [21, 22, 112, 101, 181, 184, 237, 190] soil 1440 bank 632
+400 tiers [120, 75, 30] habits [14, 16, 39, 36, 17, 41, 37, 25] shared 81 segments 9870 births 2052 us 42558
+recent [22, 20, 113, 100, 167, 176, 249, 186] soil 1218 bank 690
+500 tiers [118, 70, 31] habits [15, 16, 42, 28, 18, 34, 41, 25] shared 77 segments 10026 births 2545 us 30931
+recent [20, 25, 109, 86, 148, 164, 251, 201] soil 1405 bank 717
+600 tiers [118, 65, 32] habits [15, 17, 38, 27, 18, 34, 38, 28] shared 80 segments 9291 births 3056 us 39590
+recent [17, 24, 113, 99, 164, 161, 246, 207] soil 1232 bank 706
+700 tiers [119, 76, 33] habits [16, 17, 42, 34, 19, 34, 40, 26] shared 84 segments 10837 births 3576 us 39967
+recent [15, 23, 113, 110, 151, 160, 267, 199] soil 1201 bank 680
+800 tiers [120, 81, 32] habits [12, 20, 45, 36, 15, 36, 45, 24] shared 95 segments 10628 births 4094 us 43079
+recent [16, 28, 111, 112, 147, 169, 277, 185] soil 1426 bank 706
+900 tiers [120, 79, 33] habits [12, 21, 45, 34, 21, 28, 46, 25] shared 84 segments 10252 births 4621 us 37854
+recent [17, 29, 108, 109, 184, 154, 256, 194] soil 1445 bank 719
+1000 tiers [121, 73, 36] habits [16, 20, 42, 31, 18, 29, 41, 33] shared 86 segments 10595 births 5145 us 65894
+recent [18, 27, 111, 90, 194, 137, 248, 207] soil 1409 bank 706
+1100 tiers [113, 77, 32] habits [14, 18, 49, 28, 17, 32, 39, 25] shared 79 segments 10925 births 5653 us 41861
+recent [19, 26, 120, 83, 186, 143, 262, 199] soil 1378 bank 705
+1200 tiers [114, 73, 36] habits [16, 20, 47, 26, 16, 29, 42, 27] shared 79 segments 10658 births 6183 us 33969
+recent [18, 28, 115, 93, 164, 157, 269, 207] soil 1264 bank 677
+1300 tiers [119, 70, 38] habits [17, 21, 41, 29, 17, 36, 40, 26] shared 86 segments 11047 births 6704 us 46942
+recent [17, 25, 114, 93, 161, 157, 257, 210] soil 1628 bank 720
+1400 tiers [117, 68, 32] habits [15, 17, 45, 23, 20, 33, 39, 25] shared 80 segments 9943 births 7217 us 44097
+recent [19, 21, 114, 94, 155, 153, 265, 206] soil 1115 bank 697
+1500 tiers [116, 71, 31] habits [15, 16, 41, 30, 12, 32, 43, 29] shared 74 segments 10431 births 7731 us 37932
+recent [21, 25, 108, 112, 150, 169, 273, 190] soil 1365 bank 667
+1600 tiers [118, 80, 39] habits [20, 19, 41, 39, 13, 36, 49, 20] shared 87 segments 11515 births 8265 us 40681
+recent [22, 28, 111, 109, 150, 176, 277, 164] soil 1320 bank 706
+1700 tiers [114, 75, 40] habits [18, 22, 43, 32, 19, 32, 45, 18] shared 80 segments 11874 births 8768 us 39364
+recent [24, 28, 113, 91, 153, 166, 287, 158] soil 1293 bank 683
+1800 tiers [111, 73, 39] habits [19, 20, 45, 28, 17, 33, 47, 14] shared 72 segments 11276 births 9285 us 29942
+recent [22, 26, 123, 92, 159, 165, 284, 163] soil 1770 bank 695
+1900 tiers [116, 65, 33] habits [19, 14, 39, 26, 13, 34, 46, 23] shared 75 segments 9697 births 9802 us 37325
+recent [23, 19, 127, 98, 161, 154, 284, 182] soil 1685 bank 716
+2000 tiers [118, 72, 32] habits [18, 14, 43, 29, 22, 27, 44, 25] shared 77 segments 10062 births 10333 us 34892
+recent [20, 19, 127, 94, 174, 128, 292, 205] soil 1198 bank 730
+2100 tiers [118, 81, 33] habits [16, 17, 49, 32, 18, 24, 47, 29] shared 82 segments 11180 births 10861 us 40443
+recent [17, 23, 124, 93, 161, 122, 298, 223] soil 1367 bank 721
+2200 tiers [123, 78, 32] habits [15, 17, 44, 34, 17, 28, 47, 31] shared 87 segments 10489 births 11394 us 34953
+recent [14, 21, 110, 105, 157, 134, 291, 213] soil 1357 bank 736
+2300 tiers [117, 73, 28] habits [12, 16, 46, 27, 16, 32, 42, 27] shared 74 segments 10078 births 11906 us 34032
+recent [14, 17, 104, 104, 203, 138, 255, 196] soil 1203 bank 720
+2400 tiers [111, 73, 25] habits [12, 13, 45, 28, 26, 26, 37, 22] shared 71 segments 10059 births 12425 us 29631
+recent [20, 24, 114, 97, 217, 152, 238, 193] soil 1362 bank 702
+2500 tiers [116, 69, 34] habits [15, 19, 40, 29, 17, 35, 35, 29] shared 79 segments 9293 births 12961 us 44233
+recent [20, 25, 127, 108, 180, 172, 263, 168] soil 1576 bank 703
+2600 tiers [121, 74, 35] habits [16, 19, 43, 31, 19, 39, 45, 18] shared 85 segments 10293 births 13488 us 44804
+recent [17, 20, 120, 105, 169, 159, 265, 185] soil 1343 bank 719
+2700 tiers [121, 73, 30] habits [13, 17, 46, 27, 20, 30, 41, 30] shared 81 segments 9878 births 14001 us 35853
+recent [18, 22, 115, 98, 164, 152, 255, 215] soil 1100 bank 668
+2800 tiers [120, 74, 33] habits [14, 19, 43, 31, 18, 32, 42, 28] shared 81 segments 10912 births 14527 us 38786
+recent [20, 21, 112, 104, 152, 165, 257, 198] soil 1246 bank 696
+2900 tiers [120, 72, 30] habits [13, 17, 42, 30, 15, 38, 41, 26] shared 81 segments 10522 births 15030 us 39655
+recent [15, 25, 102, 97, 156, 155, 255, 198] soil 1226 bank 770
+3000 tiers [114, 67, 28] habits [10, 18, 37, 30, 20, 26, 40, 28] shared 69 segments 9009 births 15530 us 32541
+recent [10, 24, 109, 104, 184, 153, 261, 188] soil 1462 bank 721
+3100 tiers [119, 69, 22] habits [8, 14, 39, 30, 22, 32, 42, 23] shared 79 segments 8292 births 16063 us 38225
+recent [16, 17, 115, 119, 198, 165, 263, 176] soil 1557 bank 719
+3200 tiers [118, 74, 27] habits [12, 15, 40, 34, 21, 33, 40, 24] shared 81 segments 9665 births 16599 us 32783
+recent [15, 23, 122, 112, 174, 155, 270, 197] soil 1517 bank 711
+3300 tiers [119, 76, 30] habits [11, 19, 43, 33, 18, 35, 41, 25] shared 84 segments 10140 births 17131 us 40227
+recent [13, 24, 121, 94, 156, 153, 265, 207] soil 1426 bank 727
+3400 tiers [120, 69, 31] habits [11, 20, 40, 29, 15, 34, 43, 28] shared 81 segments 9736 births 17632 us 34164
+recent [15, 17, 114, 90, 136, 152, 264, 214] soil 1204 bank 732
+3500 tiers [119, 72, 26] habits [10, 16, 39, 33, 13, 33, 41, 32] shared 80 segments 9401 births 18133 us 26339
+recent [15, 16, 114, 105, 122, 145, 283, 217] soil 1451 bank 739
+3600 tiers [119, 72, 28] habits [15, 13, 38, 34, 14, 33, 43, 29] shared 81 segments 9803 births 18649 us 52748
+recent [20, 16, 116, 116, 144, 157, 274, 202] soil 1282 bank 738
+3700 tiers [115, 75, 32] habits [18, 14, 40, 35, 20, 36, 35, 24] shared 82 segments 10334 births 19178 us 37158
+recent [21, 14, 118, 106, 168, 174, 251, 191] soil 1492 bank 737
+3800 tiers [114, 75, 26] habits [18, 8, 43, 32, 22, 35, 35, 22] shared 76 segments 9817 births 19692 us 46549
+recent [24, 12, 110, 106, 156, 185, 254, 181] soil 886 bank 751
+3900 tiers [119, 84, 31] habits [21, 10, 48, 36, 16, 41, 42, 20] shared 87 segments 11159 births 20206 us 35251
+recent [24, 10, 111, 110, 127, 171, 278, 178] soil 1175 bank 751
+4000 tiers [120, 76, 28] habits [18, 10, 41, 35, 20, 33, 43, 24] shared 78 segments 10440 births 20701 us 45848
+recent [18, 17, 115, 108, 135, 155, 285, 191] soil 1402 bank 728
+4100 tiers [119, 73, 29] habits [14, 15, 41, 32, 17, 34, 39, 29] shared 76 segments 10005 births 21230 us 38622
+recent [16, 21, 113, 107, 167, 154, 271, 190] soil 1481 bank 744
+4200 tiers [121, 70, 27] habits [10, 17, 39, 31, 21, 35, 40, 25] shared 82 segments 9268 births 21740 us 41712
+recent [14, 15, 106, 112, 185, 152, 257, 201] soil 1290 bank 699
+4300 tiers [119, 77, 20] habits [7, 13, 40, 37, 20, 31, 38, 30] shared 84 segments 9552 births 22272 us 48348
+recent [11, 20, 101, 125, 188, 157, 243, 217] soil 1190 bank 735
+4400 tiers [121, 80, 26] habits [7, 19, 43, 37, 20, 32, 40, 29] shared 87 segments 10069 births 22802 us 33467
+recent [13, 24, 108, 120, 177, 156, 253, 202] soil 1307 bank 712
+4500 tiers [119, 75, 29] habits [11, 18, 43, 32, 20, 34, 41, 24] shared 84 segments 9825 births 23325 us 40505
+recent [14, 23, 107, 114, 169, 159, 271, 181] soil 1109 bank 723
+4600 tiers [117, 78, 33] habits [14, 19, 39, 39, 19, 34, 44, 20] shared 82 segments 10899 births 23840 us 32157
+recent [14, 24, 114, 103, 176, 154, 280, 175] soil 1258 bank 715
+4700 tiers [115, 78, 31] habits [13, 18, 44, 34, 18, 26, 49, 22] shared 78 segments 10789 births 24365 us 36382
+recent [15, 21, 113, 96, 152, 153, 281, 196] soil 1280 bank 723
+4800 tiers [116, 68, 30] habits [11, 19, 33, 35, 12, 34, 41, 29] shared 75 segments 9871 births 24867 us 34691
+recent [19, 21, 109, 104, 139, 164, 266, 206] soil 1474 bank 720
+4900 tiers [121, 77, 28] habits [16, 12, 41, 36, 18, 39, 39, 25] shared 88 segments 9782 births 25393 us 29804
+recent [24, 13, 116, 116, 163, 156, 261, 199] soil 1537 bank 741
+5000 tiers [117, 77, 28] habits [22, 6, 37, 40, 14, 32, 43, 28] shared 79 segments 10215 births 25915 us 32787
+PASS median/p99 us 37837 65325 peak 431405997

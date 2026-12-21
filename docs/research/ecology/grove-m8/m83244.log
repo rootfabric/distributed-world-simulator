@@ -1,0 +1,9 @@
+Godot Engine v4.7.1.stable.double.custom_build.a13da4feb (2026-07-13 21:00:28 UTC) - https://godotengine.org
+
+recent [0, 0, 0, 0, 0, 0, 0, 0] soil 0 bank 0
+4 tiers [256, 128, 128] habits [64, 64, 64, 64, 64, 64, 64, 64] shared 0 segments 4899 births 512 us 150380
+recent [0, 0, 3, 29, 95, 45, 68, 79] soil 0 bank 845
+16 tiers [543, 160, 128] habits [64, 64, 67, 93, 159, 109, 132, 143] shared 126 segments 29720 births 831 us 231350
+recent [19, 23, 102, 171, 469, 241, 328, 398] soil 135 bank 5635
+44 tiers [1109, 396, 170] habits [83, 87, 161, 235, 282, 241, 276, 310] shared 401 segments 55948 births 2263 us 315499
+PASS median/p99 us 231350 372252 peak 762355325
