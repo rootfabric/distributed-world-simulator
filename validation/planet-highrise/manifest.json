@@ -1,0 +1,126 @@
+{
+  "head": "5951df0d2e96268fd529c519a2314074bb610948",
+  "tree": "cf1ef87b5450b9799175df48801b34ad4822b6bc",
+  "base": "de37ea009f6c41ff5106909c36881ae046e75ad1",
+  "status_tracked_before_tests": " M docs/network/PLANET_FABRIC_HIGHRISE_RU.md\n M docs/plans/FABRIC_SURVIVAL_ROADMAP_RU.md",
+  "status_after_tests": "M docs/network/PLANET_FABRIC_HIGHRISE_RU.md\n M docs/plans/FABRIC_SURVIVAL_ROADMAP_RU.md",
+  "os": "Windows NT 10.0.19045.0",
+  "cpu": "13th Gen Intel(R) Core(TM) i9-13900H",
+  "engine": "Godot Engine v4.7.1.stable.double.custom_build.a13da4feb (2026-07-13 21:00:28 UTC)",
+  "GODOT_BIN": "C:\\Godot\\godot\\bin\\godot.windows.editor.double.x86_64.console.exe",
+  "mcp": "breakpoint-mcp 1.95.0",
+  "node": "22.18.0",
+  "runs": [
+    {
+      "command": "GODOT_BIN --headless --fixed-fps 60 --path . --quit-after 50000 --log-file artifacts/highrise/test.log --script res://tests/research/fabric_planet/highrise_test.gd",
+      "env": {
+        "BREAKPOINT_RUNTIME_DISABLED": "1"
+      },
+      "log": "test.txt",
+      "exit_code": 0
+    },
+    {
+      "command": "GODOT_BIN --headless --fixed-fps 60 --path . --quit-after 50000 --log-file artifacts/highrise/run1.log --script res://tests/research/fabric_planet/highrise_bench.gd",
+      "env": {
+        "BREAKPOINT_RUNTIME_DISABLED": "1"
+      },
+      "log": "run1.txt",
+      "exit_code": 0
+    },
+    {
+      "command": "GODOT_BIN --headless --fixed-fps 60 --path . --quit-after 50000 --log-file artifacts/highrise/run2.log --script res://tests/research/fabric_planet/highrise_bench.gd",
+      "env": {
+        "BREAKPOINT_RUNTIME_DISABLED": "1"
+      },
+      "log": "run2.txt",
+      "exit_code": 0
+    },
+    {
+      "command": "GODOT_BIN --headless --fixed-fps 60 --path . --quit-after 50000 --log-file artifacts/highrise/run3.log --script res://tests/research/fabric_planet/highrise_bench.gd",
+      "env": {
+        "BREAKPOINT_RUNTIME_DISABLED": "1"
+      },
+      "log": "run3.txt",
+      "exit_code": 0
+    },
+    {
+      "command": "GODOT_BIN --headless --fixed-fps 60 --path . --quit-after 50000 --log-file artifacts/highrise/run4.log --script res://tests/research/fabric_planet/highrise_bench.gd",
+      "env": {
+        "BREAKPOINT_RUNTIME_DISABLED": "1"
+      },
+      "log": "run4.txt",
+      "exit_code": 0
+    },
+    {
+      "command": "GODOT_BIN --headless --fixed-fps 60 --path . --quit-after 50000 --log-file artifacts/highrise/m9.log --script res://tests/research/fabric_planet/m9_test.gd",
+      "env": {
+        "BREAKPOINT_RUNTIME_DISABLED": "1"
+      },
+      "log": "m9.txt",
+      "exit_code": 0
+    },
+    {
+      "command": "GODOT_BIN --headless --fixed-fps 60 --path . --quit-after 50000 --log-file artifacts/highrise/m8.log --script res://tests/research/fabric_planet/m8_test.gd",
+      "env": {
+        "BREAKPOINT_RUNTIME_DISABLED": "1"
+      },
+      "log": "m8.txt",
+      "exit_code": 0
+    },
+    {
+      "command": "GODOT_BIN --headless --fixed-fps 60 --path . --quit-after 50000 --log-file artifacts/highrise/mono.log --script res://tests/research/fabric_planet/mono_test.gd",
+      "env": {
+        "BREAKPOINT_RUNTIME_DISABLED": "1"
+      },
+      "log": "mono.txt",
+      "exit_code": 0
+    },
+    {
+      "command": "GODOT_BIN --headless --fixed-fps 60 --path . --quit-after 50000 --log-file artifacts/highrise/brick.log --script res://tests/research/fabric_planet/brick_test.gd",
+      "env": {
+        "BREAKPOINT_RUNTIME_DISABLED": "1"
+      },
+      "log": "brick.txt",
+      "exit_code": 0
+    },
+    {
+      "command": "GODOT_BIN --headless --fixed-fps 60 --path . --quit-after 50000 --log-file artifacts/highrise/house.log --script res://tests/research/fabric_planet/house_test.gd",
+      "env": {
+        "BREAKPOINT_RUNTIME_DISABLED": "1"
+      },
+      "log": "house.txt",
+      "exit_code": 0
+    },
+    {
+      "command": "node artifacts/highrise/mcp.cjs",
+      "env": {
+        "BREAKPOINT_RUNTIME_PORT": "9196"
+      },
+      "log": "mcp.txt",
+      "exit_code": 0
+    }
+  ],
+  "sha256": {
+    "test.txt": "f7600214cccb874c86f2b63aaee8d51bbc5e52761091cba4bc2c5c39eb33f0be",
+    "run1.txt": "7db04b6ca44cf03621a6b4a77a170c6e5112bc99282f61fa82123b08dc783a48",
+    "run1.json": "335d57f4b049ab82722bc6183bc750ddc2f8c10aee9278ebffa99008e1e21bcf",
+    "run2.txt": "c325cde615f34955bd3f323262f642a92ab5cef1a63f553cd65afbddabd4c5e6",
+    "run2.json": "caea77792954599c122d6fddaff57268975cc3250f4e3f997977ad87ad5e8d51",
+    "run3.txt": "5a8b5ff628740d62ceb7981875c4e45fc6438970d931d6893bfc5a3ed5680c65",
+    "run3.json": "599fa35c473b4c1b313041af3db8f89829fce4a29dddf6d24956681168561dcf",
+    "run4.txt": "4393f17422cc18b8aaf90a4fe346a27e948fecfe3d54bf3e68d3d148285f4407",
+    "run4.json": "c0829682427556ea5e3a1cd665d33c833f0ef052f62a5e7b1ad7320ed3b2bf39",
+    "m9.txt": "a3e1b748d02f2d4d138ea0bb70b626ec152dae502512b86737fe580ac2bde9b0",
+    "m8.txt": "d9c5bd86dd4ba69eb9767c04daebfc3c1440c2286411d0871e36ca5530f34f35",
+    "mono.txt": "227c31d981adda81d02fc7c5e931f11f3683dba2363bfb5134bf2755cd9c0dd5",
+    "brick.txt": "7b19a518ae64902da582a008d7f2788e5ee04697e010d3cfb2fa917e0d258149",
+    "house.txt": "a577f6e87cda4a0a11ed1c9113d5db2fafc9cf2dfbed25a1dad8701fb715a8ff",
+    "mcp.txt": "aa88092adec4ec56e3186aaa17b7a614d39eb25d9d56cd085b2087d7d26725e9",
+    "born.png": "a4fdfc594ca9390222d0d72dbb9211d03108db1bbe1191f07b3c93c958f81cf4",
+    "pier.png": "e6ff37a07ea74de6de4273b9fd4e56976537c6a05ada4774ac2e09a92cbea566",
+    "result.png": "f13e09d73459ca3d31d73211e654dce9a8ecee54b4e309226abcb5f60efa7701",
+    "fall.png": "73f013bc41983e1eedf678614c06cb26663603c46e8e9fb1d1b5f74671ebfa4c",
+    "chain.png": "d6d79889b603329c5c5c41271acd451575b6282b8faeea1ad2944e1e1dda3fba",
+    "mcp.cjs": "179b807a696ea59681584ea22931659e6733aa86f04e5f0ae031c9caca20f6ba"
+  }
+}

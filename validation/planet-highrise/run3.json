@@ -1,0 +1,1887 @@
+{
+  "cpu": "13th Gen Intel(R) Core(TM) i9-13900H",
+  "empty": {
+    "frame": {
+      "max": 102,
+      "median": 4,
+      "n": 300,
+      "over_60hz": 0,
+      "p95": 4
+    },
+    "visits": 0
+  },
+  "engine": "4.7.1-stable (custom_build)",
+  "failed": false,
+  "trials": [
+    {
+      "after": {
+        "frame": {
+          "max": 83,
+          "median": 5,
+          "n": 300,
+          "over_60hz": 0,
+          "p95": 12
+        },
+        "visits": 0
+      },
+      "before": {
+        "frame": {
+          "max": 11,
+          "median": 4,
+          "n": 300,
+          "over_60hz": 0,
+          "p95": 5
+        },
+        "visits": 0
+      },
+      "compacted": 88,
+      "contacts": 0,
+      "history": [
+        {
+          "cause": "shot",
+          "face": 0,
+          "floor": 1,
+          "joules": 0.0,
+          "live": 0,
+          "ratio": 1.40697853475961,
+          "shot": 1,
+          "tick": 0
+        }
+      ],
+      "initial_ratio": 0.751891755746606,
+      "kg": 465779.5068,
+      "levels": 10,
+      "lost": 10,
+      "mass_error": 5.82076609134674e-11,
+      "min_center_y": 0.0374097881943015,
+      "parked": 88,
+      "setup": 32797,
+      "shots": [
+        {
+          "active_each_second": [
+            88,
+            55,
+            20
+          ],
+          "contact": 7531,
+          "frame": {
+            "max": 7531,
+            "median": 984,
+            "n": 210,
+            "over_60hz": 0,
+            "p95": 1791
+          },
+          "launch": 5978,
+          "lost": 10,
+          "peak_bodies": 88,
+          "peak_tick": 1,
+          "sleep": 149,
+          "sum": 224486,
+          "transitions": [
+            {
+              "lost": 10,
+              "tick": 1,
+              "us": 5978
+            }
+          ],
+          "worst_tick": 0
+        }
+      ],
+      "top": false
+    },
+    {
+      "after": {
+        "frame": {
+          "max": 130,
+          "median": 6,
+          "n": 300,
+          "over_60hz": 0,
+          "p95": 10
+        },
+        "visits": 0
+      },
+      "before": {
+        "frame": {
+          "max": 34,
+          "median": 5,
+          "n": 300,
+          "over_60hz": 0,
+          "p95": 5
+        },
+        "visits": 0
+      },
+      "compacted": 180,
+      "contacts": 30,
+      "history": [
+        {
+          "cause": "shot",
+          "face": 0,
+          "floor": 10,
+          "joules": 0.0,
+          "live": 0,
+          "ratio": 0.0,
+          "shot": 3,
+          "tick": 0
+        },
+        {
+          "cause": "impact",
+          "face": 0,
+          "floor": 9,
+          "joules": 11200.6790624468,
+          "live": 16,
+          "ratio": 2.54498505920533,
+          "shot": 3,
+          "tick": 30
+        },
+        {
+          "cause": "impact",
+          "face": 0,
+          "floor": 8,
+          "joules": 4233.94673758622,
+          "live": 36,
+          "ratio": 1.43598863910802,
+          "shot": 3,
+          "tick": 75
+        },
+        {
+          "cause": "impact",
+          "face": 0,
+          "floor": 7,
+          "joules": 3561.78008421711,
+          "live": 54,
+          "ratio": 1.18775183583273,
+          "shot": 3,
+          "tick": 124
+        },
+        {
+          "cause": "impact",
+          "face": 0,
+          "floor": 6,
+          "joules": 3823.38882661639,
+          "live": 72,
+          "ratio": 1.31885074065336,
+          "shot": 3,
+          "tick": 169
+        },
+        {
+          "cause": "impact",
+          "face": 0,
+          "floor": 5,
+          "joules": 22590.1795300511,
+          "live": 90,
+          "ratio": 3.00250837802155,
+          "shot": 3,
+          "tick": 203
+        },
+        {
+          "cause": "impact",
+          "face": 0,
+          "floor": 4,
+          "joules": 4543.41745802634,
+          "live": 108,
+          "ratio": 1.17794549106351,
+          "shot": 3,
+          "tick": 232
+        },
+        {
+          "cause": "impact",
+          "face": 0,
+          "floor": 3,
+          "joules": 11536.7142183327,
+          "live": 126,
+          "ratio": 1.42172109967667,
+          "shot": 3,
+          "tick": 265
+        },
+        {
+          "cause": "impact",
+          "face": 0,
+          "floor": 2,
+          "joules": 4406.2505624957,
+          "live": 144,
+          "ratio": 1.07642688016021,
+          "shot": 3,
+          "tick": 313
+        },
+        {
+          "cause": "impact",
+          "face": 0,
+          "floor": 1,
+          "joules": 5254.5048449599,
+          "live": 162,
+          "ratio": 1.34125602302374,
+          "shot": 3,
+          "tick": 385
+        }
+      ],
+      "initial_ratio": 0.751891755746606,
+      "kg": 465779.5068,
+      "levels": 10,
+      "lost": 10,
+      "mass_error": 2.91038304567337e-10,
+      "min_center_y": 0.0377459481446678,
+      "parked": 196,
+      "setup": 27539,
+      "shots": [
+        {
+          "active_each_second": [
+            10,
+            10,
+            10,
+            10
+          ],
+          "contact": 15173,
+          "frame": {
+            "max": 15173,
+            "median": 206,
+            "n": 271,
+            "over_60hz": 0,
+            "p95": 312
+          },
+          "launch": 1021,
+          "lost": 0,
+          "peak_bodies": 10,
+          "peak_tick": 1,
+          "sleep": 991,
+          "sum": 73724,
+          "transitions": [],
+          "worst_tick": 0
+        },
+        {
+          "active_each_second": [
+            8,
+            8,
+            8,
+            8
+          ],
+          "contact": 8796,
+          "frame": {
+            "max": 8796,
+            "median": 141,
+            "n": 285,
+            "over_60hz": 0,
+            "p95": 197
+          },
+          "launch": 643,
+          "lost": 0,
+          "peak_bodies": 8,
+          "peak_tick": 1,
+          "sleep": 515,
+          "sum": 50395,
+          "transitions": [],
+          "worst_tick": 0
+        },
+        {
+          "active_each_second": [
+            36,
+            54,
+            90,
+            126,
+            144,
+            162,
+            180,
+            96,
+            12
+          ],
+          "contact": 6879,
+          "frame": {
+            "max": 10062,
+            "median": 1998,
+            "n": 590,
+            "over_60hz": 0,
+            "p95": 5879
+          },
+          "launch": 4150,
+          "lost": 10,
+          "peak_bodies": 180,
+          "peak_tick": 386,
+          "sleep": 632,
+          "sum": 1405435,
+          "transitions": [
+            {
+              "lost": 1,
+              "tick": 1,
+              "us": 4150
+            },
+            {
+              "lost": 2,
+              "tick": 31,
+              "us": 2187
+            },
+            {
+              "lost": 3,
+              "tick": 76,
+              "us": 2974
+            },
+            {
+              "lost": 4,
+              "tick": 125,
+              "us": 2743
+            },
+            {
+              "lost": 5,
+              "tick": 170,
+              "us": 3660
+            },
+            {
+              "lost": 6,
+              "tick": 204,
+              "us": 4525
+            },
+            {
+              "lost": 7,
+              "tick": 233,
+              "us": 4184
+            },
+            {
+              "lost": 8,
+              "tick": 266,
+              "us": 4828
+            },
+            {
+              "lost": 9,
+              "tick": 314,
+              "us": 5967
+            },
+            {
+              "lost": 10,
+              "tick": 386,
+              "us": 6716
+            }
+          ],
+          "worst_tick": 470
+        }
+      ],
+      "top": true
+    },
+    {
+      "after": {
+        "frame": {
+          "max": 79,
+          "median": 5,
+          "n": 300,
+          "over_60hz": 0,
+          "p95": 5
+        },
+        "visits": 0
+      },
+      "before": {
+        "frame": {
+          "max": 32,
+          "median": 5,
+          "n": 300,
+          "over_60hz": 0,
+          "p95": 5
+        },
+        "visits": 0
+      },
+      "compacted": 158,
+      "contacts": 0,
+      "history": [
+        {
+          "cause": "shot",
+          "face": 0,
+          "floor": 1,
+          "joules": 0.0,
+          "live": 0,
+          "ratio": 1.58592011324733,
+          "shot": 1,
+          "tick": 0
+        }
+      ],
+      "initial_ratio": 0.843502415708604,
+      "kg": 932613.0168,
+      "levels": 20,
+      "lost": 20,
+      "mass_error": 1.16415321826935e-09,
+      "min_center_y": 0.0337104802985986,
+      "parked": 158,
+      "setup": 69576,
+      "shots": [
+        {
+          "active_each_second": [
+            158,
+            128,
+            96,
+            63,
+            41,
+            33,
+            10,
+            6
+          ],
+          "contact": 10768,
+          "frame": {
+            "max": 11815,
+            "median": 1293,
+            "n": 511,
+            "over_60hz": 0,
+            "p95": 2363
+          },
+          "launch": 11815,
+          "lost": 20,
+          "peak_bodies": 158,
+          "peak_tick": 1,
+          "sleep": 152,
+          "sum": 659126,
+          "transitions": [
+            {
+              "lost": 20,
+              "tick": 1,
+              "us": 11815
+            }
+          ],
+          "worst_tick": 1
+        }
+      ],
+      "top": false
+    },
+    {
+      "after": {
+        "frame": {
+          "max": 8,
+          "median": 4,
+          "n": 300,
+          "over_60hz": 0,
+          "p95": 5
+        },
+        "visits": 0
+      },
+      "before": {
+        "frame": {
+          "max": 8,
+          "median": 5,
+          "n": 300,
+          "over_60hz": 0,
+          "p95": 5
+        },
+        "visits": 0
+      },
+      "compacted": 324,
+      "contacts": 67,
+      "history": [
+        {
+          "cause": "shot",
+          "face": 0,
+          "floor": 20,
+          "joules": 0.0,
+          "live": 0,
+          "ratio": 0.0,
+          "shot": 3,
+          "tick": 0
+        },
+        {
+          "cause": "impact",
+          "face": 0,
+          "floor": 19,
+          "joules": 11200.6790624372,
+          "live": 16,
+          "ratio": 2.54498500803666,
+          "shot": 3,
+          "tick": 30
+        },
+        {
+          "cause": "impact",
+          "face": 0,
+          "floor": 18,
+          "joules": 3498.78120243235,
+          "live": 36,
+          "ratio": 1.30294439397431,
+          "shot": 3,
+          "tick": 73
+        },
+        {
+          "cause": "impact",
+          "face": 0,
+          "floor": 17,
+          "joules": 5015.93770792574,
+          "live": 54,
+          "ratio": 1.37382640818946,
+          "shot": 3,
+          "tick": 129
+        },
+        {
+          "cause": "impact",
+          "face": 0,
+          "floor": 16,
+          "joules": 10870.0640595814,
+          "live": 72,
+          "ratio": 1.83096843257267,
+          "shot": 3,
+          "tick": 164
+        },
+        {
+          "cause": "impact",
+          "face": 0,
+          "floor": 15,
+          "joules": 1113.14227796347,
+          "live": 90,
+          "ratio": 1.013652202365,
+          "shot": 3,
+          "tick": 207
+        },
+        {
+          "cause": "impact",
+          "face": 0,
+          "floor": 14,
+          "joules": 5009.75952612771,
+          "live": 108,
+          "ratio": 1.28374231123525,
+          "shot": 3,
+          "tick": 241
+        },
+        {
+          "cause": "impact",
+          "face": 0,
+          "floor": 13,
+          "joules": 7899.90489759241,
+          "live": 126,
+          "ratio": 1.12105218711889,
+          "shot": 3,
+          "tick": 268
+        },
+        {
+          "cause": "impact",
+          "face": 0,
+          "floor": 12,
+          "joules": 2520.76994015121,
+          "live": 144,
+          "ratio": 1.01363880576647,
+          "shot": 3,
+          "tick": 297
+        },
+        {
+          "cause": "impact",
+          "face": 0,
+          "floor": 11,
+          "joules": 9868.18917705565,
+          "live": 162,
+          "ratio": 1.41506471163559,
+          "shot": 3,
+          "tick": 329
+        },
+        {
+          "cause": "impact",
+          "face": 0,
+          "floor": 10,
+          "joules": 868.71920326208,
+          "live": 180,
+          "ratio": 1.02116023257779,
+          "shot": 3,
+          "tick": 385
+        },
+        {
+          "cause": "impact",
+          "face": 0,
+          "floor": 9,
+          "joules": 4792.55502589289,
+          "live": 198,
+          "ratio": 1.0772111577914,
+          "shot": 3,
+          "tick": 416
+        },
+        {
+          "cause": "impact",
+          "face": 0,
+          "floor": 8,
+          "joules": 4330.25530479265,
+          "live": 216,
+          "ratio": 1.07668825444769,
+          "shot": 3,
+          "tick": 458
+        },
+        {
+          "cause": "impact",
+          "face": 0,
+          "floor": 7,
+          "joules": 13538.8348188022,
+          "live": 234,
+          "ratio": 1.05188282278918,
+          "shot": 3,
+          "tick": 484
+        },
+        {
+          "cause": "impact",
+          "face": 0,
+          "floor": 6,
+          "joules": 10242.8114832491,
+          "live": 252,
+          "ratio": 1.31796143308697,
+          "shot": 3,
+          "tick": 518
+        },
+        {
+          "cause": "impact",
+          "face": 0,
+          "floor": 5,
+          "joules": 9187.2578526533,
+          "live": 270,
+          "ratio": 1.44024973408088,
+          "shot": 3,
+          "tick": 551
+        },
+        {
+          "cause": "impact",
+          "face": 0,
+          "floor": 4,
+          "joules": 13773.5600275362,
+          "live": 288,
+          "ratio": 1.5654598734701,
+          "shot": 3,
+          "tick": 583
+        },
+        {
+          "cause": "impact",
+          "face": 0,
+          "floor": 3,
+          "joules": 5826.59470259314,
+          "live": 306,
+          "ratio": 1.04328220733231,
+          "shot": 3,
+          "tick": 646
+        }
+      ],
+      "initial_ratio": 0.843502415708604,
+      "kg": 932613.0168,
+      "levels": 20,
+      "lost": 18,
+      "mass_error": 1.28056854009628e-09,
+      "min_center_y": 0.0217701492016572,
+      "parked": 340,
+      "setup": 53903,
+      "shots": [
+        {
+          "active_each_second": [
+            10,
+            10,
+            10,
+            10,
+            10,
+            10
+          ],
+          "contact": 13555,
+          "frame": {
+            "max": 13555,
+            "median": 221,
+            "n": 410,
+            "over_60hz": 0,
+            "p95": 357
+          },
+          "launch": 987,
+          "lost": 0,
+          "peak_bodies": 10,
+          "peak_tick": 1,
+          "sleep": 910,
+          "sum": 103533,
+          "transitions": [],
+          "worst_tick": 0
+        },
+        {
+          "active_each_second": [
+            8,
+            8,
+            8,
+            8,
+            8,
+            8
+          ],
+          "contact": 9274,
+          "frame": {
+            "max": 9274,
+            "median": 145,
+            "n": 363,
+            "over_60hz": 0,
+            "p95": 197
+          },
+          "launch": 817,
+          "lost": 0,
+          "peak_bodies": 8,
+          "peak_tick": 1,
+          "sleep": 546,
+          "sum": 64062,
+          "transitions": [],
+          "worst_tick": 0
+        },
+        {
+          "active_each_second": [
+            36,
+            54,
+            90,
+            108,
+            162,
+            180,
+            216,
+            234,
+            270,
+            306,
+            324,
+            324,
+            324,
+            84,
+            1
+          ],
+          "contact": 7453,
+          "frame": {
+            "max": 9138,
+            "median": 3872,
+            "n": 924,
+            "over_60hz": 0,
+            "p95": 6972
+          },
+          "launch": 3061,
+          "lost": 18,
+          "peak_bodies": 324,
+          "peak_tick": 647,
+          "sleep": 154,
+          "sum": 3422239,
+          "transitions": [
+            {
+              "lost": 1,
+              "tick": 1,
+              "us": 3061
+            },
+            {
+              "lost": 2,
+              "tick": 31,
+              "us": 2582
+            },
+            {
+              "lost": 3,
+              "tick": 74,
+              "us": 3051
+            },
+            {
+              "lost": 4,
+              "tick": 130,
+              "us": 3778
+            },
+            {
+              "lost": 5,
+              "tick": 165,
+              "us": 4289
+            },
+            {
+              "lost": 6,
+              "tick": 208,
+              "us": 5952
+            },
+            {
+              "lost": 7,
+              "tick": 242,
+              "us": 4587
+            },
+            {
+              "lost": 8,
+              "tick": 269,
+              "us": 4970
+            },
+            {
+              "lost": 9,
+              "tick": 298,
+              "us": 7116
+            },
+            {
+              "lost": 10,
+              "tick": 330,
+              "us": 6972
+            },
+            {
+              "lost": 11,
+              "tick": 386,
+              "us": 7121
+            },
+            {
+              "lost": 12,
+              "tick": 417,
+              "us": 6408
+            },
+            {
+              "lost": 13,
+              "tick": 459,
+              "us": 6388
+            },
+            {
+              "lost": 14,
+              "tick": 485,
+              "us": 7699
+            },
+            {
+              "lost": 15,
+              "tick": 519,
+              "us": 7581
+            },
+            {
+              "lost": 16,
+              "tick": 552,
+              "us": 8444
+            },
+            {
+              "lost": 17,
+              "tick": 584,
+              "us": 9138
+            },
+            {
+              "lost": 18,
+              "tick": 647,
+              "us": 8444
+            }
+          ],
+          "worst_tick": 584
+        }
+      ],
+      "top": true
+    },
+    {
+      "after": {
+        "frame": {
+          "max": 11,
+          "median": 5,
+          "n": 300,
+          "over_60hz": 0,
+          "p95": 6
+        },
+        "visits": 0
+      },
+      "before": {
+        "frame": {
+          "max": 44,
+          "median": 4,
+          "n": 300,
+          "over_60hz": 0,
+          "p95": 5
+        },
+        "visits": 0
+      },
+      "compacted": 228,
+      "contacts": 0,
+      "history": [
+        {
+          "cause": "shot",
+          "face": 0,
+          "floor": 1,
+          "joules": 0.0,
+          "live": 0,
+          "ratio": 1.65467599069581,
+          "shot": 1,
+          "tick": 0
+        }
+      ],
+      "initial_ratio": 0.878702570767894,
+      "kg": 1399446.5268,
+      "levels": 30,
+      "lost": 30,
+      "mass_error": -4.65661287307739e-09,
+      "min_center_y": 0.0315175568916265,
+      "parked": 228,
+      "setup": 76749,
+      "shots": [
+        {
+          "active_each_second": [
+            228,
+            199,
+            176,
+            137,
+            104,
+            72,
+            58,
+            40,
+            31,
+            18,
+            16,
+            15,
+            12,
+            9,
+            4,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "contact": 10829,
+          "frame": {
+            "max": 15374,
+            "median": 165,
+            "n": 4099,
+            "over_60hz": 0,
+            "p95": 2684
+          },
+          "launch": 15374,
+          "lost": 30,
+          "peak_bodies": 228,
+          "peak_tick": 1,
+          "sleep": 247,
+          "sum": 2095693,
+          "transitions": [
+            {
+              "lost": 30,
+              "tick": 1,
+              "us": 15374
+            }
+          ],
+          "worst_tick": 1
+        }
+      ],
+      "top": false
+    },
+    {
+      "after": {
+        "frame": {
+          "max": 31,
+          "median": 5,
+          "n": 300,
+          "over_60hz": 0,
+          "p95": 5
+        },
+        "visits": 0
+      },
+      "before": {
+        "frame": {
+          "max": 8,
+          "median": 4,
+          "n": 300,
+          "over_60hz": 0,
+          "p95": 5
+        },
+        "visits": 0
+      },
+      "compacted": 360,
+      "contacts": 79,
+      "history": [
+        {
+          "cause": "shot",
+          "face": 0,
+          "floor": 30,
+          "joules": 0.0,
+          "live": 0,
+          "ratio": 0.0,
+          "shot": 3,
+          "tick": 0
+        },
+        {
+          "cause": "impact",
+          "face": 0,
+          "floor": 29,
+          "joules": 11200.6790624483,
+          "live": 16,
+          "ratio": 2.5449850076452,
+          "shot": 3,
+          "tick": 30
+        },
+        {
+          "cause": "impact",
+          "face": 0,
+          "floor": 28,
+          "joules": 5727.19385183079,
+          "live": 36,
+          "ratio": 1.69404581150079,
+          "shot": 3,
+          "tick": 79
+        },
+        {
+          "cause": "impact",
+          "face": 0,
+          "floor": 27,
+          "joules": 6839.34274440658,
+          "live": 54,
+          "ratio": 1.64045192523933,
+          "shot": 3,
+          "tick": 114
+        },
+        {
+          "cause": "impact",
+          "face": 0,
+          "floor": 26,
+          "joules": 7873.58740409153,
+          "live": 72,
+          "ratio": 1.79713539793934,
+          "shot": 3,
+          "tick": 160
+        },
+        {
+          "cause": "impact",
+          "face": 0,
+          "floor": 25,
+          "joules": 2900.94180758565,
+          "live": 90,
+          "ratio": 1.1865627693848,
+          "shot": 3,
+          "tick": 190
+        },
+        {
+          "cause": "impact",
+          "face": 0,
+          "floor": 24,
+          "joules": 11288.5743672006,
+          "live": 108,
+          "ratio": 1.69176794471308,
+          "shot": 3,
+          "tick": 229
+        },
+        {
+          "cause": "impact",
+          "face": 0,
+          "floor": 23,
+          "joules": 2427.0632375655,
+          "live": 126,
+          "ratio": 1.05074564522813,
+          "shot": 3,
+          "tick": 280
+        },
+        {
+          "cause": "impact",
+          "face": 1,
+          "floor": 22,
+          "joules": 272456.042853983,
+          "live": 144,
+          "ratio": 22.3255429650113,
+          "shot": 3,
+          "tick": 334
+        },
+        {
+          "cause": "impact",
+          "face": 1,
+          "floor": 21,
+          "joules": 4290.90157847535,
+          "live": 162,
+          "ratio": 1.2880288026814,
+          "shot": 3,
+          "tick": 369
+        },
+        {
+          "cause": "impact",
+          "face": 1,
+          "floor": 20,
+          "joules": 13497.1266267559,
+          "live": 180,
+          "ratio": 1.22442657208663,
+          "shot": 3,
+          "tick": 406
+        },
+        {
+          "cause": "impact",
+          "face": 1,
+          "floor": 19,
+          "joules": 9605.84157020621,
+          "live": 198,
+          "ratio": 1.15525049331264,
+          "shot": 3,
+          "tick": 431
+        },
+        {
+          "cause": "impact",
+          "face": 1,
+          "floor": 18,
+          "joules": 10917.2825865098,
+          "live": 216,
+          "ratio": 1.28596471546536,
+          "shot": 3,
+          "tick": 462
+        },
+        {
+          "cause": "impact",
+          "face": 1,
+          "floor": 17,
+          "joules": 5368.3472641463,
+          "live": 234,
+          "ratio": 1.14435990743006,
+          "shot": 3,
+          "tick": 478
+        },
+        {
+          "cause": "impact",
+          "face": 1,
+          "floor": 16,
+          "joules": 21341.0507062052,
+          "live": 252,
+          "ratio": 1.56162705662646,
+          "shot": 3,
+          "tick": 506
+        },
+        {
+          "cause": "impact",
+          "face": 1,
+          "floor": 15,
+          "joules": 15318.3289526639,
+          "live": 270,
+          "ratio": 1.18584011040256,
+          "shot": 3,
+          "tick": 537
+        },
+        {
+          "cause": "impact",
+          "face": 1,
+          "floor": 14,
+          "joules": 6077.82325352698,
+          "live": 288,
+          "ratio": 1.07717453996625,
+          "shot": 3,
+          "tick": 582
+        },
+        {
+          "cause": "impact",
+          "face": 1,
+          "floor": 13,
+          "joules": 1747.49401368894,
+          "live": 306,
+          "ratio": 1.01643493074218,
+          "shot": 3,
+          "tick": 618
+        },
+        {
+          "cause": "impact",
+          "face": 1,
+          "floor": 12,
+          "joules": 20762.3355375314,
+          "live": 324,
+          "ratio": 1.87513637987562,
+          "shot": 3,
+          "tick": 673
+        },
+        {
+          "cause": "impact",
+          "face": 1,
+          "floor": 11,
+          "joules": 1294.10871700653,
+          "live": 342,
+          "ratio": 1.04592625385724,
+          "shot": 3,
+          "tick": 721
+        }
+      ],
+      "initial_ratio": 0.878702570767894,
+      "kg": 1399446.5268,
+      "levels": 30,
+      "lost": 20,
+      "mass_error": 1.86264514923096e-09,
+      "min_center_y": 0.0332390553180092,
+      "parked": 376,
+      "setup": 78199,
+      "shots": [
+        {
+          "active_each_second": [
+            10,
+            10,
+            10,
+            10,
+            10,
+            10,
+            10,
+            10
+          ],
+          "contact": 14098,
+          "frame": {
+            "max": 14098,
+            "median": 229,
+            "n": 508,
+            "over_60hz": 0,
+            "p95": 361
+          },
+          "launch": 924,
+          "lost": 0,
+          "peak_bodies": 10,
+          "peak_tick": 1,
+          "sleep": 708,
+          "sum": 125847,
+          "transitions": [],
+          "worst_tick": 0
+        },
+        {
+          "active_each_second": [
+            8,
+            8,
+            8,
+            8,
+            8,
+            8,
+            8
+          ],
+          "contact": 8342,
+          "frame": {
+            "max": 8342,
+            "median": 135,
+            "n": 479,
+            "over_60hz": 0,
+            "p95": 195
+          },
+          "launch": 668,
+          "lost": 0,
+          "peak_bodies": 8,
+          "peak_tick": 1,
+          "sleep": 548,
+          "sum": 75715,
+          "transitions": [],
+          "worst_tick": 0
+        },
+        {
+          "active_each_second": [
+            36,
+            72,
+            90,
+            126,
+            144,
+            162,
+            198,
+            252,
+            288,
+            306,
+            324,
+            342,
+            360,
+            360,
+            300,
+            32,
+            13,
+            5,
+            2,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "contact": 7988,
+          "frame": {
+            "max": 13628,
+            "median": 1450,
+            "n": 1520,
+            "over_60hz": 0,
+            "p95": 6469
+          },
+          "launch": 4201,
+          "lost": 20,
+          "peak_bodies": 360,
+          "peak_tick": 722,
+          "sleep": 252,
+          "sum": 3407096,
+          "transitions": [
+            {
+              "lost": 1,
+              "tick": 1,
+              "us": 4201
+            },
+            {
+              "lost": 2,
+              "tick": 31,
+              "us": 2273
+            },
+            {
+              "lost": 3,
+              "tick": 80,
+              "us": 2742
+            },
+            {
+              "lost": 4,
+              "tick": 115,
+              "us": 2499
+            },
+            {
+              "lost": 5,
+              "tick": 161,
+              "us": 3632
+            },
+            {
+              "lost": 6,
+              "tick": 191,
+              "us": 3184
+            },
+            {
+              "lost": 7,
+              "tick": 230,
+              "us": 3688
+            },
+            {
+              "lost": 8,
+              "tick": 281,
+              "us": 4463
+            },
+            {
+              "lost": 9,
+              "tick": 335,
+              "us": 4260
+            },
+            {
+              "lost": 10,
+              "tick": 370,
+              "us": 4285
+            },
+            {
+              "lost": 11,
+              "tick": 407,
+              "us": 4758
+            },
+            {
+              "lost": 12,
+              "tick": 432,
+              "us": 4998
+            },
+            {
+              "lost": 13,
+              "tick": 463,
+              "us": 5874
+            },
+            {
+              "lost": 14,
+              "tick": 479,
+              "us": 6349
+            },
+            {
+              "lost": 15,
+              "tick": 507,
+              "us": 5682
+            },
+            {
+              "lost": 16,
+              "tick": 538,
+              "us": 6467
+            },
+            {
+              "lost": 17,
+              "tick": 583,
+              "us": 6222
+            },
+            {
+              "lost": 18,
+              "tick": 619,
+              "us": 6469
+            },
+            {
+              "lost": 19,
+              "tick": 674,
+              "us": 7496
+            },
+            {
+              "lost": 20,
+              "tick": 722,
+              "us": 8078
+            }
+          ],
+          "worst_tick": 898
+        }
+      ],
+      "top": true
+    },
+    {
+      "after": {
+        "frame": {
+          "max": 11,
+          "median": 4,
+          "n": 300,
+          "over_60hz": 0,
+          "p95": 5
+        },
+        "visits": 0
+      },
+      "before": {
+        "frame": {
+          "max": 8,
+          "median": 4,
+          "n": 300,
+          "over_60hz": 0,
+          "p95": 7
+        },
+        "visits": 0
+      },
+      "compacted": 298,
+      "contacts": 0,
+      "history": [
+        {
+          "cause": "shot",
+          "face": 0,
+          "floor": 1,
+          "joules": 0.0,
+          "live": 0,
+          "ratio": 1.69106092772599,
+          "shot": 1,
+          "tick": 0
+        }
+      ],
+      "initial_ratio": 0.897330148115653,
+      "kg": 1866280.0368,
+      "levels": 40,
+      "lost": 40,
+      "mass_error": -6.98491930961609e-09,
+      "min_center_y": 0.0215412415864984,
+      "parked": 298,
+      "setup": 107581,
+      "shots": [
+        {
+          "active_each_second": [
+            298,
+            264,
+            231,
+            205,
+            173,
+            148,
+            110,
+            83,
+            60,
+            20,
+            16,
+            12,
+            9,
+            9,
+            7,
+            6,
+            5,
+            2
+          ],
+          "contact": 13328,
+          "frame": {
+            "max": 18671,
+            "median": 1373,
+            "n": 1138,
+            "over_60hz": 1,
+            "p95": 5468
+          },
+          "launch": 18671,
+          "lost": 40,
+          "peak_bodies": 298,
+          "peak_tick": 1,
+          "sleep": 669,
+          "sum": 2308727,
+          "transitions": [
+            {
+              "lost": 40,
+              "tick": 1,
+              "us": 18671
+            }
+          ],
+          "worst_tick": 1
+        }
+      ],
+      "top": false
+    },
+    {
+      "after": {
+        "frame": {
+          "max": 32,
+          "median": 5,
+          "n": 300,
+          "over_60hz": 0,
+          "p95": 6
+        },
+        "visits": 0
+      },
+      "before": {
+        "frame": {
+          "max": 61,
+          "median": 4,
+          "n": 300,
+          "over_60hz": 0,
+          "p95": 5
+        },
+        "visits": 0
+      },
+      "compacted": 252,
+      "contacts": 54,
+      "history": [
+        {
+          "cause": "shot",
+          "face": 0,
+          "floor": 40,
+          "joules": 0.0,
+          "live": 0,
+          "ratio": 0.0,
+          "shot": 3,
+          "tick": 0
+        },
+        {
+          "cause": "impact",
+          "face": 0,
+          "floor": 39,
+          "joules": 11200.679062449,
+          "live": 16,
+          "ratio": 2.54498501341316,
+          "shot": 3,
+          "tick": 30
+        },
+        {
+          "cause": "impact",
+          "face": 0,
+          "floor": 38,
+          "joules": 5622.46098660045,
+          "live": 36,
+          "ratio": 1.62807546797143,
+          "shot": 3,
+          "tick": 79
+        },
+        {
+          "cause": "impact",
+          "face": 0,
+          "floor": 37,
+          "joules": 3364.97652747251,
+          "live": 54,
+          "ratio": 1.04959098280741,
+          "shot": 3,
+          "tick": 127
+        },
+        {
+          "cause": "impact",
+          "face": 0,
+          "floor": 36,
+          "joules": 2587.42525868978,
+          "live": 72,
+          "ratio": 1.22188945211493,
+          "shot": 3,
+          "tick": 164
+        },
+        {
+          "cause": "impact",
+          "face": 0,
+          "floor": 35,
+          "joules": 4668.82906246106,
+          "live": 90,
+          "ratio": 1.43951014958116,
+          "shot": 3,
+          "tick": 204
+        },
+        {
+          "cause": "impact",
+          "face": 0,
+          "floor": 34,
+          "joules": 3537.30660806518,
+          "live": 108,
+          "ratio": 1.2738990734591,
+          "shot": 3,
+          "tick": 238
+        },
+        {
+          "cause": "impact",
+          "face": 0,
+          "floor": 33,
+          "joules": 4398.91123987076,
+          "live": 126,
+          "ratio": 1.02660519202305,
+          "shot": 3,
+          "tick": 276
+        },
+        {
+          "cause": "impact",
+          "face": 0,
+          "floor": 32,
+          "joules": 9052.10792587025,
+          "live": 144,
+          "ratio": 1.36339797596764,
+          "shot": 3,
+          "tick": 310
+        },
+        {
+          "cause": "impact",
+          "face": 0,
+          "floor": 31,
+          "joules": 1725.42284004019,
+          "live": 162,
+          "ratio": 1.12042943258882,
+          "shot": 3,
+          "tick": 428
+        },
+        {
+          "cause": "impact",
+          "face": 0,
+          "floor": 30,
+          "joules": 17988.7919155817,
+          "live": 180,
+          "ratio": 1.65079318032709,
+          "shot": 3,
+          "tick": 465
+        },
+        {
+          "cause": "impact",
+          "face": 0,
+          "floor": 29,
+          "joules": 5920.06438828907,
+          "live": 198,
+          "ratio": 1.3380244660148,
+          "shot": 3,
+          "tick": 498
+        },
+        {
+          "cause": "impact",
+          "face": 0,
+          "floor": 28,
+          "joules": 6240.71293962463,
+          "live": 216,
+          "ratio": 1.26593328487137,
+          "shot": 3,
+          "tick": 537
+        },
+        {
+          "cause": "impact",
+          "face": 0,
+          "floor": 27,
+          "joules": 9885.72732662348,
+          "live": 234,
+          "ratio": 1.16409127553209,
+          "shot": 3,
+          "tick": 620
+        }
+      ],
+      "initial_ratio": 0.897330148115653,
+      "kg": 1866280.0368,
+      "levels": 40,
+      "lost": 14,
+      "mass_error": 1.86264514923096e-09,
+      "min_center_y": 0.0347676636642536,
+      "parked": 268,
+      "setup": 103619,
+      "shots": [
+        {
+          "active_each_second": [
+            10,
+            10,
+            10,
+            10,
+            10,
+            10,
+            10,
+            10,
+            10,
+            10
+          ],
+          "contact": 13267,
+          "frame": {
+            "max": 13267,
+            "median": 157,
+            "n": 612,
+            "over_60hz": 0,
+            "p95": 330
+          },
+          "launch": 872,
+          "lost": 0,
+          "peak_bodies": 10,
+          "peak_tick": 1,
+          "sleep": 915,
+          "sum": 126769,
+          "transitions": [],
+          "worst_tick": 0
+        },
+        {
+          "active_each_second": [
+            8,
+            8,
+            8,
+            8,
+            8,
+            8,
+            8,
+            8,
+            8,
+            8
+          ],
+          "contact": 8882,
+          "frame": {
+            "max": 8882,
+            "median": 132,
+            "n": 605,
+            "over_60hz": 0,
+            "p95": 183
+          },
+          "launch": 614,
+          "lost": 0,
+          "peak_bodies": 8,
+          "peak_tick": 1,
+          "sleep": 529,
+          "sum": 90816,
+          "transitions": [],
+          "worst_tick": 0
+        },
+        {
+          "active_each_second": [
+            36,
+            54,
+            90,
+            126,
+            144,
+            162,
+            162,
+            198,
+            234,
+            234,
+            252,
+            252,
+            252,
+            73,
+            51,
+            32,
+            9,
+            3,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "contact": 7214,
+          "frame": {
+            "max": 8436,
+            "median": 157,
+            "n": 3259,
+            "over_60hz": 0,
+            "p95": 4005
+          },
+          "launch": 4026,
+          "lost": 14,
+          "peak_bodies": 252,
+          "peak_tick": 621,
+          "sleep": 294,
+          "sum": 2765779,
+          "transitions": [
+            {
+              "lost": 1,
+              "tick": 1,
+              "us": 4026
+            },
+            {
+              "lost": 2,
+              "tick": 31,
+              "us": 2507
+            },
+            {
+              "lost": 3,
+              "tick": 80,
+              "us": 2733
+            },
+            {
+              "lost": 4,
+              "tick": 128,
+              "us": 3138
+            },
+            {
+              "lost": 5,
+              "tick": 165,
+              "us": 2827
+            },
+            {
+              "lost": 6,
+              "tick": 205,
+              "us": 3899
+            },
+            {
+              "lost": 7,
+              "tick": 239,
+              "us": 4442
+            },
+            {
+              "lost": 8,
+              "tick": 277,
+              "us": 5118
+            },
+            {
+              "lost": 9,
+              "tick": 311,
+              "us": 5224
+            },
+            {
+              "lost": 10,
+              "tick": 429,
+              "us": 5644
+            },
+            {
+              "lost": 11,
+              "tick": 466,
+              "us": 5325
+            },
+            {
+              "lost": 12,
+              "tick": 499,
+              "us": 5966
+            },
+            {
+              "lost": 13,
+              "tick": 538,
+              "us": 6345
+            },
+            {
+              "lost": 14,
+              "tick": 621,
+              "us": 8436
+            }
+          ],
+          "worst_tick": 621
+        }
+      ],
+      "top": true
+    }
+  ],
+  "unit": "us"
+}

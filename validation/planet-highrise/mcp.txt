@@ -1,0 +1,24 @@
+{
+  version: '4.7.1.stable.double.custom_build.a13da4feb',
+  raw: {
+    code: 0,
+    stdout: '4.7.1.stable.double.custom_build.a13da4feb\r\n',
+    stderr: '',
+    timedOut: false
+  }
+}
+managed godot-1
+{"active":0,"auto":false,"balance":1.16415321826935e-9,"busy":false,"floors":40,"focus":1,"hits":0,"lost":0,"peak":0,"stage":0,"target":[1116.5124455076,538.564300336926],"top":false}
+{"active":298,"auto":true,"balance":-2.3283064365387e-9,"busy":true,"floors":40,"focus":1,"hits":1,"lost":40,"peak":298,"stage":1,"target":[1116.5124455076,538.564300336926],"top":false}
+{"active":0,"auto":false,"balance":-7.91624188423157e-9,"busy":false,"floors":40,"focus":1,"hits":1,"lost":40,"peak":298,"stage":1,"target":[1116.5124455076,538.564300336926],"top":false}
+{"active":0,"auto":false,"balance":3.49245965480804e-10,"busy":false,"floors":20,"focus":1,"hits":0,"lost":0,"peak":0,"stage":0,"target":[1116.5124455076,538.564300336926],"top":false}
+{"active":0,"auto":false,"balance":6.98491930961609e-10,"busy":false,"floors":30,"focus":1,"hits":0,"lost":0,"peak":0,"stage":0,"target":[1116.5124455076,538.564300336926],"top":false}
+{"active":0,"auto":false,"balance":0,"busy":false,"floors":10,"focus":1,"hits":0,"lost":0,"peak":0,"stage":0,"target":[1116.5124455076,538.564300336926],"top":false}
+{"active":8,"auto":true,"balance":0,"busy":true,"floors":10,"focus":10,"hits":2,"lost":0,"peak":10,"stage":2,"target":[1116.5124455076,1710.98003985269],"top":true}
+{"active":54,"auto":true,"balance":-5.82076609134674e-11,"busy":true,"floors":10,"focus":7,"hits":3,"lost":3,"peak":54,"stage":3,"target":[1116.5124455076,1337.97982002219],"top":true}
+{"active":0,"auto":false,"balance":2.91038304567337e-10,"busy":false,"floors":10,"focus":1,"hits":3,"lost":10,"peak":180,"stage":3,"target":[1116.5124455076,538.564300336926],"top":true}
+{"active":0,"auto":false,"balance":0,"busy":false,"floors":10,"focus":1,"hits":0,"lost":0,"peak":0,"stage":0,"target":[1116.5124455076,538.564300336926],"top":false}
+{"active":88,"auto":false,"balance":1.74622982740402e-10,"busy":true,"floors":10,"focus":1,"hits":1,"lost":10,"peak":88,"stage":0,"target":[1116.5124455076,538.564300336926],"top":false}
+{"active":0,"auto":false,"balance":0,"busy":false,"floors":10,"focus":1,"hits":0,"lost":0,"peak":0,"stage":0,"target":[1116.5124455076,538.564300336926],"top":false}
+INPUT_DONE
+errors []
