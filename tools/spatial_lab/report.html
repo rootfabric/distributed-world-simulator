@@ -1,0 +1,58 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Шахта · Разбор прогона</title>
+<style>
+*{box-sizing:border-box}body{background:#0b1421;color:#e4efff;font:16px system-ui;margin:3vw auto;padding:0 18px;max-width:940px}
+header,nav,section{display:flex;align-items:center;gap:12px;flex-wrap:wrap}h1{font-size:28px;margin-right:auto}
+button,article{font:inherit;color:inherit;background:#162638;border:1px solid #304157;border-radius:9px;padding:9px 14px}
+button{cursor:pointer}button:hover{border-color:#48d9b0}article{flex:1;min-width:150px}b{font-size:22px}small,p{color:#afbed2}
+canvas,input{width:100%;accent-color:#48d9b0}canvas{margin:16px 0}nav{margin:10px 0}#time{margin-left:auto}
+</style>
+<header><h1>Шахта · Разбор прогона</h1><span id="stat"></span></header>
+<section id="nodes"></section>
+<canvas id="map" width="900" height="360"></canvas>
+<input id="bar" aria-label="Такт" type="range" min="0" value="0">
+<nav><button id="play">▶ Пуск</button><div id="jumps"></div><span id="time"></span></nav>
+<p id="facts"></p><p>Яркость ячейки показывает время расчёта. Золотая рамка отмечает участок передачи. Время сервера включает весь его шаг, в том числе подготовку копии. Проекции доступны только для чтения.</p>
+<script>
+const {run, frames}=__DATA__, get=id=>document.getElementById(id), ctx=get("map").getContext("2d");
+const colors={A:"#48d9b0",B:"#69b7ff",C:"#ffbd65"},bar=get("bar");
+const phase={AB:"Два сервера",ABC:"Три сервера",START_C:"Запуск C",COPY_C:"Подготовка C",RETURN:"Возврат на A"};
+bar.max=frames.length-1;
+get("stat").textContent=run.balance.items.toLocaleString("ru")+" предметов · "+run.hz+" Гц";
+let maximum=1,timer=null;
+for(const row of frames)for(const value of Object.values(row.cells_us))maximum=Math.max(value,maximum);
+function render(){
+ const row=frames[+bar.value],nodes=get("nodes");nodes.replaceChildren();
+ for(const name of ["A","B","C"]){
+  const el=document.createElement("article"),work=row.work_us[name];
+  el.innerHTML='<b style="color:'+colors[name]+'">'+name+'</b> &nbsp; '+(work===undefined?'нет расчёта':(work/1000).toFixed(2)+' мс')+
+  '<br><small>Проекций '+(row.projections[name]||0)+' · '+Object.keys(row.players).filter(k=>row.players[k]===name).join(' ')+'</small>';
+  nodes.append(el);
+ }
+ ctx.clearRect(0,0,900,360);
+ for(const [key,value] of Object.entries(row.cells_us)){
+  const [i,j]=key.split("-").map(Number),x=i*112+3,y=j*90+3,selected=row.selection.includes(key);
+  const name=i>=6?"B":selected&&["ABC","RETURN"].includes(row.phase)?"C":"A";
+  ctx.globalAlpha=.14+.52*Math.sqrt(value/maximum);ctx.fillStyle=colors[name];ctx.fillRect(x,y,108,86);
+  ctx.globalAlpha=1;if(selected){ctx.strokeStyle=colors.C;ctx.strokeRect(x,y,108,86)}
+  ctx.fillStyle="#fff";ctx.font="bold 15px system-ui";ctx.fillText(name+"  "+key,x+10,y+21);
+  ctx.font="13px system-ui";ctx.fillText(value+" мкс",x+10,y+70);
+ }
+ for(const [p,xy] of Object.entries(row.positions)){
+  const x=xy[0]*1.12+2,y=xy[1]*.9+2;
+  ctx.beginPath();ctx.arc(x,y,12,0,Math.PI*2);ctx.fillStyle="#0b1421";ctx.fill();
+  ctx.fillStyle="white";ctx.fillText(p,x-8,y+4);
+ }
+ get("time").textContent=phase[row.phase]+" · Такт "+row.tick+" / "+frames.length;
+ get("facts").textContent="Шаг с обработкой команд "+row.frame_ms.toFixed(2)+" мс · До фиксации "+row.ack_ms.toFixed(2)+" мс · Выбранный участок "+(row.selected_us/1000).toFixed(2)+" мс";
+}
+for(const e of run.transitions){
+ const b=document.createElement("button");b.textContent=e.source+" → "+e.target+" · "+e.barrier_ms.toFixed(1)+" мс";
+ b.onclick=()=>{bar.value=Math.min(+bar.max,frames.findIndex(f=>f.plan===e.plan)+1);render()};
+ get("jumps").appendChild(b);
+}
+function stop(){clearInterval(timer);timer=null;get("play").textContent="▶ Пуск"}
+get("play").onclick=()=>{if(timer){stop();return}if(+bar.value===+bar.max)bar.value=0;
+ get("play").textContent="Ⅱ Пауза";timer=setInterval(()=>{bar.value=+bar.value+1;render();if(+bar.value===+bar.max)stop()},1000/run.hz)};
+bar.oninput=render;render();
+</script></html>
