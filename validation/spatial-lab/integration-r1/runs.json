@@ -1124,8 +1124,8 @@
       }
     }
   },
-  "review_sha256": "d93ef1b7db4e9a6b2d156074e887899a614437ceccd14e6469e7deec289413a3",
-  "verification_sha256": "1c618388f437a92b963b1bdcf5f2c0ebb2d015868b416931a9e8ce51b1886669",
+  "review_sha256": "5d41acc9ac4b6fdc6adb7fbc4c3f2cf8366d0338152a271f4721c57c33ef07ed",
+  "verification_sha256": "a0425a3caf692fb09248c2c07f900cb823c9c61aa922f8c3ed0982b518d85447",
   "mvp5": [
     {
       "subject_head": "66424f68ba19613b305ac238c80ff7cfbf7d900a",
@@ -1230,5 +1230,7 @@
       "FAIL: test_live_proposed_r3_negative_ownership_mutations_fail_closed (test_project_control_proposed_r3_ownership_projection.ProposedR3OwnershipProjectionTests.test_live_proposed_r3_negative_ownership_mutations_fail_closed) [duplicate one T transition]",
       "FAIL: test_live_proposed_r3_standard_and_directional_are_non_red (test_project_control_proposed_r3_ownership_projection.ProposedR3OwnershipProjectionTests.test_live_proposed_r3_standard_and_directional_are_non_red)"
     ]
-  }
+  },
+  "review_source_crlf_sha256": "d93ef1b7db4e9a6b2d156074e887899a614437ceccd14e6469e7deec289413a3",
+  "verification_source_crlf_sha256": "1c618388f437a92b963b1bdcf5f2c0ebb2d015868b416931a9e8ce51b1886669"
 }
