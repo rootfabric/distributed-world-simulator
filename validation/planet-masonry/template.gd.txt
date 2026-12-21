@@ -1,0 +1,25 @@
+extends SceneTree
+const Wall = preload("res://scripts/research/fabric_planet/masonry_slab.gd")
+
+
+func _initialize() -> void:
+	var layout_times := []
+	var graph_times := []
+	for i in 31:
+		var start := Time.get_ticks_usec()
+		var data := Wall.Layout.new()
+		var middle := Time.get_ticks_usec()
+		data.compile_template(Wall.MORTAR)
+		var end := Time.get_ticks_usec()
+		layout_times.append(middle-start)
+		graph_times.append(end-middle)
+		if data.groups.size()!=1 or data.groups[0].size()!=68 or data.contacts.size()!=172:
+			print("FAIL template")
+			quit(1)
+			return
+	print("layout_us ",layout_times)
+	print("graph_us ",graph_times)
+	layout_times.sort()
+	graph_times.sort()
+	print("median_us ",layout_times[15]," ",graph_times[15])
+	quit()

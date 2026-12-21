@@ -1,0 +1,13 @@
+Godot Engine v4.7.1.stable.double.custom_build.a13da4feb (2026-07-13 21:00:28 UTC) - https://godotengine.org
+
+first_us 3121
+support removed lower 2 remaining contacts 4 released after 6
+horizontal work seam 774.0 concrete 2700.0
+compile_us 1183 blocks 68 contacts 172
+pair false hit_us [2216, 2097, 9523] park_us 204 kg 202.5
+pair true hit_us [2543, 2133, 2218, 10827] park_us 389 kg 405.0
+energy 1200.0 us 6884 anchored 12230.15625 active 6
+energy 43008.0 us 31720 anchored 8873.0859375 active 11
+bed_us [2653, 2766, 2014, 2203, 1908, 1792, 11360] loose_blocks 34 kg 6480.0
+district_us 75084 bodies 100 shapes 100 idle600_us 2627 visits 0
+MASONRY_TEST checks 17948 idle_visits 0 errors 0
