@@ -1,0 +1,1213 @@
+{
+  "source": "1e3b91f61f6f351ae3be7ad708f3fba65050cfd9",
+  "tree": "bcdf8cde9a7f0b5ad7cdb71bc759466588acad77",
+  "base": "949e191748b665dfa3b635d074e806059bfe0985",
+  "prior": "eca5a86fffa53299741235a57aeb6f0468f1413e",
+  "playtest": {
+    "folder": "20261221-184633-34780",
+    "result": "PASS",
+    "report_sha256": "9e8e2231dd9229d7fc328bc8a4653565542a316e006ecd44cf33dc9efb148c36",
+    "processes": {
+      "server": {
+        "pid": 34720,
+        "exit_code": 0
+      },
+      "a": {
+        "pid": 28604,
+        "exit_code": 0
+      },
+      "b": {
+        "pid": 21476,
+        "exit_code": 0
+      },
+      "server-recovered": {
+        "pid": 35508,
+        "exit_code": 1
+      }
+    },
+    "frame_count": 1050,
+    "events": [
+      {
+        "event": "ready",
+        "items": 10000,
+        "m3": 34720,
+        "tick": 0,
+        "time_ms": 1797842815340,
+        "workers": {
+          "A": 34776,
+          "B": 32052
+        }
+      },
+      {
+        "actor": "a",
+        "event": "movement",
+        "generation": 1,
+        "key": "2-1",
+        "pid": 34776,
+        "role": "A",
+        "seq": 1,
+        "server_tick": 214,
+        "tick": 35,
+        "time_ms": 1797842818833
+      },
+      {
+        "actor": "b",
+        "event": "movement",
+        "generation": 1,
+        "key": "2-1",
+        "pid": 34776,
+        "role": "A",
+        "seq": 1,
+        "server_tick": 492,
+        "tick": 81,
+        "time_ms": 1797842823722
+      },
+      {
+        "event": "starting",
+        "keys": [
+          "2-1"
+        ],
+        "load": 231.5,
+        "tick": 144,
+        "time_ms": 1797842830202
+      },
+      {
+        "dst": "C",
+        "event": "transfer",
+        "generations": {
+          "2-1": 2
+        },
+        "pid": 29324,
+        "players": [
+          "a",
+          "b"
+        ],
+        "src": "A",
+        "stale_rejected": true,
+        "tick": 149,
+        "time_ms": 1797842830696,
+        "view": {
+          "construction": "fb7a997c9b1c8f1680c978712a0381b587474dc96e826a8d5dd5bc66b7cb5a0e",
+          "items": "c63760ea082b7f59c4f7b42932b88cb4137a946d2f95c8b323d93cefa0ed550d"
+        }
+      },
+      {
+        "actor": "a",
+        "event": "movement",
+        "generation": 2,
+        "key": "2-1",
+        "pid": 29324,
+        "role": "C",
+        "seq": 28,
+        "server_tick": 895,
+        "tick": 149,
+        "time_ms": 1797842830702
+      },
+      {
+        "actor": "b",
+        "event": "movement",
+        "generation": 2,
+        "key": "2-1",
+        "pid": 29324,
+        "role": "C",
+        "seq": 7,
+        "server_tick": 895,
+        "tick": 149,
+        "time_ms": 1797842830705
+      },
+      {
+        "dst": "C",
+        "event": "restart",
+        "generations": {
+          "2-1": 3
+        },
+        "pid": 32860,
+        "players": [
+          "a",
+          "b"
+        ],
+        "src": "C",
+        "stale_rejected": true,
+        "tick": 151,
+        "time_ms": 1797842833836,
+        "view": {
+          "construction": "970d091738801a372884df7268d36bdf7b4fd2d71de86f6b288707ce3582523b",
+          "items": "4bd00c462e84dd2490be2d6df935567566dde686e9bd6cff83e200f7d2a6b696"
+        }
+      },
+      {
+        "event": "recovered",
+        "ms": 438.0,
+        "old_pid": 29324,
+        "pid": 32860,
+        "role": "C",
+        "tick": 151,
+        "time_ms": 1797842833836
+      },
+      {
+        "actor": "a",
+        "event": "movement",
+        "generation": 3,
+        "key": "2-1",
+        "pid": 32860,
+        "role": "C",
+        "seq": 28,
+        "server_tick": 913,
+        "tick": 152,
+        "time_ms": 1797842833883
+      },
+      {
+        "actor": "b",
+        "event": "movement",
+        "generation": 3,
+        "key": "2-1",
+        "pid": 32860,
+        "role": "C",
+        "seq": 7,
+        "server_tick": 913,
+        "tick": 152,
+        "time_ms": 1797842833885
+      },
+      {
+        "actor": "a",
+        "event": "movement",
+        "generation": 1,
+        "key": "3-1",
+        "pid": 34776,
+        "role": "A",
+        "seq": 33,
+        "server_tick": 964,
+        "tick": 160,
+        "time_ms": 1797842834690
+      },
+      {
+        "actor": "a",
+        "event": "movement",
+        "generation": 1,
+        "key": "6-1",
+        "pid": 32052,
+        "role": "B",
+        "seq": 39,
+        "server_tick": 1004,
+        "tick": 167,
+        "time_ms": 1797842835393
+      },
+      {
+        "actor": "a",
+        "event": "movement",
+        "generation": 3,
+        "key": "2-1",
+        "pid": 32860,
+        "role": "C",
+        "seq": 68,
+        "server_tick": 1225,
+        "tick": 204,
+        "time_ms": 1797842839172
+      },
+      {
+        "actor": "b",
+        "event": "movement",
+        "generation": 1,
+        "key": "3-1",
+        "pid": 34776,
+        "role": "A",
+        "seq": 13,
+        "server_tick": 1302,
+        "tick": 216,
+        "time_ms": 1797842840573
+      },
+      {
+        "actor": "b",
+        "event": "movement",
+        "generation": 1,
+        "key": "6-1",
+        "pid": 32052,
+        "role": "B",
+        "seq": 18,
+        "server_tick": 1342,
+        "tick": 223,
+        "time_ms": 1797842841213
+      },
+      {
+        "actor": "b",
+        "event": "movement",
+        "generation": 3,
+        "key": "2-1",
+        "pid": 32860,
+        "role": "C",
+        "seq": 46,
+        "server_tick": 1538,
+        "tick": 256,
+        "time_ms": 1797842844687
+      },
+      {
+        "dst": "A",
+        "event": "transfer",
+        "generations": {
+          "2-1": 4
+        },
+        "pid": 34776,
+        "players": [
+          "a",
+          "b"
+        ],
+        "src": "C",
+        "stale_rejected": true,
+        "tick": 290,
+        "time_ms": 1797842847995,
+        "view": {
+          "construction": "970d091738801a372884df7268d36bdf7b4fd2d71de86f6b288707ce3582523b",
+          "items": "4bd00c462e84dd2490be2d6df935567566dde686e9bd6cff83e200f7d2a6b696"
+        }
+      },
+      {
+        "actor": "a",
+        "event": "movement",
+        "generation": 4,
+        "key": "2-1",
+        "pid": 34776,
+        "role": "A",
+        "seq": 73,
+        "server_tick": 1741,
+        "tick": 290,
+        "time_ms": 1797842848130
+      },
+      {
+        "actor": "b",
+        "event": "movement",
+        "generation": 4,
+        "key": "2-1",
+        "pid": 34776,
+        "role": "A",
+        "seq": 51,
+        "server_tick": 1741,
+        "tick": 290,
+        "time_ms": 1797842848132
+      }
+    ],
+    "frames_sha256": "0d864670b1eea7cac142edd19bdf44e0151627b214c10f6dce3b8e6f934097c2",
+    "steps": 42,
+    "loaded_frames": {
+      "AB": {
+        "n": 19,
+        "max_worker_ms": {
+          "50": 70.092,
+          "95": 95.322,
+          "100": 95.322
+        },
+        "foreground_ms": {
+          "50": 5.281,
+          "95": 15.679,
+          "100": 15.679
+        }
+      },
+      "ABC": {
+        "n": 114,
+        "max_worker_ms": {
+          "50": 60.377,
+          "95": 72.168,
+          "100": 84.205
+        },
+        "foreground_ms": {
+          "50": 5.745,
+          "95": 20.32,
+          "100": 509.303
+        }
+      }
+    },
+    "final_moves": {
+      "a/A": 5281,
+      "a/B": 221,
+      "a/C": 585,
+      "b/A": 4933,
+      "b/B": 196,
+      "b/C": 610
+    },
+    "source_unchanged": true,
+    "states": {
+      "initial": {
+        "stages": 0,
+        "complete": false,
+        "construct": "",
+        "items": "bcf32a3b103760de589ecee957ef19c19543fa7304b14cf79fda8cda9b55156b",
+        "resource": "6dfec6914bfb10d6487c32268be654370dc9800ddcffcd385b967caa8578885b",
+        "construction": "fb7a997c9b1c8f1680c978712a0381b587474dc96e826a8d5dd5bc66b7cb5a0e",
+        "sessions": {
+          "a": "425260a5d7c7f0c6aa53256e85048b943dbaf7bd9133b984cc57ce5ae08cd36b",
+          "b": "9c6eb5a8796a4cf820b576d76e0c429e1bba90e4df7799100769dbb35ad73709"
+        },
+        "ore": [
+          {
+            "quantity": 8.0,
+            "location": {
+              "kind": "WORLD"
+            }
+          }
+        ]
+      },
+      "mined": {
+        "stages": 0,
+        "complete": false,
+        "construct": "",
+        "items": "aadc75beca0ce50b1cd840126110ec0c64fcc9c9506b954c2ddff0ca36ffe7cf",
+        "resource": "b1d9157ca8ee6b034b82e50f1960cf56cdd31a52b71bcad4dac40eefc544aa36",
+        "construction": "fb7a997c9b1c8f1680c978712a0381b587474dc96e826a8d5dd5bc66b7cb5a0e",
+        "sessions": {
+          "a": "425260a5d7c7f0c6aa53256e85048b943dbaf7bd9133b984cc57ce5ae08cd36b",
+          "b": "9c6eb5a8796a4cf820b576d76e0c429e1bba90e4df7799100769dbb35ad73709"
+        },
+        "ore": [
+          {
+            "quantity": 3.0,
+            "location": {
+              "kind": "INVENTORY",
+              "player_id": "a",
+              "slot_index": 0.0
+            }
+          },
+          {
+            "quantity": 8.0,
+            "location": {
+              "kind": "WORLD"
+            }
+          }
+        ]
+      },
+      "mine-replay": {
+        "stages": 0,
+        "complete": false,
+        "construct": "",
+        "items": "aadc75beca0ce50b1cd840126110ec0c64fcc9c9506b954c2ddff0ca36ffe7cf",
+        "resource": "b1d9157ca8ee6b034b82e50f1960cf56cdd31a52b71bcad4dac40eefc544aa36",
+        "construction": "fb7a997c9b1c8f1680c978712a0381b587474dc96e826a8d5dd5bc66b7cb5a0e",
+        "sessions": {
+          "a": "425260a5d7c7f0c6aa53256e85048b943dbaf7bd9133b984cc57ce5ae08cd36b",
+          "b": "9c6eb5a8796a4cf820b576d76e0c429e1bba90e4df7799100769dbb35ad73709"
+        },
+        "ore": [
+          {
+            "quantity": 3.0,
+            "location": {
+              "kind": "INVENTORY",
+              "player_id": "a",
+              "slot_index": 0.0
+            }
+          },
+          {
+            "quantity": 8.0,
+            "location": {
+              "kind": "WORLD"
+            }
+          }
+        ]
+      },
+      "stored": {
+        "stages": 0,
+        "complete": false,
+        "construct": "",
+        "items": "3b5f1ced09328629667f8c50905af344c6d768fd2c7161f60579f69ba2c32881",
+        "resource": "b1d9157ca8ee6b034b82e50f1960cf56cdd31a52b71bcad4dac40eefc544aa36",
+        "construction": "fb7a997c9b1c8f1680c978712a0381b587474dc96e826a8d5dd5bc66b7cb5a0e",
+        "sessions": {
+          "a": "425260a5d7c7f0c6aa53256e85048b943dbaf7bd9133b984cc57ce5ae08cd36b",
+          "b": "9c6eb5a8796a4cf820b576d76e0c429e1bba90e4df7799100769dbb35ad73709"
+        },
+        "ore": [
+          {
+            "quantity": 3.0,
+            "location": {
+              "container_id": "container/shared/crate/1",
+              "kind": "CONTAINER",
+              "slot_index": 0.0
+            }
+          },
+          {
+            "quantity": 8.0,
+            "location": {
+              "kind": "WORLD"
+            }
+          }
+        ]
+      },
+      "received": {
+        "stages": 0,
+        "complete": false,
+        "construct": "",
+        "items": "f9ee62550ae3df000c7b4d77917ae519c98a58763923e67732e8fc4b53abae9d",
+        "resource": "b1d9157ca8ee6b034b82e50f1960cf56cdd31a52b71bcad4dac40eefc544aa36",
+        "construction": "fb7a997c9b1c8f1680c978712a0381b587474dc96e826a8d5dd5bc66b7cb5a0e",
+        "sessions": {
+          "a": "425260a5d7c7f0c6aa53256e85048b943dbaf7bd9133b984cc57ce5ae08cd36b",
+          "b": "9c6eb5a8796a4cf820b576d76e0c429e1bba90e4df7799100769dbb35ad73709"
+        },
+        "ore": [
+          {
+            "quantity": 3.0,
+            "location": {
+              "kind": "INVENTORY",
+              "player_id": "b",
+              "slot_index": 0.0
+            }
+          },
+          {
+            "quantity": 8.0,
+            "location": {
+              "kind": "WORLD"
+            }
+          }
+        ]
+      },
+      "on-C": {
+        "stages": 0,
+        "complete": false,
+        "construct": "",
+        "items": "c63760ea082b7f59c4f7b42932b88cb4137a946d2f95c8b323d93cefa0ed550d",
+        "resource": "b1d9157ca8ee6b034b82e50f1960cf56cdd31a52b71bcad4dac40eefc544aa36",
+        "construction": "fb7a997c9b1c8f1680c978712a0381b587474dc96e826a8d5dd5bc66b7cb5a0e",
+        "sessions": {
+          "a": "425260a5d7c7f0c6aa53256e85048b943dbaf7bd9133b984cc57ce5ae08cd36b",
+          "b": "9c6eb5a8796a4cf820b576d76e0c429e1bba90e4df7799100769dbb35ad73709"
+        },
+        "ore": [
+          {
+            "quantity": 3.0,
+            "location": {
+              "kind": "INVENTORY",
+              "player_id": "b",
+              "slot_index": 0.0
+            }
+          },
+          {
+            "quantity": 8.0,
+            "location": {
+              "kind": "WORLD"
+            }
+          }
+        ]
+      },
+      "foundation": {
+        "stages": 1,
+        "complete": false,
+        "construct": "2b6fa16aea2a3e0211a7a8984887dfbf4c088bdd84d1a2d30110c6ef96e00854",
+        "items": "4bd00c462e84dd2490be2d6df935567566dde686e9bd6cff83e200f7d2a6b696",
+        "resource": "b1d9157ca8ee6b034b82e50f1960cf56cdd31a52b71bcad4dac40eefc544aa36",
+        "construction": "970d091738801a372884df7268d36bdf7b4fd2d71de86f6b288707ce3582523b",
+        "sessions": {
+          "a": "425260a5d7c7f0c6aa53256e85048b943dbaf7bd9133b984cc57ce5ae08cd36b",
+          "b": "9c6eb5a8796a4cf820b576d76e0c429e1bba90e4df7799100769dbb35ad73709"
+        },
+        "ore": [
+          {
+            "quantity": 1.0,
+            "location": {
+              "kind": "INVENTORY",
+              "player_id": "b",
+              "slot_index": 0.0
+            }
+          },
+          {
+            "quantity": 8.0,
+            "location": {
+              "kind": "WORLD"
+            }
+          }
+        ]
+      },
+      "after-crash": {
+        "stages": 1,
+        "complete": false,
+        "construct": "2b6fa16aea2a3e0211a7a8984887dfbf4c088bdd84d1a2d30110c6ef96e00854",
+        "items": "4bd00c462e84dd2490be2d6df935567566dde686e9bd6cff83e200f7d2a6b696",
+        "resource": "b1d9157ca8ee6b034b82e50f1960cf56cdd31a52b71bcad4dac40eefc544aa36",
+        "construction": "970d091738801a372884df7268d36bdf7b4fd2d71de86f6b288707ce3582523b",
+        "sessions": {
+          "a": "425260a5d7c7f0c6aa53256e85048b943dbaf7bd9133b984cc57ce5ae08cd36b",
+          "b": "9c6eb5a8796a4cf820b576d76e0c429e1bba90e4df7799100769dbb35ad73709"
+        },
+        "ore": [
+          {
+            "quantity": 1.0,
+            "location": {
+              "kind": "INVENTORY",
+              "player_id": "b",
+              "slot_index": 0.0
+            }
+          },
+          {
+            "quantity": 8.0,
+            "location": {
+              "kind": "WORLD"
+            }
+          }
+        ]
+      },
+      "after-seam-a": {
+        "stages": 1,
+        "complete": false,
+        "construct": "2b6fa16aea2a3e0211a7a8984887dfbf4c088bdd84d1a2d30110c6ef96e00854",
+        "items": "4bd00c462e84dd2490be2d6df935567566dde686e9bd6cff83e200f7d2a6b696",
+        "resource": "b1d9157ca8ee6b034b82e50f1960cf56cdd31a52b71bcad4dac40eefc544aa36",
+        "construction": "970d091738801a372884df7268d36bdf7b4fd2d71de86f6b288707ce3582523b",
+        "sessions": {
+          "a": "425260a5d7c7f0c6aa53256e85048b943dbaf7bd9133b984cc57ce5ae08cd36b",
+          "b": "9c6eb5a8796a4cf820b576d76e0c429e1bba90e4df7799100769dbb35ad73709"
+        },
+        "ore": [
+          {
+            "quantity": 1.0,
+            "location": {
+              "kind": "INVENTORY",
+              "player_id": "b",
+              "slot_index": 0.0
+            }
+          },
+          {
+            "quantity": 8.0,
+            "location": {
+              "kind": "WORLD"
+            }
+          }
+        ]
+      },
+      "after-seam-b": {
+        "stages": 1,
+        "complete": false,
+        "construct": "2b6fa16aea2a3e0211a7a8984887dfbf4c088bdd84d1a2d30110c6ef96e00854",
+        "items": "4bd00c462e84dd2490be2d6df935567566dde686e9bd6cff83e200f7d2a6b696",
+        "resource": "b1d9157ca8ee6b034b82e50f1960cf56cdd31a52b71bcad4dac40eefc544aa36",
+        "construction": "970d091738801a372884df7268d36bdf7b4fd2d71de86f6b288707ce3582523b",
+        "sessions": {
+          "a": "425260a5d7c7f0c6aa53256e85048b943dbaf7bd9133b984cc57ce5ae08cd36b",
+          "b": "9c6eb5a8796a4cf820b576d76e0c429e1bba90e4df7799100769dbb35ad73709"
+        },
+        "ore": [
+          {
+            "quantity": 1.0,
+            "location": {
+              "kind": "INVENTORY",
+              "player_id": "b",
+              "slot_index": 0.0
+            }
+          },
+          {
+            "quantity": 8.0,
+            "location": {
+              "kind": "WORLD"
+            }
+          }
+        ]
+      },
+      "returned": {
+        "stages": 1,
+        "complete": false,
+        "construct": "2b6fa16aea2a3e0211a7a8984887dfbf4c088bdd84d1a2d30110c6ef96e00854",
+        "items": "4bd00c462e84dd2490be2d6df935567566dde686e9bd6cff83e200f7d2a6b696",
+        "resource": "b1d9157ca8ee6b034b82e50f1960cf56cdd31a52b71bcad4dac40eefc544aa36",
+        "construction": "970d091738801a372884df7268d36bdf7b4fd2d71de86f6b288707ce3582523b",
+        "sessions": {
+          "a": "425260a5d7c7f0c6aa53256e85048b943dbaf7bd9133b984cc57ce5ae08cd36b",
+          "b": "9c6eb5a8796a4cf820b576d76e0c429e1bba90e4df7799100769dbb35ad73709"
+        },
+        "ore": [
+          {
+            "quantity": 1.0,
+            "location": {
+              "kind": "INVENTORY",
+              "player_id": "b",
+              "slot_index": 0.0
+            }
+          },
+          {
+            "quantity": 8.0,
+            "location": {
+              "kind": "WORLD"
+            }
+          }
+        ]
+      },
+      "reconnected": {
+        "stages": 1,
+        "complete": false,
+        "construct": "2b6fa16aea2a3e0211a7a8984887dfbf4c088bdd84d1a2d30110c6ef96e00854",
+        "items": "4bd00c462e84dd2490be2d6df935567566dde686e9bd6cff83e200f7d2a6b696",
+        "resource": "b1d9157ca8ee6b034b82e50f1960cf56cdd31a52b71bcad4dac40eefc544aa36",
+        "construction": "970d091738801a372884df7268d36bdf7b4fd2d71de86f6b288707ce3582523b",
+        "sessions": {
+          "a": "425260a5d7c7f0c6aa53256e85048b943dbaf7bd9133b984cc57ce5ae08cd36b",
+          "b": "185c01254f66e90c5764442f09e83f47c69c494095a18128e9b37a2c815044e1"
+        },
+        "ore": [
+          {
+            "quantity": 1.0,
+            "location": {
+              "kind": "INVENTORY",
+              "player_id": "b",
+              "slot_index": 0.0
+            }
+          },
+          {
+            "quantity": 8.0,
+            "location": {
+              "kind": "WORLD"
+            }
+          }
+        ]
+      },
+      "recovered": {
+        "stages": 1,
+        "complete": false,
+        "construct": "2b6fa16aea2a3e0211a7a8984887dfbf4c088bdd84d1a2d30110c6ef96e00854",
+        "items": "4bd00c462e84dd2490be2d6df935567566dde686e9bd6cff83e200f7d2a6b696",
+        "resource": "b1d9157ca8ee6b034b82e50f1960cf56cdd31a52b71bcad4dac40eefc544aa36",
+        "construction": "970d091738801a372884df7268d36bdf7b4fd2d71de86f6b288707ce3582523b",
+        "sessions": {
+          "a": "cebe3289091b45b4a8b1de42bffe5c69b97e94dd5f60e236b27e16ffcd4f8901",
+          "b": "8d3b88f62db295310fc2bc575925837a05d5b3ee3726d2230ba3ab16ef7b6d43"
+        },
+        "ore": [
+          {
+            "quantity": 1.0,
+            "location": {
+              "kind": "INVENTORY",
+              "player_id": "b",
+              "slot_index": 0.0
+            }
+          },
+          {
+            "quantity": 8.0,
+            "location": {
+              "kind": "WORLD"
+            }
+          }
+        ]
+      },
+      "walls": {
+        "stages": 2,
+        "complete": false,
+        "construct": "c490818a86b1c391fd3a9bbc9bf45c37bcd1f0afcb390870bd2a7c9137bbcc3c",
+        "items": "fde0394f12a7ca1448ee7347c20527d6c4c8c52d81c0b8131d3bcb4c69dd6c08",
+        "resource": "d69646173451559ff8b86229ac5c5de9ef58e882b6910b2efc72e6ab74ff623f",
+        "construction": "8e5706567b529518528dd381d1bfbb3a46f08fca46f14545134c8a791f349dde",
+        "sessions": {
+          "a": "cebe3289091b45b4a8b1de42bffe5c69b97e94dd5f60e236b27e16ffcd4f8901",
+          "b": "8d3b88f62db295310fc2bc575925837a05d5b3ee3726d2230ba3ab16ef7b6d43"
+        },
+        "ore": [
+          {
+            "quantity": 1.0,
+            "location": {
+              "kind": "INVENTORY",
+              "player_id": "b",
+              "slot_index": 0.0
+            }
+          },
+          {
+            "quantity": 8.0,
+            "location": {
+              "kind": "WORLD"
+            }
+          }
+        ]
+      },
+      "complete": {
+        "stages": 3,
+        "complete": true,
+        "construct": "bd6b2d5852dcb3abdf1e69906ffb2b0d0f76fa6f94e641939216c95d587008e9",
+        "items": "f6b577648520296d9aa32fa0910ef5094fd708627ee937e64f25a9fc00e8b9a8",
+        "resource": "5fa6d40b77da1e3c4d2a905d561ceef8dabbb02da60172367fce048499e55860",
+        "construction": "119a2481c896849446a25f817c6c7563d41e1d21f75762645dd67b9f909afb66",
+        "sessions": {
+          "a": "cebe3289091b45b4a8b1de42bffe5c69b97e94dd5f60e236b27e16ffcd4f8901",
+          "b": "8d3b88f62db295310fc2bc575925837a05d5b3ee3726d2230ba3ab16ef7b6d43"
+        },
+        "ore": [
+          {
+            "quantity": 8.0,
+            "location": {
+              "kind": "WORLD"
+            }
+          }
+        ]
+      }
+    },
+    "commands_sha256": "14fa3cb9328a6bd809abbf78071586f043e51b26623eaf49a507bce069d84a18",
+    "commands": [
+      {
+        "actor": "a",
+        "method": "move",
+        "ms": 0,
+        "ok": true,
+        "error": ""
+      },
+      {
+        "actor": "a",
+        "method": "item",
+        "ms": 306,
+        "ok": true,
+        "error": ""
+      },
+      {
+        "actor": "a",
+        "method": "mine",
+        "ms": 245,
+        "ok": true,
+        "error": ""
+      },
+      {
+        "actor": "a",
+        "method": "mine",
+        "ms": 22,
+        "ok": true,
+        "error": ""
+      },
+      {
+        "actor": "a",
+        "method": "move",
+        "ms": 0,
+        "ok": true,
+        "error": ""
+      },
+      {
+        "actor": "a",
+        "method": "item",
+        "ms": 327,
+        "ok": true,
+        "error": ""
+      },
+      {
+        "actor": "b",
+        "method": "move",
+        "ms": 0,
+        "ok": true,
+        "error": ""
+      },
+      {
+        "actor": "b",
+        "method": "item",
+        "ms": 390,
+        "ok": true,
+        "error": ""
+      },
+      {
+        "actor": "a",
+        "method": "item",
+        "ms": 66,
+        "ok": false,
+        "error": "P1A_WAIT_PRIOR_PERIODIC"
+      },
+      {
+        "actor": "a",
+        "method": "item",
+        "ms": 55,
+        "ok": false,
+        "error": "P1A_WAIT_PRIOR_PERIODIC"
+      },
+      {
+        "actor": "a",
+        "method": "item",
+        "ms": 503,
+        "ok": true,
+        "error": ""
+      },
+      {
+        "actor": "b",
+        "method": "item",
+        "ms": 475,
+        "ok": true,
+        "error": ""
+      },
+      {
+        "actor": "a",
+        "method": "item",
+        "ms": 602,
+        "ok": true,
+        "error": ""
+      },
+      {
+        "actor": "b",
+        "method": "item",
+        "ms": 814,
+        "ok": true,
+        "error": ""
+      },
+      {
+        "actor": "b",
+        "method": "build",
+        "ms": 1943,
+        "ok": true,
+        "error": ""
+      },
+      {
+        "actor": "a",
+        "method": "move",
+        "ms": 0,
+        "ok": true,
+        "error": ""
+      },
+      {
+        "actor": "a",
+        "method": "move",
+        "ms": 0,
+        "ok": true,
+        "error": ""
+      },
+      {
+        "actor": "b",
+        "method": "move",
+        "ms": 0,
+        "ok": true,
+        "error": ""
+      },
+      {
+        "actor": "b",
+        "method": "move",
+        "ms": 0,
+        "ok": true,
+        "error": ""
+      },
+      {
+        "actor": "b",
+        "method": "reconnect",
+        "ms": 0,
+        "ok": true,
+        "error": ""
+      },
+      {
+        "actor": "a",
+        "method": "move",
+        "ms": 0,
+        "ok": true,
+        "error": ""
+      },
+      {
+        "actor": "a",
+        "method": "mine",
+        "ms": 1068,
+        "ok": true,
+        "error": ""
+      },
+      {
+        "actor": "a",
+        "method": "build",
+        "ms": 2279,
+        "ok": true,
+        "error": ""
+      },
+      {
+        "actor": "b",
+        "method": "move",
+        "ms": 0,
+        "ok": true,
+        "error": ""
+      },
+      {
+        "actor": "b",
+        "method": "item",
+        "ms": 1476,
+        "ok": true,
+        "error": ""
+      },
+      {
+        "actor": "b",
+        "method": "mine",
+        "ms": 3494,
+        "ok": true,
+        "error": ""
+      },
+      {
+        "actor": "b",
+        "method": "build",
+        "ms": 2747,
+        "ok": true,
+        "error": ""
+      },
+      {
+        "actor": "a",
+        "method": "quit",
+        "ms": 2263,
+        "ok": true,
+        "error": ""
+      },
+      {
+        "actor": "b",
+        "method": "quit",
+        "ms": 2215,
+        "ok": true,
+        "error": ""
+      }
+    ]
+  },
+  "visual": {
+    "folder": "20261221-184722",
+    "result": "PASS",
+    "report_sha256": "b70cea464b8ab56c9ce56861a1dd4851007e5b82963d985d40923fec5a6cfc34",
+    "processes": {
+      "server": 1,
+      "a": 0,
+      "b": 0
+    },
+    "frame_count": 342,
+    "events": [
+      {
+        "event": "ready",
+        "items": 6000,
+        "m3": 29916,
+        "tick": 0,
+        "time_ms": 1797842860186,
+        "workers": {
+          "A": 14224,
+          "B": 20600
+        }
+      },
+      {
+        "actor": "b",
+        "event": "movement",
+        "generation": 1,
+        "key": "2-1",
+        "pid": 14224,
+        "role": "A",
+        "seq": 1,
+        "server_tick": 472,
+        "tick": 78,
+        "time_ms": 1797842867947
+      },
+      {
+        "actor": "a",
+        "event": "movement",
+        "generation": 1,
+        "key": "2-1",
+        "pid": 14224,
+        "role": "A",
+        "seq": 1,
+        "server_tick": 480,
+        "tick": 79,
+        "time_ms": 1797842868088
+      },
+      {
+        "event": "starting",
+        "keys": [
+          "2-1"
+        ],
+        "load": 189.2,
+        "tick": 162,
+        "time_ms": 1797842876296
+      },
+      {
+        "dst": "C",
+        "event": "transfer",
+        "generations": {
+          "2-1": 2
+        },
+        "pid": 10548,
+        "players": [
+          "a",
+          "b"
+        ],
+        "src": "A",
+        "stale_rejected": true,
+        "tick": 166,
+        "time_ms": 1797842876698,
+        "view": {
+          "construction": "fb7a997c9b1c8f1680c978712a0381b587474dc96e826a8d5dd5bc66b7cb5a0e",
+          "items": "4e452adc6d7a05fd1b5ba2e7315ba545531ad2cb7517156ef7cb5e3a81e40bc0"
+        }
+      },
+      {
+        "actor": "a",
+        "event": "movement",
+        "generation": 2,
+        "key": "2-1",
+        "pid": 10548,
+        "role": "C",
+        "seq": 153,
+        "server_tick": 997,
+        "tick": 166,
+        "time_ms": 1797842876711
+      },
+      {
+        "actor": "b",
+        "event": "movement",
+        "generation": 2,
+        "key": "2-1",
+        "pid": 10548,
+        "role": "C",
+        "seq": 196,
+        "server_tick": 997,
+        "tick": 166,
+        "time_ms": 1797842876713
+      },
+      {
+        "dst": "C",
+        "event": "restart",
+        "generations": {
+          "2-1": 3
+        },
+        "pid": 12568,
+        "players": [
+          "a",
+          "b"
+        ],
+        "src": "C",
+        "stale_rejected": true,
+        "tick": 167,
+        "time_ms": 1797842877202,
+        "view": {
+          "construction": "fb7a997c9b1c8f1680c978712a0381b587474dc96e826a8d5dd5bc66b7cb5a0e",
+          "items": "4e452adc6d7a05fd1b5ba2e7315ba545531ad2cb7517156ef7cb5e3a81e40bc0"
+        }
+      },
+      {
+        "event": "recovered",
+        "ms": 375.0,
+        "old_pid": 10548,
+        "pid": 12568,
+        "role": "C",
+        "tick": 167,
+        "time_ms": 1797842877203
+      },
+      {
+        "actor": "a",
+        "event": "movement",
+        "generation": 3,
+        "key": "2-1",
+        "pid": 12568,
+        "role": "C",
+        "seq": 155,
+        "server_tick": 1004,
+        "tick": 167,
+        "time_ms": 1797842877204
+      },
+      {
+        "actor": "b",
+        "event": "movement",
+        "generation": 3,
+        "key": "2-1",
+        "pid": 12568,
+        "role": "C",
+        "seq": 198,
+        "server_tick": 1004,
+        "tick": 167,
+        "time_ms": 1797842877205
+      },
+      {
+        "actor": "b",
+        "event": "movement",
+        "generation": 1,
+        "key": "3-1",
+        "pid": 14224,
+        "role": "A",
+        "seq": 286,
+        "server_tick": 1210,
+        "tick": 201,
+        "time_ms": 1797842880518
+      },
+      {
+        "actor": "b",
+        "event": "movement",
+        "generation": 1,
+        "key": "6-1",
+        "pid": 20600,
+        "role": "B",
+        "seq": 320,
+        "server_tick": 1299,
+        "tick": 216,
+        "time_ms": 1797842882008
+      },
+      {
+        "actor": "b",
+        "event": "movement",
+        "generation": 3,
+        "key": "2-1",
+        "pid": 12568,
+        "role": "C",
+        "seq": 452,
+        "server_tick": 1642,
+        "tick": 273,
+        "time_ms": 1797842887731
+      },
+      {
+        "actor": "b",
+        "event": "movement",
+        "generation": 1,
+        "key": "1-1",
+        "pid": 14224,
+        "role": "A",
+        "seq": 461,
+        "server_tick": 1667,
+        "tick": 277,
+        "time_ms": 1797842888151
+      },
+      {
+        "dst": "A",
+        "event": "transfer",
+        "generations": {
+          "2-1": 4
+        },
+        "pid": 14224,
+        "players": [
+          "a"
+        ],
+        "src": "C",
+        "stale_rejected": true,
+        "tick": 334,
+        "time_ms": 1797842893764,
+        "view": {
+          "construction": "fb7a997c9b1c8f1680c978712a0381b587474dc96e826a8d5dd5bc66b7cb5a0e",
+          "items": "4e452adc6d7a05fd1b5ba2e7315ba545531ad2cb7517156ef7cb5e3a81e40bc0"
+        }
+      },
+      {
+        "actor": "a",
+        "event": "movement",
+        "generation": 4,
+        "key": "2-1",
+        "pid": 14224,
+        "role": "A",
+        "seq": 483,
+        "server_tick": 2005,
+        "tick": 334,
+        "time_ms": 1797842893828
+      }
+    ],
+    "frames_sha256": "196ecbb91626b1f76219869f7c7700986a913809b138be70e0019d0aa3ceb524",
+    "steps": 62,
+    "loaded_frames": {
+      "AB": {
+        "n": 20,
+        "max_worker_ms": {
+          "50": 63.594,
+          "95": 75.687,
+          "100": 77.419
+        },
+        "foreground_ms": {
+          "50": 4.947,
+          "95": 9.311,
+          "100": 12.889
+        }
+      },
+      "ABC": {
+        "n": 140,
+        "max_worker_ms": {
+          "50": 42.626,
+          "95": 58.625,
+          "100": 84.938
+        },
+        "foreground_ms": {
+          "50": 4.884,
+          "95": 7.156,
+          "100": 40.859
+        }
+      }
+    },
+    "final_moves": {
+      "a/A": 533,
+      "a/C": 1008,
+      "b/A": 976,
+      "b/B": 343,
+      "b/C": 238
+    },
+    "samples_sha256": "ad669b3fbfc9690a2c2b4d0d1ae1718020de562425b2d8080f0b8a531004af2c",
+    "captures": 47,
+    "engine": "6464da3576b51f5e2f7db74a20eb1d62507a8a7c8a2fa55b1e08e1a1d0d801a4"
+  }
+}

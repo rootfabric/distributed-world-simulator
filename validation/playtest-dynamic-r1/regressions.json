@@ -1,0 +1,30 @@
+{
+  "head": "1e3b91f61f6f351ae3be7ad708f3fba65050cfd9",
+  "godot_logs": {
+    "p4.log": "4b2a355983517e9afafbaa52868967fe2b869d8a4969e717b159a1cc90503b80",
+    "r1_mining_durable_ack.log": "c6ec41f83861088d5b8d78ce739ad3210a9af07523646d1abf22e5a0acb91acf",
+    "r1_repeated_seam_reconnect.log": "ee2a526c59f081b690db5ae7490b1f8a618b44ed13c83f72187f54a7092ae759",
+    "r1_resource_join.log": "ae48f30fe9668fed038d63f8977bcf1acba8ee1cfe4651d6fb59cf0abfa22f31",
+    "r2_construction_durable_ack.log": "88a899b3faaf2ea1bec1ca1aa2084b4cebb33ebc237dbe7010e2008ee08988db",
+    "r2_wire_roundtrip.log": "49993d01930210caceeffec57016554b03e610794c04c076d0f8a9e4f5908ed4"
+  },
+  "network_pytest": 35,
+  "live2_unittest": 15,
+  "p4": 10,
+  "control": {
+    "main_run": 50758601973,
+    "pr_run": 50763245317,
+    "same_failure_records": [
+      "FAIL: test_consumer_identity_drift (test_mvp6_postmerge_directional_clearance.MVP6PostmergeClearanceTests.test_consumer_identity_drift) (field='passport_blob_sha')",
+      "FAIL: test_consumer_identity_drift (test_mvp6_postmerge_directional_clearance.MVP6PostmergeClearanceTests.test_consumer_identity_drift) (field='passport_path')",
+      "FAIL: test_current_producer_blob_drift_each_path (test_mvp6_postmerge_directional_clearance.MVP6PostmergeClearanceTests.test_current_producer_blob_drift_each_path) (path='scripts/network/prediction/predicted_item_interaction_journal.gd')",
+      "FAIL: test_current_producer_blob_drift_each_path (test_mvp6_postmerge_directional_clearance.MVP6PostmergeClearanceTests.test_current_producer_blob_drift_each_path) (path='scripts/runtime/networked_gameplay/m4/canonical_multiplayer_item_graph_service.gd')",
+      "FAIL: test_incomplete_producer_blob_fence_rejected (test_mvp6_postmerge_directional_clearance.MVP6PostmergeClearanceTests.test_incomplete_producer_blob_fence_rejected)",
+      "FAIL: test_real_merged_main_and_exact_live_dependencies_pass (test_mvp6_postmerge_directional_clearance.MVP6PostmergeClearanceTests.test_real_merged_main_and_exact_live_dependencies_pass)",
+      "FAIL: test_reviewed_producer_blob_drift_each_path (test_mvp6_postmerge_directional_clearance.MVP6PostmergeClearanceTests.test_reviewed_producer_blob_drift_each_path) (path='scripts/network/prediction/predicted_item_interaction_journal.gd')",
+      "FAIL: test_reviewed_producer_blob_drift_each_path (test_mvp6_postmerge_directional_clearance.MVP6PostmergeClearanceTests.test_reviewed_producer_blob_drift_each_path) (path='scripts/runtime/networked_gameplay/m4/canonical_multiplayer_item_graph_service.gd')",
+      "FAIL: test_live_proposed_r3_negative_ownership_mutations_fail_closed (test_project_control_proposed_r3_ownership_projection.ProposedR3OwnershipProjectionTests.test_live_proposed_r3_negative_ownership_mutations_fail_closed) [duplicate one T transition]",
+      "FAIL: test_live_proposed_r3_standard_and_directional_are_non_red (test_project_control_proposed_r3_ownership_projection.ProposedR3OwnershipProjectionTests.test_live_proposed_r3_standard_and_directional_are_non_red)"
+    ]
+  }
+}
