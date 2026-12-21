@@ -37,6 +37,12 @@ var demo := 0
 var peak_us := 0
 var flexible := true
 var materials := true
+var layered := true
+var pressure := 0
+var joint := 0
+var layer_buttons := []
+var layer_info: Label
+var notice := ""
 var tyre_mode := Flex.MaterialSpec.Tyre.STANDARD
 var material_button: Button
 var tyre_button: Button
@@ -186,9 +192,59 @@ func _ui() -> void:
 	map_button = _button(Rect2(344,676,302,46),"",_map)
 	version_button = _button(Rect2(658,676,419,46),"",_version)
 	_panel(22,735,1055,143)
+	for entry in [[22,158,_layers],[188,148,_pressure],[344,161,_joint],[513,189,_frontal],[710,187,_repair],[905,172,_again]]:
+		layer_buttons.append(_button(Rect2(entry[0],147,entry[1],39),"",entry[2]))
+	legend.position.y = 193
+	layer_info = _label(44,836,"",17,DIM)
 	numbers = _label(44,750,"",23,MINT)
 	log_line = _label(44,794,"",19,GOLD)
-	_label(44,837,"1–3   корпус      Q / W / E   сценарий      ПКМ   обзор      Колесо   масштаб      P   пауза",18,DIM)
+
+
+
+func _layers() -> void:
+	layered = not layered
+	_reset(false)
+
+
+func _pressure() -> void:
+	pressure = (pressure+1)%Flex.Layers.Pressure.size()
+	_reset(false)
+
+
+func _joint() -> void:
+	joint = (joint+1)%Flex.Layers.Joint.size()
+	_reset(false)
+
+
+func _frontal() -> void:
+	kind = 1
+	mode = 2
+	level = 1
+	_preset()
+	var launch_force: float = rig.stock.kg*11.0/Rig.PUSH_TIME
+	for i in 7:
+		knobs[i].set_value_no_signal([0.6,launch_force,0,0,0,0,0][i])
+	pitch = 0.44
+	yaw = -0.29
+	_reset(false)
+	notice = "Лобовой тест   •   Пробел — бросить     V — снова с повреждениями     B — заменить вставку"
+	_refresh()
+
+
+func _repair() -> void:
+	if rig is Flex and rig.layers and not rig.busy():
+		var count: int = rig.service()
+		notice = "Вставок заменено   %d      Остальные повреждения сохранены     V — повторить удар"%count
+		_refresh()
+
+
+func _again() -> void:
+	if rig is Flex and rig.relaunch():
+		notice = ""
+		marked = 0
+		guide.hide()
+		schedule.wake(rig)
+		_refresh()
 
 
 func _material() -> void:
@@ -264,6 +320,7 @@ func _tune(_value: float) -> void:
 
 
 func _reset(standard: bool) -> void:
+	notice = ""
 	requested = false
 	demo = 0
 	get_tree().paused = false
@@ -280,6 +337,10 @@ func _reset(standard: bool) -> void:
 	if flexible:
 		(rig as Flex).materials = materials
 		(rig as Flex).tyre_mode = tyre_mode
+		if materials and layered:
+			rig.layers = Flex.Layers.new()
+			rig.layers.pressure = Flex.Layers.Pressure[pressure]
+			rig.layers.joint_mode = joint
 	rig.setup(kind,knobs[0].value,force,tilt,barrier)
 	skin.attach(rig)
 	if flexible:
@@ -320,6 +381,7 @@ func _reset(standard: bool) -> void:
 
 
 func _launch() -> void:
+	notice = ""
 	get_tree().paused = false
 	if requested or rig.ticks>0:
 		_reset(false)
@@ -383,6 +445,8 @@ func _refresh() -> void:
 	while marked<rig.hits.size():
 		var event: Dictionary = rig.hits[marked]
 		for id in event.broken:
+			if rig.stock.parts[id].style=="shard":
+				continue
 			var part: Dictionary = rig.stock.parts[id]
 			skin.holder = rig.visuals[id]
 			var at: Vector3 = rig.stock.parts[part.parent].at-part.at
@@ -409,11 +473,38 @@ func _refresh() -> void:
 			else:
 				readings_panel.text = "Шина   пик %.1f  /  след %.1f мм       Диск   %.1f мм       "%[
 					d.peak_tyre*1000,d.tyre_set*1000,d.rim_set*1000]+frame_info
-		if stage>0:
+		if stage>0 and rig.hits:
 			log_line.text = "Пик    %d    %s      Упруго    %.1f мм      Смятие, пик    %.1f мм      Первый удар    %.1f м/с"%[
 				stage,Flex.STATES[stage],1000*d.peak_spring,1000*d.permanent,rig.hits[0].speed]
+	var stack: Flex.Layers = rig.layers if rig is Flex else null
+	var active := stack!=null
+	var labels := ["L   Слои   "+("вкл" if active else "выкл"),"I   %d кПа"%Flex.Layers.Pressure[pressure],
+		"J   "+Flex.Layers.Joint[joint],"G   Лобовой","B   Вставка","V   Повтор"]
+	for i in labels.size():
+		layer_buttons[i].text = labels[i]
+		layer_buttons[i].disabled = not active
+	layer_buttons[0].disabled = not flexible or not materials
+	layer_buttons[1].disabled = not active or kind==2
+	layer_buttons[4].disabled = not active or kind!=1 or rig.busy() or stack.spent==0
+	layer_buttons[5].disabled = not active or not rig.ticks or rig.busy() or rig.bodies.size()!=1
+	layer_info.text = "1–3   корпус       Q / W / E   сценарий       ПКМ   обзор       Колесо   масштаб       P   пауза"
+	if active:
+		var loss: int = rig.lost-2*stack.shattered
+		numbers.text = "Отрывы   %d / %d      Тел   %d      Время   %.2f с      Пик скрипта   %.2f мс"%[
+			loss,stack.original-1,rig.bodies.size(),rig.ticks/60.0,peak_us/1000.0]
+		if not rig.ticks:
+			layer_info.text = "Собрано   %d элементов   →   %d коллизий   →   1 тело      Q / W / E   сценарий      P   пауза"%[
+				stack.nodes,stack.original]
+		else:
+			layer_info.text = "Проколы %d    Ход %.0f мм    Пробои %d    Ядро %.0f%%    Вставка %.0f%%    Трещины %d    Осколки %d"%[
+				stack.leaks,stack.peak_travel*1000,stack.stop_hits,stack.peak_core*100,stack.spent*100,stack.cracked,stack.shards]
+	if notice:
+		layer_info.text = notice
 	var rim_mm := (rig as Flex).rim_set*1000 if flexible else 0.0
-	status = JSON.stringify({"materials":materials,"tyre":tyre_mode,"rim_mm":rim_mm,"flex":flexible,"heat":heat,"stage":stage,"kind":kind,"mode":mode,"level":level,"wall":barrier,
+	status = JSON.stringify({"layered":active,"pressure":pressure,"joint":joint,
+		"spent":stack.spent if active else 0,"repairs":stack.repairs if active else 0,
+		"shards":stack.shards if active else 0,"cracks":stack.cracked if active else 0,
+		"materials":materials,"tyre":tyre_mode,"rim_mm":rim_mm,"flex":flexible,"heat":heat,"stage":stage,"kind":kind,"mode":mode,"level":level,"wall":barrier,
 		"ticks":rig.ticks,"busy":rig.busy(),"lost":rig.lost,"speed":rig.start_speed.length(),
 		"stop":stop_on_hit,"height":rig.height,"hits":rig.hits.size(),"pause":get_tree().paused})
 
@@ -424,6 +515,10 @@ func _input(event: InputEvent) -> void:
 		if key==KEY_P:
 			get_tree().paused = not get_tree().paused
 			_refresh()
+		elif key in [KEY_L,KEY_I,KEY_J,KEY_G,KEY_B,KEY_V]:
+			var index := [KEY_L,KEY_I,KEY_J,KEY_G,KEY_B,KEY_V].find(key)
+			if not layer_buttons[index].disabled:
+				layer_buttons[index].pressed.emit()
 		elif key==KEY_M:
 			_material()
 		elif key==KEY_T:

@@ -4,6 +4,7 @@ const Schedule = preload("res://scripts/research/fabric_planet/mono_schedule.gd"
 var schedule := Schedule.new()
 var failed := false
 const Flex = preload("res://scripts/research/fabric_planet/crash_flex.gd")
+var layered := "--plain" not in OS.get_cmdline_user_args()
 var materials := "--uniform" not in OS.get_cmdline_user_args()
 var flex := "--rigid" not in OS.get_cmdline_user_args()
 
@@ -58,15 +59,20 @@ func verify_groups(rig: Rig) -> void:
 
 
 func trial(k: int, mode: int, level: int) -> Dictionary:
-	var rig: Rig = Flex.new() if flex else Rig.new()
-	if flex:
-		(rig as Flex).materials = materials
-	root.add_child(rig)
 	var preset := Rig.preset(mode,level)
 	var mass: float = Rig.Stock.new(k).kg
 	var force: Vector3 = preset.v*mass/Rig.PUSH_TIME
+	var start_setup := Time.get_ticks_usec()
+	var rig: Rig = Flex.new() if flex else Rig.new()
+	if flex:
+		(rig as Flex).materials = materials
+		if layered and materials:
+			(rig as Flex).layers = Flex.Layers.new()
+	root.add_child(rig)
 	rig.setup(k,preset.height,force,preset.tilt,preset.barrier)
-	var data := {"kind":k,"mode":mode,"level":level,"kg":mass,"height":rig.height,
+	var setup_us := Time.get_ticks_usec()-start_setup
+	check(rig.bodies.size()==1 and rig.bodies[0].get_shape_owners().size()==rig.stock.parts.size(),"compiled")
+	var data := {"setup_us":setup_us,"kind":k,"mode":mode,"level":level,"kg":mass,"height":rig.height,
 		"force_n":[force.x,force.y,force.z],"links":rig.wear.size()-1,"before":await idle()}
 	var samples := []
 	var split := []
@@ -100,13 +106,29 @@ func trial(k: int, mode: int, level: int) -> Dictionary:
 		check(absf(rig.hits[0].speed-sqrt(2*Rig.GRAVITY*rig.height))<0.5,"free fall")
 		if flex:
 			var d := rig as Flex
-			check(d.peak_stage==[1,2,4][level],"drop response")
+			if d.layers:
+				check(d.peak_stage==[1,2 if k==2 else 1,4][level],"layer drop")
+			else:
+				check(d.peak_stage==[1,2,4][level],"drop response")
 		else:
 			check(rig.lost==0 if level==0 else rig.lost>0,"drop response")
 	if mode==1:
 		check(rig.hits.size()>0 and rig.hits[0].surface=="Barrier","side hit")
 	if flex:
 		var d := rig as Flex
+		if d.layers:
+			var l := d.layers
+			check(l.moving.is_empty() and l.nodes>=l.original,"recompiled")
+			if level==2:
+				check(d.peak_stage==4 and rig.lost>0,"severe separation")
+			if k==1 and mode==1 and level==1:
+				check(l.cracked==2 and not l.shattered,"cracked only")
+			check(l.shards==3*l.shattered and l.shattered<=l.cracked,"fragment count")
+			data.layers = {"logical":l.nodes,"parts":l.original,"visits":l.visits,
+				"leaks":l.leaks,"cracks":l.cracked,"shattered":l.shattered,"shards":l.shards,
+				"damper":l.peak_travel,"stops":l.stop_hits,"hub":l.peak_hub,"axle":l.peak_axle,
+				"insert":l.spent,"core":l.peak_core,"joint_failures":l.break_modes,
+				"external":rig.lost-2*l.shattered}
 		data.stage = d.peak_stage
 		data.peak_tyre = d.peak_tyre
 		data.tyre_set = d.tyre_set
@@ -125,16 +147,16 @@ func trial(k: int, mode: int, level: int) -> Dictionary:
 		check(data.elastic_updates>0,"no compression")
 		if mode==0 and level==0:
 			check(data.permanent==0 and data.rebuilds==0 and rig.lost==0,"elastic only")
-		if mode!=0 and level==1:
+		if not d.layers and mode!=0 and level==1:
 			check(d.peak_stage==3 and d.frame_bend>0 and rig.lost==0,"frame bend")
-		if level==2:
+		if not d.layers and level==2:
 			check(d.peak_stage==4 and rig.lost>0,"local separation")
 		check(d.springs.is_empty() and d.peak_spring>0.0,"spring recovery")
 		check(d.peak_stage==1 or d.permanent>0.0,"permanent deformation")
 		for hit in d.hits:
-			check(hit.joint_work+hit.tyre_work<=hit.work+0.001,"joint budget")
+			check(hit.joint_work+hit.tyre_work+hit.layer_work<=hit.work+0.001,"joint budget")
 			for id in hit.broken:
-				check(id in hit.patches,"remote tear")
+				check(id in hit.patches or (d.layers and d.stock.parts[id].style=="shard"),"remote tear")
 	data.impact_peak = impact.max() if impact else 0
 	data.lost = rig.lost
 	data.hits = rig.hits
@@ -142,6 +164,8 @@ func trial(k: int, mode: int, level: int) -> Dictionary:
 	data.frame = stats(samples)
 	data.split_peak = 0 if split.is_empty() else split.max()
 	data.after = await idle()
+	if data.has("layers"):
+		check(data.layers.visits==(rig as Flex).layers.visits,"layer activity at rest")
 	print("TRIAL ",k," ",mode," ",level," lost ",rig.lost," ticks ",rig.ticks,
 		" stage ",data.get("stage",0)," mm ",roundi(1000*data.get("permanent",0))," peak ",data.frame.max)
 	schedule.active.clear()
@@ -157,9 +181,10 @@ func run() -> void:
 			var previous := -1
 			for level in 3:
 				var data := await trial(k,mode,level)
-				check(data.lost>=previous if flex else data.lost>previous,"severity ordering")
+				if not data.has("layers"):
+					check(data.lost>=previous if flex else data.lost>previous,"severity ordering")
 				previous = data.lost
 				trials.append(data)
-	print("CRASH_BENCH ",JSON.stringify({"materials":materials and flex,"flex":flex,"cpu":OS.get_processor_name(),"unit":"us",
+	print("CRASH_BENCH ",JSON.stringify({"layered":layered and materials and flex,"materials":materials and flex,"flex":flex,"cpu":OS.get_processor_name(),"unit":"us",
 		"failed":failed,"trials":trials}))
 	quit(int(failed))

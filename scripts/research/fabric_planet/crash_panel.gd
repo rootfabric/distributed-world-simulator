@@ -54,3 +54,38 @@ func place_rim(shift: Vector3) -> void:
 func apply_spring(compression: Vector3) -> void:
 	for mat in paints:
 		mat.set_shader_parameter("compression",compression)
+
+
+func crack(part: Dictionary) -> void:
+	if has_meta("cracked"):
+		return
+	set_meta("cracked",true)
+	var d: Vector3 = part.size
+	var normal := d.min_axis_index()
+	var a := (normal+1)%3
+	var b := (normal+2)%3
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.albedo_color = Color("c5ffff")
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var lines := SurfaceTool.new()
+	lines.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var up := Vector3.ZERO
+	up[normal] = 1.0
+	for side in [-1,1]:
+		for j in 6:
+			var x := Vector3.ZERO
+			x[normal] = side*(d[normal]*0.5+0.004)
+			for k in 3:
+				var angle := j*TAU/6+(0.21 if k==1 else -0.12)
+				var y := x
+				y[a] += cos(angle)*0.15*d[a]
+				y[b] += sin(angle)*0.15*d[b]
+				var w := (y-x).cross(up).normalized()*0.006
+				for vertex in [x-w,x+w,y-w,y-w,x+w,y+w]:
+					lines.add_vertex(vertex)
+				x = y
+	var line := MeshInstance3D.new()
+	line.mesh = lines.commit()
+	line.material_override = mat
+	add_child(line)

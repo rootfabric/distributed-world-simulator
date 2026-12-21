@@ -2,6 +2,9 @@ extends "res://scripts/research/fabric_planet/crash_rig.gd"
 const Cage = preload("crash_cage.gd")
 const STATES := ["Целый", "Упругость", "Вмятина", "Изгиб", "Отрыв"]
 const MaterialSpec = preload("crash_material.gd")
+const Layers = preload("crash_layers.gd")
+var layers: Layers
+var launch_pose: Transform3D
 var materials := true
 var tyre_mode := MaterialSpec.Tyre.STANDARD
 var peak_tyre := 0.0
@@ -20,6 +23,13 @@ var heat := false
 var frame_bend := 0.0
 
 
+func setup(kind: int, altitude: float, force: Vector3, tilt: Vector3, barrier: bool) -> void:
+	super.setup(kind,altitude,force,tilt,barrier)
+	if layers:
+		layers.compile(stock,cells)
+		launch_pose = bodies[0].transform
+
+
 func _spawn(ids: Array, frame: Transform3D, velocity: Vector3, omega: Vector3, frozen: bool) -> void:
 	super._spawn(ids,frame,velocity,omega,frozen)
 	var b: Chunk = bodies.back()
@@ -34,6 +44,8 @@ func _spawn(ids: Array, frame: Transform3D, velocity: Vector3, omega: Vector3, f
 		var c: CollisionShape3D = shapes[id]
 		if not cells.has(id):
 			cells[id] = Cage.new(stock.parts[id],c.shape,materials,tyre_mode)
+			if visuals:
+				visuals[id].prepare(cells[id],heat)
 		else:
 			c.shape = cells[id].active_surface
 			_place(id)
@@ -44,6 +56,14 @@ func _place(id: int) -> void:
 	var body: Chunk = col.get_parent()
 	var cell: Cage = cells[id]
 	col.position = stock.parts[id].at-body.pivot+cell.spring*0.5
+	if layers and id<layers.original:
+		var r: Dictionary = layers.records[id]
+		col.position.y += r.stroke
+		if r.kind=="bumper":
+			col.position.x -= stock.parts[id].side*r.insert_travel*r.insert/r.insert_limit
+		col.rotation.x = r.camber
+		if visuals:
+			visuals[id].rotation.x = r.camber
 	if cell.update_compression():
 		col.shape = cell.active_surface
 		if visuals:
@@ -55,11 +75,17 @@ func _place(id: int) -> void:
 
 
 func step(dt: float) -> void:
+	if layers and layers.moving:
+		layers.advance(dt,_place)
 	for id in springs.keys():
 		if not cells[id].relax(dt):
 			springs.erase(id)
 		_place(id)
 	super.step(dt)
+	if not flying and layers:
+		for id in layers.moving.keys():
+			layers.release(id)
+			_place(id)
 	if not flying and springs:
 		for id in springs:
 			cells[id].spring = Vector3.ZERO
@@ -101,6 +127,7 @@ func _impact(b: Chunk) -> void:
 	var bend_ratio := 0.0
 	var absorbed := 0.0
 	var joint_work := 0.0
+	var layer_work := 0.0
 	for id in patches:
 		var patch: Dictionary = patches[id]
 		var cell: Cage = cells[id]
@@ -111,13 +138,21 @@ func _impact(b: Chunk) -> void:
 		var transmitted := share*(specific/incoming)
 		absorbed += share-transmitted
 		cell.compress(normal,patch.speed)
+		var outer := specific
+		if layers:
+			var old := transmitted
+			specific = layers.route(id,specific,normal,cell,b.ids,id==b.ids[0],share/incoming,stock)
+			transmitted = share*(specific/incoming)
+			layer_work += old-transmitted
+			if id>=layers.original or layers.records[id].kind!="panel":
+				outer = specific
 		springs[id] = true
 		peak_spring = maxf(peak_spring,cell.spring.length())
 		cell.severity = maxi(cell.severity,1)
 		if cell.tyre:
 			peak_tyre = maxf(peak_tyre,cell.peak_compression)
-		if specific>mat.dent:
-			cell.indent(patch.point,normal,clampf((specific-mat.dent)/(mat.bend-mat.dent),0,1))
+		if outer>mat.dent:
+			cell.indent(patch.point,normal,clampf((outer-mat.dent)/(mat.bend-mat.dent),0,1))
 			if cell.tyre:
 				tyre_set = maxf(tyre_set,cell.local_depth)
 				rim_set = maxf(rim_set,cell.rim_depth)
@@ -128,7 +163,11 @@ func _impact(b: Chunk) -> void:
 				stage = maxi(stage,2)
 		if specific>mat.bend:
 			bend_ratio += minf(1.0,(specific-mat.bend)/(mat.tear-mat.bend))/patches.size()
-		if specific>mat.tear and id!=b.ids[0]:
+		if layers and id!=b.ids[0]:
+			joint_work += layers.joint_load(id,specific,transmitted,mat.tear,normal,stock.parts[id].work,wear)
+			if wear[id]>=1.0:
+				broken.append(id)
+		elif specific>mat.tear and id!=b.ids[0]:
 			var residual: float = transmitted*(1.0-mat.tear/specific)
 			joint_work += residual
 			wear[id] = minf(1.0,wear[id]+residual/stock.parts[id].work)
@@ -149,6 +188,13 @@ func _impact(b: Chunk) -> void:
 						frame_bend = maxf(frame_bend,cell.offsets[j].distance_to(before[j]))
 				cell.severity = maxi(cell.severity,3)
 				stage = 3
+	if layers:
+		for id in layers.pending:
+			if id in b.ids and id!=b.ids[0]:
+				wear[id] = 1.0
+				broken.append(id)
+		for id in broken:
+			layers.release(id)
 	for id in broken:
 		cells[id].severity = 4
 		stage = 4
@@ -168,11 +214,20 @@ func _impact(b: Chunk) -> void:
 	else:
 		for id in patches:
 			_place(id)
+	if layers:
+		if visuals:
+			for id in layers.panes:
+				if layers.records[id].glass>0.0 and not layers.records[id].gone:
+					visuals[id].crack(stock.parts[id])
+		for id in layers.pending:
+			if id in broken:
+				_shatter(b,id,broken)
+		layers.pending.clear()
 	rebuilds += updates
 	peak_stage = maxi(peak_stage,stage)
 	stages[stage] += 1
 	hits.append({"tick":ticks,"surface":main.surface,"part":main.id,"speed":main.speed,
-		"work":work,"tyre_work":absorbed,"joint_work":joint_work,"stage":stage,"patches":patches.keys(),
+		"work":work,"tyre_work":absorbed,"layer_work":layer_work,"joint_work":joint_work,"stage":stage,"patches":patches.keys(),
 		"rebuilds":updates,"broken":broken})
 	if broken:
 		_separate(b,main,broken)
@@ -191,3 +246,79 @@ func _recenter(b: Chunk) -> void:
 		cell.center -= correction
 		stock.parts[id].at = cell.center+cell.shift
 		_place(id)
+
+
+func _shatter(b: Chunk, id: int, broken: Array) -> void:
+	# Replace the leaf by three equal-mass fragments only after glass failure.
+	var part: Dictionary = stock.parts[id]
+	var at: Vector3 = part.at
+	var size: Vector3 = part.size
+	var axis := Vector3.ZERO
+	axis[size.max_axis_index()] = 1.0
+	part.size = size*(Vector3.ONE-axis*(2.0/3))*0.91
+	part.kg /= 3
+	part.style = "shard"
+	part.title = "Осколок"
+	cells.erase(id)
+	springs.erase(id)
+	layers.records[id].gone = true
+	layers.shattered += 1
+	layers.shards += 3
+	if visuals:
+		visuals[id].free()
+		visuals[id] = _shard_visual(b,part.size)
+	for side in [-1,1]:
+		var leaf: Dictionary = part.duplicate()
+		leaf.at = at+axis*size*side/3
+		leaf.parent = id
+		var index := stock.parts.size()
+		stock.parts.append(leaf)
+		wear.append(1.0)
+		b.ids.append(index)
+		broken.append(index)
+		if visuals:
+			visuals.append(_shard_visual(b,part.size))
+
+
+func _shard_visual(b: Chunk, size: Vector3) -> Node3D:
+	var panel := preload("crash_panel.gd").new()
+	b.add_child(panel)
+	var mesh := MeshInstance3D.new()
+	mesh.mesh = BoxMesh.new()
+	mesh.mesh.size = size
+	mesh.material_override = StandardMaterial3D.new()
+	mesh.material_override.albedo_color = Color("5ab3ce")
+	panel.add_child(mesh)
+	return panel
+
+
+func service() -> int:
+	if not layers or flying:
+		return 0
+	var count := 0
+	for id in layers.bumpers:
+		if layers.replace_insert(id,wear):
+			_place(id)
+			count += 1
+	return count
+
+
+func relaunch() -> bool:
+	# Return a still assembled specimen to the jig without discarding damage.
+	if not layers or flying or ticks==0 or bodies.size()!=1:
+		return false
+	var body: Chunk = bodies[0]
+	body.transform = launch_pose
+	body.linear_velocity = Vector3.ZERO
+	body.angular_velocity = Vector3.ZERO
+	body.incoming = Vector3.ZERO
+	body.prior = Vector3.ZERO
+	body.spin = Vector3.ZERO
+	body.loading.clear()
+	body.impacts.clear()
+	body.sleeping = false
+	anchors.clear()
+	hits.clear()
+	ticks = 0
+	launch()
+	return true

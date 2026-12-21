@@ -80,7 +80,7 @@ func transmitted(specific: float, normal: Vector3) -> float:
 	if tyre.is_empty():
 		return specific
 	var reserve := 16.0*pow(stroke(normal)/(size.x*0.15*0.76),2)
-	return maxf(0.0,specific-reserve)
+	return maxf(0.0,specific-reserve*tyre.get("reserve",1.0))
 
 
 func rim_offsets() -> PackedVector3Array:
