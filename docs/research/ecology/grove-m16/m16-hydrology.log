@@ -1,0 +1,24 @@
+D8 PASS, outlets 1996 largest catchment ha 922.88
+main meadow first 64380 last 51856 all_five 44292 any 71991
+main lakes first 35814 last 35938 all_five 35810 any 35941
+main rivers first 12872 last 10939 all_five 10004 any 13986
+main flooded first 77832 last 63651 all_five 61869 any 79551
+main riparian first 18403 last 21472 all_five 16556 any 24338
+main trees first 93838 last 109014 all_five 63950 any 129992
+main PASS 110 water balances, sediment and spatial checks
+D8 PASS, outlets 1996 largest catchment ha 922.88
+closed meadow first 39732 last 38553 all_five 37356 any 41722
+closed lakes first 0 last 0 all_five 0 any 0
+closed rivers first 0 last 0 all_five 0 any 0
+closed flooded first 0 last 0 all_five 0 any 0
+closed riparian first 0 last 0 all_five 0 any 0
+closed trees first 169034 last 176298 all_five 133618 any 194158
+closed PASS 110 water balances, sediment and spatial checks
+D8 PASS, outlets 1996 largest catchment ha 630.3936
+second meadow first 48682 last 27043 all_five 19630 any 56413
+second lakes first 17060 last 17392 all_five 17059 any 17394
+second rivers first 12425 last 10603 all_five 9840 any 13475
+second flooded first 59064 last 43962 all_five 42223 any 60996
+second riparian first 18224 last 22167 all_five 16128 any 25510
+second trees first 124923 last 149567 all_five 85106 any 174803
+second PASS 110 water balances, sediment and spatial checks

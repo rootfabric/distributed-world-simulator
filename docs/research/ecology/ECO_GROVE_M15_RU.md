@@ -77,3 +77,5 @@ python validation/ecology/living_patch/m15_persistence.py
 ```
 
 В validation/ecology/living_patch используются скрипты Godot Double m15_checks.gd без окна и m15_scene.gd с разрешением 1600 × 900. [Независимая проверка](grove-m15/m15-review.md) и [повторный запуск](grove-m15/m15-independent.log) подтвердили исправление чтения выгруженных страниц. Исследовательский полигон LAB. PC0 RED. В каталоге нет миссии ECO-GROVE-M15. Продуктовая интеграция в World не проводилась.
+
+[Следующий этап M16 · водосборы и лес на 16 км²](ECO_GROVE_M16_RU.md)
