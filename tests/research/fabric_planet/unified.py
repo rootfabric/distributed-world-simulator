@@ -31,13 +31,13 @@ def git(*args):
     return subprocess.check_output(["git", *args], cwd=ROOT, text=True).strip()
 
 
-def cases():
+def cases(prefix=""):
     yield "bridge", [sys.executable, "tests/research/fabric_bridge/run.py"], "TRUSS_NETWORK_PASS"
     for name, marker in [("undercut", "TRUSS_UNDERCUT_PASS"), *MODEL.items()]:
         folder = "fabric_bridge" if name == "undercut" else "fabric_planet"
         script = f"res://tests/research/{folder}/{name}.gd"
         yield name, [GODOT, "--headless", "--fixed-fps", "60", "--path", ".",
-                     "--quit-after", "50000", "--log-file", str(OUT / (name + ".log")),
+                     "--quit-after", "50000", "--log-file", str(OUT / (prefix + name + ".log")),
                      "--script", script], marker
     yield "builder", [sys.executable, "tests/research/fabric_planet/check.py"], "FABRIC_BUILDER_PASS"
     for mode in MODES:
@@ -59,12 +59,13 @@ def main():
               "engine": subprocess.check_output([GODOT, "--version"], env=env, text=True).strip(),
               "cases": {}}
     target = OUT / ("focused.json" if args.only else "report.json")
-    for name, cmd, marker in cases():
+    prefix = "focused-" if args.only else ""
+    for name, cmd, marker in cases(prefix):
         if args.only and name not in args.only:
             continue
         start = time.monotonic()
         print("RUN", name, flush=True)
-        log = OUT / (name + ".txt")
+        log = OUT / (prefix + name + ".txt")
         with log.open("wb") as stream:
             job = subprocess.run(cmd, cwd=ROOT, env=env, stdout=stream, stderr=subprocess.STDOUT,
                                  timeout=1200 if name == "bridge" else 300)
