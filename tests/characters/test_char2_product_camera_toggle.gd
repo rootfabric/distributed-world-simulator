@@ -10,6 +10,16 @@ class FakeExplorer:
 	func get_camera() -> Camera3D:
 		return camera
 
+	func get_surface_relative_yaw() -> float:
+		return 0.0
+
+class LampClient:
+	extends Node
+	var sent := []
+	func set_flashlight_async(enabled: bool, _yaw: float) -> Dictionary:
+		sent.append(enabled)
+		return {"success": true, "details": {"operation_id": "lamp-%d" % sent.size()}}
+
 class FakeAvatar:
 	extends Node3D
 	var first_person := true
@@ -56,6 +66,16 @@ func _run() -> void:
 	var avatar := FakeAvatar.new()
 	scene_root.add_child(avatar)
 	app.earth_explorer = explorer
+	var client := LampClient.new()
+	scene_root.add_child(client)
+	app.m3_multiplayer_client_runtime = client
+	app._m3_attached = true
+	app._command_lamp([])
+	app._command_lamp([])
+	_check(client.sent == [true, false], "two fast toggles request opposite states")
+	_check(not app._body_pose.light, "local lamp waits for replication")
+	app._m3_attached = false
+	app.m3_multiplayer_client_runtime = null
 	app.char1_avatar_presentation = avatar
 	app._char1_third_person_camera = third
 	_check(first.current, "first-person camera initially current")

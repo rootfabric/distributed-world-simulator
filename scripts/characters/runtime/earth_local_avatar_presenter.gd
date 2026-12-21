@@ -150,10 +150,27 @@ func refresh_projection() -> void:
 	if camera != null:
 		if _first_person_mode:
 			var offset: Vector3 = _host.view_offset() + Vector3.BACK * _forward_m
-			camera.global_position = _host.to_global(Vector3.UP * _eye_height_m + offset)
+			var desired: Vector3 = _host.to_global(Vector3.UP * _eye_height_m + offset)
+			var origin: Vector3 = _host.to_global(Vector3.UP * (_eye_height_m + offset.y))
+			camera.global_position = _limit_eye(origin, desired, camera.near)
 		else:
 			camera.position = Vector3.ZERO
 	_projection_updates += 1
+
+# Limit forward and lateral eye travel against collision geometry. Keep
+# this query independent of render-only objects and of the movement owner.
+func _limit_eye(origin: Vector3, desired: Vector3, near_m: float) -> Vector3:
+	var distance := desired.distance_to(origin)
+	if distance < 0.0001 or not is_inside_tree():
+		return origin
+	var axis := (desired - origin) / distance
+	var query := PhysicsRayQueryParameters3D.create(origin, desired + axis * near_m)
+	query.hit_from_inside = true
+	var hit := get_world_3d().direct_space_state.intersect_ray(query)
+	if hit.is_empty():
+		return desired
+	return origin + axis * clampf(origin.distance_to(hit.position) - near_m, 0.0, distance)
+
 
 func set_body_pose(pose: Dictionary) -> void:
 	if _host != null:

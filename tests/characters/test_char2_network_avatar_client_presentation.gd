@@ -117,6 +117,18 @@ func _run() -> void:
 				_check(local._host.to_local(explorer.camera.global_position).z >= 0.23, "eyes clear chest")
 				_check(local.position.is_equal_approx(anchor), "mouse look never changes surface anchor")
 				_check(explorer.camera.global_basis.is_equal_approx(pose), "avatar cannot steer camera")
+		var wall := StaticBody3D.new()
+		var collision := CollisionShape3D.new()
+		var box := BoxShape3D.new()
+		box.size = Vector3(0.1, 1.0, 1.0)
+		collision.shape = box
+		wall.add_child(collision)
+		host.add_child(wall)
+		wall.position = Vector3(0.35, 0, 0)
+		await physics_frame
+		await physics_frame
+		var limited: Vector3 = local._limit_eye(Vector3.ZERO, Vector3.RIGHT * 0.6, 0.18)
+		_check(absf(limited.x - 0.12) < 0.002, "camera stays behind wall including near plane")
 		local.set_first_person_mode(false)
 		_check(local.position.is_equal_approx(anchor), "switch preserves height and surface anchor")
 		_check(local._host.position == Vector3.ZERO, "third person clears view compensation")

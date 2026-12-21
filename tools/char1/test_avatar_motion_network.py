@@ -179,4 +179,3 @@ if __name__=="__main__":
             proc.wait(timeout=10)
         (out/"trial.json").write_text(json.dumps(dict(head=HEAD,passed=passed,udp=udp,events=events,
                   pids={r:p.pid for r,p in processes.items()}), indent=2))
-

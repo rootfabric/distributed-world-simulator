@@ -16,6 +16,8 @@ var _body_pose := {"crouch": false, "lean": 0, "held": false, "light": false, "p
 var _last_pose := {}
 var _last_pose_ms := -1000
 var _keyboard_velocity := Vector2.ZERO
+var _lamp_request := ""
+var _lamp_desired := false
 var _playtest_peer_layer: CanvasLayer
 var _playtest_peer_hint: Label
 var _playtest_hint_at := 0
@@ -278,8 +280,14 @@ func _pose_report(host: Dictionary) -> Dictionary:
 func _command_lamp(_args: Array[String]) -> Dictionary:
 	if not _m3_attached or m3_multiplayer_client_runtime == null or not m3_multiplayer_client_runtime.has_method("set_flashlight_async"):
 		return {"success": false, "error_code": "LAMP_CLIENT_NOT_READY"}
+	# A second press before the replica arrives reverses the requested state.
+	# Only a server snapshot may actually switch the light.
+	var desired := not _lamp_desired if not _lamp_request.is_empty() else not bool(_body_pose.light)
 	var result: Dictionary = m3_multiplayer_client_runtime.set_flashlight_async(
-		not _body_pose.light, earth_explorer.get_surface_relative_yaw())
+		desired, earth_explorer.get_surface_relative_yaw())
+	if result.success:
+		_lamp_request = result.details.operation_id
+		_lamp_desired = desired
 	result["output"] = "Запрос фонаря отправлен" if result.success else result.get("error_code", "")
 	return result
 
@@ -292,6 +300,12 @@ func _on_mvp_prediction_updated(
 	super._on_mvp_prediction_updated(predicted_state, presentation_state, report)
 	if char1_avatar_presentation != null and not presentation_state.is_empty():
 		char1_avatar_presentation.apply_player_record(presentation_state)
+
+
+func _on_live2_async_command_result(result: Dictionary) -> void:
+	super._on_live2_async_command_result(result)
+	if result.get("operation_id") == _lamp_request and result.get("status") != "SUCCEEDED":
+		_lamp_request = ""
 
 
 func register_runtime_commands(registry, owner_id: String) -> void:
@@ -415,6 +429,8 @@ func _on_m3_replica_updated(snapshot: Dictionary) -> void:
 			and bool(record.get("connected", false))
 		):
 			_body_pose.light = bool(record.get("flashlight_enabled", false))
+			if _body_pose.light == _lamp_desired:
+				_lamp_request = ""
 			if _body_pose.light:
 				_body_pose.held = true
 			char1_avatar_presentation.apply_player_record(record)
