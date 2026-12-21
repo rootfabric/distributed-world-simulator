@@ -45,10 +45,10 @@ func mine(actor: String, operation: String, payload: Dictionary, position: Dicti
 	return submit({"kind": "mine", "actor": actor, "operation": operation,
 		"payload": payload, "position": position})
 
-func fail() -> Dictionary:
+func fail(reason: String = "OUTPOST_AUTHORITY_LOST") -> Dictionary:
 	link.failed = true
-	runtime.get_ref()._enter_persistence_failure("OUTPOST_AUTHORITY_LOST")
-	return {"success": false, "error_code": "OUTPOST_AUTHORITY_LOST"}
+	runtime.get_ref()._enter_persistence_failure(reason)
+	return {"success": false, "error_code": reason}
 
 func submit(command: Dictionary) -> Dictionary:
 	if not pending.is_empty() or command.operation.is_empty() or not sync_sessions():
@@ -67,12 +67,21 @@ func submit(command: Dictionary) -> Dictionary:
 	var server = runtime.get_ref()
 	if state.get("players") != sessions or not Outpost.restore(server._service.get_canonical_item_graph_port(),
 		server._service.get_resource_mining_port(), state):
-		return fail()
+		return fail("OUTPOST_PROPOSAL_RESTORE")
 	if command.kind == "build":
 		var root: String = server._v0_p4_composition_report.repository_root
-		if (not Outpost.Authority.prepare_workspace(root, state.build).success
-			or not Outpost.Authority.restore_checkpoint(server._durable_construction, state.build).success):
-			return fail()
+		# The adapter caches the construct store at setup. Replace that view
+		# together with the gateway when the worker advances M0.
+		var created := Outpost.gateway(server._service.get_canonical_item_graph_port(),
+			state.items.snapshot, root, state.build)
+		if not created.success:
+			return fail(created.error_code)
+		var bridge := Outpost.Bridge.new()
+		if not bridge.setup(created.details.gateway).success:
+			return fail("OUTPOST_BRIDGE_INIT")
+		bridge.restore_spatial_players(sessions)
+		server._durable_construction = created.details
+		server._construction_bridge = bridge
 	pending = command.operation
 	proposed = answer.proposal.sha256_text()
 	return result

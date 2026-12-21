@@ -30,6 +30,16 @@ static func restore(graph, mining, state: Dictionary) -> bool:
 		and mining.restore_durable_state(state.resources).success
 		and mining.restore_replay_state(state.mining_replay).success)
 
+static func gateway(graph, snapshot: Dictionary, path: String, build: Dictionary) -> Dictionary:
+	var prepared := Authority.prepare_workspace(path, build)
+	if not prepared.success:
+		return prepared
+	var created := Authority.create_gateway(graph, snapshot.authority_owner_id, int(snapshot.authority_epoch), path)
+	if not created.success:
+		return created
+	var loaded := Authority.restore_checkpoint(created.details, build)
+	return created if loaded.success else loaded
+
 static func run(blob: String, command: Dictionary = {}) -> Dictionary:
 	var state := unpack(blob)
 	if not state.has("items") or not state.has("build"):
@@ -50,15 +60,10 @@ static func run(blob: String, command: Dictionary = {}) -> Dictionary:
 	# to this process and is always reset from the committed cut before use.
 	if command.is_empty() or command.kind == "build":
 		var path := "user://earth-spatial/%s" % OS.get_process_id()
-		if not Authority.prepare_workspace(path, state.build).success:
-			return {"error": "OUTPOST_WORKSPACE"}
-		var created := Authority.create_gateway(graph, owner_id, epoch, path)
+		var created := gateway(graph, snapshot, path, state.build)
 		if not created.success:
 			return {"error": created.error_code}
 		parts = created.details
-		var loaded := Authority.restore_checkpoint(parts, state.build)
-		if not loaded.success:
-			return {"error": loaded.error_code}
 		if not bridge.setup(parts.gateway).success:
 			return {"error": "OUTPOST_GATEWAY"}
 		bridge.restore_spatial_players(state.players)
