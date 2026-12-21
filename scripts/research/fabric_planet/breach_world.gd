@@ -4,7 +4,7 @@ extends "rock_chips.gd"
 const Plate = preload("breach_slab.gd")
 const PlateSurface = preload("mono_surface.gd")
 const Target = preload("mono_target.gd")
-const Debris = preload("mono_debris.gd")
+const Debris = preload("salvo_debris.gd")
 const MIN_KG := 50.0
 var sections := {}
 var debris := Debris.new()
@@ -108,14 +108,18 @@ func frame_of(item: Dictionary) -> Transform3D:
 	return item.body.transform.translated_local(-item.center)
 
 
-func pick(origin: Vector3,ray: Vector3) -> Dictionary:
+func pick(origin: Vector3,ray: Vector3,reach := INF) -> Dictionary:
 	var hit := {}
-	var best := INF
+	var best := (reach+0.000001)**2
 	for item in sections.values():
 		var inv: Transform3D = frame_of(item).affine_inverse()
 		var start := inv*origin
 		var direction := inv.basis*ray
-		if item.mesh.get_aabb().intersects_ray(start,direction)==null:
+		var bounds: AABB = item.mesh.get_aabb()
+		if is_finite(reach):
+			if bounds.intersects_segment(start,start+direction*reach)==null:
+				continue
+		elif bounds.intersects_ray(start,direction)==null:
 			continue
 		var pts: PackedVector3Array = item.skin.vertices
 		for i in range(0,pts.size(),3):
@@ -230,7 +234,7 @@ func _replace(item: Dictionary,children: Array,axis: Vector3) -> void:
 		_install(child,frame,released,velocity,w)
 
 
-func fire(uid: int,at: Vector2,energy: float) -> bool:
+func fire(uid: int,at: Vector2,energy: float,spread := 1.0) -> bool:
 	if not sections.has(uid):
 		return false
 	var start := Time.get_ticks_usec()
@@ -240,7 +244,7 @@ func fire(uid: int,at: Vector2,energy: float) -> bool:
 	var prior := slab.broken
 	var fines := slab.dust_kg
 	var old_mass := slab.mass
-	if not slab.strike(at,energy):
+	if not slab.strike(at,energy,spread):
 		return false
 	shots += 1
 	last_breaks = slab.broken-prior

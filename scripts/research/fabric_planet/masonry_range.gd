@@ -29,8 +29,7 @@ func _hud() -> void:
 	stats = _label(1029,72,"",18,DIM)
 	_box(24,742,1552,136)
 	var titles := ["1   3 кг","2   24 кг","3   84 кг","4   Клин","5   Блок","6   Пара"]
-	for i in titles.size():
-		buttons.append(_button(40+125*i,755,115,titles[i],_select.bind(i)))
+	_tools(titles,103)
 	angle = _button(792,755,177,"",_turn)
 	_button(980,755,115,"R   Швы",_debug)
 	_button(1106,755,137,"V   Проход",_walk_mode)
@@ -55,7 +54,7 @@ func _choose(i: int) -> void:
 
 func _select(i: int) -> void:
 	super._select(i)
-	if i>=4 and tool==i:
+	if i in [4,5] and tool==i and not walking:
 		note.text = "Разрушайте швы вокруг блока." if i==4 else "У пары разрушаются внешние швы. Средний шов остаётся целым."
 
 
@@ -64,7 +63,7 @@ func _refresh() -> void:
 	var wall := world as Masonry
 	var live := wall.active.size()+wall.debris.active.size()
 	var count := wall.sections.size()
-	var flag := "Показ" if auto else ("Движение" if live or flight else "Покой")
+	var flag := "Показ" if auto else ("Движение" if live or flights.active or burst else "Покой")
 	state.text = "%s     /     Секций   %d     /     Активно   %d"%[flag,count,live]
 	var fixed_kg := 0.0
 	for item in wall.sections.values():
@@ -72,10 +71,10 @@ func _refresh() -> void:
 			fixed_kg += item.kg
 	metric.text = ("На опоре   %.1f кг      Снято   %.1f кг"%[fixed_kg,wall.accounted()-fixed_kg]).replace(".",",")
 	stats.text = ("Сборка   %.2f мс      Удар   %.2f мс      Пересборок   %d"%[wall.compile_us/1000.0,wall.elapsed/1000.0,wall.recompiles]).replace(".",",")
-	if tool>=4:
+	if tool in [4,5]:
 		setting.text = "Зубило    /    %s"%("1 блок" if tool==4 else "2 блока")
-	if not walking:
-		controls.text = "ЛКМ   выбрать и ударить       Пробел   повторить       1–3   снаряды      Колесо   скорость      ПКМ   камера      Z   масштаб"
+	if not walking and not _gun():
+		controls.text = "ЛКМ   выбрать и ударить       Пробел   повторить       1–3, 7   снаряды      B   серия ×6      Колесо   скорость      ПКМ   камера      Z   масштаб"
 	var extra: Dictionary = JSON.parse_string(status)
 	extra.fixed_kg = fixed_kg
 	extra.cuts = wall.cuts
@@ -92,9 +91,9 @@ func _focus(point: Vector2) -> Dictionary:
 
 
 func _center() -> Dictionary:
-	if tool<4:
+	if _gun() or tool==3:
 		# A detached section must not shift the aim of a shot at the wall.
-		if tool<3 and world.largest() and world.largest().fixed:
+		if _gun() and world.largest() and world.largest().fixed:
 			return _focus(Vector2(3,0.93))
 		return super._center()
 	if selected and world.sections.has(selected.uid):
@@ -123,10 +122,10 @@ func _highlight(item: Dictionary,point: Vector2) -> void:
 
 
 func _act(hit: Dictionary) -> void:
-	if tool<4 or not hit:
+	if _gun() or tool==3 or not hit:
 		super._act(hit)
 		return
-	if walking or flight or world.busy():
+	if walking or flights.active or world.busy():
 		return
 	var wall := world as Masonry
 	var item: Dictionary = wall.sections[hit.uid]

@@ -3,15 +3,21 @@ const World = preload("breach_world.gd")
 const Walker = preload("mono_walker.gd")
 const Schedule = preload("mono_schedule.gd")
 const Yard = preload("breach_yard.gd")
-const WEIGHT := [3.0,24.0,84.0]
-const SPEED := [12,10,32]
+const WEIGHT := [3.0,24.0,84.0,2.0]
+const SPEED := [12,10,32,260]
 const CUT_WORK := 125.0
 var world: World
 var schedule := Schedule.new()
 var actor := CharacterBody3D.new()
 var marker := MeshInstance3D.new()
-var projectile := MeshInstance3D.new()
-var flight := {}
+const Salvo = preload("salvo_flights.gd")
+const CALIBER := 6
+const INTERVAL := 0.15
+var flights := Salvo.new()
+var held := false
+var pointer := Vector2.ZERO
+var burst := 0
+var delay := 0.0
 var selected := {}
 var vertical := true
 var tool := 2
@@ -67,9 +73,23 @@ func _marker() -> void:
 	prism.material = paint
 	marker.mesh = prism
 	add_child(marker)
-	projectile.mesh = SphereMesh.new()
-	projectile.material_override = paint
-	add_child(projectile)
+	add_child(flights)
+	if "--salvo" in OS.get_cmdline_user_args():
+		call_deferred("_burst")
+
+
+func _gun() -> bool:
+	return tool<3 or tool==CALIBER
+
+
+func _ammo() -> int:
+	return 3 if tool==CALIBER else tool
+
+
+func _tools(titles: Array,width: int) -> void:
+	for i in titles.size():
+		buttons.append(_button(40+width*i,755,width-7,titles[i],_select.bind(i)))
+	buttons.append(_button(40+width*titles.size(),755,125,"7   Калибр",_select.bind(CALIBER)))
 
 
 func _hud() -> void:
@@ -80,8 +100,7 @@ func _hud() -> void:
 	state = _label(1064,34,"",21,Color.WHITE)
 	metric = _label(1064,74,"",18,GOLD)
 	_box(24,742,1552,136)
-	for i in 4:
-		buttons.append(_button(40+148*i,755,136,["1    3 кг","2    24 кг","3    84 кг","4    Клин"][i],_select.bind(i)))
+	_tools(["1   3 кг","2   24 кг","3   84 кг","4   Клин"],115)
 	angle = _button(635,755,185,"",_turn)
 	_button(833,755,163,"R   Трещины",_debug)
 	_button(1009,755,153,"V   Проход",_walk_mode)
@@ -97,10 +116,10 @@ func _new_world() -> World:
 
 
 func _reset(play := false) -> void:
-	flight.clear()
+	flights.clear()
+	_stop_fire()
 	selected.clear()
 	marker.hide()
-	projectile.hide()
 	schedule.active.clear()
 	if world:
 		world.free()
@@ -127,27 +146,29 @@ func _reset(play := false) -> void:
 
 func _choose(i: int) -> void:
 	tool = i
-	if i<3:
-		speed = SPEED[i]
+	if _gun():
+		speed = SPEED[_ammo()]
+	var index := buttons.size()-1 if i==CALIBER else i
 	for j in buttons.size():
 		var b: Button = buttons[j]
-		b.get_theme_stylebox("normal").bg_color = GOLD if j==i else Color("293641")
-		b.add_theme_color_override("font_color",Color("14212a") if j==i else Color.WHITE)
+		b.get_theme_stylebox("normal").bg_color = GOLD if j==index else Color("293641")
+		b.add_theme_color_override("font_color",Color("14212a") if j==index else Color.WHITE)
 
 
 func _select(i: int) -> void:
-	if walking or flight:
+	if walking:
 		return
 	auto = false
+	_stop_fire()
 	selected.clear()
 	marker.hide()
 	_choose(i)
-	note.text = "ЛКМ ставит клин. Пробел повторяет удар по выбранной линии." if i==3 else "ЛКМ выбирает точку удара на плите или отделившейся секции."
+	note.text = "ЛКМ ставит клин. Пробел повторяет удар по выбранной линии." if i==3 else "ЛКМ выбирает точку удара. Удерживайте и ведите мышью вдоль стены."
 	_refresh()
 
 
 func _turn() -> void:
-	if walking or flight:
+	if walking:
 		return
 	vertical = not vertical
 	_select(3)
@@ -159,7 +180,7 @@ func _debug() -> void:
 
 
 func _walk_mode() -> void:
-	if flight or world.busy():
+	if flights.active or burst or held or world.busy():
 		return
 	auto = false
 	walking = not walking
@@ -174,14 +195,17 @@ func _walk_mode() -> void:
 func _refresh() -> void:
 	var count := world.sections.size()
 	var kg := world.total()
-	state.text = "Секций   %d     •     "%count+("Показ" if auto else ("Движение" if world.busy() or flight else "Покой"))
+	state.text = "Секций   %d     •     "%count+("Показ" if auto else ("Движение" if world.busy() or flights.active or burst else "Покой"))
 	metric.text = ("В секциях   %.1f кг         Отделено   %.1f кг"%[kg,world.accounted()-kg]).replace(".",",")
-	setting.text = "Клин   /   %d ед."%CUT_WORK if tool>=3 else "%d кг    ×    %d м/с      %d Дж"%[WEIGHT[tool],speed,WEIGHT[tool]*speed*speed/2]
+	setting.text = "Клин   /   %d ед."%CUT_WORK if not _gun() else "%d кг    ×    %d м/с      %d Дж"%[WEIGHT[_ammo()],speed,WEIGHT[_ammo()]*speed*speed/2]
 	angle.text = "T   "+("Вертикаль" if vertical else "Горизонталь")
-	controls.text = "ЛКМ   удар в точку       Пробел   удар по центру / повтор клина       Колесо   скорость       ПКМ   камера       Z   масштаб"
+	controls.text = "ЛКМ   удар / удерживать для серии      Пробел   центр / повтор      B   серия ×6      Колесо   скорость      ПКМ   камера      Z   масштаб"
+	if _gun():
+		controls.text += "       В полёте %d     Попало %d     Мимо %d"%[flights.active.size(),world.shots,flights.misses]
 	if walking:
 		controls.text = "WASD    движение        V    вернуться к ударам"
-	status = JSON.stringify({"stage":stage,"auto":auto,"busy":world.busy() or not flight.is_empty(),
+	status = JSON.stringify({"stage":stage,"auto":auto,"busy":world.busy() or not flights.active.is_empty() or burst>0,
+		"fired":flights.fired,"flying":flights.active.size(),"misses":flights.misses,"peak":flights.peak,"burst":burst,
 		"parts":count,"shots":world.shots,"blows":world.blows,"kg":kg,"total":world.accounted(),
 		"walk":walking,"crossed":crossed,"debug":world.debug,"z":actor.position.z,"tool":tool,
 		"marker":marker.visible,"speed":speed,"visits":schedule.visits})
@@ -213,21 +237,54 @@ func _center() -> Dictionary:
 	return {"uid":item.uid,"point":p,"world":world.frame_of(item)*Vector3(p.x,p.y,0.30)}
 
 
+func _stop_fire() -> void:
+	held = false
+	burst = 0
+	delay = 0.0
+
+
+func _burst() -> void:
+	if walking:
+		return
+	_select(tool if _gun() else CALIBER)
+	burst = 6
+	_repeat_fire(0.0)
+
+
+func _repeat_fire(dt: float) -> void:
+	delay -= dt
+	if delay>0:
+		return
+	if burst:
+		burst -= 1
+		_act({"world":Vector3(0.75+0.90*(5-burst),1.55,World.Plate.D)})
+	elif held and not get_viewport().gui_get_hovered_control():
+		_aim(pointer)
+	delay = INTERVAL
+
+
+func _aim(pixel: Vector2) -> void:
+	var origin := camera.project_ray_origin(pixel)
+	var ray := camera.project_ray_normal(pixel)
+	var hit := world.pick(origin,ray)
+	if _gun() and not hit:
+		# Keep the same sight line through a hole or past the edge.
+		var p = Plane(Vector3.BACK,World.Plate.D).intersects_ray(origin,ray)
+		if p!=null:
+			hit = {"world":p}
+	_act(hit)
+
+
 func _act(hit: Dictionary) -> void:
-	if walking or flight or world.busy():
+	if walking or (not _gun() and (flights.active or world.busy())):
 		return
 	if not hit:
 		_refresh()
 		note.text = "Здесь нет материала. Выберите край пролома или другую секцию."
 		return
-	if tool<3:
-		flight = hit.duplicate()
-		flight.energy = WEIGHT[tool]*speed*speed*0.5
-		flight.dir = camera.basis.z
-		flight.distance = 3.8
-		projectile.position = hit.world+flight.dir*flight.distance
-		projectile.scale = Vector3.ONE*(0.13+sqrt(WEIGHT[tool])*0.021)
-		projectile.show()
+	if _gun():
+		if not flights.launch(hit.world,-camera.basis.z,WEIGHT[_ammo()],speed,tool==CALIBER):
+			note.text = "В полёте уже 32 снаряда."
 		_refresh()
 		return
 	var item: Dictionary = world.sections[hit.uid]
@@ -273,25 +330,25 @@ func _demo_step() -> void:
 		_refresh()
 
 
+func _result(hit: Dictionary) -> void:
+	if hit:
+		note.text = "Новых разрывов   %d      •      Расчёт и сборка   %.2f мс"%[world.last_breaks,world.elapsed/1000.0]
+		_feedback(hit.world,true)
+	else:
+		note.text = "Снаряд прошёл мимо материала."
+		_refresh()
+
+
 func _physics_process(dt: float) -> void:
-	if flight:
-		flight.distance -= speed*dt
-		projectile.position = flight.world+flight.dir*flight.distance
-		if flight.distance<=0:
-			var shot := flight
-			flight = {}
-			projectile.hide()
-			if world.fire(shot.uid,shot.point,shot.energy):
-				note.text = "Новых разрывов   %d      •      Расчёт и сборка   %.2f мс"%[world.last_breaks,world.elapsed/1000.0]
-				_feedback(shot.world,true)
-			else:
-				note.text = "Снаряд пролетел насквозь."
-				_refresh()
+	if held or burst:
+		_repeat_fire(dt)
+	if flights.active:
+		flights.step(world,dt,_result)
 	if schedule.active:
 		schedule.step(dt)
 		if not schedule.active:
 			_refresh()
-	if auto and not flight and not world.busy():
+	if auto and not flights.active and not world.busy():
 		timer -= dt
 		if timer<=0:
 			timer = 0.92
@@ -311,6 +368,18 @@ func _physics_process(dt: float) -> void:
 		_refresh()
 
 
+func _notification(what: int) -> void:
+	if what==NOTIFICATION_WM_WINDOW_FOCUS_OUT or what==NOTIFICATION_WM_MOUSE_EXIT:
+		held = false
+
+
+func _input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_LEFT and not event.pressed:
+		held = false
+	if held and event is InputEventMouseMotion:
+		pointer = event.position
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
 		match event.keycode:
@@ -323,13 +392,15 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_Z:
 				camera.size = 8.5 if camera.size>9 else 10.25
 			KEY_1,KEY_2,KEY_3,KEY_4: _select(event.keycode-KEY_1)
+			KEY_7: _select(CALIBER)
+			KEY_B: _burst()
 			KEY_G: _select(3)
 			KEY_T: _turn()
 			KEY_SPACE:
-				if not walking and not flight and not world.busy():
+				if not walking:
 					auto = false
 					_act(_center())
-	if walking or flight:
+	if walking:
 		return
 	if event is InputEventMouseMotion and event.button_mask&MOUSE_BUTTON_MASK_RIGHT:
 		yaw = clampf(yaw-event.relative.x*0.006,-1.28,1.28)
@@ -338,10 +409,14 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.pressed:
 		match event.button_index:
 			MOUSE_BUTTON_LEFT:
-				if not world.busy():
-					auto = false
-					_act(world.pick(camera.project_ray_origin(event.position),camera.project_ray_normal(event.position)))
+				auto = false
+				_stop_fire()
+				held = _gun()
+				pointer = event.position
+				delay = INTERVAL
+				_aim(pointer)
 			MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN:
-				if tool<3 and not auto:
-					speed = clampi(speed+(1 if event.button_index==MOUSE_BUTTON_WHEEL_UP else -1),4,36)
+				if _gun() and not auto:
+					var step := 1 if event.button_index==MOUSE_BUTTON_WHEEL_UP else -1
+					speed = clampi(speed+step*20,120,320) if tool==CALIBER else clampi(speed+step,4,36)
 					_refresh()

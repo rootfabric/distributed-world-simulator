@@ -19,6 +19,7 @@
 | Завалы | [Поселение](PLAY_SETTLEMENT_DEMO.cmd) · [Ручной запуск](PLAY_SETTLEMENT.cmd) | Повторная стрельба, вторичные разрушения, извлечение материала |
 | Бетон | [Стена](PLAY_MONOLITH_DEMO.cmd) · [Дом](PLAY_CONCRETE_HOUSE_DEMO.cmd) | Трещины, проёмы, несущие стены и перекрытия |
 | Каскад | [Башня](PLAY_CASCADE_DEMO.cmd) · [10–40 этажей](PLAY_HIGHRISE_DEMO.cmd) | Передача нагрузки между этажами и повторная компиляция |
+| Серия по бетону | [Шесть попаданий](PLAY_SALVO_DEMO.cmd) | [Стрельба по кладке и плите](docs/network/PLANET_FABRIC_SALVO_RU.md), удержание ЛКМ, B для серии и 7 для крупного калибра |
 | Бетонные блоки | [Стена](PLAY_MASONRY.cmd) · [Демонстрация](PLAY_MASONRY_DEMO.cmd) | [Перевязка и швы](docs/network/PLANET_FABRIC_MASONRY_RU.md), выбивание блока, отрыв секции, пробитие и покой |
 | Пробитие и раскол | [Плита](PLAY_BREACH.cmd) · [Демонстрация](PLAY_BREACH_DEMO.cmd) | [Общая карта повреждений M1–M7 и N2](docs/network/PLANET_FABRIC_BREACH_RU.md), проход через пролом и повторные удары |
 | Раскол N2 | [Клин](PLAY_FRACTURE.cmd) · [Демонстрация](PLAY_FRACTURE_DEMO.cmd) | [Разрыв связей](docs/network/PLANET_FABRIC_FRACTURE_RU.md), повторный раскол, четыре материала, валун и балка |

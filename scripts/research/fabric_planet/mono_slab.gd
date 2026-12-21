@@ -256,8 +256,8 @@ func openings(rects: Array[Rect2i]) -> void:
 	changed.clear()
 
 
-func strike(at: Vector2,energy: float) -> bool:
-	if not at.is_finite():
+func strike(at: Vector2,energy: float,spread := 1.0) -> bool:
+	if not at.is_finite() or not is_finite(spread) or spread<=0 or spread>1:
 		return false
 	var i := cell(at)
 	if not is_finite(energy) or energy<=0 or i<0 or surface(i)<=0:
@@ -270,7 +270,7 @@ func strike(at: Vector2,energy: float) -> bool:
 	fallen.clear()
 	chips.clear()
 	refined = 0
-	var radius := clampf(0.15+sqrt(energy)*0.008,0.18,1.62)
+	var radius := clampf(0.15+sqrt(energy)*0.008,0.18,1.62)*spread
 	var total := _refine(0,0,32,at,radius)+_refine(32,0,32,at,radius)
 	var removed := {}
 	visits = _weights.size()
