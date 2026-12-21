@@ -395,8 +395,15 @@ def _validate_event_git_provenance(
             addition = snapshot.single_add(relative)
             content = snapshot.content(relative, plain=True)
             if content is not None and b"\r" not in content:
-                if (path.is_symlink() or path.resolve() != path.absolute()
-                        or path.read_bytes() != content or read_json(path, raw=content) != event):
+                if path.is_symlink() or path.resolve() != path.absolute():
+                    raise ContractValidationError(f"EVENT_WORKTREE_MUTATION_DETECTED:{relative}")
+                raw = path.read_bytes()
+                if raw != content:
+                    # Git may normalize CRLF in a clean Windows worktree.
+                    oid = snapshot.git("hash-object", "--path=" + relative, "--stdin", data=raw)
+                    if oid.strip() != snapshot.git("rev-parse", snapshot.head + ":" + relative).strip():
+                        raise ContractValidationError(f"EVENT_WORKTREE_MUTATION_DETECTED:{relative}")
+                if read_json(path, raw=content) != event:
                     raise ContractValidationError(f"EVENT_WORKTREE_MUTATION_DETECTED:{relative}")
                 if addition and addition in snapshot.ancestors() and event["head_sha"] in snapshot.ancestors():
                     latest_add = addition
