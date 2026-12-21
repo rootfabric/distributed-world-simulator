@@ -15,7 +15,7 @@ func _run() -> void:
 	quit(0 if failures.is_empty() else 1)
 
 
-func _open(path: String) -> RecordingServer:
+func _open(path: String, construction_enabled: bool = true) -> RecordingServer:
 	var udp := PacketPeerUDP.new()
 	_check(udp.bind(0, "127.0.0.1") == OK, "free port")
 	var port := udp.get_local_port()
@@ -24,6 +24,7 @@ func _open(path: String) -> RecordingServer:
 	root.add_child(server)
 	var setup: Dictionary = server.setup({"host": "127.0.0.1", "port": port,
 		"world_id": "earth", "playable_sandbox": true, "product_seam_enabled": true,
+		"enable_v0_p4_construction": construction_enabled,
 		"persistence_root": path})
 	_check(setup.get("success", false), "open %s" % str(setup.get("error_code")))
 	if not setup.get("success", false):
@@ -138,6 +139,24 @@ func _build_case(label: String) -> void:
 		_check(_ore(recovered.get_canonical_item_graph_port(), "b") == 1, "no repeated debit on recovery")
 	restored.stop()
 	restored.free()
+	if label == "normal":
+		var disabled := _open(path, false)
+		if disabled == null:
+			return
+		_check(disabled.get("_durable_construction").is_empty(), "construction is disabled")
+		var fresh_session := "transport-session/mining/b/3"
+		disabled.set("_peer_compatibility", {PEER: {"session_id": fresh_session}})
+		disabled.call("_handle_message", PEER, fresh_session, {"type": "JOIN", "logical_player_id": "b",
+			"operation_id": "operation/mining/rejoin-disabled"})
+		disabled.messages.clear()
+		disabled.call("_handle_resource_command", PEER, fresh_session, {
+			"operation_id": payload.operation_id,
+			"ownership_epoch": disabled.get("_service").get_player("b").ownership_epoch,
+			"payload": {"resource_node_id": NODE, "requested_units": 1}})
+		_check(not disabled.get("_fatal_persistence_failure"), "receipt protected without live gateway")
+		_check(disabled.messages.back().data.error_code == "OPERATION_REPLAY_CONFLICT", "old build id remains reserved")
+		disabled.stop()
+		disabled.free()
 
 
 func _command(session: Dictionary, seq: int, suffix: String, bundle: Dictionary) -> Dictionary:

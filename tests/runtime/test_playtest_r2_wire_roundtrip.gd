@@ -27,6 +27,8 @@ func _init() -> void:
 		return
 	var received: Dictionary = decoded.details.frame.payload
 	var passed := Protocol.verify(cfg, received, "authority/a", "gateway", key)
+	var rejected := Protocol.send(null, "peer/test", {})
+	passed = passed and rejected.get("error_code") == "MVP3_PACKET_NOT_SEALED"
 	for i in coordinates.size():
 		var x := float(coordinates[i])
 		passed = passed and absf(float(received.body.values[i]) - x) <= maxf(1e-12, absf(x) * 1e-14)

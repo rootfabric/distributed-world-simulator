@@ -690,7 +690,7 @@ def main() -> int:
         not error
         and checks
         and all(checks.values())
-        and len(negatives) == 14
+        and len(set(negatives)) == 16
         and not fatal_logs
         and not BASE.git("status", "--porcelain", "--untracked-files=no")
     )

@@ -87,7 +87,7 @@ if ($LASTEXITCODE -ne 0) {
 Assert-LogClean -Path $ImportLog -Stage "import"
 Assert-ProjectStable -Stage "import"
 
-Invoke-GodotContract -Name "p4-5-post-commit-publication" -Script "res://tests/runtime/test_v0_p4_post_commit_publication_fallback.gd" -Summary "V0-P4 post-commit publication/fallback: PASS (54 assertions)"
+Invoke-GodotContract -Name "p4-5-post-commit-publication" -Script "res://tests/runtime/test_v0_p4_post_commit_publication_fallback.gd" -Summary "V0-P4 post-commit publication/fallback: PASS (60 assertions)"
 Invoke-GodotContract -Name "p4-4-live-mvp-composition" -Script "res://tests/runtime/test_v0_p4_live_mvp_composition_ordering.gd" -Summary "V0-P4 live MVP composition ordering: PASS (62 assertions)"
 Invoke-GodotContract -Name "p4-3-live-m4" -Script "res://tests/construction/test_v0_p4_live_m4_transaction_port.gd" -Summary "V0-P4 live M4 transaction port: PASS (70 assertions)"
 Invoke-GodotContract -Name "p4-3-authoritative-m0" -Script "res://tests/construction/test_v0_p4_live_m4_authoritative_transaction_port.gd" -Summary "V0-P4 authoritative live M4 transaction port: PASS (37 assertions)"

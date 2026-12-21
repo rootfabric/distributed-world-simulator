@@ -110,6 +110,8 @@ static func verify_error(cfg: Dictionary, packet: Dictionary, sender: String, re
 	return "" if Crypto.new().constant_time_compare(expected.to_utf8_buffer(), String(packet["mac"]).to_utf8_buffer()) else "MAC_MISMATCH"
 
 static func send(boundary, peer: String, packet: Dictionary) -> Dictionary:
+	if packet.is_empty():
+		return failure("MVP3_PACKET_NOT_SEALED")
 	var built: Dictionary = boundary.create_frame_for_peer(peer, "CONTROL", SCHEMA, packet, "RELIABLE_ORDERED")
 	if not bool(built.get("success", false)):
 		return built

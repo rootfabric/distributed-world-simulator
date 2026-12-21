@@ -218,7 +218,7 @@ func _publish_join_replica_extensions(peer_id: String) -> void:
 
 
 func _reject_construction_id_collision(peer_id: String, operation_id: String, kind: String) -> bool:
-	if not _persistence_enabled or _durable_construction.is_empty():
+	if not _persistence_enabled or _service == null or not _service.has_method("is_construction_operation"):
 		return false
 	if not _service.is_construction_operation(operation_id):
 		return false
