@@ -130,7 +130,8 @@ class MVPEpochResumeTests(unittest.TestCase):
         with self.fixture(adopted=True) as root:
             code, before = self.cli(root, "drive")
             self.assertEqual(0, code, before)
-            self.assertEqual("INTEGRATOR", before["next"]["next_actor"])
+            self.assertEqual("DIRECTOR", before["next"]["next_actor"])
+            self.assertEqual("RUN_MAIN_MOVEMENT_EPOCH_AUDIT_AND_ROUTE_RESULT", before["next"]["next_action"])
             self.assertEqual("BLOCK_CONTINUATION", before["epoch"]["validation"]["action"])
             self.append_audit(root)
             code, after = self.cli(root, "drive")
@@ -152,7 +153,8 @@ class MVPEpochResumeTests(unittest.TestCase):
                 self.append_audit(root, **changes)
                 code, result = self.cli(root, "drive")
                 self.assertEqual(0, code, result)
-                self.assertEqual("INTEGRATOR", result["next"]["next_actor"])
+                self.assertEqual("DIRECTOR", result["next"]["next_actor"])
+                self.assertEqual("RUN_MAIN_MOVEMENT_EPOCH_AUDIT_AND_ROUTE_RESULT", result["next"]["next_action"])
                 self.assertEqual("BLOCK_CONTINUATION", result["epoch"]["validation"]["action"])
 
     def test_wrong_main_or_identity_cannot_resume(self):
@@ -177,7 +179,8 @@ class MVPEpochResumeTests(unittest.TestCase):
             self.append_audit(root, command="UNREFERENCED_AUDIT_IGNORED")
             code, result = self.cli(root, "drive")
             self.assertEqual(0, code, result)
-            self.assertEqual("INTEGRATOR", result["next"]["next_actor"])
+            self.assertEqual("DIRECTOR", result["next"]["next_actor"])
+            self.assertEqual("RUN_MAIN_MOVEMENT_EPOCH_AUDIT_AND_ROUTE_RESULT", result["next"]["next_action"])
 
     def append_progress(self, root: Path, event_type: str, state: str, evidence=None):
         directory = root / EX / "events" / WO

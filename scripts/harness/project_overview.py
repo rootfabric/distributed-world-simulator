@@ -6,6 +6,8 @@ import subprocess
 from pathlib import Path
 from typing import Any
 
+from .development_preview import development_milestones
+from .git_snapshot import pinned_text
 from .contracts import ContractBundle, ContractValidationError
 from .mission import _canonical_ref, _parse_json_object, load_checkpoint_acceptance
 
@@ -20,6 +22,9 @@ HOLD = "P7_MERGED_CLOSURE_RECONCILIATION"
 
 
 def _git(root: Path, *args: str) -> tuple[int, str]:
+    content = pinned_text(root, args)
+    if content is not None:
+        return 0, content
     result = subprocess.run(["git", *args], cwd=root, capture_output=True, text=True, check=False)
     return result.returncode, result.stdout.strip()
 
@@ -212,6 +217,17 @@ def project_overview(
         if acceptance is not None and product.get("phase") == HOLD:
             reports[primary]["next_action"] = "ACTIVATE_MVP_FROM_ACCEPTED_P7"
             reports[primary]["snapshot_debt_superseded_by_canonical_acceptance"] = True
+    if (include_acceptance and primary == "MVP"
+            and product.get("next_action") == "BEGIN_V0_MVP_PLAYABLE_SEAMLESS_PLANET_COMPOSITION"
+            and product.get("current_checkpoint") == "V0_PLAYABLE_SEAMLESS_PLANET_COMPOSITION_ACCEPTANCE"):
+        milestones = development_milestones(root, canonical_head)
+        if milestones:
+            reports[primary].update(
+                development_milestones=milestones,
+                declared_next_action=product["next_action"],
+                next_actor="DIRECTOR",
+                next_action="RECONCILE_V0_MERGE_AND_PLAYTEST_BASELINE_WITH_ACTIVE_EPOCH",
+            )
     return dict(provenance=provenance, registry_generation=registry["registry_generation"],
                 primary_lane=primary, lanes=reports, routing=routing,
                 consistency_findings=findings, runtime_authorized=False,

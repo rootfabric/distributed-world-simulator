@@ -22,6 +22,7 @@
         "CLOSE_ROLE",
         "CLOSE_MISSION",
         "OVERVIEW",
+        "PREFLIGHT",
         "CHECK_CONSISTENCY",
         "UNKNOWN"
       ]
@@ -80,6 +81,7 @@
     "findings": {"type": "array", "items": {"type": "string"}},
     "continuation_blocked": {"type": "boolean"},
     "checkpoint_proposal_blocked": {"type": "boolean"},
+    "missing_predicates": {"type": "array", "items": {"type": "string"}},
     "checkpoint_blockers": {"type": "array", "items": {"type": "string"}},
     "runtime_authorized": {"const": false},
     "output_kind": {
@@ -451,6 +453,7 @@
           "command": {
             "enum": [
               "OVERVIEW",
+              "PREFLIGHT",
               "CHECK_CONSISTENCY"
             ]
           },
@@ -527,6 +530,7 @@
           "command": {
             "enum": [
               "OVERVIEW",
+              "PREFLIGHT",
               "CHECK_CONSISTENCY"
             ]
           }

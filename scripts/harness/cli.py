@@ -8,9 +8,11 @@ from pathlib import Path
 
 from .checkpoint_planner import build_plan
 from .continuation import build_continuation
+from .development_preview import preflight
 from .contracts import ContractBundle, ContractValidationError
 from .execution_selector import resolve_execution
 from .git_authority import build_git_authority
+from .git_snapshot import pinned_reads
 from .mission import load_checkpoint_acceptance
 from .state_builder import build_state
 from .project_overview import canonical_reconciliation_route, project_overview
@@ -109,12 +111,13 @@ def _emit_control_route(command: str, route: dict[str, object]) -> int:
     return EXIT_CODES[code] if code else 0
 
 
+@pinned_reads()
 def main(argv: list[str] | None = None) -> int:
     command = "UNKNOWN"
     parser = SafeParser(add_help=True)
     parser.add_argument(
         "mode",
-        choices=("status", "plan", "resume", "drive", "close-role", "close-mission", "overview", "check-consistency"),
+        choices=("status", "plan", "resume", "drive", "close-role", "close-mission", "overview", "check-consistency", "preflight"),
     )
     parser.add_argument("--root", type=Path, default=Path.cwd())
     parser.add_argument("--execution", type=Path)
@@ -127,10 +130,11 @@ def main(argv: list[str] | None = None) -> int:
         project_mode = args.mode in ("overview", "check-consistency")
         if args.candidate and not project_mode:
             raise ContractValidationError("INVALID_INVOCATION:CANDIDATE_REQUIRES_PROJECT_OVERVIEW_MODE")
-        if project_mode:
+        if project_mode or args.mode == "preflight":
             if args.execution or args.checkpoint:
                 raise ContractValidationError("INVALID_INVOCATION:PROJECT_OVERVIEW_HAS_NO_EXECUTION_SELECTOR")
-            overview = project_overview(root, candidate=args.candidate)
+            overview = (preflight(root) if args.mode == "preflight"
+                        else project_overview(root, candidate=args.candidate))
             failed = args.mode == "check-consistency" and any(
                 item["severity"] == "ERROR" and item["scope"] in ("product_blocking", "observability")
                 for item in overview["consistency_findings"]

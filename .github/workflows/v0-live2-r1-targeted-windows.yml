@@ -9,6 +9,16 @@ name: V0 LIVE.2 R1 Targeted Windows
     paths-ignore:
     - '**/*.md'
     - docs/**
+    # Skip only PRs composed entirely of docs and control-plane inputs.
+    # Mixed runtime changes, this workflow and explicit launches still run.
+    - CONTROL_DEVELOPMENT.ps1
+    - scripts/harness/**
+    - tests/harness/**
+    - scripts/control/**
+    - config/control/harness/**
+    - config/control/directional-watch-clearances.v1.json
+    - validation/harness/**
+    - .github/workflows/project-control.yml
   workflow_dispatch: null
 permissions:
   contents: read

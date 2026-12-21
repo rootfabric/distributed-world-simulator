@@ -1,40 +1,31 @@
 """Short-lived Git read optimizations. No verdict, worktree or cross-call cache."""
 from __future__ import annotations
 
+from collections import Counter
 from contextlib import contextmanager
 from contextvars import ContextVar
 from io import BytesIO
 from pathlib import Path
 import re
 import subprocess
-from collections import Counter
 
 from .contracts import ContractValidationError
 
 
-class Snapshot:
-    def __init__(self, root: Path):
+class ControlBlobs:
+    def __init__(self, root: Path, head: str):
         self.root = root
-        self.anchor = self.identity()
-        self.head = self.anchor[0].strip().decode("ascii")
+        self.head = head
         self._files: dict[str, bytes] = {}
         self._blobs: dict[bytes, bytes] = {}
         self._plain: set[str] = set()
         self._loaded = False
-        self._additions: dict[str, str] | None = None
-        self._ancestors: set[str] | None = None
 
     def git(self, *args: str, data: bytes | None = None) -> bytes:
         return subprocess.run(
             ["git", "--no-replace-objects", *args], cwd=self.root, input=data,
             capture_output=True, check=True, timeout=30,
         ).stdout
-
-    def identity(self) -> tuple[bytes, bytes, bytes]:
-        return (self.git("rev-parse", "--verify", "HEAD"),
-                self.git("branch", "--show-current"),
-                self.git("for-each-ref", "--format=%(refname) %(objectname)",
-                         "refs/remotes/origin/main", "refs/heads/main", "refs/replace"))
 
     def _load(self) -> None:
         # Only prefetch small regular control inputs. All other requests retain
@@ -72,6 +63,54 @@ class Snapshot:
             if all(attrs[j] in (b"unset", b"unspecified") for j in (i+2, i+5, i+8)):
                 self._plain.add(attrs[i].decode("ascii"))
         self._loaded = True
+
+    def content(self, path: str, *, plain: bool = False) -> bytes | None:
+        if not self._loaded:
+            self._load()
+        if plain and path not in self._plain:
+            return None
+        return self._blobs.get(self._files.get(path, b""))
+
+
+_PINNED: ContextVar[dict | None] = ContextVar("harness_control_blobs", default=None)
+
+
+@contextmanager
+def pinned_reads():
+    token = _PINNED.set({})
+    try:
+        yield
+    finally:
+        _PINNED.reset(token)
+
+
+def pinned_text(root: Path, args: tuple[str, ...]) -> str | None:
+    batches = _PINNED.get()
+    if batches is None or len(args) != 2 or args[0] != "show":
+        return None
+    head, _, path = args[1].partition(":")
+    if not re.fullmatch("[0-9a-f]{40}", head) or not path.startswith("config/control/"):
+        return None
+    key = (root, head)
+    if key not in batches:
+        batches[key] = ControlBlobs(root, head)
+    raw = batches[key].content(path)
+    return raw.decode("utf-8").strip() if raw is not None else None
+
+
+class Snapshot(ControlBlobs):
+    def __init__(self, root: Path):
+        self.root = root
+        self.anchor = self.identity()
+        super().__init__(root, self.anchor[0].strip().decode("ascii"))
+        self._additions: dict[str, str] | None = None
+        self._ancestors: set[str] | None = None
+
+    def identity(self) -> tuple[bytes, bytes, bytes]:
+        return (self.git("rev-parse", "--verify", "HEAD"),
+                self.git("branch", "--show-current"),
+                self.git("for-each-ref", "--format=%(refname) %(objectname)",
+                         "refs/remotes/origin/main", "refs/heads/main", "refs/replace"))
 
     def ancestors(self) -> set[str]:
         if self._ancestors is None:
@@ -120,13 +159,6 @@ class Snapshot:
             else:
                 additions[name] = commit
         return {name: oid for name, oid in additions.items() if name not in uncertain}
-
-    def content(self, path: str, *, plain: bool = False) -> bytes | None:
-        if not self._loaded:
-            self._load()
-        if plain and path not in self._plain:
-            return None
-        return self._blobs.get(self._files.get(path, b""))
 
 
 _ACTIVE: ContextVar[Snapshot | None] = ContextVar("harness_snapshot", default=None)

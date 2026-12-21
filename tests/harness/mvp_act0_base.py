@@ -314,7 +314,8 @@ class MVPAct0Tests(unittest.TestCase):
             self.assertEqual(MVP, payload["selected_checkpoint"])
             self.assertEqual("MAIN_MOVED_REVIEW_REQUIRED", payload["epoch"]["validation"]["status"])
             self.assertFalse(payload["next"]["mission_complete"])
-            self.assertEqual("INTEGRATOR", payload["next"]["next_actor"])
+            self.assertEqual("DIRECTOR", payload["next"]["next_actor"])
+            self.assertEqual("RUN_MAIN_MOVEMENT_EPOCH_AUDIT_AND_ROUTE_RESULT", payload["next"]["next_action"])
             code, closed = self.cli(root, "close-mission")
             self.assertEqual(8, code, closed)
 

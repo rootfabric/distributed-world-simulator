@@ -37,6 +37,7 @@ jobs:
         \ actual != expected:\n    raise SystemExit(f\"PINNED_DEPENDENCY_VERSION_MISMATCH:jsonschema={actual}:expected={expected}\"\
         )\nprint(f\"PINNED DEPENDENCY OK: jsonschema=={actual}\")\nPY\n"
     - name: Validate control candidate syntax and generation
+      id: validated
       run: "python3 -m py_compile \\\n  scripts/control/project_control.py \\\n  scripts/control/project_control_architecture_compat.py\
         \ \\\n  scripts/control/project_control_core.py \\\n  scripts/control/directional_watch_clearance.py \\\n  scripts/control/project_control_directional_watch.py\
         \ \\\n  scripts/harness/checkpoint_planner.py \\\n  scripts/harness/event_reducer.py \\\n  scripts/harness/execution_selector.py\
@@ -49,10 +50,13 @@ jobs:
       run: "if [ \"$(git rev-parse HEAD)\" = \"$(git rev-parse origin/main)\" ]; then\n  python3 -m harness.cli check-consistency\n\
         else\n  python3 -m harness.cli check-consistency --candidate\nfi\n"
     - name: Run complete Harness regression discovery
+      if: "!cancelled() && steps.validated.outcome == 'success'"
       run: python3 -m unittest discover -s tests/harness -p 'test_*.py' -v
     - name: Run canonical-main PC0 auditor
+      if: "!cancelled() && steps.validated.outcome == 'success'"
       run: python3 scripts/control/project_control.py --no-fetch --no-fail-on-red
     - name: Run canonical-main PC0 directional watch auditor
+      if: "!cancelled() && steps.validated.outcome == 'success'"
       run: python3 scripts/control/project_control_directional_watch.py --no-fail-on-red
     - name: Upload control reports
       if: always()
