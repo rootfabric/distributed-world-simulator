@@ -1,0 +1,143 @@
+{
+  "engine": "4.7.1.stable.double.custom_build.a13da4feb",
+  "groups": [
+    "builder",
+    "signal",
+    "visibility"
+  ],
+  "head": "25c671c75898c77784b1e5cc2c2c70f1c7d8b448",
+  "dirty": true,
+  "planned": 11,
+  "cases": [
+    {
+      "group": "builder",
+      "case": "runtime/builder",
+      "seconds": 0.58,
+      "log": "builder.log",
+      "exit_code": 0,
+      "assertions": 510,
+      "status": "PASS",
+      "iteration": 1
+    },
+    {
+      "group": "builder",
+      "case": "builder_walk",
+      "seconds": 15.91,
+      "log": "builder_walk.log",
+      "exit_code": 0,
+      "details": [
+        "C:\\distributed-world-simulator\\worktrees\\codex-planet-fabric-house-r1\\artifacts\\signal-1797818520698803800-22116",
+        "SIGNAL_PASS {'crossings': 8, 'pivot_ms': {'p50': 28, 'p99': 35, 'max': 35}, 'min_crossings': 4, 'client_gap_ms': {'p50': 33, 'p99': 67, 'max': 67}, 'parts': 7, 'materials': 80, 'seconds': 15.688, 'graphics': False, 'head': '25c671c75898c77784b1e5cc2c2c70f1c7d8b448', 'dirty': True}"
+      ],
+      "status": "PASS",
+      "iteration": 1
+    },
+    {
+      "group": "signal",
+      "case": "runtime/relay_stock",
+      "seconds": 3.09,
+      "log": "relay_stock.log",
+      "exit_code": 0,
+      "assertions": 2053,
+      "status": "PASS",
+      "iteration": 1
+    },
+    {
+      "group": "signal",
+      "case": "runtime/relay_workshop",
+      "seconds": 0.56,
+      "log": "relay_workshop.log",
+      "exit_code": 0,
+      "assertions": 1844,
+      "status": "PASS",
+      "iteration": 1
+    },
+    {
+      "group": "signal",
+      "case": "signal_sandbox",
+      "seconds": 12.61,
+      "log": "signal_sandbox.log",
+      "exit_code": 0,
+      "details": [
+        "C:\\distributed-world-simulator\\worktrees\\codex-planet-fabric-house-r1\\artifacts\\signal-1797818540290059700-31836",
+        "SIGNAL_PASS {'crossings': 8, 'pivot_ms': {'p50': 34, 'p99': 35, 'max': 35}, 'min_crossings': 4, 'client_gap_ms': {'p50': 66, 'p99': 67, 'max': 67}, 'players': 2, 'stock': 2, 'materials': 20, 'trips': 1, 'wins': 0, 'reconnect': False, 'sandbox': True, 'seconds': 12.359, 'graphics': False, 'head': '25c671c75898c77784b1e5cc2c2c70f1c7d8b448', 'dirty': True}"
+      ],
+      "status": "PASS",
+      "iteration": 1
+    },
+    {
+      "group": "signal",
+      "case": "signal_rounds",
+      "seconds": 26.03,
+      "log": "signal_rounds.log",
+      "exit_code": 0,
+      "details": [
+        "C:\\distributed-world-simulator\\worktrees\\codex-planet-fabric-house-r1\\artifacts\\signal-1797818552878440600-6464",
+        "SIGNAL_PASS {'crossings': 16, 'pivot_ms': {'p50': 27, 'p99': 35, 'max': 35}, 'min_crossings': 8, 'client_gap_ms': {'p50': 67, 'p99': 67, 'max': 67}, 'players': 2, 'stock': 2, 'materials': 20, 'trips': 2, 'wins': 2, 'reconnect': False, 'sandbox': False, 'seconds': 25.797, 'graphics': False, 'head': '25c671c75898c77784b1e5cc2c2c70f1c7d8b448', 'dirty': True}"
+      ],
+      "status": "PASS",
+      "iteration": 1
+    },
+    {
+      "group": "signal",
+      "case": "signal_reconnect",
+      "seconds": 19.05,
+      "log": "signal_reconnect.log",
+      "exit_code": 0,
+      "details": [
+        "C:\\distributed-world-simulator\\worktrees\\codex-planet-fabric-house-r1\\artifacts\\signal-1797818579003156600-29220",
+        "SIGNAL_PASS {'crossings': 8, 'pivot_ms': {'p50': 42, 'p99': 57, 'max': 57}, 'min_crossings': 4, 'client_gap_ms': {'p50': 67, 'p99': 83, 'max': 83}, 'players': 2, 'stock': 2, 'materials': 20, 'trips': 1, 'wins': 1, 'reconnect': True, 'sandbox': False, 'seconds': 18.688, 'graphics': False, 'head': '25c671c75898c77784b1e5cc2c2c70f1c7d8b448', 'dirty': True}"
+      ],
+      "status": "PASS",
+      "iteration": 1
+    },
+    {
+      "group": "signal",
+      "case": "signal_load",
+      "seconds": 47.17,
+      "log": "signal_load.log",
+      "exit_code": 0,
+      "details": [
+        "C:\\distributed-world-simulator\\worktrees\\codex-planet-fabric-house-r1\\artifacts\\signal-1797818598058144400-40912",
+        "SIGNAL_PASS {'crossings': 400, 'pivot_ms': {'p50': 310, 'p99': 501, 'max': 501}, 'min_crossings': 4, 'snapshot_maxima_ms': {'p50': 523, 'p99': 545, 'max': 545}, 'players': 100, 'stock': 50000, 'materials': 608, 'trips': 1, 'wins': 1, 'reconnect': False, 'sandbox': False, 'seconds': 46.796, 'graphics': False, 'head': '25c671c75898c77784b1e5cc2c2c70f1c7d8b448', 'dirty': True}"
+      ],
+      "status": "PASS",
+      "iteration": 1
+    },
+    {
+      "group": "visibility",
+      "case": "runtime/visibility",
+      "seconds": 1.83,
+      "log": "visibility.log",
+      "exit_code": 0,
+      "assertions": 71,
+      "status": "PASS",
+      "iteration": 1
+    },
+    {
+      "group": "visibility",
+      "case": "runtime/relay_visibility",
+      "seconds": 1.28,
+      "log": "relay_visibility.log",
+      "exit_code": 0,
+      "assertions": 36,
+      "status": "PASS",
+      "iteration": 1
+    },
+    {
+      "group": "visibility",
+      "case": "visibility_processes",
+      "seconds": 41.22,
+      "log": "visibility_processes.log",
+      "exit_code": 0,
+      "details": [
+        "C:\\distributed-world-simulator\\worktrees\\codex-planet-fabric-house-r1\\artifacts\\visibility-1797818648304480400",
+        "VISIBILITY_PASS {\"status\": \"PASS\", \"engine\": \"4.7.1.stable.double.custom_build.a13da4feb\", \"local\": {\"client_frames\": 51, \"removals\": 9, \"active_ticks\": 12, \"quiet_ticks\": 5, \"far_client_updates\": 0}, \"split\": {\"client_frames\": 51, \"removals\": 9, \"active_ticks\": 12, \"quiet_ticks\": 5, \"far_client_updates\": 0}, \"walk\": {\"client_frames\": 340, \"range_m\": 5, \"rebinds\": 2, \"visibility_changes\": [true, false]}, \"tour\": {\"player_range_m\": 1, \"placed\": 7, \"remote_actors\": 0, \"hidden_transfer_rejected\": true, \"client_frames\": [271, 271]}, \"objects\": {\"client_frames\": 788, \"server_frames\": 1182, \"routes\": [\"B->A\", \"B->C\", \"C->A\", \"C->B\"], \"checks\": {\"ENTER\": 26, \"server_copies\": 1053, \"change_1\": 1, \"empty_deltas\": 395, \"LEAVE\": 26, \"change_2\": 2, \"change_3\": 1, \"building_near\": 45, \"building_hidden\": 48, \"UPDATE\": 744, \"loose_on_deck\": 69}}, \"identical_views\": 51}"
+      ],
+      "status": "PASS",
+      "iteration": 1
+    }
+  ],
+  "status": "PASS",
+  "passed": 11
+}

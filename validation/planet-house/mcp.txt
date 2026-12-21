@@ -1,0 +1,31 @@
+{
+  version: '4.7.1.stable.double.custom_build.a13da4feb',
+  raw: {
+    code: 0,
+    stdout: '4.7.1.stable.double.custom_build.a13da4feb\r\n',
+    stderr: '',
+    timedOut: false
+  }
+}
+managed godot-1
+before {
+  cut: false,
+  decks: 0,
+  hits: 0,
+  holes: 0,
+  phase: 0,
+  selected: 2,
+  seq: 0,
+  target: [ 389, 379 ],
+  valid: true
+}
+{"cut":false,"decks":3,"hits":1,"holes":0,"phase":3,"selected":2,"seq":1,"target":[389,379],"valid":true}
+{"cut":false,"decks":3,"hits":1,"holes":0,"phase":3,"selected":2,"seq":1,"target":[389,379],"valid":true}
+{"cut":false,"decks":3,"hits":1,"holes":0,"phase":3,"selected":2,"seq":1,"target":[389,379],"valid":true}
+{"cut":false,"decks":3,"hits":1,"holes":0,"phase":3,"selected":2,"seq":1,"target":[389,379],"valid":true}
+{"cut":false,"decks":3,"hits":1,"holes":0,"phase":3,"selected":2,"seq":1,"target":[389,379],"valid":true}
+{"cut":false,"decks":3,"hits":1,"holes":0,"phase":3,"selected":2,"seq":1,"target":[389,379],"valid":true}
+{"cut":false,"decks":3,"hits":1,"holes":41,"phase":0,"selected":2,"seq":1,"target":[389,379],"valid":true}
+reset {"cut":true,"decks":0,"hits":0,"holes":0,"phase":0,"selected":2,"seq":2,"target":[389,379],"valid":true}
+INPUT_PASS
+errors []

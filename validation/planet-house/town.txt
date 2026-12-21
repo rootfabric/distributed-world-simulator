@@ -1,0 +1,32 @@
+{
+  version: '4.7.1.stable.double.custom_build.a13da4feb',
+  raw: {
+    code: 0,
+    stdout: '4.7.1.stable.double.custom_build.a13da4feb\r\n',
+    stderr: '',
+    timedOut: false
+  }
+}
+managed godot-1
+before {
+  active: 0,
+  busy: false,
+  close: false,
+  cut: false,
+  decks: 0,
+  failed: false,
+  houses: 100,
+  peak: 0,
+  ticks: 0
+}
+{"active":100,"busy":true,"close":false,"cut":false,"decks":300,"failed":false,"houses":100,"peak":2600,"ticks":12}
+{"active":49,"busy":true,"close":false,"cut":false,"decks":300,"failed":false,"houses":100,"peak":2600,"ticks":89}
+{"active":0,"busy":false,"close":false,"cut":false,"decks":300,"failed":false,"houses":100,"peak":2600,"ticks":181}
+reset {"active":0,"busy":false,"close":true,"cut":false,"decks":0,"failed":false,"houses":100,"peak":0,"ticks":0}
+waves {"active":16,"busy":true,"close":false,"cut":false,"decks":48,"failed":false,"houses":100,"peak":416,"ticks":20}
+waves {"active":16,"busy":true,"close":false,"cut":false,"decks":141,"failed":false,"houses":100,"peak":416,"ticks":206}
+waves {"active":16,"busy":true,"close":false,"cut":false,"decks":249,"failed":false,"houses":100,"peak":416,"ticks":390}
+waves {"active":2,"busy":true,"close":false,"cut":false,"decks":300,"failed":false,"houses":100,"peak":416,"ticks":575}
+waves {"active":0,"busy":false,"close":false,"cut":false,"decks":300,"failed":false,"houses":100,"peak":416,"ticks":586}
+DISTRICT_PASS
+errors []

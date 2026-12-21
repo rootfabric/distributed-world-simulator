@@ -1,0 +1,285 @@
+{
+  "1": {
+    "active": {
+      "max": 2944,
+      "mean": 642.951807228916,
+      "median": 654,
+      "n": 83,
+      "p95": 845,
+      "total": 53365.0
+    },
+    "after": {
+      "frame_pair": {
+        "max": 81,
+        "mean": 14.5233333333333,
+        "median": 13,
+        "n": 300,
+        "p95": 20,
+        "total": 4357.0
+      },
+      "house_visits": 0,
+      "scheduler": {
+        "max": 0.357966666666667,
+        "mean": 0.208504761904762,
+        "median": 0.1813,
+        "n": 21,
+        "p95": 0.3023,
+        "total": 4.3786
+      },
+      "state": {
+        "bakes": 101,
+        "bodies": 26,
+        "decks": 3,
+        "fallen": 41,
+        "packed": 1,
+        "roof": 6,
+        "static_shapes": 10015
+      }
+    },
+    "batch": 0,
+    "impact": 2944,
+    "launch": 33,
+    "over_budget": 0,
+    "packing": {
+      "max": 546,
+      "mean": 546.0,
+      "median": 546,
+      "n": 1,
+      "p95": 546,
+      "total": 546.0
+    },
+    "peak": 26,
+    "released": 26,
+    "reset": 53,
+    "script": {
+      "max": 2112,
+      "mean": 90.8915662650602,
+      "median": 57,
+      "n": 83,
+      "p95": 134,
+      "total": 7544.0
+    },
+    "visits": 83
+  },
+  "10": {
+    "active": {
+      "max": 28031,
+      "mean": 1666.34210526316,
+      "median": 1554,
+      "n": 152,
+      "p95": 2868,
+      "total": 253284.0
+    },
+    "after": {
+      "frame_pair": {
+        "max": 36,
+        "mean": 11.0733333333333,
+        "median": 11,
+        "n": 300,
+        "p95": 14,
+        "total": 3322.0
+      },
+      "house_visits": 0,
+      "scheduler": {
+        "max": 0.166233333333333,
+        "mean": 0.161755555555556,
+        "median": 0.162166666666667,
+        "n": 21,
+        "p95": 0.165933333333333,
+        "total": 3.39686666666667
+      },
+      "state": {
+        "bakes": 112,
+        "bodies": 260,
+        "decks": 30,
+        "fallen": 410,
+        "packed": 11,
+        "roof": 60,
+        "static_shapes": 10150
+      }
+    },
+    "batch": 0,
+    "impact": 28031,
+    "launch": 125,
+    "over_budget": 0,
+    "packing": {
+      "max": 2352,
+      "mean": 1569.875,
+      "median": 1869,
+      "n": 8,
+      "p95": 2352,
+      "total": 12559.0
+    },
+    "peak": 260,
+    "released": 260,
+    "reset": 3444,
+    "script": {
+      "max": 23180,
+      "mean": 469.368421052632,
+      "median": 230,
+      "n": 152,
+      "p95": 1571,
+      "total": 71344.0
+    },
+    "visits": 959
+  },
+  "100": {
+    "active": {
+      "max": 203702,
+      "mean": 13669.8674033149,
+      "median": 8696,
+      "n": 181,
+      "p95": 32412,
+      "total": 2474246.0
+    },
+    "after": {
+      "frame_pair": {
+        "max": 23,
+        "mean": 10.6333333333333,
+        "median": 10,
+        "n": 300,
+        "p95": 12,
+        "total": 3190.0
+      },
+      "house_visits": 0,
+      "scheduler": {
+        "max": 0.168366666666667,
+        "mean": 0.161249206349206,
+        "median": 0.161233333333333,
+        "n": 21,
+        "p95": 0.167066666666667,
+        "total": 3.38623333333333
+      },
+      "state": {
+        "bakes": 222,
+        "bodies": 2600,
+        "decks": 300,
+        "fallen": 4100,
+        "packed": 111,
+        "roof": 600,
+        "static_shapes": 11500
+      }
+    },
+    "batch": 0,
+    "impact": 203702,
+    "launch": 256,
+    "over_budget": 7,
+    "packing": {
+      "max": 29256,
+      "mean": 8575.55882352941,
+      "median": 6313,
+      "n": 34,
+      "p95": 27675,
+      "total": 291569.0
+    },
+    "peak": 2600,
+    "released": 2600,
+    "reset": 18061,
+    "script": {
+      "max": 167031,
+      "mean": 3385.38121546961,
+      "median": 1961,
+      "n": 181,
+      "p95": 9404,
+      "total": 612754.0
+    },
+    "visits": 9013
+  },
+  "before": {
+    "frame_pair": {
+      "max": 125,
+      "mean": 11.2066666666667,
+      "median": 10,
+      "n": 300,
+      "p95": 12,
+      "total": 3362.0
+    },
+    "house_visits": 0,
+    "scheduler": {
+      "max": 0.214133333333333,
+      "mean": 0.171926984126984,
+      "median": 0.165966666666667,
+      "n": 21,
+      "p95": 0.2097,
+      "total": 3.61046666666667
+    },
+    "state": {
+      "bakes": 100,
+      "bodies": 0,
+      "decks": 0,
+      "fallen": 0,
+      "packed": 0,
+      "roof": 0,
+      "static_shapes": 10000
+    }
+  },
+  "build": "4.7.1-stable (custom_build)",
+  "cpu": "13th Gen Intel(R) Core(TM) i9-13900H",
+  "houses": 100,
+  "parts": 56000,
+  "setup": 146494,
+  "unit": "us",
+  "waves": {
+    "active": {
+      "max": 10573,
+      "mean": 3520.6198630137,
+      "median": 3265,
+      "n": 584,
+      "p95": 6128,
+      "total": 2056042.0
+    },
+    "after": {
+      "frame_pair": {
+        "max": 19,
+        "mean": 10.1766666666667,
+        "median": 10,
+        "n": 300,
+        "p95": 11,
+        "total": 3053.0
+      },
+      "house_visits": 0,
+      "scheduler": {
+        "max": 0.178866666666667,
+        "mean": 0.162890476190476,
+        "median": 0.162466666666667,
+        "n": 21,
+        "p95": 0.171133333333333,
+        "total": 3.4207
+      },
+      "state": {
+        "bakes": 422,
+        "bodies": 2600,
+        "decks": 300,
+        "fallen": 4100,
+        "packed": 211,
+        "roof": 600,
+        "static_shapes": 11500
+      }
+    },
+    "batch": 2,
+    "impact": 10573,
+    "launch": 40,
+    "limit": 16,
+    "over_budget": 0,
+    "packing": {
+      "max": 10573,
+      "mean": 3623.47826086957,
+      "median": 3447,
+      "n": 92,
+      "p95": 6320,
+      "total": 333360.0
+    },
+    "peak": 416,
+    "released": 2600,
+    "reset": 177884,
+    "script": {
+      "max": 7805,
+      "mean": 1061.65924657534,
+      "median": 632,
+      "n": 584,
+      "p95": 3203,
+      "total": 620009.0
+    },
+    "visits": 8734
+  }
+}

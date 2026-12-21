@@ -1,0 +1,12 @@
+C:\distributed-world-simulator\worktrees\codex-planet-fabric-house-r1\artifacts\visibility-1797818351528881600
+Traceback (most recent call last):
+  File "C:\distributed-world-simulator\worktrees\codex-planet-fabric-house-r1\RUN_VISIBILITY.py", line 231, in <module>
+    main()
+  File "C:\distributed-world-simulator\worktrees\codex-planet-fabric-house-r1\RUN_VISIBILITY.py", line 223, in main
+    objects = audit_objects(run("objects", out / "objects"))
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\distributed-world-simulator\worktrees\codex-planet-fabric-house-r1\tools\live2\visibility_audit.py", line 65, in audit_objects
+    require(key in current and key not in wanted and set(event) == {"op","id","generation"},
+  File "C:\distributed-world-simulator\worktrees\codex-planet-fabric-house-r1\tools\live2\visibility_audit.py", line 10, in require
+    raise AssertionError(reason)
+AssertionError: ('invalid removal', 'item/81', 147)
