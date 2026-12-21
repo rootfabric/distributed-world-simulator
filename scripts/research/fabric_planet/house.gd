@@ -2,6 +2,16 @@ extends Node3D
 ## One compiled load path per bearing. Only released parts enter the
 ## engine solver. Moving fragments become static compound shapes at rest.
 const Plan = preload("res://scripts/research/fabric_planet/house_plan.gd")
+const Section = preload("res://scripts/research/fabric_planet/falling_section.gd")
+var clusters := {}
+var taken := {}
+var props := {}
+var secondary := 0
+var pierced := 0
+var reactivated := 0
+var braced_n := 0.0
+var flight_ticks := 0
+var column_for := {}
 const SLEEP := 0
 const FLIGHT := 1
 const BREAK := 2
@@ -58,6 +68,9 @@ func setup(drawing: Plan, own_ground := true) -> void:
 	plan = drawing
 	if own_ground:
 		add_ground(256.0)
+	for column in plan.columns.values():
+		for id in column:
+			column_for[id] = column
 	hp.resize(plan.count)
 	loads.resize(plan.count)
 	supports.resize(plan.count)
@@ -65,11 +78,20 @@ func setup(drawing: Plan, own_ground := true) -> void:
 
 
 func reset() -> void:
-	if phase!=SLEEP:
-		return
+	for group in moving:
+		group.body.free()
+	moving.clear()
+	clusters.clear()
+	taken.clear()
+	props.clear()
+	secondary = 0
+	pierced = 0
+	reactivated = 0
+	flight_ticks = 0
 	if pile!=null:
 		pile.free()
 	pile = StaticBody3D.new()
+	pile.set_meta("rubble",true)
 	add_child(pile)
 	hp.fill(100)
 	rest.clear()
@@ -118,6 +140,7 @@ func _fixed(id: int, at: Transform3D, dims: Vector3) -> void:
 			shape.shape = plan.box(dims-GAP)
 	else:
 		solids[id] = _shape(shell,at,dims-GAP)
+		solids[id].set_meta("part",id)
 	_obstacle(barriers,at,dims)
 
 
@@ -176,6 +199,8 @@ func _compile() -> void:
 	var start := Time.get_ticks_usec()
 	bakes += 1
 	reaction = 0.0
+	props.clear()
+	braced_n = 0
 	loads.fill(0)
 	weak.clear()
 	for i in plan.count:
@@ -187,6 +212,11 @@ func _compile() -> void:
 			for lower in seat:
 				if hp[lower]:
 					live.append(lower)
+			if live.is_empty() and not rest.is_empty():
+				var prop := _support(i,seat)
+				if prop>=0:
+					live.append(-prop-1)
+					props[prop] = true
 			if live.is_empty():
 				_remove(i,Vector3.ZERO,"support")
 				break
@@ -203,7 +233,12 @@ func _compile() -> void:
 		else:
 			for seat in supports[i]:
 				for lower in seat:
-					loads[lower] += loads[i]/(supports[i].size()*seat.size())
+					var force: float = loads[i]/(supports[i].size()*seat.size())
+					if lower<0:
+						reaction += force
+						braced_n += force
+					else:
+						loads[lower] += force
 	delay = DELAY if not weak.is_empty() else 0
 	_colliders()
 	_release()
@@ -231,14 +266,18 @@ func _release() -> void:
 	peak = maxi(peak,moving.size())
 
 
-func _spawn(ids: Array) -> void:
+func _spawn(ids: Array, loose_pose = null, kick := Vector3.ZERO) -> void:
 	quiet = 0
 	var first: int = ids.front()
 	var dims := plan.size[first]
 	dims.y += (ids.size()-1)*Plan.H
 	var at := plan.pose[first]
 	at.origin.y += (ids.size()-1)*Plan.H*0.5
-	var body := RigidBody3D.new()
+	if loose_pose!=null:
+		at = loose_pose
+	var body := Section.new()
+	if plan.kg[first]*ids.size()>=20:
+		body.max_contacts_reported = 12
 	body.transform = at
 	body.mass = plan.kg[first]*ids.size()
 	# The planet project has zero global gravity. Apply gravity locally.
@@ -246,7 +285,7 @@ func _spawn(ids: Array) -> void:
 	body.constant_force = Vector3.DOWN*body.mass*Plan.G
 	body.linear_damp = 0.55
 	body.angular_damp = 1.9
-	body.linear_velocity = pending[first].kick
+	body.linear_velocity = pending[first].kick if loose_pose==null else kick
 	if ids.size()>1:
 		groups += 1
 	body.angular_velocity = Vector3(0.34 if first%2 else -0.34,0,0.14)
@@ -254,7 +293,7 @@ func _spawn(ids: Array) -> void:
 	add_child(body)
 	var local := []
 	for id in ids:
-		local.append(at.affine_inverse()*plan.pose[id])
+		local.append(at.affine_inverse()*plan.pose[id] if loose_pose==null else Transform3D.IDENTITY)
 		pending.erase(id)
 	moving.append({"body":body,"ids":ids,"local":local,"dims":dims})
 	bodies += 1
@@ -264,10 +303,12 @@ func _compact() -> void:
 	var old := rubble_barriers.size()
 	for group in moving:
 		var at: Transform3D = group.body.transform
-		_shape(pile,at,group.dims-GAP)
+		var shape := _shape(pile,at,group.dims-GAP)
+		var cluster := {"shape":shape,"ids":group.ids,"at":at,"dims":group.dims}
 		_obstacle(rubble_barriers,at,group.dims)
 		for j in group.ids.size():
 			rest[group.ids[j]] = at*group.local[j]
+			clusters[group.ids[j]] = cluster
 		group.body.free()
 	moving.clear()
 	barriers.append_array(rubble_barriers.slice(old))
@@ -275,17 +316,18 @@ func _compact() -> void:
 
 
 func fire(from: Vector3, target: int, kind: int) -> bool:
-	if phase!=SLEEP or target<0 or target>=plan.count or hp[target]==0 or kind not in [0,1,2]:
+	if phase==FLIGHT or target<0 or target>=plan.count or taken.has(target) or kind not in [0,1,2]:
 		return false
 	if not from.is_finite() or from.length()>10.0:
 		return false
-	var delta := plan.pose[target].origin-from
+	var aim: Transform3D = plan.pose[target] if hp[target] else debris()[target]
+	var delta := aim.origin-from
 	var dt := Vector2(delta.x,delta.z).length()/Plan.SPEED
-	if dt<0.065:
-		return false
+	dt = maxf(dt,maxf(0.12,absf(delta.y)/10.0))
 	velocity = delta/dt+Vector3.UP*Plan.G*dt*0.5
 	if velocity.length()>18.0:
 		return false
+	flight_ticks = 0
 	shots += 1
 	phase = FLIGHT
 	revision += 1
@@ -300,6 +342,9 @@ func fire(from: Vector3, target: int, kind: int) -> bool:
 func _impact(id: int) -> void:
 	hits += 1
 	last_hit = id
+	if not hp[id]:
+		_scatter(id,velocity.normalized()*minf(6.0,Plan.MASS[preset]*velocity.length()/plan.kg[id]))
+		return
 	var radius: float = Plan.RADII[preset]+0.11
 	var weights := {}
 	var total := 0.0
@@ -315,7 +360,7 @@ func _impact(id: int) -> void:
 	var energy: float = 0.5*Plan.MASS[preset]*velocity.length_squared()
 	for i in weights:
 		var share: float = energy*weights[i]/total
-		var cost: float = [68,570,1400,320][plan.kind[i]]
+		var cost: float = [68,570,1400,320,105][plan.kind[i]]
 		var damage := floori(share*80/cost)
 		if damage<hp[i]:
 			hp[i] -= damage
@@ -327,7 +372,8 @@ func _impact(id: int) -> void:
 
 func _fly() -> void:
 	var next := ball+velocity*Plan.DT+Vector3.DOWN*Plan.G*Plan.DT*Plan.DT*0.5
-	var contact := plan.intersect(ball,next,hp,Plan.RADII[preset])
+	flight_ticks += 1
+	var contact := plan.intersect(ball,next,hp,Plan.RADII[preset],debris())
 	if contact.x>=0:
 		ball = ball.lerp(next,contact.y)
 		velocity.y -= Plan.G*Plan.DT*contact.y
@@ -336,24 +382,24 @@ func _fly() -> void:
 	else:
 		ball = next
 		velocity.y -= Plan.G*Plan.DT
-		if ball.y<0 or age>60:
-			phase = SLEEP
-			revision += 1
+		if ball.y<0 or flight_ticks>60:
+			phase = FALL
 
 
 func tick() -> bool:
 	if phase==SLEEP:
 		return false
 	age += 1
-	if phase==FLIGHT:
-		_fly()
-		return true
+	_contacts()
 	if delay>0:
 		delay -= 1
 		if delay==0:
 			for i in weak:
 				_remove(i,Vector3.ZERO,"load")
 			_compile()
+	if phase==FLIGHT:
+		_fly()
+		return true
 	phase = BREAK if delay>0 else FALL
 	# Compare displacement over a full quiet window. Instantaneous contact
 	# velocities oscillate under a heavy slab even for a resting brick.
@@ -387,21 +433,159 @@ func balanced() -> bool:
 	return absf(reaction-(plan.total-loose_kg)*Plan.G)<0.001
 
 
-func snapshot() -> Dictionary:
-	var poses := PackedVector3Array()
-	poses.resize((direct+lost+crushed)*2)
+func debris() -> Dictionary:
 	var all := rest.duplicate()
 	for group in moving:
 		for j in group.ids.size():
 			all[group.ids[j]] = group.body.transform*group.local[j]
+	return all
+
+
+func snapshot() -> Dictionary:
+	var all := debris()
+	var poses := PackedVector3Array()
+	poses.resize(all.size()*2)
+	var removed := PackedInt32Array(taken.keys())
 	var n := 0
 	for i in plan.count:
-		if not hp[i]:
+		if not hp[i] and not taken.has(i):
 			var at: Transform3D = all[i]
 			poses[n] = at.origin
 			poses[n+1] = at.basis.get_euler()
 			n += 2
-	return {"hp":hp.duplicate(),"poses":poses,"ball":ball if phase==FLIGHT else Vector3.ZERO,
+	return {"taken":removed,"pierced":pierced,"secondary":secondary,"wake":reactivated,"props":props.size(),
+		"hp":hp.duplicate(),"poses":poses,"ball":ball if phase==FLIGHT else Vector3.ZERO,
 		"phase":phase,"revision":revision,"age":age,"shots":shots,"hits":hits,"preset":preset,
 		"decks":decks,"roofs":roofs,"direct":direct,"lost":lost,"crushed":crushed,
-		"bodies":bodies,"moving":moving.size(),"bakes":bakes,"packed":compactions}
+		"bodies":pile.get_child_count()+moving.size(),"moving":moving.size(),"bakes":bakes,"packed":compactions}
+
+# Probe the missing bearing with a short vertical segment against the actual
+# resting oriented boxes. A pile transfers its reaction directly to ground.
+func _support(id: int, seat: Array) -> int:
+	var base := plan.pose[id].origin.y-plan.size[id].y*0.5
+	for lower in seat:
+		var p := plan.pose[lower].origin
+		p.y = base
+		if plan.kind[id]==Plan.BRICK:
+			p = Vector3(plan.pose[id].origin.x,base,plan.pose[id].origin.z)
+		for part in rest:
+			var at: Transform3D = rest[part]
+			var half := plan.size[part]*0.5
+			var inv := at.affine_inverse()
+			var q = AABB(-half,plan.size[part]).intersects_segment(
+				inv*(p+Vector3.UP*0.025),inv*(p-Vector3.UP*0.04))
+			if q!=null:
+				return part
+	return -1
+
+
+func _contacts() -> void:
+	var changed := false
+	for g in moving:
+		for event in g.body.contacts:
+			var id: int = event[0]
+			if id==-1:
+				# A dropped slab can strike the floor through a short layer
+				# of debris. Attenuate the vertical shock, never cross a storey.
+				if not plan.village:
+					continue
+				var point := to_local(event[2])
+				var down := point-Vector3.UP*1.2
+				for slab in plan.middle:
+					if hp[slab] and AABB(plan.pose[slab].origin-plan.size[slab]*0.5,
+							plan.size[slab]).intersects_segment(point,down)!=null:
+						id = slab
+						event[1] *= 0.70
+						break
+				if id<0:
+					continue
+			if not hp[id]:
+				continue
+			if column_for.has(id):
+				var y: float = to_local(event[2]).y
+				for i in column_for[id]:
+					if hp[i] and absf(plan.pose[i].origin.y-y)<Plan.H*0.55:
+						id = i
+						break
+			var cost: float = [340,850,520,380,170][plan.kind[id]]
+			var damage := floori(100.0*event[1]/cost)
+			if damage>=hp[id]:
+				_remove(id,Vector3.DOWN*0.4,"hit")
+				secondary += 1
+				if id in plan.middle and plan.kind[g.ids[0]]==Plan.DECK:
+					pierced += 1
+				changed = true
+			elif damage>0:
+				hp[id] -= damage
+				changed = true
+		g.body.contacts.clear()
+	if changed:
+		_compile()
+
+
+func _unpack(cluster: Dictionary, target: int, kick: Vector3, salvage: bool) -> void:
+	cluster.shape.free()
+	for id in cluster.ids:
+		var at: Transform3D = rest[id]
+		rest.erase(id)
+		clusters.erase(id)
+		if salvage and id==target:
+			taken[id] = true
+		else:
+			_spawn([id],at,kick if id==target else Vector3.ZERO)
+			reactivated += 1
+
+
+func _scatter(target: int, kick: Vector3, salvage := false) -> void:
+	if clusters.has(target):
+		var group: Dictionary = clusters[target]
+		var hitbox: AABB = group.at*AABB(-group.dims*0.5,group.dims)
+		_unpack(group,target,kick,salvage)
+		# Reopen stacked debris above the disturbed contact as well.
+		var next := [hitbox]
+		while not next.is_empty():
+			var box: AABB = next.pop_back()
+			for id in clusters.keys():
+				if not clusters.has(id):
+					continue
+				var other: Dictionary = clusters[id]
+				var bounds: AABB = other.at*AABB(-other.dims*0.5,other.dims)
+				if bounds.end.y>box.end.y and bounds.intersects(box.grow(0.035)):
+					next.append(bounds)
+					_unpack(other,-1,Vector3.ZERO,false)
+		rubble_barriers.clear()
+		for id in clusters:
+			var c: Dictionary = clusters[id]
+			if id==c.ids[0]:
+				_obstacle(rubble_barriers,c.at,c.dims)
+		_compile()
+	else:
+		for group in moving:
+			if target not in group.ids:
+				continue
+			var body: RigidBody3D = group.body
+			if group.ids.size()==1:
+				body.sleeping = false
+				body.linear_velocity += kick
+				body.linear_damp = 0.55
+				body.angular_damp = 1.9
+				reactivated += 1
+				return
+			moving.erase(group)
+			for j in group.ids.size():
+				var id: int = group.ids[j]
+				_spawn([id],body.transform*group.local[j],body.linear_velocity+(kick if id==target else Vector3.ZERO))
+				reactivated += 1
+			body.free()
+			return
+
+
+func recover(id: int, hand: Vector3) -> bool:
+	if phase==FLIGHT or not rest.has(id) or not hand.is_finite():
+		return false
+	if hand.distance_to(rest[id].origin)>3.5:
+		return false
+	_scatter(id,Vector3.ZERO,true)
+	revision += 1
+	phase = FALL
+	return true

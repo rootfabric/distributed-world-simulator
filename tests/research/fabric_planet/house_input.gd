@@ -35,6 +35,7 @@ func _physics_process(_dt: float) -> void:
 	var p := stock.home.plan
 	var point := p.pose[p.cells[Vector3i(0,5,2)]].origin+Vector3.BACK*p.T*0.5
 	var pixel := view.camera.unproject_position(view.site.position+point)
-	status = JSON.stringify({"target":[roundi(pixel.x),roundi(pixel.y)],"selected":view.selected,
-		"seq":seq,"phase":stock.home.phase,"hits":stock.home.hits,"holes":stock.home.rest.size(),
+	var second := view.camera.unproject_position(view.site.position+p.pose[p.cells[Vector3i(0,11,2)]].origin)
+	status = JSON.stringify({"right":[roundi(second.x),roundi(second.y)],"target":[roundi(pixel.x),roundi(pixel.y)],"selected":view.selected,
+		"seq":seq,"shots":stock.home.shots,"wake":stock.home.reactivated,"phase":stock.home.phase,"hits":stock.home.hits,"holes":stock.home.rest.size(),
 		"decks":stock.home.decks,"cut":view.cut,"valid":stock.audit()})

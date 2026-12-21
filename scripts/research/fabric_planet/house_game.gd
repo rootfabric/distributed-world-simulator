@@ -29,5 +29,6 @@ func _advance(now: int) -> void:
 		if not h.balanced():
 			return fail("house balance")
 		if h.phase==0:
+			_record("COLLAPSE %d %d %d %d %d" % [h.shots,h.secondary,h.pierced,h.reactivated,h.taken.size()])
 			_record("HOUSE_IDLE %d %d %d %d %d %d %d %d" % [h.revision,h.decks,h.roofs,
-				h.rest.size(),h.bodies,h.groups,h.bakes,h.compactions])
+				h.rest.size(),h.pile.get_child_count(),h.groups,h.bakes,h.compactions])

@@ -32,6 +32,7 @@ def run(args):
         BREAKPOINT_RUNTIME_DISABLED="1",
         DWS_DUO_OUT=out.as_posix(),
         DWS_TOOLBOX=str(int(args.toolbox)),
+        DWS_HOUSE_VILLAGE=str(int(args.settlement)),
         DWS_DUO_KEY=secrets.token_hex(16),
         DWS_MONITOR_TOKEN=secrets.token_hex(16),
         DWS_DUO_INDEPENDENT=str(int(not args.check)),
@@ -81,6 +82,8 @@ def run(args):
         runtime = "res://scripts/research/fabric_planet/house_game.gd"
         walkthrough = "res://tests/research/fabric_planet/house_walk.gd"
 
+    if args.barrage:
+        walkthrough = "res://tests/research/fabric_planet/house_barrage.gd"
     if args.bricks:
         runtime = "res://scripts/research/fabric_planet/brick_game.gd"
         walkthrough = "res://tests/research/fabric_planet/brick_walk.gd"
@@ -245,7 +248,10 @@ def run(args):
             if "DRAINED" not in logs["gateway"]:
                 (out / "drain").touch()
                 continue
-            if args.house:
+            if args.barrage:
+                from tools.live2.house_audit import audit_barrage
+                result = audit_barrage(logs)
+            elif args.house:
                 from tools.live2.house_audit import audit_house
                 result = audit_house(logs)
             elif args.bricks:
@@ -295,7 +301,9 @@ def run(args):
                     else ["P1-deck"]
                     + ([] if args.sandbox else ["P1-beacon", "P2-beacon"])
                 )
-                if args.house:
+                if args.barrage:
+                    shots = ["P1-busy", "P1-woken", "P1-extracted"]
+                elif args.house:
                     shots = ["P1-born", "P1-fall", "P1-pile", "P1-sleep", "P1-ready"]
                 elif args.bricks:
                     shots = ["P1-born", "P1-flight", "P1-hole", "P1-cascade", "P1-sleep"]
@@ -373,7 +381,13 @@ if __name__ == "__main__":
     cli.add_argument("--room", action="store_true", help="F13 destructible block workshop")
     cli.add_argument("--bricks", action="store_true", help="FABRIC brick wall impact trial")
     cli.add_argument("--house", action="store_true", help="FABRIC destructible masonry house")
+    cli.add_argument("--settlement", action="store_true", help="three houses including a two-storey building")
+    cli.add_argument("--barrage", action="store_true", help="check shots during collapse, debris and recovery")
     args = cli.parse_args()
+    if args.barrage and (args.settlement or not (args.check or args.headless)):
+        cli.error("--barrage requires the one-storey house check")
+    if args.settlement or args.barrage:
+        args.house = True
     if args.room or args.bricks or args.house:
         if sum((args.house, args.room, args.bricks, args.depot, args.depot_away,
                 args.workshop, args.chest, args.menu, args.toolbox)) > 1:

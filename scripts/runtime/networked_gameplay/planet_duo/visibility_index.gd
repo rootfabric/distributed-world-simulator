@@ -147,21 +147,28 @@ static func _bricks(r: Variant) -> bool:
 
 
 static func _house(r: Variant) -> bool:
-	if not r is Dictionary or r.size()!=18 or not r.get("hp") is PackedByteArray or (
-			r.hp.size()!=560 or not r.get("poses") is PackedVector3Array or
+	if not r is Dictionary or r.size()!=23 or not r.get("hp") is PackedByteArray or (
+			r.hp.size() not in [560,2404] or not r.get("poses") is PackedVector3Array or
 			not r.get("ball") is Vector3 or not r.ball.is_finite() or r.ball.length()>48):
 		return false
-	for k in ["phase","revision","age","shots","hits","preset","decks","roofs","direct",
+	for k in ["pierced","secondary","wake","props","phase","revision","age","shots","hits","preset","decks","roofs","direct",
 			"lost","crushed","bodies","moving","bakes","packed"]:
 		if not r.get(k) is int or r[k]<0:
 			return false
 	var holes: int = r.hp.count(0)
-	if r.poses.size()!=holes*2:
+	if not r.get("taken") is PackedInt32Array or r.taken.size()>holes:
+		return false
+	var seen := {}
+	for id in r.taken:
+		if id<0 or id>=r.hp.size() or r.hp[id] or seen.has(id):
+			return false
+		seen[id] = true
+	if r.poses.size()!=(holes-r.taken.size())*2:
 		return false
 	for v in r.poses:
 		if not v.is_finite():
 			return false
-	return r.phase<=3 and r.preset<=2 and r.revision>0 and r.decks<=8 and r.roofs<=16 and (
+	return r.phase<=3 and r.preset<=2 and r.revision>0 and r.decks<=(8 if r.hp.size()==560 else 32) and r.roofs<=(16 if r.hp.size()==560 else 48) and (
 		r.bodies<=holes and r.moving<=r.bodies and r.hits<=r.shots and r.direct<=holes and
 		r.lost<=holes and r.crushed<=holes and r.direct+r.lost+r.crushed==holes)
 

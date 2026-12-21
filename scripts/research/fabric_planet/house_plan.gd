@@ -14,6 +14,14 @@ const BRICK := 0
 const BEAM := 1
 const DECK := 2
 const ROOF := 3
+const STEP := 4
+const PITCH := EAVES+0.2
+const STREET := 6.4
+var village := false
+var upper := {}
+var middle := []
+var top := []
+var neighbours := []
 const MASS := [12,36,84]
 const RADII := [0.10,0.16,0.21]
 const SPEED := 10.0
@@ -81,29 +89,118 @@ func _wall(face: int, width: int, left: int, right: int, sill: int, beam: int) -
 				columns[key].append(id)
 
 
-func _init() -> void:
+func _init(settlement := false) -> void:
+	village = settlement
 	_wall(0,16,6,9,0,11)
 	_wall(1,16,5,10,4,9)
 	for face in [2,3]:
 		_wall(face,12,4,7,4,9)
+	if village:
+		_storey()
 	for i in SPANS:
 		var x := (i-3.5)*W*2
 		var supports := []
 		for face in [0,1]:
 			var pair := []
 			for j in [2*i,2*i+1]:
-				var id: int = cells[Vector3i(face,j,ROWS-1)]
+				var id: int = (upper if village else cells)[Vector3i(face,j,ROWS-1)]
 				if not pair.has(id):
 					pair.append(id)
 			supports.append(pair)
-		var slab := _part(DECK,Transform3D(Basis.IDENTITY,Vector3(x,EAVES+0.1,0)),
+		var height := EAVES+(PITCH if village else 0.0)
+		var slab := _part(DECK,Transform3D(Basis.IDENTITY,Vector3(x,height+0.1,0)),
 			Vector3(W*2,0.2,DEPTH),140.0,10000,supports)
+		top.append(slab)
 		var run := DEPTH*0.5+0.22
 		for sign_z in [-1,1]:
-			var pos := Vector3(x,EAVES+0.28+run*0.5*tan(TILT),sign_z*run*0.5)
+			var pos := Vector3(x,height+0.28+run*0.5*tan(TILT),sign_z*run*0.5)
 			_part(ROOF,Transform3D(Basis(Vector3.RIGHT,TILT*sign_z),pos),
 				Vector3(W*2,0.14,run/cos(TILT)),25.0,5000,[[slab]])
+	if village:
+		for id in kind.size():
+			if kind[id]==BRICK:
+				limit[id] = 12000
+		for side in [-1,1]:
+			_append_cottage(side)
 	count = pose.size()
+
+
+func _append_cottage(side: int) -> void:
+	var other = get_script().new(false)
+	var offset := pose.size()
+	neighbours.append(offset)
+	for i in other.count:
+		var at: Transform3D = other.pose[i]
+		at.origin.x += STREET*side
+		var links := []
+		for seat in other.seats[i]:
+			var ids := []
+			for id in seat:
+				ids.append(id+offset)
+			links.append(ids)
+		_part(other.kind[i],at,other.size[i],other.kg[i],other.limit[i],links,other.facade[i])
+	for key in other.columns:
+		var col := []
+		for id in other.columns[key]:
+			col.append(id+offset)
+		columns[Vector2i(key.x+side*40,key.y)] = col
+
+
+func _storey() -> void:
+	# A transverse internal wall carries the landing and an additional seat
+	# under the floor. Leave a passage through its middle.
+	var inner := {}
+	for x in 16:
+		if x in [7,8,9]:
+			continue
+		var col := []
+		for y in ROWS:
+			var at := Vector3((x-7.5)*W,(y+0.5)*H,-0.9)
+			col.append(_part(BRICK,Transform3D(Basis.IDENTITY,at),Vector3(W,H,T),4,12000,
+				[[col.back()]] if y else [],8))
+		columns[Vector2i(8,x)] = col
+		inner[x] = col.back()
+	for i in SPANS:
+		var bearings := []
+		for face in [0,1]:
+			var a: int = cells[Vector3i(face,2*i,ROWS-1)]
+			var b: int = cells[Vector3i(face,2*i+1,ROWS-1)]
+			bearings.append([a] if a==b else [a,b])
+		var short := i==1
+		if short:
+			bearings[0] = [inner[2],inner[3]]
+		elif i==6:
+			bearings.append([inner[12],inner[13]])
+		var center := Vector3((i-3.5)*2*W,EAVES+0.1,-1.46 if short else 0.0)
+		middle.append(_part(DECK,Transform3D(Basis.IDENTITY,center),
+			Vector3(W*2,T,1.32 if short else DEPTH),48 if short else 140,15000,bearings))
+	var stair := []
+	for i in 12:
+		var pos := Vector3(-1.6,(i+1)*PITCH/13-0.06,1.73-i*0.22)
+		stair.append(_part(STEP,Transform3D(Basis.IDENTITY,pos),Vector3(0.61,0.12,0.22),
+			12,5000,[[stair.back()]] if i else []))
+	# Keep IDs in dependency order when copying the upper wall courses.
+	var lower := cells
+	cells = upper
+	var start := pose.size()
+	for face in 4:
+		_wall(face,16 if face<2 else 12,5 if face<2 else 4,10 if face<2 else 7,4,9)
+		# Independent columns must never merge across the floor.
+		for x in (16 if face<2 else 12):
+			var key := Vector2i(face,x)
+			var col: Array = columns[key]
+			var split := 0
+			while split<col.size() and col[split]<start:
+				split += 1
+			columns[key] = col.slice(0,split)
+			columns[Vector2i(face+10,x)] = col.slice(split)
+			var id: int = upper[Vector3i(face,x,0)]
+			var strip := floori(x/2.0) if face<2 else (7 if face==2 else 0)
+			seats[id] = [[middle[strip]]]
+	cells = lower
+	for i in range(start,pose.size()):
+		pose[i] = pose[i].translated(Vector3.UP*PITCH)
+
 
 
 func box(dims: Vector3) -> BoxShape3D:
@@ -116,7 +213,7 @@ func box(dims: Vector3) -> BoxShape3D:
 
 # Ray for picking, or a swept sphere against the oriented part boxes.
 # Refine corner contacts by minimising distance to the box on the segment.
-func intersect(a: Vector3, b: Vector3, hp: PackedByteArray, radius := 0.0) -> Vector2:
+func intersect(a: Vector3, b: Vector3, hp: PackedByteArray, radius := 0.0, debris := {}) -> Vector2:
 	var first := 2.0
 	var hit := -1
 	var delta := b-a
@@ -125,15 +222,16 @@ func intersect(a: Vector3, b: Vector3, hp: PackedByteArray, radius := 0.0) -> Ve
 	var lo_bound := a.min(b)-Vector3.ONE*radius
 	var hi_bound := a.max(b)+Vector3.ONE*radius
 	for i in count:
-		if hp[i]==0:
+		if hp[i]==0 and not debris.has(i):
 			continue
-		var c := pose[i].origin
+		var at: Transform3D = pose[i] if hp[i] else debris[i]
+		var c := at.origin
 		var half := size[i]*0.5
-		if kind[i]!=ROOF and (c.x+half.x<lo_bound.x or c.x-half.x>hi_bound.x or
+		if hp[i] and kind[i]!=ROOF and (c.x+half.x<lo_bound.x or c.x-half.x>hi_bound.x or
 				c.y+half.y<lo_bound.y or c.y-half.y>hi_bound.y or c.z+half.z<lo_bound.z or c.z-half.z>hi_bound.z):
 			continue
-		var start := pose[i].basis.inverse()*(a-c)
-		var d := pose[i].basis.inverse()*delta
+		var start := at.basis.inverse()*(a-c)
+		var d := at.basis.inverse()*delta
 		var fraction := 0.0
 		if radius == 0:
 			var point = AABB(-half,size[i]).intersects_segment(start,start+d)
