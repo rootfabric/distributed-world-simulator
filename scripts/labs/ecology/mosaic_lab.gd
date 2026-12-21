@@ -96,6 +96,8 @@ func orient():
 
 func group(id: int,mesh: Mesh):
 	var node := MultiMeshInstance3D.new()
+	# Instances are repacked each step, so indices do not track physical objects.
+	node.physics_interpolation_mode=Node.PHYSICS_INTERPOLATION_MODE_OFF
 	var mm := MultiMesh.new()
 	mm.transform_format=MultiMesh.TRANSFORM_3D
 	mm.use_colors=true
