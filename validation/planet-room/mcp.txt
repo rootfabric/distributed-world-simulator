@@ -1,0 +1,16 @@
+{
+  version: '4.7.1.stable.double.custom_build.a13da4feb',
+  raw: {
+    code: 0,
+    stdout: '4.7.1.stable.double.custom_build.a13da4feb\r\n',
+    stderr: '',
+    timedOut: false
+  }
+}
+managed godot-1
+{"blocks":1,"failures":0,"kg":2,"repairs":0,"selected":2,"seq":1,"targets":[[400,342],[400,307],[405,335]],"valid":true}
+{"blocks":2,"failures":0,"kg":4,"repairs":0,"selected":2,"seq":2,"targets":[[400,342],[400,307],[405,335]],"valid":true}
+{"blocks":2,"failures":0,"kg":4,"repairs":0,"selected":4,"seq":3,"targets":[[400,342],[400,307],[405,335]],"valid":true}
+{"blocks":2,"failures":1,"kg":0,"repairs":0,"selected":4,"seq":4,"targets":[[400,342],[400,307],[405,335]],"valid":true}
+{"blocks":2,"failures":1,"kg":4,"repairs":1,"selected":4,"seq":5,"targets":[[400,342],[400,307],[405,335]],"valid":true}
+errors []

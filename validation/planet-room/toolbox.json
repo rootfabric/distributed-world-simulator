@@ -1,0 +1,179 @@
+{
+  "materials": 80,
+  "tray": {
+    "clips": [
+      {
+        "id": 34,
+        "kind": "hammer"
+      },
+      {
+        "id": 33,
+        "kind": "wrench"
+      }
+    ],
+    "id": 86,
+    "kind": "tray"
+  },
+  "loose": 39,
+  "kg": 24.0,
+  "after_kg": 16,
+  "commands": 24,
+  "replays": 1,
+  "frames": {
+    "mount": {
+      "angle": 1.30899693899575,
+      "center": "(0.01666666666667, 0.17886419420964, 0.05470603182992)",
+      "count": 0,
+      "id": 84,
+      "kg": 24.0,
+      "mode": "prop",
+      "rig": {
+        "dims": "(56, 32, 24)",
+        "lean": 0,
+        "line": 4,
+        "shapes": [
+          [
+            "(0, 2)",
+            "scrap",
+            false,
+            []
+          ],
+          [
+            "(1, 1)",
+            "holder",
+            false,
+            [
+              "hammer"
+            ]
+          ],
+          [
+            "(4, 0)",
+            "tray",
+            false,
+            [
+              "hammer",
+              "wrench"
+            ]
+          ]
+        ]
+      },
+      "speed": 0.0,
+      "tall": 0
+    },
+    "frame": {
+      "angle": 1.30899693899575,
+      "center": "(0.01666666666667, 0.17886419420964, 0.05470603182992)",
+      "count": 0,
+      "id": 84,
+      "kg": 24.0,
+      "mode": "prop",
+      "rig": {
+        "dims": "(56, 32, 24)",
+        "lean": 0,
+        "line": 4,
+        "shapes": [
+          [
+            "(0, 2)",
+            "scrap",
+            false,
+            []
+          ],
+          [
+            "(1, 1)",
+            "holder",
+            false,
+            [
+              "hammer"
+            ]
+          ],
+          [
+            "(4, 0)",
+            "tray",
+            false,
+            [
+              "hammer",
+              "wrench"
+            ]
+          ]
+        ]
+      },
+      "speed": 0.0,
+      "tall": 0
+    },
+    "incline": {
+      "angle": 1.30899693899575,
+      "center": "(0.03666666666667, 0.17886419420964, 0.05470603182992)",
+      "count": 0,
+      "id": 84,
+      "kg": 24.0,
+      "mode": "prop",
+      "rig": {
+        "dims": "(56, 32, 24)",
+        "lean": 1,
+        "line": 4,
+        "shapes": [
+          [
+            "(1, 1)",
+            "holder",
+            false,
+            [
+              "hammer"
+            ]
+          ],
+          [
+            "(4, 0)",
+            "tray",
+            false,
+            [
+              "hammer",
+              "wrench"
+            ]
+          ],
+          [
+            "(3, 2)",
+            "scrap",
+            false,
+            []
+          ]
+        ]
+      },
+      "speed": 0.0,
+      "tall": 0
+    },
+    "empty": {
+      "angle": 1.30899693899575,
+      "center": "(-0.025, 0.22004629131445, 0.04205904774487)",
+      "count": 0,
+      "id": 84,
+      "kg": 16.0,
+      "mode": "prop",
+      "rig": {
+        "dims": "(56, 32, 24)",
+        "lean": 0,
+        "line": 4,
+        "shapes": [
+          [
+            "(1, 1)",
+            "holder",
+            false,
+            [
+              "hammer"
+            ]
+          ],
+          [
+            "(3, 2)",
+            "scrap",
+            false,
+            []
+          ]
+        ]
+      },
+      "speed": 0.0,
+      "tall": 0
+    }
+  },
+  "seconds": 8.437,
+  "graphics": false,
+  "head": "96ff73a6b863d938976f9dde055e7facb15f73e1",
+  "dirty": true
+}

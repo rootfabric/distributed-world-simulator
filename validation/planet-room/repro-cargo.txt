@@ -1,0 +1,18 @@
+Godot Engine v4.7.1.stable.double.custom_build.a13da4feb (2026-07-13 21:00:28 UTC) - https://godotengine.org
+
+ERROR: reject load inside rubble
+   at: VariantUtilityFunctions::push_error (core\variant\variant_utility.cpp:1023)
+   GDScript backtrace (most recent call first):
+       [0] check (res://tests/research/fabric_planet/room_test.gd:15)
+       [1] cargo_contact (res://tests/research/fabric_planet/room_test.gd:152)
+       [2] run (res://tests/research/fabric_planet/room_test.gd:188)
+ERROR: cargo stops falling canopy
+   at: VariantUtilityFunctions::push_error (core\variant\variant_utility.cpp:1023)
+   GDScript backtrace (most recent call first):
+       [0] check (res://tests/research/fabric_planet/room_test.gd:15)
+       [1] cargo_contact (res://tests/research/fabric_planet/room_test.gd:149)
+       [2] run (res://tests/research/fabric_planet/room_test.gd:189)
+SHORES 0 peak 1.27729919962186 failures 6 groups released 4
+SHORES 1 peak 1.23652294631224 failures 6 groups released 5
+SHORES 2 peak 0.97036536440314 failures 1 groups released 3
+ROOM_TEST 299 errors 2
