@@ -1,5 +1,6 @@
 extends SceneTree
 
+const Target = preload("res://scripts/runtime/networked_gameplay/i2s/canonical_world_item_target.gd")
 const Graph = preload("res://scripts/runtime/networked_gameplay/m4/canonical_multiplayer_item_graph_service.gd")
 const LAMP := "item/grip/lamp/1"
 const CRATE := "item/grip/crate/1"
@@ -33,6 +34,27 @@ func _act(player: String, kind: String, payload: Dictionary, expected := "", con
 		_check(graph.validate_durable_state(graph.export_durable_state()).success, "valid graph")
 	return result
 
+func interact_world_item(_id: String) -> void:
+	pass
+
+func was_carried(id: String) -> bool:
+	return id == LAMP
+
+func _check_slow_render(snapshot: Dictionary) -> void:
+	var target := Target.new()
+	for item in snapshot.items:
+		if item.item_id == LAMP:
+			_check(target.setup(self, item).success, "new world visual")
+			target._process(1.2)
+			_check(target.flight_frames == 1 and target.flight_fraction() < 1, "late frame still in flight")
+			var progress := target.flight_fraction()
+			target.apply_canonical_record(item)
+			_check(target.flight_fraction() == progress and target.flight_frames == 1, "snapshot preserves arc")
+			for frame in 12:
+				target._process(0.1)
+			_check(target.flight_fraction() == 1.0 and target._carry_visual.position == Vector3.ZERO, "landed")
+	target.free()
+
 func _initialize() -> void:
 	_check(graph.setup("authority/test", 1, {"playable_sandbox": true, "grip_fixtures": true}).success, "setup")
 	for player in ["a", "b"]:
@@ -65,5 +87,6 @@ func _initialize() -> void:
 	_act("a", "grip.throw", lamp, "PLAYER_PERMISSION_DENIED")
 	_act("b", "grip.throw", lamp)
 	_act("b", "item.pickup", lamp, "GRIP_IN_FLIGHT")
+	_check_slow_render(graph.create_snapshot())
 	print("GRIP_GRAPH actions=", sequence, " failures=", failures)
 	quit(int(failures > 0))

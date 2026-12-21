@@ -4,7 +4,7 @@ const Grips = preload("res://scripts/characters/grip_profiles.gd")
 const Visual = preload("res://scripts/characters/providers/grip_visual.gd")
 var _carry_visual: Node3D
 var _launch_ms := 0
-var _animation_start := -1000
+var _flight_time := 1.0
 var flight_frames := 0
 var _profile := ""
 const INTERACTABLE_GROUP: StringName = &"world_interactable"
@@ -76,24 +76,26 @@ func _apply_carry_item(key: String, record: Dictionary) -> void:
 		# Durable publication can take longer than the ballistic interval.
 		# Render a newly observed release once, independent of clock skew.
 		if launch > 0 and _runtime.was_carried(canonical_item_id):
-			_animation_start = Time.get_ticks_msec()
+			_flight_time = 0.0
 	_process(0.0)
 
 
 func flight_fraction() -> float:
-	return clampf(float(Time.get_ticks_msec() - _animation_start) / Grips.FLIGHT_MS, 0, 1)
+	return clampf(_flight_time * 1000.0 / Grips.FLIGHT_MS, 0, 1)
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	if _carry_visual == null:
 		set_process(false)
 		return
+	# A slow first render after loading a mesh must not skip the entire arc.
+	_flight_time += minf(delta, 0.08)
 	var t := flight_fraction()
 	var distance: float = Grips.PROFILES[_profile].range
 	var duration := Grips.FLIGHT_MS / 1000.0
 	# This node follows the projected landing point. Local +Z points back
 	# along the server yaw, so the arc survives floating-origin rebases.
-	if t > 0 and t < 1:
+	if delta > 0 and t > 0 and t < 1:
 		flight_frames += 1
 	_carry_visual.position = Vector3(0, (1.0 - t) * (1.2 + 4.905 * duration * duration * t),
 		(distance - 0.42) * (1.0 - t))

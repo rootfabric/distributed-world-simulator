@@ -323,6 +323,10 @@ func _on_mvp_prediction_updated(
 
 
 func _submit_i2s_command_async(kind: String, payload: Dictionary, operation_id: String = "") -> Dictionary:
+	if kind == "item.pickup" and _carry_items.has(payload.get("item_id", "")) and _i2s_world_runtime != null:
+		var target = _i2s_world_runtime.get_presentation(payload.item_id)
+		if is_instance_valid(target) and target.flight_fraction() < 1.0:
+			return _grip_error("GRIP_IN_FLIGHT", "Предмет ещё в полёте")
 	var result: Dictionary = super._submit_i2s_command_async(kind, payload, operation_id)
 	if result.success and _carry_items.has(payload.get("item_id", "")):
 		var pending: Dictionary = _live2_pending_actions[result.operation_id]

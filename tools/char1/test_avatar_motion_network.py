@@ -126,7 +126,7 @@ def run():
         print("observer",b,flush=True)
     yaw = math.atan2(a["x"]-b["x"], a["z"]-b["z"])
     call("b","movement.set",look_yaw=yaw+math.pi,look_pitch=-0.24,ttl_ms=9000)
-    call("a","movement.set",look_yaw=yaw,look_pitch=-0.40,ttl_ms=9000)
+    # Pick up the physical lamp ahead before turning toward B.
     call("a","movement.set",look_yaw=0,look_pitch=-0.7,ttl_ms=2000)
     time.sleep(0.6)
     command("a","character.pose draw")
