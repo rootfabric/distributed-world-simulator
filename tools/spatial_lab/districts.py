@@ -92,7 +92,8 @@ class Districts:
         key, page, action = msg["key"], msg["page"], msg["action"]
         actor, op, index = msg["actor"], msg["operation"], msg["index"]
         if (key not in KEYS or page not in PAGES or action not in ("read", "repair") or
-                actor not in ("a", "b") or index not in range(10) or not op.startswith("operation/district/")):
+                actor not in ("a", "b") or type(index) is not int or index not in range(10) or
+                not op.startswith("operation/district/")):
             return {"reject": "INVALID_DISTRICT_COMMAND"}
         command = [key, page, actor, action, index]
         for attempt in range(2):

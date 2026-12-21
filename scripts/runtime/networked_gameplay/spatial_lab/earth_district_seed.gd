@@ -15,7 +15,7 @@ func _initialize() -> void:
 				return
 			var prefix: String = key + "/" + page
 			var view := District.inspect_page(result.blob, prefix)
-			if not view.get("success", false) or view.items.size() != 100 or view.buildings.size() != 10:
+			if not view.get("success", false) or view.items.size() != 150 or view.buildings.size() != 10:
 				print(view)
 				quit(2)
 				return

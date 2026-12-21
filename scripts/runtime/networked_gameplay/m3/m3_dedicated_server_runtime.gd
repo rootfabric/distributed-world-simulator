@@ -315,9 +315,13 @@ func _handle_district(peer: String, operation: String, request: Dictionary) -> v
 	if not _gate_can_accept() or not _p1b_item_pending.is_empty() or not _outpost.pending.is_empty():
 		_send_result(peer, operation, "item.district", _failure("P1A_WAIT_PRIOR_PERIODIC"))
 		return
+	var index = body.get("index", 0)
+	if typeof(index) not in [TYPE_INT, TYPE_FLOAT] or index < 0 or index >= 10 or int(index) != index:
+		_send_result(peer, operation, "item.district", _failure("INVALID_DISTRICT_COMMAND"))
+		return
 	var answer: Dictionary = _spatial_link.call_worker({"op": "district", "actor": actor, "operation": operation,
 		"key": str(body.get("key", "")), "page": str(body.get("page", "")), "action": str(body.get("action", "")),
-		"index": body.get("index", 0)})
+		"index": int(index)})
 	if not answer.get("success", false):
 		_send_result(peer, operation, "item.district", _failure(answer.get("reject", "DISTRICT_UNAVAILABLE")))
 		return

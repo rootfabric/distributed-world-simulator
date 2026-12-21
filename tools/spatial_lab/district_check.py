@@ -41,8 +41,9 @@ class DistrictCheck:
             self.expected[key][page] = reply['digest']
             self.repairs[f'{key}/{page}/{index}'] = actor
             if replay:
-                self.check.rpc(actor, 'district', dict(params, index=index+1), operation,
-                               allowed_error='COMMAND_REPLAY_CONFLICT')
+                conflict = self.check.rpc(actor, 'district', dict(params, index=(index+1) % 10), operation,
+                                          allowed_error='COMMAND_REPLAY_CONFLICT')
+                require(conflict.get('error_code') == 'COMMAND_REPLAY_CONFLICT', 'DISTRICT_CONFLICT_ACCEPTED')
                 contested = self.check.rpc('b' if actor == 'a' else 'a', 'district', params, operation+'-other',
                                            allowed_error='ALREADY_REPAIRED')
                 require(contested.get('error_code') == 'ALREADY_REPAIRED', 'REPAIR_RACE')
@@ -80,6 +81,7 @@ class DistrictCheck:
                                                          [1, 'DAMAGED', 'DEGRADED'])
                     for j in range(5):
                         expected_items[f'item/{path}/{j}'] = 'WORLD'
+                    for j in range(10):
                         expected_items[f'item/{path}/ore{j}'] = repaired if repaired and not j else 'WORLD'
         require(items == expected_items and buildings == expected_builds, 'DISTRICT_CONTENT')
         self.check.save('replicas-' + label + '.json', clients)

@@ -37,11 +37,12 @@ static func seed(key: String, page: String) -> Dictionary:
 			var id := "%s/%d" % [path, i]
 			var offset: Array = OFFSETS[i]
 			graph.place("item/" + id, ROLES[i], center + Vector3(offset[0], offset[1], offset[2]))
-			graph.place("item/" + path + "/ore%d" % i, "ore", center + Vector3(0.2*i, 0.4, 1.5))
 			parts.append(Part.create("part/" + id, "item/" + id, "PANEL", ROLES[i], 25.0, offset))
 			if i > 0:
 				bonds.append(Bond.create("bond/" + id, "part/" + path + ("/1" if i == 4 else "/0"),
 					"part/" + id, "WELD", 500.0, "DEGRADED" if i == 4 else "INTACT"))
+		for i in 10:
+			graph.place("item/" + path + "/ore%d" % i, "ore", center + Vector3(-0.9+0.2*i, 0.4, 1.5))
 		var building := Snapshot.create("construct/" + path, "item/" + path + "/0", 1,
 			"DAMAGED", parts, bonds, {"position": [center.x, center.y, center.z]})
 		var applied := store.apply_mutation(Mutation.create(Mutation.OP_CREATE, building.construct_id, {}, building))
