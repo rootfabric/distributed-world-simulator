@@ -20,7 +20,7 @@ func _corner(x: int,y: int) -> Vector3:
 			if z>0:
 				h += z
 				n += 1
-			else:
+			elif not wall.voids.has(row*Slab.NX+col):
 				rim = true
 	var p := Vector3(x*Slab.P,y*Slab.P,h/maxi(1,n))
 	if rim or p.z<Slab.D-0.0001:
@@ -41,29 +41,34 @@ func _quad(a: Vector3,b: Vector3,c: Vector3,d: Vector3) -> void:
 	vertices.append(c)
 
 
-func build(slab: Slab) -> PackedVector3Array:
+func build(slab: Slab,region := Rect2i(0,0,Slab.NX,Slab.NY)) -> PackedVector3Array:
 	wall = slab
+	vertices = PackedVector3Array()
+	corners.clear()
 	# Keep intact rectangles flat. Subdivide only the one-cell apron of
 	# a cut and its interior. Every boundary with a void has a side face.
 	var detailed := PackedByteArray()
 	detailed.resize(Slab.N)
+	var apron := region.grow(1)
 	for id in wall.depth:
 		var x: int = id%Slab.NX
 		var y: int = id/Slab.NX
+		if not apron.has_point(Vector2i(x,y)):
+			continue
 		for j in range(maxi(0,y-1),mini(y+2,Slab.NY)):
 			for i in range(maxi(0,x-1),mini(x+2,Slab.NX)):
 				detailed[j*Slab.NX+i] = 1
 	var flat := Vector3(1,1,0)
-	for y in Slab.NY:
-		var x := 0
-		while x<Slab.NX:
+	for y in range(region.position.y,region.end.y):
+		var x := region.position.x
+		while x<region.end.x:
 			var id := y*Slab.NX+x
 			var left := x
 			x += 1
 			if wall.surface(id)<=0:
 				continue
 			if not detailed[id]:
-				while x<Slab.NX and not detailed[y*Slab.NX+x]:
+				while x<region.end.x and not detailed[y*Slab.NX+x]:
 					x += 1
 			var a := _corner(left,y)
 			var b := _corner(x,y)

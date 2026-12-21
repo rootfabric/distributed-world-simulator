@@ -11,7 +11,7 @@ var quiet := 0
 var frames := 0
 
 
-func _node(parts: Array,at: Transform3D,dynamic: bool) -> PhysicsBody3D:
+func _node(parts: Array,at: Transform3D,dynamic: bool,tint: Color) -> PhysicsBody3D:
 	var body: PhysicsBody3D = RigidBody3D.new() if dynamic else StaticBody3D.new()
 	body.transform = at
 	var mesh := MultiMeshInstance3D.new()
@@ -19,7 +19,7 @@ func _node(parts: Array,at: Transform3D,dynamic: bool) -> PhysicsBody3D:
 	batch.transform_format = MultiMesh.TRANSFORM_3D
 	var cube := BoxMesh.new()
 	var mat := StandardMaterial3D.new()
-	mat.albedo_color = color
+	mat.albedo_color = tint
 	cube.material = mat
 	batch.mesh = cube
 	batch.instance_count = parts.size()
@@ -38,7 +38,7 @@ func _node(parts: Array,at: Transform3D,dynamic: bool) -> PhysicsBody3D:
 	return body
 
 
-func launch(parts: Array,at: Transform3D,kick: Vector3) -> void:
+func launch(parts: Array,at: Transform3D,kick: Vector3,tint := color) -> void:
 	var volume := 0.0
 	var centroid := Vector3.ZERO
 	for b in parts:
@@ -48,7 +48,7 @@ func launch(parts: Array,at: Transform3D,kick: Vector3) -> void:
 	var local := []
 	for b in parts:
 		local.append(AABB(b.position-centroid,b.size))
-	var body: RigidBody3D = _node(local,at.translated_local(centroid),true)
+	var body: RigidBody3D = _node(local,at.translated_local(centroid),true,tint)
 	body.mass = density*volume
 	body.gravity_scale = 0
 	body.constant_force = Vector3.DOWN*9.81*body.mass
@@ -57,7 +57,7 @@ func launch(parts: Array,at: Transform3D,kick: Vector3) -> void:
 	body.linear_damp = 0.9
 	body.angular_damp = 1.7
 	body.continuous_cd = true
-	active.append({"body":body,"parts":local,"kg":density*volume})
+	active.append({"body":body,"parts":local,"kg":density*volume,"color":tint})
 	frames = 0
 	quiet = 0
 
@@ -89,7 +89,7 @@ func tick() -> void:
 	for g in active:
 		var at: Transform3D = g.body.transform
 		g.body.free()
-		g.body = _node(g.parts,at,false)
+		g.body = _node(g.parts,at,false,g.color)
 		parked.append(g)
 	active.clear()
 	baked += 1
@@ -129,7 +129,7 @@ func split(id := -1) -> bool:
 	g.body.free()
 	parked.remove_at(id)
 	for i in 2:
-		launch(halves[i],at,Vector3.UP*1.8+at.basis[axis]*(1.3 if i else -1.3))
+		launch(halves[i],at,Vector3.UP*1.8+at.basis[axis]*(1.3 if i else -1.3),g.color)
 	splits += 1
 	return true
 

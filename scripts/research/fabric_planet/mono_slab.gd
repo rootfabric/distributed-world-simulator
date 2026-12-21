@@ -35,6 +35,8 @@ var last_us := 0
 var bake_us := 0
 var broken := 0
 var _weights := {}
+var voids := {} # original openings with straight reveals
+var changed := PackedInt32Array() # last strike including detached sections
 
 
 func _init(which := 0) -> void:
@@ -214,6 +216,7 @@ func _cut(i: int,amount: int) -> int:
 	var front: int = L-depth.get(i,0)
 	var back := front-amount
 	depth[i] = L-back
+	changed.append(i)
 	var kg: float = VOX*amount*RHO[kind]
 	mass -= kg
 	moment -= Vector3(point(i).x,point(i).y,(back+front)*DZ*0.5)*kg
@@ -221,6 +224,32 @@ func _cut(i: int,amount: int) -> int:
 		holes += 1
 		strain.erase(i)
 	return (back<<4)|front
+
+
+func _compile() -> void:
+	var live := {}
+	for id in depth:
+		live[id] = L-depth[id]
+	boxes = pack(live,true)
+	compiles += 1
+	mass = maxf(0,mass)
+	center = moment/mass if mass>MARGIN else Vector3.ZERO
+
+
+# Blueprint voids are excluded from the starting stock, not counted as debris.
+func openings(rects: Array[Rect2i]) -> void:
+	assert(revision==0 and depth.is_empty())
+	for rect in rects:
+		assert(Rect2i(0,0,NX,NY).encloses(rect))
+		for y in range(rect.position.y,rect.end.y):
+			for x in range(rect.position.x,rect.end.x):
+				var id := y*NX+x
+				if not depth.has(id):
+					_cut(id,L)
+					voids[id] = true
+	_compile()
+	material_kg = mass
+	changed.clear()
 
 
 func strike(at: Vector2,energy: float) -> bool:
@@ -233,6 +262,7 @@ func strike(at: Vector2,energy: float) -> bool:
 	var before := mass
 	var old_breaks := broken
 	var old_holes := holes
+	changed.clear()
 	fallen.clear()
 	chips.clear()
 	refined = 0
@@ -268,13 +298,7 @@ func strike(at: Vector2,energy: float) -> bool:
 				chips.append(group.boxes)
 			else:
 				dust_kg += group.volume*RHO[kind]
-		var live := {}
-		for id in depth:
-			live[id] = L-depth[id]
-		boxes = pack(live,true)
-		compiles += 1
-		mass = maxf(0,mass)
-		center = moment/mass if mass>MARGIN else Vector3.ZERO
+		_compile()
 		pieces_kg = material_kg-mass-dust_kg
 	revision += 1
 	bake_us = Time.get_ticks_usec()-bake

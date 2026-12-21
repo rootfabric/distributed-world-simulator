@@ -61,7 +61,7 @@ func setup(index: int) -> void:
 		_build()
 
 
-func _mesh(pts: PackedVector3Array,tint: Color) -> ArrayMesh:
+static func _mesh(pts: PackedVector3Array,tint: Color) -> ArrayMesh:
 	var mesh := ArrayMesh.new()
 	if pts.is_empty():
 		return mesh
