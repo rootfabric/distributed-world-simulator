@@ -133,6 +133,10 @@ func bake() -> void:
 						break
 				if inside:
 					sites.append(site)
+	_partition(hull,sites)
+
+
+func _partition(hull: Array,sites: Array) -> void:
 	for id in sites.size():
 		var site: Vector3 = sites[id]
 		var distances := []

@@ -1,6 +1,7 @@
 shader_type spatial;
 render_mode diffuse_burley, specular_schlick_ggx;
 uniform vec3 origin;
+uniform vec3 pigment : source_color = vec3(1.0);
 uniform bool scan = false;
 varying vec3 pos;
 float hash3(vec3 p) {
@@ -38,7 +39,7 @@ void fragment(){
 	float crack=1.0-smoothstep(0.003,0.012+0.021*COLOR.g,COLOR.b);
 	base*=1.0-0.9*crack*smoothstep(0.0,0.3,COLOR.g);
 	if(scan){base=mix(base,vec3(0.13,0.95,0.8),0.90*crack);}
-	ALBEDO=base;
+	ALBEDO=base*pigment;
 	ROUGHNESS=0.93;
 	SPECULAR=0.19;
 }
