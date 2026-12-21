@@ -1,0 +1,11 @@
+Godot Engine v4.7.1.stable.double.custom_build.a13da4feb (2026-07-13 21:00:28 UTC) - https://godotengine.org
+
+Masonry compact_kg=270.527343750002 heavy_kg=3537.94921875
+FAIL Masonry burst retains wheel speed
+Masonry slow_peak=3 shots=6
+Masonry compact_us=[8912, 6729, 12214, 15486, 24536, 18280] idle_visits=0 kg=12960.0
+Breach compact_kg=270.52734375 heavy_kg=3537.94921875
+FAIL Breach burst retains wheel speed
+Breach slow_peak=3 shots=6
+Breach compact_us=[6688, 9966, 15369, 15363, 16758, 19360] idle_visits=0 kg=12960.0
+SALVO_TEST checks 84 errors 2

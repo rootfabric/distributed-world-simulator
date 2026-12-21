@@ -1,0 +1,26 @@
+{
+  version: '4.7.1.stable.double.custom_build.a13da4feb',
+  raw: {
+    code: 0,
+    stdout: '4.7.1.stable.double.custom_build.a13da4feb\r\n',
+    stderr: '',
+    timedOut: false
+  }
+}
+managed godot-1
+{"auto":false,"bakes":0,"blows":0,"burst":0,"busy":false,"crossed":false,"cuts":0,"debug":false,"fired":0,"fixed_kg":12960,"flying":0,"kg":12960,"live":0,"marker":false,"misses":0,"parts":1,"peak":0,"shots":0,"speed":32,"stage":0,"tool":4,"total":12960,"visits":0,"walk":false,"z":12}
+{"auto":true,"bakes":0,"blows":0,"burst":0,"busy":false,"crossed":false,"cuts":2,"debug":false,"fired":0,"fixed_kg":12960,"flying":0,"kg":12960,"live":0,"marker":false,"misses":0,"parts":1,"peak":0,"shots":0,"speed":32,"stage":2,"tool":4,"total":12960,"visits":0,"walk":false,"z":12}
+{"auto":true,"bakes":1,"blows":0,"burst":0,"busy":false,"crossed":false,"cuts":3,"debug":false,"fired":0,"fixed_kg":12757.5,"flying":0,"kg":12960,"live":0,"marker":false,"misses":0,"parts":2,"peak":0,"shots":0,"speed":32,"stage":3,"tool":4,"total":12960,"visits":94,"walk":false,"z":12}
+{"auto":true,"bakes":2,"blows":0,"burst":0,"busy":false,"crossed":false,"cuts":7,"debug":false,"fired":0,"fixed_kg":12352.5,"flying":0,"kg":12960,"live":0,"marker":false,"misses":0,"parts":3,"peak":0,"shots":0,"speed":32,"stage":7,"tool":5,"total":12960,"visits":204,"walk":false,"z":12}
+{"auto":true,"bakes":3,"blows":0,"burst":0,"busy":false,"crossed":false,"cuts":7,"debug":false,"fired":1,"fixed_kg":12230.15625,"flying":0,"kg":12837.65625,"live":0,"marker":false,"misses":0,"parts":3,"peak":1,"shots":1,"speed":10,"stage":8,"tool":1,"total":12960,"visits":368,"walk":false,"z":12}
+{"auto":false,"bakes":4,"blows":0,"burst":0,"busy":false,"crossed":false,"cuts":7,"debug":false,"fired":2,"fixed_kg":8903.671875,"flying":0,"kg":9511.171875,"live":0,"marker":false,"misses":0,"parts":3,"peak":1,"shots":2,"speed":32,"stage":10,"tool":2,"total":12960,"visits":540,"walk":false,"z":12}
+{"auto":false,"bakes":0,"blows":0,"burst":0,"busy":false,"crossed":false,"cuts":1,"debug":false,"fired":0,"fixed_kg":12960,"flying":0,"kg":12960,"live":0,"marker":false,"misses":0,"parts":1,"peak":0,"shots":0,"speed":32,"stage":0,"tool":4,"total":12960,"visits":540,"walk":false,"z":12}
+{"auto":false,"bakes":1,"blows":0,"burst":0,"busy":false,"crossed":false,"cuts":3,"debug":false,"fired":0,"fixed_kg":12757.5,"flying":0,"kg":12960,"live":0,"marker":false,"misses":0,"parts":2,"peak":0,"shots":0,"speed":32,"stage":0,"tool":4,"total":12960,"visits":638,"walk":false,"z":12}
+{"auto":false,"bakes":1,"blows":0,"burst":0,"busy":false,"crossed":false,"cuts":3,"debug":false,"fired":0,"fixed_kg":12757.5,"flying":0,"kg":12960,"live":0,"marker":false,"misses":0,"parts":2,"peak":0,"shots":0,"speed":32,"stage":0,"tool":5,"total":12960,"visits":638,"walk":false,"z":12}
+{"auto":false,"bakes":1,"blows":7,"burst":0,"busy":false,"crossed":false,"cuts":0,"debug":false,"fired":0,"fixed_kg":6480,"flying":0,"kg":12960,"live":0,"marker":false,"misses":0,"parts":2,"peak":0,"shots":0,"speed":32,"stage":0,"tool":3,"total":12960,"visits":734,"walk":false,"z":12}
+{"auto":false,"bakes":1,"blows":0,"burst":0,"busy":false,"crossed":false,"cuts":0,"debug":false,"fired":1,"fixed_kg":9422.05078125,"flying":0,"kg":9422.05078125,"live":0,"marker":false,"misses":0,"parts":1,"peak":1,"shots":1,"speed":32,"stage":0,"tool":2,"total":12960,"visits":866,"walk":false,"z":12}
+{"auto":false,"bakes":1,"blows":0,"burst":0,"busy":false,"crossed":false,"cuts":0,"debug":false,"fired":1,"fixed_kg":9422.05078125,"flying":0,"kg":9422.05078125,"live":0,"marker":false,"misses":0,"parts":1,"peak":1,"shots":1,"speed":32,"stage":0,"tool":2,"total":12960,"visits":866,"walk":true,"z":3.3}
+{"auto":false,"bakes":1,"blows":0,"burst":0,"busy":false,"crossed":true,"cuts":0,"debug":false,"fired":1,"fixed_kg":9422.05078125,"flying":0,"kg":9422.05078125,"live":0,"marker":false,"misses":0,"parts":1,"peak":1,"shots":1,"speed":32,"stage":0,"tool":2,"total":12960,"visits":866,"walk":true,"z":-1.55389257495715}
+{"auto":false,"bakes":1,"blows":0,"burst":0,"busy":false,"crossed":false,"cuts":0,"debug":false,"fired":1,"fixed_kg":9422.05078125,"flying":0,"kg":9422.05078125,"live":0,"marker":false,"misses":0,"parts":1,"peak":1,"shots":1,"speed":32,"stage":0,"tool":2,"total":12960,"visits":866,"walk":false,"z":12}
+INPUT_DONE
+errors []

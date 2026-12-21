@@ -1,0 +1,18 @@
+{
+  version: '4.7.1.stable.double.custom_build.a13da4feb',
+  raw: {
+    code: 0,
+    stdout: '4.7.1.stable.double.custom_build.a13da4feb\r\n',
+    stderr: '',
+    timedOut: false
+  }
+}
+managed godot-1
+{"auto":false,"bakes":0,"blows":0,"burst":0,"busy":false,"crossed":false,"cuts":0,"debug":false,"fired":0,"fixed_kg":12960,"flying":0,"kg":12960,"live":0,"marker":false,"misses":0,"parts":1,"peak":0,"shots":0,"speed":32,"stage":0,"tool":4,"total":12960,"visits":0,"walk":false,"z":12}
+{"auto":false,"bakes":0,"blows":0,"burst":3,"busy":true,"crossed":false,"cuts":0,"debug":false,"fired":3,"fixed_kg":12960,"flying":3,"kg":12960,"live":0,"marker":false,"misses":0,"parts":1,"peak":3,"shots":0,"speed":10,"stage":0,"tool":1,"total":12960,"visits":0,"walk":false,"z":12}
+{"auto":false,"bakes":6,"blows":0,"burst":0,"busy":false,"crossed":false,"cuts":0,"debug":false,"fired":6,"fixed_kg":12224.35546875,"flying":0,"kg":12224.35546875,"live":0,"marker":false,"misses":0,"parts":1,"peak":3,"shots":6,"speed":10,"stage":0,"tool":1,"total":12960,"visits":282,"walk":false,"z":12}
+{"auto":false,"bakes":6,"blows":0,"burst":0,"busy":false,"crossed":false,"cuts":0,"debug":false,"fired":6,"fixed_kg":11418.57421875,"flying":0,"kg":11418.57421875,"live":0,"marker":false,"misses":0,"parts":1,"peak":1,"shots":6,"speed":260,"stage":0,"tool":6,"total":12960,"visits":542,"walk":false,"z":12}
+{"auto":false,"bakes":1,"blows":0,"burst":0,"busy":false,"crossed":false,"cuts":0,"debug":false,"fired":2,"fixed_kg":12689.47265625,"flying":0,"kg":12689.47265625,"live":0,"marker":false,"misses":1,"parts":1,"peak":1,"shots":1,"speed":260,"stage":0,"tool":6,"total":12960,"visits":705,"walk":false,"z":12}
+{"auto":false,"bakes":4,"blows":0,"burst":0,"busy":false,"crossed":false,"cuts":0,"debug":false,"fired":4,"fixed_kg":12491.19140625,"flying":0,"kg":12491.19140625,"live":0,"marker":false,"misses":0,"parts":1,"peak":3,"shots":4,"speed":10,"stage":0,"tool":1,"total":12960,"visits":968,"walk":false,"z":12}
+INPUT_DONE
+errors []

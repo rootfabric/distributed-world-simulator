@@ -1,0 +1,11 @@
+Godot Engine v4.7.1.stable.double.custom_build.a13da4feb (2026-07-13 21:00:28 UTC) - https://godotengine.org
+
+initial cells 310 mass 6610.73897691034 build_us 270856 triangles 1840
+hit (0.0, 0.0, 1.0) released 4 kg 122.489249400485 parked 4 us 9394
+hit (0.0, 0.0, 1.0) released 2 kg 44.1282980186447 parked 6 us 9985
+hit (1.0, 0.0, 0.0) released 5 kg 107.646584693663 parked 11 us 9725
+hit (-1.0, 0.0, 0.0) released 4 kg 72.6104344034724 parked 15 us 11406
+hit (0.0, 0.0, -1.0) released 4 kg 78.2273492419378 parked 19 us 8790
+hit (0.0, 1.0, 0.0) released 5 kg 106.46209333116 parked 24 us 9627
+sequence [4, 6, 11, 15, 19, 24] peak_us 11406 idle_visits 0
+ROCK_TEST 4695 errors 0
