@@ -7,6 +7,7 @@ const MIN_SPEED := 1.6
 const WORK_SHARE := 0.65
 const CRUSH_DISTANCE := 0.0045
 const GUIDED := [Vector2(3,0.66),Vector2(0.46,0.95),Vector2(5.55,0.95)]
+var levels: int
 var secondary := true
 var layer := 2
 var damage := {} # irreversible work per pair of bearings, in joules
@@ -21,6 +22,11 @@ var _shock := {}
 var _watch := []
 
 
+func _init(floors := LEVELS) -> void:
+	assert(floors>=1 and floors<=40)
+	levels = floors
+
+
 func _isolate(node: Node) -> void:
 	if node is PhysicsBody3D:
 		node.collision_layer = layer
@@ -32,13 +38,13 @@ func setup(cache: Dictionary) -> void:
 	debris.child_entered_tree.connect(_isolate)
 	add_child(debris)
 	debris.color = Color("a39786")
-	for level in LEVELS:
+	for level in levels:
 		for face in 2:
 			var w := Wall.new()
 			var sign_z := 1-2*face
 			w.position = Vector3(-3*sign_z,level*HEIGHT,sign_z*(SPAN/2-Slab.D))
 			w.rotation.y = face*PI
-			w.strength = Wall.STRENGTH+(TOP-level)*250000.0
+			w.strength = Wall.STRENGTH+(levels-1-level)*250000.0
 			add_child(w)
 			w.child_entered_tree.connect(_isolate)
 			w.setup(cache)
@@ -61,7 +67,7 @@ func _end_key(level: int,face: int) -> int:
 
 func _reactions() -> void:
 	var above := Vector2.ZERO
-	for level in range(TOP,-1,-1):
+	for level in range(levels-1,-1,-1):
 		if decks.has(level):
 			above += Vector2.ONE*(DECK_KG/2)
 			if secondary:
@@ -93,7 +99,7 @@ func _fail(i: int,cause: String,work: float,ratio: float) -> void:
 	history.append({"cause":cause,"floor":level+1,"face":i%2,"tick":frames,
 		"shot":hits,"joules":work,"ratio":ratio,"live":debris.active.size()})
 	_release_wall(i,true)
-	for y in range(level,LEVELS):
+	for y in range(level,levels):
 		_parked.erase(y)
 		_standing.erase(y)
 		if decks.has(y):
@@ -191,7 +197,7 @@ func _transfer() -> void:
 	_reactions()
 	# Test only the surviving supports. A contact loads the two bearings
 	# in proportion to the projected centre on the span.
-	for y in range(TOP,-1,-1):
+	for y in range(levels-1,-1,-1):
 		if not decks.has(y):
 			continue
 		var impulse_work: Vector2 = _shock.get(y,Vector2.ZERO)

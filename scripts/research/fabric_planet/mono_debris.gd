@@ -8,6 +8,7 @@ var baked := 0
 var color := Color("9f927d")
 var density := 2400.0
 var quiet := 0
+var rest_distance := 0.024
 var frames := 0
 
 
@@ -81,18 +82,22 @@ func tick() -> void:
 		var b: RigidBody3D = g.body
 		var at: Transform3D = g.anchor
 		var swing := b.quaternion.angle_to(at.basis.get_rotation_quaternion())
-		if b.position.distance_to(at.origin)>0.024 or swing>(0.35 if g.kg<8.0 else 0.13):
+		if b.position.distance_to(at.origin)>rest_distance or swing>(0.35 if g.kg<8.0 else 0.13):
 			stable = false
 	quiet = quiet+1 if stable else 0
 	if quiet<32:
 		return
 	for g in active:
-		var at: Transform3D = g.body.transform
-		g.body.free()
-		g.body = _node(g.parts,at,false,g.color)
-		parked.append(g)
+		park(g)
 	active.clear()
 	baked += 1
+
+
+func park(g: Dictionary) -> void:
+	var at: Transform3D = g.body.transform
+	g.body.free()
+	g.body = _node(g.parts,at,false,g.color)
+	parked.append(g)
 
 
 # A parked fragment can lose its seat when a lower deck gives way.

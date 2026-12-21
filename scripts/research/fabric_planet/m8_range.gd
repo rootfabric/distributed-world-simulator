@@ -63,6 +63,10 @@ func _label(node: Label,at: Vector2,width: float,font: int,tint: String) -> void
 	ui.add_child(node)
 
 
+func _ground_size() -> Vector3:
+	return Vector3(100,1,100)
+
+
 func _ready() -> void:
 	get_window().title = "FABRIC   /   M8   /   Бетонный дом"
 	var env := Environment.new()
@@ -85,8 +89,8 @@ func _ready() -> void:
 	var floor_body := StaticBody3D.new()
 	var col := CollisionShape3D.new()
 	col.shape = BoxShape3D.new()
-	col.shape.size = Vector3(100,1,100)
-	col.position.y = -0.5
+	col.shape.size = _ground_size()
+	col.position.y = -col.shape.size.y/2
 	floor_body.add_child(col)
 	add_child(floor_body)
 	_block(self,Vector3.DOWN*0.51,Vector3(100,1,100),"344658")

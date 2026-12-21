@@ -1,0 +1,54 @@
+extends "res://scripts/research/fabric_planet/m9_tower.gd"
+## Partial compaction only after the last live deck has been released.
+const HEIGHTS := [10,20,30,40]
+const GROUND := Vector3(800,256,800)
+var compacted := 0
+
+
+func step(dt: float) -> void:
+	debris.rest_distance = 0.085 if decks.is_empty() else 0.024
+	super.step(dt)
+	if decks.is_empty() and debris.frames>60 and not debris.active.is_empty():
+		_compact()
+
+
+func _compact() -> void:
+	var count := 0
+	for i in range(debris.active.size()-1,-1,-1):
+		var g: Dictionary = debris.active[i]
+		var b: RigidBody3D = g.body
+		if g.touch==0 or b.linear_velocity.length_squared()>9.0:
+			g.still = 0
+			continue
+		var seat := false
+		for other in b.get_colliding_bodies():
+			if other is StaticBody3D:
+				seat = true
+				break
+		if not seat:
+			# Dissipate low-speed jitter in the dense contact pile and
+			# require twice the stability interval for indirect contacts.
+			if b.position.y<5*HEIGHT and b.linear_velocity.length_squared()<0.36:
+				b.linear_damp = 28.0
+				b.angular_damp = 32.0
+		else:
+			b.linear_damp = 48.0
+			b.angular_damp = 48.0
+		if not g.get("still",0):
+			g.origin = b.position
+			g.rotation = b.quaternion
+			g.still = 0
+		if b.position.distance_to(g.origin)>0.085 or b.quaternion.angle_to(g.rotation)>0.19:
+			g.still = 0
+			continue
+		g.still += 1
+		if g.still>=(24 if seat else 48) and b.linear_velocity.length_squared()<0.16 and b.angular_velocity.length_squared()<0.5:
+			debris.active.remove_at(i)
+			_watch.remove_at(i)
+			debris.park(g)
+			compacted += 1
+			count += 1
+			if debris.active.is_empty():
+				debris.baked += 1
+			if count==12:
+				break
