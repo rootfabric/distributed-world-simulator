@@ -1,0 +1,86 @@
+extends CanvasLayer
+
+# Keep the optical centre clear. All controls ignore the mouse so an ordinary
+# click still reaches the world, even when the viewport is resized.
+const INK := Color(0.035, 0.071, 0.09, 0.86)
+const MINT := Color("97f7d9")
+const SAND := Color("ffda93")
+var _location: Label
+var _peer: Label
+var _actions: Label
+var _reticle: Control
+
+
+func _ready() -> void:
+	layer = 92
+	var panel := _panel(self)
+	panel.position = Vector2(16, 16)
+	var stack := VBoxContainer.new()
+	stack.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	stack.add_theme_constant_override("separation", 1)
+	panel.add_child(stack)
+	_location = _line(stack, 22)
+	_peer = _line(stack, 19)
+	_peer.add_theme_color_override("font_color", Color("e5f0f5"))
+	var dock := CenterContainer.new()
+	dock.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(dock)
+	dock.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	dock.offset_top = -68
+	dock.offset_bottom = -12
+	_actions = _line(_panel(dock), 19)
+	_actions.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_reticle = Panel.new()
+	_reticle.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var style := StyleBoxFlat.new()
+	style.set_corner_radius_all(4)
+	style.bg_color = Color.WHITE
+	style.set_border_width_all(1)
+	style.border_color = Color(0, 0, 0, 0.72)
+	_reticle.add_theme_stylebox_override("panel", style)
+	add_child(_reticle)
+	_reticle.set_anchors_preset(Control.PRESET_CENTER)
+	_reticle.offset_left = -3
+	_reticle.offset_right = 3
+	_reticle.offset_top = -3
+	_reticle.offset_bottom = 3
+
+
+func _panel(parent: Node) -> PanelContainer:
+	var panel := PanelContainer.new()
+	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var style := StyleBoxFlat.new()
+	style.bg_color = INK
+	style.set_corner_radius_all(7)
+	for side in [SIDE_LEFT, SIDE_RIGHT, SIDE_TOP, SIDE_BOTTOM]:
+		style.set_content_margin(side, 14 if side in [SIDE_LEFT, SIDE_RIGHT] else 8)
+	panel.add_theme_stylebox_override("panel", style)
+	parent.add_child(panel)
+	return panel
+
+
+func _line(parent: Control, font_size: int) -> Label:
+	var label := Label.new()
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	label.add_theme_font_size_override("font_size", font_size)
+	parent.add_child(label)
+	return label
+
+
+func refresh(identity: String, seam: Dictionary, peer: String, item: String,
+		flight: bool, distance: float, third_person: bool) -> void:
+	# The inherited USER1 primary region "a" is served by the range worker B.
+	var area := "Подключение"
+	match seam.get("region_id", ""):
+		"region/user1/a": area = "ПОЛИГОН   /   Сервер B"
+		"region/user1/b": area = "ЗЕМЛЯ   /   Сервер A"
+	_location.text = "%s      ·      Игрок %s" % [area, identity.to_upper()]
+	_location.add_theme_color_override("font_color", SAND if flight else MINT)
+	_peer.text = "Наблюдатель    ·    Тело в %.1f м" % distance if flight else peer
+	_reticle.visible = not flight and not third_person
+	if flight:
+		_actions.text = "WASD  Полёт     Пробел / Ctrl  Высота     Shift  Быстрее     F3  В тело"
+	elif not item.is_empty():
+		_actions.text = "%s     Y  Передать     G  Положить     T  Бросить     F3  Полёт" % item
+	else:
+		_actions.text = "E  Подобрать     V  Камера     F3  Полёт     Лента — граница серверов"

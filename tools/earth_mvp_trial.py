@@ -1,0 +1,220 @@
+"""Two rendered clients, using the repository LIVE2 adapter. No direct world writes."""
+import json
+import math
+import time
+
+from live2.live2_automation_client import request
+
+SHOVEL = "item/grip/shovel/1"
+
+
+def run(game):
+    trace = []
+    identities = {}
+
+    def call(role, method, **params):
+        reply = request(game.ports[role], game.token, method, params, 10)
+        if not reply.get("ok"):
+            raise RuntimeError((role, method, reply.get("error_code")))
+        return reply["result"]
+
+    def command(role, line):
+        return call(role, "command.execute", line=line)["result"]
+
+    def status(role):
+        state = call(role, "state.get", kind="automation")["automation"]
+        row = state["local_player"]
+        if role in identities:
+            assert row["connected"] and identities[role] == identity(row), (role, row)
+        return state
+
+    def identity(row):
+        return [row[k] for k in ("player_entity_id", "transport_session_id", "ownership_epoch")]
+
+    def pos(role):
+        return status(role)["local_player"]["position"]
+
+    def capture(role, name):
+        call(role, "screenshot.capture", filename=name+".png")
+
+    def grip(role):
+        return command(role, "character.grip")["details"]
+
+    def check_grip(holder):
+        views = [grip(r) for r in "ab"]
+        rows = [v["items"][SHOVEL] for v in views]
+        if not all(s["owner"] == holder and s["world"] == (not holder) for s in rows):
+            return False
+        if rows[0]["transform"] != rows[1]["transform"]:
+            return False
+        for viewer, other in (("a","b"), ("b","a")):
+            local = command(viewer, "character.pose")["details"]["engine"]["body"]
+            remote = command(viewer, "character.remote.status")["details"]["remote_players"][other]["engine"]["body"]
+            for actor, pose in ((viewer, local), (other, remote)):
+                if pose["held"] != (holder == actor) or (pose["held"] and pose["grip"] != "shovel"):
+                    return False
+        trace.append(dict(holder=holder, views=rows, revisions=[v["revision"] for v in views]))
+        return True
+
+    def act(role, action, holder):
+        sent = command(role, "character.grip "+action)
+        assert sent["success"], sent
+
+        def done():
+            last = grip(role)["last"]
+            if last.get("operation_id") != sent["operation_id"] or last["status"] == "PENDING":
+                return False
+            assert last["status"] == "SUCCEEDED", last
+            trace.append(dict(role=role, action=action, result=last))
+            return True
+        game.wait(done, role+" "+action)
+        game.wait(lambda: check_grip(holder), "both see "+(holder or "ground"))
+
+    def look(role, yaw, pitch=-.35):
+        call(role, "movement.set", look_yaw=yaw, look_pitch=pitch, ttl_ms=5500)
+        time.sleep(.5)
+
+    def walk(role, x, z, observe=False):
+        for _ in range(7):
+            p = pos(role)
+            dx, dz = x-p["x"], z-p["z"]
+            dist = math.hypot(dx,dz)
+            if dist < .22:
+                return
+            seconds = min(7, max(.28, dist/10))
+            call(role, "movement.set", move_x=dx/seconds/12, move_z=-dz/seconds/12,
+                 sprint=True, ttl_ms=round(1000*seconds), look_yaw=0, look_pitch=-.14)
+            if observe:
+                observe = False
+                peer = "a" if role=="b" else "b"
+                time.sleep(.7)
+                view = command(peer, "character.remote.status")["details"]["remote_players"][role]
+                assert view["ready"] and not view["legacy_capsule_visible"], view
+                assert view["engine"]["semantic"] in ("walk", "run"), view
+                trace.append(dict(moving=role, observer=peer, avatar=view))
+                capture(peer, "moving")
+                time.sleep(max(0,seconds-.7)+.55)
+            else:
+                time.sleep(seconds+.55)
+        raise AssertionError((role, pos(role), x,z))
+
+    def checkpoint(stage, regions):
+        game.wait(lambda: all(status(r)["region_id"] == "region/user1/"+reg
+                              for r,reg in zip("ab",regions)), stage)
+        states = {r:status(r) for r in "ab"}
+        trace.append(dict(stage=stage, states=states))
+        for r in "ab":
+            capture(r,stage)
+        print([(s["region_id"],s["seam_crossings"],s["local_player"]["position"]) for s in states.values()],flush=True)
+
+    def toggle(role):
+        try:
+            call(role, "input.key", key="F3", pressed=True)
+        finally:
+            call(role, "input.key", key="F3", pressed=False)
+
+    def spectator(role):
+        start = status(role)
+        toggle(role)
+        time.sleep(.4)
+        initial = command(role, "earth.spectator status")["details"]
+        assert initial["active"] and initial["body_visible"] and initial["posts"] >= 160, initial
+        capture(role,"detached")
+        moved = command(role, "earth.spectator move 0 5 -9")["details"]
+        time.sleep(.4)
+        capture(role,"above")
+        assert moved["active"] and moved["distance_m"] > 12 and moved["body_visible"], moved
+        for line, reason in [("character.grip drop", "GRIP_NOT_READY"),
+                             ("player.interact", "SPECTATOR_ACTIVE"),
+                             ("character.camera.toggle", "SPECTATOR_ACTIVE")]:
+            rejected = request(game.ports[role], game.token, "command.execute", {"line":line}, 8)
+            assert not rejected["ok"] and rejected["error_code"] == reason, rejected
+        rejected = request(game.ports[role], game.token, "movement.set", {"move_z":1, "ttl_ms":500}, 8)
+        assert rejected["error_code"] == "AUTOMATION_MOVEMENT_BLOCKED_BY_SPECTATOR", rejected
+        far = command(role, "earth.spectator move 2 65 -145")["details"]
+        assert far["active"] and far["distance_m"] > 180, far
+        time.sleep(.6)
+        capture(role,"range")
+        parked = status(role)
+        assert parked["local_player"]["position"] == start["local_player"]["position"]
+        assert parked["seam_crossings"] == start["seam_crossings"]
+        assert check_grip("b")
+        toggle(role)
+        time.sleep(.4)
+        back = command(role, "earth.spectator status")["details"]
+        assert not back["active"] and back["distance_m"] < 5 and initial["third_person"] == back["third_person"], back
+        trace.append(dict(spectator=role, initial=initial, moved=moved, far=far, back=back))
+        print(role, "spectator ok", flush=True)
+
+    passed = False
+    try:
+        for role in "ab":
+            game.start(role)
+            game.wait(lambda: status(role)["local_player"].get("connected"), role+" joined", 130)
+            identities[role] = identity(status(role)["local_player"])
+        game.wait(lambda: check_grip(""), "avatars and tools visible", 35)
+        look("a",0,-.8)
+        checkpoint("spawn","aa")
+        act("a","pickup shovel","a")
+        walk("b",-3,0)
+        look("b",math.pi/2)
+        capture("b","observer")
+        walk("a",-5,24,observe=True)
+        checkpoint("apart","ba")
+        game.wait(lambda: check_grip("a"),"shovel across seam")
+        look("a",0,-.75)
+        act("a","drop","")
+        walk("b",-3,24,observe=True)
+        checkpoint("outside","bb")
+        look("b",math.pi/4,-.68)
+        act("b","pickup shovel","b")
+        look("b",math.pi/2)
+        act("b","give","a")
+        look("a",-math.pi/2)
+        act("a","give","b")
+        walk("b",-3,16)
+        checkpoint("return","ba")
+        walk("a",-5,16)
+        checkpoint("inside","aa")
+        game.wait(lambda: check_grip("b"),"both see carried shovel inside")
+        look("a",-math.pi/2)
+        look("b", math.pi/2)
+        spectator("a")
+        assert command("b", "character.camera.toggle")["success"]
+        spectator("b")
+        assert command("b", "character.camera.toggle")["success"]
+        walk("a",-5,24)
+        # One player returns while the other leaves with the shovel.
+        for actor, direction in (("a",1),("b",-1)):
+            call(actor,"movement.set", move_z=direction, ttl_ms=1400, look_yaw=0)
+        time.sleep(2.5)
+        checkpoint("opposite","ab")
+        game.wait(lambda: check_grip("b"), "shovel after simultaneous crossing")
+        walk("b",-4,20.9)
+        walk("a",-4,19.1)
+        look("a",math.pi, -.15)
+        look("b",0, -.15)
+        checkpoint("straddling","ab")
+        act("b","give","a")
+        act("a","give","b")
+        walk("b",-3,16)
+        checkpoint("finish","aa")
+        actions = [e for e in game.earth.events if e["event"] == "region_item" and e["success"]]
+        assert [event["role"] for event in actions] == list("BAAAAAB"), actions
+        for role in "ab":
+            events = [e for e in game.earth.events if e.get("actor")==role]
+            assert {e["role"] for e in events if e["event"] == "movement"} == {"A","B"}
+            assert any(e["event"] == "presence" and e["role"] == "A" and e["carried"] == [SHOVEL] for e in events)
+            assert status(role)["seam_crossings"] == 4
+        for log in list(game.folder.glob("*/runtime.log")) + list((game.folder/"spatial").glob("*.log")):
+            txt = log.read_text(encoding="utf-8",errors="replace")
+            assert "SCRIPT ERROR:" not in txt and "ERROR:" not in txt, log
+        for role in "ab":
+            state = status(role)
+            assert state["seam_roundtrips"] == 2, state
+        assert status("a")["item_graph_checksum"] == status("b")["item_graph_checksum"]
+        passed = True
+    finally:
+        (game.folder/"trial.json").write_text(json.dumps(dict(head=game.head,passed=passed,
+            identities=identities,trace=trace,events=game.earth.events),indent=2))
+

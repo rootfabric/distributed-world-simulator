@@ -209,6 +209,9 @@ func _accept_p3_resource_snapshot(snapshot: Dictionary) -> Dictionary:
 		return validation
 	_p3_resource_snapshot = snapshot.duplicate(true)
 	_p3_resource_snapshot_updates += 1
+	if OS.get_environment("DWS_EARTH_MVP") == "1":
+		# The old ore targets use a different geographical anchor.
+		return {"success": true, "error_code": "", "details": {"target_count": 0}}
 	var wanted: Dictionary = {}
 	for node_value in snapshot.get("nodes", []):
 		if not node_value is Dictionary:

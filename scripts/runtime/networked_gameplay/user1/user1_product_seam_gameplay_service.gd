@@ -34,6 +34,16 @@ const PRIMARY_REGION := "region/user1/a"
 const SECONDARY_REGION := "region/user1/b"
 const SEAM_ENTER_X_M := 10.0
 const SEAM_RETURN_X_M := 0.0
+# Spawn region (SM1 primary) is simulated by B. The rest of Earth runs on A.
+const RANGE_CENTRE := Vector2(0, -60)
+const RANGE_HALF_SIZE := 80.0
+const RANGE_MARGIN := 0.25
+var _earth_range := OS.get_environment("DWS_EARTH_MVP") == "1"
+
+static func range_distance(x: float, z: float) -> float:
+	var d := (Vector2(x, z) - RANGE_CENTRE).abs()
+	return maxf(d.x, d.y) - RANGE_HALF_SIZE
+
 
 var _secondary
 var _primary_authority_id := ""
@@ -1030,12 +1040,15 @@ func _maybe_cross(player_id: String) -> Dictionary:
 	if player.is_empty():
 		return _failure("USER1_SEAM_PLAYER_NOT_FOUND")
 	var x := float(Dictionary(player.get("position", {})).get("x", 0.0))
-	if authority == _primary_authority_id and x >= SEAM_ENTER_X_M:
+	var distance := range_distance(x, float(player.position.get("z", 0.0))) if _earth_range else x
+	var exit_threshold := RANGE_MARGIN if _earth_range else SEAM_ENTER_X_M
+	var return_threshold := -RANGE_MARGIN if _earth_range else SEAM_RETURN_X_M
+	if authority == _primary_authority_id and distance >= exit_threshold:
 		var prepared := _ensure_seam_binding(player_id)
 		if not bool(prepared.get("success", false)):
 			return prepared
 		return _perform_transfer(player_id, _secondary_authority_id, false)
-	if authority == _secondary_authority_id and x < SEAM_RETURN_X_M:
+	if authority == _secondary_authority_id and distance < return_threshold:
 		return _perform_transfer(player_id, _primary_authority_id, true)
 	return _success({"crossed": false})
 
@@ -1431,6 +1444,8 @@ func _build_carry_manifest(
 		"target_epoch": target_epoch,
 		"captured_after_source_freeze": true,
 	}
+	if _earth_range:
+		manifest.closure_view["carried_ids"] = _canonical_multiplayer_items.earth_carried_ids(player_id)
 	manifest["manifest_checksum"] = _manifest_checksum(manifest)
 	return manifest
 

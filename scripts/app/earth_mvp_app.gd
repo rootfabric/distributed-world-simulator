@@ -29,6 +29,9 @@ var _mvp_inventory_shell
 var _mvp_inventory_setup_error := ""
 var _mvp_input_owner := "GAMEPLAY"
 
+# MVP free camera keeps the Earth explorer as a replica of the body. The older
+# profile still uses the explorer itself for the detached observer.
+var _mvp_free_camera := false
 var _mvp_spectator_enabled := false
 var _mvp_spectator_saved_speed := 900.0
 var _mvp_spectator_saved_orientation := Basis.IDENTITY
@@ -277,7 +280,7 @@ func _apply_mvp_presentation_record(record: Dictionary) -> void:
 	var vertical_offset := maxf(float(position.get("y", 0.0)), 0.0)
 	_m3_local_planar_position = Vector2(planar_x, planar_z)
 	_mvp_local_vertical_offset_m = vertical_offset
-	if not _mvp_spectator_enabled:
+	if not _mvp_spectator_enabled or _mvp_free_camera:
 		var mapped_direction: Vector3 = _map_m3_position_to_earth_direction(
 			planar_x,
 			planar_z
@@ -293,7 +296,7 @@ func _apply_mvp_presentation_record(record: Dictionary) -> void:
 func _sync_remote_presenter_origins() -> void:
 	var local_planar := _m3_local_planar_position
 	var local_vertical_offset := _mvp_local_vertical_offset_m
-	if _mvp_spectator_enabled and earth_explorer != null:
+	if _mvp_spectator_enabled and not _mvp_free_camera and earth_explorer != null:
 		var observer_state := _get_mvp_observer_plane_state()
 		local_planar = observer_state.get("planar", local_planar)
 		local_vertical_offset = float(
@@ -497,6 +500,8 @@ const AUTOMATION_ITEM_COMMAND_ALLOWLIST := {
 
 
 func automation_submit_item_command(params: Dictionary) -> Dictionary:
+	if _mvp_free_camera and _mvp_spectator_enabled:
+		return {"success": false, "error_code": "SPECTATOR_ACTIVE"}
 	if not _m3_attached or m3_multiplayer_client_runtime == null:
 		return {"success": false, "error_code": "AUTOMATION_NETWORK_RUNTIME_NOT_READY"}
 	if not m3_multiplayer_client_runtime.has_method("execute_item_command_blocking"):
@@ -575,6 +580,8 @@ func automation_stop_movement() -> Dictionary:
 
 
 func automation_set_view(params: Dictionary) -> Dictionary:
+	if _mvp_free_camera and _mvp_spectator_enabled:
+		return {"success": false, "error_code": "SPECTATOR_ACTIVE"}
 	if earth_explorer == null or not earth_explorer.has_method("set_network_surface_view"):
 		return {"success": false, "error_code": "AUTOMATION_VIEW_NOT_READY"}
 	var yaw_value = params.get("yaw", earth_explorer.get_surface_relative_yaw())
@@ -1364,8 +1371,8 @@ func _ensure_mvp_local_body() -> void:
 func _update_mvp_local_body_visual() -> void:
 	if _mvp_local_body == null or not is_instance_valid(_mvp_local_body):
 		return
-	_mvp_local_body.visible = _mvp_spectator_enabled
-	if not _mvp_spectator_enabled or earth_world == null or earth_explorer == null:
+	_mvp_local_body.visible = _mvp_spectator_enabled and not _mvp_free_camera
+	if not _mvp_local_body.visible or earth_world == null or earth_explorer == null:
 		return
 	var direction := _map_m3_position_to_earth_direction(
 		_m3_local_planar_position.x,

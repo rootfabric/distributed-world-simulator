@@ -6,6 +6,12 @@ func setup(owner: String, epoch: int, options: Dictionary = {}) -> Dictionary:
 	var result := super.setup(owner, epoch, options)
 	if not result.success or not _sandbox_mode or not options.get("grip_fixtures", false):
 		return result
+	# A fresh range has only the portable R3 props. Remove the old sandbox
+	# crate, test mount and links together, before any player is admitted.
+	if OS.get_environment("DWS_EARTH_MVP") == "1":
+		_items.clear()
+		_containers.clear()
+		_mounts.clear()
 	var fixture_x := {"lamp": -5.0, "shovel": -4.0, "crate": -6.0}
 	for key in fixture_x:
 		var profile: Dictionary = Grips.PROFILES[key]
@@ -16,6 +22,14 @@ func setup(owner: String, epoch: int, options: Dictionary = {}) -> Dictionary:
 
 # A carryable singleton in inventory occupies both the inventory slot and
 # the carry action. Derive hands from that membership even after recovery.
+func earth_carried_ids(actor: String) -> Array:
+	# Derived directly from M4. The target receives references, never a second inventory.
+	var ids: Array = []
+	for id in _inventories.get(actor, {}).get("inventory", []):
+		if not Grips.kind(_items.get(id, {})).is_empty():
+			ids.append(id)
+	return ids
+
 func _hands_busy(actor: String) -> bool:
 	for id in _inventories[actor].inventory:
 		if not Grips.kind(_items[id]).is_empty():

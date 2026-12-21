@@ -156,6 +156,18 @@ func handle(req: Dictionary) -> Dictionary:
 			result.generation = req.generation
 			result.base = req.base
 			return result
+		"region_item":
+			# An actor outside the range executes against the committed aggregate
+			# on its own worker. The worker has no access to M6 or publication.
+			if not owns(req.key, int(req.generation)) or req.blob.sha256_text() != req.base:
+				return {"error": "REGION_ITEM_FENCED"}
+			var command := Outpost.unpack(req.command)
+			if command.get("kind") != "item" or command.get("actor") != req.actor:
+				return {"error": "REGION_ITEM_ACTOR"}
+			var result := Outpost.run(req.blob, command)
+			result.generation = req.generation
+			result.base = req.base
+			return result
 		"outpost_install", "outpost_execute":
 			if not owns(req.key, int(req.generation)) or active[req.key].get("domain", "") != req.base:
 				return {"error": "OUTPOST_FENCED"}

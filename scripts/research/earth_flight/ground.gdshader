@@ -153,7 +153,7 @@ void fragment() {
 	float local_light = (1.-smoothstep(52.,100.,d))*day*.63*(1.-sea);
 	ALBEDO = color*local_light;
 	EMISSION = color*(1.-local_light);
-	NORMAL = normalize((VIEW_MATRIX*vec4(normal,0.)).xyz);
+	NORMAL = normalize((VIEW_MATRIX*MODEL_MATRIX*vec4(normal,0.)).xyz);
 }
 void light() {
 	DIFFUSE_LIGHT += ALBEDO*ATTENUATION;

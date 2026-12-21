@@ -69,6 +69,8 @@ class Worker(Process):
 
 class Earth:
     """One serialized admission loop. Only the load driver changes demand."""
+    exterior = EAST
+
     def __init__(self, godot, folder, items, steps, fast=False, district_source=None):
         require(100 <= items <= 100000 and 1 <= steps <= 256, "LOAD_RANGE")
         self.godot, self.folder = str(godot), Path(folder)
@@ -263,6 +265,8 @@ class Earth:
                 players[key][actor] = dict(entity=row["entity"], seq=row["seq"],
                                            x_mm=round(row["x"] * 1000), z_mm=round(row["z"] * 1000),
                                            session_epoch=row["session_epoch"], authority_epoch=epochs[key])
+                if "carried" in row:
+                    players[key][actor].update(carried=row["carried"], crossings=row["crossings"])
         return dict(generations=epochs, players=players, steps=steps, tick=self.tick + 1,
                     view=msg.get("view", self.view))
 

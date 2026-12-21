@@ -43,6 +43,8 @@ var _spatial_link = null
 
 func setup(config: Dictionary) -> Dictionary:
 	var enabled := OS.has_environment("DWS_SPATIAL_PORT")
+	if OS.get_environment("DWS_EARTH_MVP") == "1" and not enabled:
+		return _failure("EARTH_MVP_TWO_WORKERS_REQUIRED")
 	if enabled and (not config.get("product_seam_enabled", false) or not config.get("persistence_root", "")):
 		return _failure("SPATIAL_PRODUCT_SEAM_REQUIRED")
 	var result := super.setup(config)
@@ -85,6 +87,10 @@ func _send_spatial_frame(server_tick: int) -> void:
 			"region": "B" if seam.region_id == "region/user1/b" else "A",
 			"entity": row.player_entity_id, "session_epoch": row.ownership_epoch,
 		}
+		if OS.get_environment("DWS_EARTH_MVP") == "1":
+			actors[logical_id]["crossings"] = seam.get("crossings", 0)
+			if _p1b_item_pending.is_empty() and _outpost.pending.is_empty():
+				actors[logical_id]["carried"] = _service.get_canonical_item_graph_port().earth_carried_ids(logical_id)
 	var request := {"op": "frame", "tick": server_tick, "actors": actors}
 	# Refresh only on committed command results. Do not publish the tentative
 	# item graph of an in-flight asynchronous mutation.

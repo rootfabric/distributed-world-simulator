@@ -9,6 +9,8 @@ const MOVEMENT_DISTANCE_ALLOWANCE_M := 2.0
 const PLAYGROUND_WALK_SPEED_MPS := 6.0
 const PLAYGROUND_RUN_SPEED_MPS := 12.0
 const PLAYGROUND_GRAVITY_MPS2 := 1.62
+# Vertical displacement is relative to the local Earth surface on both prediction and authority.
+var _gravity_mps2 := 9.80665 if OS.get_environment("DWS_EARTH_MVP") == "1" else PLAYGROUND_GRAVITY_MPS2
 const PLAYGROUND_JUMP_SPEED_MPS := 3.6
 const PLAYGROUND_GROUND_HEIGHT_M := 0.0
 const PLAYGROUND_GROUND_EPSILON_M := 0.05
@@ -126,7 +128,7 @@ func _apply_movement(
 		position.y = PLAYGROUND_GROUND_HEIGHT_M
 		velocity.y = PLAYGROUND_JUMP_SPEED_MPS if bool(payload.get("jump_pressed", false)) else 0.0
 	else:
-		velocity.y -= PLAYGROUND_GRAVITY_MPS2 * delta_seconds
+		velocity.y -= _gravity_mps2 * delta_seconds
 	position += velocity * delta_seconds
 	if position.y < PLAYGROUND_GROUND_HEIGHT_M:
 		position.y = PLAYGROUND_GROUND_HEIGHT_M
@@ -183,7 +185,7 @@ func get_report() -> Dictionary:
 		"playground_authority": "SERVER_SIMULATED_INPUT_INTENT",
 		"walk_speed_mps": PLAYGROUND_WALK_SPEED_MPS,
 		"run_speed_mps": PLAYGROUND_RUN_SPEED_MPS,
-		"gravity_mps2": PLAYGROUND_GRAVITY_MPS2,
+		"gravity_mps2": _gravity_mps2,
 		"jump_speed_mps": PLAYGROUND_JUMP_SPEED_MPS,
 	}
 

@@ -112,7 +112,12 @@ func _ready() -> void:
 		push_error("Earth runtime failed to initialize its celestial system.")
 		return
 
-	earth_world = EarthWorldScript.new()
+	# Keep heavy terrain textures out of the dedicated server and legacy clients.
+	if OS.get_environment("DWS_EARTH_MVP") == "1" and runtime_role in ["game-client", "dedicated-server"]:
+		earth_world = load("res://scripts/world/earth/earth_flight_world.gd").new()
+		earth_world.render_enabled = runtime_role == "game-client"
+	else:
+		earth_world = EarthWorldScript.new()
 	earth_world.name = "ProceduralEarthWorld"
 	add_child(earth_world)
 	# R3C3 R1 has no server/authority effect: only the local graphical Earth

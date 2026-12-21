@@ -59,7 +59,11 @@ func submit(command: Dictionary) -> Dictionary:
 		return fail()
 	command_started = Time.get_ticks_usec()
 	operation_kind = command.kind
-	var answer: Dictionary = link.call_worker({"op": "outpost_execute", "base": digest,
+	var region := ""
+	if command.kind == "item" and OS.get_environment("DWS_EARTH_MVP") == "1":
+		var seam: Dictionary = runtime.get_ref()._service.get_product_seam_state(command.actor)
+		region = "B" if seam.region_id == "region/user1/b" else "A"
+	var answer: Dictionary = link.call_worker({"op": "outpost_execute", "base": digest, "region": region,
 		"operation": command.operation, "actor": command.actor, "kind": command.kind,
 		"command": Outpost.pack(command)})
 	reply_received = Time.get_ticks_usec()

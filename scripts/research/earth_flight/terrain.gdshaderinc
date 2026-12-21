@@ -5,6 +5,9 @@ uniform vec3 patch_origin;
 uniform vec2 center_uv;
 uniform vec2 cell;
 uniform vec2 fraction;
+uniform vec2 pad_radii;
+uniform float pad_height;
+uniform vec3 pad_delta;
 
 // At 4.9 km per texel a hardware filter's 8-bit weights can leave
 // metre-high steps. Interpolate in the camera's fractional cell instead.
@@ -57,6 +60,10 @@ float elevation(vec3 offset,vec3 n,float step_m) {
 		if (step_m<160.) rough += octave(center1+offset/periods.y,w,mip.y)*3.1;
 		if (step_m<8.) rough += octave(center2+offset/periods.z,w,mip.z)*.12;
 		h += rough*smoothstep(-15.,60.,h);
+	}
+	if (pad_radii.y > 0.) {
+		float edge = smoothstep(pad_radii.x,pad_radii.y,length(pad_delta+offset));
+		h = mix(pad_height,h,edge);
 	}
 	return h;
 }

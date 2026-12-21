@@ -2,10 +2,12 @@ shader_type sky;
 #include "res://scripts/research/earth_flight/common.gdshaderinc"
 #include "res://scripts/research/earth_flight/air.gdshaderinc"
 
+uniform mat3 render_to_tangent = mat3(1.0);
+
 void sky() {
 	COLOR = vec3(0.);
 	if (!AT_CUBEMAP_PASS) {
-		vec3 ray = EYEDIR;
+		vec3 ray = render_to_tangent * EYEDIR;
 		float h = base+eye;
 		float r = R+h;
 		float t = max(0.,-r*ray.y);
