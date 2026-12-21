@@ -66,6 +66,10 @@ func _refresh() -> void:
 
 
 func _pair(x: float,y: float) -> void:
+	if flights.active.size()+2>Salvo.MAX_ACTIVE:
+		note.text = "Для пары нужны два свободных места в полёте."
+		_refresh()
+		return
 	for i in 2:
 		_act({"world":Vector3(x+i*3.2,y,World.Plate.D)})
 

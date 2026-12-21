@@ -98,6 +98,12 @@ func run() -> void:
 			check(not physical_ray(i),"collider bore")
 	reset()
 	scene._select(1)
+	for i in 31:
+		scene._act({"world":Vector3(1,1,0.30)})
+	scene._manual_pair()
+	check(scene.flights.fired==31,"pair accepted atomically at limit")
+	reset()
+	scene._select(1)
 	scene._burst()
 	for i in 120:
 		await physics_frame
