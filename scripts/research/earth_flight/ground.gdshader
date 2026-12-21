@@ -108,7 +108,10 @@ void fragment() {
 		vec3 turf = texture(meadow,p/8.).rgb;
 		vec3 hillside = texture(fields_tex,p/128.).rgb;
 		vec3 soil = texture(gravel,p/16.).rgb;
-		vec3 stone = texture(rock,vec2(p.x*.8+p.y*.6,bed+.21*p.y)/26.).rgb;
+		// Integer cycles per 128 m keep the rock and sand phases continuous
+		// across both axes of the 8192 m floating texture origin.
+		vec2 stone_uv = vec2(dot(p,vec2(4.,3.)),bed*5.+p.y)/128.;
+		vec3 stone = texture(rock,stone_uv).rgb;
 		vec3 green = mix(vec3(.092,.164,.116),vec3(.465,.49,.265),smoothstep(-1.75,1.65,mottling+.47*broad));
 		green *= mix(vec3(1.),hillside*2.24,.34);
 		green = mix(green,turf*vec3(.92,1.03,.96),.75*(1.-smoothstep(7.,80.,d)));
@@ -121,7 +124,9 @@ void fragment() {
 		float grove = smoothstep(40.,310.,d)*(1.-smoothstep(1760.,2130.,bed))*forest_tint;
 		color = mix(color,vec3(.082,.165,.107)*(.91+.21*flecks),grove*.8);
 		color *= clamp(.99+.062*flecks+.034*texture(detail_map,p/32.).r,.65,1.22);
-		float sand_ripples = sin(53.*p.x+12.*p.y+2.*flecks+sin(p.x*2.+p.y*3.));
+		vec2 dune = fract(p/128.);
+		float drift = sin(TAU*dot(dune,vec2(41.,61.)));
+		float sand_ripples = sin(TAU*dot(dune,vec2(1080.,244.))+2.*flecks+drift);
 		color *= 1.+dry*.062*sand_ripples*(1.-smoothstep(2.,10.,d));
 		color = mix(satellite,color,close);
 	}
