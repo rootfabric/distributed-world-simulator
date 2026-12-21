@@ -81,6 +81,11 @@ func validate_resource_mining_snapshot(snapshot: Dictionary) -> Dictionary:
 
 # Keep the existing M6 replay ledger as the operation-id owner. The full
 # terminal result lives in the gateway, with the exact M0 and build snapshot.
+func is_construction_operation(operation_id: String) -> bool:
+	var receipt: Dictionary = _operation_ledger.get(operation_id, {})
+	return receipt.get("result", {}).get("details", {}).has("construction_command_id")
+
+
 func construction_replay(operation_id: String, logical_id: String, command: Dictionary) -> Dictionary:
 	var fingerprint := NetworkUtils.payload_hash(["construction", logical_id, command])
 	var existing := _replay(operation_id, fingerprint)

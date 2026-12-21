@@ -217,6 +217,45 @@ func _publish_join_replica_extensions(peer_id: String) -> void:
 	_send_resource_snapshot(peer_id, "PLAYER_JOINED")
 
 
+func _reject_construction_id_collision(peer_id: String, operation_id: String, kind: String) -> bool:
+	if not _persistence_enabled or _durable_construction.is_empty():
+		return false
+	if not _service.is_construction_operation(operation_id):
+		return false
+	_reject_uncommitted_command(peer_id, operation_id, kind, "OPERATION_REPLAY_CONFLICT")
+	return true
+
+
+func _handle_item_command(peer_id: String, session_id: String, payload: Dictionary) -> void:
+	if _peer_to_player.has(peer_id) and _peer_to_session.get(peer_id) == session_id:
+		var id := String(payload.get("operation_id", "")).strip_edges()
+		if _reject_construction_id_collision(peer_id, id, "ITEM_COMMAND"):
+			return
+	super._handle_item_command(peer_id, session_id, payload)
+
+
+func _replay_construction(
+	peer_id: String, session_id: String, logical_id: String, epoch: int,
+	operation_id: String, command: Dictionary
+) -> void:
+	# The transport and current owner are authenticated before this call. M6
+	# matched the entire old command plus actor. Never re-submit its stale session.
+	var saved: Dictionary = _recovery_authority.construction_checkpoint()
+	for row in saved.get("gateway", {}).get("terminal_commands", []):
+		if row.command_id != command.command_id or row.command_checksum != command.checksum:
+			continue
+		var result: Dictionary = row.result.duplicate(true)
+		result["replay"] = true
+		var receipt := _success({"result": result, "replay": true,
+			"snapshot_packet": _construction_bridge.get_snapshot_packet()})
+		if _gate_preflight_success_result(operation_id, peer_id, session_id, logical_id, epoch, receipt):
+			if _send_result(peer_id, operation_id, "CONSTRUCTION_COMMAND", receipt):
+				_mark_operation_delivered(operation_id)
+			_v0_p4_replay_publications_suppressed += 1
+		return
+	_enter_persistence_failure("M6_CONSTRUCTION_REPLAY_MISMATCH")
+
+
 func _construction_durability_allowed() -> bool:
 	return not _persistence_enabled or (
 		not _durable_construction.is_empty() and _recovery_authority != null
@@ -282,6 +321,9 @@ func _handle_construction_command(peer_id: String, session_id: String, payload: 
 		if not previous.is_empty() and not previous.get("success", false):
 			_send_result(peer_id, operation_id, "CONSTRUCTION_COMMAND", previous)
 			return
+		if not previous.is_empty():
+			_replay_construction(peer_id, session_id, logical_id, epoch, operation_id, command_value)
+			return
 	var stage_context := _stall_context(peer_id, operation_id, "CONSTRUCTION_COMMAND")
 	var before_probe := _stall_enter("CONSTRUCTION:BEFORE_ITEM_SNAPSHOT", stage_context)
 	var before_item_snapshot: Dictionary = _service.create_canonical_item_graph_snapshot()
@@ -296,6 +338,10 @@ func _handle_construction_command(peer_id: String, session_id: String, payload: 
 
 	var gateway_result: Dictionary = Dictionary(submitted.get("details", {}).get("result", {}))
 	var replay := bool(gateway_result.get("replay", false))
+	if replay and _persistence_enabled:
+		# A terminal command under another outer operation id is not a receipt.
+		_reject_uncommitted_command(peer_id, operation_id, "CONSTRUCTION_COMMAND", "OPERATION_REPLAY_CONFLICT")
+		return
 	if replay:
 		_send_result(peer_id, operation_id, "CONSTRUCTION_COMMAND", submitted)
 		_v0_p4_replay_publications_suppressed += 1
@@ -434,6 +480,8 @@ func _handle_resource_command(peer_id: String, session_id: String, payload: Dict
 			"INVALID_RESOURCE_COMMAND"
 		)
 		_resource_rejections += 1
+		return
+	if _reject_construction_id_collision(peer_id, operation_id, "resource.mine"):
 		return
 	if _service == null or not _service.has_method("handle_resource_mine"):
 		_send_result(peer_id, operation_id, "resource.mine", _failure("RESOURCE_MINING_NOT_READY"))

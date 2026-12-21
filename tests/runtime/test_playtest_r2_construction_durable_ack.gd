@@ -99,6 +99,19 @@ func _build_case(label: String) -> void:
 		conflict.command.command_id += "-changed"
 		server.call("_handle_construction_command", PEER, SESSION, conflict)
 		_check(_success_count(server) == 2 and _ore(graph, "b") == 1, "conflict rejected")
+		var alias := payload.duplicate(true)
+		alias.operation_id += "-alias"
+		server.call("_handle_construction_command", PEER, SESSION, alias)
+		_check(_success_count(server) == 2 and not service.has_durable_replay_operation(alias.operation_id),
+			"same command cannot claim another operation")
+		server.call("_handle_resource_command", PEER, SESSION, {
+			"operation_id": payload.operation_id, "ownership_epoch": epoch,
+			"payload": {"resource_node_id": NODE, "requested_units": 1}})
+		server.call("_handle_item_command", PEER, SESSION, {
+			"operation_id": payload.operation_id, "ownership_epoch": epoch,
+			"command_type": "item.unequip", "payload": {"slot_id": "tool/main"}})
+		_check(not server.get("_fatal_persistence_failure") and _ore(graph, "b") == 1, "cross-domain conflict safe")
+		_check(_success_count(server) == 2, "no cross-domain success")
 	# A later graceful flush must not mask a missing command checkpoint.
 	server.fail_disk = true
 	server.stop()
@@ -112,6 +125,17 @@ func _build_case(label: String) -> void:
 	_check(restored_bundle.checksum == (built.checksum if committed else initial.checksum), label + " correct bundle")
 	_check(_ore(recovered.get_canonical_item_graph_port(), "b") == (1 if committed else 3), label + " correct material")
 	_check(recovered.has_durable_replay_operation(payload.operation_id) == committed, label + " correct receipt")
+	if committed:
+		var session := "transport-session/mining/b/2"
+		restored.set("_peer_compatibility", {PEER: {"session_id": session}})
+		restored.call("_handle_message", PEER, session, {"type": "JOIN", "logical_player_id": "b", "operation_id": "operation/mining/rejoin"})
+		restored.messages.clear()
+		restored.call("_handle_construction_command", PEER, SESSION, payload)
+		_check(_success_count(restored) == 0, "stale connection rejected")
+		restored.call("_handle_construction_command", PEER, session, payload)
+		_check(_success_count(restored) == 1, label + " old receipt on new transport")
+		_check(restored.get("_v0_p4_publication_batches") == 0, "no repeated event on recovery")
+		_check(_ore(recovered.get_canonical_item_graph_port(), "b") == 1, "no repeated debit on recovery")
 	restored.stop()
 	restored.free()
 

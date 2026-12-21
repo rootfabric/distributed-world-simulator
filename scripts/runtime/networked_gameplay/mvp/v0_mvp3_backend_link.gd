@@ -76,7 +76,8 @@ func poll() -> Array[Dictionary]:
 	var packets: Array[Dictionary] = []
 	var polled: Dictionary = boundary.poll_events(64)
 	if not bool(polled.get("success", false)):
-		failure_code = "MVP3_BACKEND_POLL_FAILED"
+		failure_code = "MVP3_BACKEND_POLL_FAILED:" + String(polled.get("error_code", "UNKNOWN"))
+		push_warning("%s sequence=%d %s" % [authority, sequence, failure_code])
 		return packets
 	for raw in polled.get("details", {}).get("events", []):
 		var event: Dictionary = raw
