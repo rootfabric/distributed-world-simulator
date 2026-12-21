@@ -828,8 +828,9 @@ func handle_canonical_item_command(
 		operation_id,
 		command_type,
 		payload,
-		_product_actor_context(
-			Dictionary(actor.get("details", {}).get("player", {}))
+		_with_grip_recipient(
+			_product_actor_context(Dictionary(actor.get("details", {}).get("player", {}))),
+			command_type, payload
 		)
 	)
 	if bool(result.get("success", false)) and not bool(result.get("replay", false)):

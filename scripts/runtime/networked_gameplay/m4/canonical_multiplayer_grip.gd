@@ -1,0 +1,123 @@
+extends "res://scripts/runtime/networked_gameplay/m4/canonical_multiplayer_item_graph_service_p5.gd"
+
+const Grips = preload("res://scripts/characters/grip_profiles.gd")
+
+func setup(owner: String, epoch: int, options: Dictionary = {}) -> Dictionary:
+	var result := super.setup(owner, epoch, options)
+	if not result.success or not _sandbox_mode or not options.get("grip_fixtures", false):
+		return result
+	var fixture_x := {"lamp": -5.0, "shovel": -4.0, "crate": -6.0}
+	for key in fixture_x:
+		var profile: Dictionary = Grips.PROFILES[key]
+		var id: String = profile.definition + "/1"
+		_items[id] = _world_item(id, profile.definition, 1, Vector3(fixture_x[key], profile.bounds.y / 2.0, -1.8))
+	_note_r31bp1_state_change()
+	return _success({"snapshot": create_snapshot()})
+
+# A carryable singleton in inventory occupies both the inventory slot and
+# the carry action. Derive hands from that membership even after recovery.
+func _hands_busy(actor: String) -> bool:
+	for id in _inventories[actor].inventory:
+		if not Grips.kind(_items[id]).is_empty():
+			return true
+	return false
+
+func _execute(actor: String, command: String, payload: Dictionary, context: Dictionary) -> Dictionary:
+	for field in ["source_item_id", "target_item_id"]:
+		var other := str(payload.get(field, "")).strip_edges().to_lower()
+		if not Grips.kind(_items.get(other, {})).is_empty():
+			return _failure("GRIP_SINGLETON_REQUIRED")
+	var id := str(payload.get("item_id", ""))
+	var item: Dictionary = _items.get(id, {})
+	var key := Grips.kind(item)
+	if key.is_empty():
+		return super._execute(actor, command, payload, context)
+	if not _sandbox_mode or not _validate_authority_context(context).success:
+		return _failure("GRIP_AUTHORITY_REQUIRED")
+	if command == "item.pickup":
+		if item.location.kind != "WORLD":
+			return _failure("ITEM_ALREADY_CLAIMED")
+		if _hands_busy(actor):
+			return _failure("GRIP_HANDS_BUSY")
+		if Grips.flight_fraction(item) < 1.0:
+			return _failure("GRIP_IN_FLIGHT")
+		var spatial := _validate_world_item_interaction(item, context, 3.7)
+		if not spatial.success:
+			return spatial
+		var picked := _pickup(actor, id, context)
+		if picked.success:
+			item.erase("launch_ms")
+		return picked
+	var access := _owned_item(actor, id)
+	if not access.success:
+		return access
+	match command:
+		"grip.give":
+			return _give(actor, item, payload, context)
+		"grip.toggle":
+			if key != "lamp":
+				return _failure("GRIP_NOT_A_LAMP")
+			item["lit"] = not item.get("lit", false)
+		"item.drop", "grip.throw":
+			if command == "item.drop" and payload.get("quantity", -1) != -1 and payload.quantity != 1:
+				return _failure("INVALID_SPLIT_QUANTITY")
+			var profile: Dictionary = Grips.PROFILES[key]
+			var distance: float = profile.range if command == "grip.throw" else SANDBOX_DROP_DISTANCE_M
+			var landing := _server_world_transform(context, distance, profile.bounds.y / 2.0)
+			if not landing.success:
+				return landing
+			_remove_from_inventory(actor, id)
+			item.location = {"kind": "WORLD"}
+			item.transform = landing.details.transform
+			if command == "grip.throw":
+				item["launch_ms"] = Grips.now_ms()
+		_:
+			return _failure("GRIP_SINGLETON_REQUIRED")
+	return _success({"item_id": id, "action": command})
+
+func _give(actor: String, item: Dictionary, payload: Dictionary, context: Dictionary) -> Dictionary:
+	var recipient: String = context.get("recipient", "")
+	if (recipient.is_empty() or recipient == actor or recipient != payload.get("recipient")
+			or not _inventories.has(recipient) or not context.has("recipient_position")):
+		return _failure("GRIP_RECIPIENT_UNAVAILABLE")
+	var origin := _context_vector(context, "player_position")
+	var target := _context_vector(context, "recipient_position")
+	var delta := target - origin
+	if not delta.is_finite() or delta.length() > Grips.PASS_RANGE:
+		return _failure("GRIP_RECIPIENT_TOO_FAR")
+	if delta.length() > 0.25 and delta.normalized().dot(_context_vector(context, "view_direction")) < 0.5:
+		return _failure("GRIP_RECIPIENT_NOT_FACING")
+	var eye := _context_vector(context, "interaction_origin")
+	if _has_world_item_occluder("", eye, eye + delta):
+		return _failure("ITEM_INTERACTION_OCCLUDED")
+	if _hands_busy(recipient):
+		return _failure("GRIP_HANDS_BUSY")
+	var slot := _first_free_inventory_slot(recipient)
+	if slot < 0:
+		return _failure("CONTAINER_FULL")
+	_remove_from_inventory(actor, item.item_id)
+	item.location = {"kind": "INVENTORY", "player_id": recipient, "slot_index": slot}
+	_add_to_inventory(recipient, item.item_id)
+	return _success({"item_id": item.item_id, "recipient": recipient})
+
+func validate_durable_state(value: Dictionary) -> Dictionary:
+	var result := super.validate_durable_state(value)
+	if not result.success:
+		return result
+	var hands := {}
+	for item in value.snapshot.items:
+		var key := Grips.kind(item)
+		if key.is_empty():
+			continue
+		if (item.quantity != 1 or item.location.kind not in ["WORLD", "INVENTORY"]
+				or typeof(item.get("lit", false)) != TYPE_BOOL or (key != "lamp" and item.has("lit"))):
+			return _failure("INVALID_GRIP_ITEM")
+		if item.location.kind == "INVENTORY":
+			var owner: String = item.location.player_id
+			if hands.has(owner) or item.has("launch_ms"):
+				return _failure("INVALID_GRIP_MEMBERSHIP")
+			hands[owner] = true
+		elif (typeof(item.get("launch_ms", 0)) not in [TYPE_FLOAT, TYPE_INT]
+				or not PlayableStateCodec.validate_transform_dto(item.get("transform", {})).success):
+			return _failure("INVALID_GRIP_WORLD")
+	return result

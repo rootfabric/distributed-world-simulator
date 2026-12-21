@@ -1,6 +1,11 @@
 extends RefCounted
 
-const Lamp = preload("res://scripts/characters/providers/hand_lamp.gd")
+const Visual = preload("res://scripts/characters/providers/grip_visual.gd")
+const Grips = preload("res://scripts/characters/grip_profiles.gd")
+var _visuals := {}
+var _active := ""
+var _contacts := {}
+var _finger_count := 0
 const CROUCH_DROP := 0.40
 const BLEND_SECONDS := 0.18
 
@@ -27,16 +32,18 @@ func reset() -> void:
 	draw_weight = 0.0
 	crouch = 0.0
 	view_offset = Vector3.ZERO
+	for visual in _visuals.values():
+		visual.visible = false
+	_active = ""
+	_contacts.clear()
 	if lamp != null:
-		lamp.visible = false
 		lamp.set_lit(false)
 
 func bind(rig: Skeleton3D) -> void:
 	skeleton = rig
-	for bone in ["spine_01", "spine_03", "neck_01", "Head", "upperarm_r", "lowerarm_r", "hand_r", "middle_01_r"]:
-		var index := rig.find_bone(bone)
-		if index >= 0:
-			bones[bone] = index
+	bones.clear()
+	for index in rig.get_bone_count():
+		bones[String(rig.get_bone_name(index))] = index
 
 func advance(delta: float, root: Node3D, airborne: bool, crouched: bool, mount: Callable) -> void:
 	if _airborne and not airborne:
@@ -48,8 +55,15 @@ func advance(delta: float, root: Node3D, airborne: bool, crouched: bool, mount: 
 	lean = lerpf(lean, float(targets.get("lean", 0)), blend)
 	pitch = lerpf(pitch, float(targets.get("pitch", 0.0)), blend)
 	var lit := bool(targets.get("light", false))
-	var held := lit or bool(targets.get("held", false))
-	draw_weight = move_toward(draw_weight, float(held), delta / 0.24)
+	var key: String = targets.get("grip", "")
+	if key.is_empty() and (lit or targets.get("held", false)):
+		key = "lamp"
+	if key != _active:
+		# Never linger in the old owner's hand after an atomic handoff.
+		reset_grip()
+		if Grips.PROFILES.has(key):
+			_active = key
+	draw_weight = move_toward(draw_weight, float(not _active.is_empty()), delta / 0.19)
 	root.position.y = -CROUCH_DROP * crouch
 	# Applied to the freshly retargeted pose, so additive angles never accumulate.
 	_rotate("spine_01", Vector3.BACK, lean * 0.20)
@@ -62,19 +76,32 @@ func advance(delta: float, root: Node3D, airborne: bool, crouched: bool, mount: 
 	forward *= 1.0 - crouch * 0.32
 	# Clear a fast torso lean quickly, damp the return from each stride.
 	_forward = lerpf(_forward, forward, 1.0 - exp(-delta * (42.0 if forward > _forward else 12.0)))
-	view_offset = Vector3(-lean * 0.19, -0.69 * crouch - _landing - absf(lean) * 0.032, _forward)
-	if not bones.has_all(["upperarm_r", "lowerarm_r", "hand_r", "middle_01_r"]):
+	view_offset = Vector3(-lean * 0.19, -0.69 * crouch - _landing - absf(lean) * 0.032, _forward - (0.115 - crouch * 0.045) * draw_weight)
+	view_offset.y += crouch * draw_weight * 0.13
+	if _active.is_empty():
 		return
-	if draw_weight > 0.0 and lamp == null:
+	if not _visuals.has(_active):
 		var hand: Node3D = mount.call(&"hand_r")
-		if hand != null:
-			lamp = Lamp.new()
-			hand.add_child(lamp)
-	if lamp != null:
-		lamp.visible = draw_weight > 0.0
+		if hand == null:
+			return
+		var visual := Visual.build(_active)
+		hand.add_child(visual)
+		_visuals[_active] = visual
+		if _active == "lamp":
+			lamp = visual
+	if _active == "lamp":
 		lamp.set_lit(lit)
-		if lamp.visible:
-			_reach_lamp()
+	_solve_grip(_visuals[_active])
+
+func reset_grip() -> void:
+	if lamp != null:
+		lamp.set_lit(false)
+	if _visuals.has(_active):
+		_visuals[_active].visible = false
+	_active = ""
+	draw_weight = 0.0
+	_contacts.clear()
+	_finger_count = 0
 
 func _joint(bone: String) -> Vector3:
 	return skeleton.get_bone_global_pose(bones[bone]).origin
@@ -93,30 +120,125 @@ func _align(bone: String, child: String, goal: Vector3) -> void:
 	if turn.get_angle() > 0.0001:
 		_rotate(bone, turn.get_axis(), turn.get_angle() * draw_weight)
 
-func _reach_lamp() -> void:
-	# Two-link reach. Clamp the wrist goal before solving the elbow triangle.
-	var shoulder := _joint("upperarm_r")
-	var elbow := _joint("lowerarm_r")
-	var wrist := _joint("hand_r")
-	var upper := elbow.distance_to(shoulder)
-	var lower := wrist.distance_to(elbow)
-	var aim := Vector3(0, sin(pitch), cos(pitch))
-	var goal := Vector3(-0.035 - 0.065 * crouch, 0.135 + 0.32 * aim.y - 0.05 * crouch, 0.48 - 0.08 * absf(aim.y))
+func _solve_grip(visual: Node3D) -> void:
+	var profile: Dictionary = Grips.PROFILES[_active]
+	for side in profile.hands:
+		for name in ["upperarm", "lowerarm", "hand", "index_01", "pinky_01"]:
+			if not bones.has(name + "_" + side):
+				visual.visible = false
+				return
+	var origin := _joint("upperarm_r") + Vector3(0.21, 0, 0)
+	if profile.hands.size() > 1:
+		origin = (_joint("upperarm_r") + _joint("upperarm_l")) * 0.5
+	var offset: Vector3 = profile.carry
+	var facing := Basis.IDENTITY
+	if _active == "lamp":
+		facing = Basis(Vector3.RIGHT, -pitch)
+		offset += Vector3(-0.065 * crouch, 0.31 * sin(pitch) - 0.04 * crouch, -0.08 * absf(sin(pitch)))
+	elif _active == "shovel":
+		facing = Basis(Vector3.UP, -0.31) * Basis(Vector3.BACK, -0.12)
+	# Fit the common rigid transform to BOTH reach spheres before solving.
+	if profile.hands.size() > 1:
+		for side in profile.hands:
+			var contact: Array = profile.hands[side]
+			var arm := _joint("upperarm_" + side)
+			var elbow := _joint("lowerarm_" + side)
+			var limit := arm.distance_to(elbow) + elbow.distance_to(_joint("hand_" + side)) - 0.005
+			var wrist := origin + offset + facing * _wrist_offset(contact, side) - arm
+			var z := sqrt(maxf(0.0, limit * limit - wrist.x * wrist.x - wrist.y * wrist.y))
+			offset.z -= maxf(0.0, wrist.z - z)
+	var object_pose := Transform3D(facing, origin + offset)
+	_finger_count = 0
+	for side in profile.hands:
+		var contact: Array = profile.hands[side]
+		var axis: Vector3 = facing * contact[1]
+		var normal: Vector3 = facing * contact[2]
+		var reach := axis.cross(normal) * (1.0 if side == "r" else -1.0)
+		var radius: float = contact[3]
+		var center: Vector3 = object_pose * contact[0]
+		var wrist := object_pose * _wrist_offset(contact, side)
+		_reach_hand(side, wrist, reach, axis)
+		var actual := _joint("hand_" + side)
+		_contacts[side] = actual.distance_to(wrist)
+		if profile.hands.size() == 1:
+			object_pose.origin += actual - wrist
+			center += actual - wrist
+		_wrap_fingers(side, center, reach, normal, axis, radius)
+	var palm := skeleton.get_bone_global_pose(bones.hand_r)
+	visual.transform = palm.affine_inverse() * object_pose
+	visual.visible = draw_weight >= 0.65
+
+func _wrist_offset(contact: Array, side: String) -> Vector3:
+	var across: Vector3 = contact[1]
+	var normal: Vector3 = contact[2]
+	var length_axis := across.cross(normal) * (1.0 if side == "r" else -1.0)
+	return contact[0] - length_axis * 0.098 - normal * (contact[3] + 0.018)
+
+func _reach_hand(side: String, target: Vector3, reach_axis: Vector3, handle_axis: Vector3) -> void:
+	var arm := "upperarm_" + side
+	var forearm := "lowerarm_" + side
+	var hand := "hand_" + side
+	var shoulder := _joint(arm)
+	var upper := _joint(forearm).distance_to(shoulder)
+	var lower := _joint(hand).distance_to(_joint(forearm))
+	var goal := target - shoulder
 	var reach := clampf(goal.length(), absf(upper - lower) + 0.001, upper + lower - 0.001)
 	var axis := goal.normalized()
 	var along := (upper * upper - lower * lower + reach * reach) / (2.0 * reach)
-	var bend := Vector3(-0.55, -1.0, 0).slide(axis).normalized()
-	_align("upperarm_r", "lowerarm_r", axis * along + bend * sqrt(maxf(0.0, upper * upper - along * along)))
-	_align("lowerarm_r", "hand_r", shoulder + axis * reach - _joint("lowerarm_r"))
-	_align("hand_r", "middle_01_r", aim)
-	var palm := skeleton.get_bone_global_pose(bones["hand_r"])
-	var grip := (_joint("middle_01_r") - palm.origin) * 0.67 + Vector3(0.024, 0.0, 0.0)
-	var facing := Basis.looking_at(-aim, Vector3.UP)
-	lamp.transform = palm.affine_inverse() * Transform3D(facing, palm.origin + grip)
+	var bend := Vector3(-0.55 if side == "r" else 0.55, -1, 0).slide(axis).normalized()
+	_align(arm, forearm, axis * along + bend * sqrt(maxf(0.0, upper * upper - along * along)))
+	_align(forearm, hand, shoulder + axis * reach - _joint(forearm))
+	# Align the forearm roll before solving the wrist. Otherwise a large
+	# correction on just the hand collapses the skinned wrist.
+	var long_axis := (_joint(hand) - _joint(forearm)).normalized()
+	var across := _joint("index_01_" + side) - _joint("pinky_01_" + side)
+	var from_roll := across.slide(long_axis)
+	var to_roll := handle_axis.slide(long_axis)
+	if from_roll.length() > 0.01 and to_roll.length() > 0.1:
+		var twist := from_roll.signed_angle_to(to_roll, long_axis)
+		_rotate(forearm, long_axis, twist * draw_weight * 0.72)
+	# Two independent axes fix the roll around the wrist as well as its aim.
+	var index := _joint("index_01_" + side)
+	var little := _joint("pinky_01_" + side)
+	var x := ((index + little) * 0.5 - _joint(hand)).normalized()
+	var y := (index - little).slide(x).normalized()
+	var current := Basis(x, y, x.cross(y))
+	var desired := Basis(reach_axis, handle_axis, reach_axis.cross(handle_axis))
+	var turn := (desired * current.inverse()).get_rotation_quaternion()
+	if turn.w < 0.0:
+		turn = -turn
+	_rotate(hand, turn.get_axis(), turn.get_angle() * draw_weight)
+
+func _wrap_fingers(side: String, center: Vector3, reach: Vector3, normal: Vector3, axis: Vector3, radius: float) -> void:
+	# Traverse chords of the padded cylinder in the handle cross section.
+	# Use each actual phalanx length, so narrower handles produce more curl.
+	for finger in ["index", "middle", "ring", "pinky", "thumb"]:
+		var prefix: String = finger + "_0"
+		for segment in range(1, 4):
+			var bone := prefix + str(segment) + "_" + side
+			var child := prefix + str(segment + 1) + ("_leaf_" if segment == 3 else "_") + side
+			if not bones.has_all([bone, child]):
+				continue
+			var start := _joint(bone)
+			var distance := start.distance_to(_joint(child))
+			var radial := (start - center).slide(axis)
+			var angle := atan2(radial.dot(reach), -radial.dot(normal))
+			var step := 2.0 * asin(clampf(0.5 * distance / (radius + 0.012), 0, 0.77))
+			var goal := center + axis * (start - center).dot(axis)
+			if finger == "thumb":
+				angle -= step * 0.78
+				goal += axis * (0.015 if segment == 1 else -0.009)
+			else:
+				angle += step
+			goal += (reach * sin(angle) - normal * cos(angle)) * (radius + 0.012)
+			_align(bone, child, goal - start)
+			if segment == 3:
+				_finger_count += 1
 
 func report() -> Dictionary:
 	var result := {"crouch": crouch, "lean": lean, "pitch": pitch,
-		"held": lamp != null and lamp.is_visible_in_tree(),
+		"held": _visuals.has(_active) and _visuals[_active].is_visible_in_tree(),
+		"grip": _active, "wrist_error_m": _contacts.duplicate(), "fingers": _finger_count,
 		"light": lamp != null and lamp.beam.is_visible_in_tree()}
 	if lamp != null and lamp.is_visible_in_tree():
 		var axis: Vector3 = -lamp.beam.global_basis.z

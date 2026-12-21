@@ -102,13 +102,17 @@ def capture(role, name):
     call(role,"screenshot.capture",filename=name+".png")
 
 
-def run():
+def connect():
     start("server")
     wait_for(lambda: '"node_ready"' in (out/"server/runtime.log").read_text(errors="replace"), "server ready", 90)
     for role in "ab":
         start(role)
         wait_for(lambda: player(role).get("connected"), role+" joined", 100)
     wait_for(lambda: all(p["body"] for p in sample()),"both avatars")
+
+
+def run():
+    connect()
     a, b = [player(r)["position"] for r in "ab"]
     print(a,b,flush=True)
     if math.hypot(b["x"]-a["x"], b["z"]-a["z"]) < 2:
@@ -123,10 +127,14 @@ def run():
     yaw = math.atan2(a["x"]-b["x"], a["z"]-b["z"])
     call("b","movement.set",look_yaw=yaw+math.pi,look_pitch=-0.24,ttl_ms=9000)
     call("a","movement.set",look_yaw=yaw,look_pitch=-0.40,ttl_ms=9000)
+    call("a","movement.set",look_yaw=0,look_pitch=-0.7,ttl_ms=2000)
+    time.sleep(0.6)
     command("a","character.pose draw")
     wait_for(lambda: all(p["body"]["held"] and not p["body"]["light"] for p in sample()),"draw")
+    call("a","movement.set",look_yaw=yaw,look_pitch=-0.40,ttl_ms=9000)
     command("a","player.flashlight.toggle")
-    wait_for(lambda: player("a")["flashlight_enabled"] and all(p["body"]["light"] for p in sample()),"light on")
+    wait_for(lambda: command("a", "character.grip")["details"]["items"]["item/grip/lamp/1"]["lit"]
+             and all(p["body"]["light"] for p in sample()), "light on")
     time.sleep(0.6)
     capture("a","lamp")
     capture("b","observer")
@@ -160,13 +168,13 @@ def run():
     command("a","player.flashlight.toggle")
     wait_for(lambda: all(not p["body"]["light"] and p["body"]["held"] for p in sample()),"light off")
     command("a","character.pose draw")
-    wait_for(lambda: all(not p["body"]["held"] for p in sample()),"stow")
+    wait_for(lambda: all(not p["body"]["held"] for p in sample()),"drop")
 
 
-if __name__=="__main__":
+def execute(scenario):
     passed = False
     try:
-        run()
+        scenario()
         for role in processes:
             runtime = (out/role/"runtime.log").read_text(encoding="utf-8",errors="replace")
             if "SCRIPT ERROR:" in runtime or "ERROR:" in runtime:
@@ -179,3 +187,7 @@ if __name__=="__main__":
             proc.wait(timeout=10)
         (out/"trial.json").write_text(json.dumps(dict(head=HEAD,passed=passed,udp=udp,events=events,
                   pids={r:p.pid for r,p in processes.items()}), indent=2))
+
+
+if __name__=="__main__":
+    execute(run)

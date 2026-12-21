@@ -9,6 +9,7 @@ const Contract = preload("res://scripts/characters/avatar/avatar_contract.gd")
 
 var _avatar_host
 var _pose := {}
+var _carry := {}
 var _pose_until := 0
 var _session := ""
 var _avatar_setup_error := ""
@@ -68,6 +69,7 @@ func setup(record: Dictionary, snapshot: Dictionary, map_position: Callable) -> 
 		_delegate.free()
 		_delegate = null
 	_pose.clear()
+	_carry.clear()
 	_session = String(record.get("transport_session_id", ""))
 	var inherited: Dictionary = super.setup(record, snapshot, map_position)
 	if not bool(inherited.get("success", false)):
@@ -97,6 +99,10 @@ func apply_replica(record: Dictionary, snapshot: Dictionary) -> Dictionary:
 	return result
 
 
+func set_carry(state: Dictionary) -> void:
+	_carry = state
+
+
 func set_body_pose(pose: Dictionary) -> void:
 	_pose = pose.duplicate()
 	_pose_until = Time.get_ticks_msec() + 1800
@@ -113,7 +119,11 @@ func _apply_avatar_sample() -> void:
 		return
 	if Time.get_ticks_msec() > _pose_until:
 		_pose.clear()
-	_pose["light"] = _delegate.target_flashlight
+	if _carry.is_empty():
+		_pose["light"] = _delegate.target_flashlight
+		_pose.erase("grip")
+	else:
+		_pose.merge(_carry, true)
 	_avatar_host.set_body_pose(_pose)
 	if _legacy_lamp != null:
 		_legacy_lamp.visible = false

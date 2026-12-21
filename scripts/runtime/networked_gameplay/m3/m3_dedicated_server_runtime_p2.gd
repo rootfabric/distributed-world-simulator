@@ -472,6 +472,7 @@ func setup(config: Dictionary) -> Dictionary:
 		"topology_adapter": "ENET",
 		"region_id": "region/m3/single-server",
 		"playable_sandbox": _playable_sandbox,
+		"grip_fixtures": OS.get_environment("DWS_PLAYTEST_PROFILE") == "PLAYTEST_R1_SAFE60",
 		"fixed_tick_authority": true,
 		"product_seam_enabled": bool(config.get("product_seam_enabled", false)),
 	})

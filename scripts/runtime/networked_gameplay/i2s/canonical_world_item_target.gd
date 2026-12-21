@@ -1,5 +1,12 @@
 extends Area3D
 
+const Grips = preload("res://scripts/characters/grip_profiles.gd")
+const Visual = preload("res://scripts/characters/providers/grip_visual.gd")
+var _carry_visual: Node3D
+var _launch_ms := 0
+var _animation_start := -1000
+var flight_frames := 0
+var _profile := ""
 const INTERACTABLE_GROUP: StringName = &"world_interactable"
 const INTERACTION_COLLISION_LAYER := 1 << 19
 const RESULT_SCHEMA := "planet_simulator.i2s_world_item_target_result.v1"
@@ -42,11 +49,56 @@ func apply_canonical_record(item_record: Dictionary, container_id: String = "") 
 	canonical_quantity = quantity
 	external_container_id = container_id.strip_edges().to_lower()
 	name = "CanonicalWorldItem_%s" % canonical_item_id.replace("/", "_")
-	_apply_primitive_shape()
+	var key := Grips.kind(item_record)
+	if key.is_empty():
+		_apply_primitive_shape()
+	else:
+		_apply_carry_item(key, item_record)
 	return _success({
 		"item_id": canonical_item_id,
 		"container_id": external_container_id,
 	})
+
+
+func _apply_carry_item(key: String, record: Dictionary) -> void:
+	if _carry_visual == null:
+		_profile = key
+		_carry_visual = Visual.build(key)
+		add_child(_carry_visual)
+		var shape := BoxShape3D.new()
+		shape.size = Grips.PROFILES[key].bounds.max(Vector3.ONE * 0.15)
+		_collision_shape.shape = shape
+	if key == "lamp":
+		_carry_visual.call("set_lit", record.get("lit", false))
+	var launch := int(record.get("launch_ms", 0))
+	if launch != _launch_ms:
+		_launch_ms = launch
+		# Durable publication can take longer than the ballistic interval.
+		# Render a newly observed release once, independent of clock skew.
+		if launch > 0 and _runtime.was_carried(canonical_item_id):
+			_animation_start = Time.get_ticks_msec()
+	_process(0.0)
+
+
+func flight_fraction() -> float:
+	return clampf(float(Time.get_ticks_msec() - _animation_start) / Grips.FLIGHT_MS, 0, 1)
+
+
+func _process(_delta: float) -> void:
+	if _carry_visual == null:
+		set_process(false)
+		return
+	var t := flight_fraction()
+	var distance: float = Grips.PROFILES[_profile].range
+	var duration := Grips.FLIGHT_MS / 1000.0
+	# This node follows the projected landing point. Local +Z points back
+	# along the server yaw, so the arc survives floating-origin rebases.
+	if t > 0 and t < 1:
+		flight_frames += 1
+	_carry_visual.position = Vector3(0, (1.0 - t) * (1.2 + 4.905 * duration * duration * t),
+		(distance - 0.42) * (1.0 - t))
+	_carry_visual.rotation.x = 0.0 if t >= 1.0 else -TAU * t
+	set_process(t < 1.0)
 
 
 func get_canonical_item_id() -> String:

@@ -45,6 +45,7 @@ var crouching := false
 var lean := 0
 var flashlight := false
 var lamp_held := false
+var preview_grip := ""
 var jump_time := 0.0
 
 var view_mode := "THIRD_PERSON"
@@ -109,7 +110,7 @@ func _process(delta: float) -> void:
 		_host.position.y = 4.0 * 0.68 * jump_time * (1.0 - jump_time)
 		if jump_time == 0.0:
 			_apply_semantic_motion()
-	_host.set_body_pose({"crouch": crouching, "lean": lean, "pitch": view_pitch, "light": flashlight, "held": lamp_held})
+	_host.set_body_pose({"crouch": crouching, "lean": lean, "pitch": view_pitch, "light": flashlight, "held": lamp_held, "grip": preview_grip})
 	if view_mode == "THIRD_PERSON":
 		_update_third_person_camera()
 	else:
@@ -128,11 +129,17 @@ func _unhandled_input(event: InputEvent) -> void:
 			_apply_semantic_motion()
 		elif key == KEY_C:
 			crouching = not crouching
+		elif key in [KEY_4, KEY_5, KEY_6]:
+			preview_grip = ["lamp", "shovel", "crate"][key - KEY_4]
+			flashlight = false
+			lamp_held = false
 		elif key == KEY_F:
+			preview_grip = ""
 			flashlight = not flashlight
 			lamp_held = true
 		elif key == KEY_L and not flashlight:
-			lamp_held = not lamp_held
+			lamp_held = not lamp_held and preview_grip.is_empty()
+			preview_grip = ""
 		elif key in [KEY_Z, KEY_X]:
 			var side := -1 if key == KEY_Z else 1
 			lean = 0 if lean == side else side
@@ -368,6 +375,7 @@ func _update_hud(force: bool) -> void:
 		"",
 		"[1] Quaternius real   [2] Procedural standard   [3] High visibility",
 		"[V/F7] toggle view   [I]dle [W]alk [R]un   mouse: orbit / look / wheel zoom",
+		"[4] lamp    [5] two-handed shovel    [6] crate",
 		"[C] crouch    [Z/X] lean    [Space] jump    [L] draw    [F] light",
 	]
 	if asset_mode == "FALLBACK":
