@@ -1,0 +1,935 @@
+{
+  "gameplay": "6a59b081871470fff2ac74dc0f7d7c5e9125d025",
+  "control": "19092fff42f71528870dbac77d28717bedfcb901",
+  "control_tree": "72a2f0e52cb948fae6192b9e61aee81885b807a7",
+  "gameplay_tree": "25a87e2d3beaababc0585c4e8709779cc5ccdedf",
+  "active_cave_candidate": "7a54cccc406e4db508788db9bfd071e2c9692ffb",
+  "active_cave_files_matched": 25,
+  "earth": {
+    "head": "86d8063ca394b56bac485918f43e04f52a23373a",
+    "tree": "08afbd64c8bc134884ea8d791842bbf35c8f7bb2",
+    "result": "PASS",
+    "seconds": 136.8119999999908,
+    "limitations": [
+      "localhost product seam; not multi-host",
+      "graceful restart; not crash recovery",
+      "headless runtime clients; no GUI acceptance"
+    ],
+    "source_unchanged": true,
+    "report_sha256": "4f337987cacb2848f918860d1f22c4f09da2f3b4b93ff307c319a35ec3ec33a9",
+    "agreed_states": {
+      "mined": {
+        "stage": 0,
+        "structure": "",
+        "ores": [
+          [
+            "item/server-output/865e38c2d2504a4f0e8657da3a9f44e5",
+            3.0,
+            "a"
+          ],
+          [
+            "item/shared/ore/1",
+            8.0,
+            "WORLD"
+          ]
+        ]
+      },
+      "mine-replay": {
+        "stage": 0,
+        "structure": "",
+        "ores": [
+          [
+            "item/server-output/865e38c2d2504a4f0e8657da3a9f44e5",
+            3.0,
+            "a"
+          ],
+          [
+            "item/shared/ore/1",
+            8.0,
+            "WORLD"
+          ]
+        ]
+      },
+      "stored": {
+        "stage": 0,
+        "structure": "",
+        "ores": [
+          [
+            "item/server-output/865e38c2d2504a4f0e8657da3a9f44e5",
+            3.0,
+            "container/shared/crate/1"
+          ],
+          [
+            "item/shared/ore/1",
+            8.0,
+            "WORLD"
+          ]
+        ]
+      },
+      "received": {
+        "stage": 0,
+        "structure": "",
+        "ores": [
+          [
+            "item/server-output/865e38c2d2504a4f0e8657da3a9f44e5",
+            3.0,
+            "b"
+          ],
+          [
+            "item/shared/ore/1",
+            8.0,
+            "WORLD"
+          ]
+        ]
+      },
+      "foundation": {
+        "stage": 1,
+        "structure": "2b6fa16aea2a3e0211a7a8984887dfbf4c088bdd84d1a2d30110c6ef96e00854",
+        "ores": [
+          [
+            "item/server-output/865e38c2d2504a4f0e8657da3a9f44e5",
+            1.0,
+            "b"
+          ],
+          [
+            "item/shared/ore/1",
+            8.0,
+            "WORLD"
+          ]
+        ]
+      },
+      "after-seam-a": {
+        "stage": 1,
+        "structure": "2b6fa16aea2a3e0211a7a8984887dfbf4c088bdd84d1a2d30110c6ef96e00854",
+        "ores": [
+          [
+            "item/server-output/865e38c2d2504a4f0e8657da3a9f44e5",
+            1.0,
+            "b"
+          ],
+          [
+            "item/shared/ore/1",
+            8.0,
+            "WORLD"
+          ]
+        ],
+        "actor_crossings": 2.0
+      },
+      "after-seam-b": {
+        "stage": 1,
+        "structure": "2b6fa16aea2a3e0211a7a8984887dfbf4c088bdd84d1a2d30110c6ef96e00854",
+        "ores": [
+          [
+            "item/server-output/865e38c2d2504a4f0e8657da3a9f44e5",
+            1.0,
+            "b"
+          ],
+          [
+            "item/shared/ore/1",
+            8.0,
+            "WORLD"
+          ]
+        ],
+        "actor_crossings": 2.0
+      },
+      "reconnected": {
+        "stage": 1,
+        "structure": "2b6fa16aea2a3e0211a7a8984887dfbf4c088bdd84d1a2d30110c6ef96e00854",
+        "ores": [
+          [
+            "item/server-output/865e38c2d2504a4f0e8657da3a9f44e5",
+            1.0,
+            "b"
+          ],
+          [
+            "item/shared/ore/1",
+            8.0,
+            "WORLD"
+          ]
+        ]
+      },
+      "recovered": {
+        "stage": 1,
+        "structure": "2b6fa16aea2a3e0211a7a8984887dfbf4c088bdd84d1a2d30110c6ef96e00854",
+        "ores": [
+          [
+            "item/server-output/865e38c2d2504a4f0e8657da3a9f44e5",
+            1.0,
+            "b"
+          ],
+          [
+            "item/shared/ore/1",
+            8.0,
+            "WORLD"
+          ]
+        ]
+      },
+      "walls": {
+        "stage": 2,
+        "structure": "c490818a86b1c391fd3a9bbc9bf45c37bcd1f0afcb390870bd2a7c9137bbcc3c",
+        "ores": [
+          [
+            "item/server-output/865e38c2d2504a4f0e8657da3a9f44e5",
+            1.0,
+            "b"
+          ],
+          [
+            "item/shared/ore/1",
+            8.0,
+            "WORLD"
+          ]
+        ]
+      },
+      "complete": {
+        "stage": 3,
+        "structure": "bd6b2d5852dcb3abdf1e69906ffb2b0d0f76fa6f94e641939216c95d587008e9",
+        "ores": [
+          [
+            "item/shared/ore/1",
+            8.0,
+            "WORLD"
+          ]
+        ]
+      }
+    }
+  },
+  "earth_cave": {
+    "head": "219e4a0a0887ee054076182cf619bbe7bfd44e14",
+    "tree": "6cf6e0e1dec85499d8493c0a5eb829420e2286a3",
+    "result": "PASS",
+    "seconds": 139.15600000000268,
+    "limitations": [
+      "localhost product seam; not multi-host",
+      "graceful restart; not crash recovery",
+      "headless runtime clients; no GUI acceptance"
+    ],
+    "source_unchanged": true,
+    "report_sha256": "e04f87f2123d54c1054294203ee70c93af5086d097387e249e5480e2a0b82113",
+    "agreed_states": {
+      "mined": {
+        "stage": 0,
+        "structure": "",
+        "ores": [
+          [
+            "item/server-output/865e38c2d2504a4f0e8657da3a9f44e5",
+            3.0,
+            "a"
+          ],
+          [
+            "item/shared/ore/1",
+            8.0,
+            "WORLD"
+          ]
+        ]
+      },
+      "mine-replay": {
+        "stage": 0,
+        "structure": "",
+        "ores": [
+          [
+            "item/server-output/865e38c2d2504a4f0e8657da3a9f44e5",
+            3.0,
+            "a"
+          ],
+          [
+            "item/shared/ore/1",
+            8.0,
+            "WORLD"
+          ]
+        ]
+      },
+      "stored": {
+        "stage": 0,
+        "structure": "",
+        "ores": [
+          [
+            "item/server-output/865e38c2d2504a4f0e8657da3a9f44e5",
+            3.0,
+            "container/shared/crate/1"
+          ],
+          [
+            "item/shared/ore/1",
+            8.0,
+            "WORLD"
+          ]
+        ]
+      },
+      "received": {
+        "stage": 0,
+        "structure": "",
+        "ores": [
+          [
+            "item/server-output/865e38c2d2504a4f0e8657da3a9f44e5",
+            3.0,
+            "b"
+          ],
+          [
+            "item/shared/ore/1",
+            8.0,
+            "WORLD"
+          ]
+        ]
+      },
+      "foundation": {
+        "stage": 1,
+        "structure": "2b6fa16aea2a3e0211a7a8984887dfbf4c088bdd84d1a2d30110c6ef96e00854",
+        "ores": [
+          [
+            "item/server-output/865e38c2d2504a4f0e8657da3a9f44e5",
+            1.0,
+            "b"
+          ],
+          [
+            "item/shared/ore/1",
+            8.0,
+            "WORLD"
+          ]
+        ]
+      },
+      "after-seam-a": {
+        "stage": 1,
+        "structure": "2b6fa16aea2a3e0211a7a8984887dfbf4c088bdd84d1a2d30110c6ef96e00854",
+        "ores": [
+          [
+            "item/server-output/865e38c2d2504a4f0e8657da3a9f44e5",
+            1.0,
+            "b"
+          ],
+          [
+            "item/shared/ore/1",
+            8.0,
+            "WORLD"
+          ]
+        ],
+        "actor_crossings": 2.0
+      },
+      "after-seam-b": {
+        "stage": 1,
+        "structure": "2b6fa16aea2a3e0211a7a8984887dfbf4c088bdd84d1a2d30110c6ef96e00854",
+        "ores": [
+          [
+            "item/server-output/865e38c2d2504a4f0e8657da3a9f44e5",
+            1.0,
+            "b"
+          ],
+          [
+            "item/shared/ore/1",
+            8.0,
+            "WORLD"
+          ]
+        ],
+        "actor_crossings": 2.0
+      },
+      "reconnected": {
+        "stage": 1,
+        "structure": "2b6fa16aea2a3e0211a7a8984887dfbf4c088bdd84d1a2d30110c6ef96e00854",
+        "ores": [
+          [
+            "item/server-output/865e38c2d2504a4f0e8657da3a9f44e5",
+            1.0,
+            "b"
+          ],
+          [
+            "item/shared/ore/1",
+            8.0,
+            "WORLD"
+          ]
+        ]
+      },
+      "recovered": {
+        "stage": 1,
+        "structure": "2b6fa16aea2a3e0211a7a8984887dfbf4c088bdd84d1a2d30110c6ef96e00854",
+        "ores": [
+          [
+            "item/server-output/865e38c2d2504a4f0e8657da3a9f44e5",
+            1.0,
+            "b"
+          ],
+          [
+            "item/shared/ore/1",
+            8.0,
+            "WORLD"
+          ]
+        ]
+      },
+      "walls": {
+        "stage": 2,
+        "structure": "c490818a86b1c391fd3a9bbc9bf45c37bcd1f0afcb390870bd2a7c9137bbcc3c",
+        "ores": [
+          [
+            "item/server-output/865e38c2d2504a4f0e8657da3a9f44e5",
+            1.0,
+            "b"
+          ],
+          [
+            "item/shared/ore/1",
+            8.0,
+            "WORLD"
+          ]
+        ]
+      },
+      "complete": {
+        "stage": 3,
+        "structure": "bd6b2d5852dcb3abdf1e69906ffb2b0d0f76fa6f94e641939216c95d587008e9",
+        "ores": [
+          [
+            "item/shared/ore/1",
+            8.0,
+            "WORLD"
+          ]
+        ]
+      }
+    }
+  },
+  "focused_subject": "86d8063ca394b56bac485918f43e04f52a23373a",
+  "focused": [
+    {
+      "name": "test_v0_p2_live_shared_state_convergence",
+      "source": "tests/runtime/test_v0_p2_live_shared_state_convergence.gd",
+      "code": 0,
+      "seconds": 38.09,
+      "assertions": null,
+      "passed": null,
+      "errors": [],
+      "summary": [
+        "V0-P2 live shared state convergence: 41 assertions, 0 failures"
+      ]
+    },
+    {
+      "name": "test_playtest_r1_repeated_seam_reconnect",
+      "source": "tests/runtime/test_playtest_r1_repeated_seam_reconnect.gd",
+      "code": 0,
+      "seconds": 1.69,
+      "assertions": null,
+      "passed": null,
+      "errors": [],
+      "summary": [
+        "PLAYTEST_R1_REPEATED_SEAM_RECONNECT: PASS assertions=43 failures=0"
+      ]
+    },
+    {
+      "name": "test_playtest_r1_resource_join",
+      "source": "tests/runtime/test_playtest_r1_resource_join.gd",
+      "code": 0,
+      "seconds": 4.09,
+      "assertions": null,
+      "passed": null,
+      "errors": [],
+      "summary": [
+        "PLAYTEST_R1_RESOURCE_JOIN: PASS assertions=41 failures=0"
+      ]
+    },
+    {
+      "name": "test_net_smooth1_r41_p1_fifo_disconnect_repair",
+      "source": "tests/runtime/test_net_smooth1_r41_p1_fifo_disconnect_repair.gd",
+      "code": 0,
+      "seconds": 2.23,
+      "assertions": null,
+      "passed": null,
+      "errors": [],
+      "summary": [
+        "NET_SMOOTH1_R41_P1_FIFO_DISCONNECT: PASS assertions=39 failures=0"
+      ]
+    },
+    {
+      "name": "test_playtest_r2_construction_durable_ack",
+      "source": "tests/runtime/test_playtest_r2_construction_durable_ack.gd",
+      "code": 0,
+      "seconds": 12.06,
+      "assertions": null,
+      "passed": null,
+      "errors": [],
+      "summary": [
+        "PLAYTEST_R2_CONSTRUCTION: PASS assertions=65 failures=0"
+      ]
+    },
+    {
+      "name": "test_playtest_r1_mining_durable_ack",
+      "source": "tests/runtime/test_playtest_r1_mining_durable_ack.gd",
+      "code": 0,
+      "seconds": 5.39,
+      "assertions": null,
+      "passed": null,
+      "errors": [],
+      "summary": [
+        "PLAYTEST_R1_MINING_DURABLE_ACK: PASS assertions=57 failures=0"
+      ]
+    },
+    {
+      "name": "test_playtest_r2_wire_roundtrip",
+      "source": "tests/runtime/test_playtest_r2_wire_roundtrip.gd",
+      "code": 0,
+      "seconds": 0.58,
+      "assertions": null,
+      "passed": null,
+      "errors": [],
+      "summary": []
+    }
+  ],
+  "control_state": {
+    "missing_predicates": [
+      "LIVE_TOOL_GATED_DIG_TO_CANONICAL_OUTPUT",
+      "OUTPUT_EXACTLY_ONCE_UNDER_REPLAY",
+      "NO_SECOND_ITEM_IDENTITY_FOR_DUPLICATE_OPERATION",
+      "MVP6_LIVE_ITEM_PICKUP_DROP_SHARED",
+      "MVP6_ITEM_IDENTITY_AND_QUANTITY_CONSERVED",
+      "MVP6_TWO_CLIENT_ITEM_CONTENTION_SINGLE_WINNER",
+      "MVP6_SHARED_CONTAINER_INTERACTION",
+      "MVP6_NONEMPTY_ITEM_CARRY_ACROSS_SEAM",
+      "MVP6_LIVE_CANONICAL_TOOL_EQUIPMENT",
+      "MVP6_REAL_RESOURCE_CONSTRUCTION_COMMIT",
+      "MVP6_TWO_CLIENT_CONSTRUCTION_REPLICATION",
+      "MVP6_CONSTRUCTION_COLLISION_PRESENT",
+      "MVP6_NO_PRIVATE_OR_DUPLICATE_TRUTH",
+      "MVP6_CROSS_AUTHORITY_CONSTRUCTION_SEAM",
+      "CRITICAL_CROSS_BRANCH_OVERLAP_ZERO",
+      "HUMAN_ATTENTION_QUEUE_EMPTY_OR_RESOLVED"
+    ],
+    "predicate_reconciliation": {
+      "attention": {
+        "resolved": 8,
+        "total": 8
+      },
+      "authority": "ADVISORY_ONLY",
+      "historical": {
+        "MVP5": {
+          "coverage": "EXPLICIT_SUBGATES",
+          "related_predicates": [
+            "LIVE_TOOL_GATED_DIG_TO_CANONICAL_OUTPUT",
+            "OUTPUT_EXACTLY_ONCE_UNDER_REPLAY",
+            "NO_SECOND_ITEM_IDENTITY_FOR_DUPLICATE_OPERATION"
+          ],
+          "sources": [
+            "config/control/harness/executions/E2026-09-09-V0-MVP-R1/events/V0-MVP-R1-WO-001/0018-mvp5-exactly-once-material-output-verified.v1.json",
+            "config/control/harness/executions/E2026-09-09-V0-MVP-R1/verifications/MVP5-INDEPENDENT-VERIFICATION-B78DE498-R1.v1.json",
+            "config/control/harness/executions/E2026-09-09-V0-MVP-R1/evidence/MVP5-LEAF-CLOSURE-B78DE498-R1.v1.json"
+          ],
+          "subject": "b78de4980328bb7b4d19e030bb7f0fa5d9976cd8",
+          "tree": "0bfdd7595e10f007815bb666e62e7c5575172173",
+          "verified_parent": "MVP_EXACTLY_ONCE_MATERIAL_OUTPUT"
+        },
+        "MVP6": {
+          "coverage": "GROUP_ONLY_REQUIRES_MAPPING",
+          "related_predicates": [
+            "MVP6_LIVE_ITEM_PICKUP_DROP_SHARED",
+            "MVP6_ITEM_IDENTITY_AND_QUANTITY_CONSERVED",
+            "MVP6_TWO_CLIENT_ITEM_CONTENTION_SINGLE_WINNER",
+            "MVP6_SHARED_CONTAINER_INTERACTION",
+            "MVP6_NONEMPTY_ITEM_CARRY_ACROSS_SEAM",
+            "MVP6_LIVE_CANONICAL_TOOL_EQUIPMENT",
+            "MVP6_REAL_RESOURCE_CONSTRUCTION_COMMIT",
+            "MVP6_TWO_CLIENT_CONSTRUCTION_REPLICATION",
+            "MVP6_CONSTRUCTION_COLLISION_PRESENT",
+            "MVP6_NO_PRIVATE_OR_DUPLICATE_TRUTH",
+            "MVP6_CROSS_AUTHORITY_CONSTRUCTION_SEAM"
+          ],
+          "sources": [
+            "config/control/harness/executions/E2026-09-09-V0-MVP-R1/events/V0-MVP-R1-WO-001/0021-mvp6-item-construction-persistence-convergence-verified.v1.json",
+            "config/control/harness/executions/E2026-09-09-V0-MVP-R1/verifications/MVP6-INDEPENDENT-REVIEW-1D51B410-R1.v1.json",
+            "config/control/harness/executions/E2026-09-09-V0-MVP-R1/verifications/MVP6-INDEPENDENT-VERIFICATION-1D51B410-R1.v1.json",
+            "config/control/harness/executions/E2026-09-09-V0-MVP-R1/evidence/MVP6-LEAF-CLOSURE-1D51B410-R1.v1.json"
+          ],
+          "subject": "1d51b410925407ad1f83dc4ffa37b8a909bb6811",
+          "tree": "fb51a7cab464404fc843cb1da2fac5419a1c6ee3",
+          "verified_parent": "MVP_ITEM_CONSTRUCTION_PERSISTENCE_CONVERGENCE"
+        }
+      },
+      "ledger_updates": [],
+      "main": "e3e9a3b98845a936e42826910f8162e6ec5df2e4",
+      "requires_current_check": [
+        "CRITICAL_CROSS_BRANCH_OVERLAP_ZERO",
+        "HUMAN_ATTENTION_QUEUE_EMPTY_OR_RESOLVED"
+      ]
+    },
+    "checkpoint_blockers": [
+      "REQUIRED_PREDICATES_INCOMPLETE",
+      "POST_BUILD_REVIEW_NOT_FRESH_PASS",
+      "EVIDENCE_MAP_NOT_FRESH_PASS",
+      "EPOCH_NOT_CONTINUABLE"
+    ],
+    "findings": [
+      "MAIN_MOVED_REVIEW_REQUIRED",
+      "WORK_ORDER_BRANCH_NOT_CHECKED_OUT",
+      "EVIDENCE_HEAD_STALE"
+    ]
+  },
+  "epoch_validation": {
+    "action": "BLOCK_CONTINUATION",
+    "base_sha": "3d7672cba293d8e7bd72427b803f73fc8fcee5da",
+    "main_sha": "e3e9a3b98845a936e42826910f8162e6ec5df2e4",
+    "reason": "CANONICAL_MAIN_ADVANCED_WITHOUT_RECORDED_AUDIT",
+    "status": "MAIN_MOVED_REVIEW_REQUIRED"
+  },
+  "main_movement": {
+    "files": 1148,
+    "runtime_gameplay": 76
+  },
+  "pc0": {
+    "canonical-registry": {
+      "pc0": {
+        "code": 2,
+        "health": "RED",
+        "programs": {
+          "HARNESS": "GREEN",
+          "G": "RED",
+          "ECO": "RED",
+          "T": "RED",
+          "TS": "GREEN",
+          "CH": "RED",
+          "DOCTRINE": "RED",
+          "NX": "YELLOW",
+          "V0": "YELLOW",
+          "MATTER": "GREEN",
+          "S1": "GREEN"
+        },
+        "overlaps": 0,
+        "other_findings_unchanged": true
+      },
+      "directional": {
+        "code": 2,
+        "health": "RED",
+        "critical": {
+          "level": "RED",
+          "raw_level": "RED",
+          "kind": "CRITICAL_WATCH_HIT",
+          "producer": "V0",
+          "producer_branch": "feature/v0-mvp-playable-seamless-planet-r1",
+          "consumer": "NX",
+          "consumer_branch": "feature/h0-2-nx-c1-owner-authority-r3",
+          "global_blocking": true,
+          "files": [
+            "scripts/runtime/networked_gameplay/m4/canonical_multiplayer_item_graph_service.gd"
+          ],
+          "clearance_status": "UNRESOLVED",
+          "clearance_rejections": [
+            {
+              "clearance_id": "V0-MVP6-NX-POSTMERGE-CRITICAL-WATCH-CLEARANCE-005",
+              "reason": "CONSUMER_HEAD_DRIFT"
+            }
+          ]
+        }
+      }
+    },
+    "candidate-as-main": {
+      "pc0": {
+        "code": 0,
+        "health": "YELLOW",
+        "programs": {
+          "HARNESS": "GREEN",
+          "G": "RED",
+          "ECO": "RED",
+          "T": "YELLOW",
+          "TS": "GREEN",
+          "CH": "YELLOW",
+          "DOCTRINE": "YELLOW",
+          "NX": "YELLOW",
+          "V0": "YELLOW",
+          "MATTER": "GREEN",
+          "S1": "GREEN"
+        },
+        "overlaps": 0,
+        "other_findings_unchanged": false
+      },
+      "directional": {
+        "code": 0,
+        "health": "YELLOW",
+        "critical": {
+          "level": "YELLOW",
+          "raw_level": "RED",
+          "kind": "CRITICAL_WATCH_HIT",
+          "producer": "V0",
+          "producer_branch": "feature/v0-mvp-playable-seamless-planet-r1",
+          "consumer": "NX",
+          "consumer_branch": "feature/h0-2-nx-c1-owner-authority-r3",
+          "global_blocking": true,
+          "files": [
+            "scripts/runtime/networked_gameplay/m4/canonical_multiplayer_item_graph_service.gd"
+          ],
+          "clearance_status": "ACCEPTED",
+          "clearance_id": "V0-MVP6-NX-DEV-FLOW-CRITICAL-WATCH-CLEARANCE-006",
+          "clearance_decision": "DEPENDENCY_REVALIDATED_NO_FOUNDATION_MUTATION",
+          "reviewed_producer_head": "73b8818184c93986e3313f35f9f4548c608e47e6"
+        }
+      }
+    }
+  },
+  "merge_authorized": false,
+  "product_accepted": false,
+  "two_authorities": {
+    "manifest_sha256": "a54bbe13ebbdbea5335261b14eeb6c9fa23d47bdf62d32f445c0ea3454827092",
+    "phases": {
+      "phase1": {
+        "round": 8,
+        "action_counts": {
+          "BUILD_ADD": 1,
+          "BUILD_REMOVE": 1,
+          "DIG": 3,
+          "ITEM": 3
+        },
+        "seam_crossings": 4,
+        "fixed_receipts": 32,
+        "backend_liveness_failures": 0,
+        "handoff_tick_barriers": 4,
+        "limits": {
+          "construction_id": "construct/mvp6/seam-bridge",
+          "construction_terminal_commands": 5.0,
+          "duplicate_item_identity": false,
+          "durable_replay_pending": 0.0,
+          "item_count": 9.0,
+          "matter_stream_sequence": 4.0,
+          "replay_json_bytes": 54968.0,
+          "unique_item_count": 9.0
+        },
+        "clients": {
+          "a": {
+            "process_id": 31572,
+            "passed": true,
+            "failures": []
+          },
+          "b": {
+            "process_id": 9104,
+            "passed": true,
+            "failures": []
+          }
+        },
+        "server_pids": {
+          "a": 24684,
+          "b": 39880
+        },
+        "replays": {
+          "ADD": true,
+          "REMOVE": true
+        },
+        "observed": {
+          "ADDED": {
+            "a": {
+              "checksum": "b6d21c1f5a6c80b2a6fa05f2e4e57e6da46dbebca0a34e80a929fd53eaf0837b",
+              "collision_part_count": 101
+            },
+            "b": {
+              "checksum": "b6d21c1f5a6c80b2a6fa05f2e4e57e6da46dbebca0a34e80a929fd53eaf0837b",
+              "collision_part_count": 101
+            }
+          },
+          "BASE": {
+            "a": {
+              "checksum": "e86ae9c8c719c0d4e5c54661c63ea7c65155887fe1c4f60be19d051ebe666254",
+              "collision_part_count": 100
+            },
+            "b": {
+              "checksum": "e86ae9c8c719c0d4e5c54661c63ea7c65155887fe1c4f60be19d051ebe666254",
+              "collision_part_count": 100
+            }
+          },
+          "REMOVED": {
+            "a": {
+              "checksum": "f686d5f502fbd690b75db7bc093ab4a771ac411d793f1efbfae279244ff2adbb",
+              "collision_part_count": 100
+            },
+            "b": {
+              "checksum": "f686d5f502fbd690b75db7bc093ab4a771ac411d793f1efbfae279244ff2adbb",
+              "collision_part_count": 100
+            }
+          }
+        }
+      },
+      "phase2": {
+        "round": 12,
+        "action_counts": {
+          "BUILD_ADD": 2,
+          "BUILD_REMOVE": 2,
+          "DIG": 4,
+          "ITEM": 4
+        },
+        "seam_crossings": 7,
+        "fixed_receipts": 48,
+        "backend_liveness_failures": 0,
+        "handoff_tick_barriers": 3,
+        "limits": {
+          "construction_id": "construct/mvp6/seam-bridge",
+          "construction_terminal_commands": 7.0,
+          "duplicate_item_identity": false,
+          "durable_replay_pending": 0.0,
+          "item_count": 8.0,
+          "matter_stream_sequence": 5.0,
+          "replay_json_bytes": 70268.0,
+          "unique_item_count": 8.0
+        },
+        "clients": {
+          "a": {
+            "process_id": 24356,
+            "passed": true,
+            "construction_part_count": 100,
+            "collision_part_count": 100,
+            "construction_counts_seen": [
+              100,
+              101
+            ],
+            "current_world_digest": "e62014b8f8fa5819f526b9012f3187d295110c2d19633f1290420f2ed99c9318",
+            "max_reply_ms": 13971,
+            "failures": []
+          },
+          "b": {
+            "process_id": 13388,
+            "passed": true,
+            "construction_part_count": 100,
+            "collision_part_count": 100,
+            "construction_counts_seen": [
+              100,
+              101
+            ],
+            "current_world_digest": "e62014b8f8fa5819f526b9012f3187d295110c2d19633f1290420f2ed99c9318",
+            "max_reply_ms": 29239,
+            "failures": []
+          }
+        },
+        "server_pids": {
+          "a": 34100,
+          "b": 18864
+        }
+      }
+    },
+    "subject_head": "6a59b081871470fff2ac74dc0f7d7c5e9125d025",
+    "subject_tree": "25a87e2d3beaababc0585c4e8709779cc5ccdedf",
+    "engine_sha256": "3633c3e609c8ce2f9bae334a9c7e75c7f974de3af0415ab4a8050a625a15a7a5",
+    "passed": true,
+    "error": "",
+    "duration_seconds": 357.7030000000086,
+    "checks": {
+      "phase1_processes_distinct": true,
+      "server_restart_processes_distinct": true,
+      "exact_subject": true,
+      "phase1_passed": true,
+      "one_client_reconnect": true,
+      "restart_receipt_exact": true,
+      "checkpoint_both_players_durable": true,
+      "phase2_passed": true,
+      "matter_resync_after_restart": true,
+      "twelve_rounds_same_lineage": true,
+      "repeated_operations": true,
+      "four_spatially_distinct_digs": true,
+      "seam_crossings": true,
+      "responsive_fixed_tick": true,
+      "bounded_gateway_state": true,
+      "bounded_owner_state": true,
+      "construction_identity_stable": true,
+      "current_state_after_restart": true,
+      "initial_graphical_clients_passed": true,
+      "no_self_acceptance": true
+    },
+    "negative_controls": [
+      "skip_reconnect",
+      "reuse_same_peer",
+      "wrong_restart_round",
+      "missing_round",
+      "missing_postrestart_motion",
+      "queue_overflow",
+      "duplicate_item_identity",
+      "terminal_overflow",
+      "missing_collision",
+      "different_world",
+      "missing_collider",
+      "lost_build_cycle",
+      "missing_dig_hit",
+      "missing_matter_resync",
+      "overlapping_dig_hit",
+      "missing_checkpoint_player"
+    ],
+    "fatal_logs": [],
+    "verified_distinct_item_ids_by_server": {
+      "phase1": [
+        9,
+        0
+      ],
+      "phase2": [
+        8,
+        2
+      ]
+    }
+  },
+  "earlier_trials": [
+    {
+      "head": "c3f12fe6a20cbe4e047d067f0afafc6b83dd6fe9",
+      "manifest_sha256": "d88a36861e5facfe569d10d754ecfeb94d9cf56257cd1e1f827b569aa6b13ac0",
+      "passed": false,
+      "error": "RuntimeError:MVP8_PHASE2_FAILED:RuntimeError:PROCESS_FAILED:recovered-client/a",
+      "diagnosis": "MVP3_BACKEND_LINK_UNAVAILABLE"
+    },
+    {
+      "head": "4ab5f1c9ed26461a13423c7dd81b34a2842f80f9",
+      "manifest_sha256": "e9f36db2e8c3213c790bf87d82f80cc0df22646ded483ab2a2aff59c09d5221b",
+      "passed": false,
+      "error": "RuntimeError:MVP8_PHASE1_FAILED:RuntimeError:PROCESS_FAILED:reconnect/a",
+      "diagnosis": "MVP3_BACKEND_POLL_FAILED"
+    },
+    {
+      "head": "87746fb926789a990f8e22538a7fff0bd8976b90",
+      "manifest_sha256": "f7e1e0e59d6a1849ffef70a5c40aebf11cd592e24de7da581eed1c9379070113",
+      "passed": false,
+      "error": "RuntimeError:MVP8_PHASE1_FAILED:RuntimeError:PROCESS_FAILED:reconnect/a",
+      "diagnosis": "PAYLOAD_CHECKSUM_MISMATCH"
+    },
+    {
+      "head": "e19c833df5304f90d7eb3b025f8cafbb2d2623a2",
+      "manifest_sha256": "d823ae79bb85d599228b6c3f165b34f5c951eebf4ac34d084dd41a7e068eea30",
+      "passed": false,
+      "error": "",
+      "diagnosis": "16_CONTROLS_EXPECTED_14"
+    },
+    {
+      "head": "ef1408100ff012fe29638a3fac3af6dd30144abe",
+      "manifest_sha256": "351ae96458ae52848c7a71fa2212a97c20e1119440c2417cfe3e880c89553534",
+      "passed": false,
+      "error": "RuntimeError:MVP8_PHASE1_FAILED:RuntimeError:PROCESS_FAILED:client/a-original",
+      "diagnosis": "MVP3_BACKEND_DISCONNECTED"
+    },
+    {
+      "head": "86d8063ca394b56bac485918f43e04f52a23373a",
+      "manifest_sha256": "c0a78c8d8f3fd3a27d4ac99072fe77e338dd378762a3d4a4d567644b1a841783",
+      "passed": false,
+      "error": "RuntimeError:MVP8_PHASE2_FAILED:RuntimeError:PROCESS_FAILED:recovered-client/a",
+      "diagnosis": "P7_MATTER_OUT_OF_REACH"
+    }
+  ],
+  "wrapper_only": "83291a00923aa1ce381049fa1122c3d95f52f959",
+  "checks": {
+    "p4_contracts": 10,
+    "p4_checkout_rejections": [
+      "untracked.txt",
+      "unknown.gd.uid",
+      "malformed_uid",
+      "tracked_script"
+    ],
+    "p4_log_sha256": "af96f3db33876bcf828b60f650d7b290c3130182e5abeaa8a19721a4b959fb37",
+    "shared_gameplay_negative_tests": 11,
+    "coordinates": 1204,
+    "projected_harness": {
+      "tests": 423,
+      "pass": 423,
+      "isolated_main": "19092fff42f71528870dbac77d28717bedfcb901",
+      "summary_sha256": "d70148069483e34c2570bedb3281b24979c413a7f490aa9b31c489080fd4f153"
+    },
+    "windows_focused": {
+      "tests": 28,
+      "pass": 28,
+      "summary_sha256": "6e283f00c452bd94ff68335be065911b74ce5c2678615dcd8a787b66a58220eb"
+    },
+    "canonical_project_control": {
+      "tests": 423,
+      "pass": 421,
+      "failure": 2,
+      "run_id": 50713438330,
+      "job_id": 156488953813
+    },
+    "gameplay_ci": {
+      "run_id": 50714249997,
+      "reason": "CANDIDATE_MAIN_DRIFT"
+    }
+  },
+  "neighbour_observation_after_freeze": {
+    "branch": "codex/planet-fabric-house-r1",
+    "head": "a73b42c51acacd0f66d57abf2cf439d600ba28dc",
+    "path": "validation/planet-house/README.md",
+    "merged": false
+  }
+}
