@@ -1,0 +1,21 @@
+{
+  version: '4.7.1.stable.double.custom_build.a13da4feb',
+  raw: {
+    code: 0,
+    stdout: '4.7.1.stable.double.custom_build.a13da4feb\r\n',
+    stderr: '',
+    timedOut: false
+  }
+}
+managed godot-1
+{"auto":false,"busy":false,"debug":false,"fired":0,"misses":0,"panels":[{"bakes":0,"depth":0,"hits":0,"lost":0},{"bakes":0,"depth":0,"hits":0,"lost":0}],"peak":0,"shots":0,"stage":0,"tool":1,"total":633.8304,"visits":0}
+{"auto":true,"busy":false,"debug":false,"fired":2,"misses":0,"panels":[{"bakes":1,"depth":0.140749292256847,"hits":1,"lost":0},{"bakes":1,"depth":0.0712036995487281,"hits":1,"lost":0}],"peak":2,"shots":2,"stage":1,"tool":1,"total":633.8304,"visits":0}
+{"auto":false,"busy":false,"debug":false,"fired":14,"misses":0,"panels":[{"bakes":7,"depth":0.477086340331006,"hits":7,"lost":351},{"bakes":7,"depth":0.389185711449917,"hits":7,"lost":247}],"peak":2,"shots":14,"stage":8,"tool":6,"total":633.8304,"visits":471}
+{"auto":false,"busy":false,"debug":true,"fired":14,"misses":0,"panels":[{"bakes":7,"depth":0.477086340331006,"hits":7,"lost":351},{"bakes":7,"depth":0.389185711449917,"hits":7,"lost":247}],"peak":2,"shots":14,"stage":8,"tool":6,"total":633.8304,"visits":471}
+{"auto":false,"busy":false,"debug":false,"fired":2,"misses":0,"panels":[{"bakes":1,"depth":0.141051113922438,"hits":1,"lost":0},{"bakes":1,"depth":0.0713965915969092,"hits":1,"lost":0}],"peak":2,"shots":2,"stage":0,"tool":1,"total":633.8304,"visits":471}
+{"auto":false,"busy":true,"debug":false,"fired":4,"misses":0,"panels":[{"bakes":2,"depth":0.227603516867975,"hits":2,"lost":39},{"bakes":2,"depth":0.262940840769113,"hits":2,"lost":33}],"peak":2,"shots":4,"stage":0,"tool":6,"total":633.8304,"visits":471}
+{"auto":false,"busy":false,"debug":false,"fired":6,"misses":2,"panels":[{"bakes":2,"depth":0.227603516867975,"hits":2,"lost":39},{"bakes":2,"depth":0.262940840769113,"hits":2,"lost":33}],"peak":2,"shots":4,"stage":0,"tool":6,"total":633.8304,"visits":564}
+{"auto":false,"busy":false,"debug":false,"fired":6,"misses":0,"panels":[{"bakes":3,"depth":0.141051113922438,"hits":3,"lost":0},{"bakes":3,"depth":0.0713965915969092,"hits":3,"lost":0}],"peak":3,"shots":6,"stage":0,"tool":1,"total":633.8304,"visits":564}
+{"auto":false,"busy":false,"debug":false,"fired":7,"misses":0,"panels":[{"bakes":4,"depth":0.204104409771634,"hits":4,"lost":0},{"bakes":3,"depth":0.0713965915969092,"hits":3,"lost":0}],"peak":3,"shots":7,"stage":0,"tool":1,"total":633.8304,"visits":564}
+INPUT_DONE
+errors []
