@@ -1,0 +1,25 @@
+{
+  version: '4.7.1.stable.double.custom_build.a13da4feb',
+  raw: {
+    code: 0,
+    stdout: '4.7.1.stable.double.custom_build.a13da4feb\r\n',
+    stderr: '',
+    timedOut: false
+  }
+}
+managed godot-1
+before {
+  hits: 0,
+  holes: 0,
+  phase: 0,
+  selected: 2,
+  seq: 0,
+  target: [ 408, 253 ],
+  valid: true
+}
+{"hits":1,"holes":9,"phase":3,"selected":2,"seq":1,"target":[408,253],"valid":true}
+{"hits":1,"holes":9,"phase":3,"selected":2,"seq":1,"target":[408,253],"valid":true}
+{"hits":1,"holes":9,"phase":0,"selected":2,"seq":1,"target":[408,253],"valid":true}
+reset {"hits":0,"holes":0,"phase":0,"selected":2,"seq":2,"target":[408,253],"valid":true}
+INPUT_PASS
+errors []

@@ -1,0 +1,138 @@
+{
+  "graphics": {
+    "cascade": {
+      "n": 51,
+      "median": 1675,
+      "p95": 2610,
+      "max": 3859
+    },
+    "flight": {
+      "n": 33,
+      "median": 1376,
+      "p95": 2531,
+      "max": 2612
+    },
+    "idle_after": {
+      "n": 37,
+      "median": 1200,
+      "p95": 2328,
+      "max": 2465
+    },
+    "idle_before": {
+      "n": 38,
+      "median": 1111.0,
+      "p95": 2081,
+      "max": 2202
+    },
+    "idle_between": {
+      "n": 73,
+      "median": 1079,
+      "p95": 1548,
+      "max": 1730
+    },
+    "idle_reset": {
+      "n": 43,
+      "median": 1146,
+      "p95": 1910,
+      "max": 3110
+    },
+    "impact": {
+      "n": 3,
+      "median": 2127,
+      "p95": 2570,
+      "max": 2570
+    },
+    "rebake": {
+      "n": 10,
+      "median": 2016.0,
+      "p95": 2722,
+      "max": 2722
+    },
+    "reset": {
+      "n": 1,
+      "median": 1983,
+      "p95": 1983,
+      "max": 1983
+    },
+    "settle": {
+      "n": 78,
+      "median": 1574.5,
+      "p95": 2690,
+      "max": 2762
+    },
+    "transition": {
+      "n": 6,
+      "median": 1424.5,
+      "p95": 1762,
+      "max": 1762
+    }
+  },
+  "headless": {
+    "cascade": {
+      "n": 51,
+      "median": 1814,
+      "p95": 3735,
+      "max": 4040
+    },
+    "flight": {
+      "n": 33,
+      "median": 1447,
+      "p95": 2644,
+      "max": 2953
+    },
+    "idle_after": {
+      "n": 37,
+      "median": 1146,
+      "p95": 1784,
+      "max": 1857
+    },
+    "idle_before": {
+      "n": 37,
+      "median": 1095,
+      "p95": 1715,
+      "max": 2241
+    },
+    "idle_between": {
+      "n": 73,
+      "median": 1181,
+      "p95": 2335,
+      "max": 3475
+    },
+    "idle_reset": {
+      "n": 43,
+      "median": 1112,
+      "p95": 1849,
+      "max": 2513
+    },
+    "impact": {
+      "n": 3,
+      "median": 3213,
+      "p95": 3383,
+      "max": 3383
+    },
+    "rebake": {
+      "n": 10,
+      "median": 2863.5,
+      "p95": 4654,
+      "max": 4654
+    },
+    "reset": {
+      "n": 1,
+      "median": 1732,
+      "p95": 1732,
+      "max": 1732
+    },
+    "settle": {
+      "n": 78,
+      "median": 1540.0,
+      "p95": 2775,
+      "max": 3290
+    },
+    "transition": {
+      "n": 6,
+      "median": 1449.0,
+      "p95": 2188,
+      "max": 2188
+    }
+  }
+}
