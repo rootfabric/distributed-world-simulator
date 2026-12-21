@@ -84,6 +84,10 @@ func _blocked(barriers: Array, position: Vector2) -> bool:
 	return Rules.blocked(barriers, position)
 
 
+func _build_barriers(ship_x: float) -> Array:
+	return Rules.barriers(stock.projections(stock.walls, ship_x), ship_x)
+
+
 func _advance(now: int) -> void:
 	super._advance(now)
 	if _fabric != null:
@@ -94,7 +98,7 @@ func _advance(now: int) -> void:
 	# worker and the gateway verifier then integrate exactly the same axis.
 	var ship_x := Map.ship(router.layout)
 	_advance_obstacles(ship_x)
-	var barriers := Rules.barriers(stock.projections(stock.walls, ship_x), ship_x)
+	var barriers := _build_barriers(ship_x)
 	for r in router.routes.values():
 		if r.wait != "" or r.axis == Vector2.ZERO:
 			continue
