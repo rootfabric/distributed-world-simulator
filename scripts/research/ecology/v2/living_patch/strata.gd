@@ -414,9 +414,13 @@ func restore(bytes: PackedByteArray) -> bool:
 		for j in [BASE_X,BASE_Z,WET]:
 			if s.data[a+j]!=test.data[a+j]:
 				return false
+		if s.data[a+BRANCHES]<0 or s.data[a+BRANCHES]>255:
+			return false
 		if s.data[a+GRASS]!=s.data[a+DRY]+s.data[a+MEADOW]+s.data[a+TALL_GRASS]+s.data[a+FERN]:
 			return false
 		for j in [X,LAND_X,SAP_X,BANK_X]:
+			if (j==X or s.data[a+j]!=0 or s.data[a+j+1]!=0) and (absi(s.data[a+j]-s.data[a+BASE_X])>55 or absi(s.data[a+j+1]-s.data[a+BASE_Z])>55):
+				return false
 			if s.data[a+j]<0 or s.data[a+j]>=25600 or s.data[a+j+1]<0 or s.data[a+j+1]>=25600:
 				return false
 		for j in [SPECIES,BUSH,YOUNG,SEED,BRUSH,BANK]:
@@ -453,10 +457,10 @@ func restore(bytes: PackedByteArray) -> bool:
 	dormancy=s.dormancy
 	return true
 
-# Circle union above 5 m sampled at one metre. Last column covers the eastern quarter.
+# Crown union on a 1 m raster. Each scan line consists of eight 32-bit words.
 func stats() -> Array:
-	var mask := PackedByteArray()
-	mask.resize(256*256)
+	var mask := PackedInt64Array()
+	mask.resize(256*8)
 	var counts := [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]
 	counts.resize(29)
 	for j in range(18,29):
@@ -485,14 +489,25 @@ func stats() -> Array:
 		var r := d[a+RADIUS]
 		var x := d[a+X]
 		var z := d[a+Z]
-		for j in range(maxi(0,(z-r)/100),mini(256,(z+r)/100+1)):
-			for i in range(maxi(0,(x-r)/100),mini(256,(x+r)/100+1)):
-				var dx := i*100+50-x
-				var dz := j*100+50-z
-				if dx*dx+dz*dz<=r*r:
-					mask[j*256+i]=1
+		for j in range(maxi(0,(z-r+49)/100),mini(256,(z+r+50)/100)):
+			var dz := j*100+50-z
+			var half := int(sqrt(r*r-dz*dz))
+			var left := maxi(0,(x-half+49)/100)
+			var right := mini(256,(x+half+50)/100)
+			if left>=right:
+				continue
+			var word := j*8+(left>>5)
+			var run := ((1<<(right-left))-1)<<(left&31)
+			mask[word]|=run&0xffffffff
+			if run>>32:
+				mask[word+1]|=run>>32
 	for i in mask.size():
-		counts[10]+=mask[i]
-		if i%256>=192:
-			counts[11]+=mask[i]
+		var bits := mask[i]
+		bits-=(bits>>1)&0x55555555
+		bits=(bits&0x33333333)+((bits>>2)&0x33333333)
+		bits=(bits+(bits>>4))&0x0f0f0f0f
+		var filled := ((bits*0x01010101)>>24)&63
+		counts[10]+=filled
+		if (i&7)>=6:
+			counts[11]+=filled
 	return counts

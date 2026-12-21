@@ -3,6 +3,10 @@ const W = preload("res://scripts/research/ecology/v2/living_patch/strata.gd")
 
 func _init():
 	var args := OS.get_cmdline_user_args()
+	if args.size()<2 or not args[0].is_valid_int() or not args[1].is_valid_int() or int(args[0])<1:
+		push_error("Expected positive ticks and integer seed")
+		quit(1)
+		return
 	var ticks := int(args[0])
 	var value := int(args[1])
 	var edge := not args.has("bare")
@@ -21,7 +25,10 @@ func _init():
 				return
 			if value==20260912 and model.understory and edge and model.storms and model.dormancy:
 				var file := FileAccess.open("res://artifacts/living/m11-%d.bin"%t,FileAccess.WRITE)
-				file.store_buffer(model.snapshot())
+				if not file or not file.store_buffer(model.snapshot()):
+					push_error("snapshot write failed")
+					quit(1)
+					return
 				file.close()
 		if t==ticks:
 			break
