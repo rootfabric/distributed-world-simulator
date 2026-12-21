@@ -1,0 +1,30 @@
+extends SceneTree
+const Home = preload("res://scripts/research/fabric_planet/house.gd")
+func _initialize():
+	call_deferred("run")
+func run():
+	var h := Home.new()
+	root.add_child(h)
+	h.setup(Home.Plan.new())
+	var from := Vector3(1.2,1.18,4.9)
+	var id: int = h.plan.cells[Vector3i(0,13,3)]
+	for i in 20:
+		var at := h.plan.pose[id] if h.hp[id] else Transform3D(h.debris()[id])
+		var old := at.origin
+		if not h.fire(from,id,2):
+			push_error("fire")
+			quit(1)
+			return
+		for k in 900:
+			await physics_frame
+			await physics_frame
+			if not h.tick(): break
+		if h.phase!=0 or not h.balanced() or h.hits!=i+1:
+			push_error("stalled")
+			quit(1)
+			return
+		var end := h.plan.pose[id] if h.hp[id] else Transform3D(h.debris()[id])
+		print("SHOT ",h.shots," aim ",id," hit ",h.last_hit," moved ",old.distance_to(end.origin)," lost ",h.rest.size()," wake ",h.reactivated," age ",h.age)
+		id = h.last_hit
+	print("PIER_PASS")
+	quit()

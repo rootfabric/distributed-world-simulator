@@ -1,0 +1,23 @@
+Godot Engine v4.7.1.stable.double.custom_build.a13da4feb (2026-07-13 21:00:28 UTC) - https://godotengine.org
+
+SHOT 1 aim 45 hit 57 moved 1.36055213968238 lost 35 wake 0 age 82
+SHOT 2 aim 57 hit 140 moved 0.0 lost 35 wake 19 age 77
+SHOT 3 aim 140 hit 554 moved 0.0 lost 35 wake 23 age 30
+SHOT 4 aim 554 hit 103 moved 0.00266086022411 lost 59 wake 26 age 113
+SHOT 5 aim 103 hit 43 moved 0.0 lost 70 wake 56 age 188
+SHOT 6 aim 43 hit 18 moved 0.0 lost 70 wake 82 age 29
+SHOT 7 aim 18 hit 6 moved 0.03359982615443 lost 70 wake 107 age 46
+SHOT 8 aim 6 hit 7 moved 0.0099939652127 lost 70 wake 143 age 98
+SHOT 9 aim 7 hit 8 moved 0.0 lost 70 wake 171 age 29
+SHOT 10 aim 8 hit 139 moved 0.0 lost 70 wake 189 age 30
+SHOT 11 aim 139 hit 19 moved 0.01917783527983 lost 70 wake 206 age 33
+SHOT 12 aim 19 hit 139 moved 0.01384189876455 lost 70 wake 223 age 29
+SHOT 13 aim 139 hit 8 moved 0.03841713370757 lost 70 wake 250 age 31
+SHOT 14 aim 8 hit 8 moved 0.00082440488468 lost 70 wake 283 age 28
+SHOT 15 aim 8 hit 8 moved 0.00053433017442 lost 70 wake 316 age 28
+SHOT 16 aim 8 hit 8 moved 0.00020828936844 lost 70 wake 344 age 28
+SHOT 17 aim 8 hit 8 moved 0.00095320549501 lost 70 wake 377 age 37
+SHOT 18 aim 8 hit 9 moved 0.00242964223936 lost 73 wake 409 age 31
+SHOT 19 aim 9 hit 8 moved 0.0001568207591 lost 73 wake 445 age 30
+SHOT 20 aim 8 hit 139 moved 0.00158159795208 lost 73 wake 482 age 33
+PIER_PASS

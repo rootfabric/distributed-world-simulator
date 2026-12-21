@@ -1,0 +1,30 @@
+{
+  version: '4.7.1.stable.double.custom_build.a13da4feb',
+  raw: {
+    code: 0,
+    stdout: '4.7.1.stable.double.custom_build.a13da4feb\r\n',
+    stderr: '',
+    timedOut: false
+  }
+}
+managed godot-1
+before {
+  cut: false,
+  decks: 0,
+  hits: 0,
+  holes: 0,
+  phase: 0,
+  right: [ 513, 355 ],
+  selected: 2,
+  seq: 0,
+  shots: 0,
+  target: [ 389, 379 ],
+  valid: true,
+  wake: 0
+}
+during {"cut":false,"decks":3,"hits":1,"holes":0,"phase":3,"right":[513,355],"selected":2,"seq":1,"shots":1,"target":[389,379],"valid":true,"wake":0}
+second {"cut":false,"decks":4,"hits":2,"holes":0,"phase":3,"right":[513,355],"selected":2,"seq":2,"shots":2,"target":[389,379],"valid":true,"wake":0}
+after {"cut":false,"decks":4,"hits":2,"holes":77,"phase":0,"right":[513,355],"selected":2,"seq":2,"shots":2,"target":[389,379],"valid":true,"wake":0}
+reset {"cut":false,"decks":0,"hits":0,"holes":0,"phase":0,"right":[513,355],"selected":2,"seq":3,"shots":0,"target":[389,379],"valid":true,"wake":0}
+INPUT_PASS
+errors []
