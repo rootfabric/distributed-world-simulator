@@ -8,6 +8,7 @@
 #include <chrono>
 #include <cmath>
 #include <cstdint>
+#include <cstdio>
 #include <fstream>
 #include <iostream>
 #include <sstream>
@@ -38,7 +39,7 @@ struct Header {
 } s;
 static_assert(sizeof(Header) == 64 && sizeof(Soil) == 120 && sizeof(Plant) == 152);
 Block blocks[P];
-bool dirty[P];
+int dirty[P];
 // Counts are reset only for the lineages resident in the current parcel.
 int nf[2][N + 1];
 
@@ -187,7 +188,7 @@ void update(int b, int dt) {
                     else
                         g = clamp(g + int(mix(r + 3) % 13) - 6, -60, 60);
                     seed = {p.kind, p.family, g, s.tick + (s.bank ? 6400 : 96)};
-                    dirty[parcel(x, z)] = true;
+                    dirty[parcel(x, z)] |= 2;
                 }
             }
         }
@@ -284,8 +285,11 @@ void writeState(ostream &o, bool delta = false) {
         if (!delta || dirty[b]) {
             auto &a = blocks[b];
             put(o, b);
-            put(o, int(a.plants.size()));
+            bool soilOnly = delta && dirty[b] == 2;
+            put(o, soilOnly ? -1 : int(a.plants.size()));
             put(o, a.land);
+            if (soilOnly)
+                continue;
             for (auto &p : a.plants)
                 put(o, p);
         }
@@ -293,7 +297,7 @@ void writeState(ostream &o, bool delta = false) {
     if (!o)
         throw runtime_error("write");
 }
-void check(bool report) {
+void check(bool report, ostream &log = cout) {
     long long stock = 0;
     int trees[6] = {}, bush[6] = {}, grass[4] = {}, young = 0, layers = 0, flowers = 0, old = 0,
         cover = 0, bank = 0, multi = 0;
@@ -378,21 +382,25 @@ void check(bool report) {
         }
         return n * n / max(1., q);
     };
-    cout << s.tick;
+    log << s.tick;
     for (int n : trees)
-        cout << ',' << n;
+        log << ',' << n;
     for (int n : bush)
-        cout << ',' << n;
+        log << ',' << n;
     for (int n : grass)
-        cout << ',' << n;
-    cout << ',' << young << ',' << layers << ',' << cover << ',' << flowers << ',' << bank << ',' << old
-         << ',' << s.deaths << ',' << s.clones << ',' << s.shed << ',' << families(fam) << ','
-         << families(clan) << ',' << multi << ',' << s.wind << ',' << s.pairs << ',' << s.sprouts << ','
-         << effective(fam) << ',' << effective(clan) << endl;
+        log << ',' << n;
+    log << ',' << young << ',' << layers << ',' << cover << ',' << flowers << ',' << bank << ',' << old
+        << ',' << s.deaths << ',' << s.clones << ',' << s.shed << ',' << families(fam) << ','
+        << families(clan) << ',' << multi << ',' << s.wind << ',' << s.pairs << ',' << s.sprouts << ','
+        << effective(fam) << ',' << effective(clan) << endl;
 }
 void readState(istream &in) {
     getbin(in, s);
-    if (s.schema != 1401 || unsigned(s.tick) > 1000000 || unsigned(s.births) > 1000000000)
+    if (unsigned(s.dry) > 1 || unsigned(s.bank) > 1 || unsigned(s.rare) > 1 || unsigned(s.cross) > 1 ||
+        unsigned(s.deaths) > 1000000000 || unsigned(s.wind) > 1000000000 ||
+        unsigned(s.pairs) > 1000000000 || unsigned(s.clones) > 1000000000 ||
+        unsigned(s.shed) > 1000000000 || unsigned(s.sprouts) > 1000000000 || s.schema != 1401 ||
+        unsigned(s.tick) > 1000000 || unsigned(s.births) > 1000000000)
         throw runtime_error("header");
     for (int b = 0; b < P; b++) {
         int n, id;
@@ -416,6 +424,64 @@ void save(string path) {
     ofstream out(path, ios::binary);
     writeState(out);
 }
+// Optional bounded working set for offline advances. Soil and incoming seed banks
+// stay resident. A parcel only reads neighbours for stem spacing, including diagonals.
+void pagedAdvance(int n) {
+    FILE *cache = nullptr;
+#ifdef _WIN32
+    tmpfile_s(&cache);
+#else
+    cache = tmpfile();
+#endif
+    if (!cache)
+        throw runtime_error("parcel cache");
+    int counts[P] = {};
+    auto seek = [&](int i) {
+        if (fseek(cache, long(i * 1024 * sizeof(Plant)), SEEK_SET))
+            throw runtime_error("seek");
+    };
+    auto evict = [&](int i) {
+        auto &v = blocks[i].plants;
+        if (v.empty())
+            return;
+        if (v.size() > 1024)
+            throw runtime_error("parcel capacity");
+        seek(i);
+        if (fwrite(v.data(), sizeof(Plant), v.size(), cache) != v.size())
+            throw runtime_error("offload");
+        counts[i] = int(v.size());
+        vector<Plant>().swap(v);
+    };
+    auto load = [&](int i) {
+        if (!counts[i])
+            return;
+        auto &v = blocks[i].plants;
+        seek(i);
+        v.resize(counts[i]);
+        if (fread(v.data(), sizeof(Plant), v.size(), cache) != v.size())
+            throw runtime_error("reload");
+        counts[i] = 0;
+    };
+    for (int i = 0; i < P; i++)
+        evict(i);
+    while (n--) {
+        bool active[P] = {};
+        for (int i = s.tick % 16; i < P; i += 16)
+            for (int z = max(0, i / 25 - 1); z <= min(24, i / 25 + 1); z++)
+                for (int x = max(0, i % 25 - 1); x <= min(24, i % 25 + 1); x++)
+                    active[x + 25 * z] = true;
+        for (int i = 0; i < P; i++)
+            if (active[i])
+                load(i);
+        step();
+        for (int i = 0; i < P; i++)
+            if (active[i])
+                evict(i);
+    }
+    for (int i = 0; i < P; i++)
+        load(i);
+    fclose(cache);
+}
 int main(int argc, char **argv) try {
     if (argc == 2 && string(argv[1]) == "serve") {
 #ifdef _WIN32
@@ -424,12 +490,14 @@ int main(int argc, char **argv) try {
 #endif
         int n, loaded = 0;
         while (cin.read((char *)&n, 4)) {
-            if (n < 0) {
+            if (n < -1024)
+                throw runtime_error("batch");
+            if (n <= 0) {
                 readState(cin);
                 loaded = 1;
                 n = -n;
             }
-            if (!loaded || n < 1 || n > 1024)
+            if (!loaded || n > 1024)
                 throw runtime_error("batch");
             getbin(cin, s.dry);
             fill_n(dirty, P, false);
@@ -437,6 +505,7 @@ int main(int argc, char **argv) try {
                 step();
             ostringstream out;
             writeState(out, true);
+            check(true, out);
             auto bytes = out.str();
             put(cout, int(bytes.size()));
             cout << bytes << flush;
@@ -449,15 +518,18 @@ int main(int argc, char **argv) try {
     int n = stoi(argv[4]);
     if (n < 0 || n > 1000000)
         throw runtime_error("steps");
-    if (mode == "advance") {
+    if (mode == "advance" || mode == "paged") {
         ifstream in(argv[2], ios::binary);
         readState(in);
         s.dry = flag == "dry";
     } else
         init(stoi(argv[2]), flag);
     if (mode != "series") {
-        while (n--)
-            step();
+        if (mode == "paged")
+            pagedAdvance(n);
+        else
+            while (n--)
+                step();
         check(false);
         save(prefix);
         return 0;
