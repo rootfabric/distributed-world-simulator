@@ -247,7 +247,12 @@ func query(origin: Vector2, observer: String, cap_m := MAX_RANGE, sight := Calla
 					var record: Dictionary = cell[id]
 					var pos: Vector2 = record.state.pos
 					var distance := origin.distance_to(pos)
-					if distance > minf(cap_m, record.radius):
+					# Keep an inclusive building edge stable under accumulated
+					# double-precision steps. Never add slack to an observer cap.
+					var radius: float = record.radius
+					if record.kind == "building":
+						radius += minf(1e-12, radius*1e-13)
+					if distance > minf(cap_m, radius):
 						continue
 					if sight.is_valid() and not sight.call(origin, pos):
 						continue

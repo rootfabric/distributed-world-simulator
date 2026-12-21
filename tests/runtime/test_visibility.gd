@@ -22,6 +22,16 @@ func actor(id: String, x: float) -> Dictionary:
 
 func _init() -> void:
 	var index := Index.new()
+	# A sequence of 10 cm steps can round the last coordinate across the
+	# inclusive boundary. Reproduce the real floor withdrawal at tick 148.
+	var floor_id := "item/81"
+	index.upsert({"id":floor_id,"owner":"gateway","epoch":1,"seq":1,
+		"pos":Vector2(-5,-1),"model":"floor"},"building",5.5)
+	var edge := Vector2(0.50000000000001,-1)
+	check(index.query(edge,"P1").has(floor_id),"building at accumulated boundary")
+	check(index.query(Vector2(0.50000001,-1),"P1").is_empty(),"building past radius")
+	check(index.query(edge,"P1",5.5).is_empty(),"explicit observer cap remains strict")
+	index.remove(floor_id)
 	var p := actor("P1", -1)
 	var q := actor("P2", 1)
 	index.upsert(p, "player")
