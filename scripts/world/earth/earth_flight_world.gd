@@ -1,7 +1,7 @@
 extends "res://scripts/world/earth/procedural_earth_world.gd"
 
-# The network chart is in metres tangent to a single Earth-fixed location.
-# The height along its normal is queried by avatars, items and the ribbon posts.
+# The fixed frame of the voxel lattice is tangent at the initial spawn.
+# Camera-relative rendering keeps local offsets precise anywhere on the planet.
 # Only the render mesh and its sky follow the active camera (including free flight).
 const Elevation = preload("res://scripts/research/earth_flight/elevation.gd")
 const LATITUDE := 46.61796054129612
@@ -83,6 +83,7 @@ func bind_dig_surface(anchor: Transform3D, mask: ImageTexture) -> ShaderMaterial
 	_dig_anchor = anchor
 	_dig_material = ground.duplicate() as ShaderMaterial
 	_dig_material.set_shader_parameter("dig_tile", true)
+	_dig_material.set_shader_parameter("dig_mask", mask)
 	return _dig_material
 
 
@@ -91,16 +92,17 @@ func _project_dig_surface(absolute_eye: Vector3, frame: Basis) -> void:
 	# Subtract Earth-sized positions in double precision before sending floats.
 	var inverse := _dig_anchor.basis.transposed()
 	var chart_eye := inverse * (absolute_eye - _dig_anchor.origin)
-	# Return to the continuous planetary LOD when the site is far away.
-	var nearby := chart_eye.length_squared() < 2000.0 * 2000.0
+	# Split into an exactly representable cube address and sub-cube offset.
+	var tile := (chart_eye * 0.5).floor()
+	var residual := chart_eye - tile * 2.0
 	for material: ShaderMaterial in [ground, _dig_material]:
-		material.set_shader_parameter("dig_active", nearby)
-		if nearby:
-			material.set_shader_parameter("chart_eye", chart_eye)
-			material.set_shader_parameter("chart_frame", inverse * frame)
-	if nearby:
-		for key in [&"frame", &"eye", &"base", &"sunward", &"phase"]:
-			_dig_material.set_shader_parameter(key, ground.get_shader_parameter(key))
+		material.set_shader_parameter("dig_active", true)
+		material.set_shader_parameter("chart_tile", Vector3i(tile))
+		material.set_shader_parameter("chart_eye", residual)
+		material.set_shader_parameter("chart_frame", inverse * frame)
+	for key in [&"frame", &"eye", &"base", &"sunward", &"phase", &"pad_delta",
+			&"center_uv", &"cell", &"fraction", &"patch_origin", &"center0", &"center1", &"center2"]:
+		_dig_material.set_shader_parameter(key, ground.get_shader_parameter(key))
 
 
 func _process(_delta: float) -> void:

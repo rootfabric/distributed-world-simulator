@@ -1,0 +1,106 @@
+extends RefCounted
+## A page owns the centres in one half-open 16 m cube. Coordinates on disk
+## and in checkpoints are local millimetres, never a planet-sized int32.
+const Field = preload("res://scripts/research/surface_cave/earth_field.gd")
+const WIDTH := Field.CHUNK * 1000
+const RECORD := 6
+var root := ""
+var revision := 0
+var _interest := {}
+
+
+static func key_for(mm: Vector3) -> Vector3i:
+	return Vector3i((mm / WIDTH).floor())
+
+
+static func encode(key: Vector3i, points: Array) -> PackedByteArray:
+	var data := PackedByteArray()
+	data.resize(RECORD * points.size())
+	var i := 0
+	for mm: Vector3 in points:
+		var local := Vector3i(mm - Vector3(key)*WIDTH)
+		for axis in 3:
+			data.encode_u16(i, local[axis])
+			i += 2
+	return data
+
+
+static func decode(key: Vector3i, data: PackedByteArray) -> Array:
+	var result := []
+	if data.size() % RECORD or key.x < -410000 or key.x > 410000 or key.z < -410000 or key.z > 410000 or key.y < -810000 or key.y > 10000:
+		return result
+	for i in range(0, data.size(), RECORD):
+		var local := Vector3(data.decode_u16(i),data.decode_u16(i+2),data.decode_u16(i+4))
+		if local[local.max_axis_index()] >= WIDTH:
+			return []
+		result.append(Vector3(key)*WIDTH + local)
+	return result
+
+
+func open(folder: String) -> bool:
+	root = folder
+	if root.is_empty():
+		return true
+	if DirAccess.make_dir_recursive_absolute(root) != OK:
+		return false
+	# Recovery needs just lengths, not meshes or the history of distant pages.
+	var dir := DirAccess.open(root)
+	if dir == null:
+		return false
+	for name in dir.get_files():
+		if not name.ends_with(".v1"):
+			continue
+		var page := FileAccess.open(root.path_join(name), FileAccess.READ)
+		if page == null or page.get_length() % RECORD:
+			return false
+		revision += int(page.get_length()/RECORD)
+	return true
+
+
+func path(key: Vector3i) -> String:
+	return root.path_join("%d_%d_%d.v1" % [key.x,key.y,key.z])
+
+
+func append(mm: Vector3) -> bool:
+	if not root.is_empty():
+		var key := key_for(mm)
+		var file := path(key)
+		var page := FileAccess.open(file, FileAccess.READ_WRITE if FileAccess.file_exists(file) else FileAccess.WRITE)
+		if page == null:
+			return false
+		page.seek_end()
+		if not page.store_buffer(encode(key,[mm])):
+			return false
+		page.flush()
+		if page.get_error() != OK:
+			return false
+	revision += 1
+	return true
+
+
+func window(points: Array, current: Dictionary) -> Dictionary:
+	if root.is_empty() or points.is_empty():
+		return {}
+	var wanted := {}
+	for point: Vector3 in points:
+		var center := Field.chunk_of(point)
+		for z in range(-1,2):
+			for y in range(-1,2):
+				for x in range(-1,2):
+					wanted[center + Vector3i(x,y,z)] = true
+	if wanted == _interest:
+		return {}
+	var selected := {}
+	var changed := false
+	for key in wanted:
+		if current.has(key):
+			selected[key] = current[key]
+		elif FileAccess.file_exists(path(key)):
+			var data := FileAccess.get_file_as_bytes(path(key))
+			var decoded := decode(key,data)
+			if decoded.is_empty():
+				return {"error":true}
+			selected[key] = decoded
+			changed = true
+	_interest = wanted
+	return {"pages":selected} if changed or selected.size() != current.size() else {}

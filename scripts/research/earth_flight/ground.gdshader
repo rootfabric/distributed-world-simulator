@@ -13,7 +13,9 @@ uniform vec2 phase;
 uniform sampler2D dig_mask : filter_nearest, repeat_disable;
 uniform bool dig_active = false;
 uniform bool dig_tile = false;
+uniform ivec3 chart_tile;
 uniform vec3 chart_eye;
+varying float cut_depth;
 uniform mat3 chart_frame;
 varying vec3 chart_position;
 varying vec3 ground;
@@ -23,6 +25,7 @@ varying float bed;
 varying float sunlit;
 
 void vertex() {
+	cut_depth = 0.;
 	if (!dig_tile) {
 		float scale = max(1., eye*.36);
 		float dist = scale*(exp(log(1.+1.63*R/scale)*VERTEX.y)-1.);
@@ -60,23 +63,53 @@ void vertex() {
 		NORMAL = up;
 		chart_position = chart_eye + chart_frame * ground;
 	} else {
-		// Preserve original depth for material blending. Bend the top of the
-		// tangent plane onto the same graded sphere as the camera-relative disc.
-		chart_position = VERTEX;
-		VERTEX.y -= dot(VERTEX.xz, VERTEX.xz) / (2. * (R + pad_height));
-		ground = transpose(chart_frame) * (VERTEX - chart_eye);
-		planet = frame * normalize(ground + vec3(0., R + base + eye, 0.));
+		// CUSTOM0.xyz is the integral cube address. Reduce it before applying
+		// the local vertex offset, including on the opposite side of Earth.
+		chart_position = 2.*(CUSTOM0.xyz - vec3(chart_tile)) + VERTEX;
+		cut_depth = CUSTOM0.w;
+		ground = transpose(chart_frame) * (chart_position - chart_eye);
+		vec3 radial = ground + vec3(0., R + base + eye, 0.);
+		planet = frame * normalize(radial);
 		smooth_normal = transpose(chart_frame) * NORMAL;
-		bed = pad_height;
+		bed = base;
 		sunlit = 1.;
+		if (cut_depth < .3) {
+			vec3 offset = frame * vec3(ground.x, 0., ground.z);
+			bed = elevation(offset,planet,max(.003,length(ground)*.012));
+		}
 	}
 }
 
-bool replaced(vec2 point) {
-	ivec2 size = textureSize(dig_mask, 0);
-	ivec2 tile = ivec2(floor(point * .5)) + size / 2;
-	if (any(lessThan(tile, ivec2(0))) || any(greaterThanEqual(tile, size))) return false;
-	return texelFetch(dig_mask, tile, 0).r > .5;
+// See EarthDigView._upload_cuts. Only the original surface inside a stroke
+// is removed. The replacement surface extends beyond the opening on every
+// side, so precision and raster coverage at a cube boundary cannot reveal sky.
+vec4 dig_record(int index) {
+	return texelFetch(dig_mask,ivec2(index & 255, index >> 8),0);
+}
+
+bool in_cut(vec3 point, float margin) {
+	ivec3 delta = ivec3(floor(point*.5));
+	ivec3 tile = chart_tile + delta;
+	vec3 local = point - 2.*vec3(delta);
+	ivec2 header = ivec2(dig_record(0).xy);
+	int slot = ((tile.x * 73856093) ^ (tile.y * 19349663) ^ (tile.z * 83492791)) & header.x;
+	for (int i=0; i<header.y; i++) {
+		vec4 entry = dig_record(1+slot);
+		if (entry.w == 0.) break;
+		if (all(equal(ivec3(entry.xyz),tile))) {
+			int address = int(entry.w);
+			for (int j=address; j<textureSize(dig_mask,0).y*256; j++) {
+				vec4 cut = dig_record(j);
+				vec3 v = local - cut.xyz;
+				float reach = abs(cut.w) + margin;
+				if (dot(v,v) < reach*reach) return true;
+				if (cut.w < 0.) break;
+			}
+			break;
+		}
+		slot = (slot+1) & header.x;
+	}
+	return false;
 }
 
 vec3 triplanar(sampler2D field, vec3 point, vec3 w) {
@@ -89,20 +122,17 @@ vec3 excavation(vec3 turf, vec3 point, vec3 normal, vec4 material) {
 	vec3 w = normal * normal;
 	w *= w;
 	w /= dot(w, vec3(1.));
-	vec3 grit = triplanar(gravel, point / 1.4, w);
-	vec3 cliff = triplanar(rock, point / 2.7, w);
+	vec3 grit = triplanar(gravel, point * (320./512.), w);
+	vec3 cliff = triplanar(rock, point * (192./512.), w);
 	// Matter stores linear albedo and a treatment code in alpha (0 soil, .5 rock).
 	vec3 tint = material.rgb;
 	if (OUTPUT_IS_SRGB) tint = pow(tint, vec3(1. / 2.2));
-	float layer = point.y + .19 * point.x + .08 * grit.r;
-	float strata = .91 + .09 * sin(layer * 29.);
+	float strata = .91 + .09*sin(TAU*dot(point.xy,vec2(450.,2363.)/512.)+2.32*grit.r);
 	vec3 earth = tint * (.38 + 1.38 * grit.r);
 	vec3 stone = mix(tint * (.42 + 1.4 * cliff.r), cliff, .46) * strata;
 	vec3 cut = mix(earth, stone, smoothstep(.08, .44, material.a));
-	float depth = max(0., -point.y);
-	cut *= .44 + .56 * exp(-depth * .93);
-	float exposed = smoothstep(.004, .065 + .075 * grit.r, depth);
-	exposed = max(exposed, 1. - smoothstep(.52, .96, normal.y));
+	float exposed = smoothstep(.005, .065 + .075 * grit.r, cut_depth);
+	cut *= .72 + .28 * exp(-cut_depth * .93);
 	return mix(turf, cut, exposed);
 }
 
@@ -132,12 +162,12 @@ vec3 ocean(vec3 ray,vec3 up,float d,vec2 p,float light,float time) {
 }
 
 void fragment() {
-	if (dig_tile) {
-		if (!dig_active) discard;
-	} else if (dig_active && replaced(chart_position.xz)) {
-		discard;
-	}
-	float d = length(ground);
+	float d = max(.0001,length(ground));
+	if (dig_active && d < 512.) {
+		if (dig_tile) {
+			if (!in_cut(chart_position,.29)) discard;
+		} else if (in_cut(chart_position,.085)) discard;
+	} else if (dig_tile) discard;
 	vec3 ray = ground/d;
 	vec3 n = normalize(planet);
 	vec3 up = transpose(frame)*n;
@@ -189,7 +219,8 @@ void fragment() {
 		color = mix(satellite,color,close);
 	}
 	if (dig_tile) {
-		color = excavation(color, chart_position, chart_frame * normal, COLOR);
+		vec3 stone_position = chart_position + 2.*vec3(chart_tile & ivec3(255));
+		color = excavation(color, stone_position, chart_frame * normal, COLOR);
 	}
 	float diffuse = mix(max(0.,light),max(0.,dot(normal,sunward)),close);
 	float day = smoothstep(-.1,.12,light);
@@ -208,7 +239,14 @@ void fragment() {
 	color += city*vec3(1.1,.88,.67)*(1.-day)*smoothstep(12000.,90000.,d);
 	float sea = 1.-smoothstep(-max(.7,d*.00085),max(.7,d*.00085),bed);
 	sea *= 1.-smoothstep(33000.,240000.,d);
+	// The water colour belongs to the exposed sea level, never the walls.
+	if (dig_tile) sea *= 1.-smoothstep(.005,.1,cut_depth);
 	if (sea>0.) color = mix(color,ocean(ray,up,d,p,light,TIME),sea);
+	if (dig_tile) {
+		// Soft local fill in shafts and galleries, fading with distance.
+		float fill = .18+.50*max(0.,dot(normal,-ray));
+		color += vec3(.19,.16,.14)*fill*smoothstep(.08,1.2,cut_depth)/(1.+d*d*.09);
+	}
 	color = air(color,ray,d,light,incidence);
 	// Only the nearby part receives projected vegetation shadows.
 	float local_light = (1.-smoothstep(52.,100.,d))*day*.63*(1.-sea);

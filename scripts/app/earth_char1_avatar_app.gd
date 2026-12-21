@@ -374,8 +374,8 @@ func _command_live2_primary(args: Array[String]) -> Dictionary:
 
 func _on_dig_event(event: Dictionary) -> void:
 	if event.has("reject"):
-		_dig_feedback = {"AIM_DOWN":"Направьте лопату вниз", "OUTSIDE_PAD":"За пределами участка раскопок",
-			"TOO_FAR":"Подойдите ближе", "FOUNDATION":"Здесь фундамент", "BEDROCK":"Достигнуто дно участка"}.get(event.reject, "Не удалось выкопать")
+		_dig_feedback = {"AIM_DOWN":"Направьте лопату вниз",
+			"TOO_FAR":"Подойдите ближе", "SAVE_FAILED":"Ошибка сохранения грунта"}.get(event.reject, "Не удалось выкопать")
 	elif event.actor == m3_multiplayer_client_runtime.get_local_player_id():
 		_dig_feedback = "Глубина %.2f м   ·   Пробел + WASD   Выбраться" % event.depth_m
 	else:
@@ -396,9 +396,9 @@ func _dig_status(_args: Array[String]) -> Dictionary:
 		if is_instance_valid(remote):
 			peers[id] = remote._presented_vertical_offset_m
 	var pos := _m3_local_planar_position
-	var report := {"revision":soil.revision, "geometry":soil.checksum, "samples":soil.field.changes.size(),
+	var report := {"revision":soil.revision, "geometry":soil.checksum, "cuts":soil.active_cuts, "pages":soil.field.pages.size(),
 		"tiles":_dig_view.get_child_count(), "last":soil.last, "feedback":_dig_feedback,
-		"ground":soil.height(pos.x,pos.y), "local_y":_mvp_local_vertical_offset_m, "peers":peers,
+		"ground":soil.height(pos.x,pos.y,_mvp_local_vertical_offset_m), "local_y":_mvp_local_vertical_offset_m, "peers":peers,
 		"pitch":_body_pose.pitch}
 	return {"success":true,"details":report,"output":JSON.stringify(report)}
 

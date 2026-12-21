@@ -114,6 +114,8 @@ class Session:
                 "--network-git-commit=" + self.head]
         if server:
             env.update(self.earth.start())
+            root = self.folder / "excavation" if self.test else ROOT / "artifacts/earth-voxel-world-v1"
+            env["DWS_EARTH_VOXEL_ROOT"] = str(getattr(self, "ground_root", root))
             engine.append("--headless")
             args += ["--role=dedicated-server", "--product-seam", f"--persistence-root={data / 'world'}"]
         else:
@@ -187,12 +189,18 @@ def main():
     parser.add_argument("--test", action="store_true")
     parser.add_argument("--test-houses", action="store_true")
     parser.add_argument("--test-dig", action="store_true")
+    parser.add_argument("--station", choices=("deep","far","return","boundary","slope"))
     args = parser.parse_args()
-    args.test = args.test or args.test_houses or args.test_dig
+    args.test = args.test or args.test_houses or args.test_dig or bool(args.station)
+    os.environ.pop("DWS_EARTH_TEST_START", None)
     preflight(args.godot)
     os.environ["DWS_EARTH_MVP"] = "1"  # inherited by both simulation processes
     game = Session(args.godot, args.test)
     try:
+        game.station = args.station
+        if game.station:
+            from earth_world_trial import prepare
+            prepare(game)
         game.boot()
         if args.test:
             from earth_mvp_trial import run

@@ -90,7 +90,7 @@ func _handle_message(payload: Dictionary) -> void:
 	var message_type := String(payload.get("type", ""))
 	match message_type:
 		"EARTH_DIG":
-			if earth_soil != null and earth_soil.receive(payload):
+			if earth_soil != null and earth_soil.receive(payload) and payload.mode == "cut":
 				earth_dig_event.emit(earth_soil.last)
 		"EARTH_DIG_MISS":
 			if earth_soil != null:

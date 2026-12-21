@@ -33,7 +33,7 @@ class RemoteMovement extends "res://scripts/runtime/networked_gameplay/services/
 					if goal.z != allowed.z:
 						next.position.z = allowed.z
 						next.velocity.z = 0.0
-				if earth_floor != null and earth_floor.revision > 0:
+				if earth_floor != null:
 					project_excavation(record, next, intent, delta)
 					if next.position != record.position and not body.details.changed:
 						body.details.changed = true

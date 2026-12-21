@@ -202,6 +202,14 @@ func setup(
 	return primary_setup
 
 
+func _spawn_position(logical_player_id: String) -> Dictionary:
+	var station := OS.get_environment("DWS_EARTH_TEST_START").split(",")
+	if _earth_range and station.size() == 3:
+		return {"x":float(station[0]) + (0.0 if logical_player_id == "a" else 2.8),
+			"y":float(station[1]), "z":float(station[2])}
+	return super._spawn_position(logical_player_id)
+
+
 func join(
 	logical_player_id: String,
 	transport_session_id: String,

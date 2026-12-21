@@ -5,6 +5,7 @@ extends "res://scripts/app/earth_app.gd"
 # deterministic land patch and consumes the already accepted NX4 prediction
 # presentation instead of snapping the camera to 20 Hz authoritative updates.
 
+const EarthChart = preload("res://scripts/world/earth/earth_voxel_map.gd")
 const MVP_SURFACE_EYE_ALTITUDE_M := 1.75
 const MVP_PREFERRED_BIOMES: Array[String] = ["grassland", "forest", "desert"]
 const MVP_SPECTATOR_SPEED_MPS := 25.0
@@ -277,7 +278,9 @@ func _apply_mvp_presentation_record(record: Dictionary) -> void:
 	var position: Dictionary = position_value
 	var planar_x := float(position.get("x", 0.0))
 	var planar_z := float(position.get("z", 0.0))
-	var vertical_offset := maxf(float(position.get("y", 0.0)), -6.0 if _mvp_free_camera else 0.0)
+	var vertical_offset := float(position.get("y", 0.0))
+	if not _mvp_free_camera:
+		vertical_offset = maxf(vertical_offset, 0.0)
 	_m3_local_planar_position = Vector2(planar_x, planar_z)
 	_mvp_local_vertical_offset_m = vertical_offset
 	if not _mvp_spectator_enabled or _mvp_free_camera:
@@ -349,6 +352,8 @@ func _get_mvp_surface_axes() -> Dictionary:
 
 
 func _map_m3_position_to_earth_direction(x: float, z: float) -> Vector3:
+	if _mvp_free_camera:
+		return EarthChart.direction(x, z)
 	if earth_world == null:
 		return Vector3.UP
 	var axes := _get_mvp_surface_axes()
@@ -398,7 +403,7 @@ func _apply_m3_network_input(delta: float) -> void:
 			return
 		intent = _automation_movement_intent.duplicate(true)
 		intent["jump_pressed"] = _automation_jump_pending
-		_automation_jump_pending = false
+		_automation_jump_pending = _automation_jump_pending and _mvp_free_camera and _mvp_local_vertical_offset_m < 0.0
 		intent["delta_seconds"] = maxf(delta, 0.000001)
 	else:
 		var input_vector: Vector2 = Input.get_vector(
@@ -412,7 +417,8 @@ func _apply_m3_network_input(delta: float) -> void:
 			"move_z": -input_vector.y,
 			"look_yaw": earth_explorer.get_surface_relative_yaw(),
 			"look_pitch": 0.0,
-			"jump_pressed": Input.is_action_just_pressed("move_up"),
+			"jump_pressed": (Input.is_action_pressed("move_up") if _mvp_free_camera and _mvp_local_vertical_offset_m < 0.0
+				else Input.is_action_just_pressed("move_up")),
 			"sprint": Input.is_action_pressed("boost"),
 			"delta_seconds": maxf(delta, 0.000001),
 		}
@@ -478,7 +484,7 @@ func automation_set_movement_intent(params: Dictionary) -> Dictionary:
 		"look_pitch": look_pitch,
 		"sprint": sprint,
 	}
-	_automation_jump_pending = _automation_jump_pending or jump
+	_automation_jump_pending = jump if _mvp_free_camera else (_automation_jump_pending or jump)
 	_automation_movement_enabled = true
 	_automation_movement_expires_ms = Time.get_ticks_msec() + ttl_ms
 	_automation_movement_updates += 1

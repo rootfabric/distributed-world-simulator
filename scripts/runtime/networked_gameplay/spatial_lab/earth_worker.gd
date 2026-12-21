@@ -202,6 +202,18 @@ func handle(req: Dictionary) -> Dictionary:
 			return {"preparing": prepared_tick}
 		"frame":
 			return frame(req)
+		"earth_cut":
+			if not owns(req.key, int(req.generation)):
+				return {"error":"STALE_EXCAVATION"}
+			# Pure proposal. Only the gateway persists and broadcasts the combined cut.
+			var args = bytes_to_var(Marshalls.base64_to_raw(req.input))
+			if not args is Array or args.size() != 4:
+				return {"error":"INVALID_EXCAVATION"}
+			var soil := preload("res://scripts/research/surface_cave/earth_field.gd").new()
+			for center in args[1]:
+				soil.add_cut(center,{})
+			var result := soil.removed(args[0]*0.001,args[2],args[3])
+			return {"generation":req.generation,"base":req.base,"removed":result}
 		"move":
 			if not owns(req.key, int(req.generation)):
 				return {"error": "STALE_MOVEMENT"}

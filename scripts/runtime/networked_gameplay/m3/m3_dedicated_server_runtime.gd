@@ -44,6 +44,32 @@ var _earth_houses = null
 var _earth_soil = null
 
 
+func _sample_excavation(mm: Vector3, actor: String, version: int) -> Dictionary:
+	var center := mm * 0.001
+	var position: Vector3 = _earth_soil.map.inverse(center)
+	var boundary: float = _service.range_distance(position.x,position.z)
+	# Split the overlapping brush by sample ownership at the tape. Movement
+	# hysteresis does not move the boundary between the two owners of matter.
+	var radius: float = (center - _earth_soil.map.CENTER).length()
+	var margin: float = 1.01 * _earth_soil.map.SEA_R / maxf(1.0,radius)
+	var split := absf(boundary) <= margin
+	var sides := ["A","B"] if split else ["B" if boundary <= 0.0 else "A"]
+	var rect := Vector3(_service.RANGE_CENTRE.x,_service.RANGE_CENTRE.y,_service.RANGE_HALF_SIZE)
+	var cuts: Array = _earth_soil.field.local_cuts(center)
+	var result := {}
+	for side in sides:
+		var args := [mm,cuts,side if split else "",rect]
+		var reply: Dictionary = _spatial_link.call_worker({"op":"earth_cut","actor":actor,
+			"region":"B" if side == "A" else "A","x":position.x,"base":version,
+			"input":Marshalls.raw_to_base64(var_to_bytes(args))})
+		if not reply.get("removed") is Dictionary:
+			_enter_persistence_failure("EARTH_CUT_UNAVAILABLE")
+			return {"error":true}
+		for id in reply.removed:
+			result[id] = result.get(id,0) + int(reply.removed[id])
+	return result
+
+
 func _send_dig(peer: String, packet: Dictionary) -> void:
 	if not _send_on_channel(peer, "EARTH_DIG", packet, RealtimeChannelPolicy.RESYNC, "RELIABLE_ORDERED"):
 		push_error("EARTH_DIG_SEND_FAILED")
@@ -123,6 +149,13 @@ func setup(config: Dictionary) -> Dictionary:
 			_earth_houses.setup(true)
 			_earth_houses.changed.connect(_broadcast_house_frame)
 			_earth_soil = preload("res://scripts/world/earth/earth_excavation.gd").new()
+			var path := OS.get_environment("DWS_EARTH_VOXEL_ROOT")
+			if path.is_empty():
+				path = String(config.persistence_root).path_join("earth-excavation")
+			if not _earth_soil.open(path):
+				stop()
+				return _failure("EARTH_VOXEL_STORE_INVALID")
+			_earth_soil.sample_region = _sample_excavation
 			_earth_houses.Movement.earth_floor = _earth_soil
 	return result
 
@@ -145,6 +178,7 @@ func _send_spatial_frame(server_tick: int) -> void:
 		_spatial_link.failed = true
 		return
 	var actors := {}
+	var focuses := []
 	for logical_id in _peer_to_player.values():
 		var row: Dictionary = _service.get_player(logical_id)
 		if row.is_empty():
@@ -156,9 +190,20 @@ func _send_spatial_frame(server_tick: int) -> void:
 			"entity": row.player_entity_id, "session_epoch": row.ownership_epoch,
 		}
 		if OS.get_environment("DWS_EARTH_MVP") == "1":
+			focuses.append(_earth_soil.map.point(row.position.x,row.position.y,row.position.z))
 			actors[logical_id]["crossings"] = seam.get("crossings", 0)
 			if _p1b_item_pending.is_empty() and _outpost.pending.is_empty():
 				actors[logical_id]["carried"] = _service.get_canonical_item_graph_port().earth_carried_ids(logical_id)
+	if _earth_soil != null:
+		match _earth_soil.focus(focuses):
+			"error":
+				_enter_persistence_failure("EARTH_VOXEL_PAGE_INVALID")
+				return
+			"changed":
+				var pages: Array = _earth_soil.join_frames()
+				for peer in _peer_to_player:
+					for packet in pages:
+						_send_dig(peer,packet)
 	var request := {"op": "frame", "tick": server_tick, "actors": actors}
 	# Refresh only on committed command results. Do not publish the tentative
 	# item graph of an in-flight asynchronous mutation.

@@ -1,92 +1,136 @@
 extends RefCounted
 
 const Field = preload("res://scripts/research/surface_cave/earth_field.gd")
-const Adaptive = preload("res://scripts/research/surface_cave/adaptive_mesh.gd")
-const Buildings = preload("res://scripts/world/earth/earth_buildings.gd")
+const SurfaceNet = preload("res://scripts/research/surface_cave/adaptive_mesh.gd")
+const Pages = preload("res://scripts/world/earth/earth_voxel_pages.gd")
 const INTERVAL := 650
-const LIMIT := 127.0
-const STRIDE := 7
+const REACH := 3.4
 signal rebuilt(tiles: Dictionary)
 var field := Field.new()
+var map = field.map
+var store := Pages.new()
+var sample_region: Callable
 var revision := 0
 var tiles := {}
-var _bins := {}
+var active_cuts := 0
 var _digests := {}
 var _last_serial := {}
 var _last_ms := {}
-var _log := []
 var last := {}
 var checksum := ""
+var _pending := {}
+var _pending_revision := -1
 
 
-func _mesh(tile: Vector2i) -> Dictionary:
-	var mesh := Adaptive.new(field)
-	var first := tile * 4
-	for z in range(first.y, first.y + 4):
-		for x in range(first.x, first.x + 4):
-			var column := Vector2i(x,z)
-			var triangles := PackedVector3Array()
-			for y in range(0, -13, -1):
-				var cell := Vector3i(x,y,z)
-				var refined := field.cells.has(cell)
-				if y != 0 and not refined:
-					continue
-				var begin := mesh.indices.size()
-				mesh.cube(cell, refined)
-				for i in range(begin, mesh.indices.size()):
-					triangles.append(mesh.vertices[mesh.indices[i]])
-			_bins[column] = triangles
-	mesh.release_scratch()
-	var hash := HashingContext.new()
-	hash.start(HashingContext.HASH_SHA256)
-	hash.update(mesh.vertices.to_byte_array())
-	hash.update(mesh.indices.to_byte_array())
-	hash.update(mesh.colors.to_byte_array())
-	_digests[tile] = hash.finish().hex_encode()
-	return {"vertices":mesh.vertices, "indices":mesh.indices, "normals":mesh.normals, "colors":mesh.colors}
+func open(folder: String) -> bool:
+	if not store.open(folder):
+		return false
+	revision = store.revision
+	return true
 
 
-func height(x: float, z: float) -> float:
-	# Movement probes the very same triangles shown by the client.
-	# The bias moves a ray off a shared edge. Select the column *after*
-	# applying it, including for positions just below a negative boundary.
-	var ray := Vector3(x + 1e-8, 0.5, z + 2e-8)
-	var key := Vector2i(floori(ray.x*2), floori(ray.z*2))
-	if not _bins.has(key):
-		return 0.0
-	var faces: PackedVector3Array = _bins[key]
-	for j in range(0, faces.size(), 3):
-		var hit = Geometry3D.ray_intersects_triangle(ray, Vector3.DOWN, faces[j], faces[j+1], faces[j+2])
-		if hit != null:
-			return snappedf(hit.y, 0.001)
-	return 0.0
+func near(p: Vector3) -> bool:
+	return field.near(p)
 
 
-func _aim(row: Dictionary, pitch: float) -> Vector3:
-	var feet := Vector3(row.position.x, row.position.y, row.position.z)
-	if pitch <= -1.03:
-		return Vector3(feet.x, height(feet.x, feet.z), feet.z)
-	var origin := feet + Vector3.UP * 1.55
-	var forward := Basis(Vector3.UP, row.orientation_yaw) * Basis(Vector3.RIGHT, pitch) * Vector3.FORWARD
-	for i in range(1, 34):
-		var p := origin + forward * (0.1 * i)
-		var ground := height(p.x, p.z)
-		if p.y <= ground:
-			return Vector3(p.x, ground, p.z)
+func distance(p: Vector3) -> float:
+	return field.distance(p)
+
+
+func _trace(origin: Vector3, direction: Vector3, length_m: float) -> Vector3:
+	var low := 0.0
+	for i in range(1,ceili(length_m / 0.10)+1):
+		var high := minf(i * 0.10, length_m)
+		if distance(origin + direction*high) <= 0.0:
+			for j in 10:
+				var mid := (low + high) * 0.5
+				if distance(origin + direction*mid) > 0.0:
+					low = mid
+				else:
+					high = mid
+			return origin + direction*high
+		low = high
 	return Vector3.INF
 
 
-func _encode(delta: Dictionary) -> String:
-	var bytes := PackedByteArray()
-	bytes.resize(STRIDE * delta.size())
-	var offset := 0
-	for q: Vector3i in delta:
-		bytes.encode_s16(offset, q.x)
-		bytes.encode_s16(offset + 2, q.z)
-		bytes.encode_s8(offset + 4, q.y)
-		bytes.encode_s16(offset + 5, delta[q])
-		offset += STRIDE
-	return Marshalls.raw_to_base64(bytes)
+func height(x: float, z: float, at_y := 0.0) -> float:
+	var up: Vector3 = map.basis(x,z).y
+	var surface: Vector3 = map.point(x,0.0,z)
+	var origin := surface + up * (at_y + 0.25)
+	if not near(origin):
+		return 0.0
+	# A local floor probe, not a height map from sea level. The same XZ
+	# coordinate may have multiple floors separated by solid ceilings.
+	var hit := _trace(origin,-up,4.0)
+	return snappedf((hit-surface).dot(up),0.001) if hit.is_finite() else at_y
+
+
+func _rebuild(dirty: Dictionary) -> void:
+	var updated := {}
+	for key in dirty:
+		if not field.cuts.has(key):
+			tiles.erase(key)
+			_digests.erase(key)
+			updated[key] = {}
+			continue
+		var data := SurfaceNet.new().build(field,key)
+		tiles[key] = data
+		updated[key] = data
+		var digest := HashingContext.new()
+		digest.start(HashingContext.HASH_SHA256)
+		digest.update(str(key).to_utf8_buffer())
+		if not data.indices.is_empty():
+			digest.update(data.vertices.to_byte_array())
+			digest.update(data.indices.to_byte_array())
+			digest.update(data.colors.to_byte_array())
+		_digests[key] = digest.finish().hex_encode()
+	field.clear_cache()
+	var keys := _digests.keys()
+	keys.sort()
+	var hashes := PackedStringArray()
+	for key in keys:
+		hashes.append(_digests[key])
+	checksum = "".join(hashes).sha256_text() if not hashes.is_empty() else ""
+	rebuilt.emit(updated)
+
+
+func _replace(pages: Dictionary, version: int) -> void:
+	var dirty := {}
+	for key in field.cuts:
+		dirty[key] = true
+	active_cuts = 0
+	field.pages = {}
+	field.cuts = {}
+	for points in pages.values():
+		active_cuts += points.size()
+		for mm in points:
+			field.add_cut(mm, dirty)
+	revision = version
+	last = {}
+	_rebuild(dirty)
+
+
+func focus(points: Array) -> String:
+	var change := store.window(points,field.pages)
+	if change.has("error"):
+		return "error"
+	if change.has("pages"):
+		_replace(change.pages,store.revision)
+		return "changed"
+	return ""
+
+
+func join_frames() -> Array:
+	# Bound individual reliable frames independently of the age of a world.
+	var frames := [{"mode":"begin", "revision":revision}]
+	for key: Vector3i in field.pages:
+		var points: Array = field.pages[key]
+		for start in range(0,points.size(),512):
+			var data := Pages.encode(key,points.slice(start,start+512))
+			frames.append({"mode":"page","revision":revision,"chunk":[key.x,key.y,key.z],
+				"data":Marshalls.raw_to_base64(data)})
+	frames.append({"mode":"end","revision":revision})
+	return frames
 
 
 func dig(actor: String, row: Dictionary, pitch: float, serial: int) -> Dictionary:
@@ -98,63 +142,79 @@ func dig(actor: String, row: Dictionary, pitch: float, serial: int) -> Dictionar
 	if now - int(_last_ms.get(actor, -1000)) < INTERVAL - 60:
 		return {}
 	_last_ms[actor] = now
-	var hit := _aim(row, pitch)
+	var p: Dictionary = row.position
+	var feet: Vector3 = map.point(p.x,p.y,p.z)
+	var basis: Basis = map.basis(p.x,p.z)
+	var eye := feet + basis.y*1.55
+	var forward := basis * Basis(Vector3.UP, row.orientation_yaw) * Basis(Vector3.RIGHT,pitch) * Vector3.FORWARD
+	if pitch <= -1.03:
+		forward = -basis.y
+	var hit := _trace(eye,forward,REACH)
 	if not hit.is_finite():
 		return {"reject":"AIM_DOWN"}
-	if Vector2(hit.x, hit.z + 60).length() > LIMIT:
-		return {"reject":"OUTSIDE_PAD"}
-	if Vector3(row.position.x, row.position.y + 1.55, row.position.z).distance_to(hit) > 3.4:
+	# Only remove material at the point of impact. Never reopen a column
+	# towards the surface when the player is already below ground.
+	var mm := ((hit - forward * 0.42) * 1000.0).round()
+	var removed: Dictionary = sample_region.call(mm,actor,revision) if sample_region.is_valid() else field.removed(mm * 0.001)
+	if removed.has("error"):
+		return {"reject":"SAVE_FAILED"}
+	if removed.is_empty():
 		return {"reject":"TOO_FAR"}
-	for i in Buildings.SITES.size():
-		var offset: Vector3 = hit - Buildings.SITES[i]
-		if absf(offset.x) < (4.0 if i == 0 else 5.6) and absf(offset.z) < (3.7 if i == 0 else 4.9):
-			return {"reject":"FOUNDATION"}
-	var edit := field.excavate(hit)
-	if edit.removed.is_empty():
-		return {"reject":"BEDROCK"}
-	var packet := {"revision":revision + 1, "actor":actor, "serial":serial,
-		"x_mm":roundi(hit.x*1000), "z_mm":roundi(hit.z*1000),
-		"removed":edit.removed, "samples":_encode(edit.delta)}
+	var key := Pages.key_for(mm)
+	var packet := {"mode":"cut","revision":revision+1, "actor":actor, "serial":serial,
+		"chunk":[key.x,key.y,key.z], "data":Marshalls.raw_to_base64(Pages.encode(key,[mm])),
+		"removed":removed,"depth_mm":roundi(-map.inverse(hit + forward*0.58).y*1000.0)}
+	if not store.append(mm):
+		return {"reject":"SAVE_FAILED"}
 	if not receive(packet):
 		return {"reject":"INVALID_EDIT"}
-	_log.append(packet)
 	return packet
 
 
-func join_frames() -> Array:
-	return _log
-
-
 func receive(packet: Dictionary) -> bool:
-	if packet.get("revision") != revision + 1:
+	var mode: String = packet.get("mode","")
+	var version := int(packet.get("revision",-1))
+	if version < 0:
 		return false
-	var raw := Marshalls.base64_to_raw(packet.samples)
-	if not raw.size() or raw.size() % STRIDE or raw.size() > 4096 * STRIDE:
-		return false
-	var delta := {}
-	for i in range(0, raw.size(), STRIDE):
-		var q := Vector3i(raw.decode_s16(i),raw.decode_s8(i+4),raw.decode_s16(i+2))
-		var mm := raw.decode_s16(i+5)
-		if abs(q.x) > 1024 or abs(q.z) > 1024 or q.y < -24 or q.y > 1 or absi(mm) > 500 or q in delta:
+	if mode == "begin":
+		_pending = {}
+		_pending_revision = version
+		return true
+	if mode == "end":
+		if version != _pending_revision:
 			return false
-		delta[q] = mm * 0.001
-	var touched := {}
-	for q in delta:
-		field.changes[q] = delta[q]
-		field.mark(q, touched)
-	var updated := {}
-	for key in touched:
-		tiles[key] = _mesh(key)
-		updated[key] = tiles[key]
-	revision += 1
-	var keys := _digests.keys()
-	keys.sort()
-	var hashes := PackedStringArray()
-	for key in keys:
-		hashes.append(_digests[key])
-	checksum = "".join(hashes).sha256_text()
-	last = {"revision":revision, "actor":packet.actor, "removed":packet.removed,
-		"x":packet.x_mm * 0.001, "z":packet.z_mm * 0.001}
-	last["depth_m"] = -height(last.x, last.z)
-	rebuilt.emit(updated)
+		_replace(_pending,version)
+		_pending = {}
+		_pending_revision = -1
+		return true
+	if mode == "page":
+		if _pending_revision != version:
+			return false
+	elif mode != "cut" or version != revision + 1 or _pending_revision >= 0:
+		return false
+	var xyz: Array = packet.get("chunk",[])
+	if xyz.size() != 3:
+		return false
+	var key := Vector3i(int(xyz[0]),int(xyz[1]),int(xyz[2]))
+	var raw := Marshalls.base64_to_raw(packet.get("data",""))
+	if raw.size() > 512 * Pages.RECORD:
+		return false
+	var points := Pages.decode(key,raw)
+	if points.is_empty():
+		return false
+	if mode == "page":
+		if not _pending.has(key):
+			_pending[key] = []
+		_pending[key].append_array(points)
+		return true
+	if points.size() != 1 or not packet.has_all(["actor","removed","depth_mm"]):
+		return false
+	var dirty := {}
+	field.add_cut(points[0],dirty)
+	active_cuts += 1
+	revision = version
+	var at: Vector3 = map.inverse(points[0]*0.001)
+	last = {"revision":revision,"actor":packet.actor,"removed":packet.removed,
+		"x":at.x,"z":at.z,"depth_m":packet.depth_mm * 0.001,"chunk":xyz}
+	_rebuild(dirty)
 	return true

@@ -14,7 +14,7 @@ const PLANAR_EPSILON := 0.000001
 var _delegate
 var _map_position: Callable
 var _local_planar_position := Vector2.ZERO
-var _min_earth_offset := -6.0 if OS.get_environment("DWS_EARTH_MVP") == "1" else 0.0
+var _min_earth_offset := -INF if OS.get_environment("DWS_EARTH_MVP") == "1" else 0.0
 var _local_vertical_offset_m := 0.0
 var _presented_planar_position := Vector2.ZERO
 var _presented_vertical_offset_m := 0.0

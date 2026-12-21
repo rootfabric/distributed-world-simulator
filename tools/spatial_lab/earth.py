@@ -168,6 +168,8 @@ class Earth:
                             conn.settimeout(30)
                         if msg["op"] == "move":
                             response = self.move(msg)
+                        elif msg["op"] == "earth_cut":
+                            response = self.earth_cut(msg)
                         elif msg["op"] == "district" and self.districts:
                             response = self.districts.handle(self, msg)
                         elif msg["op"].startswith("outpost_"):
@@ -223,6 +225,22 @@ class Earth:
         self.directory.seed(states, self.initial, {r: p.token for r, p in self.workers.items()})
         self.event("ready", m3=self.server.pid, items=self.items,
                    workers={r: p.proc.pid for r, p in self.workers.items()})
+
+    def earth_cut(self, msg):
+        key = cell_for(msg)
+        route = self.directory.routes()[key]
+        role, generation = owner(route), route["lease_generation"]
+        proc = self.workers[role]
+        require(route["server_instance_id"] == proc.token and now_ms() < route["expires_at_ms"],
+                "EXCAVATION_FENCED")
+        proposal = proc.request("earth_cut", key=key, generation=generation,
+                                base=msg["base"], input=msg["input"])
+        require(proposal["generation"] == generation and proposal["base"] == msg["base"]
+                and self.directory.routes()[key] == route and now_ms() < route["expires_at_ms"],
+                "STALE_EXCAVATION")
+        self.event("earth_cut", actor=msg["actor"], base=msg["base"], role=role,
+                   pid=proc.proc.pid, removed=proposal["removed"])
+        return {"removed": proposal["removed"]}
 
     def move(self, msg):
         key = cell_for(msg)

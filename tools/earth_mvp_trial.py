@@ -82,7 +82,7 @@ def run(game, houses=False, dig=False):
             if dist < .22:
                 return
             seconds = min(7, max(.28, dist/10))
-            call(role, "movement.set", move_x=dx/seconds/12, move_z=-dz/seconds/12,
+            call(role, "movement.set", move_x=round(dx/seconds/12,7), move_z=round(-dz/seconds/12,7),
                  sprint=True, ttl_ms=round(1000*seconds), look_yaw=0, look_pitch=-.14)
             if observe:
                 observe = False
@@ -206,6 +206,11 @@ def run(game, houses=False, dig=False):
             identities[role] = identity(status(role)["local_player"])
         game.wait(lambda: check_grip(""), "avatars and tools visible", 35)
         look("a",0,-.8)
+        if getattr(game, "station", None):
+            from earth_world_trial import exercise
+            exercise(game, call, command, status, capture, walk, look, pos, act, trace)
+            passed = True
+            return
         checkpoint("spawn","aa")
         if dig:
             from earth_dig_trial import exercise

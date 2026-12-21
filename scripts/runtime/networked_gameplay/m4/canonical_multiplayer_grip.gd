@@ -13,10 +13,14 @@ func setup(owner: String, epoch: int, options: Dictionary = {}) -> Dictionary:
 		_containers.clear()
 		_mounts.clear()
 	var fixture_x := {"lamp": -5.0, "shovel": -4.0, "crate": -6.0}
+	var offset := Vector3.ZERO
+	var station := OS.get_environment("DWS_EARTH_TEST_START").split(",")
+	if OS.get_environment("DWS_EARTH_MVP") == "1" and station.size() == 3:
+		offset = Vector3(float(station[0])+5.0, float(station[1]), float(station[2]))
 	for key in fixture_x:
 		var profile: Dictionary = Grips.PROFILES[key]
 		var id: String = profile.definition + "/1"
-		_items[id] = _world_item(id, profile.definition, 1, Vector3(fixture_x[key], profile.bounds.y / 2.0, -1.8))
+		_items[id] = _world_item(id, profile.definition, 1, offset + Vector3(fixture_x[key], profile.bounds.y / 2.0, -1.8))
 	_note_r31bp1_state_change()
 	return _success({"snapshot": create_snapshot()})
 

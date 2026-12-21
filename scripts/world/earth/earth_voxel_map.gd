@@ -1,0 +1,74 @@
+extends RefCounted
+## The voxel grid is Cartesian and fixed to the body. Only player records use
+## longitude and latitude, expressed as metres along the spawn parallel/meridian.
+const Elevation = preload("res://scripts/research/earth_flight/elevation.gd")
+const Earth = preload("res://scripts/world/earth/earth_flight_world.gd")
+const RADIUS := Elevation.RADIUS
+const SEA_R := RADIUS + Earth.SITE_ELEVATION_M
+const CENTER := Vector3(0, -SEA_R, 0)
+const LAT := deg_to_rad(Earth.LATITUDE)
+const LON := deg_to_rad(Earth.LONGITUDE)
+const PARALLEL := SEA_R * cos(LAT)
+static var _shared_fields := {}
+var _dem: Elevation
+var anchor: Basis
+
+
+func _init() -> void:
+	var up := direction(0.0, 0.0)
+	var east := Vector3.UP.cross(up).normalized()
+	anchor = Basis(east, up, east.cross(up))
+	_dem = Elevation.new()
+	_dem.grade_site(up * SEA_R + anchor.z * Earth.SITE_Z_M, Earth.SITE_ELEVATION_M, Earth.SITE_RADII_M)
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE and is_instance_valid(_dem):
+		_dem.free()
+
+
+static func direction(x: float, z: float) -> Vector3:
+	var lat := LAT - z / SEA_R
+	var lon := LON + x / PARALLEL
+	return Vector3(cos(lon) * cos(lat), sin(lat), -sin(lon) * cos(lat))
+
+
+static func geographic(latitude: float, longitude: float) -> Vector2:
+	return Vector2(wrapf(deg_to_rad(longitude) - LON, -PI, PI) * PARALLEL,
+		(LAT - deg_to_rad(latitude)) * SEA_R)
+
+
+func basis(x: float, z: float) -> Basis:
+	var up := direction(x, z)
+	var lon := LON + x / PARALLEL
+	var east := Vector3(-sin(lon), 0.0, -cos(lon))
+	return anchor.transposed() * Basis(east, up, east.cross(up))
+
+
+func surface(up: Vector3) -> float:
+	var world := anchor * up
+	if (world - _dem.pad_center).length_squared() * RADIUS * RADIUS <= _dem.pad_radii.x ** 2:
+		return _dem.pad_height
+	if _dem.fields.is_empty():
+		if _shared_fields.is_empty():
+			_dem.setup_fields()
+			_shared_fields = {"images":_dem.fields, "alpine":_dem.alpine}
+		else:
+			_dem.fields = _shared_fields.images
+			_dem.alpine = _shared_fields.alpine
+	return _dem.get_surface_height(world.normalized())
+
+
+func point(x: float, y: float, z: float) -> Vector3:
+	var up := anchor.transposed() * direction(x, z)
+	return CENTER + up * (RADIUS + surface(up) + y)
+
+
+func inverse(p: Vector3) -> Vector3:
+	var radial := p - CENTER
+	var up := radial.normalized() if radial.length_squared() > 0.0 else Vector3.UP
+	var world := anchor * up
+	var lon := atan2(-world.z, world.x)
+	var lat := atan2(world.y, Vector2(world.x, world.z).length())
+	return Vector3(wrapf(lon - LON, -PI, PI) * PARALLEL,
+		radial.length() - RADIUS - surface(up), (LAT - lat) * SEA_R)
