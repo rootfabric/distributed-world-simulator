@@ -12,6 +12,9 @@ var _char1_setup_error := ""
 var _char1_third_person_camera: Camera3D
 var _char1_third_person := false
 var _char1_camera_toggles := 0
+var _body_pose := {"crouch": false, "lean": 0, "held": false, "light": false, "pitch": 0.0}
+var _last_pose := {}
+var _last_pose_ms := -1000
 var _playtest_peer_layer: CanvasLayer
 var _playtest_peer_hint: Label
 var _playtest_hint_at := 0
@@ -166,6 +169,14 @@ func set_char1_camera_third_person(enabled: bool) -> Dictionary:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if (runtime_role == "game-client" and local_input_enabled and not _mvp_inventory_visible
+			and not _mvp_spectator_enabled and event is InputEventKey and event.pressed and not event.echo):
+		var actions := {KEY_C: "crouch", KEY_Z: "left", KEY_X: "right", KEY_L: "draw"}
+		var key: int = event.physical_keycode if event.physical_keycode else event.keycode
+		if actions.has(key):
+			_command_pose([actions[key]])
+			get_viewport().set_input_as_handled()
+			return
 	# V/F7 are presentation-only camera toggles. All gameplay inputs continue
 	# through the existing client prediction -> server movement path.
 	if (
@@ -189,7 +200,69 @@ func _process(delta: float) -> void:
 		return
 	if not _m3_attached:
 		char1_avatar_presentation.apply_explorer_motion()
+	_update_body_pose()
 	char1_avatar_presentation.refresh_projection()
+
+
+func _update_body_pose() -> void:
+	var client = m3_multiplayer_client_runtime
+	if earth_explorer == null or not _m3_attached or client == null or not client.has_method("send_avatar_pose"):
+		return
+	if not client.avatar_pose_received.is_connected(_on_remote_pose):
+		client.avatar_pose_received.connect(_on_remote_pose)
+	var forward: Vector3 = -earth_explorer.global_basis.z
+	var up: Vector3 = char1_avatar_presentation.global_basis.y
+	_body_pose.pitch = asin(clampf(forward.dot(up), -1.0, 1.0))
+	char1_avatar_presentation.set_body_pose(_body_pose)
+	var now := Time.get_ticks_msec()
+	if now - _last_pose_ms < 100:
+		return
+	var pose := {"crouch": _body_pose.crouch, "lean": _body_pose.lean, "held": _body_pose.held,
+		"pitch_deg": clampi(roundi(rad_to_deg(_body_pose.pitch)), -85, 85)}
+	if pose == _last_pose and now - _last_pose_ms < 600:
+		return
+	if client.send_avatar_pose(pose):
+		_last_pose = pose
+		_last_pose_ms = now
+
+
+func _on_remote_pose(id: String, pose: Dictionary) -> void:
+	var remote = _m3_remote_presenters.get(id)
+	if is_instance_valid(remote) and remote.has_method("set_body_pose"):
+		remote.set_body_pose(pose)
+
+
+func _command_pose(args: Array[String]) -> Dictionary:
+	match args[0] if not args.is_empty() else "status":
+		"crouch": _body_pose.crouch = not _body_pose.crouch
+		"left": _body_pose.lean = 0 if _body_pose.lean == -1 else -1
+		"right": _body_pose.lean = 0 if _body_pose.lean == 1 else 1
+		"draw":
+			if _body_pose.light:
+				return {"success": false, "error_code": "SWITCH_LAMP_OFF_FIRST"}
+			_body_pose.held = not _body_pose.held
+		"status": pass
+		_: return {"success": false, "error_code": "UNKNOWN_POSE"}
+	var pose := _body_pose.duplicate()
+	if char1_avatar_presentation != null:
+		var host: Dictionary = char1_avatar_presentation.create_report().get("host", {})
+		pose["engine"] = _pose_report(host)
+	return {"success": true, "output": JSON.stringify(pose), "details": pose}
+
+
+func _pose_report(host: Dictionary) -> Dictionary:
+	var engine: Dictionary = host.get("presenter", {}).get("engine", {})
+	return {"animation": engine.get("current_animation", ""), "semantic": engine.get("current_semantic", ""),
+		"body": engine.get("body_pose", {})}
+
+
+func _command_lamp(_args: Array[String]) -> Dictionary:
+	if not _m3_attached or not m3_multiplayer_client_runtime.has_method("set_flashlight_async"):
+		return {"success": false, "error_code": "LAMP_CLIENT_NOT_READY"}
+	var result: Dictionary = m3_multiplayer_client_runtime.set_flashlight_async(
+		not _body_pose.light, earth_explorer.get_surface_relative_yaw())
+	result["output"] = "Запрос фонаря отправлен" if result.success else result.get("error_code", "")
+	return result
 
 
 func _on_mvp_prediction_updated(
@@ -204,6 +277,14 @@ func _on_mvp_prediction_updated(
 
 func register_runtime_commands(registry, owner_id: String) -> void:
 	super.register_runtime_commands(registry, owner_id)
+	_register_command(registry, owner_id, {
+		"id": "character.pose", "category": "character", "description": "Поза тела и фонарь",
+		"usage": "character.pose [status|crouch|left|right|draw]"
+	}, Callable(self, "_command_pose"))
+	_register_command(registry, owner_id, {
+		"id": "player.flashlight.toggle", "category": "character", "description": "Переключить фонарь",
+		"usage": "player.flashlight.toggle"
+	}, Callable(self, "_command_lamp"))
 	_register_command(registry, owner_id, {
 		"id": "character.camera.toggle",
 		"description": "Переключить локальную камеру первого/третьего лица.",
@@ -278,6 +359,7 @@ func _command_char2_remote_avatar_status(_arguments: Array[String]) -> Dictionar
 		var full: Dictionary = presenter.get_report()
 		var avatar: Dictionary = full.get("char2_remote_avatar", {})
 		players[player_id] = {
+			"engine": _pose_report(avatar.get("provider_state", {})),
 			"ready": bool(avatar.get("ready", false)),
 			"character_id": String(avatar.get("character_id", "")),
 			"provider_id": String(avatar.get("provider_id", "")),
@@ -290,7 +372,7 @@ func _command_char2_remote_avatar_status(_arguments: Array[String]) -> Dictionar
 	var result := {
 		"remote_count": players.size(),
 		"remote_players": players,
-		"protocol_changed": false,
+		"protocol_changed": true,
 	}
 	return {"success": true, "output": JSON.stringify(result, "  "), "details": result}
 
@@ -313,6 +395,9 @@ func _on_m3_replica_updated(snapshot: Dictionary) -> void:
 			String(record.get("logical_player_id", "")) == local_id
 			and bool(record.get("connected", false))
 		):
+			_body_pose.light = bool(record.get("flashlight_enabled", false))
+			if _body_pose.light:
+				_body_pose.held = true
 			char1_avatar_presentation.apply_player_record(record)
 			break
 
@@ -324,7 +409,7 @@ func create_m3_graphical_client_report() -> Dictionary:
 		"camera_toggles": _char1_camera_toggles,
 		"remote_avatar_count": _m3_remote_presenters.size(),
 		"canonical_owner_created": false,
-		"protocol_changed": false,
+		"protocol_changed": true,
 		"r3c2_visual_prewarm": {
 			"enabled": _r3c2_visual_prewarm_enabled,
 			"prewarm_ms": _r3c2_prewarm_ms,

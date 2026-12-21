@@ -3,6 +3,7 @@ extends Node
 const SmoothTrace = preload("res://scripts/network/smoothness/net_smooth_trace.gd")
 
 signal session_ready(runtime)
+signal avatar_pose_received(id: String, pose: Dictionary)
 signal replica_updated(snapshot: Dictionary)
 signal item_graph_updated(snapshot: Dictionary)
 signal construction_updated(bundle: Dictionary)
@@ -343,6 +344,12 @@ func _handle_message(payload: Dictionary) -> void:
 		elif message_type == "ITEM_GRAPH_SNAPSHOT":
 			_telemetry.observe("item_snapshot_age_ms", message_age_ms)
 	match message_type:
+		"AVATAR_POSE_V1":
+			var id := String(payload.get("player", ""))
+			var row := get_player(id)
+			if id != _logical_player_id and row.get("connected", false) and row.get("transport_session_id") == payload.get("session") and row.get("ownership_epoch") == payload.get("epoch"):
+				avatar_pose_received.emit(id, {"crouch": payload.crouch, "lean": int(payload.lean),
+					"pitch": deg_to_rad(float(payload.pitch_deg)), "held": payload.held})
 		"COMPATIBILITY_ACK": _handle_compatibility_ack(payload)
 		"COMPATIBILITY_REJECTED": _handle_compatibility_rejection(payload)
 		"JOIN_ACK":
@@ -998,6 +1005,22 @@ func submit_player_state_nonblocking(_player_state: Dictionary, _delta_seconds: 
 
 func submit_player_state_blocking(_player_state: Dictionary, _delta_seconds: float) -> Dictionary:
 	return _failure("M7_CLIENT_AUTHORITATIVE_STATE_FORBIDDEN")
+
+
+func send_avatar_pose(pose: Dictionary) -> bool:
+	return _joined and _send("AVATAR_POSE_V1", pose)
+
+
+func set_flashlight_async(enabled: bool, yaw: float) -> Dictionary:
+	if not is_ready():
+		return _failure("M3_CLIENT_NOT_READY")
+	var op := "operation/m3/%s/presentation/%d/%d/%d" % [
+		_logical_player_id, OS.get_process_id(), Time.get_ticks_msec(), _message_sequence + 1]
+	if not _send("PRESENTATION", {"logical_player_id": _logical_player_id, "ownership_epoch": _ownership_epoch,
+		"orientation_yaw": yaw, "flashlight_enabled": enabled, "operation_id": op}):
+		return _failure("M3_PRESENTATION_SEND_FAILED")
+	_async_pending_operations[op] = {"command_type": "PRESENTATION", "started_ms": Time.get_ticks_msec()}
+	return _success({"operation_id": op, "pending": true})
 
 
 func set_presentation_blocking(orientation_yaw: float, flashlight_enabled: bool) -> Dictionary:

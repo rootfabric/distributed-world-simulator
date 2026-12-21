@@ -103,7 +103,7 @@ func _run() -> void:
 		_check(bool(remote.get_report().get("char2_remote_avatar", {}).get("ready", false)), "local first-person does not hide remote")
 		var anchor: Vector3 = local.position
 		_check(local._host.basis.z.is_equal_approx(Vector3.FORWARD), "zero yaw faces tangent -Z")
-		_check(local._host.position.z > 0.0, "eyes clear the local torso")
+		_check(local._host.position == Vector3.ZERO, "first person keeps feet anchored")
 		_check(not remote._avatar_host.create_report().first_person_mode, "remote keeps its head")
 		explorer.camera = Camera3D.new()
 		explorer.add_child(explorer.camera)
@@ -114,6 +114,7 @@ func _run() -> void:
 				explorer.camera.global_basis = pose
 				local.refresh_projection()
 				_check(local._host.basis.z.is_equal_approx(-tangent.z), "look pitch preserves body heading")
+				_check(local._host.to_local(explorer.camera.global_position).z >= 0.23, "eyes clear chest")
 				_check(local.position.is_equal_approx(anchor), "mouse look never changes surface anchor")
 				_check(explorer.camera.global_basis.is_equal_approx(pose), "avatar cannot steer camera")
 		local.set_first_person_mode(false)

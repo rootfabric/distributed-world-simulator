@@ -45,7 +45,13 @@ func apply_motion_state(state: Dictionary) -> Dictionary:
 	)
 	var yaw := float(state.get("facing_yaw", 0.0))
 	var facing := Vector3(sin(yaw), 0.0, cos(yaw))
-	return _engine.apply_motion(velocity, Vector3.UP, facing)
+	return _engine.apply_motion(velocity, Vector3.UP, facing, bool(state.get("grounded", true)))
+
+func set_body_pose(pose: Dictionary) -> void:
+	_engine.set_body_pose(pose)
+
+func view_offset() -> Vector3:
+	return _engine.body_pose.view_offset
 
 func apply_action_state(state: Dictionary) -> Dictionary:
 	var base := super.apply_action_state(state)

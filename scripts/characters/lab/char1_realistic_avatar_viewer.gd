@@ -8,7 +8,7 @@ extends Node3D
 #
 # Controls:
 #   1 / 2 / 3 - character: Quaternius real / procedural standard / high visibility
-#   C or V    - toggle FIRST_PERSON / THIRD_PERSON
+#   F7 or V    - toggle FIRST_PERSON / THIRD_PERSON
 #   I / W / R - semantic animation: idle / walk / run
 #   mouse     - orbit (third-person), look (first-person), wheel = zoom
 
@@ -41,6 +41,10 @@ const HUD_INTERVAL_SECONDS := 0.2
 
 var _forward_m := 0.0
 var view_pitch := 0.0
+var crouching := false
+var lean := 0
+var flashlight := false
+var jump_time := 0.0
 
 var view_mode := "THIRD_PERSON"
 var semantic := "idle"
@@ -99,6 +103,12 @@ func _process(delta: float) -> void:
 		_update_hud(false)
 	if _host == null:
 		return
+	if jump_time > 0.0:
+		jump_time = maxf(0.0, jump_time - delta)
+		_host.position.y = 4.0 * 0.68 * jump_time * (1.0 - jump_time)
+		if jump_time == 0.0:
+			_apply_semantic_motion()
+	_host.set_body_pose({"crouch": crouching, "lean": lean, "pitch": view_pitch, "light": flashlight})
 	if view_mode == "THIRD_PERSON":
 		_update_third_person_camera()
 	else:
@@ -108,10 +118,20 @@ func _process(delta: float) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
 		var key: int = (event as InputEventKey).keycode
-		if key == KEY_C or key == KEY_V:
+		if key == KEY_V or key == KEY_F7:
 			toggle_view_mode()
 		elif CHARACTER_IDS.has(key):
 			switch_character(CHARACTER_IDS[key])
+		elif key == KEY_SPACE and jump_time == 0.0:
+			jump_time = 1.0
+			_apply_semantic_motion()
+		elif key == KEY_C:
+			crouching = not crouching
+		elif key == KEY_F:
+			flashlight = not flashlight
+		elif key in [KEY_Z, KEY_X]:
+			var side := -1 if key == KEY_Z else 1
+			lean = 0 if lean == side else side
 		elif key == KEY_I:
 			set_semantic("idle")
 		elif key == KEY_W:
@@ -292,7 +312,7 @@ func _apply_semantic_motion() -> void:
 			"y": 0.0,
 			"z": cos(facing_yaw) * speed,
 		},
-		"grounded": true,
+		"grounded": jump_time == 0.0,
 		"facing_yaw": facing_yaw,
 		"state_revision": _state_revision,
 	}
@@ -320,9 +340,9 @@ func _update_first_person_camera(_delta: float) -> void:
 	if _first_person_camera == null:
 		return
 	var forward := Vector3(sin(facing_yaw), 0.0, cos(facing_yaw))
-	_first_person_camera.global_position = (
-		Vector3(0.0, _eye_height_m, 0.0) + forward * _forward_m
-	)
+	var offset: Vector3 = _host.view_offset()
+	_first_person_camera.global_position = (_host.global_position + Vector3.UP * (_eye_height_m + offset.y)
+		+ forward * (_forward_m + offset.z) - forward.cross(Vector3.UP) * offset.x)
 	_first_person_camera.look_at(
 		_first_person_camera.global_position + forward * cos(view_pitch) + Vector3.UP * sin(view_pitch)
 	)
@@ -343,7 +363,8 @@ func _update_hud(force: bool) -> void:
 		"semantic:     " + semantic + " (engine: " + String(report.get("engine_semantic", "")) + ")",
 		"",
 		"[1] Quaternius real   [2] Procedural standard   [3] High visibility",
-		"[C]/[V] toggle view   [I]dle [W]alk [R]un   mouse: orbit / look / wheel zoom",
+		"[V/F7] toggle view   [I]dle [W]alk [R]un   mouse: orbit / look / wheel zoom",
+		"[C] crouch    [Z/X] lean    [Space] jump    [F] lamp",
 	]
 	if asset_mode == "FALLBACK":
 		lines.append("")

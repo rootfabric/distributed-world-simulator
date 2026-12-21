@@ -7,7 +7,16 @@ const IDLE_SPEED_MPS := 0.12
 const DEFAULT_RUN_THRESHOLD_MPS := 5.0
 const FACING_RESPONSE := 12.0
 
+const BodyPose = preload("res://scripts/characters/providers/quaternius_body_pose.gd")
+var body_pose := BodyPose.new()
+var airborne := false
+var crouched := false
+var _locomotion := "idle"
+
 const SEMANTIC_CANDIDATES := {
+	"jump": ["jump"],
+	"crouch_idle": ["crouchidle"],
+	"crouch_walk": ["crouchfwd"],
 	"idle": ["idle", "idle01", "idle1", "standingidle"],
 	"walk": ["walk", "walkforward", "walking", "walkfwd"],
 	"run": ["run", "runforward", "running", "jog", "jogforward", "sprint"],
@@ -60,7 +69,8 @@ func setup(options: Dictionary = {}) -> Dictionary:
 func apply_motion(
 	velocity: Vector3,
 	up: Vector3 = Vector3.UP,
-	facing_direction: Vector3 = Vector3.ZERO
+	facing_direction: Vector3 = Vector3.ZERO,
+	grounded: bool = true
 ) -> Dictionary:
 	var safe_up := up.normalized() if up.length_squared() > 0.000001 else Vector3.UP
 	var horizontal_velocity := velocity - safe_up * velocity.dot(safe_up)
@@ -75,14 +85,31 @@ func apply_motion(
 		var local_direction := direction.normalized()
 		# Avatar motion is already expressed in the host's tangent frame.
 		_target_visual_yaw = atan2(local_direction.x, local_direction.z)
-	if semantic != current_semantic:
-		current_semantic = semantic
-		_play_semantic(current_semantic)
+	airborne = not grounded
+	_locomotion = semantic
+	_select_motion()
 	return _success({
 		"semantic": current_semantic,
 		"speed_mps": speed,
 		"animation": current_animation,
 	})
+
+
+func _select_motion() -> void:
+	crouched = not airborne and bool(body_pose.targets.get("crouch", false))
+	var desired := _locomotion
+	if airborne:
+		desired = "jump"
+	elif crouched:
+		desired = "crouch_idle" if _locomotion == "idle" else "crouch_walk"
+	if current_semantic != desired:
+		current_semantic = desired
+		_play_semantic(desired)
+
+
+func set_body_pose(pose: Dictionary) -> void:
+	body_pose.targets = pose
+	_select_motion()
 
 
 func set_model_yaw_offset_degrees(value: float) -> void:
@@ -102,11 +129,11 @@ func _process(delta: float) -> void:
 		_model_yaw_root.rotation.y = _visual_yaw + model_yaw_offset_rad
 	if _source_skeleton != null and _target_skeleton != null and _source_skeleton != _target_skeleton:
 		_copy_animation_pose()
+		body_pose.advance(delta, _model_yaw_root, airborne, crouched, get_bone_socket)
 	if asset_mode == "FALLBACK":
 		_animate_fallback()
 	if head_suppressed:
 		_apply_head_suppression()
-		_update_view_clearance()
 
 
 func get_bone_socket(bone: StringName) -> Node3D:
@@ -124,21 +151,6 @@ func get_bone_socket(bone: StringName) -> Node3D:
 func set_head_suppressed(enabled: bool) -> void:
 	head_suppressed = enabled
 	_apply_head_suppression()
-	_update_view_clearance()
-
-
-func _update_view_clearance() -> void:
-	if _model_yaw_root == null:
-		return
-	if not head_suppressed or _head_bone_index < 0 or not is_inside_tree():
-		_model_yaw_root.position = Vector3.ZERO
-		return
-	# The run clip leans forward. Follow only its longitudinal displacement
-	# beyond the neutral pose, never the head's vertical bob or rotation.
-	var point := _target_skeleton.get_bone_global_pose(_head_bone_index).origin
-	var head := _model_yaw_root.to_local(_target_skeleton.to_global(point))
-	var lean := clampf((head.z - 0.045) * 1.2, 0.0, 0.5)
-	_model_yaw_root.position = -_model_yaw_root.basis.z * lean
 
 
 func _apply_head_suppression() -> void:
@@ -194,6 +206,7 @@ func _try_load_quaternius(options: Dictionary) -> bool:
 		_model_root = null
 		return false
 	_bind_head_bone()
+	body_pose.bind(_target_skeleton)
 
 	_animation_player = _find_first_animation_player(_model_root)
 	if _animation_player != null and _resolve_required_animations():
@@ -255,7 +268,7 @@ func _play_semantic(semantic: String) -> void:
 	if current_animation == animation_name and _animation_player.is_playing():
 		return
 	current_animation = animation_name
-	_animation_player.play(StringName(animation_name), 0.12)
+	_animation_player.play(StringName(animation_name), BodyPose.BLEND_SECONDS)
 
 
 func _find_animation_for_semantic(semantic: String) -> String:
@@ -517,6 +530,7 @@ func create_report() -> Dictionary:
 		"source_skeleton": _source_skeleton != null,
 		"animation_ready": _animation_player != null and _resolve_required_animations(),
 		"root_motion_applied": root_motion_applied,
+		"body_pose": body_pose.report(),
 		"head_bone": head_bone_name,
 		"head_suppressed": head_suppressed,
 	}

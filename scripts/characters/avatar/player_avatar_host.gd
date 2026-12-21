@@ -11,6 +11,7 @@ var _local_player := false
 var _first_person_mode := false
 var _appearance: Dictionary = {}
 var _last_motion: Dictionary = {}
+var _body_pose: Dictionary = {}
 var _last_action: Dictionary = {}
 var _swap_count := 0
 
@@ -42,6 +43,8 @@ func switch_avatar(character_id: String, appearance_override: Dictionary = {}) -
 	presenter.name = "Avatar_%s" % normalized.replace("/", "_")
 	add_child(presenter)
 	presenter.set_first_person_mode(_first_person_mode)
+	if presenter.has_method("set_body_pose"):
+		presenter.set_body_pose(_body_pose)
 	if not _last_motion.is_empty():
 		var motion_result: Dictionary = presenter.apply_motion_state(_last_motion)
 		if not bool(motion_result.get("success", false)):
@@ -97,6 +100,16 @@ func set_first_person_mode(enabled: bool) -> void:
 	_first_person_mode = enabled
 	if _active_presenter != null:
 		_active_presenter.set_first_person_mode(enabled)
+
+func set_body_pose(pose: Dictionary) -> void:
+	_body_pose = pose.duplicate()
+	if _active_presenter != null and _active_presenter.has_method("set_body_pose"):
+		_active_presenter.set_body_pose(_body_pose)
+
+func view_offset() -> Vector3:
+	if _active_presenter != null and _active_presenter.has_method("view_offset"):
+		return _active_presenter.view_offset()
+	return Vector3.ZERO
 
 func get_socket(socket_id: StringName) -> Node3D:
 	return _active_presenter.get_socket(socket_id) if _active_presenter != null else null

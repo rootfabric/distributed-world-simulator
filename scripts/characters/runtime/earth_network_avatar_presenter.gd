@@ -8,6 +8,9 @@ const AvatarHost = preload("res://scripts/characters/avatar/player_avatar_host.g
 const Contract = preload("res://scripts/characters/avatar/avatar_contract.gd")
 
 var _avatar_host
+var _pose := {}
+var _pose_until := 0
+var _session := ""
 var _avatar_setup_error := ""
 var _avatar_motion_updates := 0
 var _avatar_motion_failures := 0
@@ -63,6 +66,8 @@ func setup(record: Dictionary, snapshot: Dictionary, map_position: Callable) -> 
 	if _delegate != null:
 		_delegate.free()
 		_delegate = null
+	_pose.clear()
+	_session = String(record.get("transport_session_id", ""))
 	var inherited: Dictionary = super.setup(record, snapshot, map_position)
 	if not bool(inherited.get("success", false)):
 		return inherited
@@ -80,6 +85,19 @@ func setup(record: Dictionary, snapshot: Dictionary, map_position: Callable) -> 
 	_apply_avatar_sample()
 	return inherited
 
+func apply_replica(record: Dictionary, snapshot: Dictionary) -> Dictionary:
+	var result := super.apply_replica(record, snapshot)
+	if result.get("success", false) and record.get("transport_session_id") != _session:
+		_session = String(record.get("transport_session_id", ""))
+		_pose.clear()
+	return result
+
+
+func set_body_pose(pose: Dictionary) -> void:
+	_pose = pose.duplicate()
+	_pose_until = Time.get_ticks_msec() + 1800
+
+
 func _process(delta: float) -> void:
 	# Preserve interpolation, Earth floating origin and render-frame projection.
 	super._process(delta)
@@ -89,11 +107,18 @@ func _process(delta: float) -> void:
 func _apply_avatar_sample() -> void:
 	if _avatar_host == null or _delegate == null:
 		return
+	if Time.get_ticks_msec() > _pose_until:
+		_pose.clear()
+	_pose["light"] = _delegate.target_flashlight
+	_avatar_host.set_body_pose(_pose)
+	var legacy_lamp := _delegate.get_node_or_null("RemoteFlashlight") as SpotLight3D
+	if legacy_lamp != null:
+		legacy_lamp.visible = false
 	var velocity: Vector3 = _delegate.target_velocity
 	var record := {
 		"schema": Contract.MOTION_SCHEMA,
 		"velocity": {"x": velocity.x, "y": velocity.y, "z": velocity.z},
-		"grounded": absf(velocity.y) < 0.35,
+		"grounded": _presented_vertical_offset_m <= 0.01 and absf(velocity.y) < 0.05,
 		# Movement uses -Z forward. Providers use +Z in the tangent frame.
 		"facing_yaw": wrapf(_delegate.target_orientation_yaw + PI, -PI, PI),
 		"state_revision": maxi(0, int(_delegate.replica_revision)),

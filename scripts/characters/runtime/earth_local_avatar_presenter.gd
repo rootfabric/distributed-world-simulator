@@ -70,7 +70,7 @@ func apply_player_record(record: Dictionary) -> Dictionary:
 			"y": float(velocity.get("y", 0.0)),
 			"z": float(velocity.get("z", 0.0)),
 		},
-		"grounded": absf(float(velocity.get("y", 0.0))) < 0.05,
+		"grounded": float(record.get("position", {}).get("y", 0.0)) <= 0.01 and absf(float(velocity.get("y", 0.0))) < 0.05,
 		"facing_yaw": 0.0,
 		"state_revision": maxi(0, int(record.get("state_revision", 0))),
 	}
@@ -146,8 +146,17 @@ func refresh_projection() -> void:
 			if look.length_squared() > 0.000001:
 				forward = look.normalized()
 	_host.rotation.y = atan2(forward.x, forward.z)
-	_host.position = -forward * _forward_m if _first_person_mode else Vector3.ZERO
+	if _earth_explorer.has_method("get_camera"):
+		var eye: Camera3D = _earth_explorer.get_camera()
+		if eye != null:
+			var offset: Vector3 = _host.view_offset() + Vector3.BACK * _forward_m
+			eye.global_position = _host.to_global(Vector3.UP * _eye_height_m + offset) if _first_person_mode else eye.get_parent().global_position
 	_projection_updates += 1
+
+func set_body_pose(pose: Dictionary) -> void:
+	if _host != null:
+		_host.set_body_pose(pose)
+
 
 func switch_avatar(character_id: String) -> Dictionary:
 	if _host == null:

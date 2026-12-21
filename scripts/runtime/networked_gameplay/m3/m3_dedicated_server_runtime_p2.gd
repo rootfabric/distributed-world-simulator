@@ -777,6 +777,7 @@ func _handle_message(peer_id: String, session_id: String, payload: Dictionary) -
 			"PLAYER_INPUT": _handle_player_input(peer_id, session_id, payload)
 			"PLAYER_INPUT_BATCH": _handle_player_input_batch(peer_id, session_id, payload)
 			"PLAYER_STATE": _handle_player_state_rejected(peer_id, session_id, payload)
+			"AVATAR_POSE_V1": _relay_avatar_pose(peer_id, session_id, payload)
 			"PRESENTATION": _handle_presentation(peer_id, session_id, payload)
 			"ITEM_COMMAND": _handle_item_command(peer_id, session_id, payload)
 			"ITEM_GRAPH_RESYNC_REQUEST": _handle_item_graph_resync_request(peer_id, session_id, payload)
@@ -1589,6 +1590,43 @@ func _handle_player_state_rejected(peer_id: String, session_id: String, payload:
 	_reject_uncommitted_command(peer_id, operation_id, "PLAYER_STATE", "CLIENT_AUTHORITATIVE_STATE_FORBIDDEN")
 
 
+# Cosmetic intent only. Never relay client identity, transforms, light state
+# or item ownership. Both endpoints must be in the live movement roster.
+var _pose_sent_ms := {}
+
+func _relay_avatar_pose(peer_id: String, session_id: String, payload: Dictionary) -> void:
+	if not _peer_to_player.has(peer_id) or _peer_to_session.get(peer_id) != session_id:
+		return
+	var now := Time.get_ticks_msec()
+	if now - int(_pose_sent_ms.get(peer_id, -1000)) < 60:
+		return
+	var id: String = _peer_to_player[peer_id]
+	var source: Dictionary = _service.get_player(id)
+	if not source.get("connected", false) or source.get("transport_session_id") != session_id:
+		return
+	var tilt = payload.get("pitch_deg")
+	var lean = payload.get("lean")
+	if typeof(tilt) not in [TYPE_FLOAT, TYPE_INT] or typeof(lean) not in [TYPE_FLOAT, TYPE_INT]:
+		return
+	if not is_finite(tilt) or absf(tilt) > 85.0 or lean not in [-1, 0, 1]:
+		return
+	if typeof(payload.get("held")) != TYPE_BOOL or typeof(payload.get("crouch")) != TYPE_BOOL:
+		return
+	_pose_sent_ms[peer_id] = now
+	var pose := {"player": id, "session": session_id, "epoch": source.ownership_epoch,
+		"pitch_deg": int(tilt), "lean": int(lean), "held": payload.held, "crouch": payload.crouch}
+	for peer in _peer_to_player:
+		if peer == peer_id:
+			continue
+		var other: Dictionary = _service.get_player(_peer_to_player[peer])
+		if not other.get("connected", false) or other.get("transport_session_id") != _peer_to_session.get(peer):
+			continue
+		var separation := Vector3(source.position.x, source.position.y, source.position.z) - Vector3(
+			other.position.x, other.position.y, other.position.z)
+		if separation.length_squared() <= 64.0 * 64.0:
+			_send(peer, "AVATAR_POSE_V1", pose)
+
+
 func _handle_presentation(peer_id: String, session_id: String, payload: Dictionary) -> void:
 	if not _peer_to_player.has(peer_id) or String(_peer_to_session.get(peer_id, "")) != session_id:
 		_send_result(peer_id, String(payload.get("operation_id", "")), "PRESENTATION", _failure("STALE_TRANSPORT_SESSION"))
@@ -2115,6 +2153,7 @@ func _r3c_publish_committed_leave(pending: Dictionary) -> void:
 		_leaves += 1
 		_broadcast_delta(result.get("details", {}).get("delta", {}), peer_id)
 	if mapped_to_original:
+		_pose_sent_ms.erase(peer_id)
 		_peer_to_player.erase(peer_id)
 		_peer_to_session.erase(peer_id)
 		_peer_input_buffers.erase(peer_id)
@@ -2145,6 +2184,7 @@ func _r3b_publish_committed_disconnect(pending: Dictionary) -> void:
 		_rejections += 1
 	# A reconnected replacement session may share the peer id; never evict it.
 	if String(_peer_to_session.get(peer_id, "")) == session_id:
+		_pose_sent_ms.erase(peer_id)
 		_peer_to_player.erase(peer_id)
 		_peer_to_session.erase(peer_id)
 		_seam_sent_state_by_peer.erase(peer_id)
@@ -2495,6 +2535,7 @@ func _handle_leave(peer_id: String, session_id: String, payload: Dictionary) -> 
 		if not _is_replay_result(result):
 			_leaves += 1
 			_broadcast_delta(result.get("details", {}).get("delta", {}), peer_id)
+		_pose_sent_ms.erase(peer_id)
 		_peer_to_player.erase(peer_id)
 		_peer_to_session.erase(peer_id)
 		_seam_sent_state_by_peer.erase(peer_id)
@@ -2613,6 +2654,7 @@ func _commit_disconnect(peer_id: String, session_id: String) -> void:
 	else:
 		_rejections += 1
 	_mark_operation_delivered(operation_id)
+	_pose_sent_ms.erase(peer_id)
 	_peer_to_player.erase(peer_id)
 	_peer_to_session.erase(peer_id)
 	_seam_sent_state_by_peer.erase(peer_id)
