@@ -228,6 +228,13 @@ def project_overview(
                 next_actor="DIRECTOR",
                 next_action="RECONCILE_V0_MERGE_AND_PLAYTEST_BASELINE_WITH_ACTIVE_EPOCH",
             )
+    # No checkout probes, dispatch decisions or new lanes for research branches.
+    observations = coordination.get("playtest_observations", {})
+    if observations:
+        reports[primary]["playtest_observations"] = {
+            "authority": "ADVISORY_ONLY", "sources": observations,
+            "source_heads_are_live_refs": False, "blocks_mvp": False,
+        }
     return dict(provenance=provenance, registry_generation=registry["registry_generation"],
                 primary_lane=primary, lanes=reports, routing=routing,
                 consistency_findings=findings, runtime_authorized=False,

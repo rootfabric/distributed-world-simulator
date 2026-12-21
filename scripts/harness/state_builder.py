@@ -12,6 +12,7 @@ from typing import Any
 from .contracts import ContractBundle, ContractValidationError, read_json
 from .git_snapshot import active as active_snapshot, scoped_reads
 from .epoch_validator import validate_epoch
+from .playtest_reconciliation import reconcile
 from .event_reducer import load_guard_context, reduce_events
 from .evidence_provenance import committed_bytes, load_hard_block_proof, validate_review_record
 
@@ -1362,6 +1363,9 @@ def _build_state(root: Path, execution_dir: Path) -> dict[str, Any]:
         "checkpoint_proposal_blocked": bool(checkpoint_blockers),
         "checkpoint_blockers": checkpoint_blockers,
         "missing_predicates": missing_predicates,
+        "predicate_reconciliation": reconcile(
+            root, epoch_validation["main_sha"], active["definition"], missing_predicates, attention
+        ),
         "runtime_authorized": False,
         "verification_commands": [
             "python -m unittest discover -s tests/harness -v",
