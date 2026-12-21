@@ -26,6 +26,7 @@ func setup(drawing: Plan) -> void:
 	for i in plan.count:
 		var color := Color(CLAY[(i*19+floori(i/9.0))%CLAY.size()])
 		match plan.kind[i]:
+			Plan.STEP: color = Color("965932")
 			Plan.BEAM: color = Color("e4b574")
 			Plan.DECK: color = Color("ac967a" if i%2 else "bda88f")
 			Plan.ROOF: color = Color("284859" if i%2 else "345868")
@@ -51,7 +52,9 @@ func draw(r: Dictionary, hide_roof := false) -> void:
 	var n := 0
 	for i in plan.count:
 		var strength: int = r.hp[i]
-		if strength==0:
+		if strength==0 and i in r.taken:
+			multimesh.set_instance_transform(i,Transform3D(Basis.IDENTITY.scaled(Vector3.ZERO),Vector3.ZERO))
+		elif strength==0:
 			var at := Transform3D(Basis.from_euler(r.poses[n+1]),r.poses[n])
 			n += 2
 			multimesh.set_instance_transform(i,_shape(at,i))

@@ -28,6 +28,8 @@ func settle() -> void:
 		if not s.step_house():
 			break
 		verify(s.audit() and Index._house(s.packet),"balance and packet")
+		if not observed and h.shots==1 and h.moving.size()>0:
+			verify(h.direct==13 and h.lost==28 and h.secondary==0 and h.moving.size()==26,"initial damage")
 		if h.moving.size()>0:
 			observed = true
 			var m := 0.0
@@ -38,7 +40,10 @@ func settle() -> void:
 				m += h.plan.kg[id]
 			verify(is_equal_approx(m,h.loose_kg),"mass accounting")
 	verify(observed and h.phase==0 and h.moving.is_empty(),"sleep")
-	verify(h.pile.get_child_count()==h.bodies and h.rest.size()==h.hp.count(0),"compiled rubble")
+	var shapes := {}
+	for id in h.rest:
+		shapes[h.clusters[id].shape] = true
+	verify(h.pile.get_child_count()==shapes.size() and h.rest.size()==h.hp.count(0),"compiled rubble")
 	print("CYCLE ",h.shots," ticks ",h.age," direct ",h.direct," lost ",h.lost," crushed ",h.crushed,
 		" decks ",h.decks," roof ",h.roofs," mass ",h.loose_kg," bodies ",h.bodies," groups ",h.groups)
 
@@ -77,7 +82,7 @@ func run() -> void:
 	verify(s.construct("P1","build","a",spec,POS,false,0,[POS]).replay,"duplicate")
 	verify(not s.construct("P2","build","b",spec,POS,false,0,[]).ok,"concurrent")
 	await settle()
-	verify(h.hits==1 and h.decks==3 and h.roofs==6 and h.groups==3 and h.bodies==26 and h.rest.size()==41,"first hit")
+	verify(h.hits==1 and h.decks==3 and h.roofs==6 and h.groups==3 and h.bodies==26+h.secondary and h.rest.size()==41+h.secondary,"first hit")
 	verify(not s.construct("P1","build","c",spec,POS,false,0,[]).ok,"stale")
 	asleep()
 	var packet := s.packet.duplicate()
@@ -87,12 +92,15 @@ func run() -> void:
 	packet.inventory = []
 	verify(not Index._house(packet),"leak")
 	var old := h.rest.duplicate()
+	var shapes := h.clusters.duplicate()
 	spec = {"target":p.cells[Vector3i(0,11,2)],"mass":2,"revision":h.revision}
 	verify(s.construct("P2","build","d",spec,Vector2(-6.8,-1.1),false,0,[]).ok,"second")
 	await settle()
-	verify(h.rest.size()==77 and h.decks==4 and h.roofs==8 and h.compactions==2,"second hit")
+	verify(h.rest.size()==77+h.secondary and h.decks==4 and h.roofs==8 and h.compactions==2,"second hit")
 	for id in old:
-		verify(h.rest[id]==old[id],"old pile moved")
+		verify(h.rest.has(id),"missing old rubble")
+		if is_same(shapes[id],h.clusters[id]):
+			verify(h.rest[id]==old[id],"undisturbed pile moved")
 	asleep()
 	var reset := {"mass":-1,"target":-1,"revision":h.revision}
 	verify(not s.construct("P1","build","blocked",reset,POS,false,0,[pier]).ok,"occupied")

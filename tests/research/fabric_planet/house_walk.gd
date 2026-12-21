@@ -1,6 +1,6 @@
 extends "res://scripts/research/fabric_planet/house_game.gd"
 
-var plan := Houses.Plan.new()
+var plan := Houses.Plan.new(OS.get_environment("DWS_HOUSE_VILLAGE")=="1")
 var stages := {}
 var sent_steps := {}
 var wait_ticks := 0
@@ -20,7 +20,7 @@ func _mark(label: String, r: Dictionary, hold := true) -> void:
 	if hold:
 		wait_ticks = 35 if checking else 66
 	print("HOUSE_STAGE ",label," ",JSON.stringify([r.revision,r.direct,r.lost,r.crushed,r.bakes,
-		r.hits,r.decks,r.roofs,r.bodies,r.moving,r.packed,hash(r.hp),hash(r.poses),r.age]))
+		r.hits,r.decks,r.roofs,r.bodies,r.moving,r.packed,hash(r.hp),hash(r.poses),r.age,r.secondary,r.pierced,r.wake,r.hp.size()]))
 	if view != null and role=="P1" and checking:
 		await RenderingServer.frame_post_draw
 		var path := OS.get_environment("DWS_DUO_OUT").path_join("P1-"+label+".png")
@@ -59,10 +59,12 @@ func _input_tick() -> void:
 		if view != null:
 			view._pending = {}
 		return
-	if role != ("P2" if i%2 else "P1") or sent_steps.has(label):
+	if role != ("P2" if bool(i%2)!=plan.village else "P1") or sent_steps.has(label):
 		return
 	sent_steps[label] = true
 	var target: int = plan.cells[Vector3i(0,5 if i==0 else 11,2)] if i<2 else -1
+	if plan.village and i<2:
+		target = plan.upper[Vector3i(0,11,11)] if i==0 else plan.neighbours[0]+plan.cells[Vector3i(0,11,2)]
 	var spec := {"revision":r.revision,"target":target,"mass":2 if i<2 else -1}
 	var cmd := {"axis":Vector2.ZERO,"action":"build","spec":spec}
 	_send_controls(cmd)

@@ -28,9 +28,10 @@ func stats(a: Array) -> Dictionary:
 
 
 func totals() -> Dictionary:
-	var out := {"bakes":0,"fallen":0,"decks":0,"roof":0,"packed":0,"bodies":0,"static_shapes":0}
+	var out := {"secondary":0,"bakes":0,"fallen":0,"decks":0,"roof":0,"packed":0,"bodies":0,"static_shapes":0}
 	for h in town.homes:
 		check(h.balanced() and h.moving.is_empty() and h.phase==0,"unsettled")
+		out.secondary += h.secondary
 		out.bakes += h.bakes
 		out.fallen += h.rest.size()
 		out.decks += h.decks
@@ -113,10 +114,18 @@ func run() -> void:
 			quit(1)
 			return
 		var after := await idle()
-		check(after.state.decks==3*n and after.state.roof==6*n and after.state.fallen==41*n,"damage")
+		check(after.state.decks==3*n and after.state.roof==6*n,"damage")
 		check(after.state.bodies==town.released and not town.failed,"body accounting")
+		var max_bodies := 0
 		for i in Town.COUNT:
 			var h := town.homes[i]
+			max_bodies = maxi(max_bodies,h.bodies)
+			if i>=Town.COUNT-n:
+				# 13 bricks struck and 28 unsupported parts before the first
+				# secondary collision. Lost supports may cascade again.
+				check(h.hits==1 and h.direct-h.secondary==13 and h.lost>=28,"first impact")
+				check(h.rest.size()==h.direct+h.lost+h.crushed,"damage accounting")
+				check(h.secondary>0 or (h.lost==28 and h.crushed==0),"unexplained failure")
 			check(h.shots==int(i>=Town.COUNT-n) and h.hp.count(0)==h.rest.size(),"independent houses")
 		var record := {"active":stats(samples),"script":stats(logic),"impact":impact,
 			"packing":stats(pack),"peak":town.peak,"visits":town.visits,"after":after,
@@ -125,7 +134,7 @@ func run() -> void:
 		record.batch = batch
 		if batch:
 			record.limit = Town.WAVE_LIMIT
-			check(town.peak<=26*Town.WAVE_LIMIT,"wave peak")
+			check(town.peak<=max_bodies*Town.WAVE_LIMIT,"wave peak")
 		print("VOLLEY ",label," ",JSON.stringify(record))
 		result[label] = record
 	print("HOUSE_BENCH ",JSON.stringify(result))
