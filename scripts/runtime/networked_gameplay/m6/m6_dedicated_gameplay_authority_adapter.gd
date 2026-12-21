@@ -7,6 +7,8 @@ const SCHEMA := "planet_simulator.m6_dedicated_gameplay_authority_adapter.v1"
 const ENTITY_ID := "aggregate/m6/dedicated-gameplay"
 const ENTITY_TYPE := "networked_gameplay_runtime"
 
+# Detached at the construction commit, never read live gateway state on a worker.
+var _construction: Dictionary = {}
 var _service
 var _logical_session_id := "session/m6/dedicated"
 
@@ -23,6 +25,24 @@ func setup(service_reference, logical_session_id: String = "session/m6/dedicated
 	_service = service_reference
 	_logical_session_id = normalized_session
 	return _success()
+
+
+func stage_construction(state: Dictionary) -> void:
+	_construction = state.duplicate(true)
+
+
+func construction_checkpoint() -> Dictionary:
+	return _construction.duplicate(true)
+
+
+static func _components(durable: Dictionary, construction: Dictionary) -> Dictionary:
+	var components := {
+		"networked_gameplay_state": durable,
+		"durable_state_checksum": String(durable.get("checksum", "")),
+	}
+	if not construction.is_empty():
+		components["earth_outpost"] = construction
+	return components
 
 
 func export_recovery_state() -> Dictionary:
@@ -46,10 +66,7 @@ func export_recovery_state() -> Dictionary:
 		_spatial_ref(server_tick),
 		{"region_id": String(durable_state.get("region_id", ""))},
 		{},
-		{
-			"networked_gameplay_state": durable_state,
-			"durable_state_checksum": String(durable_state.get("checksum", "")),
-		}
+		_components(durable_state, _construction)
 	))
 	if snapshot.is_empty():
 		return {}
@@ -74,7 +91,14 @@ func capture_frozen_gameplay_source_for_worker() -> Dictionary:
 	var durable: Dictionary = _service.export_durable_state()
 	if durable.is_empty():
 		return {}
-	return {"durable_state": durable, "logical_session_id": _logical_session_id}
+	return _frozen_source(durable)
+
+
+func _frozen_source(durable: Dictionary) -> Dictionary:
+	var source := {"durable_state": durable, "logical_session_id": _logical_session_id}
+	if not _construction.is_empty():
+		source["earth_outpost"] = construction_checkpoint()
+	return source
 
 
 # R3C.4 R3.1b P0: opt-in per-domain timers; the source is still captured in
@@ -87,9 +111,7 @@ func capture_frozen_gameplay_source_r31b_profiled() -> Dictionary:
 	if durable.is_empty():
 		return {}
 	return {
-		"frozen_gameplay": {
-			"durable_state": durable, "logical_session_id": _logical_session_id,
-		},
+		"frozen_gameplay": _frozen_source(durable),
 		"stages": Dictionary(observed.get("stages", {})),
 	}
 
@@ -125,10 +147,7 @@ static func wrap_frozen_gameplay_source(frozen: Dictionary) -> Dictionary:
 		_r3c4_worker_spatial_ref(tick),
 		{"region_id": String(durable.get("region_id", ""))},
 		{},
-		{
-			"networked_gameplay_state": durable,
-			"durable_state_checksum": String(durable.get("checksum", "")),
-		}
+		_components(durable, frozen.get("earth_outpost", {}))
 	))
 	if snapshot.is_empty():
 		return {}
@@ -168,6 +187,7 @@ func restore_recovery_state(value: Dictionary) -> Dictionary:
 	var snapshot: Dictionary = value.get("current_snapshot", {})
 	var components: Dictionary = snapshot.get("domain_components", {})
 	var durable_state: Dictionary = components.get("networked_gameplay_state", {})
+	stage_construction(components.get("earth_outpost", {}))
 	var restored: Dictionary = _service.restore_durable_state(durable_state)
 	if not bool(restored.get("success", false)):
 		return _failure("M6_GAMEPLAY_STATE_RESTORE_FAILED", {"cause": restored})
@@ -207,6 +227,10 @@ func validate_recovery_state(value: Dictionary) -> Dictionary:
 	if int(snapshot.get("server_tick", -1)) != int(value.get("server_tick", -2)):
 		return _failure("M6_AUTHORITY_TICK_MISMATCH")
 	var components: Dictionary = snapshot.get("domain_components", {})
+	if components.has("earth_outpost"):
+		var outpost = components["earth_outpost"]
+		if not outpost is Dictionary or outpost.is_empty():
+			return _failure("M6_CONSTRUCTION_STATE_INVALID")
 	var durable_state_value = components.get("networked_gameplay_state", {})
 	if not durable_state_value is Dictionary:
 		return _failure("M6_GAMEPLAY_STATE_MISSING")

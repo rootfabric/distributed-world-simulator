@@ -35,6 +35,57 @@ const ROOF_ITEM_ID := "item/00000000-0000-4000-8000-00000000c006"
 const ORE_QUANTITY_BY_STAGE := {0: 2, 1: 4, 2: 2}
 
 
+const TransactionRepository = preload("res://scripts/simulation/transactions/aggregate_transaction_repository.gd")
+const TransactionState = preload("res://scripts/simulation/transactions/aggregate_transaction_state.gd")
+const CHECKPOINT_SCHEMA := "planet_simulator.earth_outpost_checkpoint.v1"
+
+
+# M0 is a working copy. A crash may leave it one build ahead of M4. Re-seed
+# this private repository from the selected M6 generation before bootstrap.
+static func prepare_workspace(root: String, saved: Dictionary) -> Dictionary:
+	var repo = TransactionRepository.new()
+	var configured: Dictionary = repo.configure(root)
+	if not configured.get("success", false):
+		return configured
+	if saved.is_empty():
+		return repo.save_atomic(TransactionState.empty())
+	if saved.get("schema") != CHECKPOINT_SCHEMA:
+		return _failure("V0_P4_CHECKPOINT_SCHEMA_INVALID")
+	for key in ["m0", "build", "gateway"]:
+		if not saved.get(key) is Dictionary or saved[key].is_empty():
+			return _failure("V0_P4_CHECKPOINT_SECTION_INVALID", {"section": key})
+	return repo.save_atomic(saved["m0"])
+
+
+static func capture_checkpoint(parts: Dictionary) -> Dictionary:
+	var committed: Dictionary = parts.m0_bridge.get_committed_state()
+	if not committed.get("success", false):
+		return committed
+	var bundle: Dictionary = parts.gateway.get_state_bundle()
+	if String(bundle.get("checksum", "")).is_empty():
+		return _failure("V0_P4_CHECKPOINT_BUNDLE_INVALID")
+	return {"success": true, "state": {
+		"schema": CHECKPOINT_SCHEMA,
+		"m0": committed.details.state,
+		"build": parts.build_store.to_dict(),
+		"gateway": parts.gateway.export_state(),
+		"bundle_checksum": bundle.checksum,
+	}}
+
+
+static func restore_checkpoint(parts: Dictionary, saved: Dictionary) -> Dictionary:
+	var loaded: Dictionary = parts.build_store.load_dict(saved.build)
+	if not loaded.get("success", false):
+		return loaded
+	loaded = parts.gateway.load_state(saved.gateway)
+	if not loaded.get("success", false):
+		return loaded
+	var bundle: Dictionary = parts.gateway.get_state_bundle()
+	if bundle.get("checksum", "") != saved.get("bundle_checksum", null):
+		return _failure("V0_P4_CHECKPOINT_BUNDLE_MISMATCH")
+	return {"success": true}
+
+
 static func create_gateway(
 	canonical_item_graph,
 	authority_owner_id: String,
@@ -140,6 +191,7 @@ static func create_gateway(
 		"error_code": "",
 		"details": {
 			"gateway": gateway,
+			"build_store": store,
 			"construct_id": CONSTRUCT_ID,
 			"build_plan_id": BUILD_PLAN_ID,
 			"live_port": live_port,

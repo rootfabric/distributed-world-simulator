@@ -276,14 +276,10 @@ class SharedGameplayCheck:
             self.checkpoint('received', 5, 0, 3, 0)
             for role in ('a', 'b'):
                 self.item(role, 'container.close', container_id='container/shared/crate/1')
-            pre_build = self.checkpoint('before-foundation', 5, 0, 3, 0)
-            build = self.rpc('b', 'build', allowed_error='M3_CONSTRUCTION_DURABILITY_CONTRACT_REQUIRED')
-            blocked = not build.get('success')
-            self.report['blocked_checks'] = ['construction', 'construction-recovery', 'continued-construction'] if blocked else []
-            self.report['construction_error'] = build.get('error_code', '')
-            stage, b_quantity = (0, 3) if blocked else (1, 1)
-            built = self.checkpoint('foundation-rejected' if blocked else 'foundation', 5, 0, b_quantity, stage,
-                                    durable(pre_build['a']) if blocked else None)
+            self.checkpoint('before-foundation', 5, 0, 3, 0)
+            self.rpc('b', 'build')
+            stage, b_quantity = 1, 1
+            built = self.checkpoint('foundation', 5, 0, b_quantity, stage)
             preserved = durable(built['a'])
             for role in ('a', 'b'):
                 self.roundtrip(role)
@@ -311,16 +307,12 @@ class SharedGameplayCheck:
             self.approach_resource('a')
             self.rpc('a', 'mine', {'quantity': 4})
             self.checkpoint('recovery-mine', 1, 4, b_quantity, stage)
-            if not blocked:
-                self.rpc('a', 'build')
-                self.checkpoint('walls', 1, 0, 1, 2)
+            self.rpc('a', 'build')
+            self.checkpoint('walls', 1, 0, 1, 2)
             self.approach_resource('b')
             self.item('b', 'item.equip', item_id='item/player/b/p5-mining-tool', slot_id='tool/main')
             self.rpc('b', 'mine', {'quantity': 1})
-            self.checkpoint('last-ore', 0, 4 if blocked else 0, b_quantity + 1, 0 if blocked else 2)
-            if blocked:
-                self.report['executed_gameplay_checks'] = 'PASS'
-                raise AssertionError('FULL_SCENARIO_BLOCKED: M3_CONSTRUCTION_DURABILITY_CONTRACT_REQUIRED')
+            self.checkpoint('last-ore', 0, 0, b_quantity + 1, 2)
             self.rpc('b', 'build')
             final = self.checkpoint('complete', 0, 0, 0, 3)
             require(all(s['outpost']['complete'] for s in final.values()), 'OUTPOST_NOT_COMPLETE')
