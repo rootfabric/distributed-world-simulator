@@ -1,6 +1,7 @@
 extends Node3D
 const Patch = preload("res://scripts/research/ecology/v2/living_patch/patch.gd")
 const Record = preload("res://scripts/research/ecology/v2/living_patch/record.gd")
+const Woody = preload("woody_mesh.gd")
 const Geometry = preload("patch_mesh.gd")
 const Foliage = preload("patch_foliage.gdshader")
 @export var grove := false
@@ -196,7 +197,9 @@ func build_panel() -> void:
 	climate = label("",16,SOFT)
 	r = row()
 	dry_button = button(r,"Засуха",intervene.bind("weather"))
-	button(r,"Убрать полог слева",intervene.bind("clear"))
+	button(r,"Полог слева" if grove else "Убрать полог слева",intervene.bind("clear"))
+	if grove:
+		button(r,"Срез",intervene.bind("top"))
 	label("НАБЛЮДЕНИЕ",14,MINT)
 	r = row()
 	button(r,"Участок",view.bind(0))
@@ -310,7 +313,7 @@ func reset(warm: int) -> void:
 	history.clear()
 	clear_meshes()
 	state = model.create(input.text.to_int(), ["community","ancestor"][modes.selected],
-		["structural","small","off"][genes.selected],{"grove":true,"side":16} if side==16 else ({"grove":true} if grove else {}))
+		["structural","small","off"][genes.selected],{"morph":true,"grove":true,"side":16} if side==16 else ({"morph":true,"grove":true} if grove else {}))
 	for i in warm:
 		history.append(counts_for(state))
 		state = model.step(state,parallel)
@@ -470,10 +473,23 @@ func draw_plants() -> void:
 		var node: MeshInstance3D = plants[p.id]
 		node.visible = visible_tier<0 or Patch.Grove.layer(p.g)==visible_tier
 		var mat: ShaderMaterial = node.material_override
+		if p.has("crown"):
+			key.append(p.crown.revision)
 		if node.get_meta("key",[]) != key:
-			if not meshes.has(key):
-				meshes[key] = Geometry.new().plant(m,p.g,style,key[3])
-			node.mesh = meshes[key]
+			if p.has("crown"):
+				var local: Dictionary = node.get_meta("sections",{})
+				Woody.new().build(p.crown,style==1,key[3],0,p.crown.clock,node,mat,local)
+				node.set_meta("sections",local)
+				var roots := [p.g,p.stage,style,"roots"]
+				if not meshes.has(roots):
+					var underground := m.duplicate()
+					underground.body=m.body.filter(func(w):return w.role=="absorber")
+					meshes[roots]=Geometry.new().plant(underground,p.g,style,false)
+				node.mesh=meshes[roots]
+			else:
+				if not meshes.has(key):
+					meshes[key] = Geometry.new().plant(m,p.g,style,key[3])
+				node.mesh = meshes[key]
 			node.set_meta("key",key)
 			mat.set_shader_parameter("previous",float(node.get_meta("size",0))/m.body.size())
 			node.set_meta("size",m.body.size())
@@ -540,7 +556,7 @@ func refresh() -> void:
 		if grove:
 			detail.text = "%s №%d · пок. %d\n" % [Patch.Grove.NAMES[p.g.habit],p.id,rec.generation]
 		detail.text += "Возраст %d/%d   ·   %s\n" % [p.age,p.g.span,p.reason]
-		detail.text += "Вверх %d   ·   корни %d мм   ·   %d узл.\n" % [m.height,m.depth,m.body.size()]
+		detail.text += "Вверх %d   ·   корни %d мм   ·   %d узл.\n" % [m.height,m.depth,p.crown.wood.size() if p.has("crown") else m.body.size()]
 		detail.text += "Семян %d   ·   укоренилось %d\n" % [p.seeds,children]
 		detail.text += "Запас  %d мДж   %d мг воды   %d мг пищи" % [p.energy,p.water,p.food]
 		if not b.is_empty():

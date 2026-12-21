@@ -134,6 +134,15 @@ static func valid(s: Dictionary) -> bool:
 				return false
 		if p.age != s.tick - row.born + int(row.parent >= 0) or not valid_budget(p) or not p.get("reason") is String:
 			return false
+		if p.has("crown")!=(s.opts.get("morph",false) and p.stage>0 and p.g.habit<4):
+			return false
+		if p.has("crown"):
+			if not p.crown is Dictionary or not Patch.Crown.M.valid_body(p.crown):
+				return false
+			var measured: Dictionary = p.crown.duplicate()
+			Patch.Crown.measure(measured)
+			if measured.shadows!=p.crown.shadows or measured.height!=p.crown.height or measured.area!=p.crown.area:
+				return false
 		if p.stage > p.age or p.age >= p.g.span or p.stress >= ([6,9,13][Patch.Grove.layer(p.g)] if grove else 4) or p.mass != model.form(p).cost:
 			return false
 	return Patch.totals(s) == s.initial

@@ -49,6 +49,9 @@ static func light(pos: Vector3, grid: Dictionary, screen: int) -> int:
 	for h in [0.35,0.75,1.25,2.0,3.0]:
 		if grid.has(voxel(pos+Vector3.UP*h)):
 			power = power*78/100
+	if grid.has("gradient"):
+		var bias: Vector3 = grid.gradient
+		power=power*clampi(grid.ambient+roundi(pos.dot(bias)*310),100,1000)/1000
 	if screen:
 		power = power*clampi(roundi(520+pos.x*screen*400),80,1000)/1000
 	return power
@@ -178,7 +181,7 @@ static func season(p: Dictionary,t: int,offset: Vector3,grid: Dictionary,screen:
 		if seg.state!="live":
 			continue
 		seg.light = light(seg.end+offset,grid,screen)
-		var productive: bool = seg.load<=5 and t-seg.born<=10
+		var productive: bool = seg.load<=5 and (t-seg.born<=10 or grid.has("gradient"))
 		seg.leaf = productive and seg.loss<2
 		if seg.leaf:
 			income += seg.light*40/1000

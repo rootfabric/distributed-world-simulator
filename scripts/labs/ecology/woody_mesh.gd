@@ -45,7 +45,7 @@ func spray(seg: Dictionary,kind: int,idx: int,detail: bool):
 		var end := root+d.normalized()*base*(0.88+0.36*sin(phase+j))
 		tube(root,end,base*0.015,base*0.004,Color("64512a"),3)
 		if not detail:
-			blade(root,end+d.normalized()*base*0.52,base*0.58,tone,phi,3)
+			blade(root,end+d.normalized()*base*1.16,base*1.18,tone,phi,2)
 			continue
 		var n := 10
 		for k in n:
@@ -114,7 +114,11 @@ func section(p: Dictionary,bare: bool,detail: bool,mode: int,tick: int,main: Dic
 			bark=Color("0d8b63").lerp(Color("683d26"),minf(1,(tick-s.born)/10.0))
 		elif mode==2:
 			bark=Color("47495a").lerp(Color("db802a"),s.light/1000.0)
-		stem(a,b,into,out,r*(1.45 if s.parent<0 else 1.0),top,bark,detail or s.load>6)
+		tag=Vector2(0,0.96)
+		if not detail and s.load<9:
+			tube(a,b,r,top,bark,3)
+		else:
+			stem(a,b,into,out,r*(1.45 if s.parent<0 else 1.0),top,bark,detail)
 		height=maxf(height,b.y)
 		extent=maxf(extent,Vector2(b.x,b.z).length())
 		if s.leaf and not bare and mode==0:

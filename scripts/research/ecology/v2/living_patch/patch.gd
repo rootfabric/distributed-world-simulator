@@ -1,5 +1,6 @@
 extends RefCounted
 ## LAB-only patch owner. Published states and cached developmental graphs are immutable.
+const Crown = preload("crown.gd")
 const Grove = preload("grove.gd")
 const Arch = preload("architecture.gd")
 const Field = preload("../local_environment_field_v1.gd")
@@ -24,7 +25,13 @@ func form(p: Dictionary) -> Dictionary:
 	var key: Dictionary = p.g
 	if not cache.has(key):
 		cache[key] = Grove.compile(p.g) if p.g.version==2 else Arch.compile(p.g)
-	return cache[key][p.stage]
+	var m: Dictionary = cache[key][p.stage]
+	if p.has("crown"):
+		m=m.duplicate()
+		m.height=p.crown.height
+		m.area=p.crown.area
+		m.shadows=p.crown.shadows
+	return m
 
 func create(seed_value := 20260912, mode := "community", mutations := "structural",
 		options := {}) -> Dictionary:
@@ -326,6 +333,8 @@ static func advance(p: Dictionary, sample: Dictionary, grants: Dictionary, s: Di
 		death = "age"
 	elif p.stress >= ([6,9,13][Grove.layer(p.g)] if p.g.version==2 else 4):
 		death = "stress"
+	if s.opts.get("morph",false) and death=="":
+		Crown.advance(p,s,orientation(p))
 	return {"plant": p, "seeds": seeds, "death": death}
 
 static func work(index: int, units: Array, results: Array, samples: Dictionary, grants: Dictionary, s: Dictionary, phase: String) -> void:
@@ -376,7 +385,8 @@ func step(source: Dictionary, parallel := true, action := "") -> Dictionary:
 	if source.history.size() > MAX_HISTORY:
 		return fail("HISTORY_FULL")
 	var s := source.duplicate()
-	for key in ["plants", "cells", "flows", "opts"]:
+	s.plants=source.plants.map(func(p):return p.duplicate())
+	for key in ["cells", "flows", "opts"]:
 		s[key] = source[key].duplicate(true)
 	s.history = source.history.duplicate()
 	s.events = []
@@ -394,9 +404,15 @@ func step(source: Dictionary, parallel := true, action := "") -> Dictionary:
 						decay(s,p.cell,stump-retained,0,0)
 						p.mass = retained
 						p.stage = 1
+						if p.has("crown"):
+							Crown.trim(p)
 						continue
 				retire(s, p, "cut")
 				s.plants.erase(p)
+	elif action=="top":
+		for p in s.plants:
+			if p.has("crown") and p.stage>=4:
+				Crown.trim(p)
 	elif action == "dry" or action == "rain":
 		s.opts.dry = action == "dry"
 	climate(s)
