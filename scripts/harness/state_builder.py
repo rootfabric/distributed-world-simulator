@@ -391,23 +391,21 @@ def _validate_event_git_provenance(
              and not snapshot.git("status", "--porcelain", "--", ":(literal)" + event_dir))
     for path, event in zip(event_paths, events):
         relative = _repo_relative(root, path)
+        # Porcelain alone misses assume-unchanged edits. Bind each event
+        # before deciding whether its history needs individual Git queries.
+        try:
+            content = committed_bytes(root, relative, immutable=False)
+            expected = json.dumps(read_json(path, raw=content), sort_keys=True, allow_nan=False)
+            actual = json.dumps(event, sort_keys=True, allow_nan=False)
+        except (TypeError, ValueError) as exc:
+            raise ContractValidationError(f"EVENT_WORKTREE_MUTATION_DETECTED:{relative}") from exc
+        if expected != actual:
+            raise ContractValidationError(f"EVENT_WORKTREE_MUTATION_DETECTED:{relative}")
         if clean and relative.startswith(event_dir + "/"):
             addition = snapshot.single_add(relative)
-            content = snapshot.content(relative, plain=True)
-            if content is not None and b"\r" not in content:
-                if path.is_symlink() or path.resolve() != path.absolute():
-                    raise ContractValidationError(f"EVENT_WORKTREE_MUTATION_DETECTED:{relative}")
-                raw = path.read_bytes()
-                if raw != content:
-                    # Git may normalize CRLF in a clean Windows worktree.
-                    oid = snapshot.git("hash-object", "--path=" + relative, "--stdin", data=raw)
-                    if oid.strip() != snapshot.git("rev-parse", snapshot.head + ":" + relative).strip():
-                        raise ContractValidationError(f"EVENT_WORKTREE_MUTATION_DETECTED:{relative}")
-                if read_json(path, raw=content) != event:
-                    raise ContractValidationError(f"EVENT_WORKTREE_MUTATION_DETECTED:{relative}")
-                if addition and addition in snapshot.ancestors() and event["head_sha"] in snapshot.ancestors():
-                    latest_add = addition
-                    continue
+            if addition and addition in snapshot.ancestors() and event["head_sha"] in snapshot.ancestors():
+                latest_add = addition
+                continue
         # Unusual histories and external subjects still require individual
         # proofs, including the single, explicitly bound reviewer witness.
         code, dirty = _git(root, "status", "--porcelain", "--", relative)

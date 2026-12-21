@@ -9,6 +9,7 @@ from pathlib import Path
 import subprocess
 import sys
 import tempfile
+from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
@@ -108,6 +109,15 @@ class GitFlowTests(unittest.TestCase):
         self.save(EVENT, b"{}\n")
         with scoped_reads(self.root), self.assertRaisesRegex(ContractValidationError, "EVENT_WORKTREE_MUTATION"):
             _validate_event_git_provenance(self.root, [path], [self.event], self.tip)
+        self.save(PREFIX + "/note.txt", b"force individual status checks")
+        for use_batch in (True, False):
+            with self.subTest(batch=use_batch):
+                if use_batch:
+                    with scoped_reads(self.root), self.assertRaisesRegex(ContractValidationError, "EVENT_WORKTREE_MUTATION"):
+                        _validate_event_git_provenance(self.root, [path], [self.event], self.tip)
+                else:
+                    with self.assertRaisesRegex(ContractValidationError, "EVENT_WORKTREE_MUTATION"):
+                        _validate_event_git_provenance(self.root, [path], [self.event], self.tip)
         self.git("update-index", "--no-assume-unchanged", "--", EVENT)
         sibling = self.git("commit-tree", self.base + "^{tree}", "-p", self.base, "-m", "sibling")
         event = dict(self.event, head_sha=sibling)
@@ -118,6 +128,22 @@ class GitFlowTests(unittest.TestCase):
         tip = self.commit("other subject")
         with scoped_reads(self.root), self.assertRaisesRegex(ContractValidationError, "EVENT_SUBJECT_NOT_ANCESTOR"):
             _validate_event_git_provenance(self.root, [path], [event], tip)
+
+    def test_concurrent_main_update_during_acceptance_cannot_mix_snapshots(self):
+        state = {"active_work_order": {"goal_checkpoint": "EXAMPLE"},
+                 "repository": {"origin_main_head_sha": self.base}}
+        bundle = SimpleNamespace(contracts={"harness_policy": {"canonical_branch": "main"},
+                                            "continuation_policy": {}})
+
+        def advance(*args, **kwargs):
+            self.git("update-ref", "refs/remotes/origin/main", self.tip)
+            return {"status": "ACCEPTED"}
+
+        with patch.object(cli, "load_checkpoint_acceptance", side_effect=advance) as lookup:
+            with patch.object(cli, "build_continuation", side_effect=AssertionError("mixed snapshot")):
+                with self.assertRaisesRegex(ContractValidationError, "GIT_SNAPSHOT_CHANGED_RETRY"):
+                    cli._attach_mission_state(self.root, state, bundle)
+        self.assertEqual(self.base, lookup.call_args.kwargs["canonical_head"])
 
     def test_moving_ref_and_scope_cleanup(self):
         with self.assertRaisesRegex(ContractValidationError, "GIT_SNAPSHOT_CHANGED_RETRY"):

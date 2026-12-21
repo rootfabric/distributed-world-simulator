@@ -10,6 +10,7 @@ from .checkpoint_planner import build_plan
 from .continuation import build_continuation
 from .development_preview import preflight
 from .contracts import ContractBundle, ContractValidationError
+from .epoch_validator import current_main_sha
 from .execution_selector import resolve_execution
 from .git_authority import build_git_authority
 from .git_snapshot import pinned_reads
@@ -65,11 +66,12 @@ def _attach_mission_state(
     bundle: ContractBundle,
 ) -> dict[str, object]:
     checkpoint = str(state["active_work_order"]["goal_checkpoint"])  # type: ignore[index]
-    state["checkpoint_acceptance"] = load_checkpoint_acceptance(
-        root,
-        checkpoint,
-        str(bundle.contracts["harness_policy"]["canonical_branch"]),
-    )
+    branch = str(bundle.contracts["harness_policy"]["canonical_branch"])
+    main_sha = state["repository"]["origin_main_head_sha"]  # type: ignore[index]
+    acceptance = load_checkpoint_acceptance(root, checkpoint, branch, canonical_head=main_sha)
+    if current_main_sha(root, branch) != main_sha:
+        raise ContractValidationError("GIT_SNAPSHOT_CHANGED_RETRY")
+    state["checkpoint_acceptance"] = acceptance
     continuation = build_continuation(
         state, bundle.contracts["continuation_policy"], root=root  # type: ignore[arg-type]
     )
