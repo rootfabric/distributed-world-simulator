@@ -1,0 +1,16 @@
+{
+  version: '4.7.1.stable.double.custom_build.a13da4feb',
+  raw: {
+    code: 0,
+    stdout: '4.7.1.stable.double.custom_build.a13da4feb\r\n',
+    stderr: '',
+    timedOut: false
+  }
+}
+managed godot-1
+{"active":0,"auto":false,"broken":[],"builds":1,"closed":true,"energy":1796.69453864329,"error":"","kg":27.0094,"lit":4,"parked":0,"solves":1,"stage":0,"watts":5.50910226118026}
+{"active":0,"auto":false,"broken":[],"builds":1,"closed":false,"energy":1795.40908144902,"error":"","kg":27.0094,"lit":0,"parked":0,"solves":1,"stage":0,"watts":0}
+{"active":0,"auto":false,"broken":[],"builds":1,"closed":true,"energy":1794.30726099678,"error":"","kg":27.0094,"lit":4,"parked":0,"solves":1,"stage":0,"watts":5.50910226118026}
+{"active":1,"auto":false,"broken":["led2"],"builds":2,"closed":true,"energy":1792.17818298195,"error":"","kg":26.9294,"lit":3,"parked":0,"solves":2,"stage":0,"watts":4.21810410280934}
+Error: timeout {"active":2,"auto":false,"broken":["led2","upper"],"builds":3,"closed":true,"energy":1790.77214828101,"error":"","kg":26.8853,"lit":0,"parked":0,"solves":2,"stage":0,"watts":0}
+{"id":"godot-1","exited":false,"exit_code":null,"signal":null,"latest_seq":2,"lines":[{"seq":1,"stream":"stdout","text":"Godot Engine v4.7.1.stable.double.custom_build.a13da4feb (2026-07-13 21:00:28 UTC) - https://godotengine.org"},{"seq":2,"stream":"stdout","text":"OpenGL API 3.3.0 NVIDIA 610.88 - Compatibility - Using Device: NVIDIA - NVIDIA GeForce RTX 4060"}]}

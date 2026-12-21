@@ -1,0 +1,14 @@
+Godot Engine v4.7.1.stable.double.custom_build.a13da4feb (2026-07-13 21:00:28 UTC) - https://godotengine.org
+
+CACHE toggles=10000 us=2729 rebuilds=500 median_us=161 p95_us=217
+FULL kg=27.0094 watts=5.50910226118026
+THREE watts=4.21810410280934 kg=26.9294
+CUT power=0.0 parked=2 idle_visits=0
+MULTI parked=6 active=[]
+DELAY 16 upper pos=(0.07204816858059, 0.01011914379273, 1.23365043970525) contacts=2 v=0.12593055828746 spin=3.42594537889329
+FAIL delayed parking 16
+DELAY 32 upper pos=(0.07292540610744, 0.01011914379273, 1.24088012378479) contacts=2 v=0.12593055828746 spin=3.4259453788933
+FAIL delayed parking 32
+DELAY 35 upper pos=(0.07760564995501, 0.00877917223381, 1.28058974812997) contacts=2 v=0.18005722977388 spin=0.4980179763323
+FAIL delayed parking 35
+LAMP_TEST checks 2172 errors 3

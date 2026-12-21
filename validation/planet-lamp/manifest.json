@@ -1,0 +1,125 @@
+{
+  "head": "7713c7aa2e81eca623dacec8d8ab5b34a50f3a7c",
+  "runs": [
+    {
+      "file": "trial1.txt",
+      "exit": 0,
+      "head": "7713c7aa2e81eca623dacec8d8ab5b34a50f3a7c",
+      "command": "GODOT_BIN --headless --fixed-fps 60 --path . --quit-after 20000 --log-file artifacts/lamp/trial1.log --script res://tests/research/fabric_planet/lamp_test.gd",
+      "BREAKPOINT_RUNTIME_DISABLED": 1
+    },
+    {
+      "file": "trial2.txt",
+      "exit": 0,
+      "head": "7713c7aa2e81eca623dacec8d8ab5b34a50f3a7c",
+      "command": "GODOT_BIN --headless --fixed-fps 60 --path . --quit-after 20000 --log-file artifacts/lamp/trial2.log --script res://tests/research/fabric_planet/lamp_test.gd",
+      "BREAKPOINT_RUNTIME_DISABLED": 1
+    },
+    {
+      "file": "trial3.txt",
+      "exit": 0,
+      "head": "7713c7aa2e81eca623dacec8d8ab5b34a50f3a7c",
+      "command": "GODOT_BIN --headless --fixed-fps 60 --path . --quit-after 20000 --log-file artifacts/lamp/trial3.log --script res://tests/research/fabric_planet/lamp_test.gd",
+      "BREAKPOINT_RUNTIME_DISABLED": 1
+    },
+    {
+      "file": "mcp.txt",
+      "exit": 0,
+      "head": "7713c7aa2e81eca623dacec8d8ab5b34a50f3a7c",
+      "command": "node artifacts/lamp/mcp.cjs",
+      "port": 9498
+    },
+    {
+      "file": "stress.txt",
+      "exit": 1,
+      "head": "25c50f4024209da4fd4485ef36c7de2e39a58c4d",
+      "test_head": "7713c7aa2e81eca623dacec8d8ab5b34a50f3a7c",
+      "command": "GODOT_BIN --headless --fixed-fps 60 --path . --quit-after 20000 --log-file artifacts/lamp/stress.log --script res://tests/research/fabric_planet/lamp_test.gd",
+      "BREAKPOINT_RUNTIME_DISABLED": 1
+    },
+    {
+      "file": "before_mcp.txt",
+      "exit": 1,
+      "head": "25c50f4024209da4fd4485ef36c7de2e39a58c4d",
+      "command": "node artifacts/lamp/mcp.cjs",
+      "port": 9498
+    },
+    {
+      "file": "toolbox.txt",
+      "exit": 0,
+      "head": "25c50f4024209da4fd4485ef36c7de2e39a58c4d",
+      "command": "GODOT_BIN --headless --fixed-fps 60 --path . --quit-after 20000 --log-file artifacts/lamp/toolbox.log --script res://tests/research/fabric_planet/toolbox_test.gd",
+      "BREAKPOINT_RUNTIME_DISABLED": 1
+    },
+    {
+      "file": "salvo.txt",
+      "exit": -1073741819,
+      "head": "25c50f4024209da4fd4485ef36c7de2e39a58c4d",
+      "command": "GODOT_BIN --headless --fixed-fps 60 --path . --quit-after 20000 --log-file artifacts/lamp/salvo.log --script res://tests/research/fabric_planet/salvo_test.gd",
+      "BREAKPOINT_RUNTIME_DISABLED": 1
+    },
+    {
+      "file": "salvo2.txt",
+      "exit": 0,
+      "head": "25c50f4024209da4fd4485ef36c7de2e39a58c4d",
+      "command": "GODOT_BIN --headless --fixed-fps 60 --path . --quit-after 20000 --log-file artifacts/lamp/salvo2.log --script res://tests/research/fabric_planet/salvo_test.gd",
+      "BREAKPOINT_RUNTIME_DISABLED": 1
+    },
+    {
+      "file": "salvo3.txt",
+      "exit": 0,
+      "head": "25c50f4024209da4fd4485ef36c7de2e39a58c4d",
+      "command": "GODOT_BIN --headless --fixed-fps 60 --path . --quit-after 20000 --log-file artifacts/lamp/salvo3.log --script res://tests/research/fabric_planet/salvo_test.gd",
+      "BREAKPOINT_RUNTIME_DISABLED": 1
+    },
+    {
+      "file": "salvo4.txt",
+      "exit": 0,
+      "head": "25c50f4024209da4fd4485ef36c7de2e39a58c4d",
+      "command": "GODOT_BIN --headless --fixed-fps 60 --path . --quit-after 20000 --log-file artifacts/lamp/salvo4.log --script res://tests/research/fabric_planet/salvo_test.gd",
+      "BREAKPOINT_RUNTIME_DISABLED": 1
+    },
+    {
+      "file": "before_trial1.txt",
+      "exit": 0,
+      "head": "25c50f4024209da4fd4485ef36c7de2e39a58c4d",
+      "command": "GODOT_BIN --headless --fixed-fps 60 --path . --quit-after 20000 --log-file artifacts/lamp/trial1.log --script res://tests/research/fabric_planet/lamp_test.gd",
+      "BREAKPOINT_RUNTIME_DISABLED": 1
+    },
+    {
+      "file": "before_trial2.txt",
+      "exit": 0,
+      "head": "25c50f4024209da4fd4485ef36c7de2e39a58c4d",
+      "command": "GODOT_BIN --headless --fixed-fps 60 --path . --quit-after 20000 --log-file artifacts/lamp/trial2.log --script res://tests/research/fabric_planet/lamp_test.gd",
+      "BREAKPOINT_RUNTIME_DISABLED": 1
+    },
+    {
+      "file": "before_trial3.txt",
+      "exit": 0,
+      "head": "25c50f4024209da4fd4485ef36c7de2e39a58c4d",
+      "command": "GODOT_BIN --headless --fixed-fps 60 --path . --quit-after 20000 --log-file artifacts/lamp/trial3.log --script res://tests/research/fabric_planet/lamp_test.gd",
+      "BREAKPOINT_RUNTIME_DISABLED": 1
+    }
+  ],
+  "sha256": {
+    "trial1.txt": "43fd784647ab7612fffc6141625873fd13229134794501bc06096a8d93dbecb7",
+    "trial2.txt": "a47d21c4307daaee585255d5f6dee2ba5b69f2b2f2dc9ba012a080b4f60c4998",
+    "trial3.txt": "3040e8338c813abbac8fe93de6672650e58dad00e669da036917be369b42f4fb",
+    "mcp.txt": "64a1901614f532f2c0e4dfb1aa1bb07d99f968f48d5d168053d7ac6021cc06cf",
+    "stress.txt": "87ba54cde8c2ffabfa15f7f9e0c9c498fa8f4dcb39f5eca58d3b2e0fe1134c31",
+    "before_mcp.txt": "0e491fd3d0a6dfcf7d24b9a86e033c75d032c938b4f241a909d948ee8e9c668a",
+    "toolbox.txt": "3aaea63b277a23baff624032a670b54465398d3341abdd93c180b3bbe2ac397a",
+    "salvo.txt": "e7b33bf9f161d6cabd76f43951a0a45b365249e7cd624d957de46f9b855ca671",
+    "salvo2.txt": "14854e94124d77d7f456607a8898212a8201165fd27ca152b82d35ab3bf53722",
+    "salvo3.txt": "fe9459610eb318bf871cf714c89264a22d767d4afe179723ee36910bdcd09a0f",
+    "salvo4.txt": "f9ff4adefd6a9270ac4edcff4c0af4f2b961afcc59f1eb5f15d3f58a0b5517db",
+    "before_trial1.txt": "e5245cf5e9419b777b8ccf5c45b244dc646bdf974b99a634ff304b7716ca4d18",
+    "before_trial2.txt": "a17659006fe66bb6f2948da32666aa14050af7a3e44148499a2b326e407d8125",
+    "before_trial3.txt": "a1af357516b32ebf6fdafaac1798cf7d2bebc2ccd59c109fc14ffa8973f7aecc",
+    "on.png": "38eaee3d84a0b3b7f508b935344e5864979602cdfb73f83adfadefc29511f996",
+    "off.png": "5dcfb05bfaffaac5c2614e2763ae7fb5ccd1f21126f136691c9dc45b6b268f8f",
+    "three.png": "541772bc8c4cd228228798ac6709e64ebda6f09c260286b9c37646307d03bfb0",
+    "cut.png": "c9c70d4ce09d0ee437801b69dea1a3b86b4d4819b0a6a4c046d795a160eaef02",
+    "mcp.cjs": "842d56f4edc2d942d922830faaef2cacbf275f71a56ac513f7b1b110200bf851"
+  }
+}
