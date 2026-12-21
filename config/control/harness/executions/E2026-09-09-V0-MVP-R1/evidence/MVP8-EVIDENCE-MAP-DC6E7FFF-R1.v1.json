@@ -1,0 +1,48 @@
+{
+  "schema": "distributed_world_simulator.harness_evidence_map.v1",
+  "work_order_id": "V0-MVP-R1-WO-001",
+  "program": "V0",
+  "checkpoint": "V0_PLAYABLE_SEAMLESS_PLANET_COMPOSITION_ACCEPTANCE",
+  "risk_class": "CRITICAL",
+  "evidence_head_sha": "dc6e7fffa27d764ea09ded949d50b99a32fa4d9b",
+  "intent": "Воспроизведение двухфазной нагрузки MVP8 с подключением двух клиентов, переходами между серверами, переподключением и восстановлением после перезапуска.",
+  "root_cause_or_reason": "Итоговая версия теста выполняет холодный импорт Godot. Событие 0068 фиксирует результат для dc6e7fff, дерево 8fc0044ff42ad502e6457593a185465af7d2a825.",
+  "changed_surfaces": [
+    "tests/integration/test_v0_mvp_8_bounded_workload.py"
+  ],
+  "canonical_owner": "MVP8 собирает существующие механизмы сетевой игры, Matter, Item Graph и Construction. Тест отвечает за запуск процессов и проверку результатов.",
+  "entry_points": [
+    "tests/integration/test_v0_mvp_8_bounded_workload.py"
+  ],
+  "callers": [
+    "MVP8 bounded workload",
+    "config/control/harness/executions/E2026-09-09-V0-MVP-R1/verifications/MVP8-INDEPENDENT-VERIFICATION-DC6E7FFF-R1.v1.json"
+  ],
+  "callees": [
+    "v0_mvp8_gateway_process.gd",
+    "v0_mvp8_authority_process.gd",
+    "v0_mvp8_graphical_client.gd",
+    "v0_mvp8_resume_client.gd"
+  ],
+  "sibling_surfaces_checked": [
+    "config/control/harness/executions/E2026-09-09-V0-MVP-R1/events/V0-MVP-R1-WO-001/0068-mvp8-evidence-map-final.v1.json",
+    "config/control/harness/executions/E2026-09-09-V0-MVP-R1/evidence/MVP8-LEAF-CLOSURE-DC6E7FFF-R1.v1.json#exact_windows — 20/20 проверок, 14/14 отрицательных контролей, 10 переходов.",
+    "config/control/harness/executions/E2026-09-09-V0-MVP-R1/evidence/MVP8-LEAF-CLOSURE-DC6E7FFF-R1.v1.json#world_core — Windows 349/349, 354 шага без ошибок. Linux на том же SHA, запуск 35604596753, SUCCESS.",
+    "config/control/harness/executions/E2026-09-09-V0-MVP-R1/verifications/MVP8-INDEPENDENT-REVIEW-DC6E7FFF-R1.v1.json",
+    "config/control/harness/executions/E2026-09-09-V0-MVP-R1/verifications/MVP8-INDEPENDENT-VERIFICATION-DC6E7FFF-R1.v1.json"
+  ],
+  "canonical_truth_changed": false,
+  "architecture_ownership_changed": false,
+  "focused_validation": "PASS",
+  "full_regression": "PASS",
+  "review_verdict": "PASS",
+  "pc0": "NOT_RUN",
+  "directional_pc0": "NOT_RUN",
+  "evidence_gaps": [
+    "В разделе pc0 отчёта верификатора запуск 35513137221 привязан к 90bc1026f0f5749492107191233330f87c8c70df. Для dc6e7fff отдельный результат PC0 и направленной проверки не подтверждён."
+  ],
+  "production_diff_summary": "Относительно 6779af78c8cde642abf8bdfc868e905dc48a763f изменён только интеграционный тест.",
+  "remaining_risks": [
+    "Проверен этап MVP8 на указанном SHA. Общая сборка V0 и последующие изменения требуют собственных проверок."
+  ]
+}
