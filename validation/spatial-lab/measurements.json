@@ -1,0 +1,808 @@
+{
+  "source": "ea2e8f901e82c3e8f7f6dc670680663cde78e382",
+  "build": "a13da4feb",
+  "runs": {
+    "compare": {
+      "hz": 30,
+      "graphics": false,
+      "tick_count": 284,
+      "balance": {
+        "dug": 18,
+        "walls": 9,
+        "box": "box/1",
+        "items": 50000
+      },
+      "receipt_count": 568,
+      "walks": {
+        "BA": 3,
+        "CA": 2,
+        "AB": 2,
+        "AC": 1
+      },
+      "peak_ghosts": 2,
+      "state_excluding_epochs": "c68ade08db5d78d4d7e2b58f6177ee2ae934671e84b40846fa2151b7c7280ccf",
+      "fault": "",
+      "selected": [
+        "2-1",
+        "2-2",
+        "3-1",
+        "3-2"
+      ],
+      "run_folder": "1797836513804079700",
+      "summary_sha256": "d7c5da94b3ff9e13ea6b53b136cfb34ae5304526f72b4219720d9994bb46178b",
+      "same_receipts_sha256": "54f75b33f70949e1809e38aaea731e6a6074419b2a3e27b2fa35b2b5e1418880",
+      "barriers_ms": [
+        7.919,
+        8.063
+      ],
+      "barrier_p95_ms": 8.063,
+      "walks_with_box": 8,
+      "stale_writes_rejected": 2,
+      "startup_ms": [
+        204.05
+      ],
+      "abort_count": 0,
+      "recoveries": 0,
+      "modes": {
+        "dynamic": {
+          "AB": {
+            "ticks": 90,
+            "over_budget": 0,
+            "tick_p95_ms": 18.781,
+            "tick_max_ms": 19.201,
+            "slowest_worker_p95_us": 6444,
+            "total_worker_p95_us": 8219
+          },
+          "ABC": {
+            "ticks": 180,
+            "over_budget": 0,
+            "tick_p95_ms": 14.943,
+            "tick_max_ms": 21.923,
+            "slowest_worker_p95_us": 4854,
+            "total_worker_p95_us": 10622
+          },
+          "COPY_C": {
+            "ticks": 4,
+            "over_budget": 0,
+            "tick_p95_ms": 24.11,
+            "tick_max_ms": 24.11,
+            "slowest_worker_p95_us": 6242,
+            "total_worker_p95_us": 10786
+          },
+          "RETURN": {
+            "ticks": 4,
+            "over_budget": 0,
+            "tick_p95_ms": 24.307,
+            "tick_max_ms": 24.307,
+            "slowest_worker_p95_us": 6013,
+            "total_worker_p95_us": 11000
+          },
+          "START_C": {
+            "ticks": 6,
+            "over_budget": 0,
+            "tick_p95_ms": 18.437,
+            "tick_max_ms": 18.437,
+            "slowest_worker_p95_us": 6281,
+            "total_worker_p95_us": 7545
+          }
+        },
+        "baseline": {
+          "AB": {
+            "ticks": 284,
+            "over_budget": 0,
+            "tick_p95_ms": 18.547,
+            "tick_max_ms": 23.436,
+            "slowest_worker_p95_us": 6605,
+            "total_worker_p95_us": 8515
+          }
+        },
+        "static": {
+          "ABC": {
+            "ticks": 284,
+            "over_budget": 0,
+            "tick_p95_ms": 15.427,
+            "tick_max_ms": 17.577,
+            "slowest_worker_p95_us": 4761,
+            "total_worker_p95_us": 9095
+          }
+        }
+      }
+    },
+    "visual": {
+      "hz": 30,
+      "graphics": true,
+      "tick_count": 285,
+      "balance": {
+        "dug": 18,
+        "walls": 9,
+        "box": "box/1",
+        "items": 10000
+      },
+      "receipt_count": 570,
+      "walks": {
+        "BA": 3,
+        "CA": 2,
+        "AB": 2,
+        "AC": 1
+      },
+      "peak_ghosts": 2,
+      "state_excluding_epochs": "dbf84a4fb71c2b0043f3a10df737f5e235ae457055b5295e9256f701fbcc1ffb",
+      "fault": "",
+      "selected": [
+        "2-1",
+        "2-2",
+        "3-1",
+        "3-2"
+      ],
+      "run_folder": "1797836545059207500",
+      "summary_sha256": "59db3db8416bb01c24d4b3069845eaf757e051b77d89c69d67ff783fe4322614",
+      "same_receipts_sha256": "1629db4876250a1b038b873e5a316a8782e2f2e230f21b0fb2a5f4cce8887253",
+      "barriers_ms": [
+        4.702,
+        5.15
+      ],
+      "barrier_p95_ms": 5.15,
+      "walks_with_box": 8,
+      "stale_writes_rejected": 2,
+      "startup_ms": [
+        236.18
+      ],
+      "abort_count": 0,
+      "recoveries": 0,
+      "modes": {
+        "dynamic": {
+          "AB": {
+            "ticks": 90,
+            "over_budget": 0,
+            "tick_p95_ms": 13.77,
+            "tick_max_ms": 16.268,
+            "slowest_worker_p95_us": 1866,
+            "total_worker_p95_us": 2346
+          },
+          "ABC": {
+            "ticks": 180,
+            "over_budget": 0,
+            "tick_p95_ms": 12.265,
+            "tick_max_ms": 14.753,
+            "slowest_worker_p95_us": 1460,
+            "total_worker_p95_us": 3093
+          },
+          "COPY_C": {
+            "ticks": 4,
+            "over_budget": 0,
+            "tick_p95_ms": 13.919,
+            "tick_max_ms": 13.919,
+            "slowest_worker_p95_us": 1876,
+            "total_worker_p95_us": 3160
+          },
+          "RETURN": {
+            "ticks": 4,
+            "over_budget": 0,
+            "tick_p95_ms": 15.55,
+            "tick_max_ms": 15.55,
+            "slowest_worker_p95_us": 1650,
+            "total_worker_p95_us": 3689
+          },
+          "START_C": {
+            "ticks": 7,
+            "over_budget": 0,
+            "tick_p95_ms": 13.279,
+            "tick_max_ms": 13.279,
+            "slowest_worker_p95_us": 2136,
+            "total_worker_p95_us": 2730
+          }
+        }
+      }
+    },
+    "endurance": {
+      "hz": 60,
+      "graphics": false,
+      "tick_count": 2683,
+      "balance": {
+        "dug": 168,
+        "walls": 83,
+        "box": "box/1",
+        "items": 10000
+      },
+      "receipt_count": 5366,
+      "walks": {
+        "BA": 24,
+        "AC": 18,
+        "CA": 18,
+        "AB": 24
+      },
+      "peak_ghosts": 2,
+      "state_excluding_epochs": "727d89d812049fe3ab44d2cdf5cde783302ffe5865870c0aacc780f9b8ff0f76",
+      "fault": "",
+      "selected": [
+        "2-1",
+        "2-2",
+        "3-1",
+        "3-2"
+      ],
+      "run_folder": "1797836460499832900",
+      "summary_sha256": "d487c8e52516fd53721ed4e14f6eaffc093fade76b453d64c058386b4294ea07",
+      "same_receipts_sha256": "0871904b2031abc87850770437d8ea50c11c520620e53ae97b88b9dfe0579b83",
+      "barriers_ms": [
+        2.595,
+        2.62,
+        2.679,
+        2.738,
+        2.879,
+        2.928,
+        2.949,
+        3.025,
+        3.114,
+        3.129,
+        4.37,
+        4.513,
+        4.562,
+        4.59,
+        4.619,
+        4.664,
+        4.669,
+        4.679,
+        4.701,
+        4.703,
+        4.758,
+        4.763,
+        4.767,
+        4.773,
+        4.799,
+        4.842,
+        4.847,
+        4.901,
+        4.922,
+        4.939,
+        4.944,
+        4.989,
+        5.007,
+        5.016,
+        5.054,
+        5.128,
+        5.157,
+        5.289,
+        6.82,
+        6.954
+      ],
+      "barrier_p95_ms": 5.289,
+      "walks_with_box": 84,
+      "stale_writes_rejected": 40,
+      "startup_ms": [
+        221.7,
+        222.04,
+        237.95,
+        221.28,
+        238.08,
+        222.1,
+        237.93,
+        239.29,
+        237.91,
+        232.33,
+        313.51,
+        223.98,
+        221.88,
+        219.78,
+        216.98,
+        240.04,
+        237.93,
+        204.13,
+        222.01,
+        239.87
+      ],
+      "abort_count": 0,
+      "recoveries": 0,
+      "modes": {
+        "dynamic": {
+          "AB": {
+            "ticks": 252,
+            "over_budget": 0,
+            "tick_p95_ms": 10.557,
+            "tick_max_ms": 13.311,
+            "slowest_worker_p95_us": 1720,
+            "total_worker_p95_us": 2241
+          },
+          "ABC": {
+            "ticks": 2000,
+            "over_budget": 0,
+            "tick_p95_ms": 7.72,
+            "tick_max_ms": 16.021,
+            "slowest_worker_p95_us": 1374,
+            "total_worker_p95_us": 2861
+          },
+          "COPY_C": {
+            "ticks": 80,
+            "over_budget": 0,
+            "tick_p95_ms": 11.723,
+            "tick_max_ms": 15.336,
+            "slowest_worker_p95_us": 1992,
+            "total_worker_p95_us": 3140
+          },
+          "RETURN": {
+            "ticks": 80,
+            "over_budget": 1,
+            "tick_p95_ms": 12.593,
+            "tick_max_ms": 17.247,
+            "slowest_worker_p95_us": 1502,
+            "total_worker_p95_us": 3293
+          },
+          "START_C": {
+            "ticks": 271,
+            "over_budget": 3,
+            "tick_p95_ms": 10.717,
+            "tick_max_ms": 20.768,
+            "slowest_worker_p95_us": 2112,
+            "total_worker_p95_us": 2727
+          }
+        }
+      }
+    },
+    "before": {
+      "hz": 30,
+      "graphics": false,
+      "tick_count": 157,
+      "balance": {
+        "dug": 10,
+        "walls": 5,
+        "box": "box/1",
+        "items": 1000
+      },
+      "receipt_count": 314,
+      "walks": {
+        "BA": 2,
+        "AC": 1,
+        "CA": 1,
+        "AB": 1
+      },
+      "peak_ghosts": 2,
+      "state_excluding_epochs": "02235b7c8132a2e9b206c3304ba7e2eed337fee2c23177f505ece0435fe8c09f",
+      "fault": "before",
+      "selected": [
+        "2-1",
+        "2-2",
+        "3-1",
+        "3-2"
+      ],
+      "run_folder": "1797836409779069800",
+      "summary_sha256": "0022fbbe4b7b8bce1f6a62f17dfc31cd810c02a0b4ac686c59b889693ab02abe",
+      "same_receipts_sha256": "3ce5ed79612821fdc6fc0d21a0fe486a8d3bb410c0bd855bdda8a6937d8d80d7",
+      "barriers_ms": [
+        2.513,
+        2.62
+      ],
+      "barrier_p95_ms": 2.62,
+      "walks_with_box": 5,
+      "stale_writes_rejected": 2,
+      "startup_ms": [
+        235.55,
+        236.13
+      ],
+      "abort_count": 1,
+      "recoveries": 0,
+      "modes": {
+        "dynamic": {
+          "AB": {
+            "ticks": 31,
+            "over_budget": 0,
+            "tick_p95_ms": 9.375,
+            "tick_max_ms": 12.864,
+            "slowest_worker_p95_us": 526,
+            "total_worker_p95_us": 717
+          },
+          "ABC": {
+            "ticks": 100,
+            "over_budget": 0,
+            "tick_p95_ms": 5.705,
+            "tick_max_ms": 7.275,
+            "slowest_worker_p95_us": 370,
+            "total_worker_p95_us": 729
+          },
+          "COPY_C": {
+            "ticks": 8,
+            "over_budget": 0,
+            "tick_p95_ms": 14.076,
+            "tick_max_ms": 14.076,
+            "slowest_worker_p95_us": 328,
+            "total_worker_p95_us": 696
+          },
+          "RETURN": {
+            "ticks": 4,
+            "over_budget": 0,
+            "tick_p95_ms": 6.841,
+            "tick_max_ms": 6.841,
+            "slowest_worker_p95_us": 288,
+            "total_worker_p95_us": 676
+          },
+          "START_C": {
+            "ticks": 14,
+            "over_budget": 0,
+            "tick_p95_ms": 5.573,
+            "tick_max_ms": 5.573,
+            "slowest_worker_p95_us": 579,
+            "total_worker_p95_us": 779
+          }
+        }
+      }
+    },
+    "after": {
+      "hz": 30,
+      "graphics": false,
+      "tick_count": 197,
+      "balance": {
+        "dug": 14,
+        "walls": 6,
+        "box": "box/1",
+        "items": 10000
+      },
+      "receipt_count": 394,
+      "walks": {
+        "BA": 2,
+        "AC": 1,
+        "CA": 1,
+        "AB": 1
+      },
+      "peak_ghosts": 2,
+      "state_excluding_epochs": "dd241a37a5809ffb6bd010802384f6a97a03d58724b0ed183bd3e3ddc019abbd",
+      "fault": "after",
+      "selected": [
+        "1-1",
+        "2-0",
+        "2-1"
+      ],
+      "run_folder": "1797836415863547000",
+      "summary_sha256": "755c8e429bdbcfc6d9950abe687cfb0795eab195f7d386539a4d2d3e63ecae22",
+      "same_receipts_sha256": "7c0f4779a9be0c947631c46cb239deb3b2ee6f09db3150d3322fe74dd26e4c00",
+      "barriers_ms": [
+        4.703,
+        246.603
+      ],
+      "barrier_p95_ms": 246.603,
+      "walks_with_box": 5,
+      "stale_writes_rejected": 2,
+      "startup_ms": [
+        236.02
+      ],
+      "abort_count": 0,
+      "recoveries": 1,
+      "modes": {
+        "dynamic": {
+          "AB": {
+            "ticks": 44,
+            "over_budget": 0,
+            "tick_p95_ms": 7.484,
+            "tick_max_ms": 12.291,
+            "slowest_worker_p95_us": 1883,
+            "total_worker_p95_us": 2187
+          },
+          "ABC": {
+            "ticks": 140,
+            "over_budget": 0,
+            "tick_p95_ms": 6.98,
+            "tick_max_ms": 7.34,
+            "slowest_worker_p95_us": 1414,
+            "total_worker_p95_us": 2948
+          },
+          "COPY_C": {
+            "ticks": 3,
+            "over_budget": 1,
+            "tick_p95_ms": 256.181,
+            "tick_max_ms": 256.181,
+            "slowest_worker_p95_us": 2546,
+            "total_worker_p95_us": 4474
+          },
+          "RETURN": {
+            "ticks": 3,
+            "over_budget": 0,
+            "tick_p95_ms": 10.821,
+            "tick_max_ms": 10.821,
+            "slowest_worker_p95_us": 1343,
+            "total_worker_p95_us": 2692
+          },
+          "START_C": {
+            "ticks": 7,
+            "over_budget": 0,
+            "tick_p95_ms": 9.531,
+            "tick_max_ms": 9.531,
+            "slowest_worker_p95_us": 1727,
+            "total_worker_p95_us": 2286
+          }
+        },
+        "baseline": {
+          "AB": {
+            "ticks": 197,
+            "over_budget": 0,
+            "tick_p95_ms": 9.083,
+            "tick_max_ms": 12.852,
+            "slowest_worker_p95_us": 2777,
+            "total_worker_p95_us": 3543
+          }
+        },
+        "static": {
+          "ABC": {
+            "ticks": 197,
+            "over_budget": 0,
+            "tick_p95_ms": 8.422,
+            "tick_max_ms": 10.878,
+            "slowest_worker_p95_us": 2086,
+            "total_worker_p95_us": 4389
+          }
+        }
+      }
+    },
+    "single": {
+      "hz": 30,
+      "graphics": false,
+      "tick_count": 155,
+      "balance": {
+        "dug": 10,
+        "walls": 4,
+        "box": "box/1",
+        "items": 100
+      },
+      "receipt_count": 310,
+      "walks": {
+        "BA": 3,
+        "AC": 2,
+        "CA": 2,
+        "AB": 2
+      },
+      "peak_ghosts": 2,
+      "state_excluding_epochs": "c652a46c23e8c3b2a21b7a86b3c173f8fdd2bb5e1bf356f483c01bfe7df604eb",
+      "fault": "",
+      "selected": [
+        "4-2"
+      ],
+      "run_folder": "1797836576098330100",
+      "summary_sha256": "96720aa2864b663dbe528ea60f6ad044fb30b2673c547fb636a1605d905f4f47",
+      "same_receipts_sha256": "954f55df6d52f19301ac1abde2d8621a3a67258ba1c9a6870a4f059a4128feb8",
+      "barriers_ms": [
+        2.747,
+        2.994
+      ],
+      "barrier_p95_ms": 2.994,
+      "walks_with_box": 9,
+      "stale_writes_rejected": 2,
+      "startup_ms": [
+        271.96
+      ],
+      "abort_count": 0,
+      "recoveries": 0,
+      "modes": {
+        "dynamic": {
+          "AB": {
+            "ticks": 30,
+            "over_budget": 0,
+            "tick_p95_ms": 5.257,
+            "tick_max_ms": 10.008,
+            "slowest_worker_p95_us": 353,
+            "total_worker_p95_us": 443
+          },
+          "ABC": {
+            "ticks": 115,
+            "over_budget": 0,
+            "tick_p95_ms": 4.965,
+            "tick_max_ms": 5.538,
+            "slowest_worker_p95_us": 281,
+            "total_worker_p95_us": 496
+          },
+          "COPY_C": {
+            "ticks": 1,
+            "over_budget": 0,
+            "tick_p95_ms": 7.427,
+            "tick_max_ms": 7.427,
+            "slowest_worker_p95_us": 171,
+            "total_worker_p95_us": 317
+          },
+          "RETURN": {
+            "ticks": 1,
+            "over_budget": 0,
+            "tick_p95_ms": 8.796,
+            "tick_max_ms": 8.796,
+            "slowest_worker_p95_us": 168,
+            "total_worker_p95_us": 402
+          },
+          "START_C": {
+            "ticks": 8,
+            "over_budget": 0,
+            "tick_p95_ms": 5.221,
+            "tick_max_ms": 5.221,
+            "slowest_worker_p95_us": 213,
+            "total_worker_p95_us": 379
+          }
+        }
+      }
+    },
+    "saturation": {
+      "hz": 30,
+      "graphics": false,
+      "tick_count": 225,
+      "balance": {
+        "dug": 15,
+        "walls": 7,
+        "box": "box/1",
+        "items": 100000
+      },
+      "receipt_count": 450,
+      "walks": {
+        "BA": 2,
+        "CA": 2,
+        "AB": 2,
+        "AC": 1
+      },
+      "peak_ghosts": 2,
+      "state_excluding_epochs": "8f14772294578036b2f5e7c0b61e45d0a9cf3563579ce821a003dd7d413e60a6",
+      "fault": "",
+      "selected": [
+        "2-1",
+        "2-2",
+        "3-1",
+        "3-2"
+      ],
+      "run_folder": "1797836582218514700",
+      "summary_sha256": "d1e2dc0c42d36f15a0f65a77a88d1f5e4c9c0942898e40a6e6e7feb27cbae087",
+      "same_receipts_sha256": "a985187df09fe6035a3fb7ac505c3fec405deaf46819651c00661228d416cbbf",
+      "barriers_ms": [
+        12.776,
+        18.205
+      ],
+      "barrier_p95_ms": 18.205,
+      "walks_with_box": 7,
+      "stale_writes_rejected": 2,
+      "startup_ms": [
+        284.49
+      ],
+      "abort_count": 0,
+      "recoveries": 0,
+      "modes": {
+        "dynamic": {
+          "AB": {
+            "ticks": 64,
+            "over_budget": 20,
+            "tick_p95_ms": 37.291,
+            "tick_max_ms": 44.291,
+            "slowest_worker_p95_us": 16318,
+            "total_worker_p95_us": 19388
+          },
+          "ABC": {
+            "ticks": 145,
+            "over_budget": 1,
+            "tick_p95_ms": 28.953,
+            "tick_max_ms": 35.566,
+            "slowest_worker_p95_us": 10864,
+            "total_worker_p95_us": 21904
+          },
+          "COPY_C": {
+            "ticks": 4,
+            "over_budget": 4,
+            "tick_p95_ms": 59.011,
+            "tick_max_ms": 59.011,
+            "slowest_worker_p95_us": 14840,
+            "total_worker_p95_us": 26862
+          },
+          "RETURN": {
+            "ticks": 4,
+            "over_budget": 3,
+            "tick_p95_ms": 48.999,
+            "tick_max_ms": 48.999,
+            "slowest_worker_p95_us": 14571,
+            "total_worker_p95_us": 25915
+          },
+          "START_C": {
+            "ticks": 8,
+            "over_budget": 3,
+            "tick_p95_ms": 42.77,
+            "tick_max_ms": 42.77,
+            "slowest_worker_p95_us": 17737,
+            "total_worker_p95_us": 21470
+          }
+        }
+      }
+    },
+    "compare100": {
+      "hz": 30,
+      "graphics": false,
+      "tick_count": 287,
+      "balance": {
+        "dug": 18,
+        "walls": 9,
+        "box": "box/1",
+        "items": 100000
+      },
+      "receipt_count": 574,
+      "walks": {
+        "BA": 3,
+        "CA": 2,
+        "AB": 2,
+        "AC": 1
+      },
+      "peak_ghosts": 2,
+      "state_excluding_epochs": "df531c025ab7c650e204f76a9b2a1e3e17a688cb0d658500bd755eed6083d239",
+      "fault": "",
+      "selected": [
+        "2-1",
+        "2-2",
+        "3-1",
+        "3-2"
+      ],
+      "run_folder": "1797836615540059100",
+      "summary_sha256": "771d2be2c2e499700af17ba745ca8ea4d80267eff4017224b845f446c21ccb55",
+      "same_receipts_sha256": "e98d131605aaec792d497eacbf09ec53cd05e95e3abb1d7df379c57b457f3062",
+      "barriers_ms": [
+        12.965,
+        20.604
+      ],
+      "barrier_p95_ms": 20.604,
+      "walks_with_box": 8,
+      "stale_writes_rejected": 2,
+      "startup_ms": [
+        344.24
+      ],
+      "abort_count": 0,
+      "recoveries": 0,
+      "modes": {
+        "dynamic": {
+          "AB": {
+            "ticks": 90,
+            "over_budget": 64,
+            "tick_p95_ms": 44.014,
+            "tick_max_ms": 50.024,
+            "slowest_worker_p95_us": 20151,
+            "total_worker_p95_us": 23567
+          },
+          "ABC": {
+            "ticks": 180,
+            "over_budget": 3,
+            "tick_p95_ms": 29.177,
+            "tick_max_ms": 38.028,
+            "slowest_worker_p95_us": 11713,
+            "total_worker_p95_us": 23309
+          },
+          "COPY_C": {
+            "ticks": 4,
+            "over_budget": 4,
+            "tick_p95_ms": 72.817,
+            "tick_max_ms": 72.817,
+            "slowest_worker_p95_us": 21870,
+            "total_worker_p95_us": 44695
+          },
+          "RETURN": {
+            "ticks": 4,
+            "over_budget": 3,
+            "tick_p95_ms": 47.164,
+            "tick_max_ms": 47.164,
+            "slowest_worker_p95_us": 14755,
+            "total_worker_p95_us": 25609
+          },
+          "START_C": {
+            "ticks": 9,
+            "over_budget": 9,
+            "tick_p95_ms": 42.149,
+            "tick_max_ms": 42.149,
+            "slowest_worker_p95_us": 20297,
+            "total_worker_p95_us": 26270
+          }
+        },
+        "baseline": {
+          "AB": {
+            "ticks": 287,
+            "over_budget": 26,
+            "tick_p95_ms": 34.066,
+            "tick_max_ms": 41.492,
+            "slowest_worker_p95_us": 14695,
+            "total_worker_p95_us": 17442
+          }
+        },
+        "static": {
+          "ABC": {
+            "ticks": 287,
+            "over_budget": 9,
+            "tick_p95_ms": 30.853,
+            "tick_max_ms": 39.496,
+            "slowest_worker_p95_us": 12279,
+            "total_worker_p95_us": 24019
+          }
+        }
+      }
+    }
+  }
+}
