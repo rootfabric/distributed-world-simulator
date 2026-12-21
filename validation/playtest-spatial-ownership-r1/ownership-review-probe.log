@@ -1,0 +1,5 @@
+PASS no mutation on pre-decision crash
+PASS post-decision crash, warm replacement, two ownership fences, cut retained
+PASS revalidate proposal after death before M6 ack, deny duplicate confirm
+PASS lost install ack, replacement reads committed state without re-executing
+PASS reverse merge, no writes of former C, final state preserved
