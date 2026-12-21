@@ -39,7 +39,7 @@ def start(role):
                DWS_PLAYTEST_SOURCE_HEAD=HEAD, DWS_PLAYTEST_DATA_ROOT=str(folder),
                APPDATA=str(folder), LOCALAPPDATA=str(folder), USERPROFILE=str(folder), HOME=str(folder))
     engine = [str(GODOT), "--path", str(ROOT), "--max-fps", "60", "--disable-vsync"]
-    args = ["--network-mvp", "--world=earth", "--server-address=127.0.0.1", f"--server-port={udp}",
+    args = ["--network-debug", "--network-debug-stay-open", "--network-mvp", "--world=earth", "--server-address=127.0.0.1", f"--server-port={udp}",
             f"--instance-id={slot}", f"--node-id={slot}-{role}", "--shutdown-after-ms=300000",
             "--network-build-id=" + PROFILE["network_build_id"], "--network-git-commit=" + HEAD]
     if server:

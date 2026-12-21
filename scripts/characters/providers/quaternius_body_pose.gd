@@ -44,6 +44,7 @@ func advance(delta: float, root: Node3D, airborne: bool, crouched: bool, mount: 
 	if bones.has("Head"):
 		var point := root.to_local(skeleton.to_global(_joint("Head")))
 		forward = clampf((point.z - 0.045) * 1.2, 0.0, 0.52)
+	forward *= 1.0 - crouch * 0.37
 	view_offset = Vector3(-lean * 0.19, -0.69 * crouch - _landing - absf(lean) * 0.032, forward)
 	if not bones.has_all(["upperarm_r", "lowerarm_r", "hand_r", "middle_01_r"]):
 		return
@@ -83,7 +84,7 @@ func _reach_lamp() -> void:
 	var upper := elbow.distance_to(shoulder)
 	var lower := wrist.distance_to(elbow)
 	var aim := Vector3(0, sin(pitch), cos(pitch))
-	var goal := Vector3(-0.055, 0.06 + 0.32 * aim.y, 0.48 - 0.08 * absf(aim.y))
+	var goal := Vector3(-0.035, 0.135 + 0.32 * aim.y, 0.48 - 0.08 * absf(aim.y))
 	var reach := clampf(goal.length(), absf(upper - lower) + 0.001, upper + lower - 0.001)
 	var axis := goal.normalized()
 	var along := (upper * upper - lower * lower + reach * reach) / (2.0 * reach)
