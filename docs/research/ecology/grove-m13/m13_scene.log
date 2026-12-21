@@ -1,0 +1,34 @@
+Godot Engine v4.7.1.stable.double.custom_build.a13da4feb (2026-07-13 21:00:28 UTC) - https://godotengine.org
+OpenGL API 3.3.0 NVIDIA 610.88 - Compatibility - Using Device: NVIDIA - NVIDIA GeForce RTX 4060
+
+0 rebuild us 59791
+40 rebuild us 60878
+80 rebuild us 84020
+120 rebuild us 63012
+180 rebuild us 81192
+240 rebuild us 55272
+320 rebuild us 69212
+450 rebuild us 82285
+600 rebuild us 112869
+1000 rebuild us 130651
+2000 rebuild us 133899
+3000 rebuild us 166522
+5000 rebuild us 126699
+10000 rebuild us 122857
+25000 rebuild us 112369
+50000 rebuild us 117653
+75000 rebuild us 137073
+99536 rebuild us 137830
+99616 rebuild us 152964
+99712 rebuild us 146326
+99792 rebuild us 144851
+100000 rebuild us 147621
+same overview without distance limits triangles 10772076
+LOD 3 vegetation triangles 87402 individual 0 median/p99 us 6057 6222
+LOD 2 vegetation triangles 510564 individual 0 median/p99 us 6052 6126
+LOD 1 vegetation triangles 911300 individual 0 median/p99 us 6052 6142
+LOD 0 vegetation triangles 713978 individual 62 median/p99 us 6055 6216
+overview groups 63
+8 steps with process and transfer us 142393
+interactive frames 180 p99 us 8871 tick 100013 peak 343071727
+SCENE PASS
