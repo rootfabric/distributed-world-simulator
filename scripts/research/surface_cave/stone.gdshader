@@ -44,5 +44,4 @@ void fragment() {
 	albedo = mix(albedo, vec3(0.56, 0.42, 0.265), vein * broad * 0.58 * (1.0 - grass));
 	ALBEDO = albedo * mix(0.75, 1.0, sunlit);
 	ROUGHNESS = 0.96;
-	NORMAL = normalize(mix(NORMAL, normalize(cross(dFdx(VERTEX), dFdy(VERTEX))), 0.23));
 }

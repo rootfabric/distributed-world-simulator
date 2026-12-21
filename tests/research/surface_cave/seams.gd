@@ -81,7 +81,18 @@ func _run() -> void:
 		await physics_frame
 	print("fills=", fills)
 	audit("filled")
-	if failed or edited < 5 or fills < 1:
+	# Dig through the opposite side of the z=0 tile boundary to exceed 44.5 m³.
+	for pitch in [-0.17, 0.21, 0.0, 0.36, -0.38]:
+		lab.eye.rotation.x = pitch
+		for yaw in [0.0, 0.21, -0.21, 0.36, -0.36]:
+			lab.player.rotation.y = PI / 2 + yaw
+			lab.use_tool(false)
+			await physics_frame
+			await physics_frame
+	var volume := lab.terrain.field.stock * Lab.Field.CELL_VOLUME
+	print("volume_m3=", volume)
+	audit("extended")
+	if failed or edited < 5 or fills < 1 or volume < 44.5:
 		quit(1)
 		return
 	print("CAVE_SEAMS_PASS")

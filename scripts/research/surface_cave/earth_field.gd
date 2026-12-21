@@ -12,7 +12,10 @@ const TILE := 16
 const REACH := 5.5
 const BRUSH := 0.82
 const SPAWN := Vector3(0.0, 2.0, 13.8)
-const EPS := 0.001
+# Keep the smallest cut above the mesher's 1e-12 squared cross-product limit.
+# At a 0.5 m step a 1 mm corner cut could be silently discarded.
+const MIN_DISTANCE := 0.004
+const REACH_EPS := 0.001
 const LAT := 45.0
 const LON := 35.0
 
@@ -97,7 +100,7 @@ func ridge_height(x: float, z: float, base: float) -> float:
 
 # Keep the zero set away from lattice vertices to avoid degenerate triangles.
 static func _bounded(d: float) -> float:
-	return clampf(d, -STEP, -EPS) if d < 0.0 else clampf(d, EPS, STEP)
+	return clampf(d, -STEP, -MIN_DISTANCE) if d < 0.0 else clampf(d, MIN_DISTANCE, STEP)
 
 
 static func index(p: Vector3i) -> int:
@@ -121,7 +124,7 @@ func gradient(p: Vector3i) -> Vector3:
 # Sign changes are the only paid changes. Exhaustion never creates free fill.
 func edit(hit: Vector3, normal: Vector3, feet: Vector3, fill: bool) -> Dictionary:
 	if not hit.is_finite() or not feet.is_finite() or not normal.is_normalized() \
-			or (feet + Vector3.UP * 1.55).distance_to(hit) > REACH + EPS:
+			or (feet + Vector3.UP * 1.55).distance_to(hit) > REACH + REACH_EPS:
 		return {"error": "Вне досягаемости"}
 	if fill and stock == 0:
 		return {"error": "Сначала добудьте грунт"}
@@ -131,26 +134,42 @@ func edit(hit: Vector3, normal: Vector3, feet: Vector3, fill: bool) -> Dictionar
 		"end_position_m": [center.x, center.y, center.z]}
 	var grid := Vector3i(((center - ORIGIN) / STEP).round())
 	var candidates := []
-	for dz in range(-2, 3):
-		for dy in range(-2, 3):
-			for dx in range(-2, 3):
+	var band := []
+	# Update distances on both sides of the brush. Only changing signs leaves
+	# stale near-zero values on previous cuts and creates spikes at the join.
+	var extent := ceili((BRUSH + STEP) / STEP)
+	for dz in range(-extent, extent + 1):
+		for dy in range(-extent, extent + 1):
+			for dx in range(-extent, extent + 1):
 				var v := grid + Vector3i(dx, dy, dz)
 				var pos := ORIGIN + Vector3(v) * STEP
 				var d := Shape.signed_distance_validated(shape, pos)
-				if d >= 0.0:
+				if d >= STEP:
 					continue
 				if v != v.clamp(Vector3i.ONE * 2, CELLS - Vector3i.ONE * 2):
+					if d >= 0.0:
+						continue
 					return {"error": "Граница участка"}
-				if (value(v) < 0.0) == fill:
+				var old := value(v)
+				var updated := _bounded(minf(old, d) if fill else maxf(old, -d))
+				if d == 0.0 or updated == old:
 					continue
+				var changes_sign := (updated < 0.0) != (old < 0.0)
 				if Vector2(pos.x - SPAWN.x, pos.z - SPAWN.z).length() < 1.25:
+					if not changes_sign:
+						continue
 					return {"error": "Оставьте место для возврата ко входу"}
 				if fill:
 					# A tetrahedron can reach one grid diagonal past its edited node.
 					var nearest := feet + Vector3.UP * clampf(pos.y - feet.y, 0.34, 1.46)
 					if nearest.distance_to(pos) < 0.34 + STEP * sqrt(3.0):
+						if not changes_sign:
+							continue
 						return {"error": "Отойдите от места засыпки"}
-				candidates.append({"v": v, "d": d, "distance": pos.distance_squared_to(hit)})
+				if changes_sign:
+					candidates.append({"v": v, "value": updated, "distance": pos.distance_squared_to(hit)})
+				else:
+					band.append({"v": v, "value": updated})
 	if candidates.is_empty():
 		return {"error": "Сместите прицел"}
 	if fill:
@@ -163,20 +182,28 @@ func edit(hit: Vector3, normal: Vector3, feet: Vector3, fill: bool) -> Dictionar
 		var v: Vector3i = point.v
 		if fill and not _touches_solid(v):
 			continue
-		values[index(v)] = _bounded(point.d if fill else -point.d)
+		values[index(v)] = point.value
 		stock += -1 if fill else 1
 		changed += 1
-		# Remesh cubes sharing the sample or its one-step gradient.
-		var lo := (v - Vector3i.ONE * 2) / TILE
-		var hi := (v + Vector3i.ONE) / TILE
-		for tz in range(lo.z, hi.z + 1):
-			for ty in range(lo.y, hi.y + 1):
-				for tx in range(lo.x, hi.x + 1):
-					tiles[Vector3i(tx, ty, tz)] = true
+		_mark_tiles(v, tiles)
 	if changed == 0:
 		return {"error": "Нужна опора для грунта"}
+	if changed == candidates.size():
+		for point in band:
+			values[index(point.v)] = point.value
+			_mark_tiles(point.v, tiles)
 	revision += 1
 	return {"changed": changed, "tiles": tiles.keys(), "revision": revision}
+
+
+func _mark_tiles(v: Vector3i, tiles: Dictionary) -> void:
+	# Remesh cubes sharing the sample or its one-step gradient.
+	var lo := (v - Vector3i.ONE * 2) / TILE
+	var hi := (v + Vector3i.ONE) / TILE
+	for tz in range(lo.z, hi.z + 1):
+		for ty in range(lo.y, hi.y + 1):
+			for tx in range(lo.x, hi.x + 1):
+				tiles[Vector3i(tx, ty, tz)] = true
 
 
 func _touches_solid(v: Vector3i) -> bool:

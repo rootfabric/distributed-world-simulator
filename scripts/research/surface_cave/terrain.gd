@@ -60,8 +60,21 @@ func rebuild(key: Vector3i) -> void:
 					positions.append(Field.ORIGIN + Vector3(q) * Field.STEP)
 					gradients.append(field.gradient(q))
 				for tetra in Mesher.TETRAHEDRA:
+					var first := indices.size()
 					Mesher._polygonize_tetra(tetra, ids, positions, distances, gradients,
 						white, 0.0, edges, vertices, normals, colors, indices)
+					# Shading gradients can reverse across a sharp excavation. All six
+					# tetrahedra contain p. Its sign determines the solid side of the
+					# plane exactly. Godot's clockwise front points towards the void.
+					for j in range(first, indices.size(), 3):
+						var a := vertices[indices[j]]
+						var b := vertices[indices[j + 1]]
+						var c := vertices[indices[j + 2]]
+						var toward_corner := (b - a).cross(c - a).dot(positions[0] - a)
+						if (toward_corner > 0.0) != inside:
+							var swap := indices[j + 1]
+							indices[j + 1] = indices[j + 2]
+							indices[j + 2] = swap
 	if tiles.has(key):
 		var old: Node = tiles[key]
 		remove_child(old)
@@ -148,8 +161,8 @@ func _horizon() -> void:
 			if ring == 0:
 				# Match the bounded interpolation of the editable outermost column.
 				var f := fposmod(h, Field.STEP)
-				h += Field.STEP * maxf(f, Field.EPS) / (maxf(f, Field.EPS) +
-					maxf(Field.STEP - f, Field.EPS)) - f
+				h += Field.STEP * maxf(f, Field.MIN_DISTANCE) / (maxf(f, Field.MIN_DISTANCE) +
+					maxf(Field.STEP - f, Field.MIN_DISTANCE)) - f
 			else:
 				h += smoothstep(19.0, 64.0, r) * (6.0 + 18.0 * field.noise.get_noise_2d(q.x * 0.12, q.y * 0.12))
 			vertices.append(Vector3(q.x, h, q.y))
