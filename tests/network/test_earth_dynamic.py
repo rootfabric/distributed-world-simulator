@@ -31,6 +31,7 @@ class EarthTests(unittest.TestCase):
         self.worker = Mock(token="live")
         self.world.workers = {"C": self.worker}
         self.world.moves = {}
+        self.world.latest_tick = {}
         self.command = dict(player="a", seq=75, tick=183, input="packed", region="A", x=2)
         self.reply = dict(player="a", seq=75, tick=183, result="encoded", generation=3)
 
@@ -53,4 +54,10 @@ class EarthTests(unittest.TestCase):
             self.world.directory.routes.return_value = {OUTPOST: route}
             with self.assertRaisesRegex(Rejected, "MOVEMENT_FENCED"):
                 self.world.move(self.command)
+        self.worker.request.assert_not_called()
+
+    def test_repeated_tick_does_not_execute_twice(self):
+        self.world.latest_tick["a"] = self.command["tick"]
+        with self.assertRaisesRegex(Rejected, "STALE_MOVEMENT_TICK"):
+            self.world.move(self.command)
         self.worker.request.assert_not_called()

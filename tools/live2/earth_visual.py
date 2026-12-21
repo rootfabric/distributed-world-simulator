@@ -8,8 +8,11 @@ from tools.spatial_lab.earth import Earth, OUTPOST
 class EarthVisual(VisualCheck):
     def __init__(self, args):
         super().__init__(args)
+        if not args.play:
+            for group in ("animation_library", "base_characters"):
+                require((self.project/'assets/external/quaternius'/group).is_dir(),
+                        'QUATERNIUS_ASSETS_REQUIRED ' + group)
         self.spatial = Earth(args.godot, self.root/'spatial', args.items, args.steps, fast=True)
-
         self.spatial.load_on_presence = args.play
 
     def prepare_stop(self):

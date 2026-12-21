@@ -90,6 +90,11 @@ class DynamicCheck(SharedGameplayCheck):
                 failures.append(str(exc))
         self.report['spatial'] = [dict(events=s.events, frames=s.tick, movements=dict(s.moves))
                                    for s in self.servers]
+        for log in self.root.glob('*spatial/*.log'):
+            errors = [line for line in log.read_text(encoding='utf8', errors='replace').splitlines()
+                      if 'ERROR:' in line or 'SCRIPT ERROR' in line]
+            if errors:
+                failures.append(str(log) + ' ' + errors[0])
         require(not failures, str(failures))
         if self.report['result'] == 'PASS':
             events = self.servers[0].events

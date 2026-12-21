@@ -83,6 +83,7 @@ class Earth:
         self.last_route = {}
         self.patch = []
         self.history = []
+        self.latest_tick = {}
         self.events = []
         self.directory = None
 
@@ -103,6 +104,8 @@ class Earth:
     def event(self, name, **fields):
         row = dict(event=name, tick=self.tick, time_ms=now_ms(), **fields)
         self.events.append(row)
+        if len(self.events) > 2048:
+            del self.events[:1024]
         with (self.folder / "events.jsonl").open("a", encoding="utf8") as log:
             print(encode(row), file=log)
 
@@ -140,7 +143,9 @@ class Earth:
                             response = {"committed": True}
                 break
         except Exception as exc:
-            if not (self.expect_disconnect.is_set() and isinstance(exc, (ConnectionResetError, BrokenPipeError, ConnectionAbortedError))):
+            expected = self.expect_disconnect.is_set() and isinstance(
+                exc, (ConnectionResetError, BrokenPipeError, ConnectionAbortedError))
+            if not expected:
                 self.error = traceback.format_exc()
                 self.event("error", reason=str(exc))
         finally:
@@ -174,6 +179,9 @@ class Earth:
 
     def move(self, msg):
         key = cell_for(msg)
+        actor = msg["player"]
+        if msg["tick"] <= self.latest_tick.get(actor, -1):
+            raise Rejected("STALE_MOVEMENT_TICK")
         for attempt in range(2):
             route = self.directory.routes()[key]
             role, generation = owner(route), route["lease_generation"]
@@ -191,7 +199,7 @@ class Earth:
             require(self.directory.routes()[key] == route and now_ms() < route["expires_at_ms"]
                     and response["generation"] == generation and
                     all(response[k] == msg[k] for k in ("tick", "seq", "player")), "STALE_MOVEMENT_REPLY")
-            actor = msg["player"]
+            self.latest_tick[actor] = msg["tick"]
             self.moves[actor + "/" + role] += 1
             binding = (role, proc.proc.pid, generation)
             if self.last_route.get(actor) != binding:
