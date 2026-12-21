@@ -61,7 +61,7 @@ func _aim(states: Dictionary) -> void:
 		return
 	if not first_person and states[me].pos.distance_to(Plan.ORIGIN)<8.0:
 		var focus := site.position+Vector3.UP*1.36
-		camera.position = focus+(Vector3(5.25,6.2,6.8) if side else Vector3(-4.85,3.65,8.55))
+		camera.position = focus+(Vector3(5.25,6.2,6.8) if side else Vector3(-2.65,3.45,8.75))
 		camera.look_at(focus)
 		for id in tags:
 			tags[id].visible = false

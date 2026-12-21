@@ -96,7 +96,7 @@ func _camera() -> void:
 	marker.position = town.homes[selection].position+Vector3.UP*0.05
 	var aim := town.homes[selection].position+Vector3.UP*1.35 if close else Vector3(0,7,0)
 	camera.projection = Camera3D.PROJECTION_PERSPECTIVE if close else Camera3D.PROJECTION_ORTHOGONAL
-	camera.size = 132.0
+	camera.size = 94.0
 	camera.fov = 47
 	camera.position = aim+(Vector3(-5,3.5,8.6) if close else Vector3(-22,78,130))
 	camera.look_at(aim)
