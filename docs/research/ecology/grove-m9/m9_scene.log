@@ -1,0 +1,18 @@
+Godot Engine v4.7.1.stable.double.custom_build.a13da4feb (2026-07-13 21:00:28 UTC) - https://godotengine.org
+OpenGL API 3.3.0 NVIDIA 610.88 - Compatibility - Using Device: NVIDIA - NVIDIA GeForce RTX 4060
+
+0 rebuild us 6638
+40 rebuild us 5317
+80 rebuild us 5183
+120 rebuild us 5806
+180 rebuild us 6686
+240 rebuild us 7629
+320 rebuild us 9201
+450 rebuild us 10732
+600 rebuild us 9337
+1000 rebuild us 9064
+3000 rebuild us 13936
+5000 rebuild us 13845
+10000 rebuild us 11203
+interactive frames 180 p99 us 29610 tick 10023 peak 66430606
+SCENE PASS

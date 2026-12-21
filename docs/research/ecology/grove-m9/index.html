@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>M9 · От луга до леса</title>
+<style>
+body{background:#0e2027;color:#eff5da;font:17px system-ui;max-width:1200px;margin:auto;padding:1rem}
+header,nav{display:flex;align-items:center;gap:1em;flex-wrap:wrap}h1{font-size:1.4em;margin:0 auto 0 0}
+img{width:100%;display:block;margin:1em 0}input{flex:1;accent-color:#b6de89}
+button,a{background:#223e44;color:#c5efba;border:0;padding:.55rem;font:inherit;cursor:pointer}output{color:#ffd695}
+</style>
+<header><h1>От луга до леса</h1>128 × 128 м · опыт 20260912</header>
+<img id="shot" src="m9-0.png" alt="Участок в Godot">
+<nav><button id="prev">←</button><input type="range" aria-label="Состояние участка" id="phase" min="0" max="12" value="0"><button id="next">→</button><output id="info"></output></nav>
+<p>Шкала идёт по сохранённым состояниям. Интервалы между ними различаются. Покрытие учитывает кроны деревьев высотой от 5 м.</p>
+<nav><a href="m9-map240.png">Сверху · 240</a><a href="m9-map10000.png">Сверху · 10 000</a><a href="m9-detail.png">Кроны вблизи</a><a href="m9-under.png">Без верхнего полога</a></nav>
+<script>
+const ticks=[0,40,80,120,180,240,320,450,600,1000,3000,5000,10000]
+const slider=document.querySelector('#phase')
+function show(delta){
+ slider.value=Number(slider.value)+delta
+ const t=ticks[slider.value]
+ document.querySelector('#shot').src='m9-'+t+'.png'
+ document.querySelector('#info').textContent='Шаг '+t
+}
+slider.oninput=()=>show(0)
+document.querySelector('#prev').onclick=()=>show(-1)
+document.querySelector('#next').onclick=()=>show(1)
+show(0)
+</script></html>
