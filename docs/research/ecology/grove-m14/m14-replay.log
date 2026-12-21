@@ -1,0 +1,3 @@
+PASS steps 100000 median/p99 ns 411400 1020000 stock 23107578
+MATCH .csv
+MATCH -100000.bin
