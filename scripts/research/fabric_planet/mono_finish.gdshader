@@ -2,9 +2,10 @@ shader_type spatial;
 render_mode cull_disabled;
 uniform vec4 base : source_color;
 uniform bool stone;
+uniform bool local_plate = false;
 varying vec3 world;
 void vertex(){
-	world = (MODEL_MATRIX * vec4(VERTEX,1.0)).xyz;
+	world = local_plate ? VERTEX : (MODEL_MATRIX * vec4(VERTEX,1.0)).xyz;
 }
 float hash2(vec2 p){
 	return fract(52.982*fract(dot(p,vec2(0.06711056,0.00583715))));

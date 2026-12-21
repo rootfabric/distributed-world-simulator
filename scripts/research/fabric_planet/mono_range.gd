@@ -1,4 +1,5 @@
 extends Node3D
+const Walker = preload("mono_walker.gd")
 const Target = preload("res://scripts/research/fabric_planet/mono_target.gd")
 const NAMES := ["КЛАДКА","БЕТОН","КАМЕНЬ"]
 const WEIGHTS := [3.0,24.0,84.0]
@@ -28,19 +29,6 @@ var controls := Label.new()
 var labels := []
 var report := ""
 var dirty := true
-
-
-func _block(parent: Node,at: Vector3,dims: Vector3,color: String) -> MeshInstance3D:
-	var node := MeshInstance3D.new()
-	var mesh := BoxMesh.new()
-	mesh.size = dims
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(color)
-	mesh.material = mat
-	node.mesh = mesh
-	node.position = at
-	parent.add_child(node)
-	return node
 
 
 func _label(node: Label,at: Vector2,width: float,font: int,tint: String) -> void:
@@ -82,36 +70,23 @@ func _ready() -> void:
 	col.position.y = -0.5
 	floor_body.add_child(col)
 	add_child(floor_body)
-	_block(self,Vector3.DOWN*0.52,Vector3(140,1,140),"384957")
+	Walker._block(self,Vector3.DOWN*0.52,Vector3(140,1,140),"384957")
 	for i in range(-16,17):
-		_block(self,Vector3(i,0,0),Vector3(0.012,0.004,28),"475a66")
-		_block(self,Vector3(0,0,i),Vector3(32,0.004,0.012),"475a66")
+		Walker._block(self,Vector3(i,0,0),Vector3(0.012,0.004,28),"475a66")
+		Walker._block(self,Vector3(0,0,i),Vector3(32,0.004,0.012),"475a66")
 	for i in 3:
 		var x := (i-1)*7.0
 		for side in [-1,1]:
-			_block(self,Vector3(x,0.005,side*0.62),Vector3(6.5,0.01,0.05),"ffb84f")
-			_block(self,Vector3(x+side*3.25,0.005,0),Vector3(0.05,0.01,1.29),"ffb84f")
+			Walker._block(self,Vector3(x,0.005,side*0.62),Vector3(6.5,0.01,0.05),"ffb84f")
+			Walker._block(self,Vector3(x+side*3.25,0.005,0),Vector3(0.05,0.01,1.29),"ffb84f")
 			for j in 7:
-				_block(self,Vector3(x+side*3.49,0.006,j+1.0),Vector3(0.04,0.008,0.52),"6a818b")
-			_block(self,Vector3(x+side*3.23,0.12,-0.45),Vector3(0.16,0.24,0.22),"d29744")
-	_block(self,Vector3(0,0.008,3.85),Vector3(21,0.01,0.04),"efb452")
+				Walker._block(self,Vector3(x+side*3.49,0.006,j+1.0),Vector3(0.04,0.008,0.52),"6a818b")
+			Walker._block(self,Vector3(x+side*3.23,0.12,-0.45),Vector3(0.16,0.24,0.22),"d29744")
+	Walker._block(self,Vector3(0,0.008,3.85),Vector3(21,0.01,0.04),"efb452")
 	for i in range(-20,21):
-		_block(self,Vector3(i*0.5,0.008,4),Vector3(0.023,0.01,0.15 if i%2 else 0.28),"efb452")
-	var capsule := CollisionShape3D.new()
-	capsule.shape = CapsuleShape3D.new()
-	capsule.shape.radius = 0.24
-	capsule.shape.height = 1.72
-	actor.add_child(capsule)
+		Walker._block(self,Vector3(i*0.5,0.008,4),Vector3(0.023,0.01,0.15 if i%2 else 0.28),"efb452")
+	Walker.setup(actor)
 	add_child(actor)
-	_block(actor,Vector3.UP*0.17,Vector3(0.4,0.66,0.27),"ff9a24")
-	_block(actor,Vector3.UP*0.26,Vector3(0.41,0.067,0.28),"eeeecc")
-	_block(actor,Vector3.UP*0.64,Vector3(0.29,0.29,0.29),"e2ac77")
-	_block(actor,Vector3.UP*0.78,Vector3(0.35,0.12,0.34),"e99121")
-	for sign_x in [-1,1]:
-		_block(actor,Vector3(sign_x*0.12,-0.49,0),Vector3(0.18,0.72,0.24),"233645")
-		_block(actor,Vector3(sign_x*0.25,0.14,0),Vector3(0.10,0.52,0.19),"e98420")
-	actor.collision_layer = 2
-	actor.collision_mask = 1
 	var ring := TorusMesh.new()
 	ring.inner_radius = 0.087
 	ring.outer_radius = 0.111
@@ -308,15 +283,7 @@ func _physics_process(dt: float) -> void:
 
 
 func walk(axis: Vector3,dt: float) -> void:
-	var motion := axis.normalized()*2.8*dt
-	var rise := Vector3.UP*0.24
-	# Step over a low lip only with free headroom and a clear landing.
-	if motion!=Vector3.ZERO and actor.test_move(actor.global_transform,motion):
-		var high := actor.global_transform.translated(rise)
-		if not actor.test_move(actor.global_transform,rise) and not actor.test_move(high,motion):
-			actor.move_and_collide(rise)
-	actor.move_and_collide(motion)
-	actor.move_and_collide(Vector3.DOWN*0.25)
+	Walker.walk(actor,axis,dt)
 
 
 func _report() -> void:
