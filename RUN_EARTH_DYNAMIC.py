@@ -1,5 +1,6 @@
 """Run Earth Playtest with optional local spatial workers, or verify the full ENet path."""
 import argparse
+import json
 from pathlib import Path
 
 from RUN_SPATIAL_LAB import engine_path
@@ -120,6 +121,15 @@ class DynamicCheck(SharedGameplayCheck):
                 s.close()
             except Exception as exc:
                 failures.append(str(exc))
+        self.report['latency'] = {}
+        for server in ('server', 'server-recovered'):
+            path = self.root / server / 'runtime.log'
+            if path.is_file():
+                self.report['latency'][server] = [
+                    json.loads(line.split(' ', 1)[1])['details']
+                    for line in path.read_text(encoding='utf8', errors='replace').splitlines()
+                    if line.startswith('[m7_server] {') and '"event":"OUTPOST_TIMING"' in line
+                ]
         self.report['spatial'] = [dict(events=s.events, frames=s.tick, movements=dict(s.moves))
                                    for s in self.servers]
         for log in self.root.glob('*spatial/*.log'):

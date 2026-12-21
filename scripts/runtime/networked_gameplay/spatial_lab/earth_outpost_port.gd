@@ -8,6 +8,10 @@ var digest := ""
 var sessions := {}
 var pending := ""
 var proposed := ""
+var command_started := 0
+var reply_received := 0
+var mirror_ready := 0
+var operation_kind := ""
 
 func bind(server, connection) -> void:
 	runtime = weakref(server)
@@ -53,9 +57,12 @@ func fail(reason: String = "OUTPOST_AUTHORITY_LOST") -> Dictionary:
 func submit(command: Dictionary) -> Dictionary:
 	if not pending.is_empty() or command.operation.is_empty() or not sync_sessions():
 		return fail()
+	command_started = Time.get_ticks_usec()
+	operation_kind = command.kind
 	var answer: Dictionary = link.call_worker({"op": "outpost_execute", "base": digest,
 		"operation": command.operation, "actor": command.actor, "kind": command.kind,
 		"command": Outpost.pack(command)})
+	reply_received = Time.get_ticks_usec()
 	if answer.get("operation") != command.operation or not answer.has("result"):
 		return fail()
 	var result := Outpost.unpack(answer.result)
@@ -84,17 +91,28 @@ func submit(command: Dictionary) -> Dictionary:
 		server._construction_bridge = bridge
 	pending = command.operation
 	proposed = answer.proposal.sha256_text()
+	mirror_ready = Time.get_ticks_usec()
 	return result
 
 # Called at the durable M6 boundary, before either sync or async publication.
 func confirm(operation: String) -> bool:
 	if pending.is_empty() or pending != operation:
 		return true
+	var durable := Time.get_ticks_usec()
 	var answer: Dictionary = link.call_worker({"op": "outpost_commit", "operation": operation,
 		"base": digest, "digest": proposed})
 	if answer.get("digest") != proposed:
 		fail()
 		return false
+	# Include the whole admission-to-M6 interval (writer waits and async
+	# queueing included). No player IDs, commands or payloads in this event.
+	var confirmed := Time.get_ticks_usec()
+	runtime.get_ref()._debug_event("OUTPOST_TIMING", {
+		"kind": operation_kind, "worker_rpc_ms": (reply_received - command_started) / 1000.0,
+		"mirror_ms": (mirror_ready - reply_received) / 1000.0,
+		"until_durable_ms": (durable - mirror_ready) / 1000.0,
+		"publish_ms": (confirmed - durable) / 1000.0,
+		"total_ms": (confirmed - command_started) / 1000.0})
 	digest = proposed
 	pending = ""
 	proposed = ""

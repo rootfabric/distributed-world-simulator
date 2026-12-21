@@ -48,6 +48,19 @@ def read_message(stream):
 
 class Worker(Process):
     worker_script = "earth_worker.gd"
+    preview_sent = ""
+    preview_ready = ""
+
+    def prepare_outpost(self, directory, ref):
+        if not ref or self.preview_ready == ref:
+            return True
+        fields = {} if self.preview_sent == ref else {"blob": load_cut(directory, ref)}
+        reply = self.request("outpost_prepare", digest=ref, **fields)
+        self.preview_sent = "" if reply.get("required") else ref
+        if reply["ready"]:
+            require(reply["digest"] == ref, "OUTPOST_PREVIEW_MISMATCH")
+            self.preview_ready = ref
+        return reply["ready"]
 
     def request(self, op, **fields):
         return self.call(op, instance=self.token, **fields)
@@ -78,6 +91,7 @@ class Earth:
         self.serial = Counter()
         self.pending = None
         self.spare = None
+        self.retiring = None
         self.moves = Counter()
         self.view = {}
         self.tick = 0
@@ -163,6 +177,7 @@ class Earth:
                 self.event("error", reason=str(exc))
         finally:
             self.listener.close()
+            self.finish_retirement()
             if self.directory:
                 self.directory.close()
             if self.pending:
@@ -300,17 +315,23 @@ class Earth:
             print(encode(dict(row, tick=self.tick, steps=steps, server_tick=msg["tick"], view=self.view,
                               moves=dict(self.moves), reason=self.policy.status["reason"])), file=log)
 
+    def finish_retirement(self):
+        if self.retiring:
+            self.retiring.join()
+            self.retiring = None
+
     def drop_spare(self):
         if self.spare:
             self.spare.close(kill=True)
             self.spare = None
 
     def prepare_spare(self):
-        # An idle C has no staged cells, player data or lease. A failed spare
-        # never blocks placement or prevents a cold restart.
+        # The spare can validate the latest committed cut, but cannot execute
+        # commands. The decision never waits for a slow spare.
         if self.spare:
             try:
-                self.spare.ready()
+                if self.spare.ready() and OUTPOST in self.keys:
+                    self.spare.prepare_outpost(self.directory, self.outpost.ref)
             except (OSError, RuntimeError):
                 self.drop_spare()
 
@@ -318,10 +339,21 @@ class Earth:
         self.prepare_spare()
         now = time.monotonic()
         decision = self.policy.observe(now, row)
+        if OUTPOST in self.patch and self.policy.status["reason"] in ("cooling", "cooldown"):
+            try:
+                self.workers["A"].prepare_outpost(self.directory, self.outpost.ref)
+            except OSError:
+                self.recover("A")
+                return
         if self.pending:
             try:
                 if not self.pending.ready():
                     return
+                if OUTPOST in self.keys and not self.pending.prepare_outpost(self.directory, self.outpost.ref):
+                    # Don't starve a hot cell if commands continuously change its
+                    # digest. Fall back to validating the latest cut at staging.
+                    if now - self.pending.started < 4.0:
+                        return
             except (OSError, RuntimeError):
                 self.pending.close(kill=True)
                 self.pending = None
@@ -345,6 +377,7 @@ class Earth:
         elif decision and decision["action"] == "split":
             self.keys = decision["cells"]
             require(set(self.keys) <= INITIAL.keys(), "UNMAPPED_CELL")
+            self.finish_retirement()
             self.pending = self.spawn("C")
             self.spare = self.spawn("C")
             self.event("starting", keys=self.keys, load=decision["load_pct"])
@@ -354,7 +387,9 @@ class Earth:
                 self.policy.settled(time.monotonic(), False)
                 return
             self.drop_spare()
-            self.workers.pop("C").close()
+            retired = self.workers.pop("C")
+            self.retiring = Thread(target=retired.close, name="retired-C")
+            self.retiring.start()
             self.patch = []
         else:
             return
@@ -380,12 +415,12 @@ class Earth:
                    ms=round(1000*(time.monotonic()-started), 3))
         self.policy.settled(time.monotonic(), True)
 
-    def cancel_undecided(self, dst, plan, routes, states, ref, blob, summary):
+    def cancel_undecided(self, dst, plan, routes, states, ref, blob, summary, prevalidated=False):
         require(not self.directory.has_decision(plan) and self.directory.routes() == routes
                 and self.directory.snapshot() == states and load_cut(self.directory, ref) == blob,
                 "UNDECIDED_OWNER_CHANGED")
         self.event("pre_decision_loss", pid=self.workers[dst].proc.pid,
-                   owner=owner(routes[OUTPOST]), digest=ref, summary=summary)
+                   owner=owner(routes[OUTPOST]), digest=ref, summary=summary, prevalidated=prevalidated)
         if dst == "C":
             self.workers.pop(dst).close(kill=True)
         else:
@@ -414,14 +449,15 @@ class Earth:
         restored_view = staged[keys[0]].get("view", {})
         require(all(x.get("view", {}) == restored_view for x in staged.values())
                 and restored_view == self.view, "RECOVERY_VIEW_MISMATCH")
-        proof = dict(digest=ref, summary=reply["summary"])
+        proc.preview_sent = proc.preview_ready = ""
+        proof = dict(digest=ref, summary=reply["summary"], prevalidated=reply.get("warmed", False))
         split = dst == "C" and not restart and OUTPOST in keys
         if split and "before" in self.faults:
             self.faults.remove("before")
             proc.proc.kill()
             proc.proc.wait(timeout=5)
         if not restart and proc.proc.poll() is not None:
-            return self.cancel_undecided(dst, plan, routes, states, ref, blob, reply["summary"])
+            return self.cancel_undecided(dst, plan, routes, states, ref, blob, reply["summary"], proof["prevalidated"])
         epochs = self.directory.decide(plan, expected, dst, proc.token, self.tick, staged, restart=restart)
         if split and "after" in self.faults:
             self.faults.remove("after")
