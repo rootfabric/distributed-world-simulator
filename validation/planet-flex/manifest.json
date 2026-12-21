@@ -1,0 +1,132 @@
+{
+  "head": "bedac86c0dd9c3f2888cf63927addc4e460a8b1a",
+  "tree": "6d6a1b63cfbcdc549020fe9ce203d70445678ccf",
+  "base": "8bff5d261e2f42d237d6eebed0b6bc847d96189e",
+  "status_tracked_before_tests": "",
+  "status_after_tests": "",
+  "os": "Windows NT 10.0.19045.0",
+  "cpu": "13th Gen Intel(R) Core(TM) i9-13900H",
+  "engine": "Godot Engine v4.7.1.stable.double.custom_build.a13da4feb (2026-07-13 21:00:28 UTC)",
+  "GODOT_BIN": "C:\\Godot\\godot\\bin\\godot.windows.editor.double.x86_64.console.exe",
+  "mcp": "breakpoint-mcp 1.95.0",
+  "node": "22.18.0",
+  "runs": [
+    {
+      "command": "GODOT_BIN --headless --fixed-fps 60 --path . --quit-after 50000 --log-file artifacts/flex/test.log --script res://tests/research/fabric_planet/crash_flex_test.gd",
+      "env": {
+        "BREAKPOINT_RUNTIME_DISABLED": "1"
+      },
+      "log": "test.txt",
+      "exit_code": 0
+    },
+    {
+      "command": "GODOT_BIN --headless --fixed-fps 60 --path . --quit-after 50000 --log-file artifacts/flex/legacy.log --script res://tests/research/fabric_planet/crash_test.gd",
+      "env": {
+        "BREAKPOINT_RUNTIME_DISABLED": "1"
+      },
+      "log": "legacy.txt",
+      "exit_code": 0
+    },
+    {
+      "command": "GODOT_BIN --headless --fixed-fps 60 --path . --quit-after 50000 --log-file artifacts/flex/rigid1.log --script res://tests/research/fabric_planet/crash_bench.gd -- --rigid",
+      "env": {
+        "BREAKPOINT_RUNTIME_DISABLED": "1"
+      },
+      "log": "rigid1.txt",
+      "exit_code": 0
+    },
+    {
+      "command": "GODOT_BIN --headless --fixed-fps 60 --path . --quit-after 50000 --log-file artifacts/flex/flex1.log --script res://tests/research/fabric_planet/crash_bench.gd",
+      "env": {
+        "BREAKPOINT_RUNTIME_DISABLED": "1"
+      },
+      "log": "flex1.txt",
+      "exit_code": 0
+    },
+    {
+      "command": "GODOT_BIN --headless --fixed-fps 60 --path . --quit-after 50000 --log-file artifacts/flex/flex2.log --script res://tests/research/fabric_planet/crash_bench.gd",
+      "env": {
+        "BREAKPOINT_RUNTIME_DISABLED": "1"
+      },
+      "log": "flex2.txt",
+      "exit_code": 0
+    },
+    {
+      "command": "GODOT_BIN --headless --fixed-fps 60 --path . --quit-after 50000 --log-file artifacts/flex/rigid2.log --script res://tests/research/fabric_planet/crash_bench.gd -- --rigid",
+      "env": {
+        "BREAKPOINT_RUNTIME_DISABLED": "1"
+      },
+      "log": "rigid2.txt",
+      "exit_code": 0
+    },
+    {
+      "command": "GODOT_BIN --headless --fixed-fps 60 --path . --quit-after 50000 --log-file artifacts/flex/rigid3.log --script res://tests/research/fabric_planet/crash_bench.gd -- --rigid",
+      "env": {
+        "BREAKPOINT_RUNTIME_DISABLED": "1"
+      },
+      "log": "rigid3.txt",
+      "exit_code": 0
+    },
+    {
+      "command": "GODOT_BIN --headless --fixed-fps 60 --path . --quit-after 50000 --log-file artifacts/flex/flex3.log --script res://tests/research/fabric_planet/crash_bench.gd",
+      "env": {
+        "BREAKPOINT_RUNTIME_DISABLED": "1"
+      },
+      "log": "flex3.txt",
+      "exit_code": 0
+    },
+    {
+      "command": "GODOT_BIN --headless --fixed-fps 60 --path . --quit-after 50000 --log-file artifacts/flex/highrise.log --script res://tests/research/fabric_planet/highrise_test.gd",
+      "env": {
+        "BREAKPOINT_RUNTIME_DISABLED": "1"
+      },
+      "log": "highrise.txt",
+      "exit_code": 0
+    },
+    {
+      "command": "GODOT_BIN --headless --fixed-fps 60 --path . --quit-after 50000 --log-file artifacts/flex/m9.log --script res://tests/research/fabric_planet/m9_test.gd",
+      "env": {
+        "BREAKPOINT_RUNTIME_DISABLED": "1"
+      },
+      "log": "m9.txt",
+      "exit_code": 0
+    },
+    {
+      "command": "node artifacts/flex/mcp.cjs",
+      "env": {
+        "BREAKPOINT_RUNTIME_PORT": "9198"
+      },
+      "log": "mcp.txt",
+      "exit_code": 0
+    }
+  ],
+  "sha256": {
+    "test.txt": "073e575859e5a516dc3f712c2ecf775002dae73fac771b8306154e23c7ce4411",
+    "legacy.txt": "da7150bae6ef1c1a5bcf7580f6957a5447da7582db8097202edba1869c1a390c",
+    "rigid1.txt": "c1496ceca82ad64b79edaf08a155f39f3933eff820f7974acac20f315a6a51ba",
+    "rigid1.json": "c44ad57785d75489f178f259764eb3cfdeb7b86f87f8f463f57eecab6820329e",
+    "flex1.txt": "60dfec11f3bfbf1587feadfaeee757b698f5f591f0961209e4682472301ed437",
+    "flex1.json": "fb1f01e35fa2af8e25372e7d95d0601ef94febae7b829186ad77270f53ecd5b2",
+    "flex2.txt": "5fe61b2e3608cb1b13e6dd43ab01f51194b759551bd336f5eed3258d59d1790f",
+    "flex2.json": "ba6b035188ed0ffb8ba5dc39cf63a5339a47cef2d3bd76b521c8afd6df37757c",
+    "rigid2.txt": "86fad65f1c50fd5d3eab0dff362f68b46407733b602732fdda54ce46e85ea928",
+    "rigid2.json": "c168cb4714c4788aafad3ba9dc606adc1369f383a82802c282a655f1ade0780d",
+    "rigid3.txt": "1bcf23ef8bb636ed57f00d1d5e5cd447476db9d6a6f43a81f49c41cabd2f992b",
+    "rigid3.json": "65ca65a55ecd9680585a4a81f11f1bdb723ce71e73ce8e8e121f931432d70288",
+    "flex3.txt": "8acb6bc74836eac1fe68ffa0bb723ca63de6deb5afac5af9126a5cac6d7023dc",
+    "flex3.json": "effefcf6bf3df24e971db94e3b0ae6110c2955d77d481fab92e337fd2233a071",
+    "highrise.txt": "f7600214cccb874c86f2b63aaee8d51bbc5e52761091cba4bc2c5c39eb33f0be",
+    "m9.txt": "a3e1b748d02f2d4d138ea0bb70b626ec152dae502512b86737fe580ac2bde9b0",
+    "mcp.txt": "a21c63f74860d236fe97a01457544b34b46024f2abf3b73efcb8622c6bc5baf6",
+    "start.png": "4b8add1b6fffa242a658add21c6964bdb05bf4ee9308628dced963813758685f",
+    "impact.png": "3ee978cde2f4ce93e373b504940dd384c61e010b0f9a1be27261b003e530c05f",
+    "result.png": "434684bbca2b2ccd8f7fef3aa3868abaa1714a4bd7a6da131777a7dc6e946148",
+    "map.png": "4c789e8c74240cdf013cb9ea61d5f3617ec86b6398db7b5a13ea68711ff41e67",
+    "rigid.png": "3c3c0ba571d2228177804332686f04cae40f48e27749ef9ee2ab3f0b3229161d",
+    "bend.png": "9e280cce3b2df31352afd77d470b0bba836361d4ab0ddbc51d6357281a482faf",
+    "body.png": "484d58122552088b28620edb238a3ffa1a01ff261ce331b81fcc82ba19874658",
+    "dent.png": "e863d7b7b2c18aefd65317dc9f645303e27e6be1f427a87bb568484ef9439ee4",
+    "elastic.png": "94e8eec1b42fafcede431308f224f83497333bc64e707f6857052cf75407a306",
+    "mcp.cjs": "dbc24422b025c0508677633b6daa572ce8fcb908a4820c6b6a0f8b0ff2809c64"
+  }
+}

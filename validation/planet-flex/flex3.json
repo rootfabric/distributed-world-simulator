@@ -1,0 +1,2788 @@
+{
+  "cpu": "13th Gen Intel(R) Core(TM) i9-13900H",
+  "failed": false,
+  "flex": true,
+  "trials": [
+    {
+      "after": 4,
+      "before": 7,
+      "bend": 0.0,
+      "elastic_updates": 16,
+      "force_n": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "frame": {
+        "max": 633,
+        "n": 51,
+        "p50": 143,
+        "p95": 601
+      },
+      "height": 0.35,
+      "hits": [
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "part": 4,
+          "patches": [
+            4,
+            5,
+            9,
+            10
+          ],
+          "rebuilds": 0,
+          "speed": 2.616,
+          "stage": 1,
+          "surface": "Ground",
+          "tick": 18,
+          "work": 131.736528
+        }
+      ],
+      "impact_peak": 630,
+      "kg": 70.0,
+      "kind": 0,
+      "level": 0,
+      "links": 12,
+      "lost": 0,
+      "mode": 0,
+      "permanent": 0.0,
+      "rebuilds": 0,
+      "split_peak": 0,
+      "spring": 0.010464,
+      "stage": 1,
+      "stages": [
+        0,
+        1,
+        0,
+        0,
+        0
+      ],
+      "total_us": 9430
+    },
+    {
+      "after": 4,
+      "before": 4,
+      "bend": 0.0,
+      "elastic_updates": 48,
+      "force_n": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "frame": {
+        "max": 1080,
+        "n": 117,
+        "p50": 134,
+        "p95": 505
+      },
+      "height": 6.0,
+      "hits": [
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "part": 4,
+          "patches": [
+            4,
+            5,
+            9,
+            10
+          ],
+          "rebuilds": 4,
+          "speed": 10.791,
+          "stage": 2,
+          "surface": "Ground",
+          "tick": 68,
+          "work": 2241.57935925001
+        },
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "part": 10,
+          "patches": [
+            4,
+            5,
+            9,
+            10
+          ],
+          "rebuilds": 0,
+          "speed": 1.58921999998165,
+          "stage": 1,
+          "surface": "Ground",
+          "tick": 84,
+          "work": 48.6181890105774
+        }
+      ],
+      "impact_peak": 1080,
+      "kg": 70.0,
+      "kind": 0,
+      "level": 1,
+      "links": 12,
+      "lost": 0,
+      "mode": 0,
+      "permanent": 0.137575418224591,
+      "rebuilds": 4,
+      "split_peak": 0,
+      "spring": 0.04,
+      "stage": 2,
+      "stages": [
+        0,
+        1,
+        1,
+        0,
+        0
+      ],
+      "total_us": 20906
+    },
+    {
+      "after": 5,
+      "before": 11,
+      "bend": 0.15964383497646,
+      "elastic_updates": 60,
+      "force_n": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "frame": {
+        "max": 2918,
+        "n": 296,
+        "p50": 145,
+        "p95": 424
+      },
+      "height": 35.0,
+      "hits": [
+        {
+          "broken": [
+            4,
+            5,
+            9,
+            10
+          ],
+          "joint_work": 5799.49673581249,
+          "part": 4,
+          "patches": [
+            4,
+            5,
+            9,
+            10
+          ],
+          "rebuilds": 13,
+          "speed": 25.9965,
+          "stage": 4,
+          "surface": "Ground",
+          "tick": 162,
+          "work": 13009.4967358125
+        },
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "part": 3,
+          "patches": [
+            3,
+            8
+          ],
+          "rebuilds": 0,
+          "speed": 2.95694592193892,
+          "stage": 1,
+          "surface": "Ground",
+          "tick": 193,
+          "work": 129.841408401278
+        },
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "part": 4,
+          "patches": [
+            4
+          ],
+          "rebuilds": 0,
+          "speed": 2.71446963335565,
+          "stage": 1,
+          "surface": "Ground",
+          "tick": 197,
+          "work": 8.10517992945093
+        },
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "part": 5,
+          "patches": [
+            5
+          ],
+          "rebuilds": 0,
+          "speed": 2.71446966464058,
+          "stage": 1,
+          "surface": "Ground",
+          "tick": 197,
+          "work": 8.10518011627931
+        },
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "part": 9,
+          "patches": [
+            9
+          ],
+          "rebuilds": 0,
+          "speed": 2.71447036227263,
+          "stage": 1,
+          "surface": "Ground",
+          "tick": 197,
+          "work": 8.10518428242213
+        },
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "part": 10,
+          "patches": [
+            10
+          ],
+          "rebuilds": 0,
+          "speed": 2.71447039355752,
+          "stage": 1,
+          "surface": "Ground",
+          "tick": 197,
+          "work": 8.10518446925033
+        }
+      ],
+      "impact_peak": 2918,
+      "kg": 70.0,
+      "kind": 0,
+      "level": 2,
+      "links": 12,
+      "lost": 4,
+      "mode": 0,
+      "permanent": 0.289,
+      "rebuilds": 13,
+      "split_peak": 2918,
+      "spring": 0.04,
+      "stage": 4,
+      "stages": [
+        0,
+        5,
+        0,
+        0,
+        1
+      ],
+      "total_us": 55615
+    },
+    {
+      "after": 5,
+      "before": 5,
+      "bend": 0.0,
+      "elastic_updates": 32,
+      "force_n": [
+        2100.0,
+        0.0,
+        0.0
+      ],
+      "frame": {
+        "max": 1166,
+        "n": 129,
+        "p50": 181,
+        "p95": 535
+      },
+      "height": 5.0,
+      "hits": [
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "part": 10,
+          "patches": [
+            5,
+            10
+          ],
+          "rebuilds": 2,
+          "speed": 6.00000000000002,
+          "stage": 2,
+          "surface": "Barrier",
+          "tick": 56,
+          "work": 693.000000000004
+        },
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "part": 4,
+          "patches": [
+            4,
+            9
+          ],
+          "rebuilds": 2,
+          "speed": 6.17030156618428,
+          "stage": 2,
+          "surface": "Ground",
+          "tick": 66,
+          "work": 732.897962289881
+        },
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "part": 10,
+          "patches": [
+            5,
+            10
+          ],
+          "rebuilds": 0,
+          "speed": 2.06386468442436,
+          "stage": 1,
+          "surface": "Ground",
+          "tick": 98,
+          "work": 81.9960956355706
+        }
+      ],
+      "impact_peak": 1166,
+      "kg": 70.0,
+      "kind": 0,
+      "level": 0,
+      "links": 12,
+      "lost": 0,
+      "mode": 1,
+      "permanent": 0.0192595983873665,
+      "rebuilds": 4,
+      "split_peak": 0,
+      "spring": 0.0246812062647371,
+      "stage": 2,
+      "stages": [
+        0,
+        1,
+        2,
+        0,
+        0
+      ],
+      "total_us": 27889
+    },
+    {
+      "after": 5,
+      "before": 12,
+      "bend": 0.100627508051282,
+      "elastic_updates": 46,
+      "force_n": [
+        5250.0,
+        0.0,
+        0.0
+      ],
+      "frame": {
+        "max": 2194,
+        "n": 127,
+        "p50": 223,
+        "p95": 649
+      },
+      "height": 5.0,
+      "hits": [
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "part": 10,
+          "patches": [
+            5,
+            10
+          ],
+          "rebuilds": 13,
+          "speed": 15.0,
+          "stage": 3,
+          "surface": "Barrier",
+          "tick": 24,
+          "work": 4331.25000000001
+        },
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "part": 10,
+          "patches": [
+            4,
+            9,
+            5,
+            10
+          ],
+          "rebuilds": 4,
+          "speed": 9.30129744679014,
+          "stage": 2,
+          "surface": "Ground",
+          "tick": 83,
+          "work": 1665.39708322805
+        }
+      ],
+      "impact_peak": 2194,
+      "kg": 70.0,
+      "kind": 0,
+      "level": 1,
+      "links": 12,
+      "lost": 0,
+      "mode": 1,
+      "permanent": 0.1329079658917,
+      "rebuilds": 17,
+      "split_peak": 0,
+      "spring": 0.0372051897871606,
+      "stage": 3,
+      "stages": [
+        0,
+        0,
+        1,
+        1,
+        0
+      ],
+      "total_us": 35755
+    },
+    {
+      "after": 5,
+      "before": 5,
+      "bend": 0.180482853046085,
+      "elastic_updates": 42,
+      "force_n": [
+        11550.0,
+        0.0,
+        0.0
+      ],
+      "frame": {
+        "max": 3264,
+        "n": 273,
+        "p50": 235,
+        "p95": 439
+      },
+      "height": 5.0,
+      "hits": [
+        {
+          "broken": [
+            5,
+            10
+          ],
+          "joint_work": 13753.25,
+          "part": 5,
+          "patches": [
+            5,
+            10
+          ],
+          "rebuilds": 13,
+          "speed": 33.0,
+          "stage": 4,
+          "surface": "Barrier",
+          "tick": 12,
+          "work": 20963.25
+        },
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "part": 9,
+          "patches": [
+            9
+          ],
+          "rebuilds": 1,
+          "speed": 9.34030695417684,
+          "stage": 2,
+          "surface": "Ground",
+          "tick": 66,
+          "work": 1487.46474467006
+        },
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "part": 5,
+          "patches": [
+            5
+          ],
+          "rebuilds": 1,
+          "speed": 9.62103286808933,
+          "stage": 2,
+          "surface": "Ground",
+          "tick": 74,
+          "work": 101.820700793741
+        },
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "part": 10,
+          "patches": [
+            10
+          ],
+          "rebuilds": 1,
+          "speed": 9.4480569591891,
+          "stage": 2,
+          "surface": "Ground",
+          "tick": 74,
+          "work": 98.1923583344898
+        },
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "part": 10,
+          "patches": [
+            10
+          ],
+          "rebuilds": 0,
+          "speed": 2.21298058215429,
+          "stage": 1,
+          "surface": "Ground",
+          "tick": 80,
+          "work": 5.38701136269112
+        },
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "part": 5,
+          "patches": [
+            5
+          ],
+          "rebuilds": 0,
+          "speed": 2.07443046714244,
+          "stage": 1,
+          "surface": "Ground",
+          "tick": 106,
+          "work": 4.7335879393097
+        }
+      ],
+      "impact_peak": 3264,
+      "kg": 70.0,
+      "kind": 0,
+      "level": 2,
+      "links": 12,
+      "lost": 2,
+      "mode": 1,
+      "permanent": 0.20040429708779,
+      "rebuilds": 16,
+      "split_peak": 3264,
+      "spring": 0.0384841314723573,
+      "stage": 4,
+      "stages": [
+        0,
+        2,
+        3,
+        0,
+        1
+      ],
+      "total_us": 73377
+    },
+    {
+      "after": 4,
+      "before": 5,
+      "bend": 0.0,
+      "elastic_updates": 21,
+      "force_n": [
+        2100.0,
+        -840.0,
+        735.0
+      ],
+      "frame": {
+        "max": 650,
+        "n": 198,
+        "p50": 182,
+        "p95": 334
+      },
+      "height": 2.0,
+      "hits": [
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "part": 9,
+          "patches": [
+            9
+          ],
+          "rebuilds": 1,
+          "speed": 6.8145,
+          "stage": 2,
+          "surface": "Ground",
+          "tick": 29,
+          "work": 893.9201473125
+        },
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "part": 12,
+          "patches": [
+            12
+          ],
+          "rebuilds": 0,
+          "speed": 3.93509283433997,
+          "stage": 1,
+          "surface": "Ground",
+          "tick": 33,
+          "work": 298.085395586321
+        },
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "part": 10,
+          "patches": [
+            10
+          ],
+          "rebuilds": 0,
+          "speed": 1.71796564427647,
+          "stage": 1,
+          "surface": "Ground",
+          "tick": 35,
+          "work": 56.8145646320999
+        },
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "part": 5,
+          "patches": [
+            5
+          ],
+          "rebuilds": 0,
+          "speed": 2.2309038228395,
+          "stage": 1,
+          "surface": "Ground",
+          "tick": 49,
+          "work": 95.8059384351279
+        },
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "part": 1,
+          "patches": [
+            1
+          ],
+          "rebuilds": 0,
+          "speed": 2.01139994032143,
+          "stage": 1,
+          "surface": "Ground",
+          "tick": 118,
+          "work": 77.8802971085571
+        }
+      ],
+      "impact_peak": 650,
+      "kg": 70.0,
+      "kind": 0,
+      "level": 0,
+      "links": 12,
+      "lost": 0,
+      "mode": 2,
+      "permanent": 0.0257231718243891,
+      "rebuilds": 1,
+      "split_peak": 0,
+      "spring": 0.027258,
+      "stage": 2,
+      "stages": [
+        0,
+        4,
+        1,
+        0,
+        0
+      ],
+      "total_us": 39154
+    },
+    {
+      "after": 4,
+      "before": 4,
+      "bend": 0.0546991738202496,
+      "elastic_updates": 21,
+      "force_n": [
+        5250.0,
+        -2100.0,
+        1837.5
+      ],
+      "frame": {
+        "max": 1604,
+        "n": 80,
+        "p50": 213,
+        "p95": 478
+      },
+      "height": 2.0,
+      "hits": [
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "part": 12,
+          "patches": [
+            12
+          ],
+          "rebuilds": 9,
+          "speed": 15.0,
+          "stage": 3,
+          "surface": "Barrier",
+          "tick": 19,
+          "work": 4331.25
+        },
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "part": 10,
+          "patches": [
+            10
+          ],
+          "rebuilds": 0,
+          "speed": 2.66293347623299,
+          "stage": 1,
+          "surface": "Ground",
+          "tick": 30,
+          "work": 136.505882952714
+        },
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "part": 5,
+          "patches": [
+            5
+          ],
+          "rebuilds": 0,
+          "speed": 2.55141986947775,
+          "stage": 1,
+          "surface": "Ground",
+          "tick": 35,
+          "work": 125.312559494543
+        },
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "part": 4,
+          "patches": [
+            4
+          ],
+          "rebuilds": 0,
+          "speed": 2.40849142857057,
+          "stage": 1,
+          "surface": "Ground",
+          "tick": 36,
+          "work": 111.665996008834
+        }
+      ],
+      "impact_peak": 1604,
+      "kg": 70.0,
+      "kind": 0,
+      "level": 1,
+      "links": 12,
+      "lost": 0,
+      "mode": 2,
+      "permanent": 0.288048078587552,
+      "rebuilds": 9,
+      "split_peak": 0,
+      "spring": 0.04,
+      "stage": 3,
+      "stages": [
+        0,
+        3,
+        0,
+        1,
+        0
+      ],
+      "total_us": 21028
+    },
+    {
+      "after": 4,
+      "before": 5,
+      "bend": 0.0958856521866047,
+      "elastic_updates": 25,
+      "force_n": [
+        11550.0,
+        -4620.0,
+        4042.5
+      ],
+      "frame": {
+        "max": 3035,
+        "n": 92,
+        "p50": 231,
+        "p95": 529
+      },
+      "height": 2.0,
+      "hits": [
+        {
+          "broken": [
+            12
+          ],
+          "joint_work": 13753.25,
+          "part": 12,
+          "patches": [
+            12
+          ],
+          "rebuilds": 9,
+          "speed": 33.0,
+          "stage": 4,
+          "surface": "Barrier",
+          "tick": 10,
+          "work": 20963.25
+        },
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "part": 9,
+          "patches": [
+            9
+          ],
+          "rebuilds": 0,
+          "speed": 2.51436058503374,
+          "stage": 1,
+          "surface": "Ground",
+          "tick": 25,
+          "work": 118.221571134381
+        },
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "part": 4,
+          "patches": [
+            4
+          ],
+          "rebuilds": 0,
+          "speed": 2.80930231759035,
+          "stage": 1,
+          "surface": "Ground",
+          "tick": 32,
+          "work": 147.583756867267
+        },
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "part": 5,
+          "patches": [
+            5
+          ],
+          "rebuilds": 0,
+          "speed": 3.94713511605259,
+          "stage": 1,
+          "surface": "Ground",
+          "tick": 35,
+          "work": 291.343674175822
+        },
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "part": 12,
+          "patches": [
+            12
+          ],
+          "rebuilds": 0,
+          "speed": 3.34646581918718,
+          "stage": 1,
+          "surface": "Ground",
+          "tick": 36,
+          "work": 6.15935841344348
+        }
+      ],
+      "impact_peak": 3035,
+      "kg": 70.0,
+      "kind": 0,
+      "level": 2,
+      "links": 12,
+      "lost": 1,
+      "mode": 2,
+      "permanent": 0.289,
+      "rebuilds": 9,
+      "split_peak": 3035,
+      "spring": 0.04,
+      "stage": 4,
+      "stages": [
+        0,
+        4,
+        0,
+        0,
+        1
+      ],
+      "total_us": 25120
+    },
+    {
+      "after": 5,
+      "before": 7,
+      "bend": 0.0,
+      "elastic_updates": 16,
+      "force_n": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "frame": {
+        "max": 550,
+        "n": 51,
+        "p50": 168,
+        "p95": 468
+      },
+      "height": 0.35,
+      "hits": [
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "part": 3,
+          "patches": [
+            3,
+            4,
+            10,
+            11
+          ],
+          "rebuilds": 0,
+          "speed": 2.616,
+          "stage": 1,
+          "surface": "Ground",
+          "tick": 18,
+          "work": 1915.8255072
+        }
+      ],
+      "impact_peak": 536,
+      "kg": 1018.0,
+      "kind": 1,
+      "level": 0,
+      "links": 15,
+      "lost": 0,
+      "mode": 0,
+      "permanent": 0.0,
+      "rebuilds": 0,
+      "split_peak": 0,
+      "spring": 0.010464,
+      "stage": 1,
+      "stages": [
+        0,
+        1,
+        0,
+        0,
+        0
+      ],
+      "total_us": 9866
+    },
+    {
+      "after": 4,
+      "before": 4,
+      "bend": 0.0,
+      "elastic_updates": 48,
+      "force_n": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "frame": {
+        "max": 1496,
+        "n": 116,
+        "p50": 175,
+        "p95": 696
+      },
+      "height": 6.0,
+      "hits": [
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "part": 3,
+          "patches": [
+            3,
+            4,
+            10,
+            11
+          ],
+          "rebuilds": 4,
+          "speed": 10.791,
+          "stage": 2,
+          "surface": "Ground",
+          "tick": 68,
+          "work": 32598.9683959499
+        },
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "part": 3,
+          "patches": [
+            3,
+            4,
+            10,
+            11
+          ],
+          "rebuilds": 0,
+          "speed": 1.75272000000521,
+          "stage": 1,
+          "surface": "Ground",
+          "tick": 85,
+          "work": 860.014070187192
+        }
+      ],
+      "impact_peak": 1496,
+      "kg": 1018.0,
+      "kind": 1,
+      "level": 1,
+      "links": 15,
+      "lost": 0,
+      "mode": 0,
+      "permanent": 0.172651376253467,
+      "rebuilds": 4,
+      "split_peak": 0,
+      "spring": 0.04,
+      "stage": 2,
+      "stages": [
+        0,
+        1,
+        1,
+        0,
+        0
+      ],
+      "total_us": 26503
+    },
+    {
+      "after": 5,
+      "before": 4,
+      "bend": 0.330069642215982,
+      "elastic_updates": 60,
+      "force_n": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "frame": {
+        "max": 3563,
+        "n": 261,
+        "p50": 172,
+        "p95": 389
+      },
+      "height": 35.0,
+      "hits": [
+        {
+          "broken": [
+            3,
+            4,
+            10,
+            11
+          ],
+          "joint_work": 84341.252529386,
+          "part": 3,
+          "patches": [
+            3,
+            4,
+            10,
+            11
+          ],
+          "rebuilds": 16,
+          "speed": 25.9964999999999,
+          "stage": 4,
+          "surface": "Ground",
+          "tick": 162,
+          "work": 189195.252529386
+        },
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "part": 2,
+          "patches": [
+            2,
+            9
+          ],
+          "rebuilds": 0,
+          "speed": 3.14908242916558,
+          "stage": 1,
+          "surface": "Ground",
+          "tick": 194,
+          "work": 2361.66690269355
+        },
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "part": 3,
+          "patches": [
+            3
+          ],
+          "rebuilds": 0,
+          "speed": 2.6480316564784,
+          "stage": 1,
+          "surface": "Ground",
+          "tick": 196,
+          "work": 73.2761487812875
+        },
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "part": 4,
+          "patches": [
+            4
+          ],
+          "rebuilds": 0,
+          "speed": 2.64803588694828,
+          "stage": 1,
+          "surface": "Ground",
+          "tick": 196,
+          "work": 73.2763829120144
+        },
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "part": 10,
+          "patches": [
+            10
+          ],
+          "rebuilds": 0,
+          "speed": 2.64806274947447,
+          "stage": 1,
+          "surface": "Ground",
+          "tick": 196,
+          "work": 73.2778695978625
+        },
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "part": 11,
+          "patches": [
+            11
+          ],
+          "rebuilds": 0,
+          "speed": 2.64806697925974,
+          "stage": 1,
+          "surface": "Ground",
+          "tick": 196,
+          "work": 73.2781036934485
+        }
+      ],
+      "impact_peak": 3563,
+      "kg": 1018.0,
+      "kind": 1,
+      "level": 2,
+      "links": 15,
+      "lost": 4,
+      "mode": 0,
+      "permanent": 0.419655784570898,
+      "rebuilds": 16,
+      "split_peak": 3563,
+      "spring": 0.04,
+      "stage": 4,
+      "stages": [
+        0,
+        5,
+        0,
+        0,
+        1
+      ],
+      "total_us": 57707
+    },
+    {
+      "after": 5,
+      "before": 5,
+      "bend": 0.0,
+      "elastic_updates": 38,
+      "force_n": [
+        30540.0,
+        0.0,
+        0.0
+      ],
+      "frame": {
+        "max": 1023,
+        "n": 117,
+        "p50": 216,
+        "p95": 609
+      },
+      "height": 5.0,
+      "hits": [
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "part": 4,
+          "patches": [
+            4,
+            11
+          ],
+          "rebuilds": 2,
+          "speed": 6.0,
+          "stage": 2,
+          "surface": "Barrier",
+          "tick": 52,
+          "work": 10078.2
+        },
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "part": 4,
+          "patches": [
+            4,
+            11
+          ],
+          "rebuilds": 2,
+          "speed": 5.55099415827644,
+          "stage": 2,
+          "surface": "Ground",
+          "tick": 80,
+          "work": 8626.24944385411
+        },
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "part": 10,
+          "patches": [
+            3,
+            10
+          ],
+          "rebuilds": 2,
+          "speed": 5.55596348380391,
+          "stage": 2,
+          "surface": "Ground",
+          "tick": 81,
+          "work": 8641.70102882982
+        }
+      ],
+      "impact_peak": 1023,
+      "kg": 1018.0,
+      "kind": 1,
+      "level": 0,
+      "links": 15,
+      "lost": 0,
+      "mode": 1,
+      "permanent": 0.0103406982391151,
+      "rebuilds": 6,
+      "split_peak": 0,
+      "spring": 0.024,
+      "stage": 2,
+      "stages": [
+        0,
+        0,
+        3,
+        0,
+        0
+      ],
+      "total_us": 30093
+    },
+    {
+      "after": 5,
+      "before": 5,
+      "bend": 0.183592812944626,
+      "elastic_updates": 44,
+      "force_n": [
+        76350.0,
+        0.0,
+        0.0
+      ],
+      "frame": {
+        "max": 2696,
+        "n": 156,
+        "p50": 289,
+        "p95": 523
+      },
+      "height": 5.0,
+      "hits": [
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "part": 4,
+          "patches": [
+            4,
+            11
+          ],
+          "rebuilds": 16,
+          "speed": 15.0,
+          "stage": 3,
+          "surface": "Barrier",
+          "tick": 22,
+          "work": 62988.75
+        },
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "part": 11,
+          "patches": [
+            11
+          ],
+          "rebuilds": 1,
+          "speed": 9.20101920249768,
+          "stage": 2,
+          "surface": "Ground",
+          "tick": 89,
+          "work": 23700.2182844065
+        },
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "part": 4,
+          "patches": [
+            4
+          ],
+          "rebuilds": 1,
+          "speed": 5.3175679011015,
+          "stage": 2,
+          "surface": "Ground",
+          "tick": 90,
+          "work": 7916.01412077187
+        },
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "part": 3,
+          "patches": [
+            3
+          ],
+          "rebuilds": 0,
+          "speed": 4.52937883291195,
+          "stage": 1,
+          "surface": "Ground",
+          "tick": 101,
+          "work": 5743.25056773803
+        },
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "part": 10,
+          "patches": [
+            10
+          ],
+          "rebuilds": 0,
+          "speed": 1.92500900626801,
+          "stage": 1,
+          "surface": "Ground",
+          "tick": 120,
+          "work": 1037.39942579592
+        },
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "part": 4,
+          "patches": [
+            4
+          ],
+          "rebuilds": 0,
+          "speed": 2.13994451178072,
+          "stage": 1,
+          "surface": "Ground",
+          "tick": 124,
+          "work": 1281.99253565444
+        }
+      ],
+      "impact_peak": 2696,
+      "kg": 1018.0,
+      "kind": 1,
+      "level": 1,
+      "links": 15,
+      "lost": 0,
+      "mode": 1,
+      "permanent": 0.263379339142432,
+      "rebuilds": 18,
+      "split_peak": 0,
+      "spring": 0.0368046980813898,
+      "stage": 3,
+      "stages": [
+        0,
+        3,
+        2,
+        1,
+        0
+      ],
+      "total_us": 49913
+    },
+    {
+      "after": 4,
+      "before": 5,
+      "bend": 0.325940897656128,
+      "elastic_updates": 106,
+      "force_n": [
+        167970.0,
+        0.0,
+        0.0
+      ],
+      "frame": {
+        "max": 3613,
+        "n": 256,
+        "p50": 234,
+        "p95": 672
+      },
+      "height": 5.0,
+      "hits": [
+        {
+          "broken": [
+            4,
+            11
+          ],
+          "joint_work": 200011.55,
+          "part": 4,
+          "patches": [
+            4,
+            11
+          ],
+          "rebuilds": 16,
+          "speed": 33.0,
+          "stage": 4,
+          "surface": "Barrier",
+          "tick": 11,
+          "work": 304865.55
+        },
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "part": 4,
+          "patches": [
+            4
+          ],
+          "rebuilds": 1,
+          "speed": 10.0736316368386,
+          "stage": 2,
+          "surface": "Ground",
+          "tick": 81,
+          "work": 1060.44566800677
+        },
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "part": 11,
+          "patches": [
+            11
+          ],
+          "rebuilds": 1,
+          "speed": 10.1806807505746,
+          "stage": 2,
+          "surface": "Ground",
+          "tick": 81,
+          "work": 1083.10342269651
+        },
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "part": 15,
+          "patches": [
+            1,
+            2,
+            7,
+            8,
+            9,
+            13,
+            14,
+            15
+          ],
+          "rebuilds": 8,
+          "speed": 10.3716056751946,
+          "stage": 2,
+          "surface": "Ground",
+          "tick": 91,
+          "work": 27866.0614191818
+        }
+      ],
+      "impact_peak": 3613,
+      "kg": 1018.0,
+      "kind": 1,
+      "level": 2,
+      "links": 15,
+      "lost": 2,
+      "mode": 1,
+      "permanent": 0.473046918277978,
+      "rebuilds": 26,
+      "split_peak": 3613,
+      "spring": 0.04,
+      "stage": 4,
+      "stages": [
+        0,
+        0,
+        3,
+        0,
+        1
+      ],
+      "total_us": 76201
+    },
+    {
+      "after": 4,
+      "before": 5,
+      "bend": 0.0,
+      "elastic_updates": 20,
+      "force_n": [
+        30540.0,
+        -12216.0,
+        10689.0
+      ],
+      "frame": {
+        "max": 619,
+        "n": 91,
+        "p50": 165,
+        "p95": 371
+      },
+      "height": 2.0,
+      "hits": [
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "part": 10,
+          "patches": [
+            10
+          ],
+          "rebuilds": 1,
+          "speed": 6.978,
+          "stage": 2,
+          "surface": "Ground",
+          "tick": 30,
+          "work": 13631.4608958
+        },
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "part": 11,
+          "patches": [
+            11
+          ],
+          "rebuilds": 0,
+          "speed": 5.00196879659969,
+          "stage": 1,
+          "surface": "Ground",
+          "tick": 37,
+          "work": 7004.26273121185
+        },
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "part": 4,
+          "patches": [
+            4
+          ],
+          "rebuilds": 0,
+          "speed": 2.97539142924358,
+          "stage": 1,
+          "surface": "Ground",
+          "tick": 53,
+          "work": 2478.38451631266
+        },
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "part": 3,
+          "patches": [
+            3
+          ],
+          "rebuilds": 0,
+          "speed": 2.28549716310099,
+          "stage": 1,
+          "surface": "Ground",
+          "tick": 57,
+          "work": 1462.31806424783
+        }
+      ],
+      "impact_peak": 619,
+      "kg": 1018.0,
+      "kind": 1,
+      "level": 0,
+      "links": 15,
+      "lost": 0,
+      "mode": 2,
+      "permanent": 0.0376690724155503,
+      "rebuilds": 1,
+      "split_peak": 0,
+      "spring": 0.027912,
+      "stage": 2,
+      "stages": [
+        0,
+        3,
+        1,
+        0,
+        0
+      ],
+      "total_us": 17998
+    },
+    {
+      "after": 4,
+      "before": 5,
+      "bend": 0.187265640322575,
+      "elastic_updates": 34,
+      "force_n": [
+        76350.0,
+        -30540.0,
+        26722.5
+      ],
+      "frame": {
+        "max": 1717,
+        "n": 106,
+        "p50": 235,
+        "p95": 450
+      },
+      "height": 2.0,
+      "hits": [
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "part": 9,
+          "patches": [
+            9
+          ],
+          "rebuilds": 11,
+          "speed": 15.0,
+          "stage": 3,
+          "surface": "Barrier",
+          "tick": 16,
+          "work": 62988.75
+        },
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "part": 10,
+          "patches": [
+            10
+          ],
+          "rebuilds": 0,
+          "speed": 4.08568799520858,
+          "stage": 1,
+          "surface": "Ground",
+          "tick": 23,
+          "work": 4673.1623480539
+        },
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "part": 3,
+          "patches": [
+            3
+          ],
+          "rebuilds": 1,
+          "speed": 5.68791658421087,
+          "stage": 2,
+          "surface": "Ground",
+          "tick": 30,
+          "work": 9057.05299955005
+        },
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "part": 4,
+          "patches": [
+            4
+          ],
+          "rebuilds": 0,
+          "speed": 3.34195871023867,
+          "stage": 1,
+          "surface": "Ground",
+          "tick": 45,
+          "work": 3126.67421146219
+        },
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "part": 11,
+          "patches": [
+            11
+          ],
+          "rebuilds": 0,
+          "speed": 1.98774950444066,
+          "stage": 1,
+          "surface": "Ground",
+          "tick": 62,
+          "work": 1106.12390846852
+        },
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "part": 3,
+          "patches": [
+            10,
+            3
+          ],
+          "rebuilds": 0,
+          "speed": 2.64462585631777,
+          "stage": 1,
+          "surface": "Ground",
+          "tick": 73,
+          "work": 1957.98315527726
+        }
+      ],
+      "impact_peak": 1717,
+      "kg": 1018.0,
+      "kind": 1,
+      "level": 1,
+      "links": 15,
+      "lost": 0,
+      "mode": 2,
+      "permanent": 0.449569147479892,
+      "rebuilds": 12,
+      "split_peak": 0,
+      "spring": 0.04,
+      "stage": 3,
+      "stages": [
+        0,
+        4,
+        1,
+        1,
+        0
+      ],
+      "total_us": 29257
+    },
+    {
+      "after": 5,
+      "before": 5,
+      "bend": 0.328993915054586,
+      "elastic_updates": 35,
+      "force_n": [
+        167970.0,
+        -67188.0,
+        58789.5
+      ],
+      "frame": {
+        "max": 3517,
+        "n": 124,
+        "p50": 254,
+        "p95": 441
+      },
+      "height": 2.0,
+      "hits": [
+        {
+          "broken": [
+            9
+          ],
+          "joint_work": 200011.55,
+          "part": 9,
+          "patches": [
+            9
+          ],
+          "rebuilds": 11,
+          "speed": 33.0,
+          "stage": 4,
+          "surface": "Barrier",
+          "tick": 9,
+          "work": 304865.55
+        },
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "part": 9,
+          "patches": [
+            9
+          ],
+          "rebuilds": 0,
+          "speed": 2.38555982100017,
+          "stage": 1,
+          "surface": "Barrier",
+          "tick": 19,
+          "work": 71.9898300935653
+        },
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "part": 9,
+          "patches": [
+            9
+          ],
+          "rebuilds": 0,
+          "speed": 4.92702301296016,
+          "stage": 1,
+          "surface": "Ground",
+          "tick": 20,
+          "work": 307.085780493523
+        },
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "part": 10,
+          "patches": [
+            10
+          ],
+          "rebuilds": 0,
+          "speed": 4.01385167017062,
+          "stage": 1,
+          "surface": "Ground",
+          "tick": 21,
+          "work": 4306.47169801414
+        },
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "part": 3,
+          "patches": [
+            3
+          ],
+          "rebuilds": 1,
+          "speed": 5.57274797960168,
+          "stage": 2,
+          "surface": "Ground",
+          "tick": 28,
+          "work": 8301.14050780253
+        },
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "part": 4,
+          "patches": [
+            4
+          ],
+          "rebuilds": 0,
+          "speed": 4.32492283032648,
+          "stage": 1,
+          "surface": "Ground",
+          "tick": 43,
+          "work": 4999.83513661704
+        },
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "part": 11,
+          "patches": [
+            11
+          ],
+          "rebuilds": 0,
+          "speed": 2.48768176256268,
+          "stage": 1,
+          "surface": "Ground",
+          "tick": 61,
+          "work": 1654.20223549265
+        }
+      ],
+      "impact_peak": 3517,
+      "kg": 1018.0,
+      "kind": 1,
+      "level": 2,
+      "links": 15,
+      "lost": 1,
+      "mode": 2,
+      "permanent": 0.53176,
+      "rebuilds": 12,
+      "split_peak": 3517,
+      "spring": 0.04,
+      "stage": 4,
+      "stages": [
+        0,
+        5,
+        1,
+        0,
+        1
+      ],
+      "total_us": 36733
+    },
+    {
+      "after": 4,
+      "before": 5,
+      "bend": 0.0,
+      "elastic_updates": 16,
+      "force_n": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "frame": {
+        "max": 595,
+        "n": 51,
+        "p50": 175,
+        "p95": 401
+      },
+      "height": 0.35,
+      "hits": [
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "part": 8,
+          "patches": [
+            8,
+            12,
+            18,
+            22
+          ],
+          "rebuilds": 0,
+          "speed": 2.616,
+          "stage": 1,
+          "surface": "Ground",
+          "tick": 18,
+          "work": 5931.9076608
+        }
+      ],
+      "impact_peak": 595,
+      "kg": 3152.0,
+      "kind": 2,
+      "level": 0,
+      "links": 24,
+      "lost": 0,
+      "mode": 0,
+      "permanent": 0.0,
+      "rebuilds": 0,
+      "split_peak": 0,
+      "spring": 0.010464,
+      "stage": 1,
+      "stages": [
+        0,
+        1,
+        0,
+        0,
+        0
+      ],
+      "total_us": 9970
+    },
+    {
+      "after": 5,
+      "before": 5,
+      "bend": 0.0,
+      "elastic_updates": 20,
+      "force_n": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "frame": {
+        "max": 904,
+        "n": 109,
+        "p50": 161,
+        "p95": 305
+      },
+      "height": 6.0,
+      "hits": [
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "part": 8,
+          "patches": [
+            8,
+            12,
+            18,
+            22
+          ],
+          "rebuilds": 4,
+          "speed": 10.6275,
+          "stage": 2,
+          "surface": "Ground",
+          "tick": 68,
+          "work": 97899.6479175003
+        }
+      ],
+      "impact_peak": 904,
+      "kg": 3152.0,
+      "kind": 2,
+      "level": 1,
+      "links": 24,
+      "lost": 0,
+      "mode": 0,
+      "permanent": 0.0358360728690086,
+      "rebuilds": 4,
+      "split_peak": 0,
+      "spring": 0.0180000000007179,
+      "stage": 2,
+      "stages": [
+        0,
+        0,
+        1,
+        0,
+        0
+      ],
+      "total_us": 20673
+    },
+    {
+      "after": 5,
+      "before": 4,
+      "bend": 0.596993562777652,
+      "elastic_updates": 46,
+      "force_n": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "frame": {
+        "max": 5201,
+        "n": 263,
+        "p50": 163,
+        "p95": 500
+      },
+      "height": 35.0,
+      "hits": [
+        {
+          "broken": [
+            8,
+            12,
+            18,
+            22
+          ],
+          "joint_work": 261143.053018299,
+          "part": 8,
+          "patches": [
+            8,
+            12,
+            18,
+            22
+          ],
+          "rebuilds": 25,
+          "speed": 25.9965,
+          "stage": 4,
+          "surface": "Ground",
+          "tick": 162,
+          "work": 585799.0530183
+        },
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "part": 8,
+          "patches": [
+            8
+          ],
+          "rebuilds": 0,
+          "speed": 1.85301448865625,
+          "stage": 1,
+          "surface": "Ground",
+          "tick": 185,
+          "work": 32.1047461998394
+        },
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "part": 12,
+          "patches": [
+            12
+          ],
+          "rebuilds": 0,
+          "speed": 1.85301448050323,
+          "stage": 1,
+          "surface": "Ground",
+          "tick": 185,
+          "work": 32.104745917326
+        },
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "part": 18,
+          "patches": [
+            18
+          ],
+          "rebuilds": 0,
+          "speed": 1.85301458698614,
+          "stage": 1,
+          "surface": "Ground",
+          "tick": 185,
+          "work": 32.1047496071049
+        },
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "part": 22,
+          "patches": [
+            22
+          ],
+          "rebuilds": 0,
+          "speed": 1.85301457883304,
+          "stage": 1,
+          "surface": "Ground",
+          "tick": 185,
+          "work": 32.104749324589
+        },
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "part": 7,
+          "patches": [
+            7,
+            11,
+            17,
+            21
+          ],
+          "rebuilds": 0,
+          "speed": 2.40447681534626,
+          "stage": 1,
+          "surface": "Ground",
+          "tick": 194,
+          "work": 4795.18336184296
+        }
+      ],
+      "impact_peak": 5201,
+      "kg": 3152.0,
+      "kind": 2,
+      "level": 2,
+      "links": 24,
+      "lost": 4,
+      "mode": 0,
+      "permanent": 0.596993562777652,
+      "rebuilds": 25,
+      "split_peak": 5201,
+      "spring": 0.018,
+      "stage": 4,
+      "stages": [
+        0,
+        5,
+        0,
+        0,
+        1
+      ],
+      "total_us": 60720
+    },
+    {
+      "after": 5,
+      "before": 5,
+      "bend": 0.0,
+      "elastic_updates": 48,
+      "force_n": [
+        94560.0,
+        0.0,
+        0.0
+      ],
+      "frame": {
+        "max": 1355,
+        "n": 205,
+        "p50": 216,
+        "p95": 394
+      },
+      "height": 5.0,
+      "hits": [
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "part": 20,
+          "patches": [
+            20,
+            24
+          ],
+          "rebuilds": 2,
+          "speed": 6.0,
+          "stage": 2,
+          "surface": "Barrier",
+          "tick": 22,
+          "work": 31204.8
+        },
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "part": 10,
+          "patches": [
+            8,
+            10,
+            12,
+            14
+          ],
+          "rebuilds": 4,
+          "speed": 10.2843004672661,
+          "stage": 2,
+          "surface": "Ground",
+          "tick": 66,
+          "work": 91678.6935323551
+        }
+      ],
+      "impact_peak": 1355,
+      "kg": 3152.0,
+      "kind": 2,
+      "level": 0,
+      "links": 24,
+      "lost": 0,
+      "mode": 1,
+      "permanent": 0.323459797085086,
+      "rebuilds": 6,
+      "split_peak": 0,
+      "spring": 0.04,
+      "stage": 2,
+      "stages": [
+        0,
+        0,
+        2,
+        0,
+        0
+      ],
+      "total_us": 49918
+    },
+    {
+      "after": 5,
+      "before": 5,
+      "bend": 0.157231827261415,
+      "elastic_updates": 28,
+      "force_n": [
+        236400.0,
+        0.0,
+        0.0
+      ],
+      "frame": {
+        "max": 3259,
+        "n": 135,
+        "p50": 239,
+        "p95": 512
+      },
+      "height": 5.0,
+      "hits": [
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "part": 20,
+          "patches": [
+            20,
+            24
+          ],
+          "rebuilds": 23,
+          "speed": 15.0,
+          "stage": 3,
+          "surface": "Barrier",
+          "tick": 10,
+          "work": 195030.0
+        },
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "part": 8,
+          "patches": [
+            8,
+            12
+          ],
+          "rebuilds": 2,
+          "speed": 9.64119456082154,
+          "stage": 2,
+          "surface": "Ground",
+          "tick": 70,
+          "work": 80571.3419026741
+        }
+      ],
+      "impact_peak": 3259,
+      "kg": 3152.0,
+      "kind": 2,
+      "level": 1,
+      "links": 24,
+      "lost": 0,
+      "mode": 1,
+      "permanent": 0.94792,
+      "rebuilds": 25,
+      "split_peak": 0,
+      "spring": 0.04,
+      "stage": 3,
+      "stages": [
+        0,
+        0,
+        1,
+        1,
+        0
+      ],
+      "total_us": 38316
+    },
+    {
+      "after": 4,
+      "before": 5,
+      "bend": 0.24918827668755,
+      "elastic_updates": 46,
+      "force_n": [
+        520080.0,
+        0.0,
+        0.0
+      ],
+      "frame": {
+        "max": 4328,
+        "n": 153,
+        "p50": 234,
+        "p95": 446
+      },
+      "height": 5.0,
+      "hits": [
+        {
+          "broken": [
+            20,
+            24
+          ],
+          "joint_work": 619289.2,
+          "part": 20,
+          "patches": [
+            20,
+            24
+          ],
+          "rebuilds": 21,
+          "speed": 33.0,
+          "stage": 4,
+          "surface": "Barrier",
+          "tick": 6,
+          "work": 943945.2
+        },
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "part": 22,
+          "patches": [
+            18,
+            22
+          ],
+          "rebuilds": 2,
+          "speed": 9.70286030491031,
+          "stage": 2,
+          "surface": "Ground",
+          "tick": 69,
+          "work": 69747.6922648692
+        },
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "part": 20,
+          "patches": [
+            20
+          ],
+          "rebuilds": 1,
+          "speed": 10.7638614738948,
+          "stage": 2,
+          "surface": "Ground",
+          "tick": 84,
+          "work": 7296.32845339372
+        },
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "part": 24,
+          "patches": [
+            24
+          ],
+          "rebuilds": 1,
+          "speed": 10.7644351235412,
+          "stage": 2,
+          "surface": "Ground",
+          "tick": 84,
+          "work": 7297.10617573416
+        }
+      ],
+      "impact_peak": 4328,
+      "kg": 3152.0,
+      "kind": 2,
+      "level": 2,
+      "links": 24,
+      "lost": 2,
+      "mode": 1,
+      "permanent": 0.94792,
+      "rebuilds": 25,
+      "split_peak": 4328,
+      "spring": 0.04,
+      "stage": 4,
+      "stages": [
+        0,
+        0,
+        3,
+        0,
+        1
+      ],
+      "total_us": 43744
+    },
+    {
+      "after": 5,
+      "before": 10,
+      "bend": 0.0,
+      "elastic_updates": 38,
+      "force_n": [
+        94560.0,
+        -37824.0,
+        33096.0
+      ],
+      "frame": {
+        "max": 737,
+        "n": 274,
+        "p50": 194,
+        "p95": 435
+      },
+      "height": 2.0,
+      "hits": [
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "part": 24,
+          "patches": [
+            24
+          ],
+          "rebuilds": 1,
+          "speed": 6.0,
+          "stage": 2,
+          "surface": "Barrier",
+          "tick": 26,
+          "work": 31204.8
+        },
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "part": 14,
+          "patches": [
+            14
+          ],
+          "rebuilds": 0,
+          "speed": 4.50878639059042,
+          "stage": 1,
+          "surface": "Ground",
+          "tick": 31,
+          "work": 17621.3113078057
+        },
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "part": 10,
+          "patches": [
+            10
+          ],
+          "rebuilds": 1,
+          "speed": 6.48536209580975,
+          "stage": 2,
+          "surface": "Ground",
+          "tick": 39,
+          "work": 36457.5399681322
+        },
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "part": 8,
+          "patches": [
+            8
+          ],
+          "rebuilds": 0,
+          "speed": 4.82761535108756,
+          "stage": 1,
+          "surface": "Ground",
+          "tick": 41,
+          "work": 20201.5280969791
+        },
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "part": 18,
+          "patches": [
+            18
+          ],
+          "rebuilds": 0,
+          "speed": 2.63651824474373,
+          "stage": 1,
+          "surface": "Ground",
+          "tick": 53,
+          "work": 6025.32482467833
+        },
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "part": 22,
+          "patches": [
+            22
+          ],
+          "rebuilds": 0,
+          "speed": 3.05101140201551,
+          "stage": 1,
+          "surface": "Ground",
+          "tick": 56,
+          "work": 8068.75565460819
+        },
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "part": 20,
+          "patches": [
+            20,
+            24
+          ],
+          "rebuilds": 0,
+          "speed": 2.14690480848054,
+          "stage": 1,
+          "surface": "Ground",
+          "tick": 74,
+          "work": 3995.2547824875
+        }
+      ],
+      "impact_peak": 737,
+      "kg": 3152.0,
+      "kind": 2,
+      "level": 0,
+      "links": 24,
+      "lost": 0,
+      "mode": 2,
+      "permanent": 0.0699706467405216,
+      "rebuilds": 2,
+      "split_peak": 0,
+      "spring": 0.025941448383239,
+      "stage": 2,
+      "stages": [
+        0,
+        5,
+        2,
+        0,
+        0
+      ],
+      "total_us": 61438
+    },
+    {
+      "after": 5,
+      "before": 4,
+      "bend": 0.290700495700957,
+      "elastic_updates": 51,
+      "force_n": [
+        236400.0,
+        -94560.0,
+        82740.0
+      ],
+      "frame": {
+        "max": 3321,
+        "n": 264,
+        "p50": 253,
+        "p95": 509
+      },
+      "height": 2.0,
+      "hits": [
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "part": 2,
+          "patches": [
+            2,
+            24
+          ],
+          "rebuilds": 24,
+          "speed": 15.0,
+          "stage": 3,
+          "surface": "Barrier",
+          "tick": 12,
+          "work": 195030.0
+        },
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "part": 14,
+          "patches": [
+            14
+          ],
+          "rebuilds": 1,
+          "speed": 5.60991901110462,
+          "stage": 2,
+          "surface": "Ground",
+          "tick": 30,
+          "work": 27279.2286285075
+        },
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "part": 10,
+          "patches": [
+            10
+          ],
+          "rebuilds": 1,
+          "speed": 5.27563341649854,
+          "stage": 2,
+          "surface": "Ground",
+          "tick": 32,
+          "work": 24125.0445269653
+        },
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "part": 8,
+          "patches": [
+            8
+          ],
+          "rebuilds": 1,
+          "speed": 5.3609781647614,
+          "stage": 2,
+          "surface": "Ground",
+          "tick": 34,
+          "work": 24911.9073102265
+        },
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "part": 22,
+          "patches": [
+            12,
+            18,
+            22
+          ],
+          "rebuilds": 0,
+          "speed": 4.16789781463385,
+          "stage": 1,
+          "surface": "Ground",
+          "tick": 43,
+          "work": 15057.5054170914
+        },
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "part": 24,
+          "patches": [
+            24
+          ],
+          "rebuilds": 0,
+          "speed": 3.57468533755033,
+          "stage": 1,
+          "surface": "Ground",
+          "tick": 58,
+          "work": 11076.2956775327
+        }
+      ],
+      "impact_peak": 3321,
+      "kg": 3152.0,
+      "kind": 2,
+      "level": 1,
+      "links": 24,
+      "lost": 0,
+      "mode": 2,
+      "permanent": 0.888636739691045,
+      "rebuilds": 27,
+      "split_peak": 0,
+      "spring": 0.04,
+      "stage": 3,
+      "stages": [
+        0,
+        2,
+        3,
+        1,
+        0
+      ],
+      "total_us": 76299
+    },
+    {
+      "after": 5,
+      "before": 4,
+      "bend": 0.505928855107181,
+      "elastic_updates": 81,
+      "force_n": [
+        520080.0,
+        -208032.0,
+        182028.0
+      ],
+      "frame": {
+        "max": 6122,
+        "n": 486,
+        "p50": 271,
+        "p95": 559
+      },
+      "height": 2.0,
+      "hits": [
+        {
+          "broken": [
+            2,
+            24
+          ],
+          "joint_work": 619289.2,
+          "part": 2,
+          "patches": [
+            2,
+            24
+          ],
+          "rebuilds": 24,
+          "speed": 33.0,
+          "stage": 4,
+          "surface": "Barrier",
+          "tick": 7,
+          "work": 943945.2
+        },
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "part": 10,
+          "patches": [
+            10
+          ],
+          "rebuilds": 1,
+          "speed": 11.5183825608611,
+          "stage": 2,
+          "surface": "Ground",
+          "tick": 21,
+          "work": 100625.940619877
+        },
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "part": 8,
+          "patches": [
+            8,
+            12
+          ],
+          "rebuilds": 2,
+          "speed": 5.84296379218323,
+          "stage": 2,
+          "surface": "Ground",
+          "tick": 24,
+          "work": 25893.6543162319
+        },
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "part": 22,
+          "patches": [
+            22
+          ],
+          "rebuilds": 0,
+          "speed": 3.79824889487452,
+          "stage": 1,
+          "surface": "Ground",
+          "tick": 30,
+          "work": 10941.9265705013
+        },
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "part": 18,
+          "patches": [
+            18
+          ],
+          "rebuilds": 0,
+          "speed": 3.46556109536808,
+          "stage": 1,
+          "surface": "Ground",
+          "tick": 32,
+          "work": 9109.07074011002
+        },
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "part": 2,
+          "patches": [
+            2
+          ],
+          "rebuilds": 1,
+          "speed": 6.006910313957,
+          "stage": 2,
+          "surface": "Ground",
+          "tick": 33,
+          "work": 1637.26483271651
+        },
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "part": 2,
+          "patches": [
+            2
+          ],
+          "rebuilds": 0,
+          "speed": 4.24324254520312,
+          "stage": 1,
+          "surface": "Ground",
+          "tick": 40,
+          "work": 816.981743620518
+        },
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "part": 20,
+          "patches": [
+            20
+          ],
+          "rebuilds": 0,
+          "speed": 4.788155175356,
+          "stage": 1,
+          "surface": "Ground",
+          "tick": 44,
+          "work": 17388.5508208252
+        },
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "part": 2,
+          "patches": [
+            2
+          ],
+          "rebuilds": 0,
+          "speed": 1.87631206043664,
+          "stage": 1,
+          "surface": "Ground",
+          "tick": 46,
+          "work": 159.744817771852
+        },
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "part": 24,
+          "patches": [
+            24
+          ],
+          "rebuilds": 1,
+          "speed": 7.53256885761925,
+          "stage": 2,
+          "surface": "Ground",
+          "tick": 46,
+          "work": 3573.17590663098
+        },
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "part": 24,
+          "patches": [
+            24
+          ],
+          "rebuilds": 0,
+          "speed": 2.16306274819297,
+          "stage": 1,
+          "surface": "Ground",
+          "tick": 56,
+          "work": 294.649977503753
+        },
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "part": 24,
+          "patches": [
+            24
+          ],
+          "rebuilds": 0,
+          "speed": 2.18057941573083,
+          "stage": 1,
+          "surface": "Barrier",
+          "tick": 70,
+          "work": 299.44150189876
+        }
+      ],
+      "impact_peak": 6122,
+      "kg": 3152.0,
+      "kind": 2,
+      "level": 2,
+      "links": 24,
+      "lost": 2,
+      "mode": 2,
+      "permanent": 0.94792,
+      "rebuilds": 29,
+      "split_peak": 6122,
+      "spring": 0.04,
+      "stage": 4,
+      "stages": [
+        0,
+        7,
+        4,
+        0,
+        1
+      ],
+      "total_us": 146045
+    }
+  ],
+  "unit": "us"
+}

@@ -1,0 +1,24 @@
+{
+  version: '4.7.1.stable.double.custom_build.a13da4feb',
+  raw: {
+    code: 0,
+    stdout: '4.7.1.stable.double.custom_build.a13da4feb\r\n',
+    stderr: '',
+    timedOut: false
+  }
+}
+managed godot-1
+{"busy":false,"flex":true,"heat":false,"height":2,"hits":0,"kind":2,"level":2,"lost":0,"mode":2,"pause":false,"speed":37.3716804545902,"stage":0,"stop":false,"ticks":0,"wall":true}
+{"busy":true,"flex":true,"heat":false,"height":2,"hits":1,"kind":2,"level":2,"lost":2,"mode":2,"pause":true,"speed":37.3716804545902,"stage":4,"stop":true,"ticks":7,"wall":true}
+{"busy":false,"flex":true,"heat":false,"height":2,"hits":12,"kind":2,"level":2,"lost":2,"mode":2,"pause":false,"speed":37.3716804545902,"stage":4,"stop":false,"ticks":401,"wall":true}
+{"busy":false,"flex":true,"heat":true,"height":2,"hits":12,"kind":2,"level":2,"lost":2,"mode":2,"pause":false,"speed":37.3716804545902,"stage":4,"stop":false,"ticks":401,"wall":true}
+{"busy":false,"flex":false,"heat":true,"height":2,"hits":0,"kind":2,"level":2,"lost":0,"mode":2,"pause":false,"speed":37.3716804545902,"stage":0,"stop":false,"ticks":0,"wall":true}
+{"busy":true,"flex":false,"heat":true,"height":2,"hits":3,"kind":2,"level":2,"lost":22,"mode":2,"pause":false,"speed":37.3716804545902,"stage":0,"stop":false,"ticks":30,"wall":true}
+{"busy":false,"flex":true,"heat":true,"height":5,"hits":0,"kind":1,"level":2,"lost":0,"mode":1,"pause":false,"speed":33,"stage":0,"stop":false,"ticks":0,"wall":true}
+{"busy":false,"flex":true,"heat":true,"height":5,"hits":6,"kind":1,"level":1,"lost":0,"mode":1,"pause":false,"speed":15,"stage":3,"stop":false,"ticks":156,"wall":true}
+{"busy":false,"flex":true,"heat":false,"height":6,"hits":0,"kind":1,"level":1,"lost":0,"mode":0,"pause":false,"speed":0,"stage":0,"stop":false,"ticks":0,"wall":false}
+{"busy":false,"flex":true,"heat":false,"height":6,"hits":2,"kind":1,"level":1,"lost":0,"mode":0,"pause":false,"speed":0,"stage":2,"stop":false,"ticks":116,"wall":false}
+{"busy":false,"flex":true,"heat":true,"height":0.35,"hits":1,"kind":0,"level":0,"lost":0,"mode":0,"pause":false,"speed":0,"stage":1,"stop":false,"ticks":51,"wall":false}
+{"busy":false,"flex":true,"heat":true,"height":0.35,"hits":0,"kind":0,"level":0,"lost":0,"mode":0,"pause":false,"speed":0,"stage":0,"stop":false,"ticks":0,"wall":false}
+INPUT_DONE
+errors []

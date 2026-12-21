@@ -1,0 +1,1768 @@
+{
+  "cpu": "13th Gen Intel(R) Core(TM) i9-13900H",
+  "failed": false,
+  "flex": false,
+  "trials": [
+    {
+      "after": 5,
+      "before": 4,
+      "force_n": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "frame": {
+        "max": 271,
+        "n": 49,
+        "p50": 152,
+        "p95": 226
+      },
+      "height": 0.35,
+      "hits": [
+        {
+          "broken": [],
+          "part": 4,
+          "speed": 2.616,
+          "surface": "Ground",
+          "tick": 18,
+          "work": 131.736528
+        }
+      ],
+      "impact_peak": 243,
+      "kg": 70.0,
+      "kind": 0,
+      "level": 0,
+      "links": 12,
+      "lost": 0,
+      "mode": 0,
+      "split_peak": 0,
+      "total_us": 7484
+    },
+    {
+      "after": 5,
+      "before": 5,
+      "force_n": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "frame": {
+        "max": 1093,
+        "n": 303,
+        "p50": 184,
+        "p95": 242
+      },
+      "height": 6.0,
+      "hits": [
+        {
+          "broken": [
+            4,
+            5,
+            9,
+            10
+          ],
+          "part": 4,
+          "speed": 10.791,
+          "surface": "Ground",
+          "tick": 68,
+          "work": 2241.57935925001
+        },
+        {
+          "broken": [],
+          "part": 8,
+          "speed": 2.49934075454421,
+          "surface": "Ground",
+          "tick": 91,
+          "work": 92.7635574787858
+        }
+      ],
+      "impact_peak": 1093,
+      "kg": 70.0,
+      "kind": 0,
+      "level": 1,
+      "links": 12,
+      "lost": 4,
+      "mode": 0,
+      "split_peak": 1093,
+      "total_us": 55948
+    },
+    {
+      "after": 4,
+      "before": 5,
+      "force_n": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "frame": {
+        "max": 1091,
+        "n": 333,
+        "p50": 176,
+        "p95": 262
+      },
+      "height": 35.0,
+      "hits": [
+        {
+          "broken": [
+            3,
+            4,
+            5,
+            8,
+            9,
+            10,
+            11,
+            12
+          ],
+          "part": 4,
+          "speed": 25.9965,
+          "surface": "Ground",
+          "tick": 162,
+          "work": 13009.4967358125
+        },
+        {
+          "broken": [
+            2,
+            7
+          ],
+          "part": 0,
+          "speed": 3.67001412350311,
+          "surface": "Ground",
+          "tick": 199,
+          "work": 140.751088317144
+        }
+      ],
+      "impact_peak": 1091,
+      "kg": 70.0,
+      "kind": 0,
+      "level": 2,
+      "links": 12,
+      "lost": 10,
+      "mode": 0,
+      "split_peak": 1091,
+      "total_us": 61277
+    },
+    {
+      "after": 5,
+      "before": 4,
+      "force_n": [
+        2100.0,
+        0.0,
+        0.0
+      ],
+      "frame": {
+        "max": 291,
+        "n": 103,
+        "p50": 154,
+        "p95": 270
+      },
+      "height": 5.0,
+      "hits": [
+        {
+          "broken": [],
+          "part": 5,
+          "speed": 6.0,
+          "surface": "Barrier",
+          "tick": 56,
+          "work": 693.0
+        },
+        {
+          "broken": [],
+          "part": 5,
+          "speed": 6.25325195128854,
+          "surface": "Ground",
+          "tick": 67,
+          "work": 752.735829351158
+        }
+      ],
+      "impact_peak": 285,
+      "kg": 70.0,
+      "kind": 0,
+      "level": 0,
+      "links": 12,
+      "lost": 0,
+      "mode": 1,
+      "split_peak": 0,
+      "total_us": 16729
+    },
+    {
+      "after": 5,
+      "before": 4,
+      "force_n": [
+        5250.0,
+        0.0,
+        0.0
+      ],
+      "frame": {
+        "max": 1026,
+        "n": 218,
+        "p50": 202,
+        "p95": 313
+      },
+      "height": 5.0,
+      "hits": [
+        {
+          "broken": [
+            5,
+            10,
+            12
+          ],
+          "part": 5,
+          "speed": 15.0,
+          "surface": "Barrier",
+          "tick": 24,
+          "work": 4331.25
+        },
+        {
+          "broken": [
+            2,
+            3,
+            6,
+            7,
+            8
+          ],
+          "part": 3,
+          "speed": 9.30064010686068,
+          "surface": "Ground",
+          "tick": 91,
+          "work": 1427.2814555562
+        },
+        {
+          "broken": [],
+          "part": 4,
+          "speed": 3.3963297078807,
+          "surface": "Ground",
+          "tick": 125,
+          "work": 31.7214025827408
+        },
+        {
+          "broken": [],
+          "part": 9,
+          "speed": 3.36589435492228,
+          "surface": "Ground",
+          "tick": 125,
+          "work": 31.1554232233686
+        }
+      ],
+      "impact_peak": 1026,
+      "kg": 70.0,
+      "kind": 0,
+      "level": 1,
+      "links": 12,
+      "lost": 8,
+      "mode": 1,
+      "split_peak": 1026,
+      "total_us": 46489
+    },
+    {
+      "after": 5,
+      "before": 5,
+      "force_n": [
+        11550.0,
+        0.0,
+        0.0
+      ],
+      "frame": {
+        "max": 1162,
+        "n": 220,
+        "p50": 212,
+        "p95": 302
+      },
+      "height": 5.0,
+      "hits": [
+        {
+          "broken": [
+            2,
+            3,
+            5,
+            6,
+            7,
+            8,
+            10,
+            11,
+            12
+          ],
+          "part": 5,
+          "speed": 33.0,
+          "surface": "Barrier",
+          "tick": 12,
+          "work": 20963.25
+        },
+        {
+          "broken": [
+            4
+          ],
+          "part": 4,
+          "speed": 10.291139856735,
+          "surface": "Ground",
+          "tick": 104,
+          "work": 291.245788764921
+        },
+        {
+          "broken": [
+            9
+          ],
+          "part": 9,
+          "speed": 10.2911858217559,
+          "surface": "Ground",
+          "tick": 104,
+          "work": 291.24839044925
+        },
+        {
+          "broken": [],
+          "part": 0,
+          "speed": 1.57761995756267,
+          "surface": "Ground",
+          "tick": 122,
+          "work": 18.4799691239628
+        }
+      ],
+      "impact_peak": 1162,
+      "kg": 70.0,
+      "kind": 0,
+      "level": 2,
+      "links": 12,
+      "lost": 11,
+      "mode": 1,
+      "split_peak": 1162,
+      "total_us": 48677
+    },
+    {
+      "after": 5,
+      "before": 5,
+      "force_n": [
+        2100.0,
+        -840.0,
+        735.0
+      ],
+      "frame": {
+        "max": 951,
+        "n": 206,
+        "p50": 173,
+        "p95": 216
+      },
+      "height": 2.0,
+      "hits": [
+        {
+          "broken": [
+            9
+          ],
+          "part": 9,
+          "speed": 6.8145,
+          "surface": "Ground",
+          "tick": 29,
+          "work": 893.9201473125
+        },
+        {
+          "broken": [],
+          "part": 10,
+          "speed": 3.93455974694902,
+          "surface": "Ground",
+          "tick": 34,
+          "work": 280.975801301954
+        },
+        {
+          "broken": [],
+          "part": 5,
+          "speed": 2.66381903181072,
+          "surface": "Ground",
+          "tick": 65,
+          "work": 128.791162791402
+        },
+        {
+          "broken": [],
+          "part": 6,
+          "speed": 1.56059374623271,
+          "surface": "Ground",
+          "tick": 74,
+          "work": 44.2034690601685
+        },
+        {
+          "broken": [],
+          "part": 1,
+          "speed": 2.57863688637776,
+          "surface": "Ground",
+          "tick": 101,
+          "work": 120.686032680952
+        }
+      ],
+      "impact_peak": 951,
+      "kg": 70.0,
+      "kind": 0,
+      "level": 0,
+      "links": 12,
+      "lost": 1,
+      "mode": 2,
+      "split_peak": 951,
+      "total_us": 36112
+    },
+    {
+      "after": 5,
+      "before": 8,
+      "force_n": [
+        5250.0,
+        -2100.0,
+        1837.5
+      ],
+      "frame": {
+        "max": 925,
+        "n": 91,
+        "p50": 162,
+        "p95": 229
+      },
+      "height": 2.0,
+      "hits": [
+        {
+          "broken": [
+            11,
+            12
+          ],
+          "part": 12,
+          "speed": 15.0,
+          "surface": "Barrier",
+          "tick": 19,
+          "work": 4331.25
+        },
+        {
+          "broken": [],
+          "part": 10,
+          "speed": 2.59588200312017,
+          "surface": "Ground",
+          "tick": 30,
+          "work": 122.305651240335
+        },
+        {
+          "broken": [],
+          "part": 5,
+          "speed": 2.76108548230188,
+          "surface": "Ground",
+          "tick": 35,
+          "work": 138.368213686494
+        },
+        {
+          "broken": [],
+          "part": 4,
+          "speed": 2.30969243516818,
+          "surface": "Ground",
+          "tick": 36,
+          "work": 96.8244264830768
+        }
+      ],
+      "impact_peak": 925,
+      "kg": 70.0,
+      "kind": 0,
+      "level": 1,
+      "links": 12,
+      "lost": 2,
+      "mode": 2,
+      "split_peak": 925,
+      "total_us": 15682
+    },
+    {
+      "after": 5,
+      "before": 4,
+      "force_n": [
+        11550.0,
+        -4620.0,
+        4042.5
+      ],
+      "frame": {
+        "max": 1017,
+        "n": 160,
+        "p50": 196,
+        "p95": 270
+      },
+      "height": 2.0,
+      "hits": [
+        {
+          "broken": [
+            1,
+            6,
+            7,
+            9,
+            10,
+            11,
+            12
+          ],
+          "part": 12,
+          "speed": 33.0,
+          "surface": "Barrier",
+          "tick": 10,
+          "work": 20963.25
+        },
+        {
+          "broken": [],
+          "part": 4,
+          "speed": 3.75265494499839,
+          "surface": "Ground",
+          "tick": 31,
+          "work": 174.269936810733
+        },
+        {
+          "broken": [
+            8
+          ],
+          "part": 5,
+          "speed": 4.4771143734113,
+          "surface": "Ground",
+          "tick": 36,
+          "work": 248.0513447685
+        }
+      ],
+      "impact_peak": 1017,
+      "kg": 70.0,
+      "kind": 0,
+      "level": 2,
+      "links": 12,
+      "lost": 8,
+      "mode": 2,
+      "split_peak": 1017,
+      "total_us": 33244
+    },
+    {
+      "after": 4,
+      "before": 5,
+      "force_n": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "frame": {
+        "max": 420,
+        "n": 49,
+        "p50": 157,
+        "p95": 215
+      },
+      "height": 0.35,
+      "hits": [
+        {
+          "broken": [],
+          "part": 3,
+          "speed": 2.616,
+          "surface": "Ground",
+          "tick": 18,
+          "work": 1915.8255072
+        }
+      ],
+      "impact_peak": 420,
+      "kg": 1018.0,
+      "kind": 1,
+      "level": 0,
+      "links": 15,
+      "lost": 0,
+      "mode": 0,
+      "split_peak": 0,
+      "total_us": 7993
+    },
+    {
+      "after": 5,
+      "before": 5,
+      "force_n": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "frame": {
+        "max": 1152,
+        "n": 115,
+        "p50": 162,
+        "p95": 237
+      },
+      "height": 6.0,
+      "hits": [
+        {
+          "broken": [
+            3,
+            4,
+            10,
+            11
+          ],
+          "part": 3,
+          "speed": 10.791,
+          "surface": "Ground",
+          "tick": 68,
+          "work": 32598.9683959499
+        }
+      ],
+      "impact_peak": 1152,
+      "kg": 1018.0,
+      "kind": 1,
+      "level": 1,
+      "links": 15,
+      "lost": 4,
+      "mode": 0,
+      "split_peak": 1152,
+      "total_us": 20006
+    },
+    {
+      "after": 5,
+      "before": 5,
+      "force_n": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "frame": {
+        "max": 2183,
+        "n": 383,
+        "p50": 187,
+        "p95": 286
+      },
+      "height": 35.0,
+      "hits": [
+        {
+          "broken": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14
+          ],
+          "part": 3,
+          "speed": 25.9964999999999,
+          "surface": "Ground",
+          "tick": 162,
+          "work": 189195.252529386
+        },
+        {
+          "broken": [
+            1,
+            8
+          ],
+          "part": 0,
+          "speed": 3.56476035764447,
+          "surface": "Ground",
+          "tick": 197,
+          "work": 1963.94666076885
+        }
+      ],
+      "impact_peak": 2183,
+      "kg": 1018.0,
+      "kind": 1,
+      "level": 2,
+      "links": 15,
+      "lost": 14,
+      "mode": 0,
+      "split_peak": 2183,
+      "total_us": 76890
+    },
+    {
+      "after": 13,
+      "before": 5,
+      "force_n": [
+        30540.0,
+        0.0,
+        0.0
+      ],
+      "frame": {
+        "max": 373,
+        "n": 118,
+        "p50": 166,
+        "p95": 243
+      },
+      "height": 5.0,
+      "hits": [
+        {
+          "broken": [],
+          "part": 4,
+          "speed": 6.0,
+          "surface": "Barrier",
+          "tick": 52,
+          "work": 10078.2
+        },
+        {
+          "broken": [],
+          "part": 4,
+          "speed": 5.55102888185893,
+          "surface": "Ground",
+          "tick": 80,
+          "work": 8626.35736514261
+        },
+        {
+          "broken": [],
+          "part": 10,
+          "speed": 5.55835257562971,
+          "surface": "Ground",
+          "tick": 81,
+          "work": 8649.13457523488
+        }
+      ],
+      "impact_peak": 373,
+      "kg": 1018.0,
+      "kind": 1,
+      "level": 0,
+      "links": 15,
+      "lost": 0,
+      "mode": 1,
+      "split_peak": 0,
+      "total_us": 20193
+    },
+    {
+      "after": 5,
+      "before": 5,
+      "force_n": [
+        76350.0,
+        0.0,
+        0.0
+      ],
+      "frame": {
+        "max": 1276,
+        "n": 237,
+        "p50": 258,
+        "p95": 400
+      },
+      "height": 5.0,
+      "hits": [
+        {
+          "broken": [
+            4,
+            9,
+            11
+          ],
+          "part": 4,
+          "speed": 15.0,
+          "surface": "Barrier",
+          "tick": 22,
+          "work": 62988.75
+        },
+        {
+          "broken": [
+            1,
+            2,
+            7,
+            12,
+            13
+          ],
+          "part": 2,
+          "speed": 9.52994891130722,
+          "surface": "Ground",
+          "tick": 92,
+          "work": 22378.0298285238
+        },
+        {
+          "broken": [
+            8,
+            14
+          ],
+          "part": 0,
+          "speed": 10.145150342492,
+          "surface": "Ground",
+          "tick": 93,
+          "work": 18907.1526641633
+        },
+        {
+          "broken": [
+            3,
+            10
+          ],
+          "part": 3,
+          "speed": 7.45276351832114,
+          "surface": "Ground",
+          "tick": 96,
+          "work": 8614.82539770886
+        },
+        {
+          "broken": [],
+          "part": 0,
+          "speed": 1.67450231901087,
+          "surface": "Ground",
+          "tick": 112,
+          "work": 376.291165797226
+        },
+        {
+          "broken": [
+            6
+          ],
+          "part": 0,
+          "speed": 1.90637010601977,
+          "surface": "Ground",
+          "tick": 113,
+          "work": 487.715944867084
+        }
+      ],
+      "impact_peak": 1276,
+      "kg": 1018.0,
+      "kind": 1,
+      "level": 1,
+      "links": 15,
+      "lost": 13,
+      "mode": 1,
+      "split_peak": 1276,
+      "total_us": 64765
+    },
+    {
+      "after": 5,
+      "before": 5,
+      "force_n": [
+        167970.0,
+        0.0,
+        0.0
+      ],
+      "frame": {
+        "max": 1320,
+        "n": 363,
+        "p50": 208,
+        "p95": 311
+      },
+      "height": 5.0,
+      "hits": [
+        {
+          "broken": [
+            1,
+            2,
+            4,
+            6,
+            7,
+            8,
+            9,
+            11,
+            12,
+            13,
+            14
+          ],
+          "part": 4,
+          "speed": 33.0,
+          "surface": "Barrier",
+          "tick": 11,
+          "work": 304865.55
+        },
+        {
+          "broken": [
+            15
+          ],
+          "part": 15,
+          "speed": 10.3621688146996,
+          "surface": "Ground",
+          "tick": 92,
+          "work": 16092.759563832
+        },
+        {
+          "broken": [
+            3,
+            5
+          ],
+          "part": 0,
+          "speed": 8.00162334567407,
+          "surface": "Ground",
+          "tick": 95,
+          "work": 8539.4645711451
+        },
+        {
+          "broken": [
+            10
+          ],
+          "part": 0,
+          "speed": 3.00012081806652,
+          "surface": "Ground",
+          "tick": 99,
+          "work": 960.377349283686
+        }
+      ],
+      "impact_peak": 1320,
+      "kg": 1018.0,
+      "kind": 1,
+      "level": 2,
+      "links": 15,
+      "lost": 15,
+      "mode": 1,
+      "split_peak": 1320,
+      "total_us": 80603
+    },
+    {
+      "after": 5,
+      "before": 5,
+      "force_n": [
+        30540.0,
+        -12216.0,
+        10689.0
+      ],
+      "frame": {
+        "max": 1067,
+        "n": 239,
+        "p50": 174,
+        "p95": 238
+      },
+      "height": 2.0,
+      "hits": [
+        {
+          "broken": [
+            10
+          ],
+          "part": 10,
+          "speed": 6.978,
+          "surface": "Ground",
+          "tick": 30,
+          "work": 13631.4608958
+        },
+        {
+          "broken": [],
+          "part": 11,
+          "speed": 4.80220215501976,
+          "surface": "Ground",
+          "tick": 37,
+          "work": 6214.97872240381
+        },
+        {
+          "broken": [],
+          "part": 4,
+          "speed": 3.13185136324083,
+          "surface": "Ground",
+          "tick": 53,
+          "work": 2643.38885310631
+        },
+        {
+          "broken": [],
+          "part": 3,
+          "speed": 2.37812069836851,
+          "surface": "Ground",
+          "tick": 61,
+          "work": 1524.14594609435
+        }
+      ],
+      "impact_peak": 1067,
+      "kg": 1018.0,
+      "kind": 1,
+      "level": 0,
+      "links": 15,
+      "lost": 1,
+      "mode": 2,
+      "split_peak": 1067,
+      "total_us": 43254
+    },
+    {
+      "after": 5,
+      "before": 5,
+      "force_n": [
+        76350.0,
+        -30540.0,
+        26722.5
+      ],
+      "frame": {
+        "max": 1236,
+        "n": 162,
+        "p50": 195,
+        "p95": 269
+      },
+      "height": 2.0,
+      "hits": [
+        {
+          "broken": [
+            8,
+            9,
+            11
+          ],
+          "part": 9,
+          "speed": 15.0,
+          "surface": "Barrier",
+          "tick": 16,
+          "work": 62988.75
+        },
+        {
+          "broken": [],
+          "part": 10,
+          "speed": 4.02412480846319,
+          "surface": "Ground",
+          "tick": 23,
+          "work": 3820.87531286128
+        },
+        {
+          "broken": [],
+          "part": 3,
+          "speed": 6.12125138281092,
+          "surface": "Ground",
+          "tick": 30,
+          "work": 8840.98007808467
+        },
+        {
+          "broken": [],
+          "part": 4,
+          "speed": 4.06244539372952,
+          "surface": "Ground",
+          "tick": 46,
+          "work": 3893.99199505123
+        },
+        {
+          "broken": [
+            14
+          ],
+          "part": 10,
+          "speed": 2.54056109410915,
+          "surface": "Ground",
+          "tick": 66,
+          "work": 1522.92763627101
+        }
+      ],
+      "impact_peak": 1236,
+      "kg": 1018.0,
+      "kind": 1,
+      "level": 1,
+      "links": 15,
+      "lost": 4,
+      "mode": 2,
+      "split_peak": 1236,
+      "total_us": 34026
+    },
+    {
+      "after": 5,
+      "before": 5,
+      "force_n": [
+        167970.0,
+        -67188.0,
+        58789.5
+      ],
+      "frame": {
+        "max": 1900,
+        "n": 213,
+        "p50": 262,
+        "p95": 403
+      },
+      "height": 2.0,
+      "hits": [
+        {
+          "broken": [
+            6,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15
+          ],
+          "part": 9,
+          "speed": 33.0,
+          "surface": "Barrier",
+          "tick": 9,
+          "work": 304865.55
+        },
+        {
+          "broken": [
+            3,
+            5
+          ],
+          "part": 3,
+          "speed": 7.00301721966588,
+          "surface": "Ground",
+          "tick": 26,
+          "work": 8564.00293749685
+        },
+        {
+          "broken": [
+            4,
+            7
+          ],
+          "part": 4,
+          "speed": 5.58463587474634,
+          "surface": "Ground",
+          "tick": 43,
+          "work": 4614.28795442589
+        }
+      ],
+      "impact_peak": 1900,
+      "kg": 1018.0,
+      "kind": 1,
+      "level": 2,
+      "links": 15,
+      "lost": 13,
+      "mode": 2,
+      "split_peak": 1900,
+      "total_us": 59485
+    },
+    {
+      "after": 5,
+      "before": 6,
+      "force_n": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "frame": {
+        "max": 591,
+        "n": 49,
+        "p50": 169,
+        "p95": 265
+      },
+      "height": 0.35,
+      "hits": [
+        {
+          "broken": [],
+          "part": 8,
+          "speed": 2.616,
+          "surface": "Ground",
+          "tick": 18,
+          "work": 5931.9076608
+        }
+      ],
+      "impact_peak": 591,
+      "kg": 3152.0,
+      "kind": 2,
+      "level": 0,
+      "links": 24,
+      "lost": 0,
+      "mode": 0,
+      "split_peak": 0,
+      "total_us": 8736
+    },
+    {
+      "after": 5,
+      "before": 7,
+      "force_n": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "frame": {
+        "max": 1642,
+        "n": 124,
+        "p50": 170,
+        "p95": 280
+      },
+      "height": 6.0,
+      "hits": [
+        {
+          "broken": [
+            8,
+            12,
+            18,
+            22
+          ],
+          "part": 8,
+          "speed": 10.6275,
+          "surface": "Ground",
+          "tick": 68,
+          "work": 97899.6479175002
+        }
+      ],
+      "impact_peak": 1642,
+      "kg": 3152.0,
+      "kind": 2,
+      "level": 1,
+      "links": 24,
+      "lost": 4,
+      "mode": 0,
+      "split_peak": 1642,
+      "total_us": 23484
+    },
+    {
+      "after": 4,
+      "before": 4,
+      "force_n": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "frame": {
+        "max": 2388,
+        "n": 325,
+        "p50": 210,
+        "p95": 402
+      },
+      "height": 35.0,
+      "hits": [
+        {
+          "broken": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            11,
+            12,
+            13,
+            15,
+            16,
+            17,
+            18,
+            19,
+            21,
+            22,
+            23
+          ],
+          "part": 8,
+          "speed": 25.9965,
+          "surface": "Ground",
+          "tick": 162,
+          "work": 585799.0530183
+        },
+        {
+          "broken": [],
+          "part": 10,
+          "speed": 4.79199747032583,
+          "surface": "Ground",
+          "tick": 204,
+          "work": 1963.93108009847
+        },
+        {
+          "broken": [],
+          "part": 14,
+          "speed": 4.79199747063278,
+          "surface": "Ground",
+          "tick": 204,
+          "work": 1963.93108035007
+        },
+        {
+          "broken": [],
+          "part": 20,
+          "speed": 4.79199747207764,
+          "surface": "Ground",
+          "tick": 204,
+          "work": 1963.93108153438
+        },
+        {
+          "broken": [],
+          "part": 24,
+          "speed": 4.79199747238363,
+          "surface": "Ground",
+          "tick": 204,
+          "work": 1963.93108178519
+        },
+        {
+          "broken": [],
+          "part": 10,
+          "speed": 6.01619445513398,
+          "surface": "Ground",
+          "tick": 205,
+          "work": 3095.54279912275
+        },
+        {
+          "broken": [
+            14
+          ],
+          "part": 14,
+          "speed": 7.18993780958845,
+          "surface": "Ground",
+          "tick": 205,
+          "work": 4421.23246798423
+        },
+        {
+          "broken": [
+            20
+          ],
+          "part": 19,
+          "speed": 7.33589459493405,
+          "surface": "Ground",
+          "tick": 205,
+          "work": 4602.55776667022
+        },
+        {
+          "broken": [
+            24
+          ],
+          "part": 23,
+          "speed": 7.4794010092976,
+          "surface": "Ground",
+          "tick": 205,
+          "work": 4784.39160963536
+        }
+      ],
+      "impact_peak": 2388,
+      "kg": 3152.0,
+      "kind": 2,
+      "level": 2,
+      "links": 24,
+      "lost": 22,
+      "mode": 0,
+      "split_peak": 2388,
+      "total_us": 77812
+    },
+    {
+      "after": 5,
+      "before": 5,
+      "force_n": [
+        94560.0,
+        0.0,
+        0.0
+      ],
+      "frame": {
+        "max": 1347,
+        "n": 216,
+        "p50": 176,
+        "p95": 229
+      },
+      "height": 5.0,
+      "hits": [
+        {
+          "broken": [],
+          "part": 20,
+          "speed": 6.0,
+          "surface": "Barrier",
+          "tick": 22,
+          "work": 31204.8
+        },
+        {
+          "broken": [
+            8,
+            12
+          ],
+          "part": 10,
+          "speed": 10.2847860740201,
+          "surface": "Ground",
+          "tick": 66,
+          "work": 91687.3515531878
+        }
+      ],
+      "impact_peak": 1347,
+      "kg": 3152.0,
+      "kind": 2,
+      "level": 0,
+      "links": 24,
+      "lost": 2,
+      "mode": 1,
+      "split_peak": 1347,
+      "total_us": 38842
+    },
+    {
+      "after": 4,
+      "before": 5,
+      "force_n": [
+        236400.0,
+        0.0,
+        0.0
+      ],
+      "frame": {
+        "max": 1710,
+        "n": 141,
+        "p50": 205,
+        "p95": 293
+      },
+      "height": 5.0,
+      "hits": [
+        {
+          "broken": [
+            20,
+            24
+          ],
+          "part": 20,
+          "speed": 15.0,
+          "surface": "Barrier",
+          "tick": 10,
+          "work": 195030.0
+        },
+        {
+          "broken": [
+            8,
+            12,
+            18,
+            22
+          ],
+          "part": 8,
+          "speed": 9.67885854978086,
+          "surface": "Ground",
+          "tick": 70,
+          "work": 69403.0523491356
+        }
+      ],
+      "impact_peak": 1710,
+      "kg": 3152.0,
+      "kind": 2,
+      "level": 1,
+      "links": 24,
+      "lost": 6,
+      "mode": 1,
+      "split_peak": 1710,
+      "total_us": 32321
+    },
+    {
+      "after": 4,
+      "before": 5,
+      "force_n": [
+        520080.0,
+        0.0,
+        0.0
+      ],
+      "frame": {
+        "max": 1784,
+        "n": 233,
+        "p50": 252,
+        "p95": 366
+      },
+      "height": 5.0,
+      "hits": [
+        {
+          "broken": [
+            1,
+            2,
+            4,
+            6,
+            8,
+            12,
+            15,
+            16,
+            17,
+            18,
+            19,
+            20,
+            21,
+            22,
+            23,
+            24
+          ],
+          "part": 20,
+          "speed": 33.0,
+          "surface": "Barrier",
+          "tick": 6,
+          "work": 943945.2
+        },
+        {
+          "broken": [
+            3,
+            5,
+            7,
+            9,
+            11
+          ],
+          "part": 7,
+          "speed": 9.88126348814948,
+          "surface": "Ground",
+          "tick": 70,
+          "work": 44464.9682428663
+        },
+        {
+          "broken": [],
+          "part": 10,
+          "speed": 4.25629567188765,
+          "surface": "Ground",
+          "tick": 86,
+          "work": 1549.37541969944
+        },
+        {
+          "broken": [],
+          "part": 10,
+          "speed": 4.44524985394689,
+          "surface": "Ground",
+          "tick": 95,
+          "work": 1689.99506172987
+        },
+        {
+          "broken": [],
+          "part": 10,
+          "speed": 1.8312331657146,
+          "surface": "Ground",
+          "tick": 96,
+          "work": 286.8008099394
+        },
+        {
+          "broken": [],
+          "part": 14,
+          "speed": 1.75852598149425,
+          "surface": "Ground",
+          "tick": 111,
+          "work": 800.239336479687
+        }
+      ],
+      "impact_peak": 1784,
+      "kg": 3152.0,
+      "kind": 2,
+      "level": 2,
+      "links": 24,
+      "lost": 21,
+      "mode": 1,
+      "split_peak": 1784,
+      "total_us": 62747
+    },
+    {
+      "after": 5,
+      "before": 5,
+      "force_n": [
+        94560.0,
+        -37824.0,
+        33096.0
+      ],
+      "frame": {
+        "max": 1598,
+        "n": 245,
+        "p50": 193,
+        "p95": 270
+      },
+      "height": 2.0,
+      "hits": [
+        {
+          "broken": [],
+          "part": 24,
+          "speed": 6.0,
+          "surface": "Barrier",
+          "tick": 26,
+          "work": 31204.8
+        },
+        {
+          "broken": [],
+          "part": 14,
+          "speed": 4.50644376778313,
+          "surface": "Ground",
+          "tick": 31,
+          "work": 17603.0051126235
+        },
+        {
+          "broken": [
+            10
+          ],
+          "part": 10,
+          "speed": 6.47961742981354,
+          "surface": "Ground",
+          "tick": 39,
+          "work": 36392.9811574492
+        },
+        {
+          "broken": [
+            8
+          ],
+          "part": 8,
+          "speed": 4.64817404502292,
+          "surface": "Ground",
+          "tick": 41,
+          "work": 17367.0586837294
+        },
+        {
+          "broken": [],
+          "part": 18,
+          "speed": 2.70236003369429,
+          "surface": "Ground",
+          "tick": 51,
+          "work": 5801.85210898836
+        },
+        {
+          "broken": [],
+          "part": 22,
+          "speed": 3.0583454708399,
+          "surface": "Ground",
+          "tick": 57,
+          "work": 7431.10365467555
+        },
+        {
+          "broken": [
+            24
+          ],
+          "part": 20,
+          "speed": 3.8430418364162,
+          "surface": "Ground",
+          "tick": 65,
+          "work": 11733.5778828318
+        }
+      ],
+      "impact_peak": 1598,
+      "kg": 3152.0,
+      "kind": 2,
+      "level": 0,
+      "links": 24,
+      "lost": 3,
+      "mode": 2,
+      "split_peak": 1598,
+      "total_us": 51510
+    },
+    {
+      "after": 4,
+      "before": 5,
+      "force_n": [
+        236400.0,
+        -94560.0,
+        82740.0
+      ],
+      "frame": {
+        "max": 1581,
+        "n": 187,
+        "p50": 257,
+        "p95": 509
+      },
+      "height": 2.0,
+      "hits": [
+        {
+          "broken": [
+            2,
+            15,
+            22,
+            23,
+            24
+          ],
+          "part": 2,
+          "speed": 15.0,
+          "surface": "Barrier",
+          "tick": 12,
+          "work": 195030.0
+        },
+        {
+          "broken": [
+            12
+          ],
+          "part": 14,
+          "speed": 5.78917762417451,
+          "surface": "Ground",
+          "tick": 30,
+          "work": 23474.4479904348
+        },
+        {
+          "broken": [
+            14
+          ],
+          "part": 10,
+          "speed": 5.39371767142276,
+          "surface": "Ground",
+          "tick": 32,
+          "work": 20104.8854247154
+        },
+        {
+          "broken": [
+            5,
+            8
+          ],
+          "part": 8,
+          "speed": 5.56574707814462,
+          "surface": "Ground",
+          "tick": 33,
+          "work": 19456.9932118395
+        },
+        {
+          "broken": [
+            18
+          ],
+          "part": 18,
+          "speed": 3.44144216068509,
+          "surface": "Ground",
+          "tick": 43,
+          "work": 7018.76849663262
+        },
+        {
+          "broken": [
+            21
+          ],
+          "part": 21,
+          "speed": 2.01079209240901,
+          "surface": "Ground",
+          "tick": 48,
+          "work": 2358.34696440625
+        },
+        {
+          "broken": [
+            1
+          ],
+          "part": 20,
+          "speed": 3.93896848837156,
+          "surface": "Ground",
+          "tick": 56,
+          "work": 8827.91610928777
+        },
+        {
+          "broken": [],
+          "part": 17,
+          "speed": 1.54529341760853,
+          "surface": "Ground",
+          "tick": 91,
+          "work": 1240.4708440153
+        }
+      ],
+      "impact_peak": 1581,
+      "kg": 3152.0,
+      "kind": 2,
+      "level": 1,
+      "links": 24,
+      "lost": 12,
+      "mode": 2,
+      "split_peak": 1581,
+      "total_us": 56276
+    },
+    {
+      "after": 4,
+      "before": 4,
+      "force_n": [
+        520080.0,
+        -208032.0,
+        182028.0
+      ],
+      "frame": {
+        "max": 1716,
+        "n": 430,
+        "p50": 293,
+        "p95": 438
+      },
+      "height": 2.0,
+      "hits": [
+        {
+          "broken": [
+            1,
+            2,
+            4,
+            5,
+            8,
+            11,
+            12,
+            13,
+            14,
+            15,
+            18,
+            21,
+            22,
+            23,
+            24
+          ],
+          "part": 2,
+          "speed": 33.0,
+          "surface": "Barrier",
+          "tick": 7,
+          "work": 943945.2
+        },
+        {
+          "broken": [
+            6,
+            7,
+            9,
+            10,
+            16
+          ],
+          "part": 10,
+          "speed": 11.6491653516417,
+          "surface": "Ground",
+          "tick": 21,
+          "work": 61388.6687772508
+        },
+        {
+          "broken": [
+            17,
+            19
+          ],
+          "part": 17,
+          "speed": 6.9008593425445,
+          "surface": "Ground",
+          "tick": 28,
+          "work": 15689.0216668266
+        },
+        {
+          "broken": [
+            20
+          ],
+          "part": 20,
+          "speed": 7.91291052010077,
+          "surface": "Ground",
+          "tick": 36,
+          "work": 5355.07542669736
+        },
+        {
+          "broken": [],
+          "part": 0,
+          "speed": 2.8166407779693,
+          "surface": "Ground",
+          "tick": 159,
+          "work": 1821.72196311044
+        }
+      ],
+      "impact_peak": 1716,
+      "kg": 3152.0,
+      "kind": 2,
+      "level": 2,
+      "links": 24,
+      "lost": 23,
+      "mode": 2,
+      "split_peak": 1716,
+      "total_us": 134272
+    }
+  ],
+  "unit": "us"
+}
