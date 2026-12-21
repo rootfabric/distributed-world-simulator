@@ -9,6 +9,9 @@ var identity := OS.get_environment("LAB_TOKEN")
 var active := {}
 var staged := {}
 var generations := {}
+var simulation := Thread.new()
+var prepared_tick := -1
+var prepared_steps := 0
 
 func _initialize() -> void:
 	var wire := Wire.new()
@@ -22,6 +25,8 @@ func _initialize() -> void:
 		var response := handle(req)
 		if not wire.send(response):
 			break
+	if simulation.is_started():
+		simulation.wait_to_finish()
 	quit()
 
 func owns(key: String, generation: int) -> bool:
@@ -57,6 +62,19 @@ func handle(req: Dictionary) -> Dictionary:
 				active.erase(key)
 				generations.erase(key)
 			return {"keys": active.keys()}
+		"prepare":
+			if simulation.is_started():
+				return {"error": "DOUBLE_PREPARE"}
+			prepared_tick = int(req.tick)
+			prepared_steps = int(req.steps)
+			var input := {}
+			for key in active:
+				if int(active[key].tick) + 1 != prepared_tick:
+					return {"error": "STALE_PREPARE"}
+				input[key] = active[key].bodies
+			if simulation.start(simulate.bind(input, prepared_steps)) != OK:
+				return {"error": "SIMULATION_START_FAILED"}
+			return {"preparing": prepared_tick}
 		"frame":
 			return frame(req)
 		"move":
@@ -71,21 +89,41 @@ func handle(req: Dictionary) -> Dictionary:
 				"seq": req.seq, "result": Marshalls.raw_to_base64(var_to_bytes(result))}
 	return {"error": "UNKNOWN_OP"}
 
-func frame(req: Dictionary) -> Dictionary:
+# Read only detached strings. Movement RPCs and ownership changes continue
+# on the main thread. No speculative step can publish or modify an active cell.
+static func simulate(input: Dictionary, steps: int) -> Dictionary:
+	var output := {}
 	var measurements := {}
+	for key in input:
+		var bodies := Marshalls.base64_to_raw(input[key]).to_int32_array()
+		var start := Time.get_ticks_usec()
+		for substep in steps:
+			Model.step_bodies(bodies)
+		measurements[key] = Time.get_ticks_usec() - start
+		output[key] = Marshalls.raw_to_base64(bodies.to_byte_array())
+	return {"bodies": output, "us": measurements}
+
+func frame(req: Dictionary) -> Dictionary:
 	if req.generations.size() != active.size():
 		return {"error": "PARTIAL_OWNER"}
+	var input := {}
 	for key in req.generations:
 		if not owns(key, int(req.generations[key])) or int(active[key].tick) + 1 != int(req.tick):
 			return {"error": "STALE_FRAME"}
+		input[key] = active[key].bodies
+	var result: Dictionary
+	if simulation.is_started():
+		if prepared_tick != int(req.tick) or prepared_steps != int(req.steps):
+			return {"error": "PREPARE_MISMATCH"}
+		result = simulation.wait_to_finish()
+	else:
+		# First frame or replacement of a killed worker. Recompute only the
+		# uncommitted step from the durable cut, using its scheduled demand.
+		result = simulate(input, int(req.steps))
+	for key in active:
 		var cell: Dictionary = active[key]
-		var bodies := Marshalls.base64_to_raw(cell.bodies).to_int32_array()
-		var start := Time.get_ticks_usec()
-		for substep in int(req.steps):
-			Model.step_bodies(bodies)
-		measurements[key] = Time.get_ticks_usec() - start
 		cell.tick = int(req.tick)
-		cell.bodies = Marshalls.raw_to_base64(bodies.to_byte_array())
+		cell.bodies = result.bodies[key]
 		cell.players = req.players.get(key, {})
 		cell.view = req.view
-	return {"cells": active, "generations": req.generations, "us": measurements}
+	return {"cells": active, "generations": req.generations, "us": result.us}

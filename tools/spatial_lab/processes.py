@@ -75,7 +75,10 @@ class Process:
             raise ConnectionError(f"Lost {self.role}, see {self.log}")
         size, = struct.unpack(">I", header)
         require(0 < size <= 16_777_216, "FRAME_SIZE")
-        msg = json.loads(self.read.read(size))
+        payload = self.read.read(size)
+        if len(payload) != size:
+            raise ConnectionError(f"Truncated response from {self.role}, see {self.log}")
+        msg = json.loads(payload)
         require("error" not in msg, f"{self.role} {msg.get('error')} {self.log}")
         return msg
 

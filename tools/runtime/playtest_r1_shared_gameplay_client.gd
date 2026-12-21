@@ -65,7 +65,10 @@ func _process(delta: float) -> bool:
 			var aimed: Dictionary = client.submit_movement_intent_blocking(intent)
 			if not bool(aimed.get("success", false)):
 				movement_error = aimed
-			destination = null
+			# The first replica announcing arrival can predate the stop ACK.
+			# Re-approach if the authoritative stop overshot the same target.
+			if facing.slide(Vector3.UP).length() <= 0.45:
+				destination = null
 	var request_path := folder.path_join("request.json")
 	if FileAccess.file_exists(request_path):
 		var request: Variant = JSON.parse_string(FileAccess.get_file_as_string(request_path))

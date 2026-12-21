@@ -79,6 +79,7 @@ class Earth:
         self.moves = Counter()
         self.view = {}
         self.tick = 0
+        self.scheduled_steps = 1
         self.last_frame = -1
         self.last_route = {}
         self.patch = []
@@ -227,15 +228,15 @@ class Earth:
                 players[key][actor] = dict(entity=row["entity"], seq=row["seq"],
                                            x_mm=round(row["x"] * 1000), z_mm=round(row["z"] * 1000),
                                            session_epoch=row["session_epoch"], authority_epoch=epochs[key])
-        return dict(generations=epochs, players=players, steps=steps, tick=self.tick + 1, view=self.view)
+        return dict(generations=epochs, players=players, steps=steps, tick=self.tick + 1,
+                    view=msg.get("view", self.view))
 
     def frame(self, msg):
         require(msg["tick"] > self.last_frame, "FRAME_ORDER")
         self.last_frame = msg["tick"]
-        if "view" in msg:
-            self.view = msg["view"]
         occupied = self.load_on_presence and any(cell_for(row) == OUTPOST for row in msg["actors"].values())
-        steps = self.steps if occupied or self.demand.is_set() else 1
+        steps = self.scheduled_steps
+        next_steps = self.steps if occupied or self.demand.is_set() else 1
         started = time.perf_counter()
         packets = {r: self._batch(r, msg, steps) for r in self.workers}
         # Each owner advances a disjoint set in parallel. Retry only the dead
@@ -261,7 +262,7 @@ class Earth:
                     "PARTIAL_FRAME")
             for key, state in reply["cells"].items():
                 require(key not in cells and state["players"] == batch["players"][key] and
-                        state["view"] == self.view and len(state["bodies"]) == 4 * ((8 * self.counts[key]+2)//3),
+                        state["view"] == batch["view"] and len(state["bodies"]) == 4 * ((8 * self.counts[key]+2)//3),
                         "DIVERGENT_FRAME")
             work[role] = sum(reply["us"].values())
             costs.update(reply["us"])
@@ -269,10 +270,23 @@ class Earth:
         routes = self.directory.routes()
         self.directory.advance(self.tick+1, {k: (routes[k], state) for k, state in cells.items()}, [])
         self.tick += 1
+        # Never publish pending checksums to observers or fault injection.
+        self.view = msg.get("view", self.view)
+        # Charge actual worker CPU time plus collection cost for placement.
+        # Record the foreground wait separately so overlapping work is visible.
+        collect_ms = round((time.perf_counter()-started)*1000, 3)
         row = dict(phase="ABC" if self.patch else "AB", work_us=work, cells_us=costs,
-                   ack_ms=round((time.perf_counter()-started)*1000, 3))
+                   ack_ms=collect_ms + max(work.values())/1000, collect_ms=collect_ms)
         self.history = (self.history + [row])[-3:]
         self.rebalance(row)
+        self.scheduled_steps = next_steps
+        for role in list(self.workers):
+            try:
+                prepared = self.workers[role].request("prepare", tick=self.tick+1, steps=next_steps)
+                require(prepared.get("preparing") == self.tick+1, "STALE_PREPARE")
+            except OSError:
+                self.recover(role)  # next frame will compute the missing step inline
+        row["foreground_ms"] = round((time.perf_counter()-started)*1000, 3)
         with (self.folder / "frames.jsonl").open("a", encoding="utf8") as log:
             print(encode(dict(row, tick=self.tick, steps=steps, server_tick=msg["tick"], view=self.view,
                               moves=dict(self.moves), reason=self.policy.status["reason"])), file=log)
@@ -329,6 +343,9 @@ class Earth:
         group = {k: states[k] for k in keys}
         staged = proc.request("stage", cells=group)["cells"]
         require(staged == group, "BAD_COPY")
+        restored_view = staged[keys[0]].get("view", {})
+        require(all(x.get("view", {}) == restored_view for x in staged.values())
+                and restored_view == self.view, "RECOVERY_VIEW_MISMATCH")
         plan = f"earth/{self.tick}/{src}/{dst}/{self.serial[dst]}"
         epochs = self.directory.decide(plan, expected, dst, proc.token, self.tick, staged, restart=restart)
         if not restart:
@@ -349,4 +366,4 @@ class Earth:
             raise Rejected("STALE_LEASE_ACCEPTED")
         self.event("restart" if restart else "transfer", src=src, dst=dst,
                    pid=proc.proc.pid, generations=epochs, stale_rejected=True,
-                   players=sorted(a for state in group.values() for a in state["players"]), view=self.view)
+                   players=sorted(a for state in group.values() for a in state["players"]), view=restored_view)
