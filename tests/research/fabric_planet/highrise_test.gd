@@ -67,6 +67,15 @@ func run() -> void:
 	load_case._queue([cargo],Transform3D(Basis.IDENTITY,Vector3(0,9*Tower.HEIGHT+0.01,0)),Vector3.ZERO,Vector3.ZERO)
 	load_case.step(1.0/60)
 	var g: Dictionary = load_case.debris.active.back()
+	var trapped: Dictionary = load_case.debris.active[0]
+	trapped.touch = 1
+	trapped.body.angular_velocity = Vector3.UP*1.2
+	trapped.body.linear_velocity = Vector3.ZERO
+	for j in 119:
+		load_case._compact()
+	check(load_case.debris.parked.is_empty(),"jitter window too short")
+	load_case._compact()
+	check(load_case.debris.parked.size()==1,"bounded pose ignored")
 	g.seat = 8
 	g.age = 12
 	g.touch = 1
@@ -80,7 +89,7 @@ func run() -> void:
 	check(load_case._parked.has(8) and is_equal_approx(load_case._parked[8].x,1152.0),"carry load")
 	check(is_equal_approx(load_case.walls[16].force,force),"reaction stable")
 	load_case._fail(16,"shot",0.0,0.0)
-	check(not load_case._parked.has(8) and load_case.debris.parked.is_empty(),"unpark")
+	check(not load_case._parked.has(8) and not load_case.debris.parked.has(g),"unpark")
 	check(absf(load_case.balance())<0.001 and load_case._watch.size()==load_case.debris.active.size(),"wake balance")
 	print("HIGHRISE_TEST ",checks," errors ",errors)
 	quit(int(errors>0))

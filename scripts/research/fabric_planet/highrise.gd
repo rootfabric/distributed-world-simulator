@@ -17,7 +17,20 @@ func _compact() -> void:
 	for i in range(debris.active.size()-1,-1,-1):
 		var g: Dictionary = debris.active[i]
 		var b: RigidBody3D = g.body
-		if g.touch==0 or b.linear_velocity.length_squared()>9.0:
+		# A trapped shard can alternate between equal and opposite solver
+		# velocities without going anywhere. Require two seconds in a
+		# bounded pose, in persistent contact, before relying on pose alone.
+		if not g.get("bounded",0):
+			g.reference = b.transform
+			g.support_ticks = 0
+			g.bounded = 0
+		if b.position.distance_to(g.reference.origin)>0.14 or b.quaternion.angle_to(g.reference.basis.get_rotation_quaternion())>0.32:
+			g.bounded = 0
+		else:
+			g.bounded += 1
+			g.support_ticks += int(g.touch>0)
+		var settled: bool = g.bounded>=120 and g.support_ticks*5>=4*g.bounded and g.touch>0
+		if g.touch==0 or (not settled and b.linear_velocity.length_squared()>9.0):
 			g.still = 0
 			continue
 		var seat := false
@@ -38,11 +51,12 @@ func _compact() -> void:
 			g.origin = b.position
 			g.rotation = b.quaternion
 			g.still = 0
-		if b.position.distance_to(g.origin)>0.085 or b.quaternion.angle_to(g.rotation)>0.19:
+		if not settled and (b.position.distance_to(g.origin)>0.085 or b.quaternion.angle_to(g.rotation)>0.19):
 			g.still = 0
 			continue
 		g.still += 1
-		if g.still>=(24 if seat else 48) and b.linear_velocity.length_squared()<0.16 and b.angular_velocity.length_squared()<0.5:
+		var quiet: bool = g.still>=(24 if seat else 48) and b.linear_velocity.length_squared()<0.16 and b.angular_velocity.length_squared()<0.5
+		if quiet or settled:
 			# Preserve the direct reaction computed by _transfer before
 			# removing a body from the active contact monitors. _fail clears
 			# this ledger and wakes the load if the supporting deck is lost.
