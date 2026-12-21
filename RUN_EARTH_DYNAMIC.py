@@ -43,11 +43,13 @@ class DynamicCheck(SharedGameplayCheck):
         if label == 'before-foundation':
             self.sessions = {r: states[r]['report']['transport_session_id'] for r in states}
             self.wait('players-on-A', lambda: both_on('A', spatial.workers['A'].proc.pid))
+            if self.args.fault == 'handoff':
+                return states
             spatial.demand.set()
             self.wait('split-by-load', lambda: OUTPOST in spatial.patch and
                       both_on('C', spatial.workers['C'].proc.pid), timeout=24)
             self.validate_sessions(super().checkpoint('on-C', 5, 0, 3, 0, durable(states['a'])))
-        elif label == 'foundation':
+        elif label == 'foundation' and self.args.fault == 'active':
             self.validate_sessions(states)
             self.wait('foundation-on-C', lambda: spatial.view == {
                 'items': states['a']['items']['checksum'],
@@ -70,8 +72,38 @@ class DynamicCheck(SharedGameplayCheck):
                 spatial.demand.clear()
                 self.wait('merge-after-cooling', lambda: 'C' not in spatial.workers and
                           both_on('A', spatial.workers['A'].proc.pid), timeout=24)
-                self.validate_sessions(super().checkpoint('returned', 5, 0, 1, 1, durable(states['a'])))
+                self.validate_sessions(super().checkpoint('returned', *args, **kwargs))
         return states
+
+    def after_foundation(self, built):
+        if self.args.fault == 'active':
+            return super().after_foundation(built)
+        spatial = self.spatial
+        crate = 'container/shared/crate/1'
+        item = next(i['item_id'] for i in built['b']['items']['items'] if
+                    i['definition_id'] == 'item/ore' and i['location'].get('player_id') == 'b')
+        self.item('b', 'container.open', container_id=crate)
+        transfer = dict(item_id=item, quantity=-1, target_slot_index=-1, target_item_id='')
+        self.item('b', 'item.transfer', target_container_id=crate, **transfer)
+        stored = self.checkpoint('transfer-ready', 5, 0, 0, 1)
+        self.validate_sessions(stored)
+        self.foundation_view = dict(items=stored['a']['items']['checksum'],
+                                    construction=stored['a']['construction']['checksum'])
+        self.wait('foundation-on-A', lambda: spatial.view == self.foundation_view)
+        spatial.faults = {'before', 'after'}
+        spatial.demand.set()
+        self.wait('recovered-after-handoff', lambda: not spatial.faults and OUTPOST in spatial.patch
+                  and all(spatial.last_route[a][:2] == ('C', spatial.workers['C'].proc.pid)
+                          for a in ('a', 'b')), timeout=30)
+        self.validate_sessions(self.checkpoint('handoff-recovered', 5, 0, 0, 1, durable(stored['a'])))
+        # This must work without reopening the container on the new owner.
+        self.item('b', 'item.transfer', target_container_id='inventory/b', **transfer)
+        self.item('b', 'container.close', container_id=crate)
+        self.rpc('a', 'mine', {'quantity': 3}, 'operation/shared-gameplay/mine-first')
+        self.validate_sessions(self.checkpoint('replay-on-C', 5, 0, 1, 1))
+        walls = self.walls()
+        self.validate_sessions(walls)
+        return walls, 1, 2
 
     def validate_sessions(self, states):
         for r, session in self.sessions.items():
@@ -102,7 +134,27 @@ class DynamicCheck(SharedGameplayCheck):
             require(restart['players'] == ['a','b'] and restart['view'] == self.foundation_view,
                     'INCOMPLETE_RECOVERED_VIEW')
             require([e['event'] for e in events if e['event'] in ('transfer', 'restart')]
-                    == ['transfer', 'restart', 'transfer'], 'INCOMPLETE_LIFECYCLE')
+                    == (['restart', 'transfer', 'transfer'] if self.args.fault == 'handoff' else
+                        ['transfer', 'restart', 'transfer']), 'INCOMPLETE_LIFECYCLE')
+            if self.args.fault == 'handoff':
+                losses = [e for e in events if e['event'].endswith('_loss')]
+                require([e['owner'] for e in losses] == ['A', 'C']
+                        and len({e['pid'] for e in losses + [restart]}) == 3
+                        and all(e['digest'] == restart['digest'] and e['summary'] == restart['summary']
+                                for e in losses), 'HANDOFF_CUT_CHANGED')
+                summary = restart['summary']
+                require(summary['players'] == 2 and summary['items'] > 0 and summary['open'] == 1
+                        and summary['building_events'] > 0 and summary['item_checksum'] == self.foundation_view['items']
+                        and summary['construction_checksum'] == self.foundation_view['construction'],
+                        'HANDOFF_CONTENT')
+                require(any(e['event'] == 'outpost_replay' and e['pid'] == restart['pid']
+                            and e['operation'] == 'operation/shared-gameplay/mine-first'
+                            for e in events), 'MISSING_OWNER_REPLAY')
+                commits = [e for e in events if e['event'] == 'outpost_commit' and e['success']]
+                require([e['role'] for e in commits if e['kind'] == 'build'] == ['A', 'C']
+                        and {e['kind'] for e in commits if e['pid'] == restart['pid']} == {'item', 'mine', 'build'}
+                        and any(e['event'] == 'outpost_commit' and e['role'] == 'A' and e['kind'] == 'build'
+                                and e['success'] for e in self.servers[1].events), 'MISSING_OWNER_COMMANDS')
 
 
 def main():
@@ -113,6 +165,7 @@ def main():
     parser.add_argument('--expected-head')
     parser.add_argument('--restart-after-seconds', type=int, default=110)
     parser.add_argument('--items', type=int, default=6000)
+    parser.add_argument('--fault', choices=['active', 'handoff'], default='active')
     parser.add_argument('--steps', type=int, default=52)
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument('--visual', action='store_true', help='Test recovery and handoff with two GUI game clients')
@@ -121,6 +174,7 @@ def main():
     args.godot = Path(engine_path(str(args.godot)))
     require(args.restart_after_seconds >= 60, 'RESTART_WINDOW_TOO_SHORT')
     if args.visual or args.play:
+        require(args.fault == 'active', 'HANDOFF_REQUIRES_HEADLESS_CHECK')
         from tools.live2.earth_visual import EarthVisual
         return EarthVisual(args).run()
     return DynamicCheck(args).run()

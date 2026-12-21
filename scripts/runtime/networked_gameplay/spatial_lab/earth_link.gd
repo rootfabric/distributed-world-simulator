@@ -79,10 +79,15 @@ func call_worker(request: Dictionary) -> Dictionary:
 	var deadline := Time.get_ticks_msec() + 8000
 	if socket.put_data(header) == OK and _wait(4, deadline):
 		var size := socket.get_32()
-		if size > 0 and size <= 65536 and _wait(size, deadline):
-			var response := socket.get_data(size)
-			if response[0] == OK:
-				var packet = JSON.parse_string(response[1].get_string_from_utf8())
+		if size > 0 and size <= 16777216:
+			var response := PackedByteArray()
+			while response.size() < size and _wait(1, deadline):
+				var chunk := socket.get_data(mini(size - response.size(), socket.get_available_bytes()))
+				if chunk[0] != OK or chunk[1].is_empty():
+					break
+				response.append_array(chunk[1])
+			if response.size() == size:
+				var packet = JSON.parse_string(response.get_string_from_utf8())
 				if packet is Dictionary and int(packet.get("serial", -1)) == serial:
 					return packet
 	failed = true

@@ -4,6 +4,9 @@ const Wire = preload("res://scripts/runtime/networked_gameplay/spatial_lab/wire.
 const Model = preload("res://scripts/runtime/networked_gameplay/spatial_lab/model.gd")
 const Movement = preload("res://scripts/runtime/networked_gameplay/services/player_movement_service.gd")
 
+const Outpost = preload("res://scripts/runtime/networked_gameplay/spatial_lab/earth_outpost.gd")
+var domains := {}
+var staged_domains := {}
 var movement := Movement.new()
 var identity := OS.get_environment("LAB_TOKEN")
 var active := {}
@@ -46,22 +49,53 @@ func handle(req: Dictionary) -> Dictionary:
 				if active.has(key) or key != req.cells[key].id:
 					return {"error": "DUPLICATE_CELL"}
 				staged[key] = req.cells[key]
-			return {"cells": staged}
+			var digest := ""
+			var summary := {}
+			for key in staged:
+				if staged[key].has("domain"):
+					var blob := String(req.get("blob", ""))
+					digest = blob.sha256_text()
+					if digest != staged[key].domain:
+						return {"error": "OUTPOST_DIGEST_MISMATCH"}
+					summary = Outpost.run(blob)
+					if summary.has("error"):
+						return summary
+					staged_domains[key] = blob
+			return {"cells": staged, "digest": digest, "summary": summary}
 		"activate":
 			for key in req.generations:
 				if not staged.has(key):
 					return {"error": "MISSING_STAGE"}
 				generations[key] = int(req.generations[key])
 				active[key] = staged[key]
+				if staged_domains.has(key):
+					domains[key] = staged_domains[key]
+					staged_domains.erase(key)
 				staged.erase(key)
 			return {"keys": active.keys()}
 		"retire":
 			for key in req.generations:
 				if not owns(key, int(req.generations[key])):
 					return {"error": "RETIRE_STALE"}
+				domains.erase(key)
 				active.erase(key)
 				generations.erase(key)
 			return {"keys": active.keys()}
+		"outpost_install", "outpost_execute":
+			if not owns(req.key, int(req.generation)) or active[req.key].get("domain", "") != req.base:
+				return {"error": "OUTPOST_FENCED"}
+			if req.op == "outpost_install":
+				if req.blob.sha256_text() != req.digest:
+					return {"error": "OUTPOST_INSTALL_CORRUPT"}
+				domains[req.key] = req.blob
+				active[req.key].domain = req.digest
+				return {"digest": req.digest}
+			if not domains.has(req.key) or domains[req.key].sha256_text() != req.base:
+				return {"error": "OUTPOST_MISSING"}
+			var response := Outpost.run(domains[req.key], Outpost.unpack(req.command))
+			response.generation = req.generation
+			response.base = req.base
+			return response
 		"prepare":
 			if simulation.is_started():
 				return {"error": "DOUBLE_PREPARE"}

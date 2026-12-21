@@ -1991,6 +1991,10 @@ func _p1b_finish_item_shutdown_barrier() -> void:
 	_p1b_finish_item_committed(accepted, false)
 
 
+func _on_item_durable_commit(_operation: String) -> bool:
+	return true
+
+
 func _p1b_finish_item_committed(accepted: Dictionary, publish: bool) -> void:
 	if _p1b_item_pending.is_empty() or not bool(accepted.get("details", {}).get("committed", false)):
 		_enter_persistence_failure("P1B_ITEM_COMMITTED_RESULT_REQUIRED")
@@ -2024,6 +2028,8 @@ func _p1b_finish_item_committed(accepted: Dictionary, publish: bool) -> void:
 			_r3c_async_leave_commits += 1
 		_:
 			_p1b_item_commits += 1
+			if not _on_item_durable_commit(_last_checkpoint_operation_id):
+				return
 	_p1b_item_last_worker_ms = float(accepted.get("details", {}).get("worker_ms", 0.0))
 	_p1b_item_last_build_ms = float(accepted.get("details", {}).get("build_ms", 0.0))
 	_p1b_item_last_write_ms = float(accepted.get("details", {}).get("write_ms", 0.0))

@@ -6,6 +6,7 @@ from unittest.mock import Mock
 import unittest
 
 from tools.spatial_lab.directory import Rejected
+from tools.spatial_lab.outpost import Outpost
 from tools.spatial_lab.earth import Earth, EAST, OUTPOST, Worker, cell_for, read_message
 
 
@@ -19,12 +20,13 @@ class EarthTests(unittest.TestCase):
             cell_for(dict(region="?", x=0))
 
     def test_wire_rejects_short_and_oversize_payloads(self):
-        for data in (b"\x00", struct.pack(">I", 0), struct.pack(">I", 1234567), struct.pack(">I", 3)+b"{}"):
+        for data in (b"\x00", struct.pack(">I", 0), struct.pack(">I", 16_777_217), struct.pack(">I", 3)+b"{}"):
             with self.assertRaises(Rejected):
                 read_message(BytesIO(data))
 
     def setUp(self):
         self.world = Earth.__new__(Earth)
+        self.world.outpost = Outpost()
         self.world.directory = Mock()
         self.route = dict(server_instance_id="live", authority_id="authority/c",
                           lease_generation=3, expires_at_ms=10**14)

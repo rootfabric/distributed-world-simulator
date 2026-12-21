@@ -18,6 +18,15 @@ var _live_stages6: Dictionary = {}
 var _live_retired6: Dictionary = {}
 var _live_installed6: Dictionary = {}
 
+var spatial_executor = null
+
+func restore_spatial_containers(open: Dictionary, expected_checksum: String) -> bool:
+	for actor in open:
+		if not _inventories.has(actor) or not _containers.has(open[actor]):
+			return false
+	_open_containers = open.duplicate(true)
+	return create_snapshot().checksum == expected_checksum
+
 func configure_live_items(fixture_owner: bool, spatial_validation: bool = true) -> Dictionary:
 	if not _configured or _live_enabled6 or _sandbox_mode or not _inventories.is_empty() or not _ledger.is_empty() or _revision != 0:
 		return _failure("LIVE_ITEM_TRUSTED_BOOTSTRAP_REQUIRED")
@@ -83,6 +92,8 @@ func execute(actor: String, epoch: int, operation: String, kind: String, payload
 	var admitted := _live_epoch_admission6(actor, epoch, kind)
 	if not bool(admitted.get("success", false)): return admitted
 	var existed := _ledger.has(operation)
+	if spatial_executor != null:
+		return spatial_executor.execute(actor, epoch, operation, kind, payload, context)
 	var result: Dictionary = super.execute(actor, epoch, operation, kind, payload, context)
 	_tag_live_replay6(actor, operation, existed)
 	return result
