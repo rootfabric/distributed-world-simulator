@@ -1,5 +1,6 @@
 extends RefCounted
 ## Local LAB binary envelope. The digest detects damaged files. Never deserialize objects.
+const MAX_BYTES := 128 * 1024 * 1024
 const Patch = preload("patch.gd")
 const Arch = preload("architecture.gd")
 
@@ -14,7 +15,7 @@ static func encode(s: Dictionary) -> PackedByteArray:
 	return checksum(data) + data
 
 static func decode(bytes: PackedByteArray) -> Dictionary:
-	if bytes.size() <= 32 or bytes.size() > 128 * 1024 * 1024:
+	if bytes.size() <= 32 or bytes.size() > MAX_BYTES:
 		return {}
 	var payload := bytes.slice(32)
 	if checksum(payload) != bytes.slice(0,32):
@@ -58,9 +59,10 @@ static func linked(s: Dictionary, row: Dictionary, index: int, bank: bool) -> bo
 		return false
 	var expected := Patch.seed_for({"seed": s.seed, "tick": row.sent, "mutation": s.mutation, "opts": s.opts},
 		{"id": row.parent, "g": parent.g, "cell": parent.cell, "line": parent.line}, row.key.get_slice(".", 2).to_int())
+	var lifetime: int = Patch.Succession.LIFE[row.g.habit] if s.opts.get("succession",false) else Patch.LIFETIME
 	if bank:
-		return row == expected and s.tick <= row.sent + Patch.LIFETIME
-	if not bounded(row, "born", s.tick + 1) or row.born < expected.wake or row.born > row.sent + Patch.LIFETIME:
+		return row == expected and s.tick <= row.sent + lifetime
+	if not bounded(row, "born", s.tick + 1) or row.born < expected.wake or row.born > row.sent + lifetime:
 		return false
 	expected.erase("wake")
 	expected.born = row.born
@@ -92,7 +94,10 @@ static func valid(s: Dictionary) -> bool:
 	var spatial = s.opts.get("spatial",false)
 	if not spatial is bool or (spatial and (not grove or not s.opts.get("morph",false))):
 		return false
-	if not side is int or side not in [8,16] or (side==16 and not grove) or s.cells.size()!=side*side:
+	var forest = s.opts.get("succession",false)
+	if not forest is bool or (forest and not spatial):
+		return false
+	if not side is int or (side not in [8,16] and not (side==32 and forest)) or (side==16 and not grove) or s.cells.size()!=side*side:
 		return false
 	for k in ["disperse","barrier","mineral","common","dry"]:
 		if not s.opts.get(k) is bool:
@@ -107,6 +112,8 @@ static func valid(s: Dictionary) -> bool:
 				or not bounded(c,"wet",8) or not bounded(c,"shade",1001) or not bounded(c,"litter",6):
 			return false
 		if grove:
+			if forest and (not bounded(c,"humus",100000000) or not bounded(c,"wood_pool",100000000)):
+				return false
 			if not c.get("layers") is Array or c.layers.size()!=2:
 				return false
 			for stock in c.layers:
@@ -134,7 +141,14 @@ static func valid(s: Dictionary) -> bool:
 		if row.cell != p.get("cell") or row.line != p.get("line") or row.g != p.get("g") or occupied.has(slot):
 			return false
 		if spatial:
-			if not grove or p.get("site")!=Patch.Neighborhood.point(s,row) or not sites.place(p.cell,Patch.Grove.layer(p.g),p.site):
+			if not grove or p.get("site")!=Patch.Neighborhood.point(s,row):
+				return false
+			if forest:
+				var tier := Patch.Grove.layer(p.g)
+				if sites.full(p.cell,tier) or sites.footprints.has(Vector3i(p.site.x,tier,p.site.y)):
+					return false
+				sites.insert(p.cell,tier,p.site,1)
+			elif not sites.place(p.cell,Patch.Grove.layer(p.g),p.site):
 				return false
 		else:
 			occupied[slot] = true
@@ -152,6 +166,8 @@ static func valid(s: Dictionary) -> bool:
 				return false
 			var measured: Dictionary = p.crown.duplicate()
 			Patch.Crown.measure(measured)
+			if forest and measured.reach!=p.crown.get("reach"):
+				return false
 			if measured.shadows!=p.crown.shadows or measured.height!=p.crown.height or measured.area!=p.crown.area:
 				return false
 		if p.stage > p.age or p.age >= p.g.span or p.stress >= ([6,9,13][Patch.Grove.layer(p.g)] if grove else 4) or p.mass != model.form(p).cost:

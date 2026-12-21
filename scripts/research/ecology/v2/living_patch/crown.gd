@@ -20,10 +20,12 @@ static func start(p: Dictionary,seed_value: int) -> Dictionary:
 static func measure(c: Dictionary) -> void:
 	c.revision+=1
 	c.height=0
+	c.reach=0
 	c.shadows=[]
 	for w in c.wood:
 		if w.state=="gone":
 			continue
+		c.reach=maxi(c.reach,roundi(Vector2(w.end.x,w.end.z).length()*1000))
 		c.height=maxi(c.height,roundi(w.end.y*1000))
 		if w.leaf:
 			c.shadows.append([roundi(w.end.x*1000),roundi(w.end.z*1000),0,roundi(w.end.y*1000)])
@@ -54,7 +56,12 @@ static func advance(p: Dictionary,s: Dictionary,angle: float) -> void:
 		return
 	var fresh := not p.has("crown")
 	var interval := 2 if p.g.habit<2 else 1
-	if not fresh and p.budget.growth==0 and p.age%(interval if p.stage<5 else 6)!=0:
+	var mature := 6
+	if s.opts.get("succession",false):
+		mature=12 if p.stress==0 and not s.opts.dry else 4
+		if p.g.habit>=2:
+			interval=2
+	if not fresh and p.budget.growth==0 and p.age%(interval if p.stage<5 else mature)!=0:
 		return
 	var c: Dictionary = start(p,hash([s.seed,p.id])) if fresh else writable(p.crown)
 	c.clock+=1

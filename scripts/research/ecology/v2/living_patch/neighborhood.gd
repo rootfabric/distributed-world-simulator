@@ -48,3 +48,39 @@ func uptake(p: Dictionary) -> int:
 					if pos!=other:
 						pressure+=maxi(0,100-int(pos.distance_squared_to(other)*100.0/(reach*reach)))
 	return maxi(3+tier,10-pressure/50)
+
+# Established plants may grow into one another. Only incoming seedlings
+# are excluded by the current footprint of older neighbours.
+var footprints := {}
+
+func full(cell: int,tier: int) -> bool:
+	var key := cell*3+tier
+	return bins.has(key) and bins[key].size()>=QUOTA[tier]
+
+func insert(cell: int,tier: int,pos: Vector2i,radius: int):
+	var key := cell*3+tier
+	if not bins.has(key):
+		bins[key]=[]
+	bins[key].append(pos)
+	footprints[Vector3i(pos.x,tier,pos.y)]=radius
+
+func register(p: Dictionary):
+	var tier := Grove.layer(p.g)
+	var radius: int = SPACING[tier]*(55+8*p.stage)/100
+	if p.has("crown"):
+		radius=clampi(radius+int(p.crown.get("reach",0))/5,800,3950)
+	insert(p.cell,tier,p.site,radius)
+
+func admit(cell: int,tier: int,pos: Vector2i) -> bool:
+	if full(cell,tier):
+		return false
+	for z in range(maxi(0,cell/side-1),mini(side,cell/side+2)):
+		for x in range(maxi(0,cell%side-1),mini(side,cell%side+2)):
+			var key := (z*side+x)*3+tier
+			if bins.has(key):
+				for v in bins[key]:
+					var r: int = footprints[Vector3i(v.x,tier,v.y)]
+					if pos.distance_squared_to(v)<r*r:
+						return false
+	insert(cell,tier,pos,SPACING[tier]*55/100)
+	return true

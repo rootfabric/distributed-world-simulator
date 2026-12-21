@@ -1,5 +1,6 @@
 extends RefCounted
 ## LAB-only patch owner. Published states and cached developmental graphs are immutable.
+const Succession = preload("succession.gd")
 const Neighborhood = preload("neighborhood.gd")
 const Crown = preload("crown.gd")
 const Grove = preload("grove.gd")
@@ -47,7 +48,9 @@ func create(seed_value := 20260912, mode := "community", mutations := "structura
 	if s.opts.get("spatial",false) and not (s.opts.get("grove",false) and s.opts.get("morph",false)):
 		return fail("SPATIAL_REQUIRES_MORPH_GROVE")
 	var side: int = s.opts.get("side",8)
-	if side!=8 and (side!=16 or not s.opts.get("grove",false)):
+	if s.opts.get("succession",false) and not s.opts.get("spatial",false):
+		return fail("M8_REQUIRES_SPATIAL")
+	if side!=8 and (side!=16 or not s.opts.get("grove",false)) and not (side==32 and s.opts.get("succession",false)):
 		return fail("PATCH_SIZE")
 	for i in side*side:
 		var x := (i % side)*8/side
@@ -60,6 +63,9 @@ func create(seed_value := 20260912, mode := "community", mutations := "structura
 			"wet": wet, "shade": 0, "litter": 0})
 	if s.opts.get("grove",false):
 		for c in s.cells:
+			if s.opts.get("succession",false):
+				c.wood_pool=0
+				c.humus=0
 			c.layers = [F.stock(),F.stock()]
 			for lower in c.layers:
 				lower.water_mg = c.stocks.water_mg
@@ -68,7 +74,7 @@ func create(seed_value := 20260912, mode := "community", mutations := "structura
 			found(s,(side/2-1)*(side+1),0,Grove.genes(4))
 		else:
 			for i in side*side/2:
-				var cell := (i*19+i/8*3)%64 if side==8 else (i*73+13)%256
+				var cell := (i*19+i/8*3)%64 if side==8 else (i*73+13)%(side*side)
 				found(s,cell,i%4,Grove.genes(i%8 if side==8 else (i+i/8)%8))
 	elif mode == "ancestor":
 		found(s, 27, 0)
@@ -106,6 +112,7 @@ static func totals(s: Dictionary) -> Array:
 			water += lower.water_mg
 			matter += lower.nutrient_mg
 		water += c.stocks.water_mg
+		matter += c.get("humus",0)+c.get("wood_pool",0)
 		matter += c.stocks.organic_mg + c.stocks.nutrient_mg
 	for p in s.plants:
 		water += p.water
@@ -140,6 +147,8 @@ static func climate(s: Dictionary) -> void:
 		s.flows.rain += rain
 		s.flows.evap += evap
 		s.flows.runoff += runoff
+		if c.has("humus"):
+			s.flows.recycled+=Succession.soil(c,s.opts.mineral)
 		var rate := mini(stock.organic_mg, 2 + stock.organic_mg / 6)
 		if s.opts.mineral and stock.water_mg > 5:
 			stock.organic_mg -= rate
@@ -153,6 +162,15 @@ static func climate(s: Dictionary) -> void:
 static func settle(s: Dictionary) -> Neighborhood:
 	var spatial: bool = s.opts.get("spatial",false)
 	var sites := Neighborhood.new(s.opts.get("side",8))
+	if s.opts.get("succession",false):
+		var batch := Succession.recruit(s,sites)
+		for seed in batch.expired:
+			decay(s,seed.cell,SEED_M,0,SEED_E)
+			s.flows.lost+=1
+		for seed in batch.ready:
+			germinate(s,seed)
+		s.bank=batch.kept
+		return sites
 	var grove: bool = s.opts.get("grove",false)
 	var occupied := {}
 	if grove:
@@ -256,6 +274,8 @@ func canopy(s: Dictionary) -> Dictionary:
 			area += projected[i]
 			c.shade = mini(940, c.shade + projected[i] / (17000 if grove else 640))
 		var received: int = light / (1000 * area) if area else cell.light * (1000 - cell.shade) / 1000
+		if s.opts.get("succession",false):
+			received=Succession.light(p.g.habit,received)
 		var demand: int = 0 if p.stage == 5 else form_at(p, p.stage + 1).cost - m.cost
 		if grove and p.stage>0 and p.age < p.stage*p.g.ripe/5:
 			demand = 0
@@ -396,7 +416,10 @@ static func dispatch(units: Array, samples: Dictionary, grants: Dictionary, s: D
 	return out
 
 static func retire(s: Dictionary, p: Dictionary, cause: String) -> void:
-	decay(s, p.cell, p.mass + p.food, p.water, p.energy)
+	var woody: int = p.mass*3/4 if s.opts.get("succession",false) and p.g.habit<4 else 0
+	if woody:
+		s.cells[p.cell].wood_pool+=woody
+	decay(s, p.cell, p.mass + p.food-woody, p.water, p.energy)
 	s.flows.death += 1
 	s.events.append([cause, p.id, p.line, p.cell])
 
@@ -493,11 +516,14 @@ func step(source: Dictionary, parallel := true, action := "") -> Dictionary:
 			for level in 2:
 				for cell in s.cells:
 					field.cells.append({"stocks":cell.layers[level]})
-		var result := Field._allocate_owned_batch(field, demands)
-		if not result.success:
-			return fail(result.error)
-		for grant in result.grants:
-			grants[grant.request_id] = grant.granted
+		if s.opts.get("succession",false):
+			grants=Succession.allocate(field,demands)
+		else:
+			var result := Field._allocate_owned_batch(field, demands)
+			if not result.success:
+				return fail(result.error)
+			for grant in result.grants:
+				grants[grant.request_id] = grant.granted
 	var mark5 := Time.get_ticks_usec()
 	var changes := dispatch(units, samples, grants, s, "advance", parallel)
 	var mark6 := Time.get_ticks_usec()

@@ -8,7 +8,7 @@ const Woody = preload("woody_mesh.gd")
 const Geometry = preload("patch_mesh.gd")
 const Foliage = preload("patch_foliage.gdshader")
 @export var grove := false
-@export_enum("8:8","16:16") var side: int = 8
+@export_enum("8:8","16:16","32:32") var side: int = 8
 var SAVE := "user://eco-living-patch-v1.bin"
 const INK := Color("e9f3ee")
 const SOFT := Color("a1bdb7")
@@ -64,7 +64,9 @@ func _ready() -> void:
 	build_panel()
 	if grove:
 		SAVE = "user://eco-grove-wide-v1.bin" if side==16 else "user://eco-grove-v1.bin"
-	reset(44 if grove else 24)
+	if side==32:
+		SAVE="user://eco-grove-128.bin"
+	reset(16 if side==32 else (44 if grove else 24))
 
 func build_landscape() -> void:
 	var env := Environment.new()
@@ -83,7 +85,7 @@ func build_landscape() -> void:
 	sun.shadow_bias = 0.025
 	sun.shadow_normal_bias = 0.35
 	sun.shadow_enabled = true
-	sun.directional_shadow_max_distance = 28
+	sun.directional_shadow_max_distance = maxf(28,side*2.5)
 	add_child(sun)
 	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
 	add_child(camera)
@@ -303,7 +305,7 @@ func draw_chart() -> void:
 	for k in 4:
 		var points := PackedVector2Array()
 		for i in history.size():
-			points.append(Vector2(i*340.0/maxi(history.size()-1,10),53-history[i][k]*scale_y*(0.25 if side==16 else 1.0)))
+			points.append(Vector2(i*340.0/maxi(history.size()-1,10),53-history[i][k]*scale_y*(30.0/(side*side) if grove else 1.0)))
 		if points.size() > 1:
 			chart.draw_polyline(points,[MINT,GOLD,Color("9fbfff"),Color("fb947e")][k],2,true)
 
@@ -316,7 +318,7 @@ func reset(warm: int) -> void:
 	history.clear()
 	clear_meshes()
 	state = model.create(input.text.to_int(), ["community","ancestor"][modes.selected],
-		["structural","small","off"][genes.selected],{"spatial":true,"morph":true,"grove":true,"side":16} if side==16 else ({"spatial":true,"morph":true,"grove":true} if grove else {}))
+		["structural","small","off"][genes.selected],{"succession":true,"spatial":true,"morph":true,"grove":true,"side":side} if grove else {})
 	for i in warm:
 		history.append(counts_for(state))
 		state = model.step(state,parallel)
@@ -338,9 +340,13 @@ func new_seed() -> void:
 func save() -> void:
 	if not idle():
 		return
+	var bytes := Record.encode(state)
+	if bytes.size()>Record.MAX_BYTES:
+		note.text = "Снимок больше 128 МиБ. Предыдущий сохранён."
+		return
 	var file := FileAccess.open(SAVE,FileAccess.WRITE)
 	if file:
-		file.store_buffer(Record.encode(state))
+		file.store_buffer(bytes)
 		file.close()
 		note.text = "Снимок сохранён   •   шаг %d" % state.tick
 	else:
@@ -580,8 +586,16 @@ func refresh() -> void:
 	run_button.text = ("Пауза" if running else "Пуск") + "  %d×" % roundi(1/period)
 	summary.text = "%d из 64 мест   ·   %d семян\nA  %d       B  %d       C  %d       D  %d" % [s.plants.size(),s.bank.size(),k[0],k[1],k[2],k[3]]
 	if grove:
-		header.text = ("Роща 64 м   /   %03d" if side==16 else "Живая роща   /   %03d") % s.tick
+		header.text = "Роща %d м   /   %03d" % [side*4,s.tick]
 		summary.text = "%d растений   ·   %d семян\nТравы %d   Кусты %d   Деревья %d" % [s.plants.size(),s.bank.size(),k[0],k[1],k[2]]
+	if s.opts.get("succession",false):
+		var forms := {}
+		var reserve := 0
+		for plant in s.plants:
+			forms[plant.g.habit]=true
+		for cell in s.cells:
+			reserve+=cell.humus+cell.wood_pool
+		summary.text+="\nФорм %d/8   ·   Древесина и гумус %d мг" % [forms.size(),reserve]
 	dry_button.text = "Вернуть дождь" if s.opts.dry else "Засуха"
 	climate.text = "%s    •    Вода  %d мг\nПитание  %d    ·    Опад  %d мг" % [
 		"Засуха" if s.opts.dry else ["Дожди","Спад","Сухой сезон"][0 if s.tick%24<9 else (1 if s.tick%24<17 else 2)],
@@ -620,8 +634,8 @@ func view(index: int) -> void:
 	target = Vector3(0,1.05 if grove and index!=1 else 0.32,0)
 	if grove and index==0:
 		zoom = 11.7
-	if side==16:
-		zoom *= 1.87
+	if side>=16:
+		zoom *= 1.87*side/16.0
 	update_camera()
 	if not history.is_empty():
 		draw_plants()
