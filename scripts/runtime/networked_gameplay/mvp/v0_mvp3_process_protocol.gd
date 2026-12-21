@@ -39,6 +39,35 @@ static func session(cfg: Dictionary, actor: String) -> String:
 static func valid_key(key: String) -> bool:
 	return key.length() == 64 and key.is_valid_hex_number(false)
 
+# Godot's decimal parser can move a small residual by another ULP on
+# successive reads. Frame creation and decoding must see identical numbers.
+# Only quantize an unstable float, before sealing. The simulation, integers,
+# already stable decimals and receive-side integrity checks are untouched.
+static func _wire_stable(number: float) -> bool:
+	var text := JSON.stringify(number, "", true, true)
+	return JSON.stringify(JSON.parse_string(text), "", true, true) == text
+
+
+static func _stable_numbers(container: Variant) -> bool:
+	var keys = container.keys() if container is Dictionary else range(container.size())
+	for k in keys:
+		var value = container[k]
+		if value is Dictionary or value is Array:
+			if not _stable_numbers(value):
+				return false
+		elif value is float and value != floorf(value) and not _wire_stable(value):
+			var stable := false
+			for digits in [16, 15, 14, 13, 12]:
+				var rounded := String.num(value, digits).to_float()
+				if absf(rounded - value) <= 1.0e-12 and _wire_stable(rounded):
+					container[k] = rounded
+					stable = true
+					break
+			if not stable:
+				return false
+	return true
+
+
 static func seal(cfg: Dictionary, sender: String, receiver: String, sequence: int, body: Dictionary, key: String) -> Dictionary:
 	if not valid_key(key) or sequence < 1:
 		return {}
@@ -50,6 +79,8 @@ static func seal(cfg: Dictionary, sender: String, receiver: String, sequence: in
 	if not bool(round_trip.get("success", false)) or not round_trip.get("value") is Dictionary:
 		return {}
 	packet = Dictionary(round_trip["value"]).duplicate(true)
+	if not _stable_numbers(packet):
+		return {}
 	packet["mac"] = Crypto.new().hmac_digest(HashingContext.HASH_SHA256, key.to_utf8_buffer(), Utils.payload_hash(packet).to_utf8_buffer()).hex_encode()
 	return packet
 
