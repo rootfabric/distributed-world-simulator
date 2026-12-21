@@ -1,5 +1,8 @@
 # Вход в пещеру, копание и засыпка
 
+[Исправление стыков после копания](SEAMS_RU.md) проверено на `dc1158cee`.
+Ниже оставлены исходные результаты первой версии для сравнения.
+
 [Запуск на Windows](../../START_EARTH_CAVE.cmd) ·
 [Сцена](../../scenes/research/surface_cave/earth_cave.tscn) ·
 [Тест](../../tests/research/surface_cave/trial.gd) ·
