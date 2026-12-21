@@ -1,0 +1,1041 @@
+{
+  "trial": "earth-pair-c787f2144b",
+  "head": "0006aba9bfe784ff838a7712af53c6c9e007ed95",
+  "passed": true,
+  "server": {
+    "event": "ready",
+    "tick": 0,
+    "time_ms": 1797852687778,
+    "m3": 14020,
+    "items": 100,
+    "workers": {
+      "A": 13264,
+      "B": 24620
+    }
+  },
+  "clients": {
+    "a": 22552,
+    "b": 33932
+  },
+  "stages": {
+    "spawn": {
+      "a": {
+        "entity": "player/a",
+        "transport_hash": "5cb4f1bcfcd95e67",
+        "epoch": 1,
+        "position": {
+          "x": -5.0,
+          "y": 0.0,
+          "z": 0.0
+        },
+        "connected": true,
+        "region": "region/user1/a",
+        "crossings": 0,
+        "roundtrips": 0,
+        "items_sha256": "619e0da2238e1f9f51a8d0d65f560687004389ef7f445b2c6bbdf487c70a3924"
+      },
+      "b": {
+        "entity": "player/b",
+        "transport_hash": "4608ffdbd83c9f99",
+        "epoch": 1,
+        "position": {
+          "x": 5.0,
+          "y": 0.0,
+          "z": 0.0
+        },
+        "connected": true,
+        "region": "region/user1/a",
+        "crossings": 0,
+        "roundtrips": 0,
+        "items_sha256": "619e0da2238e1f9f51a8d0d65f560687004389ef7f445b2c6bbdf487c70a3924"
+      }
+    },
+    "apart": {
+      "a": {
+        "entity": "player/a",
+        "transport_hash": "5cb4f1bcfcd95e67",
+        "epoch": 1,
+        "position": {
+          "x": -5.0,
+          "y": 0.0,
+          "z": 23.87471655328798
+        },
+        "connected": true,
+        "region": "region/user1/b",
+        "crossings": 1,
+        "roundtrips": 0,
+        "items_sha256": "ee1d2ec38e58c5056a82806243590c41ba30661eb10acfc562e4e712033e5e58"
+      },
+      "b": {
+        "entity": "player/b",
+        "transport_hash": "4608ffdbd83c9f99",
+        "epoch": 1,
+        "position": {
+          "x": -2.999999999999999,
+          "y": 0.0,
+          "z": 0.0
+        },
+        "connected": true,
+        "region": "region/user1/a",
+        "crossings": 0,
+        "roundtrips": 0,
+        "items_sha256": "ee1d2ec38e58c5056a82806243590c41ba30661eb10acfc562e4e712033e5e58"
+      }
+    },
+    "outside": {
+      "a": {
+        "entity": "player/a",
+        "transport_hash": "5cb4f1bcfcd95e67",
+        "epoch": 1,
+        "position": {
+          "x": -5.0,
+          "y": 0.0,
+          "z": 23.87471655328798
+        },
+        "connected": true,
+        "region": "region/user1/b",
+        "crossings": 1,
+        "roundtrips": 0,
+        "items_sha256": "1ccc56241adf67d55019cf01a84cc559dcdb72fcbb707235d6c3b15f0f0e3eb8"
+      },
+      "b": {
+        "entity": "player/b",
+        "transport_hash": "4608ffdbd83c9f99",
+        "epoch": 1,
+        "position": {
+          "x": -2.999999999999999,
+          "y": 0.0,
+          "z": 24.07482993197277
+        },
+        "connected": true,
+        "region": "region/user1/b",
+        "crossings": 1,
+        "roundtrips": 0,
+        "items_sha256": "1ccc56241adf67d55019cf01a84cc559dcdb72fcbb707235d6c3b15f0f0e3eb8"
+      }
+    },
+    "return": {
+      "a": {
+        "entity": "player/a",
+        "transport_hash": "5cb4f1bcfcd95e67",
+        "epoch": 1,
+        "position": {
+          "x": -5.0,
+          "y": 0.0,
+          "z": 23.87471655328798
+        },
+        "connected": true,
+        "region": "region/user1/b",
+        "crossings": 1,
+        "roundtrips": 0,
+        "items_sha256": "7806fe35409cd28cd4d700d695e5e9783f8a43436f94e789a9b61fc224f8b9a7"
+      },
+      "b": {
+        "entity": "player/b",
+        "transport_hash": "4608ffdbd83c9f99",
+        "epoch": 1,
+        "position": {
+          "x": -2.999999999999999,
+          "y": 0.0,
+          "z": 15.873663751214796
+        },
+        "connected": true,
+        "region": "region/user1/a",
+        "crossings": 2,
+        "roundtrips": 1,
+        "items_sha256": "7806fe35409cd28cd4d700d695e5e9783f8a43436f94e789a9b61fc224f8b9a7"
+      }
+    },
+    "inside": {
+      "a": {
+        "entity": "player/a",
+        "transport_hash": "5cb4f1bcfcd95e67",
+        "epoch": 1,
+        "position": {
+          "x": -5.0,
+          "y": 0.0,
+          "z": 15.928598056218476
+        },
+        "connected": true,
+        "region": "region/user1/a",
+        "crossings": 2,
+        "roundtrips": 1,
+        "items_sha256": "7806fe35409cd28cd4d700d695e5e9783f8a43436f94e789a9b61fc224f8b9a7"
+      },
+      "b": {
+        "entity": "player/b",
+        "transport_hash": "4608ffdbd83c9f99",
+        "epoch": 1,
+        "position": {
+          "x": -2.999999999999999,
+          "y": 0.0,
+          "z": 15.873663751214796
+        },
+        "connected": true,
+        "region": "region/user1/a",
+        "crossings": 2,
+        "roundtrips": 1,
+        "items_sha256": "7806fe35409cd28cd4d700d695e5e9783f8a43436f94e789a9b61fc224f8b9a7"
+      }
+    },
+    "opposite": {
+      "a": {
+        "entity": "player/a",
+        "transport_hash": "5cb4f1bcfcd95e67",
+        "epoch": 1,
+        "position": {
+          "x": -5.0,
+          "y": 0.0,
+          "z": 15.831175651368069
+        },
+        "connected": true,
+        "region": "region/user1/a",
+        "crossings": 4,
+        "roundtrips": 2,
+        "items_sha256": "7806fe35409cd28cd4d700d695e5e9783f8a43436f94e789a9b61fc224f8b9a7"
+      },
+      "b": {
+        "entity": "player/b",
+        "transport_hash": "4608ffdbd83c9f99",
+        "epoch": 1,
+        "position": {
+          "x": -2.999999999999999,
+          "y": 0.0,
+          "z": 24.77366375121492
+        },
+        "connected": true,
+        "region": "region/user1/b",
+        "crossings": 3,
+        "roundtrips": 1,
+        "items_sha256": "7806fe35409cd28cd4d700d695e5e9783f8a43436f94e789a9b61fc224f8b9a7"
+      }
+    },
+    "straddling": {
+      "a": {
+        "entity": "player/a",
+        "transport_hash": "5cb4f1bcfcd95e67",
+        "epoch": 1,
+        "position": {
+          "x": -4.033116698678417,
+          "y": 0.0,
+          "z": 18.991747329013727
+        },
+        "connected": true,
+        "region": "region/user1/a",
+        "crossings": 4,
+        "roundtrips": 2,
+        "items_sha256": "7806fe35409cd28cd4d700d695e5e9783f8a43436f94e789a9b61fc224f8b9a7"
+      },
+      "b": {
+        "entity": "player/b",
+        "transport_hash": "4608ffdbd83c9f99",
+        "epoch": 1,
+        "position": {
+          "x": -3.948336518981684,
+          "y": 0.0,
+          "z": 21.10012695368225
+        },
+        "connected": true,
+        "region": "region/user1/b",
+        "crossings": 3,
+        "roundtrips": 1,
+        "items_sha256": "7806fe35409cd28cd4d700d695e5e9783f8a43436f94e789a9b61fc224f8b9a7"
+      }
+    },
+    "finish": {
+      "a": {
+        "entity": "player/a",
+        "transport_hash": "5cb4f1bcfcd95e67",
+        "epoch": 1,
+        "position": {
+          "x": -4.033116698678417,
+          "y": 0.0,
+          "z": 18.991747329013727
+        },
+        "connected": true,
+        "region": "region/user1/a",
+        "crossings": 4,
+        "roundtrips": 2,
+        "items_sha256": "7840b9e37ffc2586620b9fd15b5a0539543ec7a1fbce461c27e124fddd6fc8da"
+      },
+      "b": {
+        "entity": "player/b",
+        "transport_hash": "4608ffdbd83c9f99",
+        "epoch": 1,
+        "position": {
+          "x": -2.99388002968356,
+          "y": 0.0,
+          "z": 15.967086972881614
+        },
+        "connected": true,
+        "region": "region/user1/a",
+        "crossings": 4,
+        "roundtrips": 2,
+        "items_sha256": "7840b9e37ffc2586620b9fd15b5a0539543ec7a1fbce461c27e124fddd6fc8da"
+      }
+    },
+    "repeated": {
+      "a": {
+        "entity": "player/a",
+        "transport_hash": "5cb4f1bcfcd95e67",
+        "epoch": 1,
+        "position": {
+          "x": -4.033116698678417,
+          "y": 0.0,
+          "z": 16.99999999999996
+        },
+        "connected": true,
+        "region": "region/user1/a",
+        "crossings": 20,
+        "roundtrips": 10,
+        "items_sha256": "7840b9e37ffc2586620b9fd15b5a0539543ec7a1fbce461c27e124fddd6fc8da"
+      },
+      "b": {
+        "entity": "player/b",
+        "transport_hash": "4608ffdbd83c9f99",
+        "epoch": 1,
+        "position": {
+          "x": -2.99388002968356,
+          "y": 0.0,
+          "z": 16.87764897882378
+        },
+        "connected": true,
+        "region": "region/user1/a",
+        "crossings": 20,
+        "roundtrips": 10,
+        "items_sha256": "7840b9e37ffc2586620b9fd15b5a0539543ec7a1fbce461c27e124fddd6fc8da"
+      }
+    }
+  },
+  "actions": [
+    {
+      "role": "a",
+      "action": "pickup shovel",
+      "result": {
+        "operation_id": "operation/m4/a/item-pickup/async/22552/60610/350",
+        "status": "SUCCEEDED",
+        "error_code": ""
+      }
+    },
+    {
+      "role": "a",
+      "action": "drop",
+      "result": {
+        "operation_id": "operation/m4/a/item-drop/async/22552/76001/529",
+        "status": "SUCCEEDED",
+        "error_code": ""
+      }
+    },
+    {
+      "role": "b",
+      "action": "pickup shovel",
+      "result": {
+        "operation_id": "operation/m4/b/item-pickup/async/33932/53035/271",
+        "status": "SUCCEEDED",
+        "error_code": ""
+      }
+    },
+    {
+      "role": "b",
+      "action": "give",
+      "result": {
+        "operation_id": "operation/m4/b/grip-give/async/33932/54413/284",
+        "status": "SUCCEEDED",
+        "error_code": ""
+      }
+    },
+    {
+      "role": "a",
+      "action": "give",
+      "result": {
+        "operation_id": "operation/m4/a/grip-give/async/22552/87651/637",
+        "status": "SUCCEEDED",
+        "error_code": ""
+      }
+    },
+    {
+      "role": "b",
+      "action": "give",
+      "result": {
+        "operation_id": "operation/m4/b/grip-give/async/33932/97061/593",
+        "status": "SUCCEEDED",
+        "error_code": ""
+      }
+    },
+    {
+      "role": "a",
+      "action": "give",
+      "result": {
+        "operation_id": "operation/m4/a/grip-give/async/22552/129610/942",
+        "status": "SUCCEEDED",
+        "error_code": ""
+      }
+    }
+  ],
+  "execution": [
+    {
+      "event": "region_item",
+      "tick": 609,
+      "time_ms": 1797852748578,
+      "role": "B",
+      "pid": 24620,
+      "operation": "operation/m4/a/item-pickup/async/22552/60610/350",
+      "actor": "a",
+      "generation": 1,
+      "success": true
+    },
+    {
+      "event": "region_item",
+      "tick": 766,
+      "time_ms": 1797852764242,
+      "role": "A",
+      "pid": 13264,
+      "operation": "operation/m4/a/item-drop/async/22552/76001/529",
+      "actor": "a",
+      "generation": 1,
+      "success": true
+    },
+    {
+      "event": "region_item",
+      "tick": 851,
+      "time_ms": 1797852772756,
+      "role": "A",
+      "pid": 13264,
+      "operation": "operation/m4/b/item-pickup/async/33932/53035/271",
+      "actor": "b",
+      "generation": 1,
+      "success": true
+    },
+    {
+      "event": "region_item",
+      "tick": 865,
+      "time_ms": 1797852774121,
+      "role": "A",
+      "pid": 13264,
+      "operation": "operation/m4/b/grip-give/async/33932/54413/284",
+      "actor": "b",
+      "generation": 1,
+      "success": true
+    },
+    {
+      "event": "region_item",
+      "tick": 880,
+      "time_ms": 1797852775624,
+      "role": "A",
+      "pid": 13264,
+      "operation": "operation/m4/a/grip-give/async/22552/87651/637",
+      "actor": "a",
+      "generation": 1,
+      "success": true
+    },
+    {
+      "event": "region_item",
+      "tick": 1291,
+      "time_ms": 1797852816783,
+      "role": "A",
+      "pid": 13264,
+      "operation": "operation/m4/b/grip-give/async/33932/97061/593",
+      "actor": "b",
+      "generation": 1,
+      "success": true
+    },
+    {
+      "event": "region_item",
+      "tick": 1299,
+      "time_ms": 1797852817602,
+      "role": "B",
+      "pid": 24620,
+      "operation": "operation/m4/a/grip-give/async/22552/129610/942",
+      "actor": "a",
+      "generation": 1,
+      "success": true
+    }
+  ],
+  "observed_motion": [
+    {
+      "moving": "a",
+      "observer": "b",
+      "samples": [
+        [
+          0.0,
+          "idle",
+          false
+        ],
+        [
+          1.3178933333334348,
+          "run",
+          false
+        ],
+        [
+          2.4999999999999996,
+          "idle",
+          true
+        ],
+        [
+          2.4999999999999996,
+          "idle",
+          true
+        ],
+        [
+          5.852300000000015,
+          "run",
+          true
+        ],
+        [
+          8.857490000000025,
+          "run",
+          true
+        ],
+        [
+          10.99015999999998,
+          "run",
+          true
+        ],
+        [
+          12.50004999999994,
+          "run",
+          true
+        ],
+        [
+          13.999989999999933,
+          "run",
+          true
+        ],
+        [
+          15.391450000000058,
+          "run",
+          true
+        ],
+        [
+          16.49999999999998,
+          "idle",
+          true
+        ]
+      ]
+    },
+    {
+      "moving": "b",
+      "observer": "a",
+      "samples": [
+        [
+          0.0,
+          "idle",
+          true
+        ],
+        [
+          0.5090799999999641,
+          "run",
+          true
+        ],
+        [
+          3.536516666666708,
+          "run",
+          true
+        ],
+        [
+          6.29317333333332,
+          "run",
+          true
+        ],
+        [
+          13.052910000000024,
+          "run",
+          true
+        ],
+        [
+          15.503883333333288,
+          "run",
+          true
+        ],
+        [
+          20.423066666666582,
+          "run",
+          true
+        ],
+        [
+          22.000000000000018,
+          "idle",
+          true
+        ]
+      ]
+    }
+  ],
+  "spectators": [
+    {
+      "spectator": "a",
+      "initial": {
+        "active": true,
+        "body": [
+          -4.9999999998120375,
+          -2.186995235264888e-05,
+          15.928598055668344
+        ],
+        "camera": [
+          -9.999999999812019,
+          3.2499781300476474,
+          15.928598466634819
+        ],
+        "third_person": false,
+        "posts": 160,
+        "body_visible": true,
+        "distance_m": 5.96343022093828
+      },
+      "moved": {
+        "active": true,
+        "body": [
+          -4.9999999998120375,
+          -2.1869952352870925e-05,
+          15.92859805566834
+        ],
+        "camera": [
+          -18.254087405161435,
+          11.837462081907455,
+          15.928599145065466
+        ],
+        "third_person": false,
+        "posts": 160,
+        "body_visible": true,
+        "distance_m": 17.77067413631743
+      },
+      "far": {
+        "active": true,
+        "body": [
+          -4.9999999998120375,
+          -2.186995235309297e-05,
+          15.928598055668342
+        ],
+        "camera": [
+          -151.23660654918214,
+          134.63581463964877,
+          17.92861007533697
+        ],
+        "third_person": false,
+        "posts": 160,
+        "body_visible": true,
+        "distance_m": 198.78620076804663
+      },
+      "back": {
+        "active": false,
+        "body": [
+          -4.999999999812037,
+          -2.186995235264888e-05,
+          15.92859805566834
+        ],
+        "camera": [
+          -4.712650784649093,
+          1.7499783555212596,
+          15.928602668892374
+        ],
+        "third_person": false,
+        "posts": 160,
+        "body_visible": true,
+        "distance_m": 1.7734346225992472
+      }
+    },
+    {
+      "spectator": "b",
+      "initial": {
+        "active": true,
+        "body": [
+          -3.0000000000260156,
+          -2.047724884679525e-05,
+          15.873663751258961
+        ],
+        "camera": [
+          1.9999999999690319,
+          3.249979522751155,
+          15.873670788908163
+        ],
+        "third_person": true,
+        "posts": 160,
+        "body_visible": true,
+        "distance_m": 5.9634302209382835
+      },
+      "moved": {
+        "active": true,
+        "body": [
+          -3.0000000000260156,
+          -2.0477248848127516e-05,
+          15.873663751258961
+        ],
+        "camera": [
+          10.254087405310301,
+          11.83746347461096,
+          15.87368240678249
+        ],
+        "third_person": true,
+        "posts": 160,
+        "body_visible": true,
+        "distance_m": 17.77067413631743
+      },
+      "far": {
+        "active": true,
+        "body": [
+          -3.000000000026015,
+          -2.047724884790547e-05,
+          15.873663751258961
+        ],
+        "camera": [
+          143.236609528646,
+          134.63581603235227,
+          13.873869583648672
+        ],
+        "third_person": true,
+        "posts": 160,
+        "body_visible": true,
+        "distance_m": 198.7862007680466
+      },
+      "back": {
+        "active": false,
+        "body": [
+          -3.0000000000260156,
+          -2.047724884790547e-05,
+          15.873663751258961
+        ],
+        "camera": [
+          0.2915438982726051,
+          3.377304530903489,
+          15.423671812303269
+        ],
+        "third_person": true,
+        "posts": 160,
+        "body_visible": true,
+        "distance_m": 4.737412605024304
+      }
+    }
+  ],
+  "presence_order": [
+    "crossings",
+    "worker",
+    "carried"
+  ],
+  "presence": {
+    "a": [
+      [
+        0,
+        "B",
+        []
+      ],
+      [
+        0,
+        "B",
+        [
+          "item/grip/shovel/1"
+        ]
+      ],
+      [
+        1,
+        "A",
+        [
+          "item/grip/shovel/1"
+        ]
+      ],
+      [
+        1,
+        "A",
+        []
+      ],
+      [
+        1,
+        "A",
+        [
+          "item/grip/shovel/1"
+        ]
+      ],
+      [
+        1,
+        "A",
+        []
+      ],
+      [
+        2,
+        "B",
+        []
+      ],
+      [
+        3,
+        "A",
+        []
+      ],
+      [
+        4,
+        "B",
+        []
+      ],
+      [
+        4,
+        "B",
+        [
+          "item/grip/shovel/1"
+        ]
+      ],
+      [
+        4,
+        "B",
+        []
+      ],
+      [
+        5,
+        "A",
+        []
+      ],
+      [
+        6,
+        "B",
+        []
+      ],
+      [
+        7,
+        "A",
+        []
+      ],
+      [
+        8,
+        "B",
+        []
+      ],
+      [
+        9,
+        "A",
+        []
+      ],
+      [
+        10,
+        "B",
+        []
+      ],
+      [
+        11,
+        "A",
+        []
+      ],
+      [
+        12,
+        "B",
+        []
+      ],
+      [
+        13,
+        "A",
+        []
+      ],
+      [
+        14,
+        "B",
+        []
+      ],
+      [
+        15,
+        "A",
+        []
+      ],
+      [
+        16,
+        "B",
+        []
+      ],
+      [
+        17,
+        "A",
+        []
+      ],
+      [
+        18,
+        "B",
+        []
+      ],
+      [
+        19,
+        "A",
+        []
+      ],
+      [
+        20,
+        "B",
+        []
+      ]
+    ],
+    "b": [
+      [
+        0,
+        "B",
+        []
+      ],
+      [
+        1,
+        "A",
+        []
+      ],
+      [
+        1,
+        "A",
+        [
+          "item/grip/shovel/1"
+        ]
+      ],
+      [
+        1,
+        "A",
+        []
+      ],
+      [
+        1,
+        "A",
+        [
+          "item/grip/shovel/1"
+        ]
+      ],
+      [
+        2,
+        "B",
+        [
+          "item/grip/shovel/1"
+        ]
+      ],
+      [
+        3,
+        "A",
+        [
+          "item/grip/shovel/1"
+        ]
+      ],
+      [
+        3,
+        "A",
+        []
+      ],
+      [
+        3,
+        "A",
+        [
+          "item/grip/shovel/1"
+        ]
+      ],
+      [
+        4,
+        "B",
+        [
+          "item/grip/shovel/1"
+        ]
+      ],
+      [
+        5,
+        "A",
+        [
+          "item/grip/shovel/1"
+        ]
+      ],
+      [
+        6,
+        "B",
+        [
+          "item/grip/shovel/1"
+        ]
+      ],
+      [
+        7,
+        "A",
+        [
+          "item/grip/shovel/1"
+        ]
+      ],
+      [
+        8,
+        "B",
+        [
+          "item/grip/shovel/1"
+        ]
+      ],
+      [
+        9,
+        "A",
+        [
+          "item/grip/shovel/1"
+        ]
+      ],
+      [
+        10,
+        "B",
+        [
+          "item/grip/shovel/1"
+        ]
+      ],
+      [
+        11,
+        "A",
+        [
+          "item/grip/shovel/1"
+        ]
+      ],
+      [
+        12,
+        "B",
+        [
+          "item/grip/shovel/1"
+        ]
+      ],
+      [
+        13,
+        "A",
+        [
+          "item/grip/shovel/1"
+        ]
+      ],
+      [
+        14,
+        "B",
+        [
+          "item/grip/shovel/1"
+        ]
+      ],
+      [
+        15,
+        "A",
+        [
+          "item/grip/shovel/1"
+        ]
+      ],
+      [
+        16,
+        "B",
+        [
+          "item/grip/shovel/1"
+        ]
+      ],
+      [
+        17,
+        "A",
+        [
+          "item/grip/shovel/1"
+        ]
+      ],
+      [
+        18,
+        "B",
+        [
+          "item/grip/shovel/1"
+        ]
+      ],
+      [
+        19,
+        "A",
+        [
+          "item/grip/shovel/1"
+        ]
+      ],
+      [
+        20,
+        "B",
+        [
+          "item/grip/shovel/1"
+        ]
+      ]
+    ]
+  },
+  "images_sha256": {
+    "a-detached.png": "6e4aecc76ab22356f9871edc809a51fb4eb636f61d4c82680055c57c8afa9bf7",
+    "a-straddling.png": "970758616b8a68b266db3b98c913b9a3bd7405acfc5c05d582757a44de35d3a1",
+    "b-moving.png": "a88dc07269dac90013df88dd7ee4f99d9c6c1a1ff00cf6ef940bc0e4ef46c648",
+    "a-above.png": "f49efd45bcf497784b32e30ca58d95bf9365a499db66756116028b11b943f031"
+  }
+}
