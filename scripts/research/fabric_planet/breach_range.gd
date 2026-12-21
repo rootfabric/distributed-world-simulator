@@ -246,7 +246,11 @@ func _stop_fire() -> void:
 func _burst() -> void:
 	if walking:
 		return
-	_select(tool if _gun() else CALIBER)
+	if _gun():
+		auto = false
+		_stop_fire()
+	else:
+		_select(CALIBER)
 	burst = 6
 	_repeat_fire(0.0)
 

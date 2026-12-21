@@ -72,7 +72,12 @@ func trial() -> void:
 	check(scene.world.shots==3 and shots.misses==1,"same tick rebuilt targets and miss")
 	key(KEY_H)
 	key(KEY_2)
+	var wheel := InputEventMouseButton.new()
+	wheel.button_index = MOUSE_BUTTON_WHEEL_DOWN
+	wheel.pressed = true
+	scene._unhandled_input(wheel)
 	key(KEY_B)
+	check(scene.speed==9 and shots.active.front().speed==9,"burst retains wheel speed")
 	for i in 20:
 		await physics_frame
 	check(shots.peak>=2 and scene.burst>0,"burst overlaps")
