@@ -1,0 +1,645 @@
+// M15. Independent 40 m parcels, staggered integration, centimetre coordinates.
+#ifdef _WIN32
+#include <fcntl.h>
+#include <io.h>
+#endif
+#include <algorithm>
+#include <array>
+#include <chrono>
+#include <cmath>
+#include <cstdint>
+#include <cstdio>
+#include <fstream>
+#include <iostream>
+#include <sstream>
+#include <stdexcept>
+#include <vector>
+using namespace std;
+using U = uint32_t;
+constexpr int P = 2500, N = 62500, R = 200000, stride = 128;
+constexpr int opt[] = {255, 320, 485, 550, 710, 780};
+struct Seed {
+    int k, f, g, end, tolerance;
+};
+struct Soil {
+    int wet, water, soil, humus, wood, shade, brush, grass[4], flowers, roots, top;
+    Seed bank[4];
+    int height, depth, downstream, incoming;
+};
+struct Plant {
+    int kind, x, z, gene, age, mass, height, radius, stress, depth, id, dx, dz, limbs[8], forks[8],
+        family, twigs[8];
+};
+struct Block {
+    Soil land[25];
+    vector<Plant> plants;
+};
+struct Header {
+    int schema = 1501, seed, tick, births, deaths, clones, stock, dry, bare, bank, cross, wind, shed,
+        sprouts, pairs, rare, disease, losses, drainage, flow;
+} s;
+static_assert(sizeof(Header) == 80 && sizeof(Soil) == 152 && sizeof(Plant) == 152);
+Block blocks[P];
+int dirty[P];
+// Counts are reset only for the lineages resident in the current parcel.
+int nf[2][N + 1];
+
+U mix(U x) {
+    x ^= x >> 16;
+    x *= 0x7feb352du;
+    x ^= x >> 15;
+    x *= 0x846ca68bu;
+    return x ^ (x >> 16);
+}
+int sq(int x) { return x * x; }
+int parcel(int x, int z) { return x / 4000 + 50 * (z / 4000); }
+int slot(int x, int z) { return x / 800 % 5 + 5 * (z / 800 % 5); }
+Soil &cell(int x, int z) { return blocks[parcel(x, z)].land[slot(x, z)]; }
+int shift(int &a, int &b, int n) {
+    n = min(a, n);
+    a -= n;
+    b += n;
+    return n;
+}
+int relief(int x, int z) {
+    return int(1050 * sin(.000067 * x + .000035 * z) + 750 * cos(.000092 * z - .000028 * x) +
+               370 * sin(.00018 * x - .00013 * z) + 94 * cos(.00051 * x + .00027 * z));
+}
+void init(int seed, string mode) {
+    s.seed = seed;
+    s.disease = mode != "healthy";
+    s.drainage = mode != "closed";
+    s.bank = mode != "short";
+    s.cross = mode != "self";
+    s.bare = mode == "bare";
+    s.rare = mode != "control";
+    for (int z = 0; z < R; z += 800)
+        for (int x = 0; x < R; x += 800) {
+            auto &c = cell(x, z);
+            U h = mix(seed + x + z * 379u);
+            c.wet = clamp(int(520 + 216 * sin(.00027 * z + .00009 * x) + 110 * cos(.00037 * x) +
+                              55 * sin(.0016 * z - .00072 * x)) +
+                              int(h % 83) - 41,
+                          145, 895);
+            c.water = c.wet;
+            // Depth on exposed ridges limits establishment. Valley bottoms receive routed runoff.
+            c.height = relief(x + 400, z + 400);
+            c.depth = clamp(
+                645 - c.height / 5 +
+                    int(218 * sin(.000094 * x + .000064 * z) + 147 * cos(.000126 * z - .00007 * x)) +
+                    int(h % 67) - 33,
+                90, 980);
+            c.wet = clamp(c.wet - c.height / 6, 70, 960);
+            c.water = c.wet;
+            c.soil = 520 + c.depth;
+            c.downstream = x / 800 + 250 * (z / 800);
+            int low = c.height;
+            for (int i = 0; i < 4; i++) {
+                int nx = x + (i == 0   ? 800
+                              : i == 1 ? -800
+                                       : 0),
+                    nz = z + (i == 2   ? 800
+                              : i == 3 ? -800
+                                       : 0);
+                if (unsigned(nx) >= R || unsigned(nz) >= R)
+                    continue;
+                int level = relief(nx + 400, nz + 400);
+                if (level < low) {
+                    low = level;
+                    c.downstream = nx / 800 + 250 * (nz / 800);
+                }
+            }
+            c.grass[0] = max(0, 540 - c.wet) / 4;
+            c.grass[1] = 126;
+            c.grass[2] = max(0, c.wet - 495) / 4;
+            s.stock += c.soil + c.grass[0] + c.grass[1] + c.grass[2];
+            if (!s.bare && (x < 3200 || h % 997 == 0)) {
+                int k = clamp((c.wet - 185) / 222, 0, 2) * 2 + 1;
+                int f = x / 800 + 250 * (z / 800) + 1;
+                for (int j = 0; j < 4; j++)
+                    c.bank[j] = {k + (j & 1) + (j / 2) * 6, f, int(mix(h + j) % 81) - 40,
+                                 s.bank ? 51200 : 768, int(mix(h + j + 17) % 81) - 40};
+            }
+        }
+}
+int light(Soil &c) { return 1000 - c.shade; }
+void update(int b, int dt) {
+    auto &a = blocks[b];
+    dirty[b] = true;
+    int ox = b % 50 * 4000, oz = b / 50 * 4000;
+    U h = mix(s.seed + s.tick * 977u + b * 137u);
+    int phase = (s.tick / 8) % 384;
+    int rain = s.dry ? -240 : int(95 * sin(phase * .01636));
+    int wx = mix(s.tick / stride + U(s.seed)) % R, wz = mix(s.tick / stride + U(s.seed) + 7919) % R;
+    bool storm = s.tick / stride % 3 == 0 && abs(ox + 2000 - wx) < 5300 && abs(oz + 2000 - wz) < 5300;
+    int count[12] = {}, donor[12] = {};
+    for (auto &p : a.plants)
+        nf[p.kind > 6][p.family] = 0;
+    for (auto &p : a.plants) {
+        int k = p.kind - 1;
+        if (p.mass >= (k < 6 ? 60 : 14)) {
+            if (mix(p.id + h) % ++count[k] == 0)
+                donor[k] = p.id;
+            ++nf[p.kind > 6][p.family];
+        }
+    }
+    // Reservoir sample of flowering neighbours per guild.
+    int traits[12] = {}, resistance[12] = {};
+    for (auto &p : a.plants)
+        if (donor[p.kind - 1] == p.id) {
+            traits[p.kind - 1] = p.gene;
+            resistance[p.kind - 1] = p.depth;
+        }
+    int keep = 0;
+    for (auto &p : a.plants) {
+        auto &c = a.land[slot(p.x, p.z)];
+        int k = p.kind - 1, j = k % 6;
+        bool tree = k < 6;
+        U r = mix(h + p.id * 73u);
+        int sun = tree && p.height + 180 >= c.top ? 1000 : light(c);
+        bool poor = (tree && (c.water > 945 || c.water < 90)) || abs(c.water - opt[j] - p.gene) > 245 ||
+                    sun < (j % 2 ? 55 : 200) || !c.soil;
+        p.stress = max(0, p.stress + (poor ? dt : -dt));
+        p.age += dt;
+        bool fallen = storm && p.height > 700 && sq(p.x - wx) + sq(p.z - wz) < sq(2500) && r % 100 < 65;
+        // A local outbreak affects related hosts in a parcel during a single integration window.
+        bool infected = s.disease && h % 89 == 0 && nf[!tree][p.family] >= 3 &&
+                        mix(p.family + h) % 4 == 0 && int(r % 100) < 40 - p.depth / 2;
+        if (infected)
+            ++s.losses;
+        if (infected || fallen ||
+            p.age > (tree ? 2480 : 940) + p.gene * 3 + p.depth * 4 + int(mix(p.id) % 830) ||
+            p.stress > (tree ? 128 : 96)) {
+            if (fallen)
+                s.wind++;
+            (tree ? c.wood : c.humus) += p.mass;
+            ++s.deaths;
+            continue;
+        }
+        if (!poor)
+            shift(c.soil, p.mass,
+                  min((tree ? dt : dt / 4), max(0, (tree ? 180 : 30) + p.gene / 8 - p.mass)));
+        if (phase >= 224 && phase < 288 && j != 0 && j != 3 && p.mass > 20)
+            shift(p.mass, c.humus, 1);
+        p.height = p.mass * (tree ? (j == 0 || j == 3 ? 10 : 8) : 5) * (100 - p.depth / 8) / 100;
+        p.radius = p.mass * (tree ? 2 : 4);
+        if (tree && p.age % 32 == 0) {
+            int axis = (p.age / 32 + p.id) % 8;
+            constexpr int u[] = {1, 1, 0, -1, -1, -1, 0, 1}, v[] = {0, 1, 1, 1, 0, -1, -1, -1};
+            auto &n = cell(clamp(p.x + 800 * u[axis], 0, R - 1), clamp(p.z + 800 * v[axis], 0, R - 1));
+            int target = poor ? 0 : n.top > p.height ? max(10, 100 - n.shade / 10) : 100;
+            int &limb = p.limbs[axis];
+            limb = clamp(target, max(0, limb - 30), min(100, limb + 38));
+            p.dx = clamp(p.dx + u[axis] * (limb - 60) / 5, -90, 90);
+            p.dz = clamp(p.dz + v[axis] * (limb - 60) / 5, -90, 90);
+            for (int i = 0; i < 2; i++) {
+                int &pair = p.forks[axis], bit = i * 8, old = pair >> bit & 255;
+                int len = clamp(old + (limb < 30 || target < int((r >> bit) % 55) ? -35 : 22), 0, 100);
+                if (old && !len) {
+                    s.shed++;
+                    shift(p.mass, c.humus, min(1, max(0, p.mass - 16)));
+                }
+                pair = (pair & ~(255 << bit)) | (len << bit);
+                for (int t = 0; t < 2; t++) {
+                    int &tips = p.twigs[axis], off = bit + t * 4, prev = tips >> off & 15;
+                    int tip = clamp(prev + (len < 40 || poor ? -4 : int((r >> off) % 5)), 0, 15);
+                    tips = (tips & ~(15 << off)) | (tip << off);
+                }
+            }
+        }
+        if (!poor && p.mass >= (tree ? 60 : 14) && phase >= 64 && phase < 320 && r % 5 == 0) {
+            bool clone = !tree && r % 3 == 0;
+            int reach = clone ? 470 : (r % 11 ? 3600 : 12000);
+            int x = p.x + int(mix(r + 1) % (2 * reach)) - reach,
+                z = p.z + int(mix(r + 2) % (2 * reach)) - reach;
+            if (unsigned(x) < R && unsigned(z) < R) {
+                auto &dest = cell(x, z);
+                auto &seed = dest.bank[(tree ? 0 : 2) + (j & 1)];
+                bool foreign = seed.end > s.tick && seed.f != p.family;
+                // Local negative frequency dependence: lower establishment near related adults.
+                int relatives = nf[!tree][p.family];
+                bool crowded = s.rare && relatives > 2 && mix(r + 13) % relatives >= 2;
+                if (!crowded && abs(dest.wet - opt[j] - p.gene) < 205 &&
+                    (!foreign || !s.rare || mix(r + 7) % max(2, nf[p.kind > 6][p.family]) == 0)) {
+                    bool paired = s.cross && !clone && donor[k] && donor[k] != p.id;
+                    int g = paired ? (p.gene + traits[k]) / 2 : p.gene;
+                    if (paired)
+                        s.pairs++;
+                    if (clone)
+                        s.clones++;
+                    else
+                        g = clamp(g + int(mix(r + 3) % 13) - 6, -60, 60);
+                    int tol = paired ? (p.depth + resistance[k]) / 2 : p.depth;
+                    if (!clone)
+                        tol = clamp(tol + int(mix(r + 51) % 11) - 5, -60, 60);
+                    seed = {p.kind, p.family, g, s.tick + (s.bank ? 51200 : 768), tol};
+                    dirty[parcel(x, z)] |= 2;
+                }
+            }
+        }
+        if (&a.plants[keep] != &p)
+            a.plants[keep] = p;
+        keep++;
+    }
+    a.plants.resize(keep);
+    for (auto &c : a.land) {
+        c.shade = c.brush = c.top = c.roots = 0;
+    }
+    for (auto &p : a.plants) {
+        auto &c = a.land[slot(p.x, p.z)];
+        c.roots += p.mass;
+        if (p.kind <= 6) {
+            c.top = max(c.top, p.height);
+            c.shade = min(
+                945, c.shade + p.radius * (phase >= 288 && p.kind != 1 && p.kind != 4 ? 5 : 11) / 10);
+        } else
+            c.brush += p.mass;
+    }
+    for (int i = 0; i < 25; i++) {
+        auto &c = a.land[i];
+        U r = mix(h + i);
+        c.water =
+            clamp((c.water * 3 + c.wet + rain - c.roots / 15 + c.shade / 25) / 4 + c.incoming, 0, 1000);
+        c.incoming = 0;
+        int down = c.downstream;
+        if (s.drainage && c.water > 525) {
+            auto &dest = cell(down % 250 * 800, down / 250 * 800);
+            if (&dest != &c) {
+                int runoff = min(65, (c.water - 525) / 4);
+                dest.incoming += runoff;
+                c.water -= runoff;
+                dirty[parcel(down % 250 * 800, down / 250 * 800)] |= 2;
+                s.flow += runoff > 0;
+            }
+        }
+        shift(c.wood, c.humus, dt / 2);
+        shift(c.humus, c.soil, dt * 2);
+        int l = max(36, light(c) - c.brush), w = c.water;
+        int target[] = {max(0, 530 - w) * l / 2100, max(0, 420 - abs(w - 500)) * l / 2300,
+                        max(0, w - 525) * l / 1700, max(0, w - 320) * max(0, 670 - l) / 2100};
+        c.flowers = 0;
+        for (int j = 0; j < 4; j++) {
+            int &m = c.grass[j];
+            if (m < target[j])
+                shift(c.soil, m, min(dt, target[j] - m));
+            else
+                shift(m, c.humus, min(dt, m - target[j]));
+            if (m > 18 && (phase + 384 - j * 38) % 384 < 75)
+                c.flowers |= 1 << j;
+        }
+        int q = (s.tick / stride + i) % 4;
+        auto &seed = c.bank[q];
+        if (!seed.k || seed.end < s.tick || c.soil < 4)
+            continue;
+        bool tree = q < 2;
+        if (tree && (c.depth < 395 - seed.tolerance || c.water > 879 + seed.tolerance / 2 ||
+                     c.water < 144 - seed.tolerance / 2))
+            continue;
+        if (!tree && (c.depth < 285 || c.water > 942))
+            continue;
+        if (abs(c.water - opt[(seed.k - 1) % 6] - seed.g) > 188 || l < ((q & 1) ? 70 : 320) ||
+            ((q & 1) && l > 780 && r % 6))
+            continue;
+        int x = ox + i % 5 * 800 + r % 800, z = oz + i / 5 * 800 + mix(r) % 800;
+        int spacing = tree ? (c.depth < 480 ? 610 : 405) : 250;
+        bool free = true;
+        for (int zz = max(0, z - spacing) / 4000; zz <= min(R - 1, z + spacing) / 4000 && free; zz++)
+            for (int xx = max(0, x - spacing) / 4000; xx <= min(R - 1, x + spacing) / 4000 && free;
+                 xx++)
+                for (auto &n : blocks[xx + zz * 50].plants)
+                    if ((n.kind <= 6) == tree && sq(n.x - x) + sq(n.z - z) < sq(spacing)) {
+                        free = false;
+                        break;
+                    }
+        if (!free) {
+            if (r % 5 == 0)
+                seed = {};
+            continue;
+        }
+        Plant p{};
+        p.kind = seed.k;
+        p.family = seed.f;
+        p.gene = seed.g;
+        p.depth = seed.tolerance;
+        p.x = x;
+        p.z = z;
+        p.id = ++s.births;
+        if (seed.end - s.tick < 51200 - 3072 && s.bank)
+            ++s.sprouts;
+        shift(c.soil, p.mass, 4);
+        a.plants.push_back(p);
+        seed = {};
+    }
+}
+
+void step() {
+    int lane = s.tick % stride;
+    for (int b = lane; b < P; b += stride)
+        update(b, 16);
+    ++s.tick;
+}
+template <class T> void put(ostream &o, const T &x) { o.write((const char *)&x, sizeof(x)); }
+template <class T> void getbin(istream &in, T &x) {
+    if (!in.read((char *)&x, sizeof(x)))
+        throw runtime_error("short read");
+}
+void writeState(ostream &o, bool delta = false) {
+    put(o, s);
+    for (int b = 0; b < P; b++)
+        if (!delta || dirty[b]) {
+            auto &a = blocks[b];
+            put(o, b);
+            bool soilOnly = delta && dirty[b] == 2;
+            put(o, soilOnly ? -1 : int(a.plants.size()));
+            put(o, a.land);
+            if (soilOnly)
+                continue;
+            for (auto &p : a.plants)
+                put(o, p);
+        }
+    put(o, -1);
+    if (!o)
+        throw runtime_error("write");
+}
+void check(bool report, ostream &log = cout) {
+    int meadow = 0, scrub = 0, mixed = 0, marsh = 0;
+    long long stock = 0;
+    int trees[6] = {}, bush[6] = {}, grass[4] = {}, young = 0, layers = 0, flowers = 0, old = 0,
+        cover = 0, bank = 0, multi = 0;
+    vector<int> fam(N + 1), clan(N + 1), mask(report ? 4000000 : 0);
+    for (int b = 0; b < P; b++) {
+        auto &a = blocks[b];
+        int canopy[25] = {}, under[25] = {}, ages[25] = {};
+        if (a.plants.size() > 1024)
+            throw runtime_error("capacity");
+        for (auto &p : a.plants) {
+            if (p.kind < 1 || p.kind > 12 || unsigned(p.x) >= R || unsigned(p.z) >= R ||
+                parcel(p.x, p.z) != b || p.mass < 1 || p.mass > 200 || p.family < 1 || p.family > N ||
+                p.gene < -60 || p.gene > 60 || unsigned(p.age) > 4000 || p.depth < -60 ||
+                p.depth > 60 || unsigned(p.radius) > 450 || unsigned(p.height) > 2100 ||
+                unsigned(p.stress) > 150 || p.id < 1 || p.id > s.births || p.dx < -90 || p.dx > 90 ||
+                p.dz < -90 || p.dz > 90)
+                throw runtime_error("plant");
+            for (int j = 0; j < 8; j++)
+                if (unsigned(p.limbs[j]) > 100 || unsigned(p.forks[j]) > 65535 ||
+                    unsigned(p.twigs[j]) > 65535)
+                    throw runtime_error("limb");
+            stock += p.mass;
+            int i = slot(p.x, p.z);
+            if (p.kind > 6) {
+                clan[p.family]++;
+                bush[p.kind - 7]++;
+                under[i]++;
+                continue;
+            }
+            fam[p.family]++;
+            if (p.mass < 16) {
+                young++;
+                continue;
+            }
+            trees[p.kind - 1]++;
+            old += p.age > 1500;
+            ages[i] |= p.age < 500 ? 1 : p.age < 1500 ? 2 : 4;
+            if (p.height < 500)
+                continue;
+            canopy[i]++;
+            if (report) {
+                int x = p.x + p.dx, z = p.z + p.dz, r = p.radius;
+                for (int j = max(0, (z - r) / 100); j <= min(1999, (z + r) / 100); j++)
+                    for (int k = max(0, (x - r) / 100); k <= min(1999, (x + r) / 100); k++)
+                        if (sq(j * 100 + 50 - z) + sq(k * 100 + 50 - x) <= sq(r) &&
+                            !mask[k + j * 2000]++)
+                            cover++;
+            }
+        }
+        for (int i = 0; i < 25; i++) {
+            auto &c = a.land[i];
+            int herbs = 0;
+            for (int n : {c.soil, c.humus, c.wood, c.water, c.wet, c.shade, c.roots, c.brush, c.top})
+                if (unsigned(n) > 5000)
+                    throw runtime_error("soil");
+            stock += c.soil + c.humus + c.wood;
+            for (int j = 0; j < 4; j++) {
+                auto &v = c.bank[j];
+                if (v.k && (v.k < 1 || v.k > 12 || v.f < 1 || v.f > N || v.g < -60 || v.g > 60))
+                    throw runtime_error("seed");
+                bank += v.k && v.end >= s.tick;
+                int m = c.grass[j];
+                if (unsigned(m) > 500)
+                    throw runtime_error("grass");
+                herbs += m;
+                grass[j] += m;
+                flowers += c.flowers >> j & 1;
+            }
+            if (unsigned(c.downstream) >= N || unsigned(c.incoming) > 5000 || unsigned(c.depth) > 1000)
+                throw runtime_error("hydrology");
+            for (auto &v : c.bank)
+                if (v.tolerance < -60 || v.tolerance > 60)
+                    throw runtime_error("seed trait");
+            meadow += !canopy[i] && !under[i] && herbs >= 5;
+            scrub += !canopy[i] && under[i];
+            mixed += ages[i] == 7;
+            marsh += c.water > 880;
+            stock += herbs;
+            layers += canopy[i] && under[i] && herbs >= 5;
+            multi += canopy[i] > 1;
+        }
+    }
+    if (stock != s.stock)
+        throw runtime_error("mass drift");
+    if (!report)
+        return;
+    auto families = [](vector<int> &f) { return N + 1 - count(f.begin(), f.end(), 0); };
+    auto effective = [](vector<int> &f) {
+        double n = 0, q = 0;
+        for (int v : f) {
+            n += v;
+            q += double(v) * v;
+        }
+        return n * n / max(1., q);
+    };
+    log << s.tick;
+    for (int n : trees)
+        log << ',' << n;
+    for (int n : bush)
+        log << ',' << n;
+    for (int n : grass)
+        log << ',' << n;
+    log << ',' << young << ',' << layers << ',' << cover << ',' << flowers << ',' << bank << ',' << old
+        << ',' << s.deaths << ',' << s.clones << ',' << s.shed << ',' << families(fam) << ','
+        << families(clan) << ',' << multi << ',' << s.wind << ',' << s.pairs << ',' << s.sprouts << ','
+        << effective(fam) << ',' << effective(clan) << ',' << meadow << ',' << scrub << ',' << mixed
+        << ',' << marsh << ',' << s.losses << ',' << s.flow << endl;
+}
+void readState(istream &in) {
+    getbin(in, s);
+    if (unsigned(s.drainage) > 1 || unsigned(s.disease) > 1 || unsigned(s.flow) > 1500000000 ||
+        unsigned(s.losses) > 1000000000 || unsigned(s.dry) > 1 || unsigned(s.bank) > 1 ||
+        unsigned(s.rare) > 1 || unsigned(s.cross) > 1 || unsigned(s.deaths) > 1000000000 ||
+        unsigned(s.wind) > 1000000000 || unsigned(s.pairs) > 1000000000 ||
+        unsigned(s.clones) > 1000000000 || unsigned(s.shed) > 1000000000 ||
+        unsigned(s.sprouts) > 1000000000 || s.schema != 1501 || unsigned(s.tick) > 2000000 ||
+        unsigned(s.births) > 1000000000)
+        throw runtime_error("header");
+    for (int b = 0; b < P; b++) {
+        int n, id;
+        getbin(in, id);
+        getbin(in, n);
+        if (id != b || unsigned(n) > 1024)
+            throw runtime_error("tile");
+        auto &a = blocks[b];
+        getbin(in, a.land);
+        a.plants.resize(n);
+        for (auto &p : a.plants)
+            getbin(in, p);
+    }
+    int end;
+    getbin(in, end);
+    if (end != -1)
+        throw runtime_error("end");
+    check(false);
+}
+void save(string path) {
+    ofstream out(path, ios::binary);
+    writeState(out);
+}
+// Optional bounded working set for offline advances. Soil and incoming seed banks
+// stay resident. A parcel only reads neighbours for stem spacing, including diagonals.
+void pagedAdvance(int n) {
+    FILE *cache = nullptr;
+#ifdef _WIN32
+    tmpfile_s(&cache);
+#else
+    cache = tmpfile();
+#endif
+    if (!cache)
+        throw runtime_error("parcel cache");
+    int counts[P] = {};
+    auto seek = [&](int i) {
+        if (fseek(cache, long(i * 1024 * sizeof(Plant)), SEEK_SET))
+            throw runtime_error("seek");
+    };
+    auto evict = [&](int i) {
+        auto &v = blocks[i].plants;
+        if (v.empty())
+            return;
+        if (v.size() > 1024)
+            throw runtime_error("parcel capacity");
+        seek(i);
+        if (fwrite(v.data(), sizeof(Plant), v.size(), cache) != v.size())
+            throw runtime_error("offload");
+        counts[i] = int(v.size());
+        vector<Plant>().swap(v);
+    };
+    auto load = [&](int i) {
+        if (!counts[i])
+            return;
+        auto &v = blocks[i].plants;
+        seek(i);
+        v.resize(counts[i]);
+        if (fread(v.data(), sizeof(Plant), v.size(), cache) != v.size())
+            throw runtime_error("reload");
+        counts[i] = 0;
+    };
+    for (int i = 0; i < P; i++)
+        evict(i);
+    while (n--) {
+        bool active[P] = {};
+        for (int i = s.tick % stride; i < P; i += stride)
+            for (int z = max(0, i / 50 - 1); z <= min(49, i / 50 + 1); z++)
+                for (int x = max(0, i % 50 - 1); x <= min(49, i % 50 + 1); x++)
+                    active[x + 50 * z] = true;
+        for (int i = 0; i < P; i++)
+            if (active[i])
+                load(i);
+        step();
+        for (int i = 0; i < P; i++)
+            if (active[i])
+                evict(i);
+    }
+    for (int i = 0; i < P; i++)
+        load(i);
+    fclose(cache);
+}
+int main(int argc, char **argv) try {
+    if (argc == 2 && string(argv[1]) == "serve") {
+#ifdef _WIN32
+        _setmode(_fileno(stdin), _O_BINARY);
+        _setmode(_fileno(stdout), _O_BINARY);
+#endif
+        int n, loaded = 0;
+        while (cin.read((char *)&n, 4)) {
+            if (n < -1024)
+                throw runtime_error("batch");
+            if (n <= 0) {
+                readState(cin);
+                loaded = 1;
+                n = -n;
+            }
+            if (!loaded || n > 1024)
+                throw runtime_error("batch");
+            getbin(cin, s.dry);
+            fill_n(dirty, P, false);
+            while (n--)
+                step();
+            ostringstream out;
+            writeState(out, true);
+            check(true, out);
+            auto bytes = out.str();
+            put(cout, int(bytes.size()));
+            cout << bytes << flush;
+        }
+        return 0;
+    }
+    if (argc != 6)
+        throw runtime_error("mode seed/path output steps flag");
+    string mode = argv[1], prefix = argv[3], flag = argv[5];
+    int n = stoi(argv[4]);
+    if (n < 0 || n > 1000000)
+        throw runtime_error("steps");
+    if (mode == "advance" || mode == "paged") {
+        ifstream in(argv[2], ios::binary);
+        readState(in);
+        s.dry = flag == "dry";
+    } else
+        init(stoi(argv[2]), flag);
+    if (mode != "series") {
+        if (mode == "paged")
+            pagedAdvance(n);
+        else
+            while (n--)
+                step();
+        check(false);
+        save(prefix);
+        return 0;
+    }
+    cout << "tick,t1,t2,t3,t4,t5,t6,b1,b2,b3,b4,b5,b6,dry,grass,tall,shade,young,layers,cover,flowers,"
+            "bank,old,deaths,clones,shed,families,clans,multi,wind,pairs,sprouts,effectiveTrees,"
+            "effectiveBush,meadow,scrub,mixed,marsh,losses,runoff\n";
+    vector<int> times;
+    for (int i = 0; i <= n; i++) {
+        bool shot = !i || i == n || i == 512 || i == 4096 || i == 10000 || i == 20000 || i == 32000 ||
+                    i == 50000 || i == 75000 || i == 100000 || i == 250000 || i == 500000 ||
+                    i == 750000 || i == 999536 || i == 996992 || i == 997760 || i == 998528 ||
+                    i == 999296;
+        if (shot || i % 5000 == 0) {
+            check(true);
+            if (shot)
+                save(prefix + "-" + to_string(i) + ".bin");
+        }
+        if (i == n)
+            break;
+        auto start = chrono::steady_clock::now();
+        step();
+        times.push_back(int(
+            chrono::duration_cast<chrono::nanoseconds>(chrono::steady_clock::now() - start).count()));
+    }
+    sort(times.begin(), times.end());
+    if (n)
+        cerr << "PASS steps " << n << " median/p99 ns " << times[n / 2] << " " << times[n * 99 / 100]
+             << " stock " << s.stock << "\n";
+    return 0;
+} catch (exception &e) {
+    cerr << e.what() << endl;
+    return 1;
+}
