@@ -1,0 +1,18 @@
+Godot Engine v4.7.1.stable.double.custom_build.a13da4feb (2026-07-13 21:00:28 UTC) - https://godotengine.org
+
+4 tiers [64, 32, 32] segments 1588 births 128 us 42171
+16 tiers [182, 45, 32] segments 7579 births 259 us 78512
+44 tiers [227, 167, 70] segments 21012 births 642 us 153876
+71 tiers [247, 234, 117] segments 36083 births 1009 us 223658
+72 tiers [241, 219, 117] segments 37953 births 1016 us 526352
+100 tiers [244, 242, 163] segments 54079 births 1400 us 329173
+120 tiers [235, 228, 173] segments 50920 births 1675 us 272980
+131 tiers [211, 213, 182] segments 51061 births 1779 us 240154
+160 tiers [239, 235, 204] segments 55906 births 2156 us 344232
+180 tiers [245, 234, 178] segments 42191 births 2467 us 415090
+200 tiers [247, 246, 192] segments 53242 births 2746 us 315598
+220 tiers [247, 247, 198] segments 50345 births 3022 us 225808
+300 tiers [244, 246, 224] segments 53287 births 4100 us 266698
+320 tiers [245, 243, 218] segments 53349 births 4356 us 215623
+400 tiers [241, 248, 204] segments 49976 births 5454 us 308679
+PASS median/p99 us 249810 416052 peak 1213622845

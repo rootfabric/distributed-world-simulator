@@ -1,0 +1,44 @@
+Godot Engine v4.7.1.stable.double.custom_build.a13da4feb (2026-07-13 21:00:28 UTC) - https://godotengine.org
+
+4 tiers [16, 8, 8] segments 402 births 32 us 11855
+16 tiers [43, 11, 8] segments 1895 births 62 us 21970
+44 tiers [57, 47, 17] segments 5426 births 165 us 55106
+71 tiers [63, 64, 27] segments 9357 births 243 us 45840
+72 tiers [57, 60, 27] segments 9929 births 244 us 162724
+100 tiers [64, 62, 39] segments 13473 births 338 us 51700
+120 tiers [57, 57, 45] segments 13038 births 405 us 92967
+131 tiers [43, 56, 48] segments 13389 births 430 us 51138
+160 tiers [62, 61, 52] segments 14196 births 532 us 54939
+180 tiers [61, 61, 50] segments 10858 births 617 us 93625
+200 tiers [59, 59, 52] segments 13594 births 685 us 68601
+220 tiers [57, 62, 54] segments 13061 births 746 us 63866
+300 tiers [63, 62, 60] segments 13870 births 1030 us 62777
+320 tiers [61, 62, 59] segments 13823 births 1099 us 61566
+400 tiers [57, 60, 56] segments 13108 births 1363 us 58624
+500 tiers [61, 62, 56] segments 13917 births 1703 us 78003
+600 tiers [62, 58, 52] segments 12044 births 2041 us 65244
+700 tiers [62, 62, 54] segments 12818 births 2387 us 55474
+800 tiers [62, 60, 53] segments 12859 births 2733 us 69401
+900 tiers [61, 61, 58] segments 13806 births 3074 us 63603
+1000 tiers [59, 64, 52] segments 13219 births 3425 us 55775
+1100 tiers [56, 61, 57] segments 13133 births 3776 us 56658
+1200 tiers [63, 58, 56] segments 12842 births 4115 us 59249
+1300 tiers [62, 60, 58] segments 13198 births 4460 us 62586
+1400 tiers [62, 63, 55] segments 12939 births 4820 us 55104
+1500 tiers [58, 62, 56] segments 13420 births 5162 us 59491
+1600 tiers [63, 64, 58] segments 14179 births 5508 us 58742
+1700 tiers [60, 61, 60] segments 13711 births 5862 us 80601
+1800 tiers [63, 56, 57] segments 12722 births 6210 us 110101
+1900 tiers [62, 60, 57] segments 12308 births 6559 us 92042
+2000 tiers [63, 59, 61] segments 12712 births 6921 us 98080
+2100 tiers [59, 63, 58] segments 13904 births 7271 us 102133
+2200 tiers [59, 62, 56] segments 13403 births 7622 us 84408
+2300 tiers [63, 62, 55] segments 13473 births 7966 us 68253
+2400 tiers [57, 58, 52] segments 12829 births 8302 us 71652
+2500 tiers [64, 63, 55] segments 12729 births 8653 us 84447
+2600 tiers [59, 61, 56] segments 13127 births 8994 us 72757
+2700 tiers [61, 61, 57] segments 13054 births 9340 us 57932
+2800 tiers [63, 61, 58] segments 13174 births 9698 us 62891
+2900 tiers [61, 60, 57] segments 13052 births 10039 us 58281
+3000 tiers [60, 58, 58] segments 13407 births 10386 us 55226
+PASS median/p99 us 63611 118188 peak 438418857
