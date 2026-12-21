@@ -185,6 +185,8 @@ func _remove(id: int, impulse: Vector3, reason: String) -> void:
 	hp[id] = 0
 	loose_kg += plan.kg[id]
 	pending[id] = {"kick":impulse,"reason":reason}
+	if not clusters.is_empty():
+		_wake_above(plan.pose[id]*AABB(-plan.size[id]*0.5,plan.size[id]))
 	match reason:
 		"hit": direct += 1
 		"load": crushed += 1
@@ -199,30 +201,12 @@ func _compile() -> void:
 	var start := Time.get_ticks_usec()
 	bakes += 1
 	reaction = 0.0
-	props.clear()
 	braced_n = 0
-	loads.fill(0)
 	weak.clear()
-	for i in plan.count:
-		supports[i] = []
-		if not hp[i]:
-			continue
-		for seat in plan.seats[i]:
-			var live := []
-			for lower in seat:
-				if hp[lower]:
-					live.append(lower)
-			if live.is_empty() and not rest.is_empty():
-				var prop := _support(i,seat)
-				if prop>=0:
-					live.append(-prop-1)
-					props[prop] = true
-			if live.is_empty():
-				_remove(i,Vector3.ZERO,"support")
-				break
-			supports[i].append(live)
-		if hp[i]:
-			loads[i] = plan.kg[i]*Plan.G
+	# A falling support can wake a prop used earlier in the pass. Every
+	# retry removes at least one resting body, so the loop is bounded.
+	while not _assign_seats():
+		pass
 	for i in range(plan.count-1,-1,-1):
 		if not hp[i]:
 			continue
@@ -243,6 +227,35 @@ func _compile() -> void:
 	_colliders()
 	_release()
 	last_compile = Time.get_ticks_usec()-start
+
+
+func _assign_seats() -> bool:
+	props.clear()
+	loads.fill(0)
+	for i in plan.count:
+		supports[i] = []
+		if not hp[i]:
+			continue
+		for seat in plan.seats[i]:
+			var live := []
+			for lower in seat:
+				if hp[lower]:
+					live.append(lower)
+			if live.is_empty() and not rest.is_empty():
+				var prop := _support(i,seat)
+				if prop>=0:
+					live.append(-prop-1)
+					props[prop] = true
+			if live.is_empty():
+				_remove(i,Vector3.ZERO,"support")
+				break
+			supports[i].append(live)
+		if hp[i]:
+			loads[i] = plan.kg[i]*Plan.G
+	for id in props:
+		if not rest.has(id):
+			return false
+	return true
 
 
 # Bricks still bonded above a broken joint drop as one rigid section.
@@ -304,6 +317,7 @@ func _compact() -> void:
 	for group in moving:
 		var at: Transform3D = group.body.transform
 		var shape := _shape(pile,at,group.dims-GAP)
+		shape.set_meta("cluster",group.ids[0])
 		var cluster := {"shape":shape,"ids":group.ids,"at":at,"dims":group.dims}
 		_obstacle(rubble_barriers,at,group.dims)
 		for j in group.ids.size():
@@ -481,10 +495,13 @@ func _support(id: int, seat: Array) -> int:
 
 func _contacts() -> void:
 	var changed := false
+	var wake := {}
 	for g in moving:
 		for event in g.body.contacts:
 			var id: int = event[0]
 			if id==-1:
+				if event.size()>3 and clusters.has(event[3]):
+					wake[event[3]] = true
 				# A dropped slab can strike the floor through a short layer
 				# of debris. Attenuate the vertical shock, never cross a storey.
 				if not plan.village:
@@ -519,6 +536,12 @@ func _contacts() -> void:
 				hp[id] -= damage
 				changed = true
 		g.body.contacts.clear()
+	for id in wake:
+		if clusters.has(id):
+			var group: Dictionary = clusters[id]
+			_unpack(group,-1,Vector3.ZERO,false)
+			_wake_above(group.at*AABB(-group.dims*0.5,group.dims),true)
+			changed = true
 	if changed:
 		_compile()
 
@@ -536,28 +559,35 @@ func _unpack(cluster: Dictionary, target: int, kick: Vector3, salvage: bool) -> 
 			reactivated += 1
 
 
-func _scatter(target: int, kick: Vector3, salvage := false) -> void:
-	if clusters.has(target):
-		var group: Dictionary = clusters[target]
-		var hitbox: AABB = group.at*AABB(-group.dims*0.5,group.dims)
-		_unpack(group,target,kick,salvage)
-		# Reopen stacked debris above the disturbed contact as well.
-		var next := [hitbox]
-		while not next.is_empty():
-			var box: AABB = next.pop_back()
-			for id in clusters.keys():
-				if not clusters.has(id):
-					continue
-				var other: Dictionary = clusters[id]
-				var bounds: AABB = other.at*AABB(-other.dims*0.5,other.dims)
-				if bounds.end.y>box.end.y and bounds.intersects(box.grow(0.035)):
-					next.append(bounds)
-					_unpack(other,-1,Vector3.ZERO,false)
+func _wake_above(hitbox: AABB, changed := false) -> void:
+	var next := [hitbox]
+	while not next.is_empty():
+		var box: AABB = next.pop_back()
+		for id in clusters.keys():
+			if not clusters.has(id):
+				continue
+			var other: Dictionary = clusters[id]
+			if id!=other.ids[0]:
+				continue
+			var bounds: AABB = other.at*AABB(-other.dims*0.5,other.dims)
+			if bounds.end.y>box.end.y and bounds.intersects(box.grow(0.035)):
+				next.append(bounds)
+				_unpack(other,-1,Vector3.ZERO,false)
+				changed = true
+	if changed:
 		rubble_barriers.clear()
 		for id in clusters:
 			var c: Dictionary = clusters[id]
 			if id==c.ids[0]:
 				_obstacle(rubble_barriers,c.at,c.dims)
+
+
+func _scatter(target: int, kick: Vector3, salvage := false) -> void:
+	if clusters.has(target):
+		var group: Dictionary = clusters[target]
+		var hitbox: AABB = group.at*AABB(-group.dims*0.5,group.dims)
+		_unpack(group,target,kick,salvage)
+		_wake_above(hitbox,true)
 		_compile()
 	else:
 		for group in moving:

@@ -59,12 +59,12 @@ func _input_tick() -> void:
 		if view != null:
 			view._pending = {}
 		return
-	if role != ("P2" if i%2 else "P1") or sent_steps.has(label):
+	if role != ("P2" if bool(i%2)!=plan.village else "P1") or sent_steps.has(label):
 		return
 	sent_steps[label] = true
 	var target: int = plan.cells[Vector3i(0,5 if i==0 else 11,2)] if i<2 else -1
 	if plan.village and i<2:
-		target = plan.upper[Vector3i(0,5,10)] if i==0 else plan.neighbours[1]+plan.cells[Vector3i(0,5,2)]
+		target = plan.upper[Vector3i(0,11,11)] if i==0 else plan.neighbours[0]+plan.cells[Vector3i(0,11,2)]
 	var spec := {"revision":r.revision,"target":target,"mass":2 if i<2 else -1}
 	var cmd := {"axis":Vector2.ZERO,"action":"build","spec":spec}
 	_send_controls(cmd)

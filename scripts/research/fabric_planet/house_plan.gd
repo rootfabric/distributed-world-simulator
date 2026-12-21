@@ -174,6 +174,9 @@ func _storey() -> void:
 		var center := Vector3((i-3.5)*2*W,EAVES+0.1,-1.46 if short else 0.0)
 		middle.append(_part(DECK,Transform3D(Basis.IDENTITY,center),
 			Vector3(W*2,T,1.32 if short else DEPTH),48 if short else 140,15000,bearings))
+	# Carry the front wall across the stair opening on a separate sill.
+	var sill := _part(BEAM,Transform3D(Basis.IDENTITY,Vector3(-1.6,EAVES+0.1,(DEPTH-T)*0.5)),
+		Vector3(W*2,T,T),12,15000,[[cells[Vector3i(0,2,ROWS-1)],cells[Vector3i(0,3,ROWS-1)]]])
 	var stair := []
 	for i in 12:
 		var pos := Vector3(-1.6,(i+1)*PITCH/13-0.06,1.73-i*0.22)
@@ -196,7 +199,7 @@ func _storey() -> void:
 			columns[Vector2i(face+10,x)] = col.slice(split)
 			var id: int = upper[Vector3i(face,x,0)]
 			var strip := floori(x/2.0) if face<2 else (7 if face==2 else 0)
-			seats[id] = [[middle[strip]]]
+			seats[id] = [[sill if face==0 and strip==1 else middle[strip]]]
 	cells = lower
 	for i in range(start,pose.size()):
 		pose[i] = pose[i].translated(Vector3.UP*PITCH)

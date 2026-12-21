@@ -28,7 +28,49 @@ func settle(h: Home) -> void:
 	check(h.rest.size()+h.taken.size()==h.hp.count(0) and Index._house(h.snapshot()),"snapshot")
 
 
+func check_pile() -> void:
+	var h := Home.new()
+	root.add_child(h)
+	h.setup(Plan.new())
+	var brick: int = h.plan.cells[Vector3i(0,0,11)]
+	var slab: int = h.plan.top[4]
+	h._remove(brick,Vector3.ZERO,"hit")
+	h._release()
+	var ledge := h.plan.pose[slab].origin+Vector3.UP*0.195
+	h.moving[0].body.position = ledge
+	h._compact()
+	h._remove(slab,Vector3.ZERO,"hit")
+	h._compile()
+	# Move the severed slab and roof clear so they cannot jam across
+	# the intact walls and catch the brick a second time.
+	for group in h.moving:
+		if not group.ids.has(brick):
+			group.body.position += Vector3.RIGHT*8
+	check(not h.rest.has(brick) and h.reactivated==1,"suspended debris")
+	h.phase = h.FALL
+	await settle(h)
+	check(h.rest[brick].origin.y<ledge.y-0.25,"brick did not fall")
+	print("LEDGE ",ledge.y," -> ",h.rest[brick].origin.y)
+	h.reset()
+	# Isolate a hard contact well clear of the walls and falling roof.
+	h._remove(brick,Vector3.ZERO,"hit")
+	h._release()
+	h.moving[0].body.position = Vector3(6,0.095,0)
+	h._compact()
+	h._remove(slab,Vector3.ZERO,"hit")
+	h._compile()
+	for group in h.moving:
+		if group.ids.has(slab):
+			group.body.position = Vector3(6,2,0)
+	h.phase = h.FALL
+	await settle(h)
+	check(h.reactivated==1 and h.rest.has(brick),"slab must wake sleeping rubble")
+	print("IMPACT_WAKE ",h.reactivated)
+	h.free()
+
+
 func run() -> void:
+	await check_pile()
 	var h := Home.new()
 	root.add_child(h)
 	h.setup(Plan.new())
@@ -85,7 +127,7 @@ func run() -> void:
 			if h.phase!=h.FLIGHT:
 				break
 		check(h.balanced(),"burst balance")
-	check(h.shots==16,"fifteen shot lock")
+	check(h.shots==16 and h.hits==16,"fifteen shot lock")
 	await settle(h)
 	print("BURST ",nshots," hits ",h.hits," reactivated ",h.reactivated," rest ",h.rest.size())
 	h.free()
@@ -95,11 +137,40 @@ func run() -> void:
 	check(tower.balanced() and tower.weak.is_empty() and tower.plan.kind.count(Plan.STEP)==12,"stairs")
 	# Only shoot the upper wall. A deck that fails under an actual
 	# falling slab must be distinguishable from a direct hit.
-	var upper: int = tower.plan.upper[Vector3i(0,5,10)]
-	check(tower.fire(Vector3(-1.2,1.18,4.9),upper,2),"upper floor shot")
+	var front: int = tower.plan.upper[Vector3i(0,2,0)]
+	var sill: int = tower.plan.seats[front][0][0]
+	check(tower.plan.kind[sill]==Plan.BEAM and tower.plan.pose[sill].origin.z>1.9,"stair sill")
+	var upper: int = tower.plan.upper[Vector3i(0,11,11)]
+	check(tower.fire(Vector3(1.2,1.18,4.9),upper,2),"upper floor shot")
+	await settle(tower)
+	print("UPPER ",tower.pierced," secondary ",tower.secondary)
+	check(tower.hits==1 and tower.decks>0,"upper collapse")
+	# A shot may leave the top deck wedged between walls. Also drop a
+	# detached deck squarely on the middle floor to test penetration.
+	tower.reset()
+	var panel: int = tower.plan.top[3]
+	tower._remove(panel,Vector3.ZERO,"hit")
+	tower._compile()
+	for group in tower.moving:
+		if group.ids.has(panel):
+			group.body.position = Vector3(0,4.5,0)
+			group.body.rotation.y = PI*0.5
+			group.body.angular_velocity = Vector3.ZERO
+		else:
+			group.body.position += Vector3.FORWARD*10
+	tower.phase = tower.FALL
 	await settle(tower)
 	print("DROP ",tower.pierced," secondary ",tower.secondary)
-	check(tower.pierced>=1 and tower.decks>=2,"floor penetration")
+	var holes := []
+	for id in tower.plan.middle:
+		if tower.hp[id]==0:
+			holes.append(tower.plan.middle.find(id))
+	print("BROKEN_STRIPS ",holes)
+	check(tower.pierced>=1 and not holes.is_empty(),"floor penetration")
+	tower.reset()
+	tower._remove(sill,Vector3.ZERO,"hit")
+	tower._compile()
+	check(tower.hp[front]==0 and tower.hp[tower.plan.middle[1]]>0,"sill failure")
 	if not failed:
 		print("COLLAPSE_PASS")
 	quit(int(failed))

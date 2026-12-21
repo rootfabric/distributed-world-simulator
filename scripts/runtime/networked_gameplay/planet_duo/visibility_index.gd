@@ -148,7 +148,7 @@ static func _bricks(r: Variant) -> bool:
 
 static func _house(r: Variant) -> bool:
 	if not r is Dictionary or r.size()!=23 or not r.get("hp") is PackedByteArray or (
-			r.hp.size() not in [560,2404] or not r.get("poses") is PackedVector3Array or
+			r.hp.size() not in [560,2405] or not r.get("poses") is PackedVector3Array or
 			not r.get("ball") is Vector3 or not r.ball.is_finite() or r.ball.length()>48):
 		return false
 	for k in ["pierced","secondary","wake","props","phase","revision","age","shots","hits","preset","decks","roofs","direct",

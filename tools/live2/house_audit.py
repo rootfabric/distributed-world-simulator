@@ -29,7 +29,7 @@ def audit_house(logs):
         require(r[9] == 0 and r[10] == i + 1 and r[5] == i + 1, "still moving")
         require(idle[i] == [r[0], r[6], r[7], sum(r[1:4]), r[8], idle[i][5], r[4], r[10]]
                 and idle[i][5] > 0, "gateway collapse")
-    if s["born"][17] == 2404:
+    if s["born"][17] == 2405:
         require(s["pile"][6] > 0 and s["sleep"][6] > s["pile"][6], "neighbour collapse")
     else:
         require(s["pile"][6:8] == [3, 6] and s["sleep"][6] > 3, "no bearing failure")
