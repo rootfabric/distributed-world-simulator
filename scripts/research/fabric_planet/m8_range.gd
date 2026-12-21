@@ -12,6 +12,7 @@ var info := Label.new()
 var status := ""
 var header := Label.new()
 var helper := Label.new()
+var bottom := Label.new()
 var cards := []
 var cursor := MeshInstance3D.new()
 var shot := MeshInstance3D.new()
@@ -121,7 +122,6 @@ func _ready() -> void:
 		_label(card,Vector2(32+i*780,76),756,20,GOLD if i==0 else MINT)
 	_label(info,Vector2(32,730),1536,21,"f4f1e5")
 	_label(helper,Vector2(32,786),1536,20,GOLD)
-	var bottom := Label.new()
 	_label(bottom,Vector2(32,836),1536,19,"d2e5ec")
 	bottom.text = "ПКМ   вращение        F   другой фасад        R   трещины        Пробел   этап опыта        H   заново        D   показ"
 	reset(OS.get_cmdline_user_args().has("--demo"))
@@ -259,14 +259,18 @@ func _input(e: InputEvent) -> void:
 		dirty = true
 
 
+func _contact() -> void:
+	if not home.impact(firing,contact,energy):
+		message = "Попадание в проём"
+	schedule.wake(home)
+
+
 func _physics_process(dt: float) -> void:
 	if firing>=0:
 		var w := home.walls[firing]
 		shot.position -= w.basis.z*velocity*dt
 		if w.to_local(shot.position).z<=Home.Slab.D:
-			if not home.impact(firing,contact,energy):
-				message = "Попадание в проём"
-			schedule.wake(home)
+			_contact()
 			firing = -1
 			shot.visible = false
 		dirty = true

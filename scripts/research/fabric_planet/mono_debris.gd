@@ -95,6 +95,15 @@ func tick() -> void:
 	baked += 1
 
 
+# A parked fragment can lose its seat when a lower deck gives way.
+func unpark(id: int) -> void:
+	var g: Dictionary = parked.pop_at(id)
+	var pose: Transform3D = g.body.transform
+	g.body.free()
+	launch(g.parts,pose,Vector3.ZERO,g.color)
+	active.back().body.angular_velocity = Vector3.ZERO
+
+
 func split(id := -1) -> bool:
 	if not active.is_empty() or parked.is_empty() or id>=parked.size():
 		return false

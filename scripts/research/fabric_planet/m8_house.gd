@@ -45,8 +45,9 @@ func setup(cache: Dictionary) -> void:
 
 # Non-bearing gables hang outside the slab edge. The lower doorway
 # opens onto the ground. The upper window has a sill.
-func _end_panel(key: int) -> void:
-	var side := (key/2)*2-1
+func _end_panel(key: int,side := 0) -> void:
+	if side==0:
+		side = (key/2)*2-1
 	var body := StaticBody3D.new()
 	body.position = Vector3(6.10*side,(key%2)*HEIGHT,0)
 	var parts := [
@@ -145,7 +146,7 @@ func _queue(parts: Array,pose: Transform3D,kick: Vector3,spin: Vector3,tint := C
 		pending_mass += b.get_volume()*2400.0
 
 
-func _drop(key: int,side: int) -> void:
+func _drop_strips(key: int,side: int) -> void:
 	var at: Transform3D = decks[key].transform
 	decks[key].free()
 	decks.erase(key)
@@ -153,6 +154,10 @@ func _drop(key: int,side: int) -> void:
 	for k in 3:
 		var shape := AABB(Vector3(k*2-3,-THICK/2,-SPAN/2),Vector3(2,THICK,SPAN))
 		_queue([shape],at,Vector3(0,0,side*0.32),Vector3(side*0.65,0,0),DECK_COLOR)
+
+
+func _drop(key: int,side: int) -> void:
+	_drop_strips(key,side)
 	if key%2==0:
 		var g: Dictionary = ends[key+1]
 		var outward := Vector3.RIGHT*(key-1)

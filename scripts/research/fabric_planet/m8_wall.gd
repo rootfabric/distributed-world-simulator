@@ -11,6 +11,7 @@ var tiles := []
 var cracks := MeshInstance3D.new()
 var live := true
 var area := 0.0
+var strength := STRENGTH
 var force := 0.0
 var ratio := 0.0
 var builds := 0
@@ -106,7 +107,7 @@ func measure() -> void:
 
 func loaded(above_kg: float) -> bool:
 	force = (slab.mass+above_kg)*9.81
-	ratio = force/(STRENGTH*area) if area>0 else 0.0
+	ratio = force/(strength*area) if area>0 else 0.0
 	return area<=0 or ratio>1.0
 
 
