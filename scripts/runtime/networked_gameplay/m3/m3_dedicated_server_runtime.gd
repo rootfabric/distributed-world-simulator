@@ -36,8 +36,9 @@ var _v0_p4_replay_publications_suppressed := 0
 var _live2_diagnostics = Live2Diagnostics.new()
 
 
-# Optional local workers compute the existing movement kernel. The primary
-# service remains the only writer for M4, construction, replay and M6.
+# Optional Earth workers own movement and the connected outpost aggregate.
+# M3 is still the only transport and M6 persistence gateway.
+var _outpost = null
 var _spatial_link = null
 
 func setup(config: Dictionary) -> Dictionary:
@@ -51,6 +52,8 @@ func setup(config: Dictionary) -> Dictionary:
 			stop()
 			return _failure("SPATIAL_LINK_REQUIRED")
 		_service.bind_spatial_link(_spatial_link)
+		_outpost = preload("res://scripts/runtime/networked_gameplay/spatial_lab/earth_outpost_port.gd").new()
+		_outpost.bind(self, _spatial_link)
 	return result
 
 func _run_fixed_tick(server_tick: int) -> void:
@@ -68,6 +71,9 @@ func _run_fixed_tick(server_tick: int) -> void:
 		_enter_persistence_failure("SPATIAL_LINK_LOST")
 
 func _send_spatial_frame(server_tick: int) -> void:
+	if _p1b_item_pending.is_empty() and _outpost.pending.is_empty() and not _outpost.sync_sessions():
+		_spatial_link.failed = true
+		return
 	var actors := {}
 	for logical_id in _peer_to_player.values():
 		var row: Dictionary = _service.get_player(logical_id)
@@ -386,7 +392,12 @@ func _handle_construction_command(peer_id: String, session_id: String, payload: 
 	var before_item_snapshot: Dictionary = _service.create_canonical_item_graph_snapshot()
 	_stall_exit(before_probe)
 	var submit_probe := _stall_enter("CONSTRUCTION:GATEWAY_SUBMIT", stage_context)
-	var submitted: Dictionary = _construction_bridge.submit_player_command(logical_id, Dictionary(command_value))
+	var submitted: Dictionary
+	if _outpost != null:
+		submitted = _outpost.submit({"kind": "build", "actor": logical_id,
+			"operation": operation_id, "payload": command_value})
+	else:
+		submitted = _construction_bridge.submit_player_command(logical_id, Dictionary(command_value))
 	_stall_exit(submit_probe)
 	if not bool(submitted.get("success", false)):
 		_send_result(peer_id, operation_id, "CONSTRUCTION_COMMAND", submitted)
@@ -750,3 +761,17 @@ func get_report() -> Dictionary:
 	}
 	report["live2_r3_diagnostics"] = _live2_diagnostics.get_report()
 	return report
+
+func _persist_command_result(
+	operation_id: String, command_type: String, logical_player_id: String,
+	result: Dictionary, peer_id: String = "", session_id: String = "", ownership_epoch: int = 0
+) -> bool:
+	if not super._persist_command_result(operation_id, command_type, logical_player_id,
+		result, peer_id, session_id, ownership_epoch):
+		return false
+	return _outpost == null or _outpost.confirm(operation_id)
+
+
+func _p1b_publish_committed_item(pending: Dictionary) -> void:
+	if _outpost == null or _outpost.confirm(pending.operation_id):
+		super._p1b_publish_committed_item(pending)

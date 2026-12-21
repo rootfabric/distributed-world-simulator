@@ -1,7 +1,7 @@
 """Local Earth simulation workers behind the normal M3 ENet dedicated server.
 
-Only M3 commits player rows, items and construction. The catalog owns the
-spatial computation leases and moving ore, never a second M4/M6 save.
+M3 publishes player rows and owns M6. The leased outpost worker executes
+item, mining and building commands on a single transferable cut.
 """
 from collections import Counter
 from contextlib import suppress
@@ -15,13 +15,14 @@ import time
 import traceback
 
 from .directory import Directory, Rejected, encode, now_ms, require
+from .outpost import OUTPOST, Outpost, identity, install, load_cut
 from .placement import Placement, Policy
 from .processes import Process
 from .world import WEST, owner
 
 # One connected pair of bins around the outpost, a western approach and the
 # original SM1 secondary. SM1 hysteresis (10m out, 0m back) precedes partitioning.
-OUTPOST, EAST = "2-1", "6-1"
+EAST = "6-1"
 INITIAL = {"1-1": "A", OUTPOST: "A", "3-1": "A", EAST: "B"}
 
 
@@ -39,7 +40,7 @@ def read_message(stream):
         return None
     require(len(head) == 4, "TRUNCATED_HEADER")
     size, = struct.unpack(">I", head)
-    require(0 < size <= 1048576, "BAD_SIZE")
+    require(0 < size <= 16_777_216, "BAD_SIZE")
     data = stream.read(size)
     require(len(data) == size, "TRUNCATED_FRAME")
     return json.loads(data)
@@ -87,6 +88,8 @@ class Earth:
         self.latest_tick = {}
         self.events = []
         self.directory = None
+        self.outpost = Outpost()
+        self.faults = set()
 
     def start(self):
         self.thread.start()
@@ -144,6 +147,8 @@ class Earth:
                             conn.settimeout(30)
                         if msg["op"] == "move":
                             response = self.move(msg)
+                        elif msg["op"].startswith("outpost_"):
+                            response = self.outpost.handle(self, msg)
                         else:
                             require(msg["op"] == "frame", "UNKNOWN_REQUEST")
                             self.frame(msg)
@@ -267,6 +272,7 @@ class Earth:
             work[role] = sum(reply["us"].values())
             costs.update(reply["us"])
             cells.update(reply["cells"])
+        require(cells[OUTPOST].get("domain", "") == self.outpost.ref, "OUTPOST_FRAME")
         routes = self.directory.routes()
         self.directory.advance(self.tick+1, {k: (routes[k], state) for k, state in cells.items()}, [])
         self.tick += 1
@@ -278,7 +284,8 @@ class Earth:
         row = dict(phase="ABC" if self.patch else "AB", work_us=work, cells_us=costs,
                    ack_ms=collect_ms + max(work.values())/1000, collect_ms=collect_ms)
         self.history = (self.history + [row])[-3:]
-        self.rebalance(row)
+        if not self.outpost.pending:
+            self.rebalance(row)
         self.scheduled_steps = next_steps
         for role in list(self.workers):
             try:
@@ -304,7 +311,9 @@ class Earth:
                 self.event("cancelled")
                 return
             self.workers["C"], self.pending = self.pending, None
-            self.transfer(self.keys, "C")
+            if not self.transfer(self.keys, "C"):
+                self.policy.settled(time.monotonic(), False)
+                return
             self.patch = self.keys
         elif decision and decision["action"] == "split":
             self.keys = decision["cells"]
@@ -341,13 +350,41 @@ class Earth:
         src = owner(routes[keys[0]])
         expected = {k: routes[k] for k in keys}
         group = {k: states[k] for k in keys}
-        staged = proc.request("stage", cells=group)["cells"]
+        ref = group.get(OUTPOST, {}).get("domain", "")
+        blob = load_cut(self.directory, ref)
+        reply = proc.request("stage", cells=group, blob=blob)
+        require(reply["digest"] == ref, "OUTPOST_STAGE")
+        staged = reply["cells"]
         require(staged == group, "BAD_COPY")
         restored_view = staged[keys[0]].get("view", {})
         require(all(x.get("view", {}) == restored_view for x in staged.values())
                 and restored_view == self.view, "RECOVERY_VIEW_MISMATCH")
         plan = f"earth/{self.tick}/{src}/{dst}/{self.serial[dst]}"
+        proof = dict(digest=ref, summary=reply["summary"])
+        split = dst == "C" and not restart and OUTPOST in keys
+        if split and "before" in self.faults:
+            self.faults.remove("before")
+            self.workers.pop(dst).close(kill=True)
+            require(not self.directory.has_decision(plan) and self.directory.routes() == routes
+                    and self.directory.snapshot() == states and load_cut(self.directory, ref) == blob,
+                    "UNDECIDED_OWNER_CHANGED")
+            self.event("pre_decision_loss", pid=proc.proc.pid, owner=src, **proof)
+            return False
         epochs = self.directory.decide(plan, expected, dst, proc.token, self.tick, staged, restart=restart)
+        if split and "after" in self.faults:
+            self.faults.remove("after")
+            proc.proc.kill()
+            proc.proc.wait(timeout=5)
+            require(self.directory.has_decision(plan) and owner(self.directory.routes()[OUTPOST]) == dst
+                    and load_cut(self.directory, ref) == blob, "DECIDED_OWNER_LOST")
+            self.event("post_decision_loss", pid=proc.proc.pid, owner=dst, **proof)
+        if ref:
+            try:
+                install(self.directory, identity(expected[OUTPOST]), ref, blob)
+            except Rejected as exc:
+                require(str(exc) == "STALE_OUTPOST_WRITER", "OUTPOST_FENCE")
+            else:
+                raise Rejected("OUTPOST_OLD_OWNER_ACCEPTED")
         if not restart:
             with suppress(OSError):  # already fenced, no mutation can be published by the old process
                 self.workers[src].request("retire", generations={k: t["lease_generation"] for k,t in expected.items()})
@@ -366,4 +403,6 @@ class Earth:
             raise Rejected("STALE_LEASE_ACCEPTED")
         self.event("restart" if restart else "transfer", src=src, dst=dst,
                    pid=proc.proc.pid, generations=epochs, stale_rejected=True,
-                   players=sorted(a for state in group.values() for a in state["players"]), view=restored_view)
+                   players=sorted(a for state in group.values() for a in state["players"]),
+                   view=restored_view, **proof)
+        return True

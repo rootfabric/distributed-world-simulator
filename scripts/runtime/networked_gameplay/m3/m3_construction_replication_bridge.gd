@@ -122,3 +122,9 @@ func _success(details: Dictionary = {}) -> Dictionary:
 
 func _failure(error_code: String) -> Dictionary:
 	return {"success": false, "error_code": error_code, "details": {}}
+
+func spatial_players() -> Dictionary:
+	return _players.duplicate(true)
+
+func restore_spatial_players(players: Dictionary) -> void:
+	_players = players.duplicate(true)

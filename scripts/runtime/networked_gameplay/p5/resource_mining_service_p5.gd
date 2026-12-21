@@ -4,6 +4,14 @@ const REQUIRED_EQUIPMENT_SLOT := "tool/main"
 const REQUIRED_TOOL_DEFINITION_ID := "item/tool/mining"
 
 
+var spatial_executor = null
+
+func mine(logical_player_id: String, operation_id: String, payload: Dictionary, player_position: Dictionary) -> Dictionary:
+	if spatial_executor != null:
+		return spatial_executor.mine(logical_player_id, operation_id, payload, player_position)
+	return super.mine(logical_player_id, operation_id, payload, player_position)
+
+
 func _validate_mining_capability(logical_player_id: String) -> Dictionary:
 	if _item_graph == null or not _item_graph.has_method("get_equipped_item"):
 		return _failure("MINING_EQUIPMENT_PORT_INVALID")
