@@ -13,6 +13,18 @@ from tools.spatial_lab.placement import Policy
 from tools.spatial_lab.workload import configure
 
 
+def engine_path(binary):
+    """Launch the real Windows engine so the authenticated PID is the child we own."""
+    path = Path(binary)
+    wrapper = ".console.exe"
+    if path.name.lower().startswith("godot") and path.name.lower().endswith(wrapper):
+        engine = path.with_name(path.name[:-len(wrapper)] + ".exe")
+        if not engine.is_file():
+            raise FileNotFoundError(f"Godot console wrapper requires its engine at {engine}")
+        return str(engine)
+    return binary
+
+
 def parse():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--godot", default=os.getenv("GODOT_BIN") or shutil.which("godot") or
@@ -58,6 +70,10 @@ def parse():
         parser.error("Durations, cycle count and batch must be positive")
     if not Path(args.godot).is_file():
         parser.error("Set GODOT_BIN to the project's double-precision Godot executable")
+    try:
+        args.godot = engine_path(args.godot)
+    except FileNotFoundError as exc:
+        parser.error(str(exc))
     return args
 
 

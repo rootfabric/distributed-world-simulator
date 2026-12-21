@@ -434,6 +434,7 @@ class Lab:
         for row in self.directory.db.execute("SELECT id, command, result, tick FROM receipts ORDER BY id"):
             ledger.update(encode(tuple(row)).encode())
         self.receipt_digest = ledger.hexdigest()
+        require(not self.fault, "FAULT_NOT_TRIGGERED")
         if self.placement:
             expected = set(self.keys) if self.phase == "ABC" else set()
             require(len(self.moves) == 2 * self.cycles + int(self.phase == "ABC"), "AUTO_TRANSFER_ORDER")

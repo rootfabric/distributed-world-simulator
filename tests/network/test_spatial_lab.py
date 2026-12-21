@@ -6,8 +6,26 @@ from tempfile import TemporaryDirectory
 from threading import Barrier
 import unittest
 
+from RUN_SPATIAL_LAB import engine_path
 from tools.spatial_lab.directory import Directory, LEASE_MS, Rejected, instance
 from tools.spatial_lab.world import initial, region, views
+
+
+class EnginePathTests(unittest.TestCase):
+    def test_wrapper_selects_matching_direct_engine(self):
+        with TemporaryDirectory() as root:
+            engine = Path(root) / "godot.windows.editor.double.x86_64.exe"
+            wrapper = engine.with_suffix(".console.exe")
+            wrapper.touch()
+            with self.assertRaises(FileNotFoundError):
+                engine_path(str(wrapper))
+            engine.touch()
+            self.assertEqual(engine_path(str(wrapper)), str(engine))
+            self.assertEqual(engine_path(str(engine)), str(engine))
+
+    def test_linux_engine_is_unchanged(self):
+        binary = "/opt/godot.linuxbsd.editor.double.x86_64"
+        self.assertEqual(engine_path(binary), binary)
 
 
 class DirectoryTests(unittest.TestCase):
