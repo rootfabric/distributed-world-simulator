@@ -214,23 +214,28 @@ func _impact(b: Chunk) -> void:
 		total += w
 	b.impacts.clear()
 	var work: float = 0.5*b.mass*main.speed*main.speed*0.55
-	var groups := {b.ids[0]:[b.ids[0]]}
-	var roots := {b.ids[0]:b.ids[0]}
 	var broken := []
 	for id in b.ids.slice(1):
 		var p: Dictionary = stock.parts[id]
 		wear[id] = minf(1.0,wear[id]+work*weights[id]/total/p.work)
 		if wear[id]>=1.0:
-			groups[id] = [id]
-			roots[id] = id
 			broken.append(id)
-		else:
-			roots[id] = roots[p.parent]
-			groups[roots[id]].append(id)
 	hits.append({"tick":ticks,"surface":main.surface,"part":main.id,"speed":main.speed,
 		"work":work,"broken":broken})
-	if broken.is_empty():
-		return
+	if not broken.is_empty():
+		_separate(b,main,broken)
+
+
+func _separate(b: Chunk, main: Dictionary, broken: Array) -> void:
+	var groups := {b.ids[0]:[b.ids[0]]}
+	var roots := {b.ids[0]:b.ids[0]}
+	for id in b.ids.slice(1):
+		if wear[id]>=1.0:
+			groups[id] = [id]
+			roots[id] = id
+		else:
+			roots[id] = roots[stock.parts[id].parent]
+			groups[roots[id]].append(id)
 	lost += broken.size()
 	var rest := b.transform.translated_local(-b.pivot)
 	var v := b.linear_velocity-b.angular_velocity.cross(b.basis*b.pivot)

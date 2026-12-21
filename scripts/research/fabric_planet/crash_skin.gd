@@ -1,4 +1,5 @@
 extends RefCounted
+const HullPanel = preload("crash_panel.gd")
 ## Rendering only. Every piece stays parented to its own collision part.
 const INK := Color("172330")
 const STEEL := Color("42576b")
@@ -104,7 +105,7 @@ func _fan() -> void:
 func attach(rig: Node3D) -> void:
 	var body = rig.bodies[0]
 	for p in rig.stock.parts:
-		holder = Node3D.new()
+		holder = HullPanel.new()
 		body.add_child(holder)
 		holder.position = p.at-body.pivot
 		rig.visuals.append(holder)

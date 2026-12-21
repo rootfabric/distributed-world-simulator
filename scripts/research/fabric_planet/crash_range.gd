@@ -1,4 +1,5 @@
 extends Node3D
+const Flex = preload("crash_flex.gd")
 const Rig = preload("crash_rig.gd")
 const HullArt = preload("crash_skin.gd")
 const Schedule = preload("mono_schedule.gd")
@@ -34,6 +35,11 @@ var focus := Vector3.ZERO
 var width := 1.0
 var demo := 0
 var peak_us := 0
+var flexible := true
+var heat := false
+var map_button: Button
+var version_button: Button
+var legend: Label
 var marked := 0
 var stop_on_hit := false
 var stop_button: Button
@@ -166,10 +172,30 @@ func _ui() -> void:
 	launch_button.add_theme_color_override("font_color",MINT)
 	launch_button.add_theme_font_size_override("font_size",22)
 	stop_button = _button(Rect2(22,676,310,46),"F    Стоп при ударе   /   выкл",_stop_mode)
+	legend = _label(46,115,"Синий   →   бирюзовый   →   жёлтый   →   красный      /      рост смещения",17,MINT)
+	legend.add_theme_color_override("font_shadow_color",Color.BLACK)
+	map_button = _button(Rect2(344,676,302,46),"",_map)
+	version_button = _button(Rect2(658,676,419,46),"",_version)
 	_panel(22,735,1055,143)
 	numbers = _label(44,750,"",23,MINT)
 	log_line = _label(44,794,"",19,GOLD)
 	_label(44,837,"1–3   корпус      Q / W / E   сценарий      ПКМ   обзор      Колесо   масштаб      P   пауза",18,DIM)
+
+
+func _version() -> void:
+	flexible = not flexible
+	_reset(false)
+
+
+func _map() -> void:
+	if not flexible:
+		return
+	heat = not heat
+	var d := rig as Flex
+	d.heat = heat
+	for id in rig.visuals.size():
+		rig.visuals[id].apply_cage(d.cells[id],heat)
+	_refresh()
 
 
 func _stop_mode() -> void:
@@ -223,13 +249,18 @@ func _reset(standard: bool) -> void:
 	marked = 0
 	if rig:
 		rig.free()
-	rig = Rig.new()
+	rig = Flex.new() if flexible else Rig.new()
 	rig.process_mode = Node.PROCESS_MODE_PAUSABLE
 	add_child(rig)
 	var force := Vector3(knobs[1].value,knobs[2].value,knobs[3].value)
 	var tilt := Vector3(knobs[4].value,knobs[5].value,knobs[6].value)
 	rig.setup(kind,knobs[0].value,force,tilt,barrier)
 	skin.attach(rig)
+	if flexible:
+		var d := rig as Flex
+		d.heat = heat
+		for id in rig.visuals.size():
+			rig.visuals[id].prepare(d.cells[id],heat)
 	if barrier:
 		skin.holder = rig.wall
 		skin.box(Vector3.ZERO,Vector3(8,80,2000),Color("31465a"))
@@ -299,11 +330,11 @@ func _follow(blend: float) -> void:
 		bounds = bounds.expand(body.position)
 	focus = focus.lerp(bounds.get_center(),blend if rig.lost else 1.0)
 	width = lerpf(width,maxf(rig.stock.span,bounds.size.length()+rig.stock.span*0.45),blend)
-	var distance := width*zoom*1.87
+	var distance := width*zoom*2.09
 	var direction := Vector3(sin(yaw)*cos(pitch),sin(pitch),cos(yaw)*cos(pitch))
 	cam.position = focus+distance*direction
 	cam.look_at(focus)
-	cam.position += cam.basis.x*distance*0.191
+	cam.position += (cam.basis.x*0.191-cam.basis.y*0.026)*distance
 	if barrier:
 		rig.wall.visible = cam.position.x<Rig.WALL_X-0.10
 
@@ -332,7 +363,18 @@ func _refresh() -> void:
 			var extent: Vector3 = part.size*0.49
 			skin.box(at.clamp(-extent,extent),Vector3.ONE*0.11,HullArt.RED)
 		marked += 1
-	status = JSON.stringify({"kind":kind,"mode":mode,"level":level,"wall":barrier,
+	version_button.text = "D    Корпус    /    "+("деформируемый" if flexible else "жёсткий")
+	legend.visible = flexible and heat
+	map_button.disabled = not flexible
+	map_button.text = "C    Карта смятия   /   "+("вкл" if heat and flexible else "выкл")
+	var stage := 0
+	if flexible:
+		var d := rig as Flex
+		stage = d.peak_stage
+		if stage>0:
+			log_line.text = "Пик    %d    %s      Упруго    %.1f мм      Смятие, пик    %.1f мм      Первый удар    %.1f м/с"%[
+				stage,Flex.STATES[stage],1000*d.peak_spring,1000*d.permanent,rig.hits[0].speed]
+	status = JSON.stringify({"flex":flexible,"heat":heat,"stage":stage,"kind":kind,"mode":mode,"level":level,"wall":barrier,
 		"ticks":rig.ticks,"busy":rig.busy(),"lost":rig.lost,"speed":rig.start_speed.length(),
 		"stop":stop_on_hit,"height":rig.height,"hits":rig.hits.size(),"pause":get_tree().paused})
 
@@ -343,6 +385,10 @@ func _input(event: InputEvent) -> void:
 		if key==KEY_P:
 			get_tree().paused = not get_tree().paused
 			_refresh()
+		elif key==KEY_C:
+			_map()
+		elif key==KEY_D:
+			_version()
 		elif key==KEY_F:
 			_stop_mode()
 		elif key==KEY_SPACE:
