@@ -294,7 +294,34 @@ func _handle_item_command(peer_id: String, session_id: String, payload: Dictiona
 		var id := String(payload.get("operation_id", "")).strip_edges()
 		if _reject_construction_id_collision(peer_id, id, "ITEM_COMMAND"):
 			return
+		if _spatial_link != null and OS.get_environment("DWS_EARTH_DISTRICTS") == "1" and payload.get("command_type") == "item.district":
+			_handle_district(peer_id, id, payload)
+			return
 	super._handle_item_command(peer_id, session_id, payload)
+
+
+# Opt-in local warehouse operations. The server supplies identity and epoch.
+# The spatial directory persists these receipts independently of M6.
+func _handle_district(peer: String, operation: String, request: Dictionary) -> void:
+	var actor: String = _peer_to_player[peer]
+	var body = request.get("payload")
+	var epoch := int(_player_ownership_epochs.get(actor, 0))
+	if not _is_canonical_operation_id(operation) or not operation.begins_with("operation/district/") or not body is Dictionary:
+		_send_result(peer, operation, "item.district", _failure("INVALID_DISTRICT_COMMAND"))
+		return
+	if epoch <= 0 or request.get("ownership_epoch") != epoch or not _service.product_mutation_allowed(actor):
+		_send_result(peer, operation, "item.district", _failure("DISTRICT_SESSION"))
+		return
+	if not _gate_can_accept() or not _p1b_item_pending.is_empty() or not _outpost.pending.is_empty():
+		_send_result(peer, operation, "item.district", _failure("P1A_WAIT_PRIOR_PERIODIC"))
+		return
+	var answer: Dictionary = _spatial_link.call_worker({"op": "district", "actor": actor, "operation": operation,
+		"key": str(body.get("key", "")), "page": str(body.get("page", "")), "action": str(body.get("action", "")),
+		"index": body.get("index", 0)})
+	if not answer.get("success", false):
+		_send_result(peer, operation, "item.district", _failure(answer.get("reject", "DISTRICT_UNAVAILABLE")))
+		return
+	super._send_result(peer, operation, "item.district", _success(answer))
 
 
 func _replay_construction(

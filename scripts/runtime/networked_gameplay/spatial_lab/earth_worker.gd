@@ -5,6 +5,9 @@ const Model = preload("res://scripts/runtime/networked_gameplay/spatial_lab/mode
 const Movement = preload("res://scripts/runtime/networked_gameplay/services/player_movement_service.gd")
 
 const Outpost = preload("res://scripts/runtime/networked_gameplay/spatial_lab/earth_outpost.gd")
+const District = preload("res://scripts/runtime/networked_gameplay/spatial_lab/earth_district.gd")
+var districts := {}
+var staged_districts := {}
 var domains := {}
 var staged_domains := {}
 var proposals := {}
@@ -76,6 +79,9 @@ func handle(req: Dictionary) -> Dictionary:
 			for key in req.counts:
 				active[key] = Model.seed(key, int(req.counts[key]), {})
 				generations[key] = 1
+			districts = req.get("districts", {})
+			for key in districts:
+				active[key].district = page_refs(districts[key])
 			return {"cells": active}
 		"outpost_prepare":
 			return prepare_outpost(req)
@@ -84,6 +90,10 @@ func handle(req: Dictionary) -> Dictionary:
 				if active.has(key) or key != req.cells[key].id:
 					return {"error": "DUPLICATE_CELL"}
 				staged[key] = req.cells[key]
+			staged_districts = req.get("districts", {})
+			for key in staged:
+				if page_refs(staged_districts.get(key, {})) != staged[key].get("district", {}):
+					return {"error": "DISTRICT_STAGE_MISMATCH"}
 			var digest := ""
 			var summary := {}
 			var warmed := false
@@ -110,6 +120,9 @@ func handle(req: Dictionary) -> Dictionary:
 					return {"error": "MISSING_STAGE"}
 				generations[key] = int(req.generations[key])
 				active[key] = staged[key]
+				if staged_districts.has(key):
+					districts[key] = staged_districts[key]
+					staged_districts.erase(key)
 				if staged_domains.has(key):
 					domains[key] = staged_domains[key]
 					staged_domains.erase(key)
@@ -120,10 +133,29 @@ func handle(req: Dictionary) -> Dictionary:
 				if not owns(key, int(req.generations[key])):
 					return {"error": "RETIRE_STALE"}
 				proposals.erase(key)
+				districts.erase(key)
 				domains.erase(key)
 				active.erase(key)
 				generations.erase(key)
 			return {"keys": active.keys()}
+		"district", "district_install":
+			if not owns(req.key, int(req.generation)) or active[req.key].get("district", {}).get(req.page) != req.base:
+				return {"error": "DISTRICT_FENCED"}
+			var blob: String = districts[req.key][req.page]
+			if blob.sha256_text() != req.base:
+				return {"error": "DISTRICT_LOCAL_CORRUPT"}
+			if req.op == "district_install":
+				if req.blob.sha256_text() != req.digest:
+					return {"error": "DISTRICT_INSTALL_CORRUPT"}
+				districts[req.key][req.page] = req.blob
+				active[req.key].district[req.page] = req.digest
+				return {"digest": req.digest}
+			var result := {"blob": blob}
+			if req.action == "repair":
+				result = District.repair(blob, req.key + "/" + req.page, req.actor, req.operation, int(req.index))
+			result.generation = req.generation
+			result.base = req.base
+			return result
 		"outpost_install", "outpost_execute":
 			if not owns(req.key, int(req.generation)) or active[req.key].get("domain", "") != req.base:
 				return {"error": "OUTPOST_FENCED"}
@@ -208,3 +240,9 @@ func frame(req: Dictionary) -> Dictionary:
 		cell.players = req.players.get(key, {})
 		cell.view = req.view
 	return {"cells": active, "generations": req.generations, "us": result.us}
+
+static func page_refs(pages: Dictionary) -> Dictionary:
+	var output := {}
+	for page in pages:
+		output[page] = pages[page].sha256_text()
+	return output

@@ -14,6 +14,7 @@ from threading import Event, Thread
 import time
 import traceback
 
+from . import districts
 from .directory import Directory, Rejected, encode, now_ms, require
 from .outpost import OUTPOST, Outpost, identity, install, load_cut
 from .placement import Placement, Policy
@@ -68,7 +69,7 @@ class Worker(Process):
 
 class Earth:
     """One serialized admission loop. Only the load driver changes demand."""
-    def __init__(self, godot, folder, items, steps, fast=False):
+    def __init__(self, godot, folder, items, steps, fast=False, district_source=None):
         require(100 <= items <= 100000 and 1 <= steps <= 256, "LOAD_RANGE")
         self.godot, self.folder = str(godot), Path(folder)
         self.folder.mkdir(parents=True, exist_ok=False)
@@ -105,10 +106,13 @@ class Earth:
         self.directory = None
         self.outpost = Outpost()
         self.faults = set()
+        self.districts = districts.Districts(district_source) if district_source else None
+        self.initial = {**INITIAL, "0-1": "A"} if self.districts else INITIAL
 
     def start(self):
         self.thread.start()
-        return {"DWS_SPATIAL_PORT": str(self.listener.getsockname()[1]), "DWS_SPATIAL_KEY": self.key}
+        return {"DWS_SPATIAL_PORT": str(self.listener.getsockname()[1]), "DWS_SPATIAL_KEY": self.key,
+                "DWS_EARTH_DISTRICTS": "1" if self.districts else "0"}
 
     def bind(self, process):
         self.server = process
@@ -162,6 +166,8 @@ class Earth:
                             conn.settimeout(30)
                         if msg["op"] == "move":
                             response = self.move(msg)
+                        elif msg["op"] == "district" and self.districts:
+                            response = self.districts.handle(self, msg)
                         elif msg["op"].startswith("outpost_"):
                             response = self.outpost.handle(self, msg)
                         else:
@@ -195,17 +201,24 @@ class Earth:
         hot = (self.items - 2) * 3 // 5
         self.counts = {"1-1": 1, OUTPOST: hot, "3-1": self.items - 2 - hot, EAST: 1}
         states = {}
+        pages = {}
+        if self.districts:
+            self.counts["0-1"] = 1  # A keeps the western approach lease.
+            self.counts[OUTPOST] -= 1
+            pages = self.districts.bootstrap(self.directory)
         for role in ("A", "B"):
             self.workers[role] = self.spawn(role)
         for role, proc in self.workers.items():
             proc.wait()
             require(proc.build == self.build, "ENGINE_MISMATCH")
-            counts = {k: self.counts[k] for k, r in INITIAL.items() if r == role}
-            states.update(proc.request("seed", counts=counts)["cells"])
+            counts = {k: self.counts[k] for k, r in self.initial.items() if r == role}
+            states.update(proc.request("seed", counts=counts, districts=pages if role == "A" else {})["cells"])
         return states
 
     def seed_world(self, states):
-        self.directory.seed(states, INITIAL, {r: p.token for r, p in self.workers.items()})
+        if self.districts:
+            require(districts.selected(states) == self.districts.refs, "DISTRICT_SEED")
+        self.directory.seed(states, self.initial, {r: p.token for r, p in self.workers.items()})
         self.event("ready", m3=self.server.pid, items=self.items,
                    workers={r: p.proc.pid for r, p in self.workers.items()})
 
@@ -289,6 +302,8 @@ class Earth:
             work[role] = sum(reply["us"].values())
             costs.update(reply["us"])
             cells.update(reply["cells"])
+        if self.districts:
+            require(districts.selected(cells) == self.districts.refs, "DISTRICT_FRAME")
         require(cells[OUTPOST].get("domain", "") == self.outpost.ref, "OUTPOST_FRAME")
         routes = self.directory.routes()
         self.directory.advance(self.tick+1, {k: (routes[k], state) for k, state in cells.items()}, [])
@@ -338,7 +353,16 @@ class Earth:
     def rebalance(self, row):
         self.prepare_spare()
         now = time.monotonic()
-        decision = self.policy.observe(now, row)
+        if self.districts:
+            # Exercise exactly one multi-cell CAS, independent of CPU speed.
+            decision = None
+            if self.demand.is_set() and not self.patch:
+                decision = dict(action="split", cells=list(districts.KEYS), load_pct=None)
+            elif self.patch and not self.demand.is_set():
+                decision = dict(action="merge")
+            self.policy.status = {"reason": "district_scenario"}
+        else:
+            decision = self.policy.observe(now, row)
         if OUTPOST in self.patch and self.policy.status["reason"] in ("cooling", "cooldown"):
             try:
                 self.workers["A"].prepare_outpost(self.directory, self.outpost.ref)
@@ -361,7 +385,7 @@ class Earth:
                 self.policy.settled(now, False)
                 self.event("startup_lost")
                 return
-            if not self.policy.still_needed(True, self.keys, self.history):
+            if not self.districts and not self.policy.still_needed(True, self.keys, self.history):
                 self.pending.close()
                 self.drop_spare()
                 self.pending = None
@@ -420,7 +444,8 @@ class Earth:
                 and self.directory.snapshot() == states and load_cut(self.directory, ref) == blob,
                 "UNDECIDED_OWNER_CHANGED")
         self.event("pre_decision_loss", pid=self.workers[dst].proc.pid,
-                   owner=owner(routes[OUTPOST]), digest=ref, summary=summary, prevalidated=prevalidated)
+                   owner=owner(routes[OUTPOST]), digest=ref, summary=summary, prevalidated=prevalidated,
+                   districts=districts.selected(states))
         if dst == "C":
             self.workers.pop(dst).close(kill=True)
         else:
@@ -438,7 +463,8 @@ class Earth:
         blob = load_cut(self.directory, ref)
         plan = f"earth/{self.tick}/{src}/{dst}/{proc.token}"
         try:
-            reply = proc.request("stage", cells=group, blob=blob)
+            pages = districts.read_pages(self.directory.db, group)
+            reply = proc.request("stage", cells=group, blob=blob, districts=pages)
         except OSError:
             if restart:
                 raise
@@ -451,6 +477,8 @@ class Earth:
                 and restored_view == self.view, "RECOVERY_VIEW_MISMATCH")
         proc.preview_sent = proc.preview_ready = ""
         proof = dict(digest=ref, summary=reply["summary"], prevalidated=reply.get("warmed", False))
+        if pages:
+            proof["districts"] = districts.refs(pages)
         split = dst == "C" and not restart and OUTPOST in keys
         if split and "before" in self.faults:
             self.faults.remove("before")
@@ -465,7 +493,12 @@ class Earth:
             proc.proc.wait(timeout=5)
             require(self.directory.has_decision(plan) and owner(self.directory.routes()[OUTPOST]) == dst
                     and load_cut(self.directory, ref) == blob, "DECIDED_OWNER_LOST")
+            require(all(self.directory.routes()[k]["server_instance_id"] == proc.token for k in keys),
+                    "PARTIAL_DECISION")
             self.event("post_decision_loss", pid=proc.proc.pid, owner=dst, **proof)
+        if pages:
+            districts.assert_fenced(self.directory, expected, pages)
+            proof["district_fences"] = sorted(pages)
         if ref:
             try:
                 install(self.directory, identity(expected[OUTPOST]), ref, blob)
