@@ -49,7 +49,7 @@ class Outpost:
             pending = self.pending
             require(pending and pending["operation"] == msg["operation"]
                     and msg["digest"] == digest(pending["blob"]), "OUTPOST_OPERATION")
-            result = self.publish(earth, **pending)
+            result = self.publish(earth, **{k: v for k, v in pending.items() if k != "request"})
             self.pending = None
             return result
         require(not self.pending, "OUTPOST_IN_FLIGHT")
@@ -74,10 +74,26 @@ class Outpost:
                     and all(msg[k] == reply[k] for k in ("operation", "kind", "actor"))
                     and earth.directory.routes()[OUTPOST] == route
                     and earth.directory.clock() < route["expires_at_ms"], "OUTPOST_RESPONSE")
+            if reply.get("replay"):
+                require(not reply["proposal"], "OUTPOST_MUTATING_REPLAY")
+                earth.event("outpost_replay", role=role, pid=proc.proc.pid, operation=msg["operation"],
+                            kind=msg["kind"], actor=msg["actor"], generation=generation, digest=self.ref)
             if reply["proposal"]:
-                self.pending = dict(fence=identity(route), blob=reply["proposal"], kind=msg["kind"],
+                self.pending = dict(request=msg, fence=identity(route), blob=reply["proposal"], kind=msg["kind"],
                                     operation=msg["operation"], actor=msg["actor"], success=reply["success"])
             return reply
+
+    def revalidate(self, earth, old):
+        # The worker may die during a movement tick while an asynchronous
+        # ITEM save is in flight. Require the replacement to reproduce the
+        # proposal from the old cut before accepting the M6 completion.
+        pending = self.pending
+        if not pending or pending["fence"][0] != old or self.ref != pending["request"]["base"]:
+            return
+        self.pending = None
+        self.handle(earth, pending["request"])
+        require(self.pending and self.pending["blob"] == pending["blob"]
+                and self.pending["success"] == pending["success"], "OUTPOST_REEXECUTION")
 
     def publish(self, earth, fence, blob, **fields):
         base = self.ref

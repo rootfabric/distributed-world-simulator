@@ -77,6 +77,7 @@ class Earth:
         self.workers = {}
         self.serial = Counter()
         self.pending = None
+        self.spare = None
         self.moves = Counter()
         self.view = {}
         self.tick = 0
@@ -166,6 +167,7 @@ class Earth:
                 self.directory.close()
             if self.pending:
                 self.pending.close(kill=True)
+            self.drop_spare()
             for proc in self.workers.values():
                 proc.close()
 
@@ -298,20 +300,45 @@ class Earth:
             print(encode(dict(row, tick=self.tick, steps=steps, server_tick=msg["tick"], view=self.view,
                               moves=dict(self.moves), reason=self.policy.status["reason"])), file=log)
 
+    def drop_spare(self):
+        if self.spare:
+            self.spare.close(kill=True)
+            self.spare = None
+
+    def prepare_spare(self):
+        # An idle C has no staged cells, player data or lease. A failed spare
+        # never blocks placement or prevents a cold restart.
+        if self.spare:
+            try:
+                self.spare.ready()
+            except (OSError, RuntimeError):
+                self.drop_spare()
+
     def rebalance(self, row):
+        self.prepare_spare()
         now = time.monotonic()
         decision = self.policy.observe(now, row)
         if self.pending:
-            if not self.pending.ready():
+            try:
+                if not self.pending.ready():
+                    return
+            except (OSError, RuntimeError):
+                self.pending.close(kill=True)
+                self.pending = None
+                self.drop_spare()
+                self.policy.settled(now, False)
+                self.event("startup_lost")
                 return
             if not self.policy.still_needed(True, self.keys, self.history):
                 self.pending.close()
+                self.drop_spare()
                 self.pending = None
                 self.policy.settled(now, False)
                 self.event("cancelled")
                 return
             self.workers["C"], self.pending = self.pending, None
             if not self.transfer(self.keys, "C"):
+                self.drop_spare()
                 self.policy.settled(time.monotonic(), False)
                 return
             self.patch = self.keys
@@ -319,10 +346,14 @@ class Earth:
             self.keys = decision["cells"]
             require(set(self.keys) <= INITIAL.keys(), "UNMAPPED_CELL")
             self.pending = self.spawn("C")
+            self.spare = self.spawn("C")
             self.event("starting", keys=self.keys, load=decision["load_pct"])
             return
         elif decision and decision["action"] == "merge":
-            self.transfer(self.patch, "A")
+            if not self.transfer(self.patch, "A"):
+                self.policy.settled(time.monotonic(), False)
+                return
+            self.drop_spare()
             self.workers.pop("C").close()
             self.patch = []
         else:
@@ -336,12 +367,30 @@ class Earth:
         self.directory.close()
         self.directory = Directory(self.folder / "spatial.sqlite", world_id="world/earth")
         keys = [k for k, t in self.directory.routes().items() if owner(t) == role]
-        replacement = self.workers[role] = self.spawn(role)
+        warm = role == "C" and self.spare is not None and self.spare.proc.poll() is None
+        if warm:
+            replacement, self.spare = self.spare, None
+        else:
+            replacement = self.spawn(role)
+        self.workers[role] = replacement
         replacement.wait()
         self.transfer(keys, role, restart=True)
-        self.event("recovered", role=role, old_pid=old.proc.pid, pid=replacement.proc.pid,
+        self.outpost.revalidate(self, old.token)
+        self.event("recovered", role=role, old_pid=old.proc.pid, pid=replacement.proc.pid, warm=warm,
                    ms=round(1000*(time.monotonic()-started), 3))
         self.policy.settled(time.monotonic(), True)
+
+    def cancel_undecided(self, dst, plan, routes, states, ref, blob, summary):
+        require(not self.directory.has_decision(plan) and self.directory.routes() == routes
+                and self.directory.snapshot() == states and load_cut(self.directory, ref) == blob,
+                "UNDECIDED_OWNER_CHANGED")
+        self.event("pre_decision_loss", pid=self.workers[dst].proc.pid,
+                   owner=owner(routes[OUTPOST]), digest=ref, summary=summary)
+        if dst == "C":
+            self.workers.pop(dst).close(kill=True)
+        else:
+            self.recover(dst)  # A still owns the approach cells during a failed merge.
+        return False
 
     def transfer(self, keys, dst, restart=False):
         proc = self.workers[dst]
@@ -352,24 +401,27 @@ class Earth:
         group = {k: states[k] for k in keys}
         ref = group.get(OUTPOST, {}).get("domain", "")
         blob = load_cut(self.directory, ref)
-        reply = proc.request("stage", cells=group, blob=blob)
+        plan = f"earth/{self.tick}/{src}/{dst}/{proc.token}"
+        try:
+            reply = proc.request("stage", cells=group, blob=blob)
+        except OSError:
+            if restart:
+                raise
+            return self.cancel_undecided(dst, plan, routes, states, ref, blob, {})
         require(reply["digest"] == ref, "OUTPOST_STAGE")
         staged = reply["cells"]
         require(staged == group, "BAD_COPY")
         restored_view = staged[keys[0]].get("view", {})
         require(all(x.get("view", {}) == restored_view for x in staged.values())
                 and restored_view == self.view, "RECOVERY_VIEW_MISMATCH")
-        plan = f"earth/{self.tick}/{src}/{dst}/{self.serial[dst]}"
         proof = dict(digest=ref, summary=reply["summary"])
         split = dst == "C" and not restart and OUTPOST in keys
         if split and "before" in self.faults:
             self.faults.remove("before")
-            self.workers.pop(dst).close(kill=True)
-            require(not self.directory.has_decision(plan) and self.directory.routes() == routes
-                    and self.directory.snapshot() == states and load_cut(self.directory, ref) == blob,
-                    "UNDECIDED_OWNER_CHANGED")
-            self.event("pre_decision_loss", pid=proc.proc.pid, owner=src, **proof)
-            return False
+            proc.proc.kill()
+            proc.proc.wait(timeout=5)
+        if not restart and proc.proc.poll() is not None:
+            return self.cancel_undecided(dst, plan, routes, states, ref, blob, reply["summary"])
         epochs = self.directory.decide(plan, expected, dst, proc.token, self.tick, staged, restart=restart)
         if split and "after" in self.faults:
             self.faults.remove("after")

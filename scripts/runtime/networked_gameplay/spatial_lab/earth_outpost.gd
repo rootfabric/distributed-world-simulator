@@ -90,7 +90,10 @@ static func run(blob: String, command: Dictionary = {}) -> Dictionary:
 	var next := ""
 	# M4/P5 persist terminal outcomes including rejections. Construction only
 	# enters M6 for a newly accepted gateway command.
-	if command.kind != "build" or (result.success and not result.details.result.get("replay", false)):
+	var replay := bool(result.get("replay", false))
+	if command.kind == "build" and result.success:
+		replay = bool(result.details.result.get("replay", false))
+	if not replay and result.get("error_code") != "OPERATION_REPLAY_CONFLICT" and (command.kind != "build" or result.success):
 		next = pack(capture(graph, mining, state.build, state.players))
 	return {"result": pack(result), "proposal": next, "operation": command.operation,
-		"actor": command.actor, "kind": command.kind, "success": result.success}
+		"actor": command.actor, "kind": command.kind, "success": result.success, "replay": replay}

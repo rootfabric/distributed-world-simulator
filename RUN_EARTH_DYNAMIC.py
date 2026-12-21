@@ -147,6 +147,9 @@ class DynamicCheck(SharedGameplayCheck):
                         and summary['building_events'] > 0 and summary['item_checksum'] == self.foundation_view['items']
                         and summary['construction_checksum'] == self.foundation_view['construction'],
                         'HANDOFF_CONTENT')
+                require(any(e['event'] == 'outpost_replay' and e['pid'] == restart['pid']
+                            and e['operation'] == 'operation/shared-gameplay/mine-first'
+                            for e in events), 'MISSING_OWNER_REPLAY')
                 commits = [e for e in events if e['event'] == 'outpost_commit' and e['success']]
                 require([e['role'] for e in commits if e['kind'] == 'build'] == ['A', 'C']
                         and {e['kind'] for e in commits if e['pid'] == restart['pid']} == {'item', 'mine', 'build'}

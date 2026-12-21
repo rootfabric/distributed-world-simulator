@@ -697,11 +697,14 @@ func _send_resource_snapshot(peer_id: String, reason: String) -> bool:
 # Drop session-scoped read-only resync waiters on an explicit shutdown.
 # Canonical replay/outbox is separate and remains durable.
 func stop() -> Dictionary:
+	_p1b_resource_resync_waiters.clear()
+	# Drain the M6 writer before closing the worker's commit channel.
+	var stopped := super.stop()
 	if _spatial_link != null:
 		_spatial_link.close()
 		_spatial_link = null
-	_p1b_resource_resync_waiters.clear()
-	return super.stop()
+		_outpost = null
+	return stopped
 
 
 func _p1b_flush_resource_resync_waiters() -> void:
