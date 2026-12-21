@@ -1,0 +1,62 @@
+uniform sampler2D dem : filter_linear_mipmap, repeat_enable;
+uniform sampler2D alps : filter_linear_mipmap, repeat_enable;
+uniform mat3 patch_frame;
+uniform vec3 patch_origin;
+uniform vec2 center_uv;
+uniform vec2 cell;
+uniform vec2 fraction;
+
+// At 4.9 km per texel a hardware filter's 8-bit weights can leave
+// metre-high steps. Interpolate in the camera's fractional cell instead.
+float bilinear(sampler2D field, vec2 texel, ivec2 origin, ivec2 mask) {
+	ivec2 a = origin+ivec2(floor(texel));
+	vec2 f = fract(texel);
+	float x = mix(texelFetch(field,a & mask,0).r,texelFetch(field,(a+ivec2(1,0)) & mask,0).r,f.x);
+	float y = mix(texelFetch(field,(a+ivec2(0,1)) & mask,0).r,texelFetch(field,(a+ivec2(1,1)) & mask,0).r,f.x);
+	return mix(x,y,f.y);
+}
+uniform vec3 periods;
+uniform vec3 center0;
+uniform vec3 center1;
+uniform vec3 center2;
+
+float octave(vec3 p,vec3 w,float lod) {
+	return dot(w,vec3(textureLod(detail_map,p.zy,lod).r,
+		textureLod(detail_map,p.xz,lod).r,textureLod(detail_map,p.yx,lod).r));
+}
+
+// Stable first-order UVs close to the eye. Blend to spherical coordinates
+// with shortest-path longitude differences across the antimeridian.
+float elevation(vec3 offset,vec3 n,float step_m) {
+	vec2 uv = coords(n);
+	vec3 q = frame[1];
+	float c = length(q.xz);
+	float local = (1.-smoothstep(400.,3200.,length(offset)))*smoothstep(.005,.03,c);
+	vec3 east = vec3(q.z,0.,-q.x)/max(.001,c);
+	vec2 delta = vec2(dot(offset,east)/(TAU*max(.001,c)),dot(offset,cross(east,q))/PI)/R;
+	float h = textureLod(dem,uv,max(0.,log2(step_m/4900.))).r;
+	if (local>0.) {
+		float precise_h = bilinear(dem,fraction+delta*vec2(8192.,4096.),ivec2(cell),ivec2(8191,4095));
+		h = mix(h,precise_h,local);
+	}
+	vec3 a = patch_origin + patch_frame*offset;
+	vec2 xy = a.xz/49000.;
+	float regional = step(0.,a.y)*(1.-smoothstep(.36,.495,max(abs(xy.x),abs(xy.y))));
+	if (regional > 0.) {
+		float patch_height = textureLod(alps,xy+.5,max(0.,log2(step_m/48.))).r;
+		if (local>0.) patch_height = mix(patch_height,bilinear(alps,xy*1024.+511.5,ivec2(0),ivec2(1023)),local);
+		h = mix(h,patch_height,regional);
+	}
+	if (h > -15. && step_m < 4000.) {
+		vec3 w = n*n;
+		w *= w;
+		w /= dot(w,vec3(1.));
+		vec3 mip = max(vec3(0.),log2(512.*step_m/periods));
+		float rough = octave(center0+offset/periods.x,w,mip.x)
+			*(17.+110.*smoothstep(180.,2400.,h))*(1.-regional);
+		if (step_m<160.) rough += octave(center1+offset/periods.y,w,mip.y)*3.1;
+		if (step_m<8.) rough += octave(center2+offset/periods.z,w,mip.z)*.12;
+		h += rough*smoothstep(-15.,60.,h);
+	}
+	return h;
+}

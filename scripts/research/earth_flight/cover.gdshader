@@ -1,0 +1,63 @@
+shader_type spatial;
+render_mode cull_disabled, specular_disabled, ambient_light_disabled;
+#include "res://scripts/research/earth_flight/common.gdshaderinc"
+#include "res://scripts/research/earth_flight/terrain.gdshaderinc"
+
+uniform float growth;
+uniform vec2 travel;
+uniform float span;
+uniform int kind;
+varying vec3 color;
+varying vec3 local;
+varying float distance_m;
+
+void vertex() {
+	vec2 p = (fract(INSTANCE_CUSTOM.xy-travel/span+.5)-.5)*span;
+	vec3 offset = frame*vec3(p.x,0.,p.y);
+	vec3 n = normalize(frame[1]+offset/R);
+	float h = elevation(offset,n,.2);
+	float fade = 1.-smoothstep(kind==0?.13:.32,.49,length(vec3(p,eye))/span);
+	float forest = 1.-smoothstep(1730.,2180.,h+INSTANCE_CUSTOM.z*195.);
+	if (kind!=2) fade *= forest*smoothstep(3.,9.,h)*growth;
+	if (kind==1) fade *= INSTANCE_CUSTOM.w;
+	if (kind==2) fade *= smoothstep(.15,1.2,h);
+	vec3 v = (MODEL_MATRIX*vec4(VERTEX,0.)).xyz;
+	if (kind==0) v.x += .12*max(0.,v.y)*sin(TIME*1.7+p.x*.8+p.y*.34);
+	if (kind==2) v *= .8+.4*fract(sin(dot(VERTEX,vec3(41.,32.,13.)))*77.);
+	local = VERTEX;
+	distance_m = length(p);
+	vec3 relative = vec3(p.x,h-base-eye,p.y)+v*fade;
+	POSITION = PROJECTION_MATRIX*VIEW_MATRIX*vec4(relative,1.);
+	float day = smoothstep(-.13,.14,sunward.y);
+	vec3 albedo = vec3(.52,.48,.425);
+	if (kind==0) albedo = mix(vec3(.155,.245,.064),vec3(.445,.475,.229),smoothstep(-.02,.18,v.y));
+	if (kind==1) {
+		albedo = mix(vec3(.08,.162,.105),vec3(.205,.296,.18),smoothstep(-1.,1.,dot(normalize(v.xz+vec2(.01)),sunward.xz)));
+		if (UV.x>1.5) albedo = vec3(.28,.186,.13);
+		albedo *= .62+.48*fract(v.y*.73+.6*length(v.xz));
+	}
+	if (kind==0 && INSTANCE_CUSTOM.b<.045 && UV.x>1.5) albedo = vec3(.99,.78,.37);
+	color = albedo*(.73+.37*INSTANCE_CUSTOM.w)*(.055+day);
+	NORMAL = vec3(0.,1.,0.);
+}
+void fragment() {
+	vec3 pigment = color;
+	if (kind==1 && UV.x<1.5) {
+		vec2 p = (local.xz+local.y*vec2(.34,.65))*.18;
+		float tuft = texture(detail_map,p*2.).r+.57*texture(detail_map,p*7.).r;
+		tuft += .24*sin(UV.x*96.+abs(UV.y-.5)*35.);
+		float width = abs(UV.y-.5)*2.;
+		if (tuft < -1.28 + width*1.08 - smoothstep(36.,156.,distance_m)) discard;
+		pigment *= clamp(1.+tuft*.23,.6,1.38);
+	}
+	if (kind==2) {
+		vec2 p = (local.xz+local.y*.66)*.23;
+		pigment *= .85+.16*texture(detail_map,p).r+.09*texture(detail_map,p*4.).r;
+		pigment *= .66+.48*dot(normalize(local),sunward);
+	}
+	ALBEDO = pigment;
+	EMISSION = pigment*.76;
+}
+void light() {
+	DIFFUSE_LIGHT += ALBEDO*ATTENUATION*.58;
+}
