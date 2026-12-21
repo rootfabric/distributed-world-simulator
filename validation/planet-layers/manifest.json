@@ -1,0 +1,148 @@
+{
+  "head": "42648ae5af18907f2501f60ec246e735800adcbc",
+  "tree": "d24ab15afe5e6a7e6ca5387d620c4bef95fe75b3",
+  "base": "1d541017fe0a7b907819a3b218f160fd6c69e335",
+  "status_tracked_before_tests": "",
+  "status_after_tests": "",
+  "os": "Windows NT 10.0.19045.0",
+  "cpu": "13th Gen Intel(R) Core(TM) i9-13900H",
+  "engine": "Godot Engine v4.7.1.stable.double.custom_build.a13da4feb (2026-07-13 21:00:28 UTC)",
+  "GODOT_BIN": "C:\\Godot\\godot\\bin\\godot.windows.editor.double.x86_64.console.exe",
+  "mcp": "breakpoint-mcp 1.95.0",
+  "node": "22.18.0",
+  "runs": [
+    {
+      "command": "GODOT_BIN --headless --fixed-fps 60 --path . --quit-after 50000 --log-file artifacts/layers/test.log --script res://tests/research/fabric_planet/crash_layers_test.gd",
+      "env": {
+        "BREAKPOINT_RUNTIME_DISABLED": "1"
+      },
+      "log": "test.txt",
+      "exit_code": 0
+    },
+    {
+      "command": "GODOT_BIN --headless --fixed-fps 60 --path . --quit-after 50000 --log-file artifacts/layers/materials.log --script res://tests/research/fabric_planet/crash_material_test.gd",
+      "env": {
+        "BREAKPOINT_RUNTIME_DISABLED": "1"
+      },
+      "log": "materials.txt",
+      "exit_code": 0
+    },
+    {
+      "command": "GODOT_BIN --headless --fixed-fps 60 --path . --quit-after 50000 --log-file artifacts/layers/flex.log --script res://tests/research/fabric_planet/crash_flex_test.gd",
+      "env": {
+        "BREAKPOINT_RUNTIME_DISABLED": "1"
+      },
+      "log": "flex.txt",
+      "exit_code": 0
+    },
+    {
+      "command": "GODOT_BIN --headless --fixed-fps 60 --path . --quit-after 50000 --log-file artifacts/layers/legacy.log --script res://tests/research/fabric_planet/crash_test.gd",
+      "env": {
+        "BREAKPOINT_RUNTIME_DISABLED": "1"
+      },
+      "log": "legacy.txt",
+      "exit_code": 0
+    },
+    {
+      "command": "GODOT_BIN --headless --fixed-fps 60 --path . --quit-after 50000 --log-file artifacts/layers/plain1.log --script res://tests/research/fabric_planet/crash_bench.gd -- --plain",
+      "env": {
+        "BREAKPOINT_RUNTIME_DISABLED": "1"
+      },
+      "log": "plain1.txt",
+      "exit_code": 0
+    },
+    {
+      "command": "GODOT_BIN --headless --fixed-fps 60 --path . --quit-after 50000 --log-file artifacts/layers/layers1.log --script res://tests/research/fabric_planet/crash_bench.gd",
+      "env": {
+        "BREAKPOINT_RUNTIME_DISABLED": "1"
+      },
+      "log": "layers1.txt",
+      "exit_code": 0
+    },
+    {
+      "command": "GODOT_BIN --headless --fixed-fps 60 --path . --quit-after 50000 --log-file artifacts/layers/layers2.log --script res://tests/research/fabric_planet/crash_bench.gd",
+      "env": {
+        "BREAKPOINT_RUNTIME_DISABLED": "1"
+      },
+      "log": "layers2.txt",
+      "exit_code": 0
+    },
+    {
+      "command": "GODOT_BIN --headless --fixed-fps 60 --path . --quit-after 50000 --log-file artifacts/layers/plain2.log --script res://tests/research/fabric_planet/crash_bench.gd -- --plain",
+      "env": {
+        "BREAKPOINT_RUNTIME_DISABLED": "1"
+      },
+      "log": "plain2.txt",
+      "exit_code": 0
+    },
+    {
+      "command": "GODOT_BIN --headless --fixed-fps 60 --path . --quit-after 50000 --log-file artifacts/layers/plain3.log --script res://tests/research/fabric_planet/crash_bench.gd -- --plain",
+      "env": {
+        "BREAKPOINT_RUNTIME_DISABLED": "1"
+      },
+      "log": "plain3.txt",
+      "exit_code": 0
+    },
+    {
+      "command": "GODOT_BIN --headless --fixed-fps 60 --path . --quit-after 50000 --log-file artifacts/layers/layers3.log --script res://tests/research/fabric_planet/crash_bench.gd",
+      "env": {
+        "BREAKPOINT_RUNTIME_DISABLED": "1"
+      },
+      "log": "layers3.txt",
+      "exit_code": 0
+    },
+    {
+      "command": "GODOT_BIN --headless --fixed-fps 60 --path . --quit-after 50000 --log-file artifacts/layers/highrise.log --script res://tests/research/fabric_planet/highrise_test.gd",
+      "env": {
+        "BREAKPOINT_RUNTIME_DISABLED": "1"
+      },
+      "log": "highrise.txt",
+      "exit_code": 0
+    },
+    {
+      "command": "GODOT_BIN --headless --fixed-fps 60 --path . --quit-after 50000 --log-file artifacts/layers/m9.log --script res://tests/research/fabric_planet/m9_test.gd",
+      "env": {
+        "BREAKPOINT_RUNTIME_DISABLED": "1"
+      },
+      "log": "m9.txt",
+      "exit_code": 0
+    },
+    {
+      "command": "node artifacts/layers/mcp.cjs",
+      "env": {
+        "BREAKPOINT_RUNTIME_PORT": "9201"
+      },
+      "log": "mcp.txt",
+      "exit_code": 0
+    }
+  ],
+  "sha256": {
+    "test.txt": "5f4105d6a877b7806ffcff71b98dd08ce5ca324d1f7784faaf1482bb623e6d57",
+    "materials.txt": "75d8faa7dc2f43e72e539cf1c3f397bc8ab27f7cd767a4df4cc5ea90b5971118",
+    "flex.txt": "073e575859e5a516dc3f712c2ecf775002dae73fac771b8306154e23c7ce4411",
+    "legacy.txt": "da7150bae6ef1c1a5bcf7580f6957a5447da7582db8097202edba1869c1a390c",
+    "plain1.txt": "17bd85505602e9300898689809902dd6cf43d899c2f03efc1fad3c01883d3909",
+    "plain1.json": "ed526884eba53152ebd5382a5770065420caed71218862734c186f83f9c19016",
+    "layers1.txt": "bd54d4fdf0bb6c55bcad8255592fa9b00fdd6deed7936624d5d1ba150a4648cf",
+    "layers1.json": "4566c7aac37bd3281c0142969edfc231b80e5f0e33333fc5d5308b1ec875a54b",
+    "layers2.txt": "e6a2fc998fde057f052300b17811329957be9de9836063cbfae0672d5430793e",
+    "layers2.json": "89b933d36a5ecfdd9f1a441e1d6e0b7d85b15810a90499fdc4ae324194d37730",
+    "plain2.txt": "227ebf089d5927954a77c17cf4b275b487a11cdb298983898279fb64da16faab",
+    "plain2.json": "027b16371cb595540648142c09ccee7da8ceef4244e68db4116ce0d16c440900",
+    "plain3.txt": "fc5461119ca623e82de0cf0e49d7978b1d1d63555c1de810091ca4116e8d0ad1",
+    "plain3.json": "db025f311819cece5ac1d58681d368a476ac6f60aab8d7acc2e2a8ab2257b4f3",
+    "layers3.txt": "a357213289d5cc90b1154353478f4fbae5a49d9e1b1cf9364d38f438370f2500",
+    "layers3.json": "9749f3f3cd686d12f5269290477441f2903f3373fc9e826fa4615be4b1653319",
+    "highrise.txt": "f7600214cccb874c86f2b63aaee8d51bbc5e52761091cba4bc2c5c39eb33f0be",
+    "m9.txt": "a3e1b748d02f2d4d138ea0bb70b626ec152dae502512b86737fe580ac2bde9b0",
+    "mcp.txt": "66d4fcccee8062b373605c13123270a38a96570f88947a5b72f8a375702fdac7",
+    "bumper.png": "65990d3e853262445e020221a52d0bca873cf3cfe22abfd037cd3019d6534c23",
+    "spent.png": "850bafe9b42fc4730d50b96c62cf373a871eb2a9ced2d08cd19c09b41164ef55",
+    "cracks.png": "5411138f3697e20132cd5a7368d6d9cc7936c3bb65a80b639a070f97b6a26c09",
+    "glass.png": "6fedb51901a7ae2e0361e90104fd063e5423593cf77fb99a06616dc2cdef538a",
+    "debris.png": "6d5d9294a1e49bf4464b4f2ed697a3043bb6f7f671058257ed199d75729021f3",
+    "spring.png": "fcbf38f40df1b1ce062c8e94b6a91bf8317104155f2affee1f0109a21bab8f28",
+    "lift.png": "6c127b6fb1d9679258fbf689ce11e9b3eed1a1afcb141c00c49c0251d24cec96",
+    "mcp.cjs": "99f6f1aa05db32ca327ec204cf336ecbc39a3ec34f3e456a6fc7c548b0280f9d"
+  }
+}

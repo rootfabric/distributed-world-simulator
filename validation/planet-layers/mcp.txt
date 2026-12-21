@@ -1,0 +1,27 @@
+{
+  version: '4.7.1.stable.double.custom_build.a13da4feb',
+  raw: {
+    code: 0,
+    stdout: '4.7.1.stable.double.custom_build.a13da4feb\r\n',
+    stderr: '',
+    timedOut: false
+  }
+}
+managed godot-1
+{"busy":false,"cracks":0,"flex":true,"heat":false,"height":2,"hits":0,"joint":0,"kind":2,"layered":true,"level":2,"lost":0,"materials":true,"mode":2,"pause":false,"pressure":0,"repairs":0,"rim_mm":0,"shards":0,"speed":37.3716804545902,"spent":0,"stage":0,"stop":false,"ticks":0,"tyre":0,"wall":true}
+{"busy":false,"cracks":0,"flex":true,"heat":false,"height":0.6,"hits":0,"joint":0,"kind":1,"layered":true,"level":1,"lost":0,"materials":true,"mode":2,"pause":false,"pressure":0,"repairs":0,"rim_mm":0,"shards":0,"speed":11,"spent":0,"stage":0,"stop":false,"ticks":0,"tyre":0,"wall":true}
+{"busy":false,"cracks":0,"flex":true,"heat":false,"height":0.6,"hits":1,"joint":0,"kind":1,"layered":true,"level":1,"lost":0,"materials":true,"mode":2,"pause":false,"pressure":0,"repairs":0,"rim_mm":0,"shards":0,"speed":11,"spent":0.792256662911498,"stage":1,"stop":false,"ticks":56,"tyre":0,"wall":true}
+{"busy":false,"cracks":0,"flex":true,"heat":false,"height":0.6,"hits":1,"joint":0,"kind":1,"layered":true,"level":1,"lost":0,"materials":true,"mode":2,"pause":false,"pressure":0,"repairs":1,"rim_mm":0,"shards":0,"speed":11,"spent":0,"stage":1,"stop":false,"ticks":56,"tyre":0,"wall":true}
+{"busy":false,"cracks":0,"flex":true,"heat":false,"height":0.6,"hits":1,"joint":0,"kind":1,"layered":true,"level":1,"lost":0,"materials":true,"mode":2,"pause":false,"pressure":0,"repairs":1,"rim_mm":0,"shards":0,"speed":11,"spent":0.792256662911498,"stage":1,"stop":false,"ticks":56,"tyre":0,"wall":true}
+{"busy":false,"cracks":0,"flex":true,"heat":false,"height":0.6,"hits":0,"joint":1,"kind":1,"layered":true,"level":1,"lost":0,"materials":true,"mode":2,"pause":false,"pressure":1,"repairs":0,"rim_mm":0,"shards":0,"speed":11,"spent":0,"stage":0,"stop":false,"ticks":0,"tyre":0,"wall":true}
+{"busy":false,"cracks":0,"flex":true,"heat":false,"height":0.6,"hits":0,"joint":1,"kind":1,"layered":false,"level":1,"lost":0,"materials":true,"mode":2,"pause":false,"pressure":1,"repairs":0,"rim_mm":0,"shards":0,"speed":11,"spent":0,"stage":0,"stop":false,"ticks":0,"tyre":0,"wall":true}
+{"busy":false,"cracks":0,"flex":true,"heat":false,"height":5,"hits":0,"joint":0,"kind":1,"layered":true,"level":1,"lost":0,"materials":true,"mode":1,"pause":false,"pressure":0,"repairs":0,"rim_mm":0,"shards":0,"speed":15,"spent":0,"stage":0,"stop":false,"ticks":0,"tyre":0,"wall":true}
+{"busy":false,"cracks":2,"flex":true,"heat":false,"height":5,"hits":3,"joint":0,"kind":1,"layered":true,"level":1,"lost":0,"materials":true,"mode":1,"pause":false,"pressure":0,"repairs":0,"rim_mm":42.2282928897978,"shards":0,"speed":15,"spent":0,"stage":2,"stop":false,"ticks":141,"tyre":0,"wall":true}
+{"busy":true,"cracks":2,"flex":true,"heat":false,"height":5,"hits":2,"joint":0,"kind":1,"layered":true,"level":2,"lost":8,"materials":true,"mode":1,"pause":false,"pressure":0,"repairs":0,"rim_mm":41.5905434184141,"shards":6,"speed":33,"spent":0,"stage":4,"stop":false,"ticks":30,"tyre":0,"wall":true}
+{"busy":false,"cracks":2,"flex":true,"heat":false,"height":5,"hits":14,"joint":0,"kind":1,"layered":true,"level":2,"lost":8,"materials":true,"mode":1,"pause":false,"pressure":0,"repairs":0,"rim_mm":42.2375868953191,"shards":6,"speed":33,"spent":0,"stage":4,"stop":false,"ticks":352,"tyre":0,"wall":true}
+{"busy":true,"cracks":0,"flex":true,"heat":false,"height":6,"hits":1,"joint":0,"kind":1,"layered":true,"level":1,"lost":0,"materials":true,"mode":0,"pause":true,"pressure":0,"repairs":0,"rim_mm":0,"shards":0,"speed":0,"spent":0,"stage":1,"stop":true,"ticks":68,"tyre":0,"wall":false}
+{"busy":false,"cracks":0,"flex":true,"heat":false,"height":6,"hits":1,"joint":0,"kind":1,"layered":true,"level":1,"lost":0,"materials":true,"mode":0,"pause":false,"pressure":0,"repairs":0,"rim_mm":0,"shards":0,"speed":0,"spent":0,"stage":1,"stop":false,"ticks":112,"tyre":0,"wall":false}
+{"busy":false,"cracks":1,"flex":true,"heat":false,"height":2,"hits":11,"joint":0,"kind":2,"layered":true,"level":2,"lost":5,"materials":true,"mode":2,"pause":false,"pressure":0,"repairs":0,"rim_mm":0,"shards":3,"speed":37.3716804545902,"spent":0,"stage":4,"stop":false,"ticks":372,"tyre":0,"wall":true}
+{"busy":false,"cracks":0,"flex":true,"heat":false,"height":2,"hits":0,"joint":0,"kind":2,"layered":true,"level":2,"lost":0,"materials":true,"mode":2,"pause":false,"pressure":0,"repairs":0,"rim_mm":0,"shards":0,"speed":37.3716804545902,"spent":0,"stage":0,"stop":false,"ticks":0,"tyre":0,"wall":true}
+INPUT_DONE
+errors []

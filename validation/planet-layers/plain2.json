@@ -1,0 +1,3131 @@
+{
+  "cpu": "13th Gen Intel(R) Core(TM) i9-13900H",
+  "failed": false,
+  "flex": true,
+  "layered": false,
+  "materials": true,
+  "trials": [
+    {
+      "after": 8,
+      "before": 8,
+      "bend": 0.0,
+      "elastic_updates": 24,
+      "force_n": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "frame": {
+        "max": 1518,
+        "n": 53,
+        "p50": 244,
+        "p95": 1087
+      },
+      "height": 0.35,
+      "hits": [
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "layer_work": 0.0,
+          "part": 4,
+          "patches": [
+            4,
+            5,
+            9,
+            10
+          ],
+          "rebuilds": 0,
+          "speed": 2.616,
+          "stage": 1,
+          "surface": "Ground",
+          "tick": 18,
+          "tyre_work": 131.736528,
+          "work": 131.736528
+        }
+      ],
+      "impact_peak": 1087,
+      "kg": 70.0,
+      "kind": 0,
+      "level": 0,
+      "links": 12,
+      "lost": 0,
+      "mode": 0,
+      "peak_tyre": 0.020928,
+      "permanent": 0.0,
+      "rebuilds": 0,
+      "rim_set": 0.0,
+      "setup_us": 2319,
+      "shell_set": 0.0,
+      "split_peak": 0,
+      "spring": 0.020928,
+      "stage": 1,
+      "stages": [
+        0,
+        1,
+        0,
+        0,
+        0
+      ],
+      "total_us": 17771,
+      "tyre_set": 0.0
+    },
+    {
+      "after": 9,
+      "before": 8,
+      "bend": 0.0,
+      "elastic_updates": 52,
+      "force_n": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "frame": {
+        "max": 28958,
+        "n": 110,
+        "p50": 204,
+        "p95": 1208
+      },
+      "height": 6.0,
+      "hits": [
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "layer_work": 0.0,
+          "part": 4,
+          "patches": [
+            4,
+            5,
+            9,
+            10
+          ],
+          "rebuilds": 4,
+          "speed": 10.791,
+          "stage": 2,
+          "surface": "Ground",
+          "tick": 68,
+          "tyre_work": 1119.99913904457,
+          "work": 2241.57935925001
+        }
+      ],
+      "impact_peak": 2278,
+      "kg": 70.0,
+      "kind": 0,
+      "level": 1,
+      "links": 12,
+      "lost": 0,
+      "mode": 0,
+      "peak_tyre": 0.0729599719574464,
+      "permanent": 0.00748898633598757,
+      "rebuilds": 4,
+      "rim_set": 0.00748898633598757,
+      "setup_us": 1480,
+      "shell_set": 0.0,
+      "split_peak": 0,
+      "spring": 0.0729599719574464,
+      "stage": 2,
+      "stages": [
+        0,
+        0,
+        1,
+        0,
+        0
+      ],
+      "total_us": 66574,
+      "tyre_set": 0.00164757699391726
+    },
+    {
+      "after": 8,
+      "before": 8,
+      "bend": 0.124522191281639,
+      "elastic_updates": 80,
+      "force_n": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "frame": {
+        "max": 29359,
+        "n": 382,
+        "p50": 241,
+        "p95": 1427
+      },
+      "height": 35.0,
+      "hits": [
+        {
+          "broken": [
+            4,
+            5,
+            9,
+            10
+          ],
+          "joint_work": 3909.49673581249,
+          "layer_work": 0.0,
+          "part": 4,
+          "patches": [
+            4,
+            5,
+            9,
+            10
+          ],
+          "rebuilds": 13,
+          "speed": 25.9965,
+          "stage": 4,
+          "surface": "Ground",
+          "tick": 162,
+          "tyre_work": 1120.0,
+          "work": 13009.4967358125
+        },
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "layer_work": 0.0,
+          "part": 3,
+          "patches": [
+            3,
+            8
+          ],
+          "rebuilds": 0,
+          "speed": 3.09410435354162,
+          "stage": 1,
+          "surface": "Ground",
+          "tick": 194,
+          "tyre_work": 0.0,
+          "work": 142.166203996487
+        },
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "layer_work": 0.0,
+          "part": 4,
+          "patches": [
+            4
+          ],
+          "rebuilds": 0,
+          "speed": 2.31287243548942,
+          "stage": 1,
+          "surface": "Ground",
+          "tick": 198,
+          "tyre_work": 5.88431679313145,
+          "work": 5.88431679313145
+        },
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "layer_work": 0.0,
+          "part": 5,
+          "patches": [
+            5
+          ],
+          "rebuilds": 0,
+          "speed": 2.31287245751521,
+          "stage": 1,
+          "surface": "Ground",
+          "tick": 198,
+          "tyre_work": 5.8843169052057,
+          "work": 5.8843169052057
+        },
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "layer_work": 0.0,
+          "part": 9,
+          "patches": [
+            9
+          ],
+          "rebuilds": 0,
+          "speed": 2.31287315607981,
+          "stage": 1,
+          "surface": "Ground",
+          "tick": 198,
+          "tyre_work": 5.88432045972603,
+          "work": 5.88432045972603
+        },
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "layer_work": 0.0,
+          "part": 10,
+          "patches": [
+            10
+          ],
+          "rebuilds": 0,
+          "speed": 2.31287317810556,
+          "stage": 1,
+          "surface": "Ground",
+          "tick": 198,
+          "tyre_work": 5.88432057180014,
+          "work": 5.88432057180014
+        }
+      ],
+      "impact_peak": 6841,
+      "kg": 70.0,
+      "kind": 0,
+      "level": 2,
+      "links": 12,
+      "lost": 4,
+      "mode": 0,
+      "peak_tyre": 0.07296,
+      "permanent": 0.124522191281639,
+      "rebuilds": 13,
+      "rim_set": 0.057988161863983,
+      "setup_us": 1508,
+      "shell_set": 0.0,
+      "split_peak": 6841,
+      "spring": 0.07296,
+      "stage": 4,
+      "stages": [
+        0,
+        5,
+        0,
+        0,
+        1
+      ],
+      "total_us": 187984,
+      "tyre_set": 0.0127573956100763
+    },
+    {
+      "after": 8,
+      "before": 8,
+      "bend": 0.0,
+      "elastic_updates": 52,
+      "force_n": [
+        2100.0,
+        0.0,
+        0.0
+      ],
+      "frame": {
+        "max": 1582,
+        "n": 105,
+        "p50": 223,
+        "p95": 1382
+      },
+      "height": 5.0,
+      "hits": [
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "layer_work": 0.0,
+          "part": 5,
+          "patches": [
+            5,
+            10
+          ],
+          "rebuilds": 0,
+          "speed": 6.0,
+          "stage": 1,
+          "surface": "Barrier",
+          "tick": 56,
+          "tyre_work": 40.3352865114625,
+          "work": 693.0
+        },
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "layer_work": 0.0,
+          "part": 5,
+          "patches": [
+            4,
+            9,
+            5,
+            10
+          ],
+          "rebuilds": 0,
+          "speed": 6.25311430615993,
+          "stage": 1,
+          "surface": "Ground",
+          "tick": 67,
+          "tyre_work": 752.702691623613,
+          "work": 752.702691623613
+        }
+      ],
+      "impact_peak": 1429,
+      "kg": 70.0,
+      "kind": 0,
+      "level": 0,
+      "links": 12,
+      "lost": 0,
+      "mode": 1,
+      "peak_tyre": 0.0500303679027268,
+      "permanent": 0.0,
+      "rebuilds": 0,
+      "rim_set": 0.0,
+      "setup_us": 1820,
+      "shell_set": 0.0,
+      "split_peak": 0,
+      "spring": 0.0500303679027268,
+      "stage": 1,
+      "stages": [
+        0,
+        2,
+        0,
+        0,
+        0
+      ],
+      "total_us": 41759,
+      "tyre_set": 0.0
+    },
+    {
+      "after": 14,
+      "before": 8,
+      "bend": 0.059553298790394,
+      "elastic_updates": 22,
+      "force_n": [
+        5250.0,
+        0.0,
+        0.0
+      ],
+      "frame": {
+        "max": 37897,
+        "n": 232,
+        "p50": 268,
+        "p95": 856
+      },
+      "height": 5.0,
+      "hits": [
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "layer_work": 0.0,
+          "part": 5,
+          "patches": [
+            5,
+            10
+          ],
+          "rebuilds": 13,
+          "speed": 15.0,
+          "stage": 3,
+          "surface": "Barrier",
+          "tick": 24,
+          "tyre_work": 40.4830037216771,
+          "work": 4331.25000000001
+        },
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "layer_work": 0.0,
+          "part": 4,
+          "patches": [
+            4,
+            9
+          ],
+          "rebuilds": 0,
+          "speed": 3.3555182002865,
+          "stage": 1,
+          "surface": "Ground",
+          "tick": 75,
+          "tyre_work": 55.375214521004,
+          "work": 216.745421054738
+        },
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "layer_work": 0.0,
+          "part": 6,
+          "patches": [
+            6
+          ],
+          "rebuilds": 0,
+          "speed": 1.57549168362161,
+          "stage": 1,
+          "surface": "Ground",
+          "tick": 162,
+          "tyre_work": 0.0,
+          "work": 47.7818503693467
+        }
+      ],
+      "impact_peak": 5772,
+      "kg": 70.0,
+      "kind": 0,
+      "level": 1,
+      "links": 12,
+      "lost": 0,
+      "mode": 1,
+      "peak_tyre": 0.0161122819404831,
+      "permanent": 0.0595816310488567,
+      "rebuilds": 13,
+      "rim_set": 0.020497193691641,
+      "setup_us": 9411,
+      "shell_set": 0.0,
+      "split_peak": 0,
+      "spring": 0.0161122819404831,
+      "stage": 3,
+      "stages": [
+        0,
+        2,
+        0,
+        1,
+        0
+      ],
+      "total_us": 122820,
+      "tyre_set": 0.00450938261216102
+    },
+    {
+      "after": 9,
+      "before": 9,
+      "bend": 0.138863637155516,
+      "elastic_updates": 58,
+      "force_n": [
+        11550.0,
+        0.0,
+        0.0
+      ],
+      "frame": {
+        "max": 36815,
+        "n": 204,
+        "p50": 285,
+        "p95": 1317
+      },
+      "height": 5.0,
+      "hits": [
+        {
+          "broken": [
+            5,
+            10
+          ],
+          "joint_work": 12942.8341426636,
+          "layer_work": 0.0,
+          "part": 5,
+          "patches": [
+            5,
+            10
+          ],
+          "rebuilds": 13,
+          "speed": 33.0,
+          "stage": 4,
+          "surface": "Barrier",
+          "tick": 12,
+          "tyre_work": 40.4158573364002,
+          "work": 20963.25
+        },
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "layer_work": 0.0,
+          "part": 5,
+          "patches": [
+            5
+          ],
+          "rebuilds": 1,
+          "speed": 9.56365616107688,
+          "stage": 2,
+          "surface": "Ground",
+          "tick": 75,
+          "tyre_work": 40.9477771006722,
+          "work": 100.609871084034
+        },
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "layer_work": 0.0,
+          "part": 10,
+          "patches": [
+            10
+          ],
+          "rebuilds": 1,
+          "speed": 9.46040138432006,
+          "stage": 2,
+          "surface": "Ground",
+          "tick": 76,
+          "tyre_work": 5.35721628915249,
+          "work": 98.4491137876895
+        },
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "layer_work": 0.0,
+          "part": 0,
+          "patches": [
+            0,
+            3
+          ],
+          "rebuilds": 1,
+          "speed": 9.91027209348428,
+          "stage": 2,
+          "surface": "Ground",
+          "tick": 80,
+          "tyre_work": 0.0,
+          "work": 1674.54005508553
+        },
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "layer_work": 0.0,
+          "part": 10,
+          "patches": [
+            10
+          ],
+          "rebuilds": 0,
+          "speed": 3.24980085501329,
+          "stage": 1,
+          "surface": "Ground",
+          "tick": 82,
+          "tyre_work": 2.44992557577246,
+          "work": 11.6173261569696
+        },
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "layer_work": 0.0,
+          "part": 12,
+          "patches": [
+            8,
+            12
+          ],
+          "rebuilds": 1,
+          "speed": 8.01204666149113,
+          "stage": 2,
+          "surface": "Ground",
+          "tick": 86,
+          "tyre_work": 0.0,
+          "work": 1094.48880358579
+        },
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "layer_work": 0.0,
+          "part": 9,
+          "patches": [
+            9
+          ],
+          "rebuilds": 0,
+          "speed": 2.75898770924739,
+          "stage": 1,
+          "surface": "Ground",
+          "tick": 100,
+          "tyre_work": 129.784824715218,
+          "work": 129.784824715218
+        }
+      ],
+      "impact_peak": 6319,
+      "kg": 70.0,
+      "kind": 0,
+      "level": 2,
+      "links": 12,
+      "lost": 2,
+      "mode": 1,
+      "peak_tyre": 0.0583592905344312,
+      "permanent": 0.138863637155516,
+      "rebuilds": 17,
+      "rim_set": 0.0197042850533013,
+      "setup_us": 1801,
+      "shell_set": 0.0,
+      "split_peak": 6319,
+      "spring": 0.0583592905344312,
+      "stage": 4,
+      "stages": [
+        0,
+        2,
+        4,
+        0,
+        1
+      ],
+      "total_us": 157979,
+      "tyre_set": 0.00433494271172629
+    },
+    {
+      "after": 9,
+      "before": 9,
+      "bend": 0.0,
+      "elastic_updates": 29,
+      "force_n": [
+        2100.0,
+        -840.0,
+        735.0
+      ],
+      "frame": {
+        "max": 7301,
+        "n": 195,
+        "p50": 238,
+        "p95": 895
+      },
+      "height": 2.0,
+      "hits": [
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "layer_work": 0.0,
+          "part": 9,
+          "patches": [
+            9
+          ],
+          "rebuilds": 0,
+          "speed": 6.8145,
+          "stage": 1,
+          "surface": "Ground",
+          "tick": 29,
+          "tyre_work": 746.471515915037,
+          "work": 893.9201473125
+        },
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "layer_work": 0.0,
+          "part": 12,
+          "patches": [
+            12
+          ],
+          "rebuilds": 0,
+          "speed": 3.93573150466963,
+          "stage": 1,
+          "surface": "Ground",
+          "tick": 33,
+          "tyre_work": 0.0,
+          "work": 298.182162679345
+        },
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "layer_work": 0.0,
+          "part": 10,
+          "patches": [
+            10
+          ],
+          "rebuilds": 0,
+          "speed": 1.71883432811098,
+          "stage": 1,
+          "surface": "Ground",
+          "tick": 35,
+          "tyre_work": 56.872035364235,
+          "work": 56.872035364235
+        },
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "layer_work": 0.0,
+          "part": 5,
+          "patches": [
+            5
+          ],
+          "rebuilds": 0,
+          "speed": 2.21115354129913,
+          "stage": 1,
+          "surface": "Ground",
+          "tick": 49,
+          "tyre_work": 94.1170996765935,
+          "work": 94.1170996765935
+        },
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "layer_work": 0.0,
+          "part": 1,
+          "patches": [
+            1
+          ],
+          "rebuilds": 0,
+          "speed": 2.08973141064501,
+          "stage": 1,
+          "surface": "Ground",
+          "tick": 115,
+          "tyre_work": 0.0,
+          "work": 84.0643143462507
+        }
+      ],
+      "impact_peak": 1690,
+      "kg": 70.0,
+      "kind": 0,
+      "level": 0,
+      "links": 12,
+      "lost": 0,
+      "mode": 2,
+      "peak_tyre": 0.054516,
+      "permanent": 0.0,
+      "rebuilds": 0,
+      "rim_set": 0.0,
+      "setup_us": 1324,
+      "shell_set": 0.0,
+      "split_peak": 0,
+      "spring": 0.054516,
+      "stage": 1,
+      "stages": [
+        0,
+        5,
+        0,
+        0,
+        0
+      ],
+      "total_us": 78324,
+      "tyre_set": 0.0
+    },
+    {
+      "after": 8,
+      "before": 9,
+      "bend": 0.0456359147102951,
+      "elastic_updates": 27,
+      "force_n": [
+        5250.0,
+        -2100.0,
+        1837.5
+      ],
+      "frame": {
+        "max": 11393,
+        "n": 79,
+        "p50": 316,
+        "p95": 3728
+      },
+      "height": 2.0,
+      "hits": [
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "layer_work": 0.0,
+          "part": 12,
+          "patches": [
+            12
+          ],
+          "rebuilds": 9,
+          "speed": 15.0,
+          "stage": 3,
+          "surface": "Barrier",
+          "tick": 19,
+          "tyre_work": 0.0,
+          "work": 4331.25
+        },
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "layer_work": 0.0,
+          "part": 10,
+          "patches": [
+            10
+          ],
+          "rebuilds": 0,
+          "speed": 2.66315848106845,
+          "stage": 1,
+          "surface": "Ground",
+          "tick": 30,
+          "tyre_work": 136.528952084271,
+          "work": 136.528952084271
+        },
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "layer_work": 0.0,
+          "part": 5,
+          "patches": [
+            5
+          ],
+          "rebuilds": 0,
+          "speed": 2.55758682605308,
+          "stage": 1,
+          "surface": "Ground",
+          "tick": 35,
+          "tyre_work": 125.919069676406,
+          "work": 125.919069676406
+        },
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "layer_work": 0.0,
+          "part": 4,
+          "patches": [
+            4
+          ],
+          "rebuilds": 0,
+          "speed": 2.38223037784311,
+          "stage": 1,
+          "surface": "Ground",
+          "tick": 36,
+          "tyre_work": 109.244165282532,
+          "work": 109.244165282532
+        }
+      ],
+      "impact_peak": 4020,
+      "kg": 70.0,
+      "kind": 0,
+      "level": 1,
+      "links": 12,
+      "lost": 0,
+      "mode": 2,
+      "peak_tyre": 0.0213052678485476,
+      "permanent": 0.137447665824366,
+      "rebuilds": 9,
+      "rim_set": 0.0,
+      "setup_us": 1656,
+      "shell_set": 0.0,
+      "split_peak": 0,
+      "spring": 0.04,
+      "stage": 3,
+      "stages": [
+        0,
+        3,
+        0,
+        1,
+        0
+      ],
+      "total_us": 57222,
+      "tyre_set": 0.0
+    },
+    {
+      "after": 8,
+      "before": 9,
+      "bend": 0.0747908087055517,
+      "elastic_updates": 34,
+      "force_n": [
+        11550.0,
+        -4620.0,
+        4042.5
+      ],
+      "frame": {
+        "max": 16634,
+        "n": 87,
+        "p50": 341,
+        "p95": 1370
+      },
+      "height": 2.0,
+      "hits": [
+        {
+          "broken": [
+            12
+          ],
+          "joint_work": 14033.25,
+          "layer_work": 0.0,
+          "part": 12,
+          "patches": [
+            12
+          ],
+          "rebuilds": 9,
+          "speed": 33.0,
+          "stage": 4,
+          "surface": "Barrier",
+          "tick": 10,
+          "tyre_work": 0.0,
+          "work": 20963.25
+        },
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "layer_work": 0.0,
+          "part": 9,
+          "patches": [
+            9
+          ],
+          "rebuilds": 0,
+          "speed": 2.51640087568696,
+          "stage": 1,
+          "surface": "Ground",
+          "tick": 25,
+          "tyre_work": 118.413511965857,
+          "work": 118.413511965857
+        },
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "layer_work": 0.0,
+          "part": 4,
+          "patches": [
+            4
+          ],
+          "rebuilds": 0,
+          "speed": 2.80459408086169,
+          "stage": 1,
+          "surface": "Ground",
+          "tick": 32,
+          "tyre_work": 147.089486822162,
+          "work": 147.089486822162
+        },
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "layer_work": 0.0,
+          "part": 5,
+          "patches": [
+            5
+          ],
+          "rebuilds": 0,
+          "speed": 3.93639004389417,
+          "stage": 1,
+          "surface": "Ground",
+          "tick": 35,
+          "tyre_work": 289.759615002414,
+          "work": 289.759615002414
+        },
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "layer_work": 0.0,
+          "part": 12,
+          "patches": [
+            12
+          ],
+          "rebuilds": 0,
+          "speed": 3.16587209024229,
+          "stage": 1,
+          "surface": "Ground",
+          "tick": 36,
+          "tyre_work": 0.0,
+          "work": 5.51251035047631
+        }
+      ],
+      "impact_peak": 16634,
+      "kg": 70.0,
+      "kind": 0,
+      "level": 2,
+      "links": 12,
+      "lost": 1,
+      "mode": 2,
+      "peak_tyre": 0.0314911203511534,
+      "permanent": 0.192126364745182,
+      "rebuilds": 9,
+      "rim_set": 0.0,
+      "setup_us": 3224,
+      "shell_set": 0.0,
+      "split_peak": 6532,
+      "spring": 0.04,
+      "stage": 4,
+      "stages": [
+        0,
+        4,
+        0,
+        0,
+        1
+      ],
+      "total_us": 61593,
+      "tyre_set": 0.0
+    },
+    {
+      "after": 10,
+      "before": 9,
+      "bend": 0.0,
+      "elastic_updates": 24,
+      "force_n": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "frame": {
+        "max": 34075,
+        "n": 53,
+        "p50": 237,
+        "p95": 2866
+      },
+      "height": 0.35,
+      "hits": [
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "layer_work": 0.0,
+          "part": 3,
+          "patches": [
+            3,
+            4,
+            10,
+            11
+          ],
+          "rebuilds": 0,
+          "speed": 2.616,
+          "stage": 1,
+          "surface": "Ground",
+          "tick": 18,
+          "tyre_work": 1915.8255072,
+          "work": 1915.8255072
+        }
+      ],
+      "impact_peak": 1565,
+      "kg": 1018.0,
+      "kind": 1,
+      "level": 0,
+      "links": 15,
+      "lost": 0,
+      "mode": 0,
+      "peak_tyre": 0.020928,
+      "permanent": 0.0,
+      "rebuilds": 0,
+      "rim_set": 0.0,
+      "setup_us": 1563,
+      "shell_set": 0.0,
+      "split_peak": 0,
+      "spring": 0.020928,
+      "stage": 1,
+      "stages": [
+        0,
+        1,
+        0,
+        0,
+        0
+      ],
+      "total_us": 59597,
+      "tyre_set": 0.0
+    },
+    {
+      "after": 8,
+      "before": 9,
+      "bend": 0.0,
+      "elastic_updates": 60,
+      "force_n": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "frame": {
+        "max": 25169,
+        "n": 110,
+        "p50": 216,
+        "p95": 1112
+      },
+      "height": 6.0,
+      "hits": [
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "layer_work": 0.0,
+          "part": 3,
+          "patches": [
+            3,
+            4,
+            10,
+            11
+          ],
+          "rebuilds": 4,
+          "speed": 10.791,
+          "stage": 2,
+          "surface": "Ground",
+          "tick": 68,
+          "tyre_work": 16287.9963722535,
+          "work": 32598.9683959499
+        }
+      ],
+      "impact_peak": 2427,
+      "kg": 1018.0,
+      "kind": 1,
+      "level": 1,
+      "links": 15,
+      "lost": 0,
+      "mode": 0,
+      "peak_tyre": 0.0863279999999999,
+      "permanent": 0.00971967687531305,
+      "rebuilds": 4,
+      "rim_set": 0.00971967687531305,
+      "setup_us": 2330,
+      "shell_set": 0.0,
+      "split_peak": 0,
+      "spring": 0.0863279999999999,
+      "stage": 2,
+      "stages": [
+        0,
+        0,
+        1,
+        0,
+        0
+      ],
+      "total_us": 62736,
+      "tyre_set": 0.00213832891256887
+    },
+    {
+      "after": 9,
+      "before": 9,
+      "bend": 0.151832035419352,
+      "elastic_updates": 96,
+      "force_n": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "frame": {
+        "max": 23046,
+        "n": 478,
+        "p50": 226,
+        "p95": 1021
+      },
+      "height": 35.0,
+      "hits": [
+        {
+          "broken": [
+            3,
+            4,
+            10,
+            11
+          ],
+          "joint_work": 56855.252529386,
+          "layer_work": 0.0,
+          "part": 3,
+          "patches": [
+            3,
+            4,
+            10,
+            11
+          ],
+          "rebuilds": 16,
+          "speed": 25.9964999999999,
+          "stage": 4,
+          "surface": "Ground",
+          "tick": 162,
+          "tyre_work": 16288.0,
+          "work": 189195.252529386
+        },
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "layer_work": 0.0,
+          "part": 2,
+          "patches": [
+            2,
+            9
+          ],
+          "rebuilds": 0,
+          "speed": 3.2983987127831,
+          "stage": 1,
+          "surface": "Ground",
+          "tick": 195,
+          "tyre_work": 0.0,
+          "work": 2590.9372234107
+        },
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "layer_work": 0.0,
+          "part": 3,
+          "patches": [
+            3
+          ],
+          "rebuilds": 0,
+          "speed": 2.40185055951764,
+          "stage": 1,
+          "surface": "Ground",
+          "tick": 200,
+          "tyre_work": 60.2848598521671,
+          "work": 60.2848598521671
+        },
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "layer_work": 0.0,
+          "part": 4,
+          "patches": [
+            4
+          ],
+          "rebuilds": 0,
+          "speed": 2.40185258467316,
+          "stage": 1,
+          "surface": "Ground",
+          "tick": 200,
+          "tyre_work": 60.2849615123368,
+          "work": 60.2849615123368
+        },
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "layer_work": 0.0,
+          "part": 10,
+          "patches": [
+            10
+          ],
+          "rebuilds": 0,
+          "speed": 2.40186576709168,
+          "stage": 1,
+          "surface": "Ground",
+          "tick": 200,
+          "tyre_work": 60.2856232546764,
+          "work": 60.2856232546764
+        },
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "layer_work": 0.0,
+          "part": 11,
+          "patches": [
+            11
+          ],
+          "rebuilds": 0,
+          "speed": 2.4018677921214,
+          "stage": 1,
+          "surface": "Ground",
+          "tick": 200,
+          "tyre_work": 60.2857249091749,
+          "work": 60.2857249091749
+        }
+      ],
+      "impact_peak": 23046,
+      "kg": 1018.0,
+      "kind": 1,
+      "level": 2,
+      "links": 15,
+      "lost": 4,
+      "mode": 0,
+      "peak_tyre": 0.08892,
+      "permanent": 0.151832035419352,
+      "rebuilds": 16,
+      "rim_set": 0.0752845736115659,
+      "setup_us": 1766,
+      "shell_set": 0.0,
+      "split_peak": 23046,
+      "spring": 0.08892,
+      "stage": 4,
+      "stages": [
+        0,
+        5,
+        0,
+        0,
+        1
+      ],
+      "total_us": 215074,
+      "tyre_set": 0.0165626061945445
+    },
+    {
+      "after": 9,
+      "before": 8,
+      "bend": 0.0,
+      "elastic_updates": 60,
+      "force_n": [
+        30540.0,
+        0.0,
+        0.0
+      ],
+      "frame": {
+        "max": 34246,
+        "n": 118,
+        "p50": 276,
+        "p95": 1951
+      },
+      "height": 5.0,
+      "hits": [
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "layer_work": 0.0,
+          "part": 4,
+          "patches": [
+            4,
+            11
+          ],
+          "rebuilds": 0,
+          "speed": 6.0,
+          "stage": 1,
+          "surface": "Barrier",
+          "tick": 52,
+          "tyre_work": 1695.71327676661,
+          "work": 10078.2
+        },
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "layer_work": 0.0,
+          "part": 4,
+          "patches": [
+            4,
+            11
+          ],
+          "rebuilds": 0,
+          "speed": 5.55104847657556,
+          "stage": 1,
+          "surface": "Ground",
+          "tick": 80,
+          "tyre_work": 8626.41826604224,
+          "work": 8626.41826604224
+        },
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "layer_work": 0.0,
+          "part": 10,
+          "patches": [
+            3,
+            10
+          ],
+          "rebuilds": 0,
+          "speed": 5.56887294364202,
+          "stage": 1,
+          "surface": "Ground",
+          "tick": 81,
+          "tyre_work": 8681.90622418676,
+          "work": 8681.90622418676
+        }
+      ],
+      "impact_peak": 1494,
+      "kg": 1018.0,
+      "kind": 1,
+      "level": 0,
+      "links": 15,
+      "lost": 0,
+      "mode": 1,
+      "peak_tyre": 0.0445509835491362,
+      "permanent": 0.0,
+      "rebuilds": 0,
+      "rim_set": 0.0,
+      "setup_us": 3100,
+      "shell_set": 0.0,
+      "split_peak": 0,
+      "spring": 0.0445509835491362,
+      "stage": 1,
+      "stages": [
+        0,
+        3,
+        0,
+        0,
+        0
+      ],
+      "total_us": 91264,
+      "tyre_set": 0.0
+    },
+    {
+      "after": 9,
+      "before": 9,
+      "bend": 0.0601470403358355,
+      "elastic_updates": 65,
+      "force_n": [
+        76350.0,
+        0.0,
+        0.0
+      ],
+      "frame": {
+        "max": 12914,
+        "n": 152,
+        "p50": 319,
+        "p95": 1830
+      },
+      "height": 5.0,
+      "hits": [
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "layer_work": 0.0,
+          "part": 4,
+          "patches": [
+            4,
+            11
+          ],
+          "rebuilds": 16,
+          "speed": 15.0,
+          "stage": 3,
+          "surface": "Barrier",
+          "tick": 22,
+          "tyre_work": 1692.78113478246,
+          "work": 62988.75
+        },
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "layer_work": 0.0,
+          "part": 11,
+          "patches": [
+            11
+          ],
+          "rebuilds": 1,
+          "speed": 9.19761298514408,
+          "stage": 2,
+          "surface": "Ground",
+          "tick": 89,
+          "tyre_work": 9142.73096249261,
+          "work": 23682.6738906263
+        },
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "layer_work": 0.0,
+          "part": 4,
+          "patches": [
+            4
+          ],
+          "rebuilds": 0,
+          "speed": 4.72832418030244,
+          "stage": 1,
+          "surface": "Ground",
+          "tick": 90,
+          "tyre_work": 6258.85602265148,
+          "work": 6258.85602265148
+        },
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "layer_work": 0.0,
+          "part": 3,
+          "patches": [
+            3
+          ],
+          "rebuilds": 0,
+          "speed": 5.48161222424949,
+          "stage": 1,
+          "surface": "Ground",
+          "tick": 98,
+          "tyre_work": 8411.95791794276,
+          "work": 8411.95791794276
+        },
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "layer_work": 0.0,
+          "part": 10,
+          "patches": [
+            10
+          ],
+          "rebuilds": 0,
+          "speed": 1.78373873002891,
+          "stage": 1,
+          "surface": "Ground",
+          "tick": 112,
+          "tyre_work": 890.723593768596,
+          "work": 890.723593768596
+        },
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "layer_work": 0.0,
+          "part": 4,
+          "patches": [
+            4,
+            11
+          ],
+          "rebuilds": 0,
+          "speed": 2.06663149271337,
+          "stage": 1,
+          "surface": "Ground",
+          "tick": 120,
+          "tyre_work": 1195.65685518258,
+          "work": 1195.65685518258
+        }
+      ],
+      "impact_peak": 12914,
+      "kg": 1018.0,
+      "kind": 1,
+      "level": 1,
+      "links": 15,
+      "lost": 0,
+      "mode": 1,
+      "peak_tyre": 0.066619833634231,
+      "permanent": 0.0601470403358355,
+      "rebuilds": 17,
+      "rim_set": 0.0462668121901664,
+      "setup_us": 2044,
+      "shell_set": 0.0,
+      "split_peak": 0,
+      "spring": 0.066619833634231,
+      "stage": 3,
+      "stages": [
+        0,
+        4,
+        1,
+        1,
+        0
+      ],
+      "total_us": 95821,
+      "tyre_set": 0.0101786986818366
+    },
+    {
+      "after": 9,
+      "before": 8,
+      "bend": 0.149932812921819,
+      "elastic_updates": 74,
+      "force_n": [
+        167970.0,
+        0.0,
+        0.0
+      ],
+      "frame": {
+        "max": 15706,
+        "n": 385,
+        "p50": 265,
+        "p95": 992
+      },
+      "height": 5.0,
+      "hits": [
+        {
+          "broken": [
+            4,
+            11
+          ],
+          "joint_work": 187117.200627242,
+          "layer_work": 0.0,
+          "part": 4,
+          "patches": [
+            4,
+            11
+          ],
+          "rebuilds": 16,
+          "speed": 33.0,
+          "stage": 4,
+          "surface": "Barrier",
+          "tick": 11,
+          "tyre_work": 1696.34937275795,
+          "work": 304865.55
+        },
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "layer_work": 0.0,
+          "part": 4,
+          "patches": [
+            4
+          ],
+          "rebuilds": 1,
+          "speed": 9.44106077120494,
+          "stage": 2,
+          "surface": "Ground",
+          "tick": 79,
+          "tyre_work": 66.0787576534747,
+          "work": 931.446417674361
+        },
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "layer_work": 0.0,
+          "part": 11,
+          "patches": [
+            11
+          ],
+          "rebuilds": 1,
+          "speed": 9.99693088957127,
+          "stage": 2,
+          "surface": "Ground",
+          "tick": 79,
+          "tyre_work": 71.2215339873409,
+          "work": 1044.35865435353
+        },
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "layer_work": 0.0,
+          "part": 15,
+          "patches": [
+            8,
+            12,
+            13,
+            15
+          ],
+          "rebuilds": 4,
+          "speed": 10.3741457996398,
+          "stage": 2,
+          "surface": "Ground",
+          "tick": 91,
+          "tyre_work": 0.0,
+          "work": 27879.7125227495
+        },
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "layer_work": 0.0,
+          "part": 2,
+          "patches": [
+            1,
+            2,
+            7
+          ],
+          "rebuilds": 1,
+          "speed": 4.72094508991589,
+          "stage": 2,
+          "surface": "Ground",
+          "tick": 92,
+          "tyre_work": 0.0,
+          "work": 5773.53090450536
+        }
+      ],
+      "impact_peak": 7969,
+      "kg": 1018.0,
+      "kind": 1,
+      "level": 2,
+      "links": 15,
+      "lost": 2,
+      "mode": 1,
+      "peak_tyre": 0.0304335998497561,
+      "permanent": 0.495649441238093,
+      "rebuilds": 23,
+      "rim_set": 0.0415905434184146,
+      "setup_us": 1589,
+      "shell_set": 0.441429007588222,
+      "split_peak": 7969,
+      "spring": 0.0352720957187755,
+      "stage": 4,
+      "stages": [
+        0,
+        0,
+        4,
+        0,
+        1
+      ],
+      "total_us": 177377,
+      "tyre_set": 0.00914991955205121
+    },
+    {
+      "after": 9,
+      "before": 8,
+      "bend": 0.0,
+      "elastic_updates": 35,
+      "force_n": [
+        30540.0,
+        -12216.0,
+        10689.0
+      ],
+      "frame": {
+        "max": 3205,
+        "n": 91,
+        "p50": 330,
+        "p95": 1436
+      },
+      "height": 2.0,
+      "hits": [
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "layer_work": 0.0,
+          "part": 10,
+          "patches": [
+            10
+          ],
+          "rebuilds": 0,
+          "speed": 6.978,
+          "stage": 1,
+          "surface": "Ground",
+          "tick": 30,
+          "tyre_work": 11709.7655407064,
+          "work": 13631.4608958
+        },
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "layer_work": 0.0,
+          "part": 11,
+          "patches": [
+            11
+          ],
+          "rebuilds": 0,
+          "speed": 5.00226406145906,
+          "stage": 1,
+          "surface": "Ground",
+          "tick": 37,
+          "tyre_work": 7005.08967507113,
+          "work": 7005.08967507113
+        },
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "layer_work": 0.0,
+          "part": 4,
+          "patches": [
+            4
+          ],
+          "rebuilds": 0,
+          "speed": 2.98440494442941,
+          "stage": 1,
+          "surface": "Ground",
+          "tick": 53,
+          "tyre_work": 2493.4230706101,
+          "work": 2493.4230706101
+        },
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "layer_work": 0.0,
+          "part": 3,
+          "patches": [
+            3
+          ],
+          "rebuilds": 0,
+          "speed": 2.27720727797669,
+          "stage": 1,
+          "surface": "Ground",
+          "tick": 57,
+          "tyre_work": 1451.72915267425,
+          "work": 1451.72915267425
+        }
+      ],
+      "impact_peak": 1436,
+      "kg": 1018.0,
+      "kind": 1,
+      "level": 0,
+      "links": 15,
+      "lost": 0,
+      "mode": 2,
+      "peak_tyre": 0.055824,
+      "permanent": 0.0,
+      "rebuilds": 0,
+      "rim_set": 0.0,
+      "setup_us": 1637,
+      "shell_set": 0.0,
+      "split_peak": 0,
+      "spring": 0.055824,
+      "stage": 1,
+      "stages": [
+        0,
+        4,
+        0,
+        0,
+        0
+      ],
+      "total_us": 44677,
+      "tyre_set": 0.0
+    },
+    {
+      "after": 8,
+      "before": 8,
+      "bend": 0.0770783778309814,
+      "elastic_updates": 49,
+      "force_n": [
+        76350.0,
+        -30540.0,
+        26722.5
+      ],
+      "frame": {
+        "max": 6045,
+        "n": 99,
+        "p50": 430,
+        "p95": 2099
+      },
+      "height": 2.0,
+      "hits": [
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "layer_work": 0.0,
+          "part": 9,
+          "patches": [
+            9
+          ],
+          "rebuilds": 11,
+          "speed": 15.0,
+          "stage": 3,
+          "surface": "Barrier",
+          "tick": 16,
+          "tyre_work": 0.0,
+          "work": 62988.75
+        },
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "layer_work": 0.0,
+          "part": 10,
+          "patches": [
+            10
+          ],
+          "rebuilds": 0,
+          "speed": 4.10472798594305,
+          "stage": 1,
+          "surface": "Ground",
+          "tick": 23,
+          "tyre_work": 4716.81927521163,
+          "work": 4716.81927521163
+        },
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "layer_work": 0.0,
+          "part": 3,
+          "patches": [
+            3
+          ],
+          "rebuilds": 0,
+          "speed": 5.72845785873604,
+          "stage": 1,
+          "surface": "Ground",
+          "tick": 30,
+          "tyre_work": 8565.97038132794,
+          "work": 9186.62348153617
+        },
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "layer_work": 0.0,
+          "part": 4,
+          "patches": [
+            4
+          ],
+          "rebuilds": 0,
+          "speed": 3.63704444390567,
+          "stage": 1,
+          "surface": "Ground",
+          "tick": 45,
+          "tyre_work": 3703.20443573029,
+          "work": 3703.20443573029
+        },
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "layer_work": 0.0,
+          "part": 11,
+          "patches": [
+            11
+          ],
+          "rebuilds": 0,
+          "speed": 1.97375101030927,
+          "stage": 1,
+          "surface": "Ground",
+          "tick": 64,
+          "tyre_work": 1090.59926954259,
+          "work": 1090.59926954259
+        },
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "layer_work": 0.0,
+          "part": 10,
+          "patches": [
+            10
+          ],
+          "rebuilds": 0,
+          "speed": 2.50906267217655,
+          "stage": 1,
+          "surface": "Ground",
+          "tick": 67,
+          "tyre_work": 1762.39596824008,
+          "work": 1762.39596824008
+        }
+      ],
+      "impact_peak": 4694,
+      "kg": 1018.0,
+      "kind": 1,
+      "level": 1,
+      "links": 15,
+      "lost": 0,
+      "mode": 2,
+      "peak_tyre": 0.0458276628698884,
+      "permanent": 0.152826283238222,
+      "rebuilds": 11,
+      "rim_set": 0.0,
+      "setup_us": 7539,
+      "shell_set": 0.0,
+      "split_peak": 0,
+      "spring": 0.0458276628698884,
+      "stage": 3,
+      "stages": [
+        0,
+        5,
+        0,
+        1,
+        0
+      ],
+      "total_us": 69211,
+      "tyre_set": 0.0
+    },
+    {
+      "after": 8,
+      "before": 9,
+      "bend": 0.151337200925109,
+      "elastic_updates": 52,
+      "force_n": [
+        167970.0,
+        -67188.0,
+        58789.5
+      ],
+      "frame": {
+        "max": 7023,
+        "n": 130,
+        "p50": 371,
+        "p95": 1142
+      },
+      "height": 2.0,
+      "hits": [
+        {
+          "broken": [
+            9
+          ],
+          "joint_work": 190849.55,
+          "layer_work": 0.0,
+          "part": 9,
+          "patches": [
+            9
+          ],
+          "rebuilds": 11,
+          "speed": 33.0,
+          "stage": 4,
+          "surface": "Barrier",
+          "tick": 9,
+          "tyre_work": 0.0,
+          "work": 304865.55
+        },
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "layer_work": 0.0,
+          "part": 9,
+          "patches": [
+            9
+          ],
+          "rebuilds": 0,
+          "speed": 2.27689456722132,
+          "stage": 1,
+          "surface": "Barrier",
+          "tick": 15,
+          "tyre_work": 0.0,
+          "work": 65.5807482085607
+        },
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "layer_work": 0.0,
+          "part": 10,
+          "patches": [
+            10
+          ],
+          "rebuilds": 0,
+          "speed": 4.03780204473262,
+          "stage": 1,
+          "surface": "Ground",
+          "tick": 21,
+          "tyre_work": 4358.01786270905,
+          "work": 4358.01786270905
+        },
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "layer_work": 0.0,
+          "part": 9,
+          "patches": [
+            9
+          ],
+          "rebuilds": 0,
+          "speed": 2.12531362360242,
+          "stage": 1,
+          "surface": "Ground",
+          "tick": 23,
+          "tyre_work": 0.0,
+          "work": 57.1395186831761
+        },
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "layer_work": 0.0,
+          "part": 3,
+          "patches": [
+            3
+          ],
+          "rebuilds": 0,
+          "speed": 5.53588768929327,
+          "stage": 1,
+          "surface": "Ground",
+          "tick": 28,
+          "tyre_work": 8191.68983551372,
+          "work": 8191.68983551372
+        },
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "layer_work": 0.0,
+          "part": 4,
+          "patches": [
+            4
+          ],
+          "rebuilds": 0,
+          "speed": 4.31643174809981,
+          "stage": 1,
+          "surface": "Ground",
+          "tick": 43,
+          "tyre_work": 4980.22214552386,
+          "work": 4980.22214552386
+        },
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "layer_work": 0.0,
+          "part": 11,
+          "patches": [
+            11
+          ],
+          "rebuilds": 0,
+          "speed": 2.51650277791857,
+          "stage": 1,
+          "surface": "Ground",
+          "tick": 61,
+          "tyre_work": 1692.75375961897,
+          "work": 1692.75375961897
+        }
+      ],
+      "impact_peak": 7023,
+      "kg": 1018.0,
+      "kind": 1,
+      "level": 2,
+      "links": 15,
+      "lost": 1,
+      "mode": 2,
+      "peak_tyre": 0.0442871015143462,
+      "permanent": 0.204956404302521,
+      "rebuilds": 11,
+      "rim_set": 0.0,
+      "setup_us": 1532,
+      "shell_set": 0.0,
+      "split_peak": 7023,
+      "spring": 0.0442871015143462,
+      "stage": 4,
+      "stages": [
+        0,
+        6,
+        0,
+        0,
+        1
+      ],
+      "total_us": 72073,
+      "tyre_set": 0.0
+    },
+    {
+      "after": 9,
+      "before": 9,
+      "bend": 0.0,
+      "elastic_updates": 20,
+      "force_n": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "frame": {
+        "max": 2112,
+        "n": 52,
+        "p50": 271,
+        "p95": 1223
+      },
+      "height": 0.35,
+      "hits": [
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "layer_work": 0.0,
+          "part": 8,
+          "patches": [
+            8,
+            12,
+            18,
+            22
+          ],
+          "rebuilds": 0,
+          "speed": 2.616,
+          "stage": 1,
+          "surface": "Ground",
+          "tick": 18,
+          "tyre_work": 0.0,
+          "work": 5931.9076608
+        }
+      ],
+      "impact_peak": 879,
+      "kg": 3152.0,
+      "kind": 2,
+      "level": 0,
+      "links": 24,
+      "lost": 0,
+      "mode": 0,
+      "peak_tyre": 0.0,
+      "permanent": 0.0,
+      "rebuilds": 0,
+      "rim_set": 0.0,
+      "setup_us": 2149,
+      "shell_set": 0.0,
+      "split_peak": 0,
+      "spring": 0.015696,
+      "stage": 1,
+      "stages": [
+        0,
+        1,
+        0,
+        0,
+        0
+      ],
+      "total_us": 21991,
+      "tyre_set": 0.0
+    },
+    {
+      "after": 9,
+      "before": 8,
+      "bend": 0.0,
+      "elastic_updates": 24,
+      "force_n": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "frame": {
+        "max": 2692,
+        "n": 109,
+        "p50": 220,
+        "p95": 716
+      },
+      "height": 6.0,
+      "hits": [
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "layer_work": 0.0,
+          "part": 8,
+          "patches": [
+            8,
+            12,
+            18,
+            22
+          ],
+          "rebuilds": 4,
+          "speed": 10.6275,
+          "stage": 2,
+          "surface": "Ground",
+          "tick": 68,
+          "tyre_work": 0.0,
+          "work": 97899.6479175003
+        }
+      ],
+      "impact_peak": 1502,
+      "kg": 3152.0,
+      "kind": 2,
+      "level": 1,
+      "links": 24,
+      "lost": 0,
+      "mode": 0,
+      "peak_tyre": 0.0,
+      "permanent": 0.0287397478372365,
+      "rebuilds": 4,
+      "rim_set": 0.0,
+      "setup_us": 3641,
+      "shell_set": 0.0,
+      "split_peak": 0,
+      "spring": 0.0180000000007179,
+      "stage": 2,
+      "stages": [
+        0,
+        0,
+        1,
+        0,
+        0
+      ],
+      "total_us": 34088,
+      "tyre_set": 0.0
+    },
+    {
+      "after": 8,
+      "before": 8,
+      "bend": 0.27461703887772,
+      "elastic_updates": 28,
+      "force_n": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "frame": {
+        "max": 14246,
+        "n": 252,
+        "p50": 246,
+        "p95": 845
+      },
+      "height": 35.0,
+      "hits": [
+        {
+          "broken": [
+            8,
+            12,
+            18,
+            22
+          ],
+          "joint_work": 232775.053018299,
+          "layer_work": 0.0,
+          "part": 8,
+          "patches": [
+            8,
+            12,
+            18,
+            22
+          ],
+          "rebuilds": 25,
+          "speed": 25.9965,
+          "stage": 4,
+          "surface": "Ground",
+          "tick": 162,
+          "tyre_work": 0.0,
+          "work": 585799.0530183
+        },
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "layer_work": 0.0,
+          "part": 11,
+          "patches": [
+            11,
+            21
+          ],
+          "rebuilds": 0,
+          "speed": 2.07786980233525,
+          "stage": 1,
+          "surface": "Ground",
+          "tick": 192,
+          "tyre_work": 0.0,
+          "work": 3580.97009407981
+        },
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "layer_work": 0.0,
+          "part": 17,
+          "patches": [
+            7,
+            17
+          ],
+          "rebuilds": 0,
+          "speed": 1.60319661367267,
+          "stage": 1,
+          "surface": "Ground",
+          "tick": 193,
+          "tyre_work": 0.0,
+          "work": 2131.75654350672
+        }
+      ],
+      "impact_peak": 14246,
+      "kg": 3152.0,
+      "kind": 2,
+      "level": 2,
+      "links": 24,
+      "lost": 4,
+      "mode": 0,
+      "peak_tyre": 0.0,
+      "permanent": 0.277973309756856,
+      "rebuilds": 25,
+      "rim_set": 0.0,
+      "setup_us": 1948,
+      "shell_set": 0.0,
+      "split_peak": 14246,
+      "spring": 0.018,
+      "stage": 4,
+      "stages": [
+        0,
+        2,
+        0,
+        0,
+        1
+      ],
+      "total_us": 98825,
+      "tyre_set": 0.0
+    },
+    {
+      "after": 8,
+      "before": 8,
+      "bend": 0.0,
+      "elastic_updates": 44,
+      "force_n": [
+        94560.0,
+        0.0,
+        0.0
+      ],
+      "frame": {
+        "max": 3742,
+        "n": 197,
+        "p50": 311,
+        "p95": 1119
+      },
+      "height": 5.0,
+      "hits": [
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "layer_work": 0.0,
+          "part": 20,
+          "patches": [
+            20,
+            24
+          ],
+          "rebuilds": 0,
+          "speed": 6.0,
+          "stage": 1,
+          "surface": "Barrier",
+          "tick": 22,
+          "tyre_work": 0.0,
+          "work": 31204.8
+        },
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "layer_work": 0.0,
+          "part": 10,
+          "patches": [
+            8,
+            10,
+            12,
+            14
+          ],
+          "rebuilds": 4,
+          "speed": 10.2847860740201,
+          "stage": 2,
+          "surface": "Ground",
+          "tick": 66,
+          "tyre_work": 0.0,
+          "work": 91687.3515531878
+        }
+      ],
+      "impact_peak": 2487,
+      "kg": 3152.0,
+      "kind": 2,
+      "level": 0,
+      "links": 24,
+      "lost": 0,
+      "mode": 1,
+      "peak_tyre": 0.0,
+      "permanent": 0.0926858151701992,
+      "rebuilds": 4,
+      "rim_set": 0.0,
+      "setup_us": 6124,
+      "shell_set": 0.0,
+      "split_peak": 0,
+      "spring": 0.032039563688927,
+      "stage": 2,
+      "stages": [
+        0,
+        1,
+        1,
+        0,
+        0
+      ],
+      "total_us": 86763,
+      "tyre_set": 0.0
+    },
+    {
+      "after": 9,
+      "before": 8,
+      "bend": 0.0547395939576222,
+      "elastic_updates": 30,
+      "force_n": [
+        236400.0,
+        0.0,
+        0.0
+      ],
+      "frame": {
+        "max": 6266,
+        "n": 134,
+        "p50": 330,
+        "p95": 1393
+      },
+      "height": 5.0,
+      "hits": [
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "layer_work": 0.0,
+          "part": 20,
+          "patches": [
+            20,
+            24
+          ],
+          "rebuilds": 21,
+          "speed": 15.0,
+          "stage": 3,
+          "surface": "Barrier",
+          "tick": 10,
+          "tyre_work": 0.0,
+          "work": 195030.0
+        },
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "layer_work": 0.0,
+          "part": 8,
+          "patches": [
+            8,
+            12
+          ],
+          "rebuilds": 2,
+          "speed": 9.64278535593615,
+          "stage": 2,
+          "surface": "Ground",
+          "tick": 70,
+          "tyre_work": 0.0,
+          "work": 80597.9326058252
+        }
+      ],
+      "impact_peak": 6266,
+      "kg": 3152.0,
+      "kind": 2,
+      "level": 1,
+      "links": 24,
+      "lost": 0,
+      "mode": 1,
+      "peak_tyre": 0.0,
+      "permanent": 0.521670216953234,
+      "rebuilds": 23,
+      "rim_set": 0.0,
+      "setup_us": 2370,
+      "shell_set": 0.0,
+      "split_peak": 0,
+      "spring": 0.039,
+      "stage": 3,
+      "stages": [
+        0,
+        0,
+        1,
+        1,
+        0
+      ],
+      "total_us": 71356,
+      "tyre_set": 0.0
+    },
+    {
+      "after": 9,
+      "before": 8,
+      "bend": 0.114626607276273,
+      "elastic_updates": 54,
+      "force_n": [
+        520080.0,
+        0.0,
+        0.0
+      ],
+      "frame": {
+        "max": 20894,
+        "n": 160,
+        "p50": 328,
+        "p95": 1668
+      },
+      "height": 5.0,
+      "hits": [
+        {
+          "broken": [
+            20,
+            24
+          ],
+          "joint_work": 549945.2,
+          "layer_work": 0.0,
+          "part": 20,
+          "patches": [
+            20,
+            24
+          ],
+          "rebuilds": 21,
+          "speed": 33.0,
+          "stage": 4,
+          "surface": "Barrier",
+          "tick": 6,
+          "tyre_work": 0.0,
+          "work": 943945.2
+        },
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "layer_work": 0.0,
+          "part": 22,
+          "patches": [
+            18,
+            22
+          ],
+          "rebuilds": 2,
+          "speed": 9.76041008396006,
+          "stage": 2,
+          "surface": "Ground",
+          "tick": 69,
+          "tyre_work": 0.0,
+          "work": 70577.5234694873
+        },
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "layer_work": 0.0,
+          "part": 20,
+          "patches": [
+            20
+          ],
+          "rebuilds": 1,
+          "speed": 10.8295325791372,
+          "stage": 2,
+          "surface": "Ground",
+          "tick": 84,
+          "tyre_work": 0.0,
+          "work": 7385.63091120641
+        },
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "layer_work": 0.0,
+          "part": 24,
+          "patches": [
+            24
+          ],
+          "rebuilds": 1,
+          "speed": 10.8279100807699,
+          "stage": 2,
+          "surface": "Ground",
+          "tick": 84,
+          "tyre_work": 0.0,
+          "work": 7383.41802226806
+        },
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "layer_work": 0.0,
+          "part": 20,
+          "patches": [
+            20
+          ],
+          "rebuilds": 0,
+          "speed": 1.93488943350793,
+          "stage": 1,
+          "surface": "Barrier",
+          "tick": 86,
+          "tyre_work": 0.0,
+          "work": 235.765623625742
+        },
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "layer_work": 0.0,
+          "part": 24,
+          "patches": [
+            24
+          ],
+          "rebuilds": 0,
+          "speed": 1.94764324678927,
+          "stage": 1,
+          "surface": "Barrier",
+          "tick": 86,
+          "tyre_work": 0.0,
+          "work": 238.883962800703
+        },
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "layer_work": 0.0,
+          "part": 20,
+          "patches": [
+            20
+          ],
+          "rebuilds": 1,
+          "speed": 8.79878541617395,
+          "stage": 2,
+          "surface": "Ground",
+          "tick": 87,
+          "tyre_work": 0.0,
+          "work": 4875.43789677215
+        },
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "layer_work": 0.0,
+          "part": 24,
+          "patches": [
+            24
+          ],
+          "rebuilds": 1,
+          "speed": 8.70112605058387,
+          "stage": 2,
+          "surface": "Ground",
+          "tick": 87,
+          "tyre_work": 0.0,
+          "work": 4767.8117166697
+        }
+      ],
+      "impact_peak": 20894,
+      "kg": 3152.0,
+      "kind": 2,
+      "level": 2,
+      "links": 24,
+      "lost": 2,
+      "mode": 1,
+      "peak_tyre": 0.0,
+      "permanent": 0.615750144833994,
+      "rebuilds": 27,
+      "rim_set": 0.0,
+      "setup_us": 3310,
+      "shell_set": 0.0,
+      "split_peak": 20894,
+      "spring": 0.04,
+      "stage": 4,
+      "stages": [
+        0,
+        2,
+        5,
+        0,
+        1
+      ],
+      "total_us": 110047,
+      "tyre_set": 0.0
+    },
+    {
+      "after": 9,
+      "before": 9,
+      "bend": 0.0,
+      "elastic_updates": 37,
+      "force_n": [
+        94560.0,
+        -37824.0,
+        33096.0
+      ],
+      "frame": {
+        "max": 2448,
+        "n": 275,
+        "p50": 243,
+        "p95": 906
+      },
+      "height": 2.0,
+      "hits": [
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "layer_work": 0.0,
+          "part": 24,
+          "patches": [
+            24
+          ],
+          "rebuilds": 0,
+          "speed": 6.0,
+          "stage": 1,
+          "surface": "Barrier",
+          "tick": 26,
+          "tyre_work": 0.0,
+          "work": 31204.8
+        },
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "layer_work": 0.0,
+          "part": 14,
+          "patches": [
+            14
+          ],
+          "rebuilds": 0,
+          "speed": 4.50720312905702,
+          "stage": 1,
+          "surface": "Ground",
+          "tick": 31,
+          "tyre_work": 0.0,
+          "work": 17608.9380243768
+        },
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "layer_work": 0.0,
+          "part": 10,
+          "patches": [
+            10
+          ],
+          "rebuilds": 0,
+          "speed": 6.47982506277542,
+          "stage": 1,
+          "surface": "Ground",
+          "tick": 39,
+          "tyre_work": 0.0,
+          "work": 36395.3135493287
+        },
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "layer_work": 0.0,
+          "part": 8,
+          "patches": [
+            8
+          ],
+          "rebuilds": 0,
+          "speed": 4.82701697906274,
+          "stage": 1,
+          "surface": "Ground",
+          "tick": 41,
+          "tyre_work": 0.0,
+          "work": 20196.5205397275
+        },
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "layer_work": 0.0,
+          "part": 18,
+          "patches": [
+            18
+          ],
+          "rebuilds": 0,
+          "speed": 2.02040387865703,
+          "stage": 1,
+          "surface": "Ground",
+          "tick": 52,
+          "tyre_work": 0.0,
+          "work": 3538.30519275111
+        },
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "layer_work": 0.0,
+          "part": 22,
+          "patches": [
+            22
+          ],
+          "rebuilds": 0,
+          "speed": 3.10097367076241,
+          "stage": 1,
+          "surface": "Ground",
+          "tick": 56,
+          "tyre_work": 0.0,
+          "work": 8335.18148422102
+        },
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "layer_work": 0.0,
+          "part": 20,
+          "patches": [
+            20,
+            24
+          ],
+          "rebuilds": 0,
+          "speed": 2.49061432187831,
+          "stage": 1,
+          "surface": "Ground",
+          "tick": 72,
+          "tyre_work": 0.0,
+          "work": 5376.89882825937
+        }
+      ],
+      "impact_peak": 1836,
+      "kg": 3152.0,
+      "kind": 2,
+      "level": 0,
+      "links": 24,
+      "lost": 0,
+      "mode": 2,
+      "peak_tyre": 0.0,
+      "permanent": 0.0,
+      "rebuilds": 0,
+      "rim_set": 0.0,
+      "setup_us": 1970,
+      "shell_set": 0.0,
+      "split_peak": 0,
+      "spring": 0.0289621018743765,
+      "stage": 1,
+      "stages": [
+        0,
+        7,
+        0,
+        0,
+        0
+      ],
+      "total_us": 91691,
+      "tyre_set": 0.0
+    },
+    {
+      "after": 10,
+      "before": 9,
+      "bend": 0.142197302390674,
+      "elastic_updates": 58,
+      "force_n": [
+        236400.0,
+        -94560.0,
+        82740.0
+      ],
+      "frame": {
+        "max": 8443,
+        "n": 225,
+        "p50": 363,
+        "p95": 1142
+      },
+      "height": 2.0,
+      "hits": [
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "layer_work": 0.0,
+          "part": 2,
+          "patches": [
+            2,
+            24
+          ],
+          "rebuilds": 24,
+          "speed": 15.0,
+          "stage": 3,
+          "surface": "Barrier",
+          "tick": 12,
+          "tyre_work": 0.0,
+          "work": 195030.0
+        },
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "layer_work": 0.0,
+          "part": 14,
+          "patches": [
+            14
+          ],
+          "rebuilds": 0,
+          "speed": 5.65810127490332,
+          "stage": 1,
+          "surface": "Ground",
+          "tick": 30,
+          "tyre_work": 0.0,
+          "work": 27749.8305801258
+        },
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "layer_work": 0.0,
+          "part": 10,
+          "patches": [
+            10
+          ],
+          "rebuilds": 0,
+          "speed": 5.24690345066191,
+          "stage": 1,
+          "surface": "Ground",
+          "tick": 32,
+          "tyre_work": 0.0,
+          "work": 23863.0003772682
+        },
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "layer_work": 0.0,
+          "part": 8,
+          "patches": [
+            8
+          ],
+          "rebuilds": 0,
+          "speed": 5.36670957972643,
+          "stage": 1,
+          "surface": "Ground",
+          "tick": 34,
+          "tyre_work": 0.0,
+          "work": 24965.2023609388
+        },
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "layer_work": 0.0,
+          "part": 18,
+          "patches": [
+            18
+          ],
+          "rebuilds": 0,
+          "speed": 3.41814274922125,
+          "stage": 1,
+          "surface": "Ground",
+          "tick": 43,
+          "tyre_work": 0.0,
+          "work": 10127.4310334938
+        },
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "layer_work": 0.0,
+          "part": 22,
+          "patches": [
+            12,
+            22
+          ],
+          "rebuilds": 0,
+          "speed": 3.65945146029891,
+          "stage": 1,
+          "surface": "Ground",
+          "tick": 44,
+          "tyre_work": 0.0,
+          "work": 11607.825869578
+        },
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "layer_work": 0.0,
+          "part": 20,
+          "patches": [
+            20,
+            24
+          ],
+          "rebuilds": 0,
+          "speed": 4.10185127588235,
+          "stage": 1,
+          "surface": "Ground",
+          "tick": 58,
+          "tyre_work": 0.0,
+          "work": 14584.0693953819
+        }
+      ],
+      "impact_peak": 8443,
+      "kg": 3152.0,
+      "kind": 2,
+      "level": 1,
+      "links": 24,
+      "lost": 0,
+      "mode": 2,
+      "peak_tyre": 0.0,
+      "permanent": 0.617689746873198,
+      "rebuilds": 24,
+      "rim_set": 0.0,
+      "setup_us": 2254,
+      "shell_set": 0.472292262522211,
+      "split_peak": 0,
+      "spring": 0.04,
+      "stage": 3,
+      "stages": [
+        0,
+        6,
+        0,
+        1,
+        0
+      ],
+      "total_us": 113410,
+      "tyre_set": 0.0
+    },
+    {
+      "after": 9,
+      "before": 9,
+      "bend": 0.232727273349303,
+      "elastic_updates": 80,
+      "force_n": [
+        520080.0,
+        -208032.0,
+        182028.0
+      ],
+      "frame": {
+        "max": 15577,
+        "n": 344,
+        "p50": 381,
+        "p95": 1330
+      },
+      "height": 2.0,
+      "hits": [
+        {
+          "broken": [
+            2,
+            24
+          ],
+          "joint_work": 600595.251668497,
+          "layer_work": 0.0,
+          "part": 2,
+          "patches": [
+            2,
+            24
+          ],
+          "rebuilds": 21,
+          "speed": 33.0,
+          "stage": 4,
+          "surface": "Barrier",
+          "tick": 7,
+          "tyre_work": 0.0,
+          "work": 943945.2
+        },
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "layer_work": 0.0,
+          "part": 10,
+          "patches": [
+            10,
+            14
+          ],
+          "rebuilds": 1,
+          "speed": 11.6609652834976,
+          "stage": 2,
+          "surface": "Ground",
+          "tick": 21,
+          "tyre_work": 0.0,
+          "work": 103132.59854805
+        },
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "layer_work": 0.0,
+          "part": 8,
+          "patches": [
+            8,
+            12
+          ],
+          "rebuilds": 1,
+          "speed": 5.78466392899915,
+          "stage": 2,
+          "surface": "Ground",
+          "tick": 24,
+          "tyre_work": 0.0,
+          "work": 25379.5093243168
+        },
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "layer_work": 0.0,
+          "part": 22,
+          "patches": [
+            18,
+            22
+          ],
+          "rebuilds": 0,
+          "speed": 3.91149311800932,
+          "stage": 1,
+          "surface": "Ground",
+          "tick": 31,
+          "tyre_work": 0.0,
+          "work": 11604.1169367591
+        },
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "layer_work": 0.0,
+          "part": 2,
+          "patches": [
+            2
+          ],
+          "rebuilds": 1,
+          "speed": 6.20532152538011,
+          "stage": 2,
+          "surface": "Ground",
+          "tick": 34,
+          "tyre_work": 0.0,
+          "work": 1747.21044121306
+        },
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "layer_work": 0.0,
+          "part": 20,
+          "patches": [
+            20
+          ],
+          "rebuilds": 0,
+          "speed": 4.97271780728724,
+          "stage": 1,
+          "surface": "Ground",
+          "tick": 43,
+          "tyre_work": 0.0,
+          "work": 18754.8927373869
+        },
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "layer_work": 0.0,
+          "part": 24,
+          "patches": [
+            24
+          ],
+          "rebuilds": 1,
+          "speed": 7.46483670721345,
+          "stage": 2,
+          "surface": "Ground",
+          "tick": 48,
+          "tyre_work": 0.0,
+          "work": 3509.20549044113
+        },
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "layer_work": 0.0,
+          "part": 24,
+          "patches": [
+            24
+          ],
+          "rebuilds": 0,
+          "speed": 1.61585757145598,
+          "stage": 1,
+          "surface": "Barrier",
+          "tick": 57,
+          "tyre_work": 0.0,
+          "work": 164.427453655312
+        },
+        {
+          "broken": [],
+          "joint_work": 0.0,
+          "layer_work": 0.0,
+          "part": 18,
+          "patches": [
+            18
+          ],
+          "rebuilds": 0,
+          "speed": 1.53633307478235,
+          "stage": 1,
+          "surface": "Ground",
+          "tick": 78,
+          "tyre_work": 0.0,
+          "work": 1790.18418572851
+        }
+      ],
+      "impact_peak": 15577,
+      "kg": 3152.0,
+      "kind": 2,
+      "level": 2,
+      "links": 24,
+      "lost": 2,
+      "mode": 2,
+      "peak_tyre": 0.0,
+      "permanent": 0.634515146393215,
+      "rebuilds": 25,
+      "rim_set": 0.0,
+      "setup_us": 3481,
+      "shell_set": 0.391363695576178,
+      "split_peak": 15577,
+      "spring": 0.04,
+      "stage": 4,
+      "stages": [
+        0,
+        4,
+        4,
+        0,
+        1
+      ],
+      "total_us": 195723,
+      "tyre_set": 0.0
+    }
+  ],
+  "unit": "us"
+}
