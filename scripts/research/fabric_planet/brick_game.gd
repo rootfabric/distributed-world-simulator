@@ -15,12 +15,18 @@ func _tick(now: int) -> void:
 	var before: int = wall.bakes
 	var revision: int = wall.revision
 	var phase: int = wall.phase
+	var impacts: int = wall.impacts
 	var begin := Time.get_ticks_usec()
 	super._tick(now)
 	var elapsed := Time.get_ticks_usec()-begin
-	var tag: String = ["idle_after" if wall.impacts else "idle_before","flight","cascade","settle"][phase]
+	var tag: String = ["idle_between","flight","cascade","settle"][phase]
+	if phase == Bricks.Wall.SLEEP:
+		if impacts == 0:
+			tag = "idle_before" if revision == 1 else "idle_reset"
+		elif impacts == 3:
+			tag = "idle_after"
 	if before != wall.bakes:
-		tag = "reset" if wall.impacts==0 else ("impact" if phase==1 else "rebake")
+		tag = "reset" if wall.impacts==0 else ("impact" if phase==Bricks.Wall.SHOT else "rebake")
 	elif revision != wall.revision:
 		tag = "transition"
 	if not costs.has(tag):

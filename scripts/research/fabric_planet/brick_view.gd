@@ -39,6 +39,8 @@ func setup(player: String) -> bool:
 	bricks.mesh = mesh
 	bricks.instance_count = Wall.COUNT
 	var batch := MultiMeshInstance3D.new()
+	# The render loop consumes completed network poses, including teleports on reset.
+	batch.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	batch.multimesh = bricks
 	site.add_child(batch)
 	cursor = _part(site,Vector3.ZERO,Wall.SIZE+Vector3.ONE*0.012,"62ffd69f")

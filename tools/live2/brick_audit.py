@@ -29,7 +29,8 @@ def audit_bricks(logs):
     require(s["ready"][7:9] == s["born"][7:9], "wall reset")
     timings = json.loads(next(line.removeprefix("BRICK_TIMING ") for line in gateway.splitlines()
                              if line.startswith("BRICK_TIMING ")))
-    require(timings["idle_before"] and timings["idle_after"] and len(timings["impact"]) == 3,
+    require(all(timings[tag] for tag in ("idle_before", "idle_between", "idle_after", "idle_reset"))
+            and len(timings["impact"]) == 3,
             "missing timing intervals")
     return {"gateway_tick_us":timings, "clients":2, "builder_materials":80, "bricks":320, "shots":3,
             "replays":1, "idle":idle, "stages":s}
