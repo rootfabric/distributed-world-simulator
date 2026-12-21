@@ -1,5 +1,9 @@
 // M12 research kernel. Little-endian signed 32-bit fields, centimetre positions.
 // The two pools share indices only for storage. Trees occupy continuous positions.
+#ifdef _WIN32
+#include <fcntl.h>
+#include <io.h>
+#endif
 #include <algorithm>
 #include <array>
 #include <chrono>
@@ -480,7 +484,32 @@ void report() {
     cout << ',' << m.young << ',' << m.layers << ',' << m.cover << ',' << m.flowers << ',' << m.depth
          << ',' << m.old << ',' << s.deaths << ',' << s.clones << '\n';
 }
+// Synchronous request/response. EOF ends the worker even if the editor exits.
+int serve() {
+#ifdef _WIN32
+    _setmode(_fileno(stdin), _O_BINARY);
+    _setmode(_fileno(stdout), _O_BINARY);
+#endif
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+    int steps;
+    while (cin.read(reinterpret_cast<char *>(&steps), sizeof(steps))) {
+        if (steps < 1 || steps > 1024 || !cin.read(reinterpret_cast<char *>(&s), sizeof(s)))
+            throw runtime_error("request");
+        check(true);
+        for (int j=0; j<steps; ++j) {
+            step();
+            check(false);
+        }
+        check(true);
+        if (!cout.write(reinterpret_cast<const char *>(&s), sizeof(s)).flush())
+            return 1;
+    }
+    return 0;
+}
 int main(int argc, char **argv) try {
+    if (argc==2 && string(argv[1])=="serve")
+        return serve();
     if (argc != 6)
         throw runtime_error("mode input output count flag");
     string mode = argv[1], path = argv[3], flag = argv[5];
