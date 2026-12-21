@@ -1,6 +1,9 @@
 extends Node3D
 const Patch = preload("res://scripts/research/ecology/v2/living_patch/patch.gd")
 const Record = preload("res://scripts/research/ecology/v2/living_patch/record.gd")
+var use_batches := true
+var batches := preload("grove_batches.gd").new()
+var pending := []
 const Woody = preload("woody_mesh.gd")
 const Geometry = preload("patch_mesh.gd")
 const Foliage = preload("patch_foliage.gdshader")
@@ -313,7 +316,7 @@ func reset(warm: int) -> void:
 	history.clear()
 	clear_meshes()
 	state = model.create(input.text.to_int(), ["community","ancestor"][modes.selected],
-		["structural","small","off"][genes.selected],{"morph":true,"grove":true,"side":16} if side==16 else ({"morph":true,"grove":true} if grove else {}))
+		["structural","small","off"][genes.selected],{"spatial":true,"morph":true,"grove":true,"side":16} if side==16 else ({"spatial":true,"morph":true,"grove":true} if grove else {}))
 	for i in warm:
 		history.append(counts_for(state))
 		state = model.step(state,parallel)
@@ -398,6 +401,9 @@ func launch(action: String) -> void:
 		note.text = "Не удалось запустить расчёт"
 
 func _process(delta: float) -> void:
+	if not pending.is_empty():
+		drain()
+		return
 	if worker.is_started() and not worker.is_alive():
 		var result: Variant = worker.wait_to_finish()
 		if not result is Dictionary or result.is_empty():
@@ -406,10 +412,10 @@ func _process(delta: float) -> void:
 			return
 		state = result
 		last_perf = model.perf
-		publish()
+		publish(true)
 	if running:
 		debt += delta
-		if debt >= period and not worker.is_started():
+		if debt >= period and not worker.is_started() and pending.is_empty():
 			debt -= period
 			launch("")
 
@@ -421,6 +427,7 @@ func location(i: int) -> Vector3:
 	return Vector3(i%side-(side-1)*0.5,0,i/side-(side-1)*0.5)
 
 func clear_meshes() -> void:
+	pending.clear()
 	for item in plants.values():
 		item.queue_free()
 	plants.clear()
@@ -433,19 +440,34 @@ func counts_for(s: Dictionary) -> Array:
 		counts[Patch.Grove.layer(p.g) if grove else p.line] += 1
 	return counts
 
-func publish() -> void:
+func publish(spread := false) -> void:
 	history.append(counts_for(state))
 	if history.size() > 90:
 		history.pop_front()
 	chart.queue_redraw()
 	if not state.plants.any(func(p): return p.id == selected):
 		selected = -1 if state.plants.is_empty() else state.plants[0].id
-	draw_plants()
+	draw_plants(spread)
 	if visible_tier>=0 and (not plants.has(selected) or not plants[selected].visible):
 		show_tier(visible_tier)
 	refresh()
 
-func draw_plants() -> void:
+# Only the render thread touches the scene. Interactive updates amortize
+# dirty crowns over frames. Inspection, restore and screenshots flush eagerly.
+func drain():
+	var start := Time.get_ticks_usec()
+	while not pending.is_empty():
+		var job: Array = pending.pop_back()
+		batches.crown(job[0],job[1],job[2])
+		job[0].set_meta("key",job[3])
+		if Time.get_ticks_usec()-start>=4500:
+			break
+	render_ms+=(Time.get_ticks_usec()-start)/1000
+	if pending.is_empty():
+		refresh()
+
+func draw_plants(spread := false) -> void:
+	pending.clear()
 	var start := Time.get_ticks_usec()
 	show_layer(layer_index)
 	var present := {}
@@ -454,8 +476,9 @@ func draw_plants() -> void:
 	if meshes.size() > side*side*3:
 		meshes.clear()
 	for p in state.plants:
-		var m := display.form(p)
-		var key := [p.g,p.stage,style,zoom < 5 and p.id == selected]
+		var key := [p.g,p.stage,style,zoom < 5 and p.id == selected,section]
+		var fast: bool = use_batches and p.has("site") and not key[3] and not section
+		key.append(fast)
 		present[p.id] = true
 		if not plants.has(p.id):
 			var instance := MeshInstance3D.new()
@@ -476,7 +499,24 @@ func draw_plants() -> void:
 		if p.has("crown"):
 			key.append(p.crown.revision)
 		if node.get_meta("key",[]) != key:
-			if p.has("crown"):
+			if node.get_meta("fast",false)!=fast:
+				for child in node.get_children():
+					node.remove_child(child)
+					child.queue_free()
+				node.set_meta("sections",{})
+				node.set_meta("fast",fast)
+			var deferred := false
+			var m := {} if fast and (p.has("crown") or (p.g.habit>=4 and p.stage>0 and style!=1)) else display.form(p)
+			if p.has("crown") and fast:
+				node.mesh=null
+				if spread:
+					pending.append([node,p.crown,style==1,key])
+					deferred=true
+				else:
+					batches.crown(node,p.crown,style==1)
+			elif fast and p.g.habit>=4 and p.stage>0 and style!=1:
+				node.mesh=batches.grass(p.g.habit,p.stage)
+			elif p.has("crown"):
 				var local: Dictionary = node.get_meta("sections",{})
 				Woody.new().build(p.crown,style==1,key[3],0,p.crown.clock,node,mat,local)
 				node.set_meta("sections",local)
@@ -490,19 +530,26 @@ func draw_plants() -> void:
 				if not meshes.has(key):
 					meshes[key] = Geometry.new().plant(m,p.g,style,key[3])
 				node.mesh = meshes[key]
-			node.set_meta("key",key)
-			mat.set_shader_parameter("previous",float(node.get_meta("size",0))/m.body.size())
-			node.set_meta("size",m.body.size())
-			mat.set_shader_parameter("bloom",0.0)
-			node.create_tween().tween_property(mat,"shader_parameter/bloom",1.0,0.24)
-		mat.set_shader_parameter("root_view",float(section))
-		mat.set_shader_parameter("mono",style==2)
+			if not deferred:
+				node.set_meta("key",key)
+			mat.set_shader_parameter("root_view",float(section))
+			mat.set_shader_parameter("mono",style==2)
+			if not fast:
+				mat.set_shader_parameter("previous",float(node.get_meta("size",0))/m.body.size())
+				node.set_meta("size",m.body.size())
+				mat.set_shader_parameter("bloom",0.0)
+				node.create_tween().tween_property(mat,"shader_parameter/bloom",1.0,0.24)
 		mat.set_shader_parameter("stress",clampf(0.2*p.stress+maxf(0,float(p.age)/p.g.span-0.72)*2.8,0,0.92))
 	for id in plants.keys():
 		if not present.has(id):
 			plants[id].queue_free()
 			plants.erase(id)
 	var mm := scatter.multimesh
+	if grove:
+		ground.visible=not section
+		scatter.visible=false
+		render_ms=(Time.get_ticks_usec()-start)/1000
+		return
 	mm.instance_count = state.bank.size() + side*side
 	for i in state.bank.size():
 		var seed: Dictionary = state.bank[i]
@@ -611,6 +658,8 @@ func _unhandled_input(event: InputEvent) -> void:
 				if distance < best:
 					best = distance
 					selected = p.id
+			if grove and zoom<5:
+				draw_plants()
 			refresh()
 		elif event.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
 			var previous := zoom

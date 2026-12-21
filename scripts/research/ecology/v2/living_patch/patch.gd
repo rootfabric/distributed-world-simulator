@@ -1,5 +1,6 @@
 extends RefCounted
 ## LAB-only patch owner. Published states and cached developmental graphs are immutable.
+const Neighborhood = preload("neighborhood.gd")
 const Crown = preload("crown.gd")
 const Grove = preload("grove.gd")
 const Arch = preload("architecture.gd")
@@ -43,6 +44,8 @@ func create(seed_value := 20260912, mode := "community", mutations := "structura
 		"transpired": 0, "sun": 0, "spent": 0, "recycled": 0, "shed": 0, "death": 0,
 		"lost": 0, "launched": 0, "roots": 0, "basal": 0}, "initial": []}
 	s.opts.merge(options, true)
+	if s.opts.get("spatial",false) and not (s.opts.get("grove",false) and s.opts.get("morph",false)):
+		return fail("SPATIAL_REQUIRES_MORPH_GROVE")
 	var side: int = s.opts.get("side",8)
 	if side!=8 and (side!=16 or not s.opts.get("grove",false)):
 		return fail("PATCH_SIZE")
@@ -90,6 +93,8 @@ static func germinate(s: Dictionary, seed: Dictionary) -> void:
 	s.plants.append({"id": id, "line": row.line, "cell": row.cell, "g": row.g,
 		"age": 0, "stage": 0, "mass": 0, "energy": SEED_E, "food": SEED_M, "water": 0,
 		"stress": 0, "seeds": 0, "budget": {}, "reason": "проросток"})
+	if s.opts.get("spatial",false):
+		s.plants[-1].site=Neighborhood.point(s,row)
 	s.events.append(["birth", id, row.parent, row.cell])
 
 static func totals(s: Dictionary) -> Array:
@@ -145,12 +150,14 @@ static func climate(s: Dictionary) -> void:
 			c.last_shade = c.shade
 		c.shade = 0
 
-static func settle(s: Dictionary) -> void:
+static func settle(s: Dictionary) -> Neighborhood:
+	var spatial: bool = s.opts.get("spatial",false)
+	var sites := Neighborhood.new(s.opts.get("side",8))
 	var grove: bool = s.opts.get("grove",false)
 	var occupied := {}
 	if grove:
 		var density := Grove.pressure(s.plants,s.opts.get("side",8))
-		var ranks := {}
+		var ranked := []
 		for seed in s.bank:
 			var site: Dictionary = s.cells[seed.cell]
 			var g: Dictionary = seed.g
@@ -158,11 +165,19 @@ static func settle(s: Dictionary) -> void:
 			var moisture: int = site.wet*110+site.stocks.water_mg*2
 			var optimum: int = clampi((g.pitch-20)*17,60,940)
 			var penalty := absi(moisture-optimum)+absi(exposure-(950-g.width*7))/2
-			ranks[seed.key] = penalty + density[g.habit*s.cells.size()+seed.cell]*90 + roll(s,seed.parent,seed.key)%180
-		s.bank = s.bank.duplicate()
-		s.bank.sort_custom(func(a,b): return ranks[a.key]<ranks[b.key] if ranks[a.key]!=ranks[b.key] else a.key<b.key)
+			var rank := penalty + density[g.habit*s.cells.size()+seed.cell]*90 + roll(s,seed.parent,seed.key)%180
+			ranked.append([rank,seed.key,seed])
+		# Unique seed keys break ties before the payload. Native lexicographic
+		# sorting avoids invoking a script comparator for every comparison.
+		ranked.sort()
+		s.bank=[]
+		for entry in ranked:
+			s.bank.append(entry[2])
 	for p in s.plants:
-		occupied[p.cell+s.cells.size()*Grove.layer(p.g) if grove else p.cell] = true
+		if spatial:
+			sites.place(p.cell,Grove.layer(p.g),p.site)
+		else:
+			occupied[p.cell+s.cells.size()*Grove.layer(p.g) if grove else p.cell] = true
 	var kept := []
 	for seed in s.bank:
 		var c: Dictionary = s.cells[seed.cell]
@@ -172,11 +187,17 @@ static func settle(s: Dictionary) -> void:
 			s.flows.lost += 1
 		elif s.tick >= seed.wake and not occupied.has(slot) and c.stocks.water_mg >= 20 \
 				and c.stocks.nutrient_mg > 0 and c.light > 0:
-			occupied[slot] = true
+			if spatial:
+				if not sites.place(seed.cell,Grove.layer(seed.g),Neighborhood.point(s,seed)):
+					kept.append(seed)
+					continue
+			else:
+				occupied[slot] = true
 			germinate(s, seed)
 		else:
 			kept.append(seed)
 	s.bank = kept
+	return sites
 
 static func seed_for(s: Dictionary, p: Dictionary, slot: int) -> Dictionary:
 	var key := "%d.%d.%d" % [p.id, s.tick, slot]
@@ -185,7 +206,7 @@ static func seed_for(s: Dictionary, p: Dictionary, slot: int) -> Dictionary:
 	var x: int = p.cell % side
 	var z: int = p.cell / side
 	var dest: int = p.cell
-	if s.opts.disperse:
+	if s.opts.disperse and not (s.opts.get("spatial",false) and draw%3==0):
 		var dx := x + (draw % 5) - 2
 		var dz := z + ((draw / 5) % 5) - 2
 		if dx >= 0 and dx < side and dz >= 0 and dz < side and (not s.opts.barrier or dx / (side/2) == x / (side/2)):
@@ -204,29 +225,35 @@ func canopy(s: Dictionary) -> Dictionary:
 	var samples := {}
 	for p in s.plants:
 		var m := form(p)
-		records.append([m.height, p.id, p, m])
-	records.sort_custom(func(a, b): return a[0] > b[0] if a[0] != b[0] else a[1] < b[1])
+		records.append([-m.height, p.id, p, m])
+	records.sort()
 	for row in records:
 		var p: Dictionary = row[2]
 		var m: Dictionary = row[3]
 		var cell: Dictionary = s.cells[p.cell]
 		var grove: bool = p.g.version==2
 		var size := 4000 if grove else 1000
-		var projected := {}
+		var projected: Dictionary = p.get("projection",{}) if p.get("projected_stage",-1)==p.stage and p.get("projected_revision",-1)==p.get("crown",{}).get("revision",0) else {}
+		var offset := Vector2i(2000,2000)
+		if p.has("site"):
+			offset=p.site%4000
 		var light := 0
 		var area := 0
 		var sine := sin(orientation(p))
 		var cosine := cos(orientation(p))
-		for leaf in m.shadows:
-			var x := int(p.cell % side) + floori((size/2 + cosine*leaf[0] + sine*leaf[1] - 0.43*leaf[3]) / float(size))
-			var z := int(p.cell / side) + floori((size/2 + cosine*leaf[1] - sine*leaf[0] + 0.23*leaf[3]) / float(size))
+		for leaf in m.shadows if projected.is_empty() else []:
+			var x := int(p.cell % side) + floori(((offset.x if grove else 500) + cosine*leaf[0] + sine*leaf[1] - 0.43*leaf[3]) / float(size))
+			var z := int(p.cell / side) + floori(((offset.y if grove else 500) + cosine*leaf[1] - sine*leaf[0] + 0.23*leaf[3]) / float(size))
 			var i: int = z * side + x if x >= 0 and x < side and z >= 0 and z < side else p.cell
-			var c: Dictionary = s.cells[i]
 			projected[i] = projected.get(i, 0) + leaf[2]
-			light += c.light * (1000 - c.shade) * leaf[2]
-			area += leaf[2]
+		if p.has("site"):
+			p.projection=projected
+			p.projected_stage=p.stage
+			p.projected_revision=p.get("crown",{}).get("revision",0)
 		for i in projected:
 			var c: Dictionary = s.cells[i]
+			light += c.light*(1000-c.shade)*projected[i]
+			area += projected[i]
 			c.shade = mini(940, c.shade + projected[i] / (17000 if grove else 640))
 		var received: int = light / (1000 * area) if area else cell.light * (1000 - cell.shade) / 1000
 		var demand: int = 0 if p.stage == 5 else form_at(p, p.stage + 1).cost - m.cost
@@ -247,9 +274,9 @@ static func prepare(p: Dictionary, sample: Dictionary, side := 8) -> Array:
 		var layer := Grove.layer(p.g) if p.stage>0 else 0
 		position[2] += layer*side*1000
 		var amount := maxi(0,sample.demand+(32 if p.stage>=4 else 0)-p.food)
-		var requests := [Ports.demand(id+".w",id,"water_mg",maxi(1,10-p.water),position,0)]
+		var requests := [Ports.demand(id+".w",id,"water_mg",mini(sample.get("uptake",10),maxi(1,10-p.water)),position,0)]
 		if amount>0:
-			requests.append(Ports.demand(id+".n",id,"nutrient_mg",mini(amount,18),position,0))
+			requests.append(Ports.demand(id+".n",id,"nutrient_mg",mini(amount,sample.get("uptake",10)*18/10),position,0))
 		return requests
 	if basal and p.age >= 3:
 		return []
@@ -308,7 +335,10 @@ static func advance(p: Dictionary, sample: Dictionary, grants: Dictionary, s: Di
 	if p.stage == 5 and p.age >= p.g.ripe and not needs_water:
 		p.reason = "накопление семян"
 		if (p.age - p.g.ripe) % (2 + p.g.span / 12) == 0:
-			for j in 2:
+			# A grass colony allocates a smaller seed budget than
+			# a woody individual. Unused reserves remain in the plant.
+			var yield_count := 1 if p.has("site") and p.g.habit>=4 else 2
+			for j in yield_count:
 				if p.food < SEED_M or p.energy < SEED_E + 3:
 					p.reason = "нехватка питания" if p.food < SEED_M else "нехватка света"
 					break
@@ -378,7 +408,7 @@ func step(source: Dictionary, parallel := true, action := "") -> Dictionary:
 	var start := Time.get_ticks_usec()
 	error = ""
 	var side: int = source.opts.get("side",8)
-	if source.schema != SCHEMA or source.plants.size() > (3*side*side if source.opts.get("grove",false) else 64) or source.bank.size() > MAX_BANK*(side/8)*(side/8):
+	if source.schema != SCHEMA or source.plants.size() > ((6 if source.opts.get("spatial",false) else 3)*side*side if source.opts.get("grove",false) else 64) or source.bank.size() > MAX_BANK*(side/8)*(side/8):
 		return fail("PATCH_LIMIT_OR_SCHEMA")
 	if cache.size() > side*side*4:
 		cache.clear()
@@ -418,9 +448,11 @@ func step(source: Dictionary, parallel := true, action := "") -> Dictionary:
 	climate(s)
 	if s.opts.get("grove",false):
 		Grove.exchange(s)
-	settle(s)
+	var mark0 := Time.get_ticks_usec()
+	var sites := settle(s)
 	if s.history.size() > MAX_HISTORY:
 		return fail("HISTORY_FULL")
+	var mark1 := Time.get_ticks_usec()
 	var samples := canopy(s)
 	var entries := []
 	var owners := {}
@@ -429,8 +461,11 @@ func step(source: Dictionary, parallel := true, action := "") -> Dictionary:
 		var name := "p%06d" % p.id
 		owners[name] = p
 		entries.append({"state": {"individual_id": name}})
+		if s.opts.get("spatial",false):
+			samples[p.id].uptake=sites.uptake(p)
 		modules += samples[p.id].modules
 	# A13 plans stay bounded. All groups share one allocation below.
+	var mark2 := Time.get_ticks_usec()
 	var groups := []
 	for offset in range(0,entries.size(),256):
 		var plan := Worksets.create(entries.slice(offset,offset+256),16)
@@ -443,9 +478,11 @@ func step(source: Dictionary, parallel := true, action := "") -> Dictionary:
 		for key in unit.member_ids:
 			members.append(owners[key])
 		units.append(members)
+	var mark3 := Time.get_ticks_usec()
 	var demands := dispatch(units, samples, {}, s, "prepare", parallel)
 	if not demands.is_empty() and demands[0] == null:
 		return fail("PREPARE_RESULT")
+	var mark4 := Time.get_ticks_usec()
 	var grants := {}
 	if not demands.is_empty():
 		var field := {"width": side, "depth": side, "origin_mm": [0,0,0], "cell_size_mm": 1000,
@@ -461,7 +498,9 @@ func step(source: Dictionary, parallel := true, action := "") -> Dictionary:
 			return fail(result.error)
 		for grant in result.grants:
 			grants[grant.request_id] = grant.granted
+	var mark5 := Time.get_ticks_usec()
 	var changes := dispatch(units, samples, grants, s, "advance", parallel)
+	var mark6 := Time.get_ticks_usec()
 	if changes.size() != s.plants.size() or (not changes.is_empty() and changes[0] == null):
 		return fail("WORKER_RESULT")
 	s.plants = []
@@ -484,6 +523,7 @@ func step(source: Dictionary, parallel := true, action := "") -> Dictionary:
 		return fail("BANK_FULL")
 	if totals(s) != s.initial:
 		return fail("RESOURCE_BALANCE")
-	perf = {"us": Time.get_ticks_usec() - start, "demands": demands.size(), "modules": modules,
+	perf = {"settle":mark1-mark0,"light_roots":mark2-mark1,"plan":mark3-mark2,"requests":mark4-mark3,
+		"field":mark5-mark4,"growth":mark6-mark5,"us": Time.get_ticks_usec() - start, "demands": demands.size(), "modules": modules,
 		"worksets": units.size(), "allocations": int(not demands.is_empty())}
 	return s

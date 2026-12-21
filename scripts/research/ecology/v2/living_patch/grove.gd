@@ -90,6 +90,8 @@ static func compile(g: Dictionary) -> Array:
 	return stages
 
 static func position(p: Dictionary) -> Vector3:
+	if p.has("site"):
+		return Vector3(p.site.x%4000-2000,0,p.site.y%4000-2000)/4000.0
 	return [Vector3(0.21,0,0.23),Vector3(-0.23,0,0.1),Vector3(0,0,-0.18)][layer(p.g)]
 
 static func infiltrate(c: Dictionary) -> void:

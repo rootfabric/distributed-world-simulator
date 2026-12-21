@@ -89,6 +89,9 @@ static func valid(s: Dictionary) -> bool:
 		return false
 	var grove: bool = s.opts.get("grove",false)
 	var side = s.opts.get("side",8)
+	var spatial = s.opts.get("spatial",false)
+	if not spatial is bool or (spatial and (not grove or not s.opts.get("morph",false))):
+		return false
 	if not side is int or side not in [8,16] or (side==16 and not grove) or s.cells.size()!=side*side:
 		return false
 	for k in ["disperse","barrier","mineral","common","dry"]:
@@ -119,6 +122,8 @@ static func valid(s: Dictionary) -> bool:
 			seen[row.key] = true
 			if not bank:
 				i += 1
+	var verify := []
+	var sites := Patch.Neighborhood.new(side)
 	var occupied := {}
 	var model := Patch.new()
 	for p in s.plants:
@@ -128,11 +133,17 @@ static func valid(s: Dictionary) -> bool:
 		var slot: int = row.cell+s.cells.size()*Patch.Grove.layer(row.g) if grove else row.cell
 		if row.cell != p.get("cell") or row.line != p.get("line") or row.g != p.get("g") or occupied.has(slot):
 			return false
-		occupied[slot] = true
+		if spatial:
+			if not grove or p.get("site")!=Patch.Neighborhood.point(s,row) or not sites.place(p.cell,Patch.Grove.layer(p.g),p.site):
+				return false
+		else:
+			occupied[slot] = true
 		for k in ["age","mass","food","energy","stress","seeds","water"]:
 			if not bounded(p,k,1000000):
 				return false
 		if p.age != s.tick - row.born + int(row.parent >= 0) or not valid_budget(p) or not p.get("reason") is String:
+			return false
+		if p.has("site")!=spatial:
 			return false
 		if p.has("crown")!=(s.opts.get("morph",false) and p.stage>0 and p.g.habit<4):
 			return false
@@ -145,4 +156,16 @@ static func valid(s: Dictionary) -> bool:
 				return false
 		if p.stage > p.age or p.age >= p.g.span or p.stress >= ([6,9,13][Patch.Grove.layer(p.g)] if grove else 4) or p.mass != model.form(p).cost:
 			return false
+		if spatial and p.get("projected_stage",-1)==p.stage and p.get("projected_revision",-1)==p.get("crown",{}).get("revision",0):
+			var probe: Dictionary = p.duplicate()
+			probe.erase("projection")
+			verify.append([p,probe])
+	if not verify.is_empty():
+		var copy := s.duplicate()
+		copy.cells=s.cells.duplicate(true)
+		copy.plants=verify.map(func(pair):return pair[1])
+		model.canopy(copy)
+		for pair in verify:
+			if pair[0].get("projection")!=pair[1].projection:
+				return false
 	return Patch.totals(s) == s.initial

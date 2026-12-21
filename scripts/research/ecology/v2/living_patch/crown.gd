@@ -34,8 +34,17 @@ static func measure(c: Dictionary) -> void:
 			leaf[2]=area/c.shadows.size()
 	c.area=area
 
+# Bud descriptors are immutable in grove growth. Copy only the queue and
+# mutable segments, never the derived shadow list or immutable genotype.
+static func writable(source: Dictionary) -> Dictionary:
+	var c := source.duplicate()
+	c.buds=source.buds.duplicate()
+	c.layers=source.layers.duplicate()
+	c.wood=source.wood.map(func(w):return w.duplicate())
+	return c
+
 static func trim(p: Dictionary) -> void:
-	var c: Dictionary = p.crown.duplicate(true)
+	var c: Dictionary = writable(p.crown)
 	M.cut({"plants":[c],"tick":c.clock})
 	measure(c)
 	p.crown=c
@@ -47,7 +56,7 @@ static func advance(p: Dictionary,s: Dictionary,angle: float) -> void:
 	var interval := 2 if p.g.habit<2 else 1
 	if not fresh and p.budget.growth==0 and p.age%(interval if p.stage<5 else 6)!=0:
 		return
-	var c: Dictionary = start(p,hash([s.seed,p.id])) if fresh else p.crown.duplicate(true)
+	var c: Dictionary = start(p,hash([s.seed,p.id])) if fresh else writable(p.crown)
 	c.clock+=1
 	var grid := {}
 	for w in c.wood:
