@@ -235,6 +235,16 @@ class SharedGameplayCheck:
         target = self.state(role)['resource_target']
         self.move(role, target['x'], target['z'])
 
+    def after_foundation(self, built):
+        return built, 5, 1
+
+    def walls(self):
+        self.approach_resource('a')
+        self.rpc('a', 'mine', {'quantity': 4})
+        self.checkpoint('recovery-mine', 1, 4, 1, 1)
+        self.rpc('a', 'build')
+        return self.checkpoint('walls', 1, 0, 1, 2)
+
     def roundtrip(self, role):
         before = self.state(role)
         epoch = before['report']['ownership_epoch']
@@ -290,16 +300,17 @@ class SharedGameplayCheck:
             self.rpc('b', 'build')
             stage, b_quantity = 1, 1
             built = self.checkpoint('foundation', 5, 0, b_quantity, stage)
+            built, remaining_units, stage = self.after_foundation(built)
             preserved = durable(built['a'])
             for role in ('a', 'b'):
                 self.roundtrip(role)
-                self.checkpoint('after-seam-' + role, 5, 0, b_quantity, stage, preserved)
+                self.checkpoint('after-seam-' + role, remaining_units, 0, b_quantity, stage, preserved)
             before = self.state('b')['report']
             self.rpc('b', 'reconnect')
             self.wait('b:rejoined', lambda: self.ready('b') and
                       self.state('b')['report']['ownership_epoch'] > before['ownership_epoch'] and
                       self.state('b')['report']['transport_session_id'] != before['transport_session_id'])
-            pre_restart = self.checkpoint('reconnected', 5, 0, b_quantity, stage, preserved)
+            pre_restart = self.checkpoint('reconnected', remaining_units, 0, b_quantity, stage, preserved)
             require(self.processes['server'].poll() is None, 'SERVER_STOPPED_BEFORE_RESTART_STAGE')
             print('Waiting for scheduled graceful server shutdown', flush=True)
             self.wait('server-stopped', lambda: self.processes['server'].poll() is not None,
@@ -313,12 +324,9 @@ class SharedGameplayCheck:
                 self.wait(role + ':recovered', lambda r=role: self.ready(r) and
                           self.state(r)['report']['server_disconnects'] > pre_restart[r]['report']['server_disconnects'] and
                           self.state(r)['report']['ownership_epoch'] > pre_restart[r]['report']['ownership_epoch'], timeout=60)
-            self.checkpoint('recovered', 5, 0, b_quantity, stage, preserved)
-            self.approach_resource('a')
-            self.rpc('a', 'mine', {'quantity': 4})
-            self.checkpoint('recovery-mine', 1, 4, b_quantity, stage)
-            self.rpc('a', 'build')
-            self.checkpoint('walls', 1, 0, 1, 2)
+            self.checkpoint('recovered', remaining_units, 0, b_quantity, stage, preserved)
+            if stage == 1:
+                self.walls()
             self.approach_resource('b')
             self.item('b', 'item.equip', item_id='item/player/b/p5-mining-tool', slot_id='tool/main')
             self.rpc('b', 'mine', {'quantity': 1})

@@ -772,6 +772,5 @@ func _persist_command_result(
 	return _outpost == null or _outpost.confirm(operation_id)
 
 
-func _p1b_publish_committed_item(pending: Dictionary) -> void:
-	if _outpost == null or _outpost.confirm(pending.operation_id):
-		super._p1b_publish_committed_item(pending)
+func _on_item_durable_commit(operation: String) -> bool:
+	return _outpost == null or _outpost.confirm(operation)
