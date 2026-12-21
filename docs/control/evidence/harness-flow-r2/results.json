@@ -1,0 +1,541 @@
+{
+  "subject": "49bdf1c2393a3f69bb75f7bdeefa8363717db180",
+  "tree": "329a31b54e70fc4ba99ace233310b0fd33d9dffe",
+  "main": "e3e9a3b98845a936e42826910f8162e6ec5df2e4",
+  "base": "8b977caeed6191886729ebaae97120652ccfece9",
+  "baseline_includes": [
+    882,
+    883
+  ],
+  "review_subject": 884,
+  "commands": [
+    {
+      "cmd": "Drive",
+      "duration": 154.9249118,
+      "git": 3268,
+      "code": 0,
+      "head": "8b977caeed6191886729ebaae97120652ccfece9",
+      "action": "CONTINUE_ACTIVE_WORK_ORDER_TO_IMPLEMENTED_AND_VALIDATED",
+      "error": null
+    },
+    {
+      "cmd": "Drive",
+      "duration": 83.7032433,
+      "git": 3268,
+      "code": 0,
+      "head": "8b977caeed6191886729ebaae97120652ccfece9",
+      "action": "CONTINUE_ACTIVE_WORK_ORDER_TO_IMPLEMENTED_AND_VALIDATED",
+      "error": null
+    },
+    {
+      "cmd": "Drive",
+      "duration": 5.2575229,
+      "git": 170,
+      "code": 0,
+      "head": "49bdf1c2393a3f69bb75f7bdeefa8363717db180",
+      "action": "RUN_MAIN_MOVEMENT_EPOCH_AUDIT_AND_ROUTE_RESULT",
+      "error": null
+    },
+    {
+      "cmd": "Plan",
+      "duration": 5.1759307,
+      "git": 170,
+      "code": 0,
+      "head": "49bdf1c2393a3f69bb75f7bdeefa8363717db180",
+      "action": "RUN_MAIN_MOVEMENT_EPOCH_AUDIT_AND_ROUTE_RESULT",
+      "error": null
+    },
+    {
+      "cmd": "Resume",
+      "duration": 5.9381681,
+      "git": 170,
+      "code": 0,
+      "head": "49bdf1c2393a3f69bb75f7bdeefa8363717db180",
+      "action": "RUN_MAIN_MOVEMENT_EPOCH_AUDIT_AND_ROUTE_RESULT",
+      "error": null
+    },
+    {
+      "cmd": "Status",
+      "duration": 6.070152,
+      "git": 170,
+      "code": 0,
+      "head": "49bdf1c2393a3f69bb75f7bdeefa8363717db180",
+      "action": "RUN_MAIN_MOVEMENT_EPOCH_AUDIT_AND_ROUTE_RESULT",
+      "error": null
+    },
+    {
+      "cmd": "Preflight",
+      "duration": 0.5580109,
+      "git": 9,
+      "code": 0,
+      "head": "49bdf1c2393a3f69bb75f7bdeefa8363717db180",
+      "action": null,
+      "error": null
+    },
+    {
+      "cmd": "Overview",
+      "duration": 1.4873541,
+      "git": 47,
+      "code": 0,
+      "head": "49bdf1c2393a3f69bb75f7bdeefa8363717db180",
+      "action": null,
+      "error": null
+    },
+    {
+      "cmd": "CheckConsistency",
+      "duration": 1.5490275,
+      "git": 47,
+      "code": 0,
+      "head": "49bdf1c2393a3f69bb75f7bdeefa8363717db180",
+      "action": null,
+      "error": null
+    },
+    {
+      "cmd": "CheckConsistency -Candidate",
+      "duration": 1.3336028,
+      "git": 43,
+      "code": 0,
+      "head": "49bdf1c2393a3f69bb75f7bdeefa8363717db180",
+      "action": null,
+      "error": null
+    },
+    {
+      "cmd": "CloseRole",
+      "duration": 6.5582741,
+      "git": 170,
+      "code": 0,
+      "head": "49bdf1c2393a3f69bb75f7bdeefa8363717db180",
+      "action": "RUN_MAIN_MOVEMENT_EPOCH_AUDIT_AND_ROUTE_RESULT",
+      "error": null
+    },
+    {
+      "cmd": "Close",
+      "duration": 6.1930984,
+      "git": 170,
+      "code": 8,
+      "head": "49bdf1c2393a3f69bb75f7bdeefa8363717db180",
+      "action": "RUN_MAIN_MOVEMENT_EPOCH_AUDIT_AND_ROUTE_RESULT",
+      "error": "MISSION_EXIT_FORBIDDEN"
+    },
+    {
+      "cmd": "Drive",
+      "duration": 4.0512418,
+      "git": 170,
+      "code": 0,
+      "head": "49bdf1c2393a3f69bb75f7bdeefa8363717db180",
+      "action": "RUN_MAIN_MOVEMENT_EPOCH_AUDIT_AND_ROUTE_RESULT",
+      "error": null
+    },
+    {
+      "cmd": "CloseRole",
+      "duration": 4.1132964,
+      "git": 170,
+      "code": 0,
+      "head": "49bdf1c2393a3f69bb75f7bdeefa8363717db180",
+      "action": "RUN_MAIN_MOVEMENT_EPOCH_AUDIT_AND_ROUTE_RESULT",
+      "error": null
+    }
+  ],
+  "missing_predicates": [
+    "LIVE_TOOL_GATED_DIG_TO_CANONICAL_OUTPUT",
+    "OUTPUT_EXACTLY_ONCE_UNDER_REPLAY",
+    "NO_SECOND_ITEM_IDENTITY_FOR_DUPLICATE_OPERATION",
+    "MVP6_LIVE_ITEM_PICKUP_DROP_SHARED",
+    "MVP6_ITEM_IDENTITY_AND_QUANTITY_CONSERVED",
+    "MVP6_TWO_CLIENT_ITEM_CONTENTION_SINGLE_WINNER",
+    "MVP6_SHARED_CONTAINER_INTERACTION",
+    "MVP6_NONEMPTY_ITEM_CARRY_ACROSS_SEAM",
+    "MVP6_LIVE_CANONICAL_TOOL_EQUIPMENT",
+    "MVP6_REAL_RESOURCE_CONSTRUCTION_COMMIT",
+    "MVP6_TWO_CLIENT_CONSTRUCTION_REPLICATION",
+    "MVP6_CONSTRUCTION_COLLISION_PRESENT",
+    "MVP6_NO_PRIVATE_OR_DUPLICATE_TRUTH",
+    "MVP6_CROSS_AUTHORITY_CONSTRUCTION_SEAM",
+    "CRITICAL_CROSS_BRANCH_OVERLAP_ZERO",
+    "HUMAN_ATTENTION_QUEUE_EMPTY_OR_RESOLVED"
+  ],
+  "checkpoint_blockers": [
+    "REQUIRED_PREDICATES_INCOMPLETE",
+    "POST_BUILD_REVIEW_NOT_FRESH_PASS",
+    "EVIDENCE_MAP_NOT_FRESH_PASS",
+    "EPOCH_NOT_CONTINUABLE"
+  ],
+  "epoch_validation": {
+    "action": "BLOCK_CONTINUATION",
+    "base_sha": "3d7672cba293d8e7bd72427b803f73fc8fcee5da",
+    "main_sha": "e3e9a3b98845a936e42826910f8162e6ec5df2e4",
+    "reason": "CANONICAL_MAIN_ADVANCED_WITHOUT_RECORDED_AUDIT",
+    "status": "MAIN_MOVED_REVIEW_REQUIRED"
+  },
+  "required": 48,
+  "mission_exit_allowed": false,
+  "development_milestones": {
+    "checkpoint_acceptance_granted": false,
+    "playtest_r1": {
+      "head": "3b634cea35d5ed2ddf3a80952e9bcd0b1916d901",
+      "local_tree_verified": true,
+      "source": "docs/control/PLAYTEST_R1_BASELINE_ACCEPTED_20261031_RU.md",
+      "status": "OWNER_ACCEPTED_DEVELOPMENT_BASELINE",
+      "tree": "a990040863885a5c33089f6e801baf7b692bfa7e"
+    },
+    "runtime_authorized": false,
+    "v0": {
+      "merge": "eadb2b99320439a608cd6fdc3561993513baf0c0",
+      "source": "docs/control/v0-live/V0_LIVE_CLIENT_SERVER_ROADMAP_R1_RU.md",
+      "status": "COMPLETE_MERGED",
+      "tree": "c6ea0671d4850641daafaf63e79bb3431ff5ef65"
+    }
+  },
+  "preview_matrix": {
+    "878": {
+      "preflight": {
+        "authority": "ADVISORY_ONLY",
+        "candidate_head": "c9b5c2f95cb7a8236a8e5b65b1e036abe63a3cff",
+        "candidate_path_count": 290,
+        "candidate_scope": "PRODUCT_OR_MIXED",
+        "canonical_head": "e3e9a3b98845a936e42826910f8162e6ec5df2e4",
+        "contains_main": false,
+        "dispatch_authorized": false,
+        "integration_check": "CONTROL_DEVELOPMENT.ps1 -CheckConsistency -Candidate",
+        "local_edit_count": 0,
+        "main_paths": [
+          "AGENTS.md",
+          "PROJECT_CONTROL.md",
+          "docs/control/PLAYTEST_R1_BASELINE_ACCEPTED_20261031_RU.md"
+        ],
+        "main_scope": "DOCUMENTATION",
+        "merge_authorized": false,
+        "merge_base": "8b504a2d854e891baa4688c6a8f25e9dc8c956d7",
+        "next_action": "REFRESH_BASE_BEFORE_INTEGRATION",
+        "overlapping_paths": [],
+        "runtime_authorized": false
+      },
+      "strict_exit": 3,
+      "errors": [
+        "CANDIDATE_MAIN_DRIFT"
+      ]
+    },
+    "879": {
+      "preflight": {
+        "authority": "ADVISORY_ONLY",
+        "candidate_head": "eaf7c8bfa262bf3c933608afbdfaaf5086ab998e",
+        "candidate_path_count": 292,
+        "candidate_scope": "PRODUCT_OR_MIXED",
+        "canonical_head": "e3e9a3b98845a936e42826910f8162e6ec5df2e4",
+        "contains_main": false,
+        "dispatch_authorized": false,
+        "integration_check": "CONTROL_DEVELOPMENT.ps1 -CheckConsistency -Candidate",
+        "local_edit_count": 0,
+        "main_paths": [
+          "AGENTS.md",
+          "PROJECT_CONTROL.md",
+          "docs/control/PLAYTEST_R1_BASELINE_ACCEPTED_20261031_RU.md"
+        ],
+        "main_scope": "DOCUMENTATION",
+        "merge_authorized": false,
+        "merge_base": "8b504a2d854e891baa4688c6a8f25e9dc8c956d7",
+        "next_action": "REFRESH_BASE_BEFORE_INTEGRATION",
+        "overlapping_paths": [],
+        "runtime_authorized": false
+      },
+      "strict_exit": 3,
+      "errors": [
+        "CANDIDATE_MAIN_DRIFT"
+      ]
+    },
+    "880": {
+      "preflight": {
+        "authority": "ADVISORY_ONLY",
+        "candidate_head": "e6afdaab324e3bdb6450d3e71fb65115f034439c",
+        "candidate_path_count": 297,
+        "candidate_scope": "PRODUCT_OR_MIXED",
+        "canonical_head": "e3e9a3b98845a936e42826910f8162e6ec5df2e4",
+        "contains_main": false,
+        "dispatch_authorized": false,
+        "integration_check": "CONTROL_DEVELOPMENT.ps1 -CheckConsistency -Candidate",
+        "local_edit_count": 0,
+        "main_paths": [
+          "AGENTS.md",
+          "PROJECT_CONTROL.md",
+          "docs/control/PLAYTEST_R1_BASELINE_ACCEPTED_20261031_RU.md"
+        ],
+        "main_scope": "DOCUMENTATION",
+        "merge_authorized": false,
+        "merge_base": "8b504a2d854e891baa4688c6a8f25e9dc8c956d7",
+        "next_action": "REFRESH_BASE_BEFORE_INTEGRATION",
+        "overlapping_paths": [],
+        "runtime_authorized": false
+      },
+      "strict_exit": 3,
+      "errors": [
+        "CANDIDATE_MAIN_DRIFT"
+      ]
+    },
+    "881": {
+      "preflight": {
+        "authority": "ADVISORY_ONLY",
+        "candidate_head": "8b38cb3f5bd9cbbf37d450b224b10783bfec973a",
+        "candidate_path_count": 303,
+        "candidate_scope": "PRODUCT_OR_MIXED",
+        "canonical_head": "e3e9a3b98845a936e42826910f8162e6ec5df2e4",
+        "contains_main": false,
+        "dispatch_authorized": false,
+        "integration_check": "CONTROL_DEVELOPMENT.ps1 -CheckConsistency -Candidate",
+        "local_edit_count": 0,
+        "main_paths": [
+          "AGENTS.md",
+          "PROJECT_CONTROL.md",
+          "docs/control/PLAYTEST_R1_BASELINE_ACCEPTED_20261031_RU.md"
+        ],
+        "main_scope": "DOCUMENTATION",
+        "merge_authorized": false,
+        "merge_base": "8b504a2d854e891baa4688c6a8f25e9dc8c956d7",
+        "next_action": "REFRESH_BASE_BEFORE_INTEGRATION",
+        "overlapping_paths": [],
+        "runtime_authorized": false
+      },
+      "strict_exit": 3,
+      "errors": [
+        "CANDIDATE_MAIN_DRIFT"
+      ]
+    },
+    "stage6": {
+      "preflight": {
+        "authority": "ADVISORY_ONLY",
+        "candidate_head": "0fe5a10744e09cc445da5d3cbe0f3127b4483e09",
+        "candidate_path_count": 450,
+        "candidate_scope": "PRODUCT_OR_MIXED",
+        "canonical_head": "e3e9a3b98845a936e42826910f8162e6ec5df2e4",
+        "contains_main": false,
+        "dispatch_authorized": false,
+        "integration_check": "CONTROL_DEVELOPMENT.ps1 -CheckConsistency -Candidate",
+        "local_edit_count": 0,
+        "main_paths": [
+          "AGENTS.md",
+          "PROJECT_CONTROL.md",
+          "docs/control/PLAYTEST_R1_BASELINE_ACCEPTED_20261031_RU.md"
+        ],
+        "main_scope": "DOCUMENTATION",
+        "merge_authorized": false,
+        "merge_base": "8b504a2d854e891baa4688c6a8f25e9dc8c956d7",
+        "next_action": "REFRESH_BASE_BEFORE_INTEGRATION",
+        "overlapping_paths": [],
+        "runtime_authorized": false
+      },
+      "strict_exit": 3,
+      "errors": [
+        "CANDIDATE_MAIN_DRIFT"
+      ]
+    },
+    "cave": {
+      "preflight": {
+        "authority": "ADVISORY_ONLY",
+        "candidate_head": "1b4813b796a97e95a415cb232cbaf60a9f63b2d9",
+        "candidate_path_count": 346,
+        "candidate_scope": "PRODUCT_OR_MIXED",
+        "canonical_head": "e3e9a3b98845a936e42826910f8162e6ec5df2e4",
+        "contains_main": false,
+        "dispatch_authorized": false,
+        "integration_check": "CONTROL_DEVELOPMENT.ps1 -CheckConsistency -Candidate",
+        "local_edit_count": 0,
+        "main_paths": [
+          "AGENTS.md",
+          "PROJECT_CONTROL.md",
+          "docs/control/PLAYTEST_R1_BASELINE_ACCEPTED_20261031_RU.md"
+        ],
+        "main_scope": "DOCUMENTATION",
+        "merge_authorized": false,
+        "merge_base": "8b504a2d854e891baa4688c6a8f25e9dc8c956d7",
+        "next_action": "REFRESH_BASE_BEFORE_INTEGRATION",
+        "overlapping_paths": [],
+        "runtime_authorized": false
+      },
+      "strict_exit": 3,
+      "errors": [
+        "CANDIDATE_MAIN_DRIFT"
+      ]
+    }
+  },
+  "projection": {
+    "canonical-registry": {
+      "pc0": {
+        "code": 2,
+        "health": "RED",
+        "programs": {
+          "HARNESS": "GREEN",
+          "G": "RED",
+          "ECO": "RED",
+          "T": "RED",
+          "TS": "GREEN",
+          "CH": "RED",
+          "DOCTRINE": "RED",
+          "NX": "YELLOW",
+          "V0": "YELLOW",
+          "MATTER": "GREEN",
+          "S1": "GREEN"
+        },
+        "overlaps": 0,
+        "other_findings_unchanged": true
+      },
+      "directional": "RED",
+      "clearance": "UNRESOLVED"
+    },
+    "candidate-as-main": {
+      "pc0": {
+        "code": 2,
+        "health": "RED",
+        "programs": {
+          "HARNESS": "GREEN",
+          "G": "RED",
+          "ECO": "RED",
+          "T": "RED",
+          "TS": "GREEN",
+          "CH": "RED",
+          "DOCTRINE": "RED",
+          "NX": "YELLOW",
+          "V0": "YELLOW",
+          "MATTER": "GREEN",
+          "S1": "GREEN"
+        },
+        "overlaps": 0,
+        "other_findings_unchanged": true
+      },
+      "directional": "YELLOW",
+      "clearance": "ACCEPTED"
+    },
+    "unapproved-nx": {
+      "pc0": {},
+      "directional": "RED",
+      "clearance": "UNRESOLVED"
+    },
+    "changed-m4": {
+      "pc0": {},
+      "directional": "RED",
+      "clearance": "UNRESOLVED"
+    },
+    "changed-journal": {
+      "pc0": {},
+      "directional": "RED",
+      "clearance": "UNRESOLVED"
+    },
+    "mode-drift": {
+      "pc0": {
+        "code": 2,
+        "health": "RED",
+        "programs": {
+          "HARNESS": "GREEN",
+          "G": "RED",
+          "ECO": "RED",
+          "T": "RED",
+          "TS": "GREEN",
+          "CH": "RED",
+          "DOCTRINE": "RED",
+          "NX": "RED",
+          "V0": "RED",
+          "MATTER": "GREEN",
+          "S1": "GREEN"
+        },
+        "overlaps": 10,
+        "other_findings_unchanged": false
+      },
+      "directional": "RED",
+      "clearance": "UNRESOLVED"
+    }
+  },
+  "reuse_inventory": [
+    {
+      "head": "b78de4980328bb7b4d19e030bb7f0fa5d9976cd8",
+      "tree": "0bfdd7595e10f007815bb666e62e7c5575172173",
+      "event": "config/control/harness/executions/E2026-09-09-V0-MVP-R1/events/V0-MVP-R1-WO-001/0018-mvp5-exactly-once-material-output-verified.v1.json",
+      "verification": "config/control/harness/executions/E2026-09-09-V0-MVP-R1/verifications/MVP5-INDEPENDENT-VERIFICATION-B78DE498-R1.v1.json",
+      "exact_subgate_matches": [
+        "LIVE_TOOL_GATED_DIG_TO_CANONICAL_OUTPUT",
+        "OUTPUT_EXACTLY_ONCE_UNDER_REPLAY",
+        "NO_SECOND_ITEM_IDENTITY_FOR_DUPLICATE_OPERATION"
+      ],
+      "auto_completed": false
+    },
+    {
+      "head": "1d51b410925407ad1f83dc4ffa37b8a909bb6811",
+      "tree": "fb51a7cab464404fc843cb1da2fac5419a1c6ee3",
+      "event": "config/control/harness/executions/E2026-09-09-V0-MVP-R1/events/V0-MVP-R1-WO-001/0021-mvp6-item-construction-persistence-convergence-verified.v1.json",
+      "verification": "config/control/harness/executions/E2026-09-09-V0-MVP-R1/verifications/MVP6-INDEPENDENT-VERIFICATION-1D51B410-R1.v1.json",
+      "exact_subgate_matches": [],
+      "auto_completed": false
+    }
+  ],
+  "local_focused": {
+    "run": 61,
+    "failures": 0,
+    "errors": 0
+  },
+  "output_schemas_checked": 10,
+  "untouched_fields": [
+    "epoch",
+    "active_work_order",
+    "reduced_work_order",
+    "checkpoint_acceptance",
+    "review",
+    "repair",
+    "human_attention",
+    "findings",
+    "checkpoint_blockers",
+    "checkpoint_proposal_blocked",
+    "continuation_blocked",
+    "runtime_authorized"
+  ],
+  "isolated_projection_only": true,
+  "self_acceptance": false,
+  "project_control_ci": {
+    "run": 50704200603,
+    "job": 156459836194,
+    "head": "49bdf1c2393a3f69bb75f7bdeefa8363717db180",
+    "total": 419,
+    "failed": 2,
+    "tests": [
+      "FAIL: test_live_proposed_r3_negative_ownership_mutations_fail_closed (test_project_control_proposed_r3_ownership_projection.ProposedR3OwnershipProjectionTests.test_live_proposed_r3_negative_ownership_mutations_fail_closed) [duplicate one T transition]",
+      "FAIL: test_live_proposed_r3_standard_and_directional_are_non_red (test_project_control_proposed_r3_ownership_projection.ProposedR3OwnershipProjectionTests.test_live_proposed_r3_standard_and_directional_are_non_red)"
+    ],
+    "conclusion": "failure",
+    "previous_job": 156438125202,
+    "identical_failed_tests_and_assertion_messages": true,
+    "steps": [
+      {
+        "name": "Validate control candidate syntax and generation",
+        "status": "completed",
+        "conclusion": "success",
+        "number": 6
+      },
+      {
+        "name": "Check product coordination at the applicable authority boundary",
+        "status": "completed",
+        "conclusion": "success",
+        "number": 7
+      },
+      {
+        "name": "Run complete Harness regression discovery",
+        "status": "completed",
+        "conclusion": "failure",
+        "number": 8
+      },
+      {
+        "name": "Run canonical-main PC0 auditor",
+        "status": "completed",
+        "conclusion": "success",
+        "number": 9
+      },
+      {
+        "name": "Run canonical-main PC0 directional watch auditor",
+        "status": "completed",
+        "conclusion": "success",
+        "number": 10
+      },
+      {
+        "name": "Upload control reports",
+        "status": "completed",
+        "conclusion": "success",
+        "number": 11
+      }
+    ]
+  }
+}
