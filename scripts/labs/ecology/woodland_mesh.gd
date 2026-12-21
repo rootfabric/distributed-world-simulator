@@ -45,16 +45,16 @@ func specimen(kind: int,variant: int) -> Mesh:
 			tri(high,tip,low-side,tint.lightened(0.06))
 	return mesh.commit()
 
-func meadow() -> Mesh:
+func meadow(tufts := 96, blade_width := 0.081) -> Mesh:
 	var rng := RandomNumberGenerator.new()
 	rng.seed=1789
-	for j in 96:
+	for j in tufts:
 		var pos := Vector3(rng.randf_range(-2,2),0,rng.randf_range(-2,2))
 		var col := Color("8d9c47").lerp(Color("dbc36c"),rng.randf()*0.65)
 		var h := rng.randf_range(0.28,0.66)
 		for k in 5:
 			var phi := k*2.4+j
-			var side := Vector3(sin(phi),0,-cos(phi))*0.081
+			var side := Vector3(sin(phi),0,-cos(phi))*blade_width
 			var tip := pos+Vector3(cos(phi)*0.37,h*(1.0-0.09*k),sin(phi)*0.37)
 			tri(pos-side,tip,pos+side,col.darkened(0.07*k))
 		if j%7==0:

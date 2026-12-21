@@ -45,7 +45,7 @@ func proxy(kind: int,variant: int) -> Mesh:
 
 
 func _ready():
-	get_viewport().msaa_3d=Viewport.MSAA_2X
+	get_viewport().msaa_3d=Viewport.MSAA_DISABLED
 	var world := WorldEnvironment.new()
 	var env := Environment.new()
 	env.background_mode=Environment.BG_COLOR
@@ -75,7 +75,7 @@ func _ready():
 	land.position.y=-0.14
 	land.material_override=material
 	add_child(land)
-	group(-1,Geo.new().meadow())
+	group(-1,Geo.new().meadow(28,0.18))
 	group(-2,Geo.new().fallen())
 	for i in 24:
 		group(i,proxy(i/3,i%3))
@@ -110,37 +110,35 @@ func group(id: int,mesh: Mesh):
 	groups[id]=mm
 	counts[id]=0
 
-func put(id: int,at: Vector3,yaw: float,size: Vector3,tint: Color):
-	var mm: MultiMesh = groups[id]
-	var n: int = counts[id]
-	mm.set_instance_transform(n,Transform3D(Basis(Vector3.UP,yaw)*Basis.from_scale(size),at))
-	mm.set_instance_color(n,tint)
-	counts[id]=n+1
+# Prepare transforms away from the render thread. Only publish() touches MultiMesh.
+static func put(batch: Array,id: int,at: Vector3,yaw: float,size: Vector3,tint: Color):
+	batch.append(id)
+	batch.append(Transform3D(Basis(Vector3.UP,yaw)*Basis.from_scale(size),at))
+	batch.append(tint)
 
-func redraw(n: Array=[]):
+func prepare(close_up: bool,show_trees: bool) -> Array:
+	var batch := []
 	var d := model.data
-	for id in groups:
-		counts[id]=0
 	for i in W.COUNT:
 		var a := i*W.WIDTH
 		var pos := Vector3(d[a+W.X]*0.01-128,0,d[a+W.Z]*0.01-128)
 		var yaw := i*2.39996
 		var site := Vector3(i%64*4-126,0,i/64*4-126)
-		var soil := maxi(0,model.landing[i])
-		var wet := d[soil+W.WET]/1000.0
-		var grass := d[soil+W.GRASS]/56.0
-		put(-1,site,(i%4)*PI/2,Vector3(1,grass,1),Color("ffc977").lerp(Color("9acf8a"),wet))
+		var soil := model.landing[i]
+		var wet := d[soil+W.WET]/1000.0 if soil>=0 else 0.5
+		var grass := d[soil+W.GRASS]/56.0 if soil>=0 else 0.65
+		put(batch,-1,site,(i%4)*PI/2,Vector3(1,grass,1),Color("ffc977").lerp(Color("9acf8a"),wet))
 		if d[a+W.LOG]>4:
 			var length := minf(6.0,0.04*d[a+W.LOG])
-			put(-2,pos+Vector3.UP*0.11,yaw,Vector3(length,3,3),Color.WHITE.darkened(0.25))
+			put(batch,-2,pos+Vector3.UP*0.11,yaw,Vector3(length,3,3),Color.WHITE.darkened(0.25))
 		if d[a+W.BUSH]>0:
 			var r := d[a+W.BUSH_MASS]*0.045
 			var offset := Vector3(sin(yaw),0,cos(yaw))*1.33
-			put(18+(d[a+W.BUSH]-1)*3+i%3,pos+offset,-yaw,Vector3(r,r*(1.56 if d[a+W.BUSH]==1 else 0.74),r),Color("d6ed9c"))
+			put(batch,18+(d[a+W.BUSH]-1)*3+i%3,pos+offset,-yaw,Vector3(r,r*(1.56 if d[a+W.BUSH]==1 else 0.74),r),Color("d6ed9c"))
 		if d[a+W.SAPLING]>0:
 			var r := d[a+W.SAPLING]*0.043
-			put((d[a+W.YOUNG]-1)*3+i%3,pos+Vector3(cos(yaw),0,-sin(yaw)),yaw,Vector3(r,2*r,r),Color("efffc2"))
-		if canopy and d[a+W.SPECIES]>0:
+			put(batch,(d[a+W.YOUNG]-1)*3+i%3,pos+Vector3(cos(yaw),0,-sin(yaw)),yaw,Vector3(r,2*r,r),Color("efffc2"))
+		if show_trees and d[a+W.SPECIES]>0:
 			var r := d[a+W.RADIUS]*0.01
 			var height := d[a+W.HEIGHT]*0.01
 			var tint := Color("c1e2d2").lerp(Color("ffdd86"),0.5+0.46*sin(i*43.33))
@@ -148,21 +146,41 @@ func redraw(n: Array=[]):
 				tint=Color("ff903a")
 			var kind := d[a+W.SPECIES]-1
 			var id := kind*3+posmod(i+d[a+W.GENE],3)
-			if detail and pos.length_squared()<24*24:
+			if close_up and pos.length_squared()<24*24:
 				id=100+i
-				var key := hash([model.seed_value,i,d[a+W.BIRTHS],kind,d[a+W.GENE]])
-				if near_mesh.get(id)!=key:
-					var shape := Geo.new().specimen(FORMS[kind],key%1000000)
-					if groups.has(id):
-						groups[id].mesh=shape
-					else:
-						group(id,shape)
-					near_mesh[id]=key
-			put(id,pos,yaw,Vector3(r,height,r),tint)
+			put(batch,id,pos,yaw,Vector3(r,height,r),tint)
+	return [model.stats(),batch]
+
+func redraw():
+	publish(prepare(detail,canopy))
+
+func publish(packet: Array):
+	var n: Array = packet[0]
+	var batch: Array = packet[1]
+	var d := model.data
+	for id in groups:
+		counts[id]=0
+	for j in range(0,batch.size(),3):
+		var id: int = batch[j]
+		if id>=100:
+			var i := id-100
+			var a := i*W.WIDTH
+			var kind := d[a+W.SPECIES]-1
+			var key := hash([model.seed_value,i,d[a+W.BIRTHS],kind,d[a+W.GENE]])
+			if near_mesh.get(id)!=key:
+				var shape := Geo.new().specimen(FORMS[kind],key%1000000)
+				if groups.has(id):
+					groups[id].mesh=shape
+				else:
+					group(id,shape)
+				near_mesh[id]=key
+		var mm: MultiMesh = groups[id]
+		var index: int = counts[id]
+		mm.set_instance_transform(index,batch[j+1])
+		mm.set_instance_color(index,batch[j+2])
+		counts[id]=index+1
 	for id in groups:
 		groups[id].visible_instance_count=counts[id]
-	if n.is_empty():
-		n=model.stats()
 	heading.text="Шаг  %05d"%model.tick
 	label.text=("Покрытие крон    %.1f %%\nВосточная четверть    %.1f %%\n\nДеревья    %d\n   Светолюбивые    %d\n   Теневыносливые    %d\nПодрост    %d\nКустарники    %d\n\nСтарше 150 шагов    %d\nПоколение до    %d\nСухие    %d / %d\nУмеренные    %d / %d\nВлажные    %d / %d")%[n[10]/655.36,n[11]/163.84,n[3]+n[4],n[3],n[4],n[2],n[1],n[6],n[5],n[12],n[13],n[14],n[15],n[16],n[17]]
 	status.text=("Засуха" if model.drought else "Сезонные осадки")+("   ·   без полога" if not canopy else "")
@@ -237,14 +255,14 @@ func action(op: String,b: Button):
 	redraw()
 
 # The worker owns the model until the next handoff. Rendering uses the last batch.
-func advance(steps: int) -> Array:
+func advance(steps: int,close_up: bool,show_trees: bool) -> Array:
 	for i in steps:
 		model.step()
-	return model.stats()
+	return prepare(close_up,show_trees)
 
 func finish():
 	if worker.is_started():
-		redraw(worker.wait_to_finish())
+		publish(worker.wait_to_finish())
 
 func _exit_tree():
 	if worker.is_started():
@@ -257,8 +275,8 @@ func _process(delta: float):
 		elapsed+=delta
 		if elapsed>=0.125 and not worker.is_started():
 			elapsed=0.0
-			if worker.start(advance.bind(rate))!=OK:
-				redraw(advance(rate))
+			if worker.start(advance.bind(rate,detail,canopy))!=OK:
+				publish(advance(rate,detail,canopy))
 
 func _unhandled_input(event: InputEvent):
 	if event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_SPACE:
