@@ -1,0 +1,164 @@
+{
+  "head": "2b5021ad3a53bbaea8d5f3183f22f55ed094dfeb",
+  "tree": "2e0125ad317431d7fb02d40ab8f0be50ca9f08f4",
+  "base": "795373cf4161ce422e289137b8a98e6513ecb5ef",
+  "python": [
+    {
+      "command": "python -m pytest -q tests/network/test_earth_dynamic.py tests/network/test_earth_outpost.py tests/network/test_spatial_lab.py tests/network/test_spatial_placement.py tests/network/test_n3_directory_runner.py",
+      "passed": 42
+    },
+    {
+      "command": "python -m unittest discover -s tools/live2 -p \"test_*_check.py\"",
+      "passed": 15
+    }
+  ],
+  "godot": {
+    "p4": [
+      "[V0-P4 publication] PASS: p4-5-post-commit-publication",
+      "[V0-P4 publication] PASS: p4-4-live-mvp-composition",
+      "[V0-P4 publication] PASS: p4-3-live-m4",
+      "[V0-P4 publication] PASS: p4-3-authoritative-m0",
+      "[V0-P4 publication] PASS: p4-2-allocator",
+      "[V0-P4 publication] PASS: p4-1-exact-consume",
+      "[V0-P4 publication] PASS: m4-canonical",
+      "[V0-P4 publication] PASS: p3-mining",
+      "[V0-P4 publication] PASS: mvp-m3-construction-bridge",
+      "[V0-P4 publication] PASS: v0-c1-client-adapter",
+      "V0-P4 post-commit publication/fallback GREEN on exact HEAD 2b5021ad3a53bbaea8d5f3183f22f55ed094dfeb"
+    ],
+    "r1_mining_durable_ack": [
+      "PLAYTEST_R1_MINING_DURABLE_ACK: PASS assertions=57 failures=0"
+    ],
+    "r1_repeated_seam_reconnect": [
+      "PLAYTEST_R1_REPEATED_SEAM_RECONNECT: PASS assertions=43 failures=0"
+    ],
+    "r1_resource_join": [
+      "PLAYTEST_R1_RESOURCE_JOIN: PASS assertions=41 failures=0"
+    ],
+    "r2_construction_durable_ack": [
+      "PLAYTEST_R2_CONSTRUCTION: PASS assertions=65 failures=0"
+    ],
+    "r2_wire_roundtrip": [
+      "MVP3_FRAME_ROUNDTRIP passed=true coordinates=1204"
+    ],
+    "test_authoritative_tick_progression": [
+      "Authoritative tick progression: PASS (12 assertions)"
+    ],
+    "test_authority_revision_semantics": [
+      "Authority revision semantics: PASS (15 assertions)"
+    ],
+    "test_handoff_transition_matrix": [
+      "N0 handoff transition matrix: PASS (262 assertions)"
+    ],
+    "test_n0_contract_mutation_matrix": [
+      "N0 contract mutation matrix: PASS (372 assertions)"
+    ],
+    "test_n0_extended_contracts": [
+      "N0 extended contracts: PASS (56 assertions)"
+    ],
+    "test_n0_golden_fixtures": [
+      "N0 golden fixtures: PASS (159 assertions)"
+    ],
+    "test_n0_review_regressions": [
+      "N0 review regressions: PASS (73 assertions)"
+    ],
+    "test_network_contracts": [
+      "N0 network contracts: PASS (57 assertions)"
+    ],
+    "test_net_smooth1_r31_compact_wire_checksum": [
+      "NET_SMOOTH1_R31_COMPACT_WIRE: PASS assertions=121 failures=0"
+    ],
+    "test_r3_authoritative_recovery_contracts": [
+      "R3.1 authoritative recovery contracts: PASS (74 assertions)"
+    ],
+    "m6_suite": [
+      "[  50% ] first_scan_filesystem | Создание скриптов автозагрузки…",
+      "[  66% ] first_scan_filesystem | Инициализация плагинов…",
+      "[breakpoint_mcp] plugin enabled",
+      "[breakpoint_mcp] listening on 127.0.0.1:9080",
+      "[  83% ] first_scan_filesystem | Начало сканирование файлов…",
+      "[ DONE ] first_scan_filesystem",
+      "[   0% ] loading_editor_layout | Started Загрузка редактора (5 steps)",
+      "[   0% ] loading_editor_layout | Загрузка макета редактора…",
+      "[  16% ] loading_editor_layout | Загрузка док-панели…",
+      "[ DONE ] loading_editor_layout",
+      "[breakpoint_mcp] plugin disabled",
+      "[test_launch_options]",
+      "Runtime launch option contracts: PASS (83 assertions)",
+      "[test_r3_authoritative_recovery_contracts]",
+      "R3.1 authoritative recovery contracts: PASS (74 assertions)",
+      "[test_r3_authoritative_recovery_processes]",
+      "R3.1 authoritative recovery processes: PASS (42 assertions)",
+      "[test_m6_dedicated_recovery_contracts]",
+      "M6 dedicated recovery contracts: 126 assertions, 0 failures",
+      "[test_m6_dedicated_recovery_processes]",
+      "M6 dedicated recovery processes: 128 assertions, 0 failures",
+      "[test_m5_graphical_acceptance_contracts]",
+      "M5 graphical acceptance contracts: 126 assertions, 0 failures",
+      "[test_m4_canonical_shared_gameplay_contracts]",
+      "M4 canonical shared gameplay contracts: 26 assertions, 0 failures",
+      "[test_m3_graphical_multiplayer_contracts]",
+      "M3 graphical multiplayer contracts: PASS (77 assertions)",
+      "[test_a2_networked_gameplay_architecture]",
+      "A2 networked gameplay architecture audit: PASS (170 assertions)",
+      "[test_post_a2_single_server_multiplayer_roadmap]",
+      "Post-A2 single-server multiplayer roadmap: PASS (138 assertions)",
+      "M6 dedicated persistence and recovery: PASS (10/10)"
+    ]
+  },
+  "ci": {
+    "action": 50772034589,
+    "job": 156676857712,
+    "compared_to": 50767645175,
+    "total": 382,
+    "identical_failures": [
+      "FAIL: test_consumer_identity_drift (test_mvp6_postmerge_directional_clearance.MVP6PostmergeClearanceTests.test_consumer_identity_drift) (field='passport_blob_sha')",
+      "FAIL: test_consumer_identity_drift (test_mvp6_postmerge_directional_clearance.MVP6PostmergeClearanceTests.test_consumer_identity_drift) (field='passport_path')",
+      "FAIL: test_current_producer_blob_drift_each_path (test_mvp6_postmerge_directional_clearance.MVP6PostmergeClearanceTests.test_current_producer_blob_drift_each_path) (path='scripts/network/prediction/predicted_item_interaction_journal.gd')",
+      "FAIL: test_current_producer_blob_drift_each_path (test_mvp6_postmerge_directional_clearance.MVP6PostmergeClearanceTests.test_current_producer_blob_drift_each_path) (path='scripts/runtime/networked_gameplay/m4/canonical_multiplayer_item_graph_service.gd')",
+      "FAIL: test_incomplete_producer_blob_fence_rejected (test_mvp6_postmerge_directional_clearance.MVP6PostmergeClearanceTests.test_incomplete_producer_blob_fence_rejected)",
+      "FAIL: test_live_proposed_r3_negative_ownership_mutations_fail_closed (test_project_control_proposed_r3_ownership_projection.ProposedR3OwnershipProjectionTests.test_live_proposed_r3_negative_ownership_mutations_fail_closed) [duplicate one T transition]",
+      "FAIL: test_live_proposed_r3_standard_and_directional_are_non_red (test_project_control_proposed_r3_ownership_projection.ProposedR3OwnershipProjectionTests.test_live_proposed_r3_standard_and_directional_are_non_red)",
+      "FAIL: test_real_merged_main_and_exact_live_dependencies_pass (test_mvp6_postmerge_directional_clearance.MVP6PostmergeClearanceTests.test_real_merged_main_and_exact_live_dependencies_pass)",
+      "FAIL: test_reviewed_producer_blob_drift_each_path (test_mvp6_postmerge_directional_clearance.MVP6PostmergeClearanceTests.test_reviewed_producer_blob_drift_each_path) (path='scripts/network/prediction/predicted_item_interaction_journal.gd')",
+      "FAIL: test_reviewed_producer_blob_drift_each_path (test_mvp6_postmerge_directional_clearance.MVP6PostmergeClearanceTests.test_reviewed_producer_blob_drift_each_path) (path='scripts/runtime/networked_gameplay/m4/canonical_multiplayer_item_graph_service.gd')"
+    ]
+  },
+  "controls": {
+    "standard": "RED",
+    "directional": "RED",
+    "registry": 82,
+    "check_consistency": true,
+    "drive_error": {
+      "code": "CONTRACT_OR_DEPENDENCY_INVALID",
+      "detail": "SCHEMA_INVALID:evidence:MVP8-EVIDENCE-MAP-90BC1026-R1.v1.json:directional_pc0:'PENDING' is not one of ['NON_RED', 'RED', 'NOT_RUN']; focused_validation:'PASS_TWO_EXACT_RUNS' is not one of ['PASS', 'FAIL', 'NOT_REQUIRED']; full_regression:'PENDING' is not one of ['PASS', 'FAIL', 'NOT_REQUIRED']"
+    },
+    "close_role_error": {
+      "code": "CONTRACT_OR_DEPENDENCY_INVALID",
+      "detail": "SCHEMA_INVALID:evidence:MVP8-EVIDENCE-MAP-90BC1026-R1.v1.json:directional_pc0:'PENDING' is not one of ['NON_RED', 'RED', 'NOT_RUN']; focused_validation:'PASS_TWO_EXACT_RUNS' is not one of ['PASS', 'FAIL', 'NOT_REQUIRED']; full_regression:'PENDING' is not one of ['PASS', 'FAIL', 'NOT_REQUIRED']"
+    }
+  },
+  "excluded_attempts": [
+    {
+      "run": "20261221-194147-35052",
+      "head": "2b5021ad3a53bbaea8d5f3183f22f55ed094dfeb",
+      "error": "server-ready TIMEOUT ",
+      "result": "FAIL",
+      "reasons": {},
+      "sha256": "e20a06599741abdfde944e9c33ee14b9d94915b64d62a5a1ffa8248fda909db5"
+    },
+    {
+      "run": "20261221-194447-29840",
+      "head": "2b5021ad3a53bbaea8d5f3183f22f55ed094dfeb",
+      "error": "split-by-load TIMEOUT ",
+      "result": "FAIL",
+      "reasons": {
+        "sampling": 40,
+        "normal": 104,
+        "heating": 13,
+        "gateway": 197
+      },
+      "sha256": "7278226d3e7280df1236f11a2855c3032ddd0642470644ebbdf8b0da54904425"
+    }
+  ]
+}

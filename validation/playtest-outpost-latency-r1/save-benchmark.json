@@ -1,0 +1,96 @@
+{
+  "baseline": "795373cf4161ce422e289137b8a98e6513ecb5ef",
+  "candidate": "2b5021ad3a53bbaea8d5f3183f22f55ed094dfeb",
+  "input": "20261221-192136-34608",
+  "input_bytes": 401725,
+  "input_sha256": "40e31395d6b368ee0bd531ba049b571b52abc693e523bede5deb3e215de4ea78",
+  "output_bytes": 401688,
+  "output_sha256": "136fe94290f6020a4337bcd9fd48f8801e58b9beb6b23303a6951604ffa2638f",
+  "identical": true,
+  "old": {
+    "phases_ms": {
+      "construct": 181.917,
+      "load": 226.012,
+      "normalize": 56.732,
+      "parse": 13.39,
+      "progress": 381.289,
+      "save": 1522.247,
+      "seed": 926.218,
+      "shadow": 190.292,
+      "validate": 183.185
+    },
+    "checksum": "a56b9d4d886de034afc9db1f9806c09c88191f264a7628832e8439e9519c2362"
+  },
+  "new": {
+    "phases_ms": {
+      "construct": 91.062,
+      "load": 75.425,
+      "normalize": 14.868,
+      "parse": 12.13,
+      "progress": 127.486,
+      "save": 224.575,
+      "seed": 135.969,
+      "shadow": 99.733,
+      "validate": 48.747
+    },
+    "checksum": "a56b9d4d886de034afc9db1f9806c09c88191f264a7628832e8439e9519c2362"
+  },
+  "runs": {
+    "new1": {
+      "phases_ms": {
+        "construct": 112.047,
+        "load": 91.999,
+        "normalize": 21.054,
+        "parse": 18.29,
+        "progress": 191.956,
+        "save": 355.139,
+        "seed": 227.584,
+        "shadow": 133.211,
+        "validate": 64.663
+      },
+      "checksum": "a56b9d4d886de034afc9db1f9806c09c88191f264a7628832e8439e9519c2362"
+    },
+    "old1": {
+      "phases_ms": {
+        "construct": 217.142,
+        "load": 260.494,
+        "normalize": 89.958,
+        "parse": 23.824,
+        "progress": 483.426,
+        "save": 2063.585,
+        "seed": 1300.966,
+        "shadow": 302.862,
+        "validate": 251.399
+      },
+      "checksum": "a56b9d4d886de034afc9db1f9806c09c88191f264a7628832e8439e9519c2362"
+    },
+    "old2": {
+      "phases_ms": {
+        "construct": 288.658,
+        "load": 280.905,
+        "normalize": 73.07,
+        "parse": 19.751,
+        "progress": 693.774,
+        "save": 2079.489,
+        "seed": 1432.356,
+        "shadow": 292.669,
+        "validate": 259.826
+      },
+      "checksum": "a56b9d4d886de034afc9db1f9806c09c88191f264a7628832e8439e9519c2362"
+    },
+    "new2": {
+      "phases_ms": {
+        "construct": 81.623,
+        "load": 72.31,
+        "normalize": 16.97,
+        "parse": 12.981,
+        "progress": 115.961,
+        "save": 228.075,
+        "seed": 139.88,
+        "shadow": 111.05,
+        "validate": 49.38
+      },
+      "checksum": "a56b9d4d886de034afc9db1f9806c09c88191f264a7628832e8439e9519c2362"
+    }
+  }
+}
