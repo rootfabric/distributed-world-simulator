@@ -1,4 +1,5 @@
 """Portable, machine-readable measurements and a replay of the load map."""
+from dataclasses import asdict
 from math import ceil
 from pathlib import Path
 from statistics import mean
@@ -26,12 +27,23 @@ def phase_stats(rows, hz):
 def report(lab, final_hash):
     summary = dict(mode=lab.args.mode, fault=lab.args.fault, build=lab.build, graphics=lab.args.graphics,
                    hz=lab.args.hz, selected=lab.keys, tick_count=lab.tick, initial=lab.initial_digest,
-                   state_excluding_epochs=final_hash, balance=lab.balance, transitions=lab.moves,
+                   state_excluding_epochs=final_hash, receipts_sha256=lab.receipt_digest,
+                   balance=lab.balance, transitions=lab.moves,
                    events=[e for e in lab.history if e["event"] != "commit"],
                    walks=dict(lab.transfers), receipt_count=lab.tick * 2,
                    peak_ghosts=max(sum(r["projections"].values()) for r in lab.frames),
                    phases={phase: phase_stats([r for r in lab.frames if r["phase"] == phase], lab.args.hz)
                            for phase in sorted({r["phase"] for r in lab.frames})})
+    summary.update(scenario=lab.args.scenario, ore_cells=lab.hotspot, substeps=lab.args.substeps,
+                   max_servers=lab.args.max_servers, final_phase=lab.phase,
+                   policy=asdict(lab.args.policy) if lab.placement else None)
+    if lab.args.scenario != "idle":
+        summary["demand"] = {}
+        for phase in ("AB", "ABC"):
+            for active in (True, False):
+                rows = [r for r in lab.frames if r["phase"] == phase and r["hot"] == active]
+                if rows:
+                    summary["demand"][phase + ("_hot" if active else "_cold")] = phase_stats(rows, lab.args.hz)
     (lab.folder / "result.json").write_text(encode(summary), encoding="utf-8")
     template = Path(__file__).with_name("report.html").read_text(encoding="utf-8")
     data = encode(dict(run=summary, frames=lab.frames)).replace("<", "\\u003c")

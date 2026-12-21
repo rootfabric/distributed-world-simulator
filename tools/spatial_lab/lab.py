@@ -1,4 +1,4 @@
-"""Manual SM-D1 / SM-D2 experiment. No automatic placement or product switches."""
+"""Local SM-D1 / SM-D2 experiment with manual, scripted and measured placement."""
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from copy import deepcopy
@@ -7,6 +7,8 @@ from time import perf_counter, sleep
 
 from .directory import Directory, Rejected, encode, require
 from .processes import Process
+from .placement import Placement
+from .workload import active
 from .world import CLIENTS, actors, initial, locate, owner, region, verify, views
 
 
@@ -26,7 +28,11 @@ class Lab:
     def __init__(self, args, folder):
         self.args = args
         self.folder = folder
-        self.keys = region(args.cells)
+        self.hotspot = region(args.cells)
+        self.placement = Placement(args.hz, args.policy) if args.mode == "auto" else None
+        self.keys = [] if self.placement else region(",".join(getattr(args, "static_cells", self.hotspot)))
+        self.live_load = False
+        self.retired = None
         self.path = folder / "catalog.sqlite"
         self.directory = Directory(self.path)
         self.workers = {}
@@ -36,6 +42,7 @@ class Lab:
         self.moves = []
         self.history = []
         self.events = (folder / "events.jsonl").open("w", encoding="utf-8", buffering=1)
+        self.origin = perf_counter()
         self.phase = "AB"
         self.tick = 0
         self.costs = {}
@@ -47,7 +54,7 @@ class Lab:
         self.cut_ms = 0.0
 
     def event(self, name, **data):
-        event = dict(tick=self.tick, event=name, **data)
+        event = dict(tick=self.tick, elapsed_ms=ms(self.origin), event=name, **data)
         self.events.write(encode(event) + "\n")
         self.history.append(event)
         print(encode(event), flush=True)
@@ -67,7 +74,9 @@ class Lab:
 
     def boot(self):
         static = self.args.mode == "static"
-        owners, specs, self.home = initial(self.keys, self.args.items, static)
+        owners, specs, self.home = initial(self.hotspot, self.args.items, False)
+        if static:
+            owners.update(dict.fromkeys(self.keys, "C"))
         self.counts = {k: v["count"] for k, v in specs.items()}
         for role in sorted(set(owners.values())) + list(CLIENTS):
             self.spawn(role)
@@ -86,7 +95,8 @@ class Lab:
             self.phase = "ABC"
         self.initial_digest = digest(self.states)
         self.event("READY", pids={k: p.proc.pid for k, p in self.workers.items()},
-                   build=self.build, cells=self.keys, items=self.args.items, phase=self.phase)
+                   build=self.build, cells=self.keys, items=self.args.items, phase=self.phase,
+                   scenario=self.args.scenario, ore_cells=self.hotspot, substeps=self.args.substeps)
 
     def warm(self, who, player, source, target, job):
         key = f"{job}/{who}"
@@ -103,6 +113,9 @@ class Lab:
         frames, ghosts = views(self.states, routes, self.costs, self.keys, self.home,
                                self.phase, self.args.items, self.args.radius)
         for role in CLIENTS:
+            if self.placement:
+                frames[role].update(placement=self.placement.status, live=self.args.scenario == "live",
+                                    hot=active(self.args, self.tick, self.live_load))
             self.workers[role].send("view", **frames[role])
         commands = {}
         control = ""
@@ -127,6 +140,10 @@ class Lab:
         routes = self.directory.routes()
         commands, control, ghosts = self.inputs(routes)
         next_tick = self.tick + 1
+        if control in ("heat", "cool"):
+            self.live_load = control == "heat"
+        hot = active(self.args, next_tick, self.live_load)
+        substeps = dict.fromkeys(self.hotspot, self.args.substeps) if hot else {}
         groups = {}
         for key, route in routes.items():
             groups.setdefault(owner(route), {})[key] = route
@@ -140,7 +157,7 @@ class Lab:
             local = {k: v for k, v in members.items() if k in relevant}
             inputs = {who: commands[who] for group in local.values() for who in group}
             self.workers[name].send("tick", tick=next_tick, routes=subset, players=local,
-                                    inputs=inputs, ghosts=ghosts[name])
+                                    inputs=inputs, ghosts=ghosts[name], substeps=substeps)
         states, costs, results, shadows, proofs, work = {}, {}, {}, {}, {}, {}
         for name, subset in groups.items():
             packet = self.workers[name].receive()
@@ -180,7 +197,8 @@ class Lab:
         for who, src, dst, box in crossings:
             self.transfers[src + dst] += 1
             self.events.write(encode(dict(tick=self.tick, event="walk", who=who, src=src, dst=dst, box=box)) + "\n")
-        self.frames.append(dict(tick=self.tick, phase=self.phase, work_us=work, cells_us=costs,
+        self.frames.append(dict(tick=self.tick, phase=self.phase, work_us=work, cells_us=costs, hot=hot,
+                                elapsed_ms=ms(self.origin),
                                 selection=list(self.keys), positions={p: [v["x"], v["y"]] for p, v in actors(states).items()},
                                 players={who: owner(routes[locate(p)]) for who, p in actors(states).items()},
                                 projections={name: len(ghosts[name]) for name in groups},
@@ -194,15 +212,60 @@ class Lab:
         self.phase = "START_C" if split else "RETURN"
         pid = f"{source}-{target}-{len(self.history)}"
         self.job = dict(source=source, target=target, id=pid, staged=[], start=perf_counter(), bytes=0)
-        proc = self.spawn("C") if split else self.workers["A"]
-        self.event("begin", plan=pid, target_pid=proc.proc.pid)
+        try:
+            proc = self.spawn("C") if split else self.workers["A"]
+        except OSError:
+            if not self.placement or not split:
+                raise
+            self.cancel("spawn_failed")
+            return
+        self.event("begin", plan=pid, target_pid=proc.proc.pid, cells=self.keys)
+
+    def cancel(self, reason):
+        job = self.job
+        require(not self.directory.has_decision(job["id"]), "CANNOT_CANCEL_COMMITTED")
+        if job["target"] == "C":
+            proc = self.workers.pop("C", None)
+            if proc:
+                self.retired = self.pool.submit(proc.close, kill=True)
+            self.phase = "AB"
+        else:
+            self.workers["A"].call("discard")
+            self.phase = "ABC"
+        self.event("abort_before_commit", plan=job["id"], reason=reason)
+        self.job = None
+        if self.placement and self.phase == "AB":
+            self.keys = []
+        if self.placement:
+            self.placement.settled(perf_counter(), False)
+
+    def rebalance(self):
+        row = self.frames[-1]
+        retiring = self.retired is not None and not self.retired.done()
+        if not self.job:
+            info = self.placement.observe(perf_counter(), row,
+                                          available=self.args.max_servers == 3 and not retiring)
+            if info:
+                self.event("placement", **info)
+                if info["action"] == "split":
+                    self.keys = region(",".join(info["cells"]))
+                    self.begin(True)
+                elif info["action"] == "merge":
+                    self.begin(False)
+        row["placement"] = self.placement.status
 
     def progress(self):
         if not self.job:
             return
         job = self.job
         target = self.workers[job["target"]]
-        if not target.ready():
+        try:
+            if not target.ready():
+                return
+        except (OSError, RuntimeError):
+            if not self.placement or job["target"] != "C":
+                raise
+            self.cancel("target_unavailable")
             return
         require(target.build == self.build, "INCOMPATIBLE_WORKER")
         if self.phase == "START_C":
@@ -212,10 +275,19 @@ class Lab:
         if offset < len(self.keys):
             # Subsequent steps replay the live command stream on the staged subset.
             batch = {key: self.states[key] for key in self.keys[offset:offset + self.args.batch]}
-            got = target.call("stage", cells=batch)["states"]
+            try:
+                got = target.call("stage", cells=batch)["states"]
+            except OSError:
+                if job["target"] != "C":
+                    raise
+                self.cancel("target_lost")
+                return
             require(all(got[k] == state for k, state in batch.items()), "BAD_BASE")
             job["bytes"] += len(encode(batch))
             job["staged"].extend(batch)
+            return
+        if self.placement and not self.placement.still_needed(job["target"] == "C", self.keys, self.frames):
+            self.cancel("pressure_changed")
             return
         if self.fault == "before" and job["target"] == "C":
             self.fault = ""
@@ -228,11 +300,7 @@ class Lab:
             # whether returning to the source is legal.
             if job["target"] != "C" or self.directory.has_decision(job["id"]):
                 raise
-            self.workers.pop("C").close(kill=True)
-            self.job = None
-            self.phase = "AB"
-            self.event("abort_before_commit", plan=job["id"])
-            return
+            self.cancel("target_lost")
 
     def cut(self, job):
         start = perf_counter()
@@ -291,12 +359,16 @@ class Lab:
         else:
             self.ready_c = self.tick
         self.job = None
-        rec = dict(plan=job["id"], source=src, target=dst, epochs=decision, barrier_ms=self.cut_ms,
+        if self.placement:
+            self.placement.settled(perf_counter(), True)
+        rec = dict(plan=job["id"], cells=self.keys, source=src, target=dst, epochs=decision, barrier_ms=self.cut_ms,
                    total_ms=ms(job["start"]), bytes=job["bytes"], players=sorted(cut_players),
                    cut_hash=digest(shadow), stale_rejected=True, recovered=crashed)
         self.frames[-1]["plan"] = job["id"]
         self.moves.append(rec)
         self.event("commit", **rec)
+        if self.placement and dst == "A":
+            self.keys = []
 
     def recover(self, dst):
         replacement = self.spawn(dst)
@@ -320,7 +392,9 @@ class Lab:
         while True:
             started = perf_counter()
             control = self.advance()
-            if args.mode == "manual":
+            if self.placement:
+                self.rebalance()
+            elif args.mode == "manual":
                 if control in ("split", "merge"):
                     self.begin(control == "split")
             elif args.mode == "dynamic" and not self.job:
@@ -335,6 +409,12 @@ class Lab:
                 if self.cycles == args.cycles:
                     until = self.tick + args.pre
             self.frames[-1]["frame_ms"] = ms(started)
+            if self.placement and not self.job:
+                stopped = (self.folder / "stop").exists()
+                if stopped or (args.scenario != "live" and self.tick >= args.ticks):
+                    if self.retired:
+                        self.retired.result()
+                    break
             if args.mode in ("static", "baseline") and self.tick >= args.ticks:
                 break
             if args.mode == "dynamic" and until is not None and self.tick >= until:
@@ -350,6 +430,16 @@ class Lab:
         require(self.directory.snapshot() == self.states, "REOPEN_INCONSISTENT")
         require(self.directory.db.execute("SELECT count(*) FROM receipts").fetchone()[0] == self.tick * 2,
                 "RECEIPTS_MISSING")
+        ledger = hashlib.sha256()
+        for row in self.directory.db.execute("SELECT id, command, result, tick FROM receipts ORDER BY id"):
+            ledger.update(encode(tuple(row)).encode())
+        self.receipt_digest = ledger.hexdigest()
+        if self.placement:
+            expected = set(self.keys) if self.phase == "ABC" else set()
+            require(len(self.moves) == 2 * self.cycles + int(self.phase == "ABC"), "AUTO_TRANSFER_ORDER")
+            require({k for k, t in self.directory.routes().items() if owner(t) == "C"} == expected
+                    and ("C" in self.workers) == bool(expected), "AUTO_COVERAGE")
+            require(not self.job and self.phase in ("AB", "ABC"), "UNFINISHED_AUTO_PLAN")
         if args.mode == "dynamic":
             require(len(self.moves) == 2 * args.cycles and self.phase == "AB"
                     and "C" not in self.workers, "INCOMPLETE_CYCLE")

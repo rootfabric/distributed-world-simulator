@@ -43,4 +43,11 @@ func _draw() -> void:
 	label_at(20, 386, "Сервер %s   •   Руда %d   Комплекты %d   Крафт %d   Постройки %d   Предметы %d" %
 		[me.owner, frame.ore, frame.kits, frame.timer, frame.walls, frame.count], 15)
 	label_at(20, 418, "WASD  идти     E  добыть     R  крафт     B  строить     Q  ящик     F  автопилот", 14)
+	if frame.has("placement"):
+		var load_info: Dictionary = frame.placement
+		var demand := "Руда активна" if frame.hot else "Обычный режим"
+		var keys := "P1   H нагрузить   J снизить" if frame.live else "Автовыделение"
+		label_at(20, 451, "%s    •    %s    •    A + C  %.0f%%    •    %.1f с" %
+			[keys, demand, load_info.get("load_pct", 0), load_info.get("sustained_s", 0)], 14, COLORS.C)
+		return
 	label_at(20, 451, "P1    ЛКМ  два угла участка на A       Z  выделить       X  вернуть       •       Рамка — выбор", 14, COLORS.C)

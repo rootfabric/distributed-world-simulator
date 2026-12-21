@@ -5,11 +5,13 @@
 header,nav,section{display:flex;align-items:center;gap:12px;flex-wrap:wrap}h1{font-size:28px;margin-right:auto}
 button,article{font:inherit;color:inherit;background:#162638;border:1px solid #304157;border-radius:9px;padding:9px 14px}
 button{cursor:pointer}button:hover{border-color:#48d9b0}article{flex:1;min-width:150px}b{font-size:22px}small,p{color:#afbed2}
-canvas,input{width:100%;accent-color:#48d9b0}canvas{margin:16px 0}nav{margin:10px 0}#time{margin-left:auto}
+canvas,input{width:100%;accent-color:#48d9b0}canvas{margin:16px 0}nav{margin:10px 0}#time{margin-left:auto}#trend{background:#122133;margin:6px 0;border-radius:6px}#explain{margin:0 0 5px;color:#aac4d5}
 </style>
 <header><h1>Шахта · Разбор прогона</h1><span id="stat"></span></header>
 <section id="nodes"></section>
 <canvas id="map" width="900" height="360"></canvas>
+<div id="pressure" hidden><div id="explain"></div>
+<canvas id="trend" width="900" height="104" aria-label="Суммарное время A и C в процентах бюджета"></canvas></div>
 <input id="bar" aria-label="Такт" type="range" min="0" value="0">
 <nav><button id="play">▶ Пуск</button><div id="jumps"></div><span id="time"></span></nav>
 <p id="facts"></p><p>Яркость ячейки показывает время расчёта. Золотая рамка отмечает участок передачи. Время сервера включает весь его шаг, в том числе подготовку копии. Проекции доступны только для чтения.</p>
@@ -21,8 +23,28 @@ bar.max=frames.length-1;
 get("stat").textContent=run.balance.items.toLocaleString("ru")+" предметов · "+run.hz+" Гц";
 let maximum=1,timer=null;
 for(const row of frames)for(const value of Object.values(row.cells_us))maximum=Math.max(value,maximum);
+const reasons={sampling:"Набор данных",normal:"Штатная работа",keep_c:"Участок остаётся на C",heating:"Рост нагрузки",cooling:"Спад нагрузки",cooldown:"Пауза между переносами",capacity:"Нет свободного сервера",gateway:"Занят шлюз",no_gain:"Малый выигрыш",split:"Выделение",merge:"Возврат"};
+const load=frames.map(f=>f.placement?.load_pct??(((f.work_us.A||0)+(f.work_us.C||0))*run.hz/10000)),limit=Math.max(105,load.reduce((a,b)=>Math.max(a,b),0))*1.08;
+const graph=get("trend").getContext("2d");
+if(run.policy)get("pressure").hidden=false;
+function pressure(row){
+ const info=row.placement||{},x=i=>46+850*i/Math.max(1,frames.length-1),y=v=>96-v*90/limit;
+ get("explain").textContent=(reasons[info.reason]||"")+" · A + C  "+load[+bar.value].toFixed(0)+"% бюджета · Выдержка "+(info.sustained_s||0)+" с · Пауза "+(info.cooldown_s||0)+" с";
+ graph.clearRect(0,0,900,104);
+ graph.fillStyle="#ffd07721";
+ frames.forEach((f,i)=>{if(f.phase==="ABC")graph.fillRect(x(i),0,Math.max(1,x(i+1)-x(i)),104)});
+ graph.font="12px system-ui";
+ for(const v of [run.policy.high*100,run.policy.low*100]){
+  graph.fillStyle="#bfd7ff";graph.fillText(Math.round(v)+"%",4,y(v)+(v>60?0:7));
+  graph.fillStyle="#536b8a";graph.fillRect(45,y(v),852,1);
+ }
+ graph.strokeStyle="#48d9b0";graph.lineWidth=2;graph.beginPath();
+ load.forEach((v,i)=>graph.lineTo(x(i),y(v)));graph.stroke();
+ graph.fillStyle="white";graph.fillRect(x(+bar.value),0,2,104);
+}
 function render(){
  const row=frames[+bar.value],nodes=get("nodes");nodes.replaceChildren();
+ if(run.policy)pressure(row);
  for(const name of ["A","B","C"]){
   const el=document.createElement("article"),work=row.work_us[name];
   el.innerHTML='<b style="color:'+colors[name]+'">'+name+'</b> &nbsp; '+(work===undefined?'нет расчёта':(work/1000).toFixed(2)+' мс')+
@@ -43,7 +65,7 @@ function render(){
   ctx.beginPath();ctx.arc(x,y,12,0,Math.PI*2);ctx.fillStyle="#0b1421";ctx.fill();
   ctx.fillStyle="white";ctx.fillText(p,x-8,y+4);
  }
- get("time").textContent=phase[row.phase]+" · Такт "+row.tick+" / "+frames.length;
+ get("time").textContent=(run.policy?(row.hot?"Пик · ":"Фон · "):"")+phase[row.phase]+" · Такт "+row.tick+" / "+frames.length;
  get("facts").textContent="Шаг с обработкой команд "+row.frame_ms.toFixed(2)+" мс · До фиксации "+row.ack_ms.toFixed(2)+" мс · Выбранный участок "+(row.selected_us/1000).toFixed(2)+" мс";
 }
 for(const e of run.transitions){
@@ -52,6 +74,11 @@ for(const e of run.transitions){
  get("jumps").appendChild(b);
 }
 function stop(){clearInterval(timer);timer=null;get("play").textContent="▶ Пуск"}
+if(run.policy){
+ const title=document.createElement("p");
+ title.textContent="Линия показывает суммарную нагрузку A и C в процентах бюджета такта. В начале наблюдения виден текущий замер, затем p95 за окно. Заливка отмечает работу C.";
+ get("pressure").append(title);
+}
 get("play").onclick=()=>{if(timer){stop();return}if(+bar.value===+bar.max)bar.value=0;
  get("play").textContent="Ⅱ Пауза";timer=setInterval(()=>{bar.value=+bar.value+1;render();if(+bar.value===+bar.max)stop()},1000/run.hz)};
 bar.oninput=render;render();

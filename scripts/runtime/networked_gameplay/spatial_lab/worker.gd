@@ -58,6 +58,11 @@ func handle(req: Dictionary) -> Dictionary:
 			for key in shadow:
 				shadow[key].players = req.players.get(key, {})
 			return {"states": shadow}
+		"discard":
+			for key in shadow:
+				particles.erase(key)
+			shadow.clear()
+			return {"keys": active.keys()}
 		"activate":
 			for key in req.keys_to_move:
 				if not shadow.has(key):
@@ -140,7 +145,8 @@ func step(req: Dictionary) -> Dictionary:
 				if live:
 					results[actor] = code
 			cell.tick = int(req.tick)
-			Model.step_bodies(particles[key])
+			for substep in int(req.substeps.get(key, 1)):
+				Model.step_bodies(particles[key])
 			cell.bodies = Marshalls.raw_to_base64(particles[key].to_byte_array())
 			if live:
 				costs[key] = Time.get_ticks_usec() - started
