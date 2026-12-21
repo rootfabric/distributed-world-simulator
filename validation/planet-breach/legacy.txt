@@ -1,0 +1,53 @@
+{
+  version: '4.7.1.stable.double.custom_build.a13da4feb',
+  raw: {
+    code: 0,
+    stdout: '4.7.1.stable.double.custom_build.a13da4feb\r\n',
+    stderr: '',
+    timedOut: false
+  }
+}
+managed godot-1
+{"auto":false,"busy":false,"crossed":false,"debug":false,"holes":0,"live":0,"mass":12960,"panel":1,"shots":0,"speed":12,"splits":0,"stage":0,"target":[800,469],"walk":false,"z":12}
+{"auto":true,"busy":false,"crossed":false,"debug":false,"holes":0,"live":0,"mass":12838.18359375,"panel":1,"shots":1,"speed":10,"splits":0,"stage":1,"target":[800,469],"walk":false,"z":12}
+{"auto":true,"busy":true,"crossed":false,"debug":false,"holes":386,"live":9,"mass":9314.47265625,"panel":1,"shots":2,"speed":32,"splits":0,"stage":2,"target":[800,488],"walk":false,"z":12}
+{"auto":false,"busy":false,"crossed":false,"debug":false,"holes":386,"live":0,"mass":9314.47265625,"panel":1,"shots":2,"speed":32,"splits":1,"stage":4,"target":[800,469],"walk":false,"z":12}
+target {
+  auto: false,
+  busy: false,
+  crossed: false,
+  debug: false,
+  holes: 0,
+  live: 0,
+  mass: 12960,
+  panel: 1,
+  shots: 0,
+  speed: 32,
+  splits: 0,
+  stage: 0,
+  target: [ 800, 469 ],
+  walk: false,
+  z: 12
+}
+afterclick {
+  auto: false,
+  busy: true,
+  crossed: false,
+  debug: false,
+  holes: 387,
+  live: 9,
+  mass: 9309.19921875,
+  panel: 1,
+  shots: 1,
+  speed: 32,
+  splits: 0,
+  stage: 0,
+  target: [ 800, 469 ],
+  walk: false,
+  z: 12
+}
+{"auto":false,"busy":false,"crossed":false,"debug":false,"holes":387,"live":0,"mass":9309.19921875,"panel":1,"shots":1,"speed":32,"splits":0,"stage":0,"target":[800,469],"walk":false,"z":12}
+walk {"auto":false,"busy":false,"crossed":true,"debug":true,"holes":387,"live":0,"mass":9309.19921875,"panel":1,"shots":1,"speed":32,"splits":0,"stage":0,"target":[800,488],"walk":true,"z":-2.020631260698}
+{"auto":false,"busy":false,"crossed":false,"debug":true,"holes":387,"live":0,"mass":9309.19921875,"panel":1,"shots":1,"speed":32,"splits":1,"stage":0,"target":[800,488],"walk":false,"z":12}
+INPUT_DONE
+errors []

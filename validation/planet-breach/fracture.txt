@@ -1,0 +1,23 @@
+Godot Engine v4.7.1.stable.double.custom_build.a13da4feb (2026-07-13 21:00:28 UTC) - https://godotengine.org
+
+beam false cells 310 generation_us 291825
+beam false material 0 build_us 18901 hit_us [7686, 7748, 5817, 32963] work 8089.91765931269 kg [3208.08853882108, 3402.65043808927] broken 185
+repeat_us 10746
+beam false material 1 build_us 15983 hit_us [5823, 14554] work 3796.99817294223 kg [2633.50551694267, 2793.22050887925] broken 185
+repeat_us 9682
+beam false material 2 build_us 16073 hit_us [6030, 5374, 16557] work 5790.07202149623 kg [3291.88189617834, 3491.52563609906] broken 185
+repeat_us 15076
+beam false material 3 build_us 15900 hit_us [6027, 5073, 18371] work 5127.23315148228 kg [2872.91510939201, 3047.14964605009] broken 185
+repeat_us 9579
+horizontal material 0 work 8259.16110886906
+horizontal material 2 work 4282.92158843836
+beam true cells 144 generation_us 66375
+beam true material 0 build_us 7558 hit_us [10006] work 1388.89373421588 kg [1557.88421463686, 1529.47578536314] broken 42
+repeat_us 3291
+beam true material 1 build_us 6448 hit_us [4987] work 661.530464653257 kg [1278.86017619444, 1255.53982380556] broken 42
+repeat_us 4457
+beam true material 2 build_us 6771 hit_us [7230] work 1099.59778824119 kg [1598.57522024305, 1569.42477975695] broken 42
+repeat_us 4407
+beam true material 3 build_us 6461 hit_us [5109] work 902.437561313139 kg [1395.12019221212, 1369.67980778788] broken 42
+repeat_us 3418
+FRACTURE_TEST checks 42338 idle_visits 0 errors 0

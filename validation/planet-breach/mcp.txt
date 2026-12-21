@@ -1,0 +1,23 @@
+{
+  version: '4.7.1.stable.double.custom_build.a13da4feb',
+  raw: {
+    code: 0,
+    stdout: '4.7.1.stable.double.custom_build.a13da4feb\r\n',
+    stderr: '',
+    timedOut: false
+  }
+}
+managed godot-1
+{"auto":false,"blows":0,"busy":false,"crossed":false,"debug":false,"kg":12960,"marker":false,"parts":1,"shots":0,"speed":32,"stage":0,"tool":2,"total":12960,"visits":0,"walk":false,"z":12}
+{"auto":true,"blows":0,"busy":false,"crossed":false,"debug":false,"kg":12837.65625,"marker":false,"parts":1,"shots":1,"speed":10,"stage":1,"tool":1,"total":12960,"visits":101,"walk":false,"z":12}
+{"auto":true,"blows":0,"busy":false,"crossed":false,"debug":false,"kg":9422.05078125,"marker":false,"parts":1,"shots":2,"speed":32,"stage":2,"tool":2,"total":12960,"visits":230,"walk":false,"z":12}
+{"auto":true,"blows":2,"busy":false,"crossed":false,"debug":false,"kg":9422.05078125,"marker":true,"parts":1,"shots":2,"speed":32,"stage":4,"tool":3,"total":12960,"visits":230,"walk":false,"z":12}
+{"auto":false,"blows":3,"busy":false,"crossed":false,"debug":false,"kg":9422.05078125,"marker":false,"parts":2,"shots":2,"speed":32,"stage":6,"tool":3,"total":12960,"visits":276,"walk":false,"z":12}
+{"auto":false,"blows":3,"busy":false,"crossed":false,"debug":true,"kg":9422.05078125,"marker":false,"parts":2,"shots":2,"speed":32,"stage":6,"tool":3,"total":12960,"visits":276,"walk":false,"z":12}
+{"auto":false,"blows":3,"busy":false,"crossed":false,"debug":false,"kg":9298.65234375,"marker":false,"parts":2,"shots":3,"speed":10,"stage":6,"tool":1,"total":12960,"visits":403,"walk":false,"z":12}
+{"auto":false,"blows":0,"busy":false,"crossed":false,"debug":false,"kg":9422.05078125,"marker":false,"parts":1,"shots":1,"speed":32,"stage":0,"tool":2,"total":12960,"visits":536,"walk":false,"z":12}
+{"auto":false,"blows":0,"busy":false,"crossed":false,"debug":false,"kg":9422.05078125,"marker":false,"parts":1,"shots":1,"speed":32,"stage":0,"tool":2,"total":12960,"visits":536,"walk":true,"z":3.3}
+{"auto":false,"blows":0,"busy":false,"crossed":true,"debug":false,"kg":9422.05078125,"marker":false,"parts":1,"shots":1,"speed":32,"stage":0,"tool":2,"total":12960,"visits":536,"walk":true,"z":-1.46054556985062}
+{"auto":false,"blows":0,"busy":false,"crossed":false,"debug":false,"kg":9422.05078125,"marker":false,"parts":1,"shots":1,"speed":32,"stage":0,"tool":2,"total":12960,"visits":536,"walk":false,"z":12}
+INPUT_DONE
+errors []
