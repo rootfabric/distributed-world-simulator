@@ -51,11 +51,9 @@ class MVPAct0Tests(base.MVPAct0Tests):
     def fixture(self, adopted: bool):
         """Use canonical authority plus the exact candidate Harness implementation.
 
-        Authority JSON starts from fetched canonical main. When the candidate changes
-        state_builder.py, that exact committed candidate blob is layered onto the
-        synthetic feature branch in its own fixture-only commit. This prevents a
-        Harness repair test from accidentally executing the older main implementation
-        while leaving origin/main and all authority inputs canonical.
+        Authority JSON stays on the historical control base. Overlay the exact
+        committed Python package together, including dependencies of the reducer
+        and routing code. A single copied module can silently exercise old logic.
 
         Teardown is intentionally non-authorizing: the fixture directory is ephemeral
         test scratch space, so a transient filesystem cleanup race must not replace the
@@ -85,16 +83,9 @@ class MVPAct0Tests(base.MVPAct0Tests):
             git(root, "checkout", "--quiet", "-B", BRANCH, control_main)
             git(root, "update-ref", "refs/remotes/origin/main", control_main if adopted else BASE)
 
-            relative = "scripts/harness/state_builder.py"
-            candidate_bytes = subprocess.check_output(
-                ["git", "show", f"{candidate_head}:{relative}"], cwd=ROOT
-            )
-            main_bytes = subprocess.check_output(
-                ["git", "show", f"{control_main}:{relative}"], cwd=ROOT
-            )
-            if candidate_bytes != main_bytes:
-                (root / relative).write_bytes(candidate_bytes)
-                git(root, "add", "--", relative)
+            package = "scripts/harness"
+            if git(root, "diff", "--name-only", control_main, candidate_head, "--", package):
+                git(root, "restore", "--source", candidate_head, "--staged", "--worktree", "--", package)
                 git(
                     root,
                     "-c", "user.name=ACT0 candidate harness fixture",

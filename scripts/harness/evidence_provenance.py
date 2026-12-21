@@ -5,6 +5,8 @@ import hashlib
 import json
 import re
 import subprocess
+
+from .git_snapshot import active
 from pathlib import Path, PurePosixPath
 from typing import Any
 
@@ -53,6 +55,11 @@ def _require(condition: bool, code: str) -> None:
 
 
 def _git(root: Path, *args: str) -> bytes:
+    snapshot = active(root)
+    if snapshot and len(args) == 2 and args[0] == "show" and args[1].startswith("HEAD:"):
+        blob = snapshot.content(args[1][5:])
+        if blob is not None:
+            return blob
     try:
         result = subprocess.run(
             ["git", *args], cwd=root, capture_output=True, check=False, timeout=30,
@@ -101,6 +108,15 @@ def _decode(raw: bytes) -> dict[str, Any]:
 def committed_bytes(root: Path, relative: str, *, immutable: bool = True) -> bytes:
     """Read canonical blob bytes, never untracked/modified files or symbolic links."""
     relative = _path(relative)
+    snapshot = active(root)
+    if snapshot and (not immutable or snapshot.single_add(relative)):
+        raw = snapshot.content(relative, plain=True)
+        if raw is not None and b"\r" not in raw:
+            candidate = root / relative
+            _require(candidate.is_file() and not candidate.is_symlink(), "PROVENANCE_FILE_MISSING")
+            _require(candidate.resolve() == root.resolve().joinpath(relative), "PROVENANCE_SYMLINK_FORBIDDEN")
+            if candidate.read_bytes() == raw:
+                return raw
     literal = f":(literal){relative}"
     entries = _git(root, "ls-tree", "-z", "HEAD", "--", literal).split(b"\0")
     entries = [entry for entry in entries if entry]

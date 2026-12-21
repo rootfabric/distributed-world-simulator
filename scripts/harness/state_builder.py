@@ -4,11 +4,13 @@ from __future__ import annotations
 import json
 import re
 import subprocess
+
 from datetime import datetime
 from pathlib import Path
 from typing import Any
 
 from .contracts import ContractBundle, ContractValidationError, read_json
+from .git_snapshot import active as active_snapshot, scoped_reads
 from .epoch_validator import validate_epoch
 from .event_reducer import load_guard_context, reduce_events
 from .evidence_provenance import committed_bytes, load_hard_block_proof, validate_review_record
@@ -383,8 +385,24 @@ def _validate_event_git_provenance(
             root, execution_dir, work_order, event_paths, events, current_head,
         )
     latest_add = ""
+    snapshot = active_snapshot(root)
+    event_dir = _repo_relative(root, event_paths[0].parent)
+    clean = (snapshot is not None and snapshot.head == current_head
+             and not snapshot.git("status", "--porcelain", "--", ":(literal)" + event_dir))
     for path, event in zip(event_paths, events):
         relative = _repo_relative(root, path)
+        if clean and relative.startswith(event_dir + "/"):
+            addition = snapshot.single_add(relative)
+            content = snapshot.content(relative, plain=True)
+            if content is not None and b"\r" not in content:
+                if (path.is_symlink() or path.resolve() != path.absolute()
+                        or path.read_bytes() != content or read_json(path, raw=content) != event):
+                    raise ContractValidationError(f"EVENT_WORKTREE_MUTATION_DETECTED:{relative}")
+                if addition and addition in snapshot.ancestors() and event["head_sha"] in snapshot.ancestors():
+                    latest_add = addition
+                    continue
+        # Unusual histories and external subjects still require individual
+        # proofs, including the single, explicitly bound reviewer witness.
         code, dirty = _git(root, "status", "--porcelain", "--", relative)
         if code != 0 or dirty:
             raise ContractValidationError(f"EVENT_WORKTREE_MUTATION_DETECTED:{relative}")
@@ -406,7 +424,6 @@ def _validate_event_git_provenance(
             raise ContractValidationError(f"EVENT_SUBJECT_NOT_ANCESTOR:{event['event_id']}")
         latest_add = add_commit
 
-    event_dir = _repo_relative(root, event_paths[0].parent)
     code, deleted = _git(root, "log", "--diff-filter=D", "--name-only", "--format=", "--", event_dir)
     if code != 0 or deleted.strip():
         raise ContractValidationError("EVENT_LEDGER_DELETION_DETECTED")
@@ -1091,6 +1108,11 @@ def _load_evidence_maps(
 
 
 def build_state(root: Path, execution_dir: Path) -> dict[str, Any]:
+    with scoped_reads(root):
+        return _build_state(root, execution_dir)
+
+
+def _build_state(root: Path, execution_dir: Path) -> dict[str, Any]:
     execution_dir = execution_dir.resolve()
     _repo_relative(root, execution_dir)
 
@@ -1329,6 +1351,7 @@ def build_state(root: Path, execution_dir: Path) -> dict[str, Any]:
         },
         "checkpoint_proposal_blocked": bool(checkpoint_blockers),
         "checkpoint_blockers": checkpoint_blockers,
+        "missing_predicates": missing_predicates,
         "runtime_authorized": False,
         "verification_commands": [
             "python -m unittest discover -s tests/harness -v",

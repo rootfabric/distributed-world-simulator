@@ -170,6 +170,33 @@ def build_continuation(
             hard_blocked=True,
         )
 
+    # An old activity state cannot authorize progress on a superseded base.
+    if state_name == "EPOCH_INVALIDATED" or "EPOCH_INVALIDATED" in findings:
+        return _transition(
+            mission=mission,
+            handoff_class="ROLE_BOUNDARY",
+            next_actor="DIRECTOR",
+            next_action="REFRESH_PROJECT_EPOCH_AND_REDISPATCH_CHECKPOINT_WORK",
+            resume_condition="FRESH_PROJECT_EPOCH_AND_WORK_ORDER_DURABLY_DISPATCHED",
+            reason="Epoch invalidation requires control refresh, not checkpoint-session termination.",
+            role_exit_allowed=True,
+            closure_loop_required=False,
+            stop_obligation="KEEP_PARENT_MISSION_OPEN_ACROSS_EPOCH_REFRESH",
+        )
+
+    if "MAIN_MOVED_REVIEW_REQUIRED" in findings:
+        return _transition(
+            mission=mission,
+            handoff_class="ROLE_BOUNDARY",
+            next_actor="DIRECTOR",
+            next_action="RUN_MAIN_MOVEMENT_EPOCH_AUDIT_AND_ROUTE_RESULT",
+            resume_condition="EPOCH_AUDIT_CONTINUE_OR_REFRESH_RECORDED",
+            reason="Canonical main movement is a Director control transition, not a mission terminal.",
+            role_exit_allowed=True,
+            closure_loop_required=False,
+            stop_obligation="KEEP_PARENT_MISSION_OPEN_WHILE_MAIN_MOVEMENT_IS_AUDITED",
+        )
+
     if state_name == "PLANNED":
         return _transition(
             mission=mission,
@@ -221,32 +248,6 @@ def build_continuation(
             role_exit_allowed=False,
             closure_loop_required=True,
             stop_obligation="DO_NOT_STOP_WHILE_AN_IN_SCOPE_AUTOMATABLE_REPAIR_REMAINS",
-        )
-
-    if state_name == "EPOCH_INVALIDATED" or "EPOCH_INVALIDATED" in findings:
-        return _transition(
-            mission=mission,
-            handoff_class="ROLE_BOUNDARY",
-            next_actor="DIRECTOR",
-            next_action="REFRESH_PROJECT_EPOCH_AND_REDISPATCH_CHECKPOINT_WORK",
-            resume_condition="FRESH_PROJECT_EPOCH_AND_WORK_ORDER_DURABLY_DISPATCHED",
-            reason="Epoch invalidation requires control refresh, not checkpoint-session termination.",
-            role_exit_allowed=True,
-            closure_loop_required=False,
-            stop_obligation="KEEP_PARENT_MISSION_OPEN_ACROSS_EPOCH_REFRESH",
-        )
-
-    if "MAIN_MOVED_REVIEW_REQUIRED" in findings:
-        return _transition(
-            mission=mission,
-            handoff_class="ROLE_BOUNDARY",
-            next_actor="DIRECTOR",
-            next_action="RUN_MAIN_MOVEMENT_EPOCH_AUDIT_AND_ROUTE_RESULT",
-            resume_condition="EPOCH_AUDIT_CONTINUE_OR_REFRESH_RECORDED",
-            reason="Canonical main movement is a Director control transition, not a mission terminal.",
-            role_exit_allowed=True,
-            closure_loop_required=False,
-            stop_obligation="KEEP_PARENT_MISSION_OPEN_WHILE_MAIN_MOVEMENT_IS_AUDITED",
         )
 
     if "WORK_ORDER_BRANCH_NOT_CHECKED_OUT" in findings:

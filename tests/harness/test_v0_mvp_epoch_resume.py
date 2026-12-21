@@ -240,6 +240,11 @@ class MVPEpochResumeTests(unittest.TestCase):
             self.assertEqual(0, code, blocked)
             self.assertEqual("MAIN_MOVED_REVIEW_REQUIRED", blocked["epoch"]["validation"]["status"])
             self.assertTrue(blocked["continuation_blocked"])
+            self.assertEqual("DIRECTOR", blocked["next"]["next_actor"])
+            self.assertEqual("RUN_MAIN_MOVEMENT_EPOCH_AUDIT_AND_ROUTE_RESULT", blocked["drive"]["next_action"])
+            self.assertFalse(blocked["runtime_authorized"])
+            self.assertTrue(blocked["next"]["role_exit_allowed"])
+            self.assertFalse(blocked["next"]["mission_exit_allowed"])
 
             _, event_subject, audited_main = self.append_post_progress_audit(root)
             self.assertNotEqual(event_subject, audited_main)
@@ -252,6 +257,7 @@ class MVPEpochResumeTests(unittest.TestCase):
             self.assertEqual(new_main, after["repository"]["origin_main_head_sha"])
             self.assertEqual("IN_PROGRESS", after["reduced_work_order"]["state"])
             self.assertEqual(completed_before, after["reduced_work_order"]["completed_predicates"])
+            self.assertEqual(before["drive"]["next_action"], after["drive"]["next_action"])
 
     def test_post_progress_wrong_actor_or_command_cannot_resume(self):
         for changes in ({"actor":"IMPLEMENTER"}, {"command":"UNRELATED_AUDIT"}):
