@@ -12,6 +12,16 @@ var _char1_setup_error := ""
 var _char1_third_person_camera: Camera3D
 var _char1_third_person := false
 var _char1_camera_toggles := 0
+var _body_pose := {"crouch": false, "lean": 0, "held": false, "light": false, "pitch": 0.0}
+const Grips = preload("res://scripts/characters/grip_profiles.gd")
+var _carry_items := {}
+var _carriers := {}
+var _last_grip_result := {}
+var _last_pose := {}
+var _last_pose_ms := -1000
+var _keyboard_velocity := Vector2.ZERO
+var _lamp_request := ""
+var _lamp_desired := false
 var _playtest_peer_layer: CanvasLayer
 var _playtest_peer_hint: Label
 var _playtest_hint_at := 0
@@ -166,6 +176,18 @@ func set_char1_camera_third_person(enabled: bool) -> Dictionary:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if (runtime_role == "game-client" and local_input_enabled and not _mvp_inventory_visible
+			and not _mvp_spectator_enabled and event is InputEventKey and event.pressed and not event.echo):
+		var actions := {KEY_C: "crouch", KEY_Z: "left", KEY_X: "right", KEY_L: "draw"}
+		var key: int = event.physical_keycode if event.physical_keycode else event.keycode
+		if not _carry_items.is_empty() and key in [KEY_T, KEY_Y]:
+			_command_grip(["throw" if key == KEY_T else "give"])
+			get_viewport().set_input_as_handled()
+			return
+		if actions.has(key):
+			_command_pose([actions[key]])
+			get_viewport().set_input_as_handled()
+			return
 	# V/F7 are presentation-only camera toggles. All gameplay inputs continue
 	# through the existing client prediction -> server movement path.
 	if (
@@ -189,7 +211,105 @@ func _process(delta: float) -> void:
 		return
 	if not _m3_attached:
 		char1_avatar_presentation.apply_explorer_motion()
+	_update_body_pose()
 	char1_avatar_presentation.refresh_projection()
+
+
+# Shape only the local keyboard stick. Replicated movement still comes from
+# the ordinary fixed-tick service, including airborne motion and gravity.
+func _shape_keyboard_intent(intent: Dictionary, delta: float) -> void:
+	var speed := 1.2 if _body_pose.crouch else (6.0 if intent.sprint else 2.1)
+	var desired := Vector2(intent.move_x, intent.move_z).limit_length() * speed
+	var acceleration := 32.0 if desired.is_zero_approx() else 22.0
+	_keyboard_velocity = _keyboard_velocity.move_toward(desired, acceleration * delta)
+	intent.sprint = intent.sprint and not _body_pose.crouch
+	var maximum := 12.0 if intent.sprint else 6.0
+	intent.move_x = _keyboard_velocity.x / maximum
+	intent.move_z = _keyboard_velocity.y / maximum
+
+
+func _submit_mvp_neutral_input() -> void:
+	_keyboard_velocity = Vector2.ZERO
+	super._submit_mvp_neutral_input()
+
+
+func _update_body_pose() -> void:
+	var client = m3_multiplayer_client_runtime
+	if earth_explorer == null or not _m3_attached or client == null or not client.has_method("send_avatar_pose"):
+		return
+	if not client.avatar_pose_received.is_connected(_on_remote_pose):
+		client.avatar_pose_received.connect(_on_remote_pose)
+	if not _carry_items.is_empty():
+		_body_pose.merge(_carry_for(client.get_local_player_id()), true)
+		for id in _m3_remote_presenters:
+			var remote = _m3_remote_presenters[id]
+			if is_instance_valid(remote) and remote.has_method("set_carry"):
+				remote.set_carry(_carry_for(id))
+	var forward: Vector3 = -earth_explorer.global_basis.z
+	var up: Vector3 = char1_avatar_presentation.global_basis.y
+	_body_pose.pitch = asin(clampf(forward.dot(up), -1.0, 1.0))
+	char1_avatar_presentation.set_body_pose(_body_pose)
+	var now := Time.get_ticks_msec()
+	if now - _last_pose_ms < 100:
+		return
+	var pose := {"crouch": _body_pose.crouch, "lean": _body_pose.lean, "held": _body_pose.held and _carry_items.is_empty(),
+		"pitch_deg": clampi(roundi(rad_to_deg(_body_pose.pitch)), -85, 85)}
+	if pose == _last_pose and now - _last_pose_ms < 600:
+		return
+	if client.send_avatar_pose(pose):
+		_last_pose = pose
+		_last_pose_ms = now
+
+
+func _on_remote_pose(id: String, pose: Dictionary) -> void:
+	var remote = _m3_remote_presenters.get(id)
+	if is_instance_valid(remote) and remote.has_method("set_body_pose"):
+		remote.set_body_pose(pose)
+
+
+func _command_pose(args: Array[String]) -> Dictionary:
+	match args[0] if not args.is_empty() else "status":
+		"crouch": _body_pose.crouch = not _body_pose.crouch
+		"left": _body_pose.lean = 0 if _body_pose.lean == -1 else -1
+		"right": _body_pose.lean = 0 if _body_pose.lean == 1 else 1
+		"draw":
+			if not _carry_items.is_empty():
+				if _body_pose.held:
+					return _command_grip(["drop"])
+				return _command_grip(["pickup", "lamp"])
+			if _body_pose.light:
+				return {"success": false, "error_code": "SWITCH_LAMP_OFF_FIRST"}
+			_body_pose.held = not _body_pose.held
+		"status": pass
+		_: return {"success": false, "error_code": "UNKNOWN_POSE"}
+	var pose := _body_pose.duplicate()
+	if char1_avatar_presentation != null:
+		var host: Dictionary = char1_avatar_presentation.create_report().get("host", {})
+		pose["engine"] = _pose_report(host)
+	return {"success": true, "output": JSON.stringify(pose), "details": pose}
+
+
+func _pose_report(host: Dictionary) -> Dictionary:
+	var engine: Dictionary = host.get("presenter", {}).get("engine", {})
+	return {"animation": engine.get("current_animation", ""), "semantic": engine.get("current_semantic", ""),
+		"body": engine.get("body_pose", {})}
+
+
+func _command_lamp(_args: Array[String]) -> Dictionary:
+	if not _m3_attached or m3_multiplayer_client_runtime == null or not m3_multiplayer_client_runtime.has_method("set_flashlight_async"):
+		return {"success": false, "error_code": "LAMP_CLIENT_NOT_READY"}
+	if not _carry_items.is_empty():
+		return _command_grip(["toggle"])
+	# A second press before the replica arrives reverses the requested state.
+	# Only a server snapshot may actually switch the light.
+	var desired := not _lamp_desired if not _lamp_request.is_empty() else not bool(_body_pose.light)
+	var result: Dictionary = m3_multiplayer_client_runtime.set_flashlight_async(
+		desired, earth_explorer.get_surface_relative_yaw())
+	if result.success:
+		_lamp_request = result.details.operation_id
+		_lamp_desired = desired
+	result["output"] = "Запрос фонаря отправлен" if result.success else result.get("error_code", "")
+	return result
 
 
 func _on_mvp_prediction_updated(
@@ -202,8 +322,56 @@ func _on_mvp_prediction_updated(
 		char1_avatar_presentation.apply_player_record(presentation_state)
 
 
+func _submit_i2s_command_async(kind: String, payload: Dictionary, operation_id: String = "") -> Dictionary:
+	if kind == "item.pickup" and _carry_items.has(payload.get("item_id", "")) and _i2s_world_runtime != null:
+		var target = _i2s_world_runtime.get_presentation(payload.item_id)
+		if is_instance_valid(target) and target.flight_fraction() < 1.0:
+			return _grip_error("GRIP_IN_FLIGHT", "Предмет ещё в полёте")
+	var result: Dictionary = super._submit_i2s_command_async(kind, payload, operation_id)
+	if result.success and _carry_items.has(payload.get("item_id", "")):
+		var pending: Dictionary = _live2_pending_actions[result.operation_id]
+		pending["grip_command"] = kind
+		pending["payload"] = payload.duplicate()
+		pending["session"] = m3_multiplayer_client_runtime.get_local_player_record().get("transport_session_id")
+		_last_grip_result = {"operation_id": result.operation_id, "status": "PENDING"}
+	return result
+
+
+func _on_live2_async_command_result(result: Dictionary) -> void:
+	var op: String = result.get("operation_id", "")
+	var pending: Dictionary = _live2_pending_actions.get(op, {})
+	# A periodic save can reject admission before mutation. Retry that exact
+	# operation only, within this transport session, never errors after commit.
+	if (pending.has("grip_command") and result.get("status") == "REJECTED"
+			and result.get("error_code") == "P1A_WAIT_PRIOR_PERIODIC" and pending.get("attempt", 0) < 3):
+		pending["attempt"] = pending.get("attempt", 0) + 1
+		await get_tree().create_timer(0.16).timeout
+		if (_m3_attached and m3_multiplayer_client_runtime != null and pending.session != null
+				and m3_multiplayer_client_runtime.get_local_player_record().get("transport_session_id") == pending.session
+				and m4_execute_item_command_async(pending.grip_command, pending.payload, op).success):
+			return
+	super._on_live2_async_command_result(result)
+	if result.get("operation_id", "") == _last_grip_result.get("operation_id", "pending"):
+		_last_grip_result = {"operation_id": result.operation_id, "status": result.get("status"),
+			"error_code": result.get("error_code", "")}
+	if result.get("operation_id") == _lamp_request and result.get("status") != "SUCCEEDED":
+		_lamp_request = ""
+
+
 func register_runtime_commands(registry, owner_id: String) -> void:
 	super.register_runtime_commands(registry, owner_id)
+	_register_command(registry, owner_id, {
+		"id": "character.grip", "category": "character", "description": "Предмет в руках",
+		"usage": "character.grip [status|pickup <lamp|shovel|crate>|throw|give [player]|drop|toggle]"
+	}, Callable(self, "_command_grip"))
+	_register_command(registry, owner_id, {
+		"id": "character.pose", "category": "character", "description": "Поза тела и фонарь",
+		"usage": "character.pose [status|crouch|left|right|draw]"
+	}, Callable(self, "_command_pose"))
+	_register_command(registry, owner_id, {
+		"id": "player.flashlight.toggle", "category": "character", "description": "Переключить фонарь",
+		"usage": "player.flashlight.toggle"
+	}, Callable(self, "_command_lamp"))
 	_register_command(registry, owner_id, {
 		"id": "character.camera.toggle",
 		"description": "Переключить локальную камеру первого/третьего лица.",
@@ -284,6 +452,7 @@ func _command_char2_remote_avatar_status(_arguments: Array[String]) -> Dictionar
 		var full: Dictionary = presenter.get_report()
 		var avatar: Dictionary = full.get("char2_remote_avatar", {})
 		players[player_id] = {
+			"engine": _pose_report(avatar.get("provider_state", {})),
 			"ready": bool(avatar.get("ready", false)),
 			"character_id": String(avatar.get("character_id", "")),
 			"provider_id": String(avatar.get("provider_id", "")),
@@ -296,7 +465,7 @@ func _command_char2_remote_avatar_status(_arguments: Array[String]) -> Dictionar
 	var result := {
 		"remote_count": players.size(),
 		"remote_players": players,
-		"protocol_changed": false,
+		"protocol_changed": true,
 	}
 	return {"success": true, "output": JSON.stringify(result, "  "), "details": result}
 
@@ -329,6 +498,14 @@ func _on_m3_replica_updated(snapshot: Dictionary) -> void:
 			String(record.get("logical_player_id", "")) == local_id
 			and bool(record.get("connected", false))
 		):
+			if not _carry_items.is_empty():
+				char1_avatar_presentation.apply_player_record(record)
+				break
+			_body_pose.light = bool(record.get("flashlight_enabled", false))
+			if _body_pose.light == _lamp_desired:
+				_lamp_request = ""
+			if _body_pose.light:
+				_body_pose.held = true
 			char1_avatar_presentation.apply_player_record(record)
 			break
 
@@ -340,7 +517,7 @@ func create_m3_graphical_client_report() -> Dictionary:
 		"camera_toggles": _char1_camera_toggles,
 		"remote_avatar_count": _m3_remote_presenters.size(),
 		"canonical_owner_created": false,
-		"protocol_changed": false,
+		"protocol_changed": true,
 		"r3c2_visual_prewarm": {
 			"enabled": _r3c2_visual_prewarm_enabled,
 			"prewarm_ms": _r3c2_prewarm_ms,
@@ -499,3 +676,116 @@ func _refresh_playtest_peer_hint() -> void:
 		if absf(bearing) > 135.0: where = "сзади · поверните камеру"
 		rows.append("%s · %.1f м · %s" % [str(player_id), offset.length(), where])
 	_playtest_peer_hint.text = "DWS Playtest R1 · " + ("ожидание второго игрока" if rows.is_empty() else " | ".join(rows))
+
+
+func _on_m4_item_graph_updated(snapshot: Dictionary) -> void:
+	super._on_m4_item_graph_updated(snapshot)
+	if snapshot.is_empty():
+		return
+	_carry_items.clear()
+	_carriers.clear()
+	for item in snapshot.get("items", []):
+		var key := Grips.kind(item)
+		if key.is_empty():
+			continue
+		_carry_items[item.item_id] = item
+		if item.location.kind == "INVENTORY":
+			_carriers[item.location.player_id] = {"grip": key, "held": true,
+				"light": item.get("lit", false), "carry_id": item.item_id}
+
+
+func _carry_for(id: String) -> Dictionary:
+	return _carriers.get(id, {"grip": "", "held": false, "light": false, "carry_id": ""})
+
+
+func _command_mvp_inventory_drop(args: Array[String]) -> Dictionary:
+	if not _carry_items.is_empty() and _body_pose.held and not _mvp_inventory_visible:
+		return _command_grip(["drop"])
+	return super._command_mvp_inventory_drop(args)
+
+
+func _grip_error(code: String, message: String) -> Dictionary:
+	_show_live2_action_feedback(message, false)
+	return {"success": false, "output": message, "error_code": code}
+
+
+func _facing_recipient() -> String:
+	var best := 0.5
+	var recipient := ""
+	for id in _m3_remote_presenters:
+		var peer = _m3_remote_presenters[id]
+		if not is_instance_valid(peer):
+			continue
+		var delta: Vector3 = peer.global_position - earth_explorer.global_position
+		var cosine := delta.normalized().dot(-earth_explorer.global_basis.z)
+		if cosine > best and delta.length() <= Grips.PASS_RANGE + 0.15:
+			best = cosine
+			recipient = id
+	return recipient
+
+
+func _command_grip(args: Array[String]) -> Dictionary:
+	var action := args[0] if not args.is_empty() else "status"
+	if action == "status":
+		var items := {}
+		for id in _carry_items:
+			var record: Dictionary = _carry_items[id]
+			var target = _i2s_world_runtime.get_presentation(id) if _i2s_world_runtime != null else null
+			items[id] = {"owner": record.location.get("player_id", ""), "lit": record.get("lit", false),
+				"world": is_instance_valid(target) and target.is_visible_in_tree(),
+				"flight_frames": target.flight_frames if is_instance_valid(target) else 0,
+				"flight": target.flight_fraction() if is_instance_valid(target) else 1.0, "transform": record.get("transform", {})}
+		var details := {"items": items, "last": _last_grip_result, "carriers": _carriers,
+			"revision": _m4_item_graph_snapshot.get("revision", -1)}
+		return {"success": true, "details": details, "output": JSON.stringify(details)}
+	if _carry_items.is_empty() or not _m3_attached or _mvp_spectator_enabled:
+		return _grip_error("GRIP_NOT_READY", "Предметы недоступны")
+	var held := _carry_for(m3_multiplayer_client_runtime.get_local_player_id())
+	var payload := {"item_id": held.carry_id}
+	var command := "grip." + action
+	match action:
+		"pickup":
+			command = "item.pickup"
+			var requested := args[1] if args.size() > 1 else ""
+			payload.item_id = ""
+			for id in _carry_items:
+				if id == requested or Grips.kind(_carry_items[id]) == requested:
+					payload.item_id = id
+					break
+			if payload.item_id.is_empty():
+				return _grip_error("GRIP_UNKNOWN", "Неизвестный предмет")
+		"drop": command = "item.drop"
+		"give":
+			payload["recipient"] = args[1] if args.size() > 1 else _facing_recipient()
+			if payload.recipient.is_empty():
+				return _grip_error("GRIP_NO_RECIPIENT", "Посмотрите на игрока рядом")
+		"throw", "toggle": pass
+		_: return _grip_error("GRIP_UNKNOWN_ACTION", "Неизвестное действие")
+	if payload.item_id.is_empty():
+		return _grip_error("GRIP_EMPTY", "Сначала подберите предмет")
+	return _submit_i2s_command_async(command, payload)
+
+
+func _display_name_for_definition(definition_id: String) -> String:
+	var key := Grips.kind({"definition_id": definition_id})
+	return Grips.PROFILES[key].title if not key.is_empty() else super._display_name_for_definition(definition_id)
+
+
+func _update_i2s_prompt(target) -> void:
+	super._update_i2s_prompt(target)
+	if _i2s_prompt_label != null and not _carry_items.is_empty():
+		_i2s_prompt_label.offset_top = -209
+		_i2s_prompt_label.offset_bottom = -161
+		if _body_pose.held and is_instance_valid(target) and target.has_method("get_canonical_item_id") and _carry_items.has(target.get_canonical_item_id()):
+			_i2s_prompt_label.visible = false
+
+
+func _refresh_ux0_product_hud() -> void:
+	super._refresh_ux0_product_hud()
+	if _ux0_hint_label == null or _mvp_inventory_visible or _live2_build_mode or _carry_items.is_empty():
+		return
+	var key: String = _body_pose.get("grip", "")
+	if Grips.PROFILES.has(key):
+		_ux0_hint_label.text = Grips.PROFILES[key].title + "    [T] Бросить    [Y] Передать    [G] Положить"
+		if key == "lamp":
+			_ux0_hint_label.text += "    [F] Свет"

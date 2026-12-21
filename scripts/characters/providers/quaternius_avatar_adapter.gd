@@ -45,7 +45,16 @@ func apply_motion_state(state: Dictionary) -> Dictionary:
 	)
 	var yaw := float(state.get("facing_yaw", 0.0))
 	var facing := Vector3(sin(yaw), 0.0, cos(yaw))
-	return _engine.apply_motion(velocity, Vector3.UP, facing)
+	return _engine.apply_motion(velocity, Vector3.UP, facing, bool(state.get("grounded", true)))
+
+func set_body_pose(pose: Dictionary) -> void:
+	_engine.set_body_pose(pose)
+
+func reset_body_pose() -> void:
+	_engine.body_pose.reset()
+
+func view_offset() -> Vector3:
+	return _engine.body_pose.view_offset
 
 func apply_action_state(state: Dictionary) -> Dictionary:
 	var base := super.apply_action_state(state)
@@ -59,8 +68,11 @@ func set_first_person_mode(enabled: bool) -> void:
 	super.set_first_person_mode(enabled)
 	_apply_first_person_visibility()
 
-func get_socket(_socket_id: StringName) -> Node3D:
-	return null
+func get_socket(socket_id: StringName) -> Node3D:
+	var sockets: Dictionary = definition.get("sockets", {})
+	if _engine == null or not sockets.has(socket_id):
+		return null
+	return _engine.get_bone_socket(StringName(sockets[socket_id]))
 
 func _apply_first_person_visibility() -> void:
 	if _engine == null:

@@ -59,6 +59,19 @@ func _run() -> void:
 		_check(String(engine.get("animation_path", "")).to_lower().contains("ual1_standard"),
 			"UAL1_Standard real animation library selected")
 
+	var left := host.get_socket(&"hand_left")
+	var right := host.get_socket(&"hand_right")
+	_check(left != null and right != null and left != right, "two independent hand mounts")
+	_check(host.get_socket(&"unknown") == null, "unavailable mount has no substitute")
+	if right != null:
+		await process_frame
+		var start := right.global_position
+		host.set_first_person_mode(true)
+		for frame in range(8):
+			await process_frame
+		_check(host.get_socket(&"hand_right") == right, "view change retains the same mount")
+		_check(right.global_position.distance_to(start) > 0.00001, "socket follows animated rig")
+		host.set_first_person_mode(false)
 	var states: Array[Dictionary] = [
 		{"semantic": "idle", "speed": 0.0},
 		{"semantic": "walk", "speed": 2.0},

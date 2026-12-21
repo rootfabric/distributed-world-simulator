@@ -21,6 +21,7 @@ var _network_motion_updates := 0
 var _last_error_code := ""
 var _network_record_seen := false
 var _first_person_mode := true
+var _forward_m := 0.0
 var _eye_height_m := 1.62
 var _visual_vertical_offset_m := -1.62
 
@@ -51,9 +52,6 @@ func setup(
 		_host = null
 		return host_setup
 	_host.set_first_person_mode(_first_person_mode)
-	# Local first-person world-model preview policy: hide the whole avatar.
-	# Other clients render their independent remote presenters unaffected.
-	_host.visible = not _first_person_mode
 	_refresh_definition_projection_options()
 	refresh_projection()
 	return Contract.success({
@@ -72,8 +70,8 @@ func apply_player_record(record: Dictionary) -> Dictionary:
 			"y": float(velocity.get("y", 0.0)),
 			"z": float(velocity.get("z", 0.0)),
 		},
-		"grounded": absf(float(velocity.get("y", 0.0))) < 0.05,
-		"facing_yaw": float(record.get("orientation_yaw", 0.0)),
+		"grounded": float(record.get("position", {}).get("y", 0.0)) <= 0.01 and absf(float(velocity.get("y", 0.0))) < 0.05,
+		"facing_yaw": 0.0,
 		"state_revision": maxi(0, int(record.get("state_revision", 0))),
 	}
 	var result: Dictionary = _host.apply_motion_state(state)
@@ -104,9 +102,7 @@ func apply_explorer_motion() -> Dictionary:
 			"z": velocity.z,
 		},
 		"grounded": true,
-		"facing_yaw": float(
-			_earth_explorer.get_surface_relative_yaw()
-		),
+		"facing_yaw": 0.0,
 		"state_revision": _motion_updates,
 	}
 	var result: Dictionary = _host.apply_motion_state(state)
@@ -139,7 +135,47 @@ func refresh_projection() -> void:
 		_earth_world.get_render_origin(),
 		_earth_world.basis
 	)
+	# Host +Z follows the live tangent heading. Pitch never tips the feet.
+	# The eye rig is visual only. Keep the surface anchor and aim orientation.
+	var forward := Vector3.FORWARD.rotated(Vector3.UP, _earth_explorer.get_surface_relative_yaw())
+	var camera: Camera3D
+	if _earth_explorer.has_method("get_camera"):
+		camera = _earth_explorer.get_camera()
+		if camera != null:
+			var look := global_basis.inverse() * -camera.global_basis.z
+			look.y = 0.0
+			if look.length_squared() > 0.000001:
+				forward = look.normalized()
+	_host.rotation.y = atan2(forward.x, forward.z)
+	if camera != null:
+		if _first_person_mode:
+			var offset: Vector3 = _host.view_offset() + Vector3.BACK * _forward_m
+			var desired: Vector3 = _host.to_global(Vector3.UP * _eye_height_m + offset)
+			var origin: Vector3 = _host.to_global(Vector3.UP * (_eye_height_m + offset.y))
+			camera.global_position = _limit_eye(origin, desired, camera.near)
+		else:
+			camera.position = Vector3.ZERO
 	_projection_updates += 1
+
+# Limit forward and lateral eye travel against collision geometry. Keep
+# this query independent of render-only objects and of the movement owner.
+func _limit_eye(origin: Vector3, desired: Vector3, near_m: float) -> Vector3:
+	var distance := desired.distance_to(origin)
+	if distance < 0.0001 or not is_inside_tree():
+		return origin
+	var axis := (desired - origin) / distance
+	var query := PhysicsRayQueryParameters3D.create(origin, desired + axis * near_m)
+	query.hit_from_inside = true
+	var hit := get_world_3d().direct_space_state.intersect_ray(query)
+	if hit.is_empty():
+		return desired
+	return origin + axis * clampf(origin.distance_to(hit.position) - near_m, 0.0, distance)
+
+
+func set_body_pose(pose: Dictionary) -> void:
+	if _host != null:
+		_host.set_body_pose(pose)
+
 
 func switch_avatar(character_id: String) -> Dictionary:
 	if _host == null:
@@ -147,6 +183,7 @@ func switch_avatar(character_id: String) -> Dictionary:
 	var result: Dictionary = _host.switch_avatar(character_id)
 	if bool(result.get("success", false)):
 		_refresh_definition_projection_options()
+		refresh_projection()
 	else:
 		_last_error_code = String(
 			result.get("error_code", "CHAR1_AVATAR_SWAP_FAILED")
@@ -173,7 +210,6 @@ func set_first_person_mode(enabled: bool) -> void:
 	_first_person_mode = enabled
 	if _host != null:
 		_host.set_first_person_mode(enabled)
-		_host.visible = not enabled
 	_refresh_definition_projection_options()
 	refresh_projection()
 
@@ -189,6 +225,7 @@ func _refresh_definition_projection_options() -> void:
 	if _host == null:
 		return
 	var definition: Dictionary = _host.get_active_definition()
+	_forward_m = float(definition.get("first_person_forward_m", 0.0))
 	_eye_height_m = float(definition.get("eye_height_m", 1.62))
 	_visual_vertical_offset_m = resolve_visual_vertical_offset(
 		definition,

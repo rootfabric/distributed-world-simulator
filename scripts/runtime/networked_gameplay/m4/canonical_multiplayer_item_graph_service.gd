@@ -1,4 +1,4 @@
-extends "res://scripts/runtime/networked_gameplay/m4/canonical_multiplayer_item_graph_service_p5.gd"
+extends "res://scripts/runtime/networked_gameplay/m4/canonical_multiplayer_grip.gd"
 
 # The ONE existing M4 owner. Legacy setup/commands remain unchanged unless
 # trusted startup explicitly opts in. SM1 gates decide authority; these tables

@@ -10,13 +10,23 @@ class FakeExplorer:
 	func get_camera() -> Camera3D:
 		return camera
 
+	func get_surface_relative_yaw() -> float:
+		return 0.0
+
+class LampClient:
+	extends Node
+	var sent := []
+	func set_flashlight_async(enabled: bool, _yaw: float) -> Dictionary:
+		sent.append(enabled)
+		return {"success": true, "details": {"operation_id": "lamp-%d" % sent.size()}}
+
 class FakeAvatar:
 	extends Node3D
 	var first_person := true
 	var calls := 0
 	func set_first_person_mode(enabled: bool) -> void:
 		first_person = enabled
-		visible = not enabled
+		visible = true
 		calls += 1
 	func create_report() -> Dictionary:
 		return {"local_body_visible": visible, "first_person_mode": first_person}
@@ -31,6 +41,17 @@ func _init() -> void:
 
 func _run() -> void:
 	var app = EarthApp.new()
+	var control := {"move_x": 0.0, "move_z": 1.0, "sprint": false}
+	app._shape_keyboard_intent(control, 0.5)
+	_check(is_equal_approx(control.move_z, 0.35), "walk speed")
+	app._command_pose(["crouch"])
+	control.merge({"move_z": 1.0, "sprint": true}, true)
+	app._shape_keyboard_intent(control, 0.5)
+	_check(is_equal_approx(control.move_z, 0.2) and not control.sprint, "crouch limits input")
+	app._command_pose(["crouch"])
+	control.merge({"move_z": 1.0, "sprint": true}, true)
+	app._shape_keyboard_intent(control, 0.5)
+	_check(is_equal_approx(control.move_z, 0.5) and control.sprint, "run speed")
 	var scene_root := Node3D.new()
 	root.add_child(scene_root)
 	var explorer := FakeExplorer.new()
@@ -45,23 +66,33 @@ func _run() -> void:
 	var avatar := FakeAvatar.new()
 	scene_root.add_child(avatar)
 	app.earth_explorer = explorer
+	var client := LampClient.new()
+	scene_root.add_child(client)
+	app.m3_multiplayer_client_runtime = client
+	app._m3_attached = true
+	app._command_lamp([])
+	app._command_lamp([])
+	_check(client.sent == [true, false], "two fast toggles request opposite states")
+	_check(not app._body_pose.light, "local lamp waits for replication")
+	app._m3_attached = false
+	app.m3_multiplayer_client_runtime = null
 	app.char1_avatar_presentation = avatar
 	app._char1_third_person_camera = third
 	_check(first.current, "first-person camera initially current")
 	var changed: Dictionary = app.set_char1_camera_third_person(true)
 	_check(bool(changed.get("success", false)), "third-person transition accepted")
 	_check(third.current and not first.current, "third-person camera takes over")
-	_check(avatar.visible and not avatar.first_person, "local avatar shown only in third person")
+	_check(avatar.visible and not avatar.first_person, "local avatar shown in third person")
 	_check(int(app._char1_camera_toggles) == 1, "camera transition tracked")
 	changed = app.set_char1_camera_third_person(false)
 	_check(bool(changed.get("success", false)), "first-person transition accepted")
 	_check(first.current and not third.current, "first-person camera restored")
-	_check(not avatar.visible and avatar.first_person, "local avatar hidden in first person")
+	_check(avatar.visible and avatar.first_person, "local avatar visible in first person")
 	_check(int(app._char1_camera_toggles) == 2, "second transition tracked")
 	var report: Dictionary = app._command_char1_camera_status([])
 	_check(bool(report.get("success", false)), "read-only camera status works")
 	_check(String(report.get("details", {}).get("view", "")) == "FIRST_PERSON", "camera status is first-person")
-	_check(not bool(report.get("details", {}).get("local_body_visible", true)), "camera status cannot claim local body visible")
+	_check(bool(report.get("details", {}).get("local_body_visible", false)), "camera status reports local body visible")
 	var toggle: Dictionary = app._command_char1_camera_toggle([])
 	_check(bool(toggle.get("success", false)), "F1 camera toggle command accepted")
 	_check(third.current and avatar.visible, "F1 toggle selects third-person and restores body")

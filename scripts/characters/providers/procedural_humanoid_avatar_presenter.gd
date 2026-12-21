@@ -55,7 +55,7 @@ func apply_motion_state(state: Dictionary) -> Dictionary:
 		float(velocity_data.get("y", 0.0)),
 		float(velocity_data.get("z", 0.0))
 	)
-	rotation.y = float(state.get("facing_yaw", 0.0))
+	rotation.y = float(state.get("facing_yaw", 0.0)) + PI  # Visor faces -Z.
 	var grounded := bool(state.get("grounded", true))
 	if not grounded:
 		_motion_semantic = (

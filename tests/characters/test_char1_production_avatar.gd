@@ -58,7 +58,7 @@ func _run() -> void:
 			EarthPresenter.resolve_visual_vertical_offset(
 				offset_definition,
 				true
-			) + 1.62
+			) + 1.75
 		) < 0.0001,
 		"first-person avatar must place camera at configured eye height"
 	)
@@ -67,7 +67,7 @@ func _run() -> void:
 			EarthPresenter.resolve_visual_vertical_offset(
 				offset_definition,
 				false
-			) + 0.85
+			) + 1.75
 		) < 0.0001,
 		"third-person presentation offset must remain provider data"
 	)

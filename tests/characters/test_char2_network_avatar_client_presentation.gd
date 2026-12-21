@@ -15,6 +15,9 @@ class FakeWorld:
 class FakeExplorer:
 	extends Node3D
 	var frame_position := Vector3(0.0, 105.0, 0.0)
+	var camera: Camera3D
+	func get_camera() -> Camera3D:
+		return camera
 	func get_frame_position() -> Vector3:
 		return frame_position
 	func get_surface_relative_yaw() -> float:
@@ -96,12 +99,42 @@ func _run() -> void:
 	var local_setup: Dictionary = local.setup(world, explorer, "character/quaternius/regular")
 	_check(bool(local_setup.get("success", false)), "local avatar setup independent of remote")
 	if bool(local_setup.get("success", false)):
-		_check(not bool(local.create_report().get("local_body_visible", true)), "local first-person body hidden")
+		_check(bool(local.create_report().get("local_body_visible", false)), "local first-person body visible")
 		_check(bool(remote.get_report().get("char2_remote_avatar", {}).get("ready", false)), "local first-person does not hide remote")
+		var anchor: Vector3 = local.position
+		_check(local._host.basis.z.is_equal_approx(Vector3.FORWARD), "zero yaw faces tangent -Z")
+		_check(local._host.position == Vector3.ZERO, "first person keeps feet anchored")
+		_check(not remote._avatar_host.create_report().first_person_mode, "remote keeps its head")
+		explorer.camera = Camera3D.new()
+		explorer.add_child(explorer.camera)
+		for yaw in [0.0, 1.4, -2.6]:
+			var tangent := Basis(Vector3.UP, yaw)
+			for pitch in [-85.0, -55.0, 0.0, 70.0]:
+				var pose: Basis = local.global_basis * tangent * Basis(Vector3.RIGHT, deg_to_rad(pitch))
+				explorer.camera.global_basis = pose
+				local.refresh_projection()
+				_check(local._host.basis.z.is_equal_approx(-tangent.z), "look pitch preserves body heading")
+				_check(local._host.to_local(explorer.camera.global_position).z >= 0.23, "eyes clear chest")
+				_check(local.position.is_equal_approx(anchor), "mouse look never changes surface anchor")
+				_check(explorer.camera.global_basis.is_equal_approx(pose), "avatar cannot steer camera")
+		var wall := StaticBody3D.new()
+		var collision := CollisionShape3D.new()
+		var box := BoxShape3D.new()
+		box.size = Vector3(0.1, 1.0, 1.0)
+		collision.shape = box
+		wall.add_child(collision)
+		host.add_child(wall)
+		wall.position = Vector3(0.35, 0, 0)
+		await physics_frame
+		await physics_frame
+		var limited: Vector3 = local._limit_eye(Vector3.ZERO, Vector3.RIGHT * 0.6, 0.18)
+		_check(absf(limited.x - 0.12) < 0.002, "camera stays behind wall including near plane")
 		local.set_first_person_mode(false)
+		_check(local.position.is_equal_approx(anchor), "switch preserves height and surface anchor")
+		_check(local._host.position == Vector3.ZERO, "third person clears view compensation")
 		_check(bool(local.create_report().get("local_body_visible", false)), "local third-person body shown")
 		local.set_first_person_mode(true)
-		_check(not bool(local.create_report().get("local_body_visible", true)), "local body rehidden on return")
+		_check(bool(local.create_report().get("local_body_visible", false)), "local body retained on return")
 		_check(bool(remote.get_report().get("char2_remote_avatar", {}).get("ready", false)), "remote remains visible through view switches")
 	_finish(host)
 

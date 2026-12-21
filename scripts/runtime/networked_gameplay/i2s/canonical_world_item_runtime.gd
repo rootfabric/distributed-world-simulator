@@ -27,6 +27,11 @@ var _container_by_owner_item: Dictionary = {}
 var _last_sync_report: Dictionary = {}
 var _last_external_container_id: String = ""
 var _configured: bool = false
+var _previous_carriers := {}
+
+func was_carried(id: String) -> bool:
+	return _previous_carriers.has(id)
+
 
 
 func setup(
@@ -128,6 +133,10 @@ func accept_snapshot(snapshot: Dictionary) -> Dictionary:
 		if not wanted.has(presented_id):
 			_remove_presentation(presented_id, removed)
 
+	_previous_carriers.clear()
+	for item in canonical_snapshot.get("items", []):
+		if item.get("location", {}).get("kind") == "INVENTORY" and item.get("definition_id", "").begins_with("item/grip/"):
+			_previous_carriers[item.item_id] = true
 	created.sort()
 	updated.sort()
 	removed.sort()
@@ -313,6 +322,7 @@ func get_report() -> Dictionary:
 
 
 func clear_presentations() -> void:
+	_previous_carriers.clear()
 	for item_id_value in _presentations.keys().duplicate():
 		var sink: Array[String] = []
 		_remove_presentation(String(item_id_value), sink)

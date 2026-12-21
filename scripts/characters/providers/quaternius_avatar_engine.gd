@@ -7,7 +7,16 @@ const IDLE_SPEED_MPS := 0.12
 const DEFAULT_RUN_THRESHOLD_MPS := 5.0
 const FACING_RESPONSE := 12.0
 
+const BodyPose = preload("res://scripts/characters/providers/quaternius_body_pose.gd")
+var body_pose := BodyPose.new()
+var airborne := false
+var crouched := false
+var _locomotion := "idle"
+
 const SEMANTIC_CANDIDATES := {
+	"jump": ["jump"],
+	"crouch_idle": ["crouchidle"],
+	"crouch_walk": ["crouchfwd"],
 	"idle": ["idle", "idle01", "idle1", "standingidle"],
 	"walk": ["walk", "walkforward", "walking", "walkfwd"],
 	"run": ["run", "runforward", "running", "jog", "jogforward", "sprint"],
@@ -36,6 +45,7 @@ var _source_skeleton: Skeleton3D
 var _animation_player: AnimationPlayer
 var _bone_map: Array[Vector2i] = []
 var _fallback_parts: Dictionary = {}
+var _sockets: Dictionary = {}
 var head_suppressed := false
 var head_bone_name := ""
 var _head_bone_index := -1
@@ -59,7 +69,8 @@ func setup(options: Dictionary = {}) -> Dictionary:
 func apply_motion(
 	velocity: Vector3,
 	up: Vector3 = Vector3.UP,
-	facing_direction: Vector3 = Vector3.ZERO
+	facing_direction: Vector3 = Vector3.ZERO,
+	grounded: bool = true
 ) -> Dictionary:
 	var safe_up := up.normalized() if up.length_squared() > 0.000001 else Vector3.UP
 	var horizontal_velocity := velocity - safe_up * velocity.dot(safe_up)
@@ -72,17 +83,33 @@ func apply_motion(
 		direction = horizontal_velocity
 	if direction.length_squared() > 0.000001:
 		var local_direction := direction.normalized()
-		if get_parent() is Node3D:
-			local_direction = (get_parent() as Node3D).global_transform.basis.inverse() * local_direction
+		# Avatar motion is already expressed in the host's tangent frame.
 		_target_visual_yaw = atan2(local_direction.x, local_direction.z)
-	if semantic != current_semantic:
-		current_semantic = semantic
-		_play_semantic(current_semantic)
+	airborne = not grounded
+	_locomotion = semantic
+	_select_motion()
 	return _success({
 		"semantic": current_semantic,
 		"speed_mps": speed,
 		"animation": current_animation,
 	})
+
+
+func _select_motion() -> void:
+	crouched = not airborne and bool(body_pose.targets.get("crouch", false))
+	var desired := _locomotion
+	if airborne:
+		desired = "jump"
+	elif crouched:
+		desired = "crouch_idle" if _locomotion == "idle" else "crouch_walk"
+	if current_semantic != desired:
+		current_semantic = desired
+		_play_semantic(desired)
+
+
+func set_body_pose(pose: Dictionary) -> void:
+	body_pose.targets = pose
+	_select_motion()
 
 
 func set_model_yaw_offset_degrees(value: float) -> void:
@@ -96,14 +123,29 @@ func _process(delta: float) -> void:
 		_target_visual_yaw,
 		clampf(delta * FACING_RESPONSE, 0.0, 1.0)
 	)
+	if head_suppressed:
+		_visual_yaw = _target_visual_yaw
 	if _model_yaw_root != null:
 		_model_yaw_root.rotation.y = _visual_yaw + model_yaw_offset_rad
 	if _source_skeleton != null and _target_skeleton != null and _source_skeleton != _target_skeleton:
 		_copy_animation_pose()
+		body_pose.advance(delta, _model_yaw_root, airborne, crouched, get_bone_socket)
 	if asset_mode == "FALLBACK":
 		_animate_fallback()
 	if head_suppressed:
 		_apply_head_suppression()
+
+
+func get_bone_socket(bone: StringName) -> Node3D:
+	if _target_skeleton == null or _target_skeleton.find_bone(bone) < 0:
+		return null
+	if not _sockets.has(bone):
+		var socket := BoneAttachment3D.new()
+		socket.name = "Socket_" + String(bone)
+		_target_skeleton.add_child(socket)
+		socket.bone_name = bone
+		_sockets[bone] = socket
+	return _sockets[bone]
 
 
 func set_head_suppressed(enabled: bool) -> void:
@@ -164,6 +206,7 @@ func _try_load_quaternius(options: Dictionary) -> bool:
 		_model_root = null
 		return false
 	_bind_head_bone()
+	body_pose.bind(_target_skeleton)
 
 	_animation_player = _find_first_animation_player(_model_root)
 	if _animation_player != null and _resolve_required_animations():
@@ -225,7 +268,7 @@ func _play_semantic(semantic: String) -> void:
 	if current_animation == animation_name and _animation_player.is_playing():
 		return
 	current_animation = animation_name
-	_animation_player.play(StringName(animation_name), 0.12)
+	_animation_player.play(StringName(animation_name), BodyPose.BLEND_SECONDS)
 
 
 func _find_animation_for_semantic(semantic: String) -> String:
@@ -505,6 +548,7 @@ func create_report() -> Dictionary:
 		"source_skeleton": _source_skeleton != null,
 		"animation_ready": _animation_player != null and _resolve_required_animations(),
 		"root_motion_applied": root_motion_applied,
+		"body_pose": body_pose.report(),
 		"head_bone": head_bone_name,
 		"head_suppressed": head_suppressed,
 	}

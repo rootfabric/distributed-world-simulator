@@ -90,7 +90,7 @@ func setup(authority_owner_id: String, authority_epoch: int, server_tick: int = 
 	_shared_items = SharedItemService.new()
 	_shared_items.setup()
 	_canonical_multiplayer_items = CanonicalMultiplayerItemGraph.new()
-	var multiplayer_items_setup: Dictionary = _canonical_multiplayer_items.setup(_authority_owner_id, _authority_epoch, {"playable_sandbox": _playable_sandbox})
+	var multiplayer_items_setup: Dictionary = _canonical_multiplayer_items.setup(_authority_owner_id, _authority_epoch, {"playable_sandbox": _playable_sandbox, "grip_fixtures": config.get("grip_fixtures", false)})
 	if not bool(multiplayer_items_setup.get("success", false)):
 		return multiplayer_items_setup
 	_result_router = ResultRouter.new()
@@ -474,7 +474,7 @@ func handle_canonical_item_command(logical_player_id: String, transport_session_
 		operation_id,
 		command_type,
 		payload,
-		_create_item_authority_context(logical_player_id)
+		_with_grip_recipient(_create_item_authority_context(logical_player_id), command_type, payload)
 	)
 	if bool(result.get("success", false)) and not bool(result.get("replay", false)):
 		_advance()
@@ -1009,6 +1009,22 @@ func _apply_playable_state_to_record(record: Dictionary, player_state: Dictionar
 	next["last_input_sequence"] = int(player_state.get("last_input_sequence", 0))
 	next["state_revision"] = int(next.get("state_revision", 0)) + 1
 	return next
+
+# The wire carries only the requested id. Resolve connection and position here.
+func _with_grip_recipient(context: Dictionary, kind: String, payload: Dictionary) -> Dictionary:
+	if kind != "grip.give" or typeof(payload.get("recipient")) != TYPE_STRING:
+		return context
+	var recipient: String = payload.recipient
+	if recipient.is_empty() or recipient != recipient.strip_edges().to_lower():
+		return context
+	if has_method("product_mutation_allowed") and not call("product_mutation_allowed", recipient):
+		return context
+	var record := get_player(recipient)
+	if record.get("connected", false) and record.get("logical_player_id") == recipient:
+		context["recipient"] = recipient
+		context["recipient_position"] = record.position.duplicate()
+	return context
+
 
 func _create_item_authority_context(logical_player_id: String) -> Dictionary:
 	var record: Dictionary = _players.get_player(logical_player_id)
