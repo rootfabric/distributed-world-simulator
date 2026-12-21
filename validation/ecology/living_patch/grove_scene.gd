@@ -4,17 +4,21 @@ const Record = preload("res://scripts/research/ecology/v2/living_patch/record.gd
 func _initialize():
 	call_deferred("run")
 func run():
-	var lab := Lab.instantiate()
+	var wide := OS.get_cmdline_user_args().has("--wide")
+	var lab = load("res://scenes/labs/ecology/eco_grove_wide.tscn").instantiate() if wide else Lab.instantiate()
 	root.add_child(lab)
 	await create_timer(0.6).timeout
 	var copy := Record.decode(Record.encode(lab.state))
+	if wide and (lab.state.cells.size()!=256 or lab.state.plants.size()<=256 or lab.last_perf.allocations!=1):
+		quit(1)
+		return
 	if copy!=lab.state or not lab.grove:
 		push_error("grove restore")
 		quit(1)
 		return
 	if DisplayServer.get_name()!="headless":
 		await RenderingServer.frame_post_draw
-		root.get_texture().get_image().save_png("res://artifacts/living/grove.png")
+		root.get_texture().get_image().save_png("res://artifacts/living/wide.png" if wide else "res://artifacts/living/grove.png")
 	for tier in 3:
 		lab.show_tier(tier)
 		lab.select_depth(tier)

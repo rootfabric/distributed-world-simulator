@@ -4,6 +4,7 @@ const Record = preload("res://scripts/research/ecology/v2/living_patch/record.gd
 const Geometry = preload("patch_mesh.gd")
 const Foliage = preload("patch_foliage.gdshader")
 @export var grove := false
+@export_enum("8:8","16:16") var side: int = 8
 var SAVE := "user://eco-living-patch-v1.bin"
 const INK := Color("e9f3ee")
 const SOFT := Color("a1bdb7")
@@ -58,7 +59,7 @@ func _ready() -> void:
 	build_landscape()
 	build_panel()
 	if grove:
-		SAVE = "user://eco-grove-v1.bin"
+		SAVE = "user://eco-grove-wide-v1.bin" if side==16 else "user://eco-grove-v1.bin"
 	reset(44 if grove else 24)
 
 func build_landscape() -> void:
@@ -83,6 +84,7 @@ func build_landscape() -> void:
 	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
 	add_child(camera)
 	ground.mesh = Geometry.new().ground()
+	ground.scale = Vector3(side/8.0,1,side/8.0)
 	var soil := StandardMaterial3D.new()
 	soil.cull_mode = BaseMaterial3D.CULL_DISABLED
 	soil.vertex_color_use_as_albedo = true
@@ -121,7 +123,7 @@ func build_landscape() -> void:
 	surface.multimesh.transform_format = MultiMesh.TRANSFORM_3D
 	surface.multimesh.use_colors = true
 	surface.multimesh.mesh = tile
-	surface.multimesh.instance_count = 64
+	surface.multimesh.instance_count = side*side
 	surface.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(surface)
 	update_camera()
@@ -129,7 +131,7 @@ func build_landscape() -> void:
 func update_camera() -> void:
 	var center := target - Vector3(cos(yaw),0,-sin(yaw))*zoom*0.205
 	camera.size = zoom
-	camera.position = center + Vector3(sin(yaw)*cos(pitch),sin(pitch),cos(yaw)*cos(pitch))*17.0
+	camera.position = center + Vector3(sin(yaw)*cos(pitch),sin(pitch),cos(yaw)*cos(pitch))*maxf(17,side*1.6)
 	camera.look_at(center)
 
 func row() -> HBoxContainer:
@@ -280,7 +282,7 @@ func show_layer(index: int) -> void:
 	surface.visible = index > 0
 	if index == 0:
 		return
-	for i in 64:
+	for i in side*side:
 		var c: Dictionary = state.cells[i]
 		var stock: Dictionary = c.stocks if horizon==0 else c.layers[horizon-1]
 		var v: float = [0,stock.water_mg/128.0,stock.nutrient_mg/300.0,c.shade/940.0][index]
@@ -295,7 +297,7 @@ func draw_chart() -> void:
 	for k in 4:
 		var points := PackedVector2Array()
 		for i in history.size():
-			points.append(Vector2(i*340.0/maxi(history.size()-1,10),53-history[i][k]*scale_y))
+			points.append(Vector2(i*340.0/maxi(history.size()-1,10),53-history[i][k]*scale_y*(0.25 if side==16 else 1.0)))
 		if points.size() > 1:
 			chart.draw_polyline(points,[MINT,GOLD,Color("9fbfff"),Color("fb947e")][k],2,true)
 
@@ -308,7 +310,7 @@ func reset(warm: int) -> void:
 	history.clear()
 	clear_meshes()
 	state = model.create(input.text.to_int(), ["community","ancestor"][modes.selected],
-		["structural","small","off"][genes.selected],{"grove":true} if grove else {})
+		["structural","small","off"][genes.selected],{"grove":true,"side":16} if side==16 else ({"grove":true} if grove else {}))
 	for i in warm:
 		history.append(counts_for(state))
 		state = model.step(state,parallel)
@@ -342,7 +344,7 @@ func restore() -> void:
 	if not idle():
 		return
 	var next := Record.decode(FileAccess.get_file_as_bytes(SAVE)) if FileAccess.file_exists(SAVE) else {}
-	if next.is_empty() or next.opts.get("grove",false)!=grove:
+	if next.is_empty() or next.opts.get("grove",false)!=grove or next.opts.get("side",8)!=side:
 		note.text = "Нет совместимого снимка"
 		return
 	running = false
@@ -412,8 +414,8 @@ func _exit_tree() -> void:
 	if worker.is_started():
 		worker.wait_to_finish()
 
-static func location(i: int) -> Vector3:
-	return Vector3(i%8-3.5,0,i/8-3.5)
+func location(i: int) -> Vector3:
+	return Vector3(i%side-(side-1)*0.5,0,i/side-(side-1)*0.5)
 
 func clear_meshes() -> void:
 	for item in plants.values():
@@ -444,9 +446,9 @@ func draw_plants() -> void:
 	var start := Time.get_ticks_usec()
 	show_layer(layer_index)
 	var present := {}
-	if display.cache.size() > 160:
+	if display.cache.size() > side*side*3:
 		display.cache.clear()
-	if meshes.size() > 160:
+	if meshes.size() > side*side*3:
 		meshes.clear()
 	for p in state.plants:
 		var m := display.form(p)
@@ -485,14 +487,14 @@ func draw_plants() -> void:
 			plants[id].queue_free()
 			plants.erase(id)
 	var mm := scatter.multimesh
-	mm.instance_count = state.bank.size() + 64
+	mm.instance_count = state.bank.size() + side*side
 	for i in state.bank.size():
 		var seed: Dictionary = state.bank[i]
 		var angle := hash(seed.key)*0.00001
 		var at: Vector3 = location(seed.cell)+Vector3(cos(angle),0.055,sin(angle))*(0.19+i%11*0.027)
 		mm.set_instance_transform(i,Transform3D(Basis.IDENTITY,at))
 		mm.set_instance_color(i,Color("ffc064") if seed.wake > state.tick else Color("da973f"))
-	for i in 64:
+	for i in side*side:
 		var c: Dictionary = state.cells[i]
 		var size := Vector3(4.5,0.28,4.5) if c.litter > 0 else Vector3.ONE*0.0001
 		mm.set_instance_transform(state.bank.size()+i,Transform3D(Basis.from_scale(size),location(i)))
@@ -515,7 +517,7 @@ func refresh() -> void:
 	run_button.text = ("Пауза" if running else "Пуск") + "  %d×" % roundi(1/period)
 	summary.text = "%d из 64 мест   ·   %d семян\nA  %d       B  %d       C  %d       D  %d" % [s.plants.size(),s.bank.size(),k[0],k[1],k[2],k[3]]
 	if grove:
-		header.text = "Живая роща   /   %03d" % s.tick
+		header.text = ("Роща 64 м   /   %03d" if side==16 else "Живая роща   /   %03d") % s.tick
 		summary.text = "%d растений   ·   %d семян\nТравы %d   Кусты %d   Деревья %d" % [s.plants.size(),s.bank.size(),k[0],k[1],k[2]]
 	dry_button.text = "Вернуть дождь" if s.opts.dry else "Засуха"
 	climate.text = "%s    •    Вода  %d мг\nПитание  %d    ·    Опад  %d мг" % [
@@ -555,6 +557,8 @@ func view(index: int) -> void:
 	target = Vector3(0,1.05 if grove and index!=1 else 0.32,0)
 	if grove and index==0:
 		zoom = 11.7
+	if side==16:
+		zoom *= 1.87
 	update_camera()
 	if not history.is_empty():
 		draw_plants()
@@ -594,7 +598,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			refresh()
 		elif event.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
 			var previous := zoom
-			zoom = clampf(zoom*(0.86 if event.button_index == MOUSE_BUTTON_WHEEL_UP else 1.16),1.2,18)
+			zoom = clampf(zoom*(0.86 if event.button_index == MOUSE_BUTTON_WHEEL_UP else 1.16),1.2,side*2.25)
 			update_camera()
 			if (zoom < 5) != (previous < 5):
 				draw_plants()

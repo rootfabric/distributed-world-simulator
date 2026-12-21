@@ -105,10 +105,11 @@ static func infiltrate(c: Dictionary) -> void:
 
 # Exchange dissolved minerals between neighboring surface cells in disjoint pairs.
 static func exchange(s: Dictionary) -> void:
-	var stride := 1 if s.tick%2 else 8
-	for i in 64:
-		var axis := i%8 if stride==1 else i/8
-		if axis==7 or axis%2!=(s.tick/2)%2:
+	var side: int = s.opts.get("side",8)
+	var stride := 1 if s.tick%2 else side
+	for i in side*side:
+		var axis := i%side if stride==1 else i/side
+		if axis==side-1 or axis%2!=(s.tick/2)%2:
 			continue
 		var a: Dictionary = s.cells[i].stocks
 		var b: Dictionary = s.cells[i+stride].stocks
@@ -117,11 +118,11 @@ static func exchange(s: Dictionary) -> void:
 		b.nutrient_mg += transfer
 
 # Nearby established individuals with the same habit overlap in resource use.
-static func pressure(plants: Array) -> PackedInt32Array:
+static func pressure(plants: Array,side := 8) -> PackedInt32Array:
 	var counts := PackedInt32Array()
-	counts.resize(512)
+	counts.resize(8*side*side)
 	for p in plants:
-		for z in range(maxi(0,p.cell/8-2),mini(8,p.cell/8+3)):
-			for x in range(maxi(0,p.cell%8-2),mini(8,p.cell%8+3)):
-				counts[p.g.habit*64+z*8+x]+=1
+		for z in range(maxi(0,p.cell/side-2),mini(side,p.cell/side+3)):
+			for x in range(maxi(0,p.cell%side-2),mini(side,p.cell%side+3)):
+				counts[p.g.habit*side*side+z*side+x]+=1
 	return counts

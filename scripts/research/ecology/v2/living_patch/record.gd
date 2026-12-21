@@ -44,7 +44,7 @@ static func valid_genes(s: Dictionary,g: Dictionary) -> bool:
 	return g.habit>=4 or g.buds<4 or g.split==0
 
 static func linked(s: Dictionary, row: Dictionary, index: int, bank: bool) -> bool:
-	if not row.get("g") is Dictionary or not valid_genes(s,row.g) or not bounded(row,"cell",64) \
+	if not row.get("g") is Dictionary or not valid_genes(s,row.g) or not bounded(row,"cell",s.cells.size()) \
 			or not bounded(row,"line",4) or not row.get("parent") is int or not row.get("key") is String:
 		return false
 	if row.parent == -1:
@@ -85,9 +85,12 @@ static func valid(s: Dictionary) -> bool:
 			return false
 	if not bounded(s,"tick",1000000000) or not s.get("seed") is int or not s.get("opts") is Dictionary \
 			or not s.get("flows") is Dictionary or s.get("mutation") not in ["structural","small","off"] \
-			or s.cells.size() != 64 or s.bank.size() > Patch.MAX_BANK or s.history.size() > Patch.MAX_HISTORY:
+			or s.bank.size() > Patch.MAX_BANK*(s.cells.size()/64) or s.history.size() > Patch.MAX_HISTORY:
 		return false
 	var grove: bool = s.opts.get("grove",false)
+	var side = s.opts.get("side",8)
+	if not side is int or side not in [8,16] or (side==16 and not grove) or s.cells.size()!=side*side:
+		return false
 	for k in ["disperse","barrier","mineral","common","dry"]:
 		if not s.opts.get(k) is bool:
 			return false
@@ -122,7 +125,7 @@ static func valid(s: Dictionary) -> bool:
 		if not p is Dictionary or not bounded(p,"id",i) or not bounded(p,"stage",6):
 			return false
 		var row: Dictionary = s.history[p.id]
-		var slot: int = row.cell+64*Patch.Grove.layer(row.g) if grove else row.cell
+		var slot: int = row.cell+s.cells.size()*Patch.Grove.layer(row.g) if grove else row.cell
 		if row.cell != p.get("cell") or row.line != p.get("line") or row.g != p.get("g") or occupied.has(slot):
 			return false
 		occupied[slot] = true
