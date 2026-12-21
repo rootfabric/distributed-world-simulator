@@ -87,6 +87,20 @@ func _execute(request: Dictionary) -> Dictionary:
 	var params: Dictionary = request.get("params", {})
 	var operation_id := String(request.get("operation_id", ""))
 	match String(request.get("method", "")):
+		"district":
+			var reply: Dictionary = client.execute_item_command_blocking("item.district", params, operation_id)
+			if not reply.success:
+				return reply
+			var data: Dictionary = reply.details.result.details
+			if params.action != "read":
+				return data
+			var district = preload("res://scripts/runtime/networked_gameplay/spatial_lab/earth_district.gd")
+			var view: Dictionary = district.inspect_page(data.blob, params.key + "/" + params.page)
+			if not view.get("success", false) or view.digest != data.digest:
+				return {"success": false, "error_code": view.get("error", "DISTRICT_CLIENT_DIGEST")}
+			view.owner = data.owner
+			view.pid = data.pid
+			return view
 		"item":
 			return client.execute_item_command_blocking(String(params.get("command", "")), params.get("payload", {}), operation_id)
 		"mine":

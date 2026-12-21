@@ -5,6 +5,8 @@ from pathlib import Path
 
 from RUN_SPATIAL_LAB import engine_path
 from tools.live2.shared_gameplay_check import SharedGameplayCheck, require, durable
+from copy import deepcopy
+from tools.spatial_lab.district_check import DistrictCheck
 from tools.spatial_lab.earth import Earth, OUTPOST
 
 
@@ -15,9 +17,12 @@ class DynamicCheck(SharedGameplayCheck):
         self.report['limitations'] = ['local Godot workers and two headless Earth ENet clients',
                                       'fault targets worker C only; M3 subsequently restarts gracefully']
 
+        self.districts = DistrictCheck(self) if args.districts else None
+
     def server_environment(self, role):
         self.spatial = Earth(self.args.godot, self.root / (role + '-spatial'),
-                             self.args.items, self.args.steps, fast=True)
+                             self.args.items, self.args.steps, fast=True,
+                             district_source=self.districts.source(role) if self.districts else None)
         self.servers.append(self.spatial)
         return self.spatial.start()
 
@@ -74,6 +79,11 @@ class DynamicCheck(SharedGameplayCheck):
                 self.wait('merge-after-cooling', lambda: 'C' not in spatial.workers and
                           both_on('A', spatial.workers['A'].proc.pid), timeout=24)
                 self.validate_sessions(super().checkpoint('returned', *args, **kwargs))
+                if self.districts:
+                    self.districts.scan('merged', 'A')
+        elif label == 'recovered' and self.districts:
+            self.districts.repair('7', 9, replay=True)
+            self.districts.scan('restarted', 'A')
         return states
 
     def after_foundation(self, built):
@@ -91,12 +101,20 @@ class DynamicCheck(SharedGameplayCheck):
         self.foundation_view = dict(items=stored['a']['items']['checksum'],
                                     construction=stored['a']['construction']['checksum'])
         self.wait('foundation-on-A', lambda: spatial.view == self.foundation_view)
+        if self.districts:
+            self.districts.repair('0', 0)
+            self.districts.scan('prepared', 'A')
+            self.districts.handoff = deepcopy(self.districts.expected)
         spatial.faults = {'before', 'after'}
         spatial.demand.set()
         self.wait('recovered-after-handoff', lambda: not spatial.faults and OUTPOST in spatial.patch
                   and all(spatial.last_route[a][:2] == ('C', spatial.workers['C'].proc.pid)
                           for a in ('a', 'b')), timeout=30)
         self.validate_sessions(self.checkpoint('handoff-recovered', 5, 0, 0, 1, durable(stored['a'])))
+        if self.districts:
+            self.districts.repair('0', 0, replay=True)
+            self.districts.scan('recovered', 'C')
+            self.districts.repair('7', 9)
         # This must work without reopening the container on the new owner.
         self.item('b', 'item.transfer', target_container_id='inventory/b', **transfer)
         self.item('b', 'container.close', container_id=crate)
@@ -140,6 +158,8 @@ class DynamicCheck(SharedGameplayCheck):
         require(not failures, str(failures))
         if self.report['result'] == 'PASS':
             events = self.servers[0].events
+            if self.districts:
+                self.districts.finish(events)
             restart = next(e for e in events if e['event'] == 'restart')
             require(restart['players'] == ['a','b'] and restart['view'] == self.foundation_view,
                     'INCOMPLETE_RECOVERED_VIEW')
@@ -176,6 +196,7 @@ def main():
     parser.add_argument('--restart-after-seconds', type=int, default=110)
     parser.add_argument('--items', type=int, default=6000)
     parser.add_argument('--fault', choices=['active', 'handoff'], default='active')
+    parser.add_argument('--districts', action='store_true', help='Move three populated districts as a group')
     parser.add_argument('--steps', type=int, default=52)
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument('--visual', action='store_true', help='Test recovery and handoff with two GUI game clients')
@@ -183,6 +204,8 @@ def main():
     args = parser.parse_args()
     args.godot = Path(engine_path(str(args.godot)))
     require(args.restart_after_seconds >= 60, 'RESTART_WINDOW_TOO_SHORT')
+    if args.districts:
+        require(args.fault == 'handoff', 'DISTRICTS_REQUIRE_HANDOFF')
     if args.visual or args.play:
         require(args.fault == 'active', 'HANDOFF_REQUIRES_HEADLESS_CHECK')
         from tools.live2.earth_visual import EarthVisual

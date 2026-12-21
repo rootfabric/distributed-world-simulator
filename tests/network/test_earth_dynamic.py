@@ -26,6 +26,7 @@ class EarthTests(unittest.TestCase):
 
     def setUp(self):
         self.world = Earth.__new__(Earth)
+        self.world.districts = None
         self.world.outpost = Outpost()
         self.world.directory = Mock()
         self.route = dict(server_instance_id="live", authority_id="authority/c",
