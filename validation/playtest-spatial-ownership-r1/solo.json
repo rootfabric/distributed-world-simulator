@@ -1,0 +1,1356 @@
+{
+  "head": "795373cf4161ce422e289137b8a98e6513ecb5ef",
+  "tree": "936d53d1764ae36b0bfff69ad73e9c1e96d6184b",
+  "processes": {
+    "server": {
+      "pid": 31120,
+      "exit_code": 0
+    },
+    "a": {
+      "pid": 22476,
+      "exit_code": 0
+    },
+    "b": {
+      "pid": 21008,
+      "exit_code": 0
+    },
+    "server-recovered": {
+      "pid": 34028,
+      "exit_code": 1
+    }
+  },
+  "source_unchanged": true,
+  "result": "PASS",
+  "seconds": 218.59300000000076,
+  "run": "20261221-192136-34608",
+  "mode": "handoff",
+  "sha256": {
+    "a-secondary.json": "2c2e9f6d677ab4c25a71227d3bf69fa30944d1d151634c75b8499a96fbd573fc",
+    "after-seam-a.json": "2f7c3d05cf14c09eeb8c9df89ab3faba54a04ee516561d982a665fb4f8ab4b4d",
+    "after-seam-b.json": "884506fd2cf9eed74da72eec2cf216ba49232393d62454d2af169c4d08fd320a",
+    "b-secondary.json": "89e19930548c70cf93bed66ad86a1c3330e8641b0961b1c902fba4af308355da",
+    "before-foundation.json": "f956929d400b813e760dfe6962c7b74209f1a195d10969e6eca6bf9617ebd234",
+    "commands.json": "0ea3bf70010c0377b8565da4e3f6f164a56e7b7c26dc08c4798dae3e7bf0b855",
+    "complete.json": "47fb11fe292335c873d2e35ab427642f061e7ce6a2e716b45d3c60477129413b",
+    "foundation.json": "128286b6bc4dcf78ce5c24fd04ff9dc1a5d5c6f89affde1a158721d0cc76bafe",
+    "handoff-recovered.json": "2d5026163489c61bb6b6b6b1ce9b1a7d4d95497301b80600f3bb9073e3e72c4d",
+    "initial.json": "3aa21542151fd0166b775570a0a0f47af70c19694db9b26d6d8078f0c74452b1",
+    "last-ore.json": "a66f13404a565d80e765748f4d7bff554f1e52aea119977901992f09771f2a6a",
+    "mine-replay.json": "6d99aa719ca13ca63c2a25667e1edb34425afe35ddeafb655ac496964cacf8c8",
+    "mined.json": "b50f767d090ef173957d7d02ce6e8838fce73a46637f6bbe1ff977001672ceaf",
+    "processes.json": "00663560393af25be9b2c7e67e5386b0a56241d20e459883b1079520211814f3",
+    "received.json": "74524015a00295a6c3548cb9e8496a564c236503d9a82b2a4e620561ba8af8a9",
+    "reconnected.json": "fac12b4678dc767ac8d5368d4f317db8f52c846f4527185a29b68c10bc1b6046",
+    "recovered.json": "037d2b8147fae374a3f76f9490e5656fd33e3dbe40a797261a162fb00934db07",
+    "recovery-mine.json": "ccc5567ce60a57476d920e2a518a630277fa01ba7547a09f974041daac71ff38",
+    "replay-on-C.json": "03ea60bd34e9cd590cf499c5596829cc84db58a8c30b2ab37b02edf012a7e4c1",
+    "report.json": "b2b8dc485bb0de1de61b3dba2e229b276bd360106d97339e922f93f033b48dcc",
+    "returned.json": "b1c43b1c013789a10dfd8de458f026a958ca0c7a01ec8092ecb9c926e7427d02",
+    "stored.json": "654819d137d91212ebb86e133fd8350814625dd6bc279fdd01145dd78b87d231",
+    "transfer-ready.json": "ea9f2aebac9b10ffd6bedd5c207142d6209f11add4ed3b08b6f1cf7c198749b2",
+    "walls.json": "e9b71c2224f22dd899388d9e88fe1d1f0e59a4e70b69ca7191fcb2f4a3fd2851",
+    "server/runtime.log": "aae2ff9bf0034c01fc451249fa53d7cda287dc7e0e67ebe884c93ac233faefd1",
+    "server-spatial/events.jsonl": "6993045237e35519105799cb3405d23ba4776af16781c2a876a722b404794e34",
+    "server-spatial/frames.jsonl": "ca5960fe51b718d35f546f1766b24257c1a8c321801e73589c35f5dae6f806f2",
+    "server-recovered/runtime.log": "22a3d41e2f47c0b50c9b81fc44e051cfbb6a81eeac0de9a920cdee98b805acd5",
+    "server-recovered-spatial/events.jsonl": "64983d251b14e45b38e5bf08d26e36319f163c760d8c3855232b231c70f6d6b8",
+    "server-recovered-spatial/frames.jsonl": "6a888e5f984720b57c8532e1f1474b240ee59b9f222c7efa4d99098b6ba456c2"
+  },
+  "servers": [
+    {
+      "stalls": [
+        {
+          "severity": "SOFT",
+          "stage": "MESSAGE:CONSTRUCTION_COMMAND",
+          "elapsed_ms": 2015,
+          "time_msec": 45554
+        },
+        {
+          "severity": "SOFT",
+          "stage": "MESSAGE:RESOURCE_COMMAND",
+          "elapsed_ms": 2177,
+          "time_msec": 64346
+        },
+        {
+          "severity": "SOFT",
+          "stage": "MESSAGE:CONSTRUCTION_COMMAND",
+          "elapsed_ms": 2080,
+          "time_msec": 66601
+        }
+      ],
+      "events": [
+        {
+          "event": "ready",
+          "items": 10000,
+          "m3": 31120,
+          "tick": 0,
+          "time_ms": 1797844924199,
+          "workers": {
+            "A": 31532,
+            "B": 31788
+          }
+        },
+        {
+          "digest": "015e54beb46ebdb32d7899340aa3c940f10e233298e7cad8d8d31cf00b833ca9",
+          "event": "outpost_bind",
+          "generation": 1,
+          "pid": 31532,
+          "role": "A",
+          "tick": 0,
+          "time_ms": 1797844924205
+        },
+        {
+          "digest": "2a9dacb62ce8b8b433d0dcbd8c2d15962a34142c685e33a1ac8bd678a3b69731",
+          "event": "outpost_bind",
+          "generation": 1,
+          "pid": 31532,
+          "role": "A",
+          "tick": 22,
+          "time_ms": 1797844926601
+        },
+        {
+          "digest": "1115523076d0751550d5c65951017d2e248b98914a5c3d33d5ca232ee7e5e134",
+          "event": "outpost_bind",
+          "generation": 1,
+          "pid": 31532,
+          "role": "A",
+          "tick": 44,
+          "time_ms": 1797844928906
+        },
+        {
+          "actor": "a",
+          "event": "movement",
+          "generation": 1,
+          "key": "2-1",
+          "pid": 31532,
+          "role": "A",
+          "seq": 1,
+          "server_tick": 292,
+          "tick": 48,
+          "time_ms": 1797844929145
+        },
+        {
+          "actor": "a",
+          "digest": "0ccde9cb79cf73058f0abfe379aaeec0f5e7f5dd0047c7c8dd0bf3da8b158354",
+          "event": "outpost_commit",
+          "generation": 1,
+          "kind": "item",
+          "operation": "operation/shared-gameplay/a/2",
+          "pid": 31532,
+          "role": "A",
+          "success": true,
+          "tick": 70,
+          "time_ms": 1797844931380
+        },
+        {
+          "actor": "a",
+          "digest": "c3a205db2a909497b454514886ea7d668c606347a14f8a98fb27b34a800b376b",
+          "event": "outpost_commit",
+          "generation": 1,
+          "kind": "mine",
+          "operation": "operation/shared-gameplay/mine-first",
+          "pid": 31532,
+          "role": "A",
+          "success": true,
+          "tick": 73,
+          "time_ms": 1797844932071
+        },
+        {
+          "actor": "a",
+          "digest": "c3a205db2a909497b454514886ea7d668c606347a14f8a98fb27b34a800b376b",
+          "event": "outpost_replay",
+          "generation": 1,
+          "kind": "mine",
+          "operation": "operation/shared-gameplay/mine-first",
+          "pid": 31532,
+          "role": "A",
+          "tick": 73,
+          "time_ms": 1797844932337
+        },
+        {
+          "actor": "a",
+          "digest": "f1fdd21dad9c525f5bc7e407bade11ca9ff0490fb5b5b5e96b3f6ef0715f6889",
+          "event": "outpost_commit",
+          "generation": 1,
+          "kind": "item",
+          "operation": "operation/shared-gameplay/a/7",
+          "pid": 31532,
+          "role": "A",
+          "success": true,
+          "tick": 101,
+          "time_ms": 1797844935127
+        },
+        {
+          "actor": "b",
+          "event": "movement",
+          "generation": 1,
+          "key": "2-1",
+          "pid": 31532,
+          "role": "A",
+          "seq": 1,
+          "server_tick": 626,
+          "tick": 104,
+          "time_ms": 1797844935414
+        },
+        {
+          "actor": "b",
+          "digest": "793a0949c827f19954b7effdbf6620fb072c8134ee38ff930579aa767daadc72",
+          "event": "outpost_commit",
+          "generation": 1,
+          "kind": "item",
+          "operation": "operation/shared-gameplay/b/9",
+          "pid": 31532,
+          "role": "A",
+          "success": true,
+          "tick": 116,
+          "time_ms": 1797844936596
+        },
+        {
+          "actor": "a",
+          "digest": "5351eb6f56c1a5d6ccc58a5a83a43a0fd51e87ce15df1525c3759ee3dcd0e86f",
+          "event": "outpost_commit",
+          "generation": 1,
+          "kind": "item",
+          "operation": "operation/shared-gameplay/a/10",
+          "pid": 31532,
+          "role": "A",
+          "success": true,
+          "tick": 121,
+          "time_ms": 1797844937218
+        },
+        {
+          "actor": "b",
+          "digest": "a7c620cb6c40a4625175960c6b5a464a07e62b77027545a83e4228e62885227e",
+          "event": "outpost_commit",
+          "generation": 1,
+          "kind": "item",
+          "operation": "operation/shared-gameplay/b/11",
+          "pid": 31532,
+          "role": "A",
+          "success": true,
+          "tick": 131,
+          "time_ms": 1797844938379
+        },
+        {
+          "actor": "a",
+          "digest": "d84645fe48fbe2639fc34369df1cae6548d0b89f89e21b0a9f4abcb8a43fe887",
+          "event": "outpost_commit",
+          "generation": 1,
+          "kind": "item",
+          "operation": "operation/shared-gameplay/a/14",
+          "pid": 31532,
+          "role": "A",
+          "success": true,
+          "tick": 138,
+          "time_ms": 1797844939181
+        },
+        {
+          "actor": "b",
+          "digest": "735ec08d726ad90d807e98d0708e78fef1794faa7730e2ff1f412a2f83aefd5c",
+          "event": "outpost_commit",
+          "generation": 1,
+          "kind": "item",
+          "operation": "operation/shared-gameplay/b/15",
+          "pid": 31532,
+          "role": "A",
+          "success": true,
+          "tick": 145,
+          "time_ms": 1797844939894
+        },
+        {
+          "actor": "b",
+          "digest": "5bcdccbb4d9a5509e111727b6a610f7a218c245609de01c30747f7391dee3f38",
+          "event": "outpost_commit",
+          "generation": 1,
+          "kind": "build",
+          "operation": "operation/m3/client-m3-b/v0-outpost/0/0",
+          "pid": 31532,
+          "role": "A",
+          "success": true,
+          "tick": 148,
+          "time_ms": 1797844941911
+        },
+        {
+          "actor": "b",
+          "digest": "5159da8a301ba4bdb36989b235e2daa752dc5866c2182bc110f3ee01bd0c6975",
+          "event": "outpost_commit",
+          "generation": 1,
+          "kind": "item",
+          "operation": "operation/shared-gameplay/b/17",
+          "pid": 31532,
+          "role": "A",
+          "success": true,
+          "tick": 159,
+          "time_ms": 1797844943603
+        },
+        {
+          "actor": "b",
+          "digest": "a54bad6b48316d059aa7ffdb775974ffc8d9f1c3f3fcaf2e7defa384c6a1e1ce",
+          "event": "outpost_commit",
+          "generation": 1,
+          "kind": "item",
+          "operation": "operation/shared-gameplay/b/18",
+          "pid": 31532,
+          "role": "A",
+          "success": true,
+          "tick": 172,
+          "time_ms": 1797844945094
+        },
+        {
+          "event": "starting",
+          "keys": [
+            "2-1"
+          ],
+          "load": 177.5,
+          "tick": 191,
+          "time_ms": 1797844946920
+        },
+        {
+          "digest": "a54bad6b48316d059aa7ffdb775974ffc8d9f1c3f3fcaf2e7defa384c6a1e1ce",
+          "event": "pre_decision_loss",
+          "owner": "A",
+          "pid": 30460,
+          "summary": {
+            "building_events": 1,
+            "construction_checksum": "970d091738801a372884df7268d36bdf7b4fd2d71de86f6b288707ce3582523b",
+            "item_checksum": "dda7466bf189cb0316ea80e8f8e399f18d6fd95ef98f42e3985be40e1f0dc635",
+            "items": 13,
+            "open": 1,
+            "players": 2
+          },
+          "tick": 210,
+          "time_ms": 1797844949013,
+          "foreground_ms": 233.575
+        },
+        {
+          "event": "starting",
+          "keys": [
+            "2-1"
+          ],
+          "load": 228.1,
+          "tick": 227,
+          "time_ms": 1797844950609
+        },
+        {
+          "digest": "a54bad6b48316d059aa7ffdb775974ffc8d9f1c3f3fcaf2e7defa384c6a1e1ce",
+          "event": "post_decision_loss",
+          "owner": "C",
+          "pid": 33248,
+          "summary": {
+            "building_events": 1,
+            "construction_checksum": "970d091738801a372884df7268d36bdf7b4fd2d71de86f6b288707ce3582523b",
+            "item_checksum": "dda7466bf189cb0316ea80e8f8e399f18d6fd95ef98f42e3985be40e1f0dc635",
+            "items": 13,
+            "open": 1,
+            "players": 2
+          },
+          "tick": 246,
+          "time_ms": 1797844952719,
+          "foreground_ms": 420.062
+        },
+        {
+          "digest": "a54bad6b48316d059aa7ffdb775974ffc8d9f1c3f3fcaf2e7defa384c6a1e1ce",
+          "dst": "C",
+          "event": "restart",
+          "generations": {
+            "2-1": 3
+          },
+          "pid": 34956,
+          "players": [
+            "a",
+            "b"
+          ],
+          "src": "C",
+          "stale_rejected": true,
+          "summary": {
+            "building_events": 1,
+            "construction_checksum": "970d091738801a372884df7268d36bdf7b4fd2d71de86f6b288707ce3582523b",
+            "item_checksum": "dda7466bf189cb0316ea80e8f8e399f18d6fd95ef98f42e3985be40e1f0dc635",
+            "items": 13,
+            "open": 1,
+            "players": 2
+          },
+          "tick": 246,
+          "time_ms": 1797844952910,
+          "view": {
+            "construction": "970d091738801a372884df7268d36bdf7b4fd2d71de86f6b288707ce3582523b",
+            "items": "dda7466bf189cb0316ea80e8f8e399f18d6fd95ef98f42e3985be40e1f0dc635"
+          },
+          "foreground_ms": 420.062
+        },
+        {
+          "event": "recovered",
+          "ms": 203.0,
+          "old_pid": 33248,
+          "pid": 34956,
+          "role": "C",
+          "tick": 246,
+          "time_ms": 1797844952911,
+          "warm": true,
+          "foreground_ms": 420.062
+        },
+        {
+          "digest": "a54bad6b48316d059aa7ffdb775974ffc8d9f1c3f3fcaf2e7defa384c6a1e1ce",
+          "dst": "C",
+          "event": "transfer",
+          "generations": {
+            "2-1": 2
+          },
+          "pid": 33248,
+          "players": [
+            "a",
+            "b"
+          ],
+          "src": "A",
+          "stale_rejected": true,
+          "summary": {
+            "building_events": 1,
+            "construction_checksum": "970d091738801a372884df7268d36bdf7b4fd2d71de86f6b288707ce3582523b",
+            "item_checksum": "dda7466bf189cb0316ea80e8f8e399f18d6fd95ef98f42e3985be40e1f0dc635",
+            "items": 13,
+            "open": 1,
+            "players": 2
+          },
+          "tick": 246,
+          "time_ms": 1797844952911,
+          "view": {
+            "construction": "970d091738801a372884df7268d36bdf7b4fd2d71de86f6b288707ce3582523b",
+            "items": "dda7466bf189cb0316ea80e8f8e399f18d6fd95ef98f42e3985be40e1f0dc635"
+          },
+          "foreground_ms": 420.062
+        },
+        {
+          "actor": "a",
+          "event": "movement",
+          "generation": 3,
+          "key": "2-1",
+          "pid": 34956,
+          "role": "C",
+          "seq": 31,
+          "server_tick": 1477,
+          "tick": 246,
+          "time_ms": 1797844952918
+        },
+        {
+          "actor": "b",
+          "event": "movement",
+          "generation": 3,
+          "key": "2-1",
+          "pid": 34956,
+          "role": "C",
+          "seq": 7,
+          "server_tick": 1477,
+          "tick": 246,
+          "time_ms": 1797844952920
+        },
+        {
+          "actor": "b",
+          "digest": "6448ddcef036743e6e9702ab370b77e0d396124aaa14266b5387b515198d87c8",
+          "event": "outpost_commit",
+          "generation": 3,
+          "kind": "item",
+          "operation": "operation/shared-gameplay/b/19",
+          "pid": 34956,
+          "role": "C",
+          "success": true,
+          "tick": 260,
+          "time_ms": 1797844954393
+        },
+        {
+          "actor": "b",
+          "digest": "8ed58f5c24e08b14bd68fb9a9978f892ed1fa08761ae9eb55d2e4b962809f5ba",
+          "event": "outpost_commit",
+          "generation": 3,
+          "kind": "item",
+          "operation": "operation/shared-gameplay/b/20",
+          "pid": 34956,
+          "role": "C",
+          "success": true,
+          "tick": 274,
+          "time_ms": 1797844956029
+        },
+        {
+          "actor": "a",
+          "digest": "8ed58f5c24e08b14bd68fb9a9978f892ed1fa08761ae9eb55d2e4b962809f5ba",
+          "event": "outpost_replay",
+          "generation": 3,
+          "kind": "mine",
+          "operation": "operation/shared-gameplay/mine-first",
+          "pid": 34956,
+          "role": "C",
+          "tick": 275,
+          "time_ms": 1797844956205
+        },
+        {
+          "actor": "a",
+          "event": "movement",
+          "generation": 1,
+          "key": "1-1",
+          "pid": 31532,
+          "role": "A",
+          "seq": 44,
+          "server_tick": 1735,
+          "tick": 289,
+          "time_ms": 1797844957889
+        },
+        {
+          "actor": "a",
+          "digest": "399db1b514fc975b569cdba6186c29496527f2a13cb3e9234f9950211358e6d6",
+          "event": "outpost_commit",
+          "generation": 3,
+          "kind": "mine",
+          "operation": "operation/shared-gameplay/a/23",
+          "pid": 34956,
+          "role": "C",
+          "success": true,
+          "tick": 298,
+          "time_ms": 1797844960763
+        },
+        {
+          "actor": "a",
+          "digest": "cdc2212d5676f41c47bc7f9979777ad9f80a98b6cba37418f6256590b4fb7546",
+          "event": "outpost_commit",
+          "generation": 3,
+          "kind": "build",
+          "operation": "operation/m3/client-m3-a/v0-outpost/1/0",
+          "pid": 34956,
+          "role": "C",
+          "success": true,
+          "tick": 298,
+          "time_ms": 1797844963660
+        },
+        {
+          "actor": "a",
+          "event": "movement",
+          "generation": 3,
+          "key": "2-1",
+          "pid": 34956,
+          "role": "C",
+          "seq": 57,
+          "server_tick": 1828,
+          "tick": 304,
+          "time_ms": 1797844964737
+        },
+        {
+          "actor": "a",
+          "event": "movement",
+          "generation": 1,
+          "key": "3-1",
+          "pid": 31532,
+          "role": "A",
+          "seq": 72,
+          "server_tick": 1938,
+          "tick": 322,
+          "time_ms": 1797844966569
+        },
+        {
+          "actor": "a",
+          "event": "movement",
+          "generation": 1,
+          "key": "6-1",
+          "pid": 31788,
+          "role": "B",
+          "seq": 78,
+          "server_tick": 1978,
+          "tick": 329,
+          "time_ms": 1797844967238
+        },
+        {
+          "actor": "a",
+          "event": "movement",
+          "generation": 3,
+          "key": "2-1",
+          "pid": 34956,
+          "role": "C",
+          "seq": 107,
+          "server_tick": 2189,
+          "tick": 364,
+          "time_ms": 1797844970808
+        },
+        {
+          "actor": "b",
+          "event": "movement",
+          "generation": 1,
+          "key": "3-1",
+          "pid": 31532,
+          "role": "A",
+          "seq": 12,
+          "server_tick": 2266,
+          "tick": 377,
+          "time_ms": 1797844972209
+        },
+        {
+          "actor": "b",
+          "event": "movement",
+          "generation": 1,
+          "key": "6-1",
+          "pid": 31788,
+          "role": "B",
+          "seq": 18,
+          "server_tick": 2306,
+          "tick": 384,
+          "time_ms": 1797844972900
+        },
+        {
+          "actor": "b",
+          "event": "movement",
+          "generation": 3,
+          "key": "2-1",
+          "pid": 34956,
+          "role": "C",
+          "seq": 48,
+          "server_tick": 2517,
+          "tick": 419,
+          "time_ms": 1797844976527
+        },
+        {
+          "digest": "cdc2212d5676f41c47bc7f9979777ad9f80a98b6cba37418f6256590b4fb7546",
+          "dst": "A",
+          "event": "transfer",
+          "generations": {
+            "2-1": 4
+          },
+          "pid": 31532,
+          "players": [
+            "a",
+            "b"
+          ],
+          "src": "C",
+          "stale_rejected": true,
+          "summary": {
+            "building_events": 2,
+            "construction_checksum": "8e5706567b529518528dd381d1bfbb3a46f08fca46f14545134c8a791f349dde",
+            "item_checksum": "c4d732f419cda393adc47003426cdf2dc12e47de3e99abc28e28b76f1c11d497",
+            "items": 13,
+            "open": 0,
+            "players": 2
+          },
+          "tick": 462,
+          "time_ms": 1797844981205,
+          "view": {
+            "construction": "8e5706567b529518528dd381d1bfbb3a46f08fca46f14545134c8a791f349dde",
+            "items": "c4d732f419cda393adc47003426cdf2dc12e47de3e99abc28e28b76f1c11d497"
+          },
+          "foreground_ms": 412.718
+        },
+        {
+          "actor": "a",
+          "event": "movement",
+          "generation": 4,
+          "key": "2-1",
+          "pid": 31532,
+          "role": "A",
+          "seq": 112,
+          "server_tick": 2773,
+          "tick": 462,
+          "time_ms": 1797844981292
+        },
+        {
+          "actor": "b",
+          "event": "movement",
+          "generation": 4,
+          "key": "2-1",
+          "pid": 31532,
+          "role": "A",
+          "seq": 53,
+          "server_tick": 2773,
+          "tick": 462,
+          "time_ms": 1797844981295
+        },
+        {
+          "digest": "b082c1b270525365ffaa68b61c90acaf383a8516dc2de0a6704fdb26d8aafefe",
+          "event": "outpost_bind",
+          "generation": 4,
+          "pid": 31532,
+          "role": "A",
+          "tick": 483,
+          "time_ms": 1797844984993
+        }
+      ],
+      "ticks": 1200,
+      "moves": {
+        "a/A": 5746,
+        "a/B": 211,
+        "a/C": 952,
+        "b/A": 5207,
+        "b/B": 211,
+        "b/C": 1045
+      },
+      "by_phase": [
+        {
+          "phase": "AB",
+          "steps": 1,
+          "count": 914,
+          "foreground_ms_median": 6.185,
+          "foreground_ms_p95": 9.33,
+          "foreground_ms_max": 197.026,
+          "worker_us_median": 1647.0
+        },
+        {
+          "phase": "AB",
+          "steps": 42,
+          "count": 70,
+          "foreground_ms_median": 5.656,
+          "foreground_ms_p95": 33.765,
+          "foreground_ms_max": 420.062,
+          "worker_us_median": 58996.5
+        },
+        {
+          "phase": "ABC",
+          "steps": 1,
+          "count": 35,
+          "foreground_ms_median": 5.803,
+          "foreground_ms_p95": 11.925,
+          "foreground_ms_max": 412.718,
+          "worker_us_median": 981
+        },
+        {
+          "phase": "ABC",
+          "steps": 42,
+          "count": 181,
+          "foreground_ms_median": 5.894,
+          "foreground_ms_p95": 11.76,
+          "foreground_ms_max": 19.331,
+          "worker_us_median": 36042
+        }
+      ]
+    },
+    {
+      "stalls": [
+        {
+          "severity": "SOFT",
+          "stage": "RESOURCE:PERSIST_RESULT",
+          "elapsed_ms": 2088,
+          "time_msec": 37342
+        },
+        {
+          "severity": "HARD",
+          "stage": "MESSAGE:RESOURCE_COMMAND",
+          "elapsed_ms": 5317,
+          "time_msec": 40354
+        },
+        {
+          "severity": "SOFT",
+          "stage": "MESSAGE:CONSTRUCTION_COMMAND",
+          "elapsed_ms": 2206,
+          "time_msec": 43113
+        },
+        {
+          "severity": "HARD",
+          "stage": "MESSAGE:CONSTRUCTION_COMMAND",
+          "elapsed_ms": 5214,
+          "time_msec": 46121
+        }
+      ],
+      "events": [
+        {
+          "event": "ready",
+          "items": 10000,
+          "m3": 34028,
+          "tick": 0,
+          "time_ms": 1797845086189,
+          "workers": {
+            "A": 35200,
+            "B": 22444
+          }
+        },
+        {
+          "digest": "07e3dd6b56cc1dac711112eb525f1871a3ce0f3fe93e31f7e2faa7c7416d77fe",
+          "event": "outpost_bind",
+          "generation": 1,
+          "pid": 35200,
+          "role": "A",
+          "tick": 0,
+          "time_ms": 1797845086196
+        },
+        {
+          "actor": "b",
+          "event": "movement",
+          "generation": 1,
+          "key": "2-1",
+          "pid": 35200,
+          "role": "A",
+          "seq": 53,
+          "server_tick": 7218,
+          "tick": 2,
+          "time_ms": 1797845087157
+        },
+        {
+          "digest": "587a137d1b660b221f038ff89f9cd690c84500737055c0db18778fee564248e0",
+          "event": "outpost_bind",
+          "generation": 1,
+          "pid": 35200,
+          "role": "A",
+          "tick": 2,
+          "time_ms": 1797845087286
+        },
+        {
+          "actor": "a",
+          "event": "movement",
+          "generation": 1,
+          "key": "2-1",
+          "pid": 35200,
+          "role": "A",
+          "seq": 112,
+          "server_tick": 7219,
+          "tick": 3,
+          "time_ms": 1797845088192
+        },
+        {
+          "digest": "d3265169a730306e4735b74fc9b814866d92e4050561cb82e918871dcf460f7d",
+          "event": "outpost_bind",
+          "generation": 1,
+          "pid": 35200,
+          "role": "A",
+          "tick": 3,
+          "time_ms": 1797845088340
+        },
+        {
+          "actor": "b",
+          "digest": "e4f86a7d86cc7bdb3933d37d86c85d3da61b66de4f0fafb60680df07ba00d9af",
+          "event": "outpost_commit",
+          "generation": 1,
+          "kind": "item",
+          "operation": "operation/shared-gameplay/b/31",
+          "pid": 35200,
+          "role": "A",
+          "success": true,
+          "tick": 53,
+          "time_ms": 1797845094860
+        },
+        {
+          "actor": "b",
+          "digest": "aadfee966ab949d468e19d78f38008713f9d330917db1c439cf758aacefa68b6",
+          "event": "outpost_commit",
+          "generation": 1,
+          "kind": "mine",
+          "operation": "operation/shared-gameplay/b/33",
+          "pid": 35200,
+          "role": "A",
+          "success": true,
+          "tick": 54,
+          "time_ms": 1797845100391
+        },
+        {
+          "actor": "b",
+          "digest": "97de92c37bc00d0d3c36304e8e7fd8bf59d4d51f47d98275928041544fee2748",
+          "event": "outpost_commit",
+          "generation": 1,
+          "kind": "build",
+          "operation": "operation/m3/client-m3-b/v0-outpost/2/0",
+          "pid": 35200,
+          "role": "A",
+          "success": true,
+          "tick": 56,
+          "time_ms": 1797845105985
+        }
+      ],
+      "ticks": 112,
+      "moves": {
+        "a/A": 327,
+        "b/A": 497
+      },
+      "by_phase": [
+        {
+          "phase": "AB",
+          "steps": 1,
+          "count": 112,
+          "foreground_ms_median": 6.534,
+          "foreground_ms_p95": 9.228,
+          "foreground_ms_max": 13.472,
+          "worker_us_median": 1988.0
+        }
+      ]
+    }
+  ],
+  "comparisons": [
+    {
+      "phase": "initial",
+      "stages": 0,
+      "items": 12,
+      "units": 8.0,
+      "ore": 8.0,
+      "open_containers": 0,
+      "items_sha256": "bcf32a3b103760de589ecee957ef19c19543fa7304b14cf79fda8cda9b55156b",
+      "resources_sha256": "6dfec6914bfb10d6487c32268be654370dc9800ddcffcd385b967caa8578885b",
+      "construct_sha256": "",
+      "crossings": [
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "phase": "foundation",
+      "stages": 1,
+      "items": 13,
+      "units": 5.0,
+      "ore": 9.0,
+      "open_containers": 0,
+      "items_sha256": "4bd00c462e84dd2490be2d6df935567566dde686e9bd6cff83e200f7d2a6b696",
+      "resources_sha256": "b1d9157ca8ee6b034b82e50f1960cf56cdd31a52b71bcad4dac40eefc544aa36",
+      "construct_sha256": "2b6fa16aea2a3e0211a7a8984887dfbf4c088bdd84d1a2d30110c6ef96e00854",
+      "crossings": [
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "phase": "transfer-ready",
+      "stages": 1,
+      "items": 13,
+      "units": 5.0,
+      "ore": 9.0,
+      "open_containers": 1,
+      "items_sha256": "dda7466bf189cb0316ea80e8f8e399f18d6fd95ef98f42e3985be40e1f0dc635",
+      "resources_sha256": "b1d9157ca8ee6b034b82e50f1960cf56cdd31a52b71bcad4dac40eefc544aa36",
+      "construct_sha256": "2b6fa16aea2a3e0211a7a8984887dfbf4c088bdd84d1a2d30110c6ef96e00854",
+      "crossings": [
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "phase": "handoff-recovered",
+      "stages": 1,
+      "items": 13,
+      "units": 5.0,
+      "ore": 9.0,
+      "open_containers": 1,
+      "items_sha256": "dda7466bf189cb0316ea80e8f8e399f18d6fd95ef98f42e3985be40e1f0dc635",
+      "resources_sha256": "b1d9157ca8ee6b034b82e50f1960cf56cdd31a52b71bcad4dac40eefc544aa36",
+      "construct_sha256": "2b6fa16aea2a3e0211a7a8984887dfbf4c088bdd84d1a2d30110c6ef96e00854",
+      "crossings": [
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "phase": "replay-on-C",
+      "stages": 1,
+      "items": 13,
+      "units": 5.0,
+      "ore": 9.0,
+      "open_containers": 0,
+      "items_sha256": "235ead8350e1f8feabf10d6e614a0d3341f2eefa55761de616d272896159a5dd",
+      "resources_sha256": "b1d9157ca8ee6b034b82e50f1960cf56cdd31a52b71bcad4dac40eefc544aa36",
+      "construct_sha256": "2b6fa16aea2a3e0211a7a8984887dfbf4c088bdd84d1a2d30110c6ef96e00854",
+      "crossings": [
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "phase": "walls",
+      "stages": 2,
+      "items": 13,
+      "units": 1.0,
+      "ore": 9.0,
+      "open_containers": 0,
+      "items_sha256": "c4d732f419cda393adc47003426cdf2dc12e47de3e99abc28e28b76f1c11d497",
+      "resources_sha256": "d69646173451559ff8b86229ac5c5de9ef58e882b6910b2efc72e6ab74ff623f",
+      "construct_sha256": "c490818a86b1c391fd3a9bbc9bf45c37bcd1f0afcb390870bd2a7c9137bbcc3c",
+      "crossings": [
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "phase": "after-seam-b",
+      "stages": 2,
+      "items": 13,
+      "units": 1.0,
+      "ore": 9.0,
+      "open_containers": 0,
+      "items_sha256": "c4d732f419cda393adc47003426cdf2dc12e47de3e99abc28e28b76f1c11d497",
+      "resources_sha256": "d69646173451559ff8b86229ac5c5de9ef58e882b6910b2efc72e6ab74ff623f",
+      "construct_sha256": "c490818a86b1c391fd3a9bbc9bf45c37bcd1f0afcb390870bd2a7c9137bbcc3c",
+      "crossings": [
+        2.0,
+        2.0
+      ]
+    },
+    {
+      "phase": "returned",
+      "stages": 2,
+      "items": 13,
+      "units": 1.0,
+      "ore": 9.0,
+      "open_containers": 0,
+      "items_sha256": "c4d732f419cda393adc47003426cdf2dc12e47de3e99abc28e28b76f1c11d497",
+      "resources_sha256": "d69646173451559ff8b86229ac5c5de9ef58e882b6910b2efc72e6ab74ff623f",
+      "construct_sha256": "c490818a86b1c391fd3a9bbc9bf45c37bcd1f0afcb390870bd2a7c9137bbcc3c",
+      "crossings": [
+        2.0,
+        2.0
+      ]
+    },
+    {
+      "phase": "reconnected",
+      "stages": 2,
+      "items": 13,
+      "units": 1.0,
+      "ore": 9.0,
+      "open_containers": 0,
+      "items_sha256": "c4d732f419cda393adc47003426cdf2dc12e47de3e99abc28e28b76f1c11d497",
+      "resources_sha256": "d69646173451559ff8b86229ac5c5de9ef58e882b6910b2efc72e6ab74ff623f",
+      "construct_sha256": "c490818a86b1c391fd3a9bbc9bf45c37bcd1f0afcb390870bd2a7c9137bbcc3c",
+      "crossings": [
+        2.0,
+        2.0
+      ]
+    },
+    {
+      "phase": "recovered",
+      "stages": 2,
+      "items": 13,
+      "units": 1.0,
+      "ore": 9.0,
+      "open_containers": 0,
+      "items_sha256": "c4d732f419cda393adc47003426cdf2dc12e47de3e99abc28e28b76f1c11d497",
+      "resources_sha256": "d69646173451559ff8b86229ac5c5de9ef58e882b6910b2efc72e6ab74ff623f",
+      "construct_sha256": "c490818a86b1c391fd3a9bbc9bf45c37bcd1f0afcb390870bd2a7c9137bbcc3c",
+      "crossings": [
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "phase": "complete",
+      "stages": 3,
+      "items": 12,
+      "units": 0.0,
+      "ore": 8.0,
+      "open_containers": 0,
+      "items_sha256": "4644a8e84d9361c5d9dd31e6d8665db8629e2072282d8a2188d81af7cce14e1d",
+      "resources_sha256": "5fa6d40b77da1e3c4d2a905d561ceef8dabbb02da60172367fce048499e55860",
+      "construct_sha256": "bd6b2d5852dcb3abdf1e69906ffb2b0d0f76fa6f94e641939216c95d587008e9",
+      "crossings": [
+        0.0,
+        0.0
+      ]
+    }
+  ],
+  "phases": [
+    {
+      "name": "server-ready",
+      "seconds": 27.5470000000023
+    },
+    {
+      "name": "a:ready",
+      "seconds": 2.436999999998079
+    },
+    {
+      "name": "b:ready",
+      "seconds": 2.235000000000582
+    },
+    {
+      "name": "initial",
+      "seconds": 0.0
+    },
+    {
+      "name": "a:move",
+      "seconds": 0.2040000000015425
+    },
+    {
+      "name": "a:arrived",
+      "seconds": 1.639999999999418
+    },
+    {
+      "name": "a:item",
+      "seconds": 0.11000000000058208
+    },
+    {
+      "name": "a:item",
+      "seconds": 0.6100000000005821
+    },
+    {
+      "name": "a:mine",
+      "seconds": 0.6090000000003783
+    },
+    {
+      "name": "mined",
+      "seconds": 0.0
+    },
+    {
+      "name": "a:mine",
+      "seconds": 0.2029999999977008
+    },
+    {
+      "name": "mine-replay",
+      "seconds": 0.0
+    },
+    {
+      "name": "a:move",
+      "seconds": 0.11000000000058208
+    },
+    {
+      "name": "a:arrived",
+      "seconds": 2.172000000002299
+    },
+    {
+      "name": "a:item",
+      "seconds": 0.5
+    },
+    {
+      "name": "b:move",
+      "seconds": 0.09400000000096043
+    },
+    {
+      "name": "b:arrived",
+      "seconds": 0.8129999999982829
+    },
+    {
+      "name": "b:item",
+      "seconds": 0.6090000000003783
+    },
+    {
+      "name": "a:item",
+      "seconds": 0.6090000000003783
+    },
+    {
+      "name": "stored",
+      "seconds": 0.11000000000058208
+    },
+    {
+      "name": "b:item",
+      "seconds": 0.10900000000037835
+    },
+    {
+      "name": "b:item",
+      "seconds": 0.09400000000096043
+    },
+    {
+      "name": "b:item",
+      "seconds": 0.6090000000003783
+    },
+    {
+      "name": "received",
+      "seconds": 0.10900000000037835
+    },
+    {
+      "name": "a:item",
+      "seconds": 0.7190000000009604
+    },
+    {
+      "name": "b:item",
+      "seconds": 0.7029999999977008
+    },
+    {
+      "name": "before-foundation",
+      "seconds": 0.09400000000096043
+    },
+    {
+      "name": "players-on-A",
+      "seconds": 0.0
+    },
+    {
+      "name": "b:build",
+      "seconds": 2.0159999999996217
+    },
+    {
+      "name": "foundation",
+      "seconds": 0.10900000000037835
+    },
+    {
+      "name": "b:item",
+      "seconds": 1.4220000000022992
+    },
+    {
+      "name": "b:item",
+      "seconds": 1.514999999999418
+    },
+    {
+      "name": "transfer-ready",
+      "seconds": 0.0
+    },
+    {
+      "name": "foundation-on-A",
+      "seconds": 0.10900000000037835
+    },
+    {
+      "name": "recovered-after-handoff",
+      "seconds": 7.640999999999622
+    },
+    {
+      "name": "handoff-recovered",
+      "seconds": 0.0
+    },
+    {
+      "name": "b:item",
+      "seconds": 1.514999999999418
+    },
+    {
+      "name": "b:item",
+      "seconds": 1.6090000000003783
+    },
+    {
+      "name": "a:mine",
+      "seconds": 0.10900000000037835
+    },
+    {
+      "name": "replay-on-C",
+      "seconds": 0.0
+    },
+    {
+      "name": "a:move",
+      "seconds": 0.09400000000096043
+    },
+    {
+      "name": "a:arrived",
+      "seconds": 2.3280000000013388
+    },
+    {
+      "name": "a:mine",
+      "seconds": 2.1090000000003783
+    },
+    {
+      "name": "recovery-mine",
+      "seconds": 0.10900000000037835
+    },
+    {
+      "name": "a:build",
+      "seconds": 2.9219999999986612
+    },
+    {
+      "name": "walls",
+      "seconds": 0.10900000000037835
+    },
+    {
+      "name": "a:move",
+      "seconds": 0.09400000000096043
+    },
+    {
+      "name": "a:arrived",
+      "seconds": 4.172000000002299
+    },
+    {
+      "name": "a:secondary",
+      "seconds": 0.0
+    },
+    {
+      "name": "a:move",
+      "seconds": 0.09299999999711872
+    },
+    {
+      "name": "a:arrived",
+      "seconds": 3.062999999998283
+    },
+    {
+      "name": "a:roundtrip",
+      "seconds": 0.0
+    },
+    {
+      "name": "after-seam-a",
+      "seconds": 0.014999999999417923
+    },
+    {
+      "name": "b:move",
+      "seconds": 0.10900000000037835
+    },
+    {
+      "name": "b:arrived",
+      "seconds": 2.3440000000009604
+    },
+    {
+      "name": "b:secondary",
+      "seconds": 0.0
+    },
+    {
+      "name": "b:move",
+      "seconds": 0.0930000000007567
+    },
+    {
+      "name": "b:arrived",
+      "seconds": 3.1719999999986612
+    },
+    {
+      "name": "b:roundtrip",
+      "seconds": 0.0
+    },
+    {
+      "name": "after-seam-b",
+      "seconds": 0.0
+    },
+    {
+      "name": "merge-after-cooling",
+      "seconds": 4.032000000002881
+    },
+    {
+      "name": "returned",
+      "seconds": 0.0
+    },
+    {
+      "name": "b:reconnect",
+      "seconds": 0.11000000000058208
+    },
+    {
+      "name": "b:rejoined",
+      "seconds": 2.9840000000003783
+    },
+    {
+      "name": "reconnected",
+      "seconds": 0.0
+    },
+    {
+      "name": "server-stopped",
+      "seconds": 75.84299999999712
+    },
+    {
+      "name": "recovered-server-ready",
+      "seconds": 25.89100000000326
+    },
+    {
+      "name": "a:recovered",
+      "seconds": 1.4379999999982829
+    },
+    {
+      "name": "b:recovered",
+      "seconds": 0.0
+    },
+    {
+      "name": "recovered",
+      "seconds": 0.0
+    },
+    {
+      "name": "b:move",
+      "seconds": 0.11000000000058208
+    },
+    {
+      "name": "b:arrived",
+      "seconds": 3.375
+    },
+    {
+      "name": "b:item",
+      "seconds": 0.10900000000037835
+    },
+    {
+      "name": "b:item",
+      "seconds": 3.625
+    },
+    {
+      "name": "b:mine",
+      "seconds": 5.452999999997701
+    },
+    {
+      "name": "last-ore",
+      "seconds": 0.014999999999417923
+    },
+    {
+      "name": "b:build",
+      "seconds": 5.75
+    },
+    {
+      "name": "complete",
+      "seconds": 0.09400000000096043
+    },
+    {
+      "name": "a:quit",
+      "seconds": 4.046999999998661
+    },
+    {
+      "name": "b:quit",
+      "seconds": 4.062999999998283
+    }
+  ],
+  "leave_acks": true
+}
