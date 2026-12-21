@@ -1,0 +1,21 @@
+{
+  version: '4.7.1.stable.double.custom_build.a13da4feb',
+  raw: {
+    code: 0,
+    stdout: '4.7.1.stable.double.custom_build.a13da4feb\r\n',
+    stderr: '',
+    timedOut: false
+  }
+}
+managed godot-1
+{"auto":false,"balance":0,"busy":false,"debug":false,"decks":0,"hits":0,"last":{},"live":0,"rear":0,"stage":0,"target":[1028.57530820302,597.059234818357],"walls":0}
+{"auto":true,"balance":0,"busy":false,"debug":false,"decks":0,"hits":1,"last":{"decks":0,"geometry":2800,"impact":4477,"model":1437,"no_section":false,"ratio":0.511484909367041,"released":4,"solve":221,"supports":2,"tiles":1,"wall":0,"walls":0},"live":0,"rear":0,"stage":1,"target":[1028.57530820302,597.059234818357],"walls":0}
+{"auto":true,"balance":0,"busy":false,"debug":false,"decks":0,"hits":2,"last":{"decks":0,"geometry":7048,"impact":14031,"model":6053,"no_section":false,"ratio":0.833583682931034,"released":9,"solve":892,"supports":2,"tiles":4,"wall":0,"walls":0},"live":0,"rear":0,"stage":2,"target":[1028.57530820302,597.059234818357],"walls":0}
+{"auto":true,"balance":0,"busy":true,"debug":false,"decks":2,"hits":3,"last":{"decks":2,"geometry":0,"impact":5910,"model":4274,"no_section":false,"ratio":1.5920654262069,"released":29,"solve":1620,"supports":3,"tiles":0,"wall":0,"walls":3},"live":29,"rear":0,"stage":3,"target":[1028.57530820302,597.059234818357],"walls":3}
+{"auto":false,"balance":0,"busy":false,"debug":false,"decks":2,"hits":3,"last":{"decks":2,"geometry":0,"impact":5910,"model":4274,"no_section":false,"ratio":1.5920654262069,"released":29,"solve":1620,"supports":3,"tiles":0,"wall":0,"walls":3},"live":0,"rear":0,"stage":3,"target":[1028.57530820302,597.059234818357],"walls":3}
+{"auto":false,"balance":0,"busy":false,"debug":true,"decks":2,"hits":3,"last":{"decks":2,"geometry":0,"impact":5910,"model":4274,"no_section":false,"ratio":1.5920654262069,"released":29,"solve":1620,"supports":3,"tiles":0,"wall":0,"walls":3},"live":0,"rear":0,"stage":3,"target":[1028.57530820302,597.059234818357],"walls":3}
+{"auto":false,"balance":0,"busy":false,"debug":true,"decks":2,"hits":4,"last":{"decks":2,"geometry":9083,"impact":17325,"model":7749,"no_section":false,"ratio":0.833924307931034,"released":10,"solve":461,"supports":2,"tiles":4,"wall":4,"walls":3},"live":0,"rear":0,"stage":3,"target":[1028.57530820302,597.059234818357],"walls":3}
+{"auto":false,"balance":0,"busy":false,"debug":true,"decks":2,"hits":4,"last":{"decks":2,"geometry":9083,"impact":17325,"model":7749,"no_section":false,"ratio":0.833924307931034,"released":10,"solve":461,"supports":2,"tiles":4,"wall":4,"walls":3},"live":0,"rear":1,"stage":3,"target":[571.424691796977,556.180595672325],"walls":3}
+{"auto":false,"balance":0,"busy":false,"debug":false,"decks":0,"hits":0,"last":{},"live":0,"rear":0,"stage":0,"target":[1028.57530820302,597.059234818357],"walls":0}
+INPUT_DONE
+errors []

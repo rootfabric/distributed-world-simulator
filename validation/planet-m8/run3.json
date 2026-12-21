@@ -1,0 +1,370 @@
+{
+  "after_eleven": {
+    "frame": {
+      "max": 60,
+      "median": 5,
+      "n": 300,
+      "over_60hz": 0,
+      "p95": 6
+    },
+    "visits": 0
+  },
+  "after_one": {
+    "frame": {
+      "max": 11,
+      "median": 6,
+      "n": 300,
+      "over_60hz": 0,
+      "p95": 6
+    },
+    "visits": 0
+  },
+  "after_six": {
+    "frame": {
+      "max": 12,
+      "median": 5,
+      "n": 300,
+      "over_60hz": 0,
+      "p95": 6
+    },
+    "visits": 0
+  },
+  "breach": {
+    "contact": 10384,
+    "first": {
+      "decks": 0,
+      "geometry": 5042,
+      "impact": 10311,
+      "model": 4831,
+      "no_section": false,
+      "ratio": 0.833583682931034,
+      "released": 9,
+      "solve": 413,
+      "supports": 2,
+      "tiles": 4,
+      "wall": 0,
+      "walls": 0
+    },
+    "frames": {
+      "max": 10384,
+      "median": 164,
+      "n": 130,
+      "over_60hz": 0,
+      "p95": 268
+    },
+    "homes": 1,
+    "launch": 1041,
+    "peak": 9,
+    "sleep": 877,
+    "spacing": 0,
+    "visits": 129
+  },
+  "breach_geometry": {
+    "full": {
+      "max": 12062,
+      "median": 7144,
+      "n": 15,
+      "over_60hz": 0,
+      "p95": 12062
+    },
+    "local": {
+      "max": 8314,
+      "median": 5233,
+      "n": 15,
+      "over_60hz": 0,
+      "p95": 8314
+    }
+  },
+  "chip": {
+    "contact": 7502,
+    "first": {
+      "decks": 0,
+      "geometry": 6196,
+      "impact": 7437,
+      "model": 1030,
+      "no_section": false,
+      "ratio": 0.511484909367041,
+      "released": 4,
+      "solve": 194,
+      "supports": 2,
+      "tiles": 1,
+      "wall": 0,
+      "walls": 0
+    },
+    "frames": {
+      "max": 7502,
+      "median": 152,
+      "n": 87,
+      "over_60hz": 0,
+      "p95": 263
+    },
+    "homes": 1,
+    "launch": 626,
+    "peak": 4,
+    "sleep": 492,
+    "spacing": 0,
+    "visits": 86
+  },
+  "chip_geometry": {
+    "full": {
+      "max": 5965,
+      "median": 4711,
+      "n": 15,
+      "over_60hz": 0,
+      "p95": 5965
+    },
+    "local": {
+      "max": 1877,
+      "median": 1434,
+      "n": 15,
+      "over_60hz": 0,
+      "p95": 1877
+    }
+  },
+  "collapse": {
+    "contact": 4989,
+    "first": {
+      "decks": 2,
+      "geometry": 0,
+      "impact": 4901,
+      "model": 3775,
+      "no_section": false,
+      "ratio": 1.5920654262069,
+      "released": 29,
+      "solve": 1112,
+      "supports": 3,
+      "tiles": 0,
+      "wall": 0,
+      "walls": 3
+    },
+    "frames": {
+      "max": 4989,
+      "median": 678,
+      "n": 197,
+      "over_60hz": 0,
+      "p95": 936
+    },
+    "homes": 1,
+    "launch": 4557,
+    "peak": 29,
+    "sleep": 4443,
+    "spacing": 0,
+    "visits": 196
+  },
+  "cpu": "13th Gen Intel(R) Core(TM) i9-13900H",
+  "empty": {
+    "frame": {
+      "max": 33,
+      "median": 4,
+      "n": 300,
+      "over_60hz": 0,
+      "p95": 5
+    },
+    "visits": 0
+  },
+  "engine": "4.7.1-stable (custom_build)",
+  "failed": false,
+  "first_setup": 17718,
+  "five_breach": {
+    "contact": 57523,
+    "first": {
+      "decks": 0,
+      "geometry": 5883,
+      "impact": 11990,
+      "model": 5678,
+      "no_section": false,
+      "ratio": 0.833583682931034,
+      "released": 9,
+      "solve": 400,
+      "supports": 2,
+      "tiles": 4,
+      "wall": 0,
+      "walls": 0
+    },
+    "frames": {
+      "max": 57523,
+      "median": 470,
+      "n": 167,
+      "over_60hz": 1,
+      "p95": 903
+    },
+    "homes": 5,
+    "launch": 5095,
+    "peak": 45,
+    "sleep": 854,
+    "spacing": 0,
+    "visits": 746
+  },
+  "five_chip": {
+    "contact": 15283,
+    "first": {
+      "decks": 0,
+      "geometry": 2511,
+      "impact": 3771,
+      "model": 1022,
+      "no_section": false,
+      "ratio": 0.511484909367041,
+      "released": 4,
+      "solve": 219,
+      "supports": 2,
+      "tiles": 1,
+      "wall": 0,
+      "walls": 0
+    },
+    "frames": {
+      "max": 15283,
+      "median": 464,
+      "n": 89,
+      "over_60hz": 0,
+      "p95": 782
+    },
+    "homes": 5,
+    "launch": 2760,
+    "peak": 20,
+    "sleep": 1041,
+    "spacing": 0,
+    "visits": 434
+  },
+  "five_collapse": {
+    "contact": 27092,
+    "first": {
+      "decks": 2,
+      "geometry": 0,
+      "impact": 5150,
+      "model": 4104,
+      "no_section": false,
+      "ratio": 1.5920654262069,
+      "released": 29,
+      "solve": 1034,
+      "supports": 3,
+      "tiles": 0,
+      "wall": 0,
+      "walls": 3
+    },
+    "frames": {
+      "max": 27092,
+      "median": 2658,
+      "n": 378,
+      "over_60hz": 2,
+      "p95": 5643
+    },
+    "homes": 5,
+    "launch": 19694,
+    "peak": 145,
+    "sleep": 3944,
+    "spacing": 0,
+    "visits": 1259
+  },
+  "hundred": {
+    "frame": {
+      "max": 88,
+      "median": 5,
+      "n": 300,
+      "over_60hz": 0,
+      "p95": 7
+    },
+    "visits": 0
+  },
+  "more_99": 1126374,
+  "one": {
+    "frame": {
+      "max": 6,
+      "median": 4,
+      "n": 300,
+      "over_60hz": 0,
+      "p95": 5
+    },
+    "visits": 0
+  },
+  "unit": "us",
+  "wave_breach": {
+    "contact": 11167,
+    "first": {
+      "decks": 0,
+      "geometry": 5914,
+      "impact": 11080,
+      "model": 4757,
+      "no_section": false,
+      "ratio": 0.833583682931034,
+      "released": 9,
+      "solve": 382,
+      "supports": 2,
+      "tiles": 4,
+      "wall": 0,
+      "walls": 0
+    },
+    "frames": {
+      "max": 14433,
+      "median": 602,
+      "n": 154,
+      "over_60hz": 0,
+      "p95": 1597
+    },
+    "homes": 5,
+    "launch": 942,
+    "peak": 45,
+    "sleep": 877,
+    "spacing": 2,
+    "visits": 670
+  },
+  "wave_chip": {
+    "contact": 4007,
+    "first": {
+      "decks": 0,
+      "geometry": 2722,
+      "impact": 3909,
+      "model": 962,
+      "no_section": false,
+      "ratio": 0.511484909367041,
+      "released": 4,
+      "solve": 204,
+      "supports": 2,
+      "tiles": 1,
+      "wall": 0,
+      "walls": 0
+    },
+    "frames": {
+      "max": 4007,
+      "median": 495,
+      "n": 95,
+      "over_60hz": 0,
+      "p95": 3424
+    },
+    "homes": 5,
+    "launch": 756,
+    "peak": 20,
+    "sleep": 1096,
+    "spacing": 2,
+    "visits": 432
+  },
+  "wave_collapse": {
+    "contact": 5768,
+    "first": {
+      "decks": 2,
+      "geometry": 0,
+      "impact": 5697,
+      "model": 4623,
+      "no_section": false,
+      "ratio": 1.5920654262069,
+      "released": 29,
+      "solve": 1063,
+      "supports": 3,
+      "tiles": 0,
+      "wall": 0,
+      "walls": 3
+    },
+    "frames": {
+      "max": 8542,
+      "median": 2317,
+      "n": 378,
+      "over_60hz": 0,
+      "p95": 3666
+    },
+    "homes": 5,
+    "launch": 3865,
+    "peak": 145,
+    "sleep": 4027,
+    "spacing": 2,
+    "visits": 1218
+  }
+}
