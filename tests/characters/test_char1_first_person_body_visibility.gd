@@ -34,21 +34,25 @@ func _run() -> void:
 	await process_frame
 	var first: Dictionary = viewer.create_report()
 	_check(String(first.get("view_mode", "")) == "FIRST_PERSON", "switches to first person")
-	_check(not bool(first.get("local_body_visible", true)), "first-person local body hidden")
-	_check(not viewer._host.is_visible_in_tree(), "first-person avatar not rendered")
+	_check(bool(first.get("local_body_visible", false)), "first-person local body visible")
+	_check(viewer._host.is_visible_in_tree(), "first-person avatar rendered")
 	_check(viewer._first_person_camera.current, "first-person camera remains active")
 	_check(bool(first.get("first_person_mode", false)), "host receives first-person mode")
 	viewer.set_semantic("run")
 	_check(
 		String(viewer.get_current_engine_semantic()) == "run",
-		"presentation animation still updates while body hidden"
+		"presentation animation still updates while body visible"
 	)
 
 	viewer.switch_character("character/procedural/standard")
-	_check(not viewer._host.visible, "changing to procedural does not reveal body")
+	_check(viewer._host.visible, "changing to procedural keeps body visible")
+	var model = viewer._host._active_presenter._model
+	_check(not model.get_node("VisualRoot/Head/Mesh").visible, "procedural head masked")
+	_check(not model.get_node("VisualRoot/Visor/Mesh").visible, "procedural visor masked")
+	_check(model.get_node("VisualRoot/Torso/Mesh").is_visible_in_tree(), "procedural chest stays visible")
 	_check(bool(viewer.create_report().get("first_person_mode", false)), "first-person mode survives swap")
 	viewer.switch_character("character/quaternius/regular")
-	_check(not viewer._host.visible, "changing back to Quaternius keeps body hidden")
+	_check(viewer._host.visible, "changing back to Quaternius keeps body visible")
 	_check(
 		String(viewer.get_current_engine_semantic()) == "run",
 		"running presentation state survives both swaps"
@@ -62,7 +66,7 @@ func _run() -> void:
 	_check(viewer._host.is_visible_in_tree(), "world model visible after toggle")
 	_check(viewer._third_person_camera.current, "third-person camera restored")
 	viewer.toggle_view_mode()
-	_check(not viewer._host.visible, "second first-person entry hides body again")
+	_check(viewer._host.visible, "second first-person entry retains body")
 	viewer.toggle_view_mode()
 	_check(viewer._host.visible, "second third-person return restores body")
 	_finish(viewer)

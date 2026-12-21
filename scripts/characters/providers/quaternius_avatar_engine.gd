@@ -36,6 +36,7 @@ var _source_skeleton: Skeleton3D
 var _animation_player: AnimationPlayer
 var _bone_map: Array[Vector2i] = []
 var _fallback_parts: Dictionary = {}
+var _sockets: Dictionary = {}
 var head_suppressed := false
 var head_bone_name := ""
 var _head_bone_index := -1
@@ -72,8 +73,7 @@ func apply_motion(
 		direction = horizontal_velocity
 	if direction.length_squared() > 0.000001:
 		var local_direction := direction.normalized()
-		if get_parent() is Node3D:
-			local_direction = (get_parent() as Node3D).global_transform.basis.inverse() * local_direction
+		# Avatar motion is already expressed in the host's tangent frame.
 		_target_visual_yaw = atan2(local_direction.x, local_direction.z)
 	if semantic != current_semantic:
 		current_semantic = semantic
@@ -96,6 +96,8 @@ func _process(delta: float) -> void:
 		_target_visual_yaw,
 		clampf(delta * FACING_RESPONSE, 0.0, 1.0)
 	)
+	if head_suppressed:
+		_visual_yaw = _target_visual_yaw
 	if _model_yaw_root != null:
 		_model_yaw_root.rotation.y = _visual_yaw + model_yaw_offset_rad
 	if _source_skeleton != null and _target_skeleton != null and _source_skeleton != _target_skeleton:
@@ -104,11 +106,39 @@ func _process(delta: float) -> void:
 		_animate_fallback()
 	if head_suppressed:
 		_apply_head_suppression()
+		_update_view_clearance()
+
+
+func get_bone_socket(bone: StringName) -> Node3D:
+	if _target_skeleton == null or _target_skeleton.find_bone(bone) < 0:
+		return null
+	if not _sockets.has(bone):
+		var socket := BoneAttachment3D.new()
+		socket.name = "Socket_" + String(bone)
+		_target_skeleton.add_child(socket)
+		socket.bone_name = bone
+		_sockets[bone] = socket
+	return _sockets[bone]
 
 
 func set_head_suppressed(enabled: bool) -> void:
 	head_suppressed = enabled
 	_apply_head_suppression()
+	_update_view_clearance()
+
+
+func _update_view_clearance() -> void:
+	if _model_yaw_root == null:
+		return
+	if not head_suppressed or _head_bone_index < 0 or not is_inside_tree():
+		_model_yaw_root.position = Vector3.ZERO
+		return
+	# The run clip leans forward. Follow only its longitudinal displacement
+	# beyond the neutral pose, never the head's vertical bob or rotation.
+	var point := _target_skeleton.get_bone_global_pose(_head_bone_index).origin
+	var head := _model_yaw_root.to_local(_target_skeleton.to_global(point))
+	var lean := clampf((head.z - 0.045) * 1.2, 0.0, 0.5)
+	_model_yaw_root.position = -_model_yaw_root.basis.z * lean
 
 
 func _apply_head_suppression() -> void:

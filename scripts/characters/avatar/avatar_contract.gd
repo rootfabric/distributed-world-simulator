@@ -67,6 +67,9 @@ static func validate_definition(value: Dictionary) -> Dictionary:
 	var eye_height := float(value.get("eye_height_m", 1.62))
 	if is_nan(offset) or is_inf(offset) or is_nan(eye_height) or is_inf(eye_height):
 		return failure("AVATAR_DEFINITION_NUMBER_INVALID")
+	var forward = value.get("first_person_forward_m", 0.0)
+	if typeof(forward) not in [TYPE_FLOAT, TYPE_INT] or not is_finite(float(forward)) or forward < 0.0 or forward > eye_height:
+		return failure("AVATAR_VIEW_OFFSET_INVALID")
 	if eye_height <= 0.2 or eye_height > 4.0:
 		return failure("AVATAR_EYE_HEIGHT_INVALID")
 	return success()

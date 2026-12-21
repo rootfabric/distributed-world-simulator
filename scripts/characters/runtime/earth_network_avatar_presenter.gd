@@ -94,7 +94,8 @@ func _apply_avatar_sample() -> void:
 		"schema": Contract.MOTION_SCHEMA,
 		"velocity": {"x": velocity.x, "y": velocity.y, "z": velocity.z},
 		"grounded": absf(velocity.y) < 0.35,
-		"facing_yaw": _delegate.target_orientation_yaw,
+		# Movement uses -Z forward. Providers use +Z in the tangent frame.
+		"facing_yaw": wrapf(_delegate.target_orientation_yaw + PI, -PI, PI),
 		"state_revision": maxi(0, int(_delegate.replica_revision)),
 	}
 	var applied: Dictionary = _avatar_host.apply_motion_state(record)

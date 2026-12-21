@@ -5,7 +5,6 @@ extends Node3D
 # Integration check mode over the CHAR1 provider-driven avatar line:
 # the real Quaternius Universal Base Character is the default presenter,
 # with third-person (start mode) / first-person toggle.
-# The local world body is temporarily hidden for first-person preview.
 #
 # Controls:
 #   1 / 2 / 3 - character: Quaternius real / procedural standard / high visibility
@@ -37,9 +36,11 @@ const THIRD_PERSON_DISTANCE := 4.2
 const THIRD_PERSON_MIN_DISTANCE := 1.6
 const THIRD_PERSON_MAX_DISTANCE := 8.0
 const ORBIT_TARGET_HEIGHT := 1.15
-const FIRST_PERSON_NEAR := 0.05
-const FIRST_PERSON_FORWARD_OFFSET := 0.06
+const FIRST_PERSON_NEAR := 0.18
 const HUD_INTERVAL_SECONDS := 0.2
+
+var _forward_m := 0.0
+var view_pitch := 0.0
 
 var view_mode := "THIRD_PERSON"
 var semantic := "idle"
@@ -142,6 +143,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			)
 		else:
 			facing_yaw -= motion.relative.x * 0.008
+			view_pitch = clampf(view_pitch - motion.relative.y * 0.006, -1.52, 1.45)
 			_apply_semantic_motion()
 
 
@@ -243,7 +245,7 @@ func _build_stage() -> void:
 
 	_first_person_camera = Camera3D.new()
 	_first_person_camera.name = "FirstPersonCamera"
-	_first_person_camera.fov = 75.0
+	_first_person_camera.fov = 72.0
 	_first_person_camera.near = FIRST_PERSON_NEAR
 	add_child(_first_person_camera)
 
@@ -261,6 +263,7 @@ func _refresh_eye_height() -> void:
 	if _host == null:
 		return
 	var definition: Dictionary = _host.get_active_definition()
+	_forward_m = float(definition.get("first_person_forward_m", 0.0))
 	_eye_height_m = float(definition.get("eye_height_m", 1.62))
 
 
@@ -269,14 +272,11 @@ func _apply_view_mode() -> void:
 		return
 	var first_person := view_mode == "FIRST_PERSON"
 	_host.set_first_person_mode(first_person)
-	# Temporary preview-only first-person policy: hide the entire local avatar,
-	# not just its head. The host/presenter keeps processing locomotion and
-	# action animation while hidden; third-person restores visibility.
-	# The camera and HUD are siblings, so they remain visible and independent.
-	_host.visible = not first_person
 	_first_person_camera.current = first_person
 	_third_person_camera.current = not first_person
-	if not first_person:
+	if first_person:
+		_update_first_person_camera(0.0)
+	else:
 		_update_third_person_camera()
 
 
@@ -319,15 +319,12 @@ func _update_third_person_camera() -> void:
 func _update_first_person_camera(_delta: float) -> void:
 	if _first_person_camera == null:
 		return
-	# Stable eye-height camera: independent node, never a child of the
-	# animated head bone. The local body is hidden in this preview while
-	# first-person camera placement is being refined.
 	var forward := Vector3(sin(facing_yaw), 0.0, cos(facing_yaw))
 	_first_person_camera.global_position = (
-		Vector3(0.0, _eye_height_m, 0.0) + forward * FIRST_PERSON_FORWARD_OFFSET
+		Vector3(0.0, _eye_height_m, 0.0) + forward * _forward_m
 	)
 	_first_person_camera.look_at(
-		_first_person_camera.global_position + forward
+		_first_person_camera.global_position + forward * cos(view_pitch) + Vector3.UP * sin(view_pitch)
 	)
 
 
@@ -342,7 +339,7 @@ func _update_hud(force: bool) -> void:
 		"provider_id:  " + String(report.get("provider_id", "")),
 		"asset_mode:   " + asset_mode,
 		"view_mode:    " + view_mode,
-		"local_body:   " + ("VISIBLE" if bool(report.get("local_body_visible", false)) else "HIDDEN (first-person preview)"),
+		"local_body:   " + ("VISIBLE" if bool(report.get("local_body_visible", false)) else "HIDDEN"),
 		"semantic:     " + semantic + " (engine: " + String(report.get("engine_semantic", "")) + ")",
 		"",
 		"[1] Quaternius real   [2] Procedural standard   [3] High visibility",

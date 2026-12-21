@@ -59,8 +59,11 @@ func set_first_person_mode(enabled: bool) -> void:
 	super.set_first_person_mode(enabled)
 	_apply_first_person_visibility()
 
-func get_socket(_socket_id: StringName) -> Node3D:
-	return null
+func get_socket(socket_id: StringName) -> Node3D:
+	var sockets: Dictionary = definition.get("sockets", {})
+	if _engine == null or not sockets.has(socket_id):
+		return null
+	return _engine.get_bone_socket(StringName(sockets[socket_id]))
 
 func _apply_first_person_visibility() -> void:
 	if _engine == null:

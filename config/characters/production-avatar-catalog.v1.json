@@ -7,8 +7,9 @@
       "display_name": "Quaternius Regular",
       "provider_id": "avatar/quaternius",
       "asset_revision": 1,
-      "visual_vertical_offset_m": -0.85,
-      "eye_height_m": 1.62,
+      "visual_vertical_offset_m": -1.75,
+      "eye_height_m": 1.75,
+      "first_person_forward_m": 0.24,
       "provider_options": {
         "run_threshold_mps": 5,
         "model_yaw_offset_deg": 0,
@@ -24,7 +25,10 @@
         "action/pickup": "pickup",
         "action/use": "use"
       },
-      "sockets": {},
+      "sockets": {
+        "hand_left": "hand_l",
+        "hand_right": "hand_r"
+      },
       "default_appearance": {
         "appearance_id": "appearance/quaternius/default",
         "appearance_revision": 1,
@@ -36,8 +40,9 @@
       "display_name": "Procedural Standard",
       "provider_id": "avatar/procedural_humanoid",
       "asset_revision": 1,
-      "visual_vertical_offset_m": -0.85,
-      "eye_height_m": 1.62,
+      "visual_vertical_offset_m": -1.75,
+      "eye_height_m": 1.75,
+      "first_person_forward_m": 0.24,
       "provider_options": {
         "run_threshold_mps": 4.5
       },
@@ -89,8 +94,9 @@
       "display_name": "Procedural High Visibility",
       "provider_id": "avatar/procedural_humanoid",
       "asset_revision": 1,
-      "visual_vertical_offset_m": -0.85,
-      "eye_height_m": 1.62,
+      "visual_vertical_offset_m": -1.75,
+      "eye_height_m": 1.75,
+      "first_person_forward_m": 0.24,
       "provider_options": {
         "run_threshold_mps": 4.5
       },

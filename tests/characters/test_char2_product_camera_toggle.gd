@@ -16,7 +16,7 @@ class FakeAvatar:
 	var calls := 0
 	func set_first_person_mode(enabled: bool) -> void:
 		first_person = enabled
-		visible = not enabled
+		visible = true
 		calls += 1
 	func create_report() -> Dictionary:
 		return {"local_body_visible": visible, "first_person_mode": first_person}
@@ -51,17 +51,17 @@ func _run() -> void:
 	var changed: Dictionary = app.set_char1_camera_third_person(true)
 	_check(bool(changed.get("success", false)), "third-person transition accepted")
 	_check(third.current and not first.current, "third-person camera takes over")
-	_check(avatar.visible and not avatar.first_person, "local avatar shown only in third person")
+	_check(avatar.visible and not avatar.first_person, "local avatar shown in third person")
 	_check(int(app._char1_camera_toggles) == 1, "camera transition tracked")
 	changed = app.set_char1_camera_third_person(false)
 	_check(bool(changed.get("success", false)), "first-person transition accepted")
 	_check(first.current and not third.current, "first-person camera restored")
-	_check(not avatar.visible and avatar.first_person, "local avatar hidden in first person")
+	_check(avatar.visible and avatar.first_person, "local avatar visible in first person")
 	_check(int(app._char1_camera_toggles) == 2, "second transition tracked")
 	var report: Dictionary = app._command_char1_camera_status([])
 	_check(bool(report.get("success", false)), "read-only camera status works")
 	_check(String(report.get("details", {}).get("view", "")) == "FIRST_PERSON", "camera status is first-person")
-	_check(not bool(report.get("details", {}).get("local_body_visible", true)), "camera status cannot claim local body visible")
+	_check(bool(report.get("details", {}).get("local_body_visible", false)), "camera status reports local body visible")
 	var toggle: Dictionary = app._command_char1_camera_toggle([])
 	_check(bool(toggle.get("success", false)), "F1 camera toggle command accepted")
 	_check(third.current and avatar.visible, "F1 toggle selects third-person and restores body")
