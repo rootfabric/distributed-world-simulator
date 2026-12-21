@@ -4,11 +4,13 @@ from __future__ import annotations
 import json
 import re
 import subprocess
+
 from datetime import datetime
 from pathlib import Path
 from typing import Any
 
 from .contracts import ContractBundle, ContractValidationError, read_json
+from .git_snapshot import active as active_snapshot, scoped_reads
 from .epoch_validator import validate_epoch
 from .event_reducer import load_guard_context, reduce_events
 from .evidence_provenance import committed_bytes, load_hard_block_proof, validate_review_record
@@ -128,19 +130,289 @@ def _git(root: Path, *args: str) -> tuple[int, str]:
     return output.returncode, output.stdout.strip()
 
 
+def _read_exact_git_blob_json(
+    root: Path,
+    path: Path,
+    expected_blob: str,
+    mismatch_code: str,
+) -> dict[str, Any]:
+    """Parse precisely the bytes whose Git blob identity was proven.
+
+    A prior HEAD:path check only establishes the committed source. Porcelain
+    status does not expose assume-unchanged/skip-worktree mutations, and
+    hashing a file separately from parsing it creates a read/use race.
+    Read bytes once; hash those *same bytes* with Git's raw blob machinery;
+    parse exactly that buffer with the same duplicate-key rule as read_json.
+    """
+    if path.is_symlink() or path.resolve() != path.absolute():
+        raise ContractValidationError(mismatch_code)
+    try:
+        raw = path.read_bytes()
+    except OSError as exc:
+        raise ContractValidationError(mismatch_code) from exc
+
+    proc = subprocess.run(
+        ["git", "--no-replace-objects", "hash-object", "--stdin"],
+        cwd=root,
+        input=raw,
+        capture_output=True,
+        check=False,
+    )
+    if proc.returncode != 0 or proc.stdout.decode("ascii", errors="replace").strip() != expected_blob:
+        raise ContractValidationError(mismatch_code)
+
+    return read_json(path, raw=raw)
+
+
+_MVP8_EPOCH = "config/control/harness/executions/E2026-09-09-V0-MVP-R1"
+# One historical proof only. A different first-add witness on a sibling
+# branch cannot authorize another reviewer, receipt or product subject.
+_MVP8_WITNESS_BLOB = "a2c07a8d7b24346abafa46513ed614b792126a97"
+_MVP8_RECONCILIATION_BLOB = "4a93e7233f413870629b70cdedca0e2d7ec6591b"
+_EXTERNAL_REVIEW_WITNESS_SCHEMA = "distributed_world_simulator.harness_external_role_event_witness.v1"
+_EXTERNAL_REVIEW_WITNESS_AUTHORITY = "DIRECTOR_REPAIR_EXACT_PINNED_INDEPENDENT_REVIEWER"
+_EXTERNAL_REVIEW_WITNESS_MODE = "PROVE_ONE_DIRECT_CHILD_REVIEW_ONLY_COMMIT"
+
+
+def _external_reviewer_witnesses(
+    root: Path,
+    execution_dir: Path,
+    work_order: dict[str, Any],
+    event_paths: list[Path],
+    events: list[dict[str, Any]],
+    current_head: str,
+) -> dict[str, dict[str, Any]]:
+    """Prove a separately authored Reviewer receipt WITHOUT treating it as a main ancestor.
+
+    This is NOT a general exemption from Git subject ancestry: one exact immutable
+    event is allowed only when its external Git commit is a direct child of an
+    on-main product commit, adds exactly one verified review receipt and that
+    identical receipt has separately been committed on the current branch.
+    All unrelated events keep the original ancestor check.
+    """
+    manifest = execution_dir / "external-role-event-witness.v1.json"
+    if not manifest.exists():
+        return {}
+    relative_manifest = _repo_relative(root, manifest)
+    # A clean porcelain status does NOT prove that a path is committed:
+    # git-ignored UNTRACKED files are invisible to status. The witness
+    # authorizes one exception to canonical event ancestry, so bind its
+    # exact on-disk bytes to the immutable blob actually stored in HEAD.
+    code, committed_blob = _git(
+        root, "--no-replace-objects", "rev-parse", f"HEAD:{relative_manifest}")
+    if code != 0 or re.fullmatch(r"[0-9a-f]{40}", committed_blob) is None:
+        raise ContractValidationError("EXTERNAL_REVIEW_WITNESS_MANIFEST_NOT_COMMITTED")
+    code, dirty = _git(root, "status", "--porcelain", "--", relative_manifest)
+    if code != 0 or dirty:
+        raise ContractValidationError("EXTERNAL_REVIEW_WITNESS_MANIFEST_DIRTY")
+    # This version is a one-time exact historical reconciliation, not a
+    # mutable authority file that can be silently repointed on a later HEAD.
+    code, history = _git(
+        root, "--no-replace-objects", "log", "--format=%H", "--", relative_manifest)
+    commits = history.splitlines()
+    if code != 0 or len(commits) != 1:
+        raise ContractValidationError("EXTERNAL_REVIEW_WITNESS_MANIFEST_NOT_IMMUTABLE")
+    code, original_add = _git(
+        root, "--no-replace-objects", "log", "--diff-filter=A",
+        "-1", "--format=%H", "--", relative_manifest)
+    if code != 0 or original_add != commits[0]:
+        raise ContractValidationError("EXTERNAL_REVIEW_WITNESS_MANIFEST_ADD_NOT_PROVEN")
+    if (relative_manifest != _MVP8_EPOCH + "/external-role-event-witness.v1.json"
+            or committed_blob != _MVP8_WITNESS_BLOB):
+        raise ContractValidationError("EXTERNAL_REVIEW_WITNESS_SCOPE_INVALID")
+    claim = _read_exact_git_blob_json(
+        root, manifest, committed_blob, "EXTERNAL_REVIEW_WITNESS_MANIFEST_DIRTY",
+    )
+    if set(claim) != {
+        "schema", "version", "project_epoch", "work_order_id",
+        "authority", "mode", "witnesses",
+    } or (
+        claim["schema"] != _EXTERNAL_REVIEW_WITNESS_SCHEMA
+        or type(claim["version"]) is not int or claim["version"] != 1
+        or claim["project_epoch"] != work_order["project_epoch"]
+        or claim["work_order_id"] != work_order["work_order_id"]
+        or claim["authority"] != _EXTERNAL_REVIEW_WITNESS_AUTHORITY
+        or claim["mode"] != _EXTERNAL_REVIEW_WITNESS_MODE
+    ):
+        raise ContractValidationError("EXTERNAL_REVIEW_WITNESS_MANIFEST_INVALID")
+    witnesses = claim["witnesses"]
+    # This version authorizes ONE specific historic reviewer, not arbitrary
+    # later role commits or an open-ended actor exemption.
+    if not isinstance(witnesses, list) or len(witnesses) != 1:
+        raise ContractValidationError("EXTERNAL_REVIEW_WITNESS_SCOPE_INVALID")
+    by_path = {
+        _repo_relative(root, path): event
+        for path, event in zip(event_paths, events)
+    }
+    proven: dict[str, dict[str, Any]] = {}
+    expected_keys = {
+        "event_path", "event_blob_sha", "event_id", "event_branch",
+        "event_predicate", "reviewer_commit", "reviewer_tree",
+        "reviewed_product_commit", "reviewed_product_tree",
+        "review_result_path", "review_result_blob_sha",
+    }
+    for witness in witnesses:
+        if not isinstance(witness, dict) or set(witness) != expected_keys:
+            raise ContractValidationError("EXTERNAL_REVIEW_WITNESS_FIELDS_INVALID")
+        for key in ("event_blob_sha", "reviewer_commit", "reviewer_tree",
+                    "reviewed_product_commit", "reviewed_product_tree",
+                    "review_result_blob_sha"):
+            if not isinstance(witness[key], str) or re.fullmatch(r"[0-9a-f]{40}", witness[key]) is None:
+                raise ContractValidationError("EXTERNAL_REVIEW_WITNESS_SHA_INVALID")
+        event_path = witness["event_path"]
+        result_path = witness["review_result_path"]
+        if (
+            not isinstance(event_path, str) or event_path not in by_path
+            or not isinstance(result_path, str)
+            or any(char in event_path + result_path for char in "*?[\\")
+            or ".." in event_path.split("/") or ".." in result_path.split("/")
+            or not event_path.startswith(_repo_relative(root, execution_dir / "events" / work_order["work_order_id"]) + "/")
+            or not result_path.startswith(_repo_relative(root, execution_dir / "verifications") + "/")
+            or (root / event_path).resolve().parent != (execution_dir / "events" / work_order["work_order_id"]).resolve()
+            or (root / result_path).resolve().parent != (execution_dir / "verifications").resolve()
+        ):
+            raise ContractValidationError("EXTERNAL_REVIEW_WITNESS_PATH_INVALID")
+        event = by_path[event_path]
+        original = event.get("product_subject")
+        if (
+            event.get("event_id") != witness["event_id"]
+            or event.get("head_sha") != witness["reviewer_commit"]
+            or event.get("tree_sha") != witness["reviewer_tree"]
+            or event.get("branch") != witness["event_branch"]
+            or event.get("predicate") != witness["event_predicate"]
+            or event.get("project_epoch") != work_order["project_epoch"]
+            or event.get("work_order_id") != work_order["work_order_id"]
+            or event.get("evidence_paths") != [result_path]
+            or event.get("actor") != "REVIEWER"
+            or event.get("event_type") != "PREDICATE_VERIFIED"
+            or event.get("exit_code") != 0
+            or not isinstance(original, dict)
+            or original.get("head") != witness["reviewed_product_commit"]
+            or original.get("tree") != witness["reviewed_product_tree"]
+        ):
+            raise ContractValidationError("EXTERNAL_REVIEW_WITNESS_EVENT_IDENTITY_INVALID")
+        # Include git objects, history topology, and exact raw receipt in proof,
+        # never a trust in the event's own claimed sha alone.
+        for object_path, expected in (
+            (f"HEAD:{event_path}", witness["event_blob_sha"]),
+            (f"HEAD:{result_path}", witness["review_result_blob_sha"]),
+            (f"{witness['reviewer_commit']}:{result_path}", witness["review_result_blob_sha"]),
+            (f"{witness['reviewer_commit']}^{{tree}}", witness["reviewer_tree"]),
+            (f"{witness['reviewed_product_commit']}^{{tree}}", witness["reviewed_product_tree"]),
+        ):
+            code, actual = _git(root, "--no-replace-objects", "rev-parse", object_path)
+            if code != 0 or actual != expected:
+                raise ContractValidationError("EXTERNAL_REVIEW_WITNESS_GIT_BLOB_MISMATCH")
+        code, parents = _git(
+            root, "--no-replace-objects", "rev-list", "--parents", "-n", "1",
+            witness["reviewer_commit"],
+        )
+        if code != 0 or parents.split() != [
+            witness["reviewer_commit"], witness["reviewed_product_commit"],
+        ]:
+            raise ContractValidationError("EXTERNAL_REVIEW_WITNESS_NOT_DIRECT_CHILD")
+        code, actual_diff = _git(
+            root, "--no-replace-objects", "diff-tree", "--no-commit-id",
+            "--name-status", "-r", witness["reviewer_commit"],
+        )
+        if code != 0 or actual_diff != "A\t" + result_path:
+            raise ContractValidationError("EXTERNAL_REVIEW_WITNESS_NOT_RECEIPT_ONLY")
+        code, _ = _git(root, "--no-replace-objects", "merge-base", "--is-ancestor",
+                       witness["reviewed_product_commit"], current_head)
+        if code != 0:
+            raise ContractValidationError("EXTERNAL_REVIEW_WITNESS_PRODUCT_NOT_ANCESTOR")
+
+        # HEAD objects above have proven the canonical Git identities of both
+        # sibling inputs. Bind the *actual parsed bytes* to those exact blobs
+        # before allowing the exceptional non-ancestor Reviewer event. Neither
+        # git status nor caller-supplied event dictionaries are authority.
+        committed_event = _read_exact_git_blob_json(
+            root, root / event_path, witness["event_blob_sha"],
+            "EXTERNAL_REVIEW_WITNESS_EVENT_LOCAL_BLOB_MISMATCH",
+        )
+        # Python structural equality is NOT type-exact for JSON scalars:
+        # False == 0 and 50.0 == 50. Canonical JSON encoding preserves these
+        # distinctions; a non-serializable or NaN DTO also fails closed.
+        try:
+            actual_event_dto = json.dumps(
+                event, sort_keys=True, separators=(",", ":"), ensure_ascii=False, allow_nan=False)
+            git_bound_event_dto = json.dumps(
+                committed_event, sort_keys=True, separators=(",", ":"), ensure_ascii=False, allow_nan=False)
+        except (TypeError, ValueError) as exc:
+            raise ContractValidationError("EXTERNAL_REVIEW_WITNESS_EVENT_DTO_MISMATCH") from exc
+        if actual_event_dto != git_bound_event_dto:
+            raise ContractValidationError("EXTERNAL_REVIEW_WITNESS_EVENT_DTO_MISMATCH")
+        receipt = _read_exact_git_blob_json(
+            root, root / result_path, witness["review_result_blob_sha"],
+            "EXTERNAL_REVIEW_WITNESS_RECEIPT_LOCAL_BLOB_MISMATCH",
+        )
+        if (
+            receipt.get("schema") != "distributed_world_simulator.mvp8_independent_review.v1"
+            or receipt.get("role") != "FRESH_INDEPENDENT_REVIEWER"
+            or receipt.get("verdict") != "PASS"
+            or receipt.get("project_epoch") != work_order["project_epoch"]
+            or receipt.get("work_order_id") != work_order["work_order_id"]
+            or receipt.get("reviewed_head") != witness["reviewed_product_commit"]
+            or receipt.get("reviewed_tree") != witness["reviewed_product_tree"]
+            or receipt.get("blocking_findings") != []
+            or receipt.get("required_fixes") != []
+            or receipt.get("evidence_gaps") != []
+            or receipt.get("merge_performed") is not False
+            or receipt.get("human_acceptance") is not False
+        ):
+            raise ContractValidationError("EXTERNAL_REVIEW_WITNESS_RECEIPT_INVALID")
+        proven[event_path] = witness
+    return proven
+
+
 def _validate_event_git_provenance(
     root: Path,
     event_paths: list[Path],
     events: list[dict[str, Any]],
     current_head: str,
+    *,
+    execution_dir: Path | None = None,
+    work_order: dict[str, Any] | None = None,
 ) -> str:
     if len(event_paths) != len(events):
         raise ContractValidationError("EVENT_PATH_COUNT_MISMATCH")
     if not event_paths:
         raise ContractValidationError("EVENT_LEDGER_EMPTY")
+    # Check original paths before _repo_relative resolves a link, including
+    # Windows junctions to another tracked work order in the same checkout.
+    for path in event_paths:
+        if path.is_symlink() or path.resolve() != path.absolute():
+            raise ContractValidationError(f"EVENT_WORKTREE_MUTATION_DETECTED:{path.name}")
+    # Compute proofs here. Callers cannot pass a set of exempt paths.
+    proven = {}
+    if execution_dir is not None and work_order is not None:
+        proven = _external_reviewer_witnesses(
+            root, execution_dir, work_order, event_paths, events, current_head,
+        )
     latest_add = ""
+    snapshot = active_snapshot(root)
+    event_dir = _repo_relative(root, event_paths[0].parent)
+    clean = (snapshot is not None and snapshot.head == current_head
+             and not snapshot.git("status", "--porcelain", "--", ":(literal)" + event_dir))
     for path, event in zip(event_paths, events):
         relative = _repo_relative(root, path)
+        # Porcelain alone misses assume-unchanged edits. Bind each event
+        # before deciding whether its history needs individual Git queries.
+        try:
+            content = committed_bytes(root, relative, immutable=False)
+            expected = json.dumps(read_json(path, raw=content), sort_keys=True, allow_nan=False)
+            actual = json.dumps(event, sort_keys=True, allow_nan=False)
+        except (TypeError, ValueError) as exc:
+            raise ContractValidationError(f"EVENT_WORKTREE_MUTATION_DETECTED:{relative}") from exc
+        if expected != actual:
+            raise ContractValidationError(f"EVENT_WORKTREE_MUTATION_DETECTED:{relative}")
+        if clean and relative.startswith(event_dir + "/"):
+            addition = snapshot.single_add(relative)
+            if addition and addition in snapshot.ancestors() and event["head_sha"] in snapshot.ancestors():
+                latest_add = addition
+                continue
+        # Unusual histories and external subjects still require individual
+        # proofs, including the single, explicitly bound reviewer witness.
         code, dirty = _git(root, "status", "--porcelain", "--", relative)
         if code != 0 or dirty:
             raise ContractValidationError(f"EVENT_WORKTREE_MUTATION_DETECTED:{relative}")
@@ -157,12 +429,11 @@ def _validate_event_git_provenance(
         code, _ = _git(root, "cat-file", "-e", f"{event['head_sha']}^{{commit}}")
         if code != 0:
             raise ContractValidationError(f"EVENT_SUBJECT_HEAD_UNREACHABLE:{event['event_id']}")
-        code, _ = _git(root, "merge-base", "--is-ancestor", event["head_sha"], current_head)
-        if code != 0:
+        code, _ = _git(root, "--no-replace-objects", "merge-base", "--is-ancestor", event["head_sha"], current_head)
+        if code != 0 and not (code == 1 and relative in proven):
             raise ContractValidationError(f"EVENT_SUBJECT_NOT_ANCESTOR:{event['event_id']}")
         latest_add = add_commit
 
-    event_dir = _repo_relative(root, event_paths[0].parent)
     code, deleted = _git(root, "log", "--diff-filter=D", "--name-only", "--format=", "--", event_dir)
     if code != 0 or deleted.strip():
         raise ContractValidationError("EVENT_LEDGER_DELETION_DETECTED")
@@ -632,7 +903,14 @@ def _select_authoritative_evidence_paths(
     if not manifest_path.exists():
         return raw_paths
 
-    reconciliation = read_json(manifest_path)
+    if manifest_path.parent == bundle.root / _MVP8_EPOCH:
+        committed_bytes(bundle.root, _repo_relative(bundle.root, manifest_path))
+        reconciliation = _read_exact_git_blob_json(
+            bundle.root, manifest_path, _MVP8_RECONCILIATION_BLOB,
+            "EVIDENCE_RECONCILIATION_MANIFEST_MISMATCH",
+        )
+    else:
+        reconciliation = read_json(manifest_path)
     if reconciliation.get("schema") != _EVIDENCE_LEDGER_RECONCILIATION_SCHEMA:
         raise ContractValidationError("EVIDENCE_RECONCILIATION_SCHEMA_INVALID")
     if reconciliation.get("version") != 1:
@@ -688,21 +966,24 @@ def _select_authoritative_evidence_paths(
         if candidate in quarantined_paths:
             raise ContractValidationError(f"EVIDENCE_RECONCILIATION_PATH_DUPLICATE:{relative}")
 
-        code, observed_blob = _git(bundle.root, "rev-parse", f"HEAD:{relative}")
+        code, observed_blob = _git(bundle.root, "--no-replace-objects", "rev-parse", f"HEAD:{relative}")
         if code != 0 or observed_blob != blob_pin:
             raise ContractValidationError(f"EVIDENCE_RECONCILIATION_BLOB_MISMATCH:{relative}")
 
-        code, history = _git(bundle.root, "log", "--format=%H", "--", relative)
+        code, history = _git(bundle.root, "--no-replace-objects", "log", "--format=%H", "--", relative)
         commits = [line for line in history.splitlines() if line]
         if code != 0 or len(commits) != 1:
             raise ContractValidationError(f"EVIDENCE_RECONCILIATION_IMMUTABILITY_NOT_PROVEN:{relative}")
         code, add_commit = _git(
-            bundle.root, "log", "--diff-filter=A", "-1", "--format=%H", "--", relative
+            bundle.root, "--no-replace-objects", "log", "--diff-filter=A", "-1", "--format=%H", "--", relative
         )
         if code != 0 or add_commit != commits[0]:
             raise ContractValidationError(f"EVIDENCE_RECONCILIATION_ADD_COMMIT_NOT_PROVEN:{relative}")
 
-        value = read_json(candidate)
+        value = _read_exact_git_blob_json(
+            bundle.root, bundle.root / relative, blob_pin,
+            f"EVIDENCE_RECONCILIATION_BLOB_MISMATCH:{relative}",
+        )
         if value.get("schema") != _EVIDENCE_MAP_SCHEMA:
             raise ContractValidationError(f"EVIDENCE_RECONCILIATION_SCHEMA_MISUSE_NOT_PRESENT:{relative}")
         quarantined_paths.add(candidate)
@@ -827,7 +1108,9 @@ def _load_evidence_maps(
             evidence_maps.append(value)
         elif not isinstance(schema_identity, str) or not schema_identity:
             raise ContractValidationError(f"EVIDENCE_SCHEMA_IDENTITY_REQUIRED:{path.name}")
-        elif schema_identity.startswith(_EVIDENCE_MAP_SCHEMA_PREFIX):
+        elif schema_identity.startswith(_EVIDENCE_MAP_SCHEMA_PREFIX) or (
+            "evidence_head_sha" in value and "review_verdict" in value
+        ):
             raise ContractValidationError(f"EVIDENCE_MAP_SCHEMA_AMBIGUOUS:{path.name}")
     if work_order_id is None:
         return evidence_maps
@@ -835,6 +1118,11 @@ def _load_evidence_maps(
 
 
 def build_state(root: Path, execution_dir: Path) -> dict[str, Any]:
+    with scoped_reads(root):
+        return _build_state(root, execution_dir)
+
+
+def _build_state(root: Path, execution_dir: Path) -> dict[str, Any]:
     execution_dir = execution_dir.resolve()
     _repo_relative(root, execution_dir)
 
@@ -917,6 +1205,8 @@ def build_state(root: Path, execution_dir: Path) -> dict[str, Any]:
         active["event_paths"],
         active["events"],
         current_head,
+        execution_dir=execution_dir,
+        work_order=active["definition"],
     )
     hard_block_proof = None
     hard_block_event_path = None
@@ -1071,6 +1361,7 @@ def build_state(root: Path, execution_dir: Path) -> dict[str, Any]:
         },
         "checkpoint_proposal_blocked": bool(checkpoint_blockers),
         "checkpoint_blockers": checkpoint_blockers,
+        "missing_predicates": missing_predicates,
         "runtime_authorized": False,
         "verification_commands": [
             "python -m unittest discover -s tests/harness -v",

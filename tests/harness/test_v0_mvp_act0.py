@@ -51,11 +51,9 @@ class MVPAct0Tests(base.MVPAct0Tests):
     def fixture(self, adopted: bool):
         """Use canonical authority plus the exact candidate Harness implementation.
 
-        Authority JSON starts from fetched canonical main. When the candidate changes
-        state_builder.py, that exact committed candidate blob is layered onto the
-        synthetic feature branch in its own fixture-only commit. This prevents a
-        Harness repair test from accidentally executing the older main implementation
-        while leaving origin/main and all authority inputs canonical.
+        Authority JSON stays on the historical control base. Overlay the exact
+        committed Python package together, including dependencies of the reducer
+        and routing code. A single copied module can silently exercise old logic.
 
         Teardown is intentionally non-authorizing: the fixture directory is ephemeral
         test scratch space, so a transient filesystem cleanup race must not replace the
@@ -85,16 +83,9 @@ class MVPAct0Tests(base.MVPAct0Tests):
             git(root, "checkout", "--quiet", "-B", BRANCH, control_main)
             git(root, "update-ref", "refs/remotes/origin/main", control_main if adopted else BASE)
 
-            relative = "scripts/harness/state_builder.py"
-            candidate_bytes = subprocess.check_output(
-                ["git", "show", f"{candidate_head}:{relative}"], cwd=ROOT
-            )
-            main_bytes = subprocess.check_output(
-                ["git", "show", f"{control_main}:{relative}"], cwd=ROOT
-            )
-            if candidate_bytes != main_bytes:
-                (root / relative).write_bytes(candidate_bytes)
-                git(root, "add", "--", relative)
+            package = "scripts/harness"
+            if git(root, "diff", "--name-only", control_main, candidate_head, "--", package):
+                git(root, "restore", "--source", candidate_head, "--staged", "--worktree", "--", package)
                 git(
                     root,
                     "-c", "user.name=ACT0 candidate harness fixture",
@@ -105,6 +96,20 @@ class MVPAct0Tests(base.MVPAct0Tests):
         finally:
             shutil.rmtree(tmp, ignore_errors=True)
 
+
+    def test_adopted_control_routes_to_mvp_and_requires_epoch_audit(self):
+        # The frozen ACT0 module predates the Director-first movement policy.
+        with self.fixture(adopted=True) as root:
+            code, payload = self.cli(root, "drive")
+            self.assertEqual(0, code, payload)
+            self.assertEqual(MVP, payload["selected_checkpoint"])
+            self.assertEqual("MAIN_MOVED_REVIEW_REQUIRED", payload["epoch"]["validation"]["status"])
+            self.assertTrue(payload["continuation_blocked"])
+            self.assertFalse(payload["next"]["mission_complete"])
+            self.assertEqual("DIRECTOR", payload["next"]["next_actor"])
+            self.assertEqual("RUN_MAIN_MOVEMENT_EPOCH_AUDIT_AND_ROUTE_RESULT", payload["next"]["next_action"])
+            code, closed = self.cli(root, "close-mission")
+            self.assertEqual(8, code, closed)
 
     def test_all_p7_execution_and_acceptance_blobs_are_unchanged(self):
         """Freeze the accepted V0 merge, without reserving successor runtime forever."""

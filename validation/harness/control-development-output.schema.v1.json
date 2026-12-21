@@ -22,6 +22,7 @@
         "CLOSE_ROLE",
         "CLOSE_MISSION",
         "OVERVIEW",
+        "PREFLIGHT",
         "CHECK_CONSISTENCY",
         "UNKNOWN"
       ]
@@ -80,6 +81,7 @@
     "findings": {"type": "array", "items": {"type": "string"}},
     "continuation_blocked": {"type": "boolean"},
     "checkpoint_proposal_blocked": {"type": "boolean"},
+    "missing_predicates": {"type": "array", "items": {"type": "string"}},
     "checkpoint_blockers": {"type": "array", "items": {"type": "string"}},
     "runtime_authorized": {"const": false},
     "output_kind": {
@@ -267,7 +269,10 @@
             "H0_2_NX_C1_HIGH_RISK_PILOT",
             "V0_S1_NETWORKED_PLANETARY_OUTPOST",
             "V0_P4_REAL_RESOURCE_CONSTRUCTION",
-            "V0_P5_EQUIPMENT_TOOLS"
+            "V0_P5_EQUIPMENT_TOOLS",
+            "V0_P6_PERSISTENT_SHARED_OUTPOST",
+            "V0_P7_BOUNDED_TERRAIN_MUTATION",
+            "V0_PLAYABLE_SEAMLESS_PLANET_COMPOSITION_ACCEPTANCE"
           ]
         },
         "pilot_override": {"type": "object"},
@@ -291,6 +296,9 @@
         "v0_s1_gate": {"type": "object"},
         "v0_p4_gate": {"type": "object"},
         "v0_p5_gate": {"type": "object"},
+        "v0_p6_gate": {"type": "object"},
+        "v0_p7_gate": {"type": "object"},
+        "v0_mvp_gate": {"type": "object"},
         "next_action": {"type": "string"},
         "stop_gates": {"type": "array", "items": {"type": "string"}}
       },
@@ -314,6 +322,18 @@
         {
           "if": {"properties": {"selected_checkpoint": {"const": "V0_P5_EQUIPMENT_TOOLS"}}},
           "then": {"required": ["parallel_product_checkpoint", "v0_p5_gate"]}
+        },
+        {
+          "if": {"properties": {"selected_checkpoint": {"const": "V0_P6_PERSISTENT_SHARED_OUTPOST"}}},
+          "then": {"required": ["parallel_product_checkpoint", "v0_p6_gate"]}
+        },
+        {
+          "if": {"properties": {"selected_checkpoint": {"const": "V0_P7_BOUNDED_TERRAIN_MUTATION"}}},
+          "then": {"required": ["parallel_product_checkpoint", "v0_p7_gate"]}
+        },
+        {
+          "if": {"properties": {"selected_checkpoint": {"const": "V0_PLAYABLE_SEAMLESS_PLANET_COMPOSITION_ACCEPTANCE"}}},
+          "then": {"required": ["parallel_product_checkpoint", "v0_mvp_gate"]}
         }
       ]
     },
@@ -451,6 +471,7 @@
           "command": {
             "enum": [
               "OVERVIEW",
+              "PREFLIGHT",
               "CHECK_CONSISTENCY"
             ]
           },
@@ -527,6 +548,7 @@
           "command": {
             "enum": [
               "OVERVIEW",
+              "PREFLIGHT",
               "CHECK_CONSISTENCY"
             ]
           }

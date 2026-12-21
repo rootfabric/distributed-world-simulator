@@ -145,6 +145,8 @@ class ProjectOverviewTests(unittest.TestCase):
             for state_name, expected in (("VERIFIED", 0), ("IN_PROGRESS", 7)):
                 with self.subTest(work_type=work_type, state=state_name), ExitStack() as stack:
                     state = make_state(state_name=state_name)
+                    state["repository"]["origin_main_head_sha"] = "a" * 40
+                    stack.enter_context(patch.object(cli, "current_main_sha", return_value="a" * 40))
                     state["active_work_order"].update(goal_checkpoint=overview.P7, work_order_type=work_type)
                     stack.enter_context(patch.object(cli, "canonical_reconciliation_route", return_value=route))
                     stack.enter_context(patch.object(cli, "resolve_execution", return_value=(execution, overview.P7)))

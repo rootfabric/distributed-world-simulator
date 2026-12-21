@@ -6,12 +6,16 @@ import subprocess
 from pathlib import Path
 from typing import Any
 
+from .git_snapshot import pinned_text
 from .contracts import ContractValidationError
 
 _ACCEPTANCE_PREFIX = "config/control/harness/acceptance"
 
 
 def _git(root: Path, *args: str) -> tuple[int, str]:
+    content = pinned_text(root, args)
+    if content is not None:
+        return 0, content
     completed = subprocess.run(
         ["git", *args], cwd=root, text=True, capture_output=True, check=False
     )

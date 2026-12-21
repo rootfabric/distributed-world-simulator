@@ -8,9 +8,12 @@ from pathlib import Path
 
 from .checkpoint_planner import build_plan
 from .continuation import build_continuation
+from .development_preview import preflight
 from .contracts import ContractBundle, ContractValidationError
+from .epoch_validator import current_main_sha
 from .execution_selector import resolve_execution
 from .git_authority import build_git_authority
+from .git_snapshot import pinned_reads
 from .mission import load_checkpoint_acceptance
 from .state_builder import build_state
 from .project_overview import canonical_reconciliation_route, project_overview
@@ -63,11 +66,12 @@ def _attach_mission_state(
     bundle: ContractBundle,
 ) -> dict[str, object]:
     checkpoint = str(state["active_work_order"]["goal_checkpoint"])  # type: ignore[index]
-    state["checkpoint_acceptance"] = load_checkpoint_acceptance(
-        root,
-        checkpoint,
-        str(bundle.contracts["harness_policy"]["canonical_branch"]),
-    )
+    branch = str(bundle.contracts["harness_policy"]["canonical_branch"])
+    main_sha = state["repository"]["origin_main_head_sha"]  # type: ignore[index]
+    acceptance = load_checkpoint_acceptance(root, checkpoint, branch, canonical_head=main_sha)
+    if current_main_sha(root, branch) != main_sha:
+        raise ContractValidationError("GIT_SNAPSHOT_CHANGED_RETRY")
+    state["checkpoint_acceptance"] = acceptance
     continuation = build_continuation(
         state, bundle.contracts["continuation_policy"], root=root  # type: ignore[arg-type]
     )
@@ -109,12 +113,13 @@ def _emit_control_route(command: str, route: dict[str, object]) -> int:
     return EXIT_CODES[code] if code else 0
 
 
+@pinned_reads()
 def main(argv: list[str] | None = None) -> int:
     command = "UNKNOWN"
     parser = SafeParser(add_help=True)
     parser.add_argument(
         "mode",
-        choices=("status", "plan", "resume", "drive", "close-role", "close-mission", "overview", "check-consistency"),
+        choices=("status", "plan", "resume", "drive", "close-role", "close-mission", "overview", "check-consistency", "preflight"),
     )
     parser.add_argument("--root", type=Path, default=Path.cwd())
     parser.add_argument("--execution", type=Path)
@@ -127,10 +132,11 @@ def main(argv: list[str] | None = None) -> int:
         project_mode = args.mode in ("overview", "check-consistency")
         if args.candidate and not project_mode:
             raise ContractValidationError("INVALID_INVOCATION:CANDIDATE_REQUIRES_PROJECT_OVERVIEW_MODE")
-        if project_mode:
+        if project_mode or args.mode == "preflight":
             if args.execution or args.checkpoint:
                 raise ContractValidationError("INVALID_INVOCATION:PROJECT_OVERVIEW_HAS_NO_EXECUTION_SELECTOR")
-            overview = project_overview(root, candidate=args.candidate)
+            overview = (preflight(root) if args.mode == "preflight"
+                        else project_overview(root, candidate=args.candidate))
             failed = args.mode == "check-consistency" and any(
                 item["severity"] == "ERROR" and item["scope"] in ("product_blocking", "observability")
                 for item in overview["consistency_findings"]
@@ -192,6 +198,18 @@ def main(argv: list[str] | None = None) -> int:
                 state["active_work_order"],
                 state["reduced_work_order"],
             )
+            # A historical dispatch is not a lease on a moved base. Keep
+            # the static checkpoint plan, but suppress stale worker advice.
+            if state["epoch"]["validation"]["action"] != "CONTINUE":
+                plan = state["plan"]
+                plan.update(mode="PLANNING_ONLY", autonomous_runtime_workers=0,
+                            next_action=continuation["next_action"])
+                for name, gate in plan.items():
+                    if name.endswith("_gate") and isinstance(gate, dict):
+                        gate.update(status="EPOCH_NOT_CONTINUABLE", runtime_mutation="FORBIDDEN")
+                if "c22_dry_run" in plan:
+                    plan["c22_dry_run"].update(status="BLOCKED", branch_creation="FORBIDDEN",
+                                               reason="EPOCH_NOT_CONTINUABLE")
         elif args.mode == "resume":
             state["resume"] = {
                 "active_epoch": state["epoch"]["epoch_id"],
