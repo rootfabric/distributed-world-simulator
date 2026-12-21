@@ -79,12 +79,11 @@ func _occupied(p: Vector3i, bodies: Array) -> bool:
 func _clear(at: Vector3i, bodies: Array) -> bool:
 	if frame.cells.has(at) or _occupied(at,bodies):
 		return false
-	for cell in frame.cells:
-		var b: Dictionary = frame.cells[cell]
-		if b.ruin and b.group > 0 and cell-Vector3i.UP*roundi(b.drop/Frame.PITCH) == at:
-			return false
+	if frame.solid_cells().has(at):
+		return false
+	# Reserve the original position for a future lift as well.
 	var below := at+Vector3i.DOWN
-	return not frame.intact(below) or frame.cells[below].cargo.is_empty()
+	return not frame.cells.has(below) or frame.cells[below].cargo.is_empty()
 
 
 func _construct(p: String, kind: String, spec: Dictionary, pos: Vector2, deck: bool,
@@ -154,7 +153,7 @@ func _construct(p: String, kind: String, spec: Dictionary, pos: Vector2, deck: b
 		return _result(false,"Обломок · H для ремонта")
 	elif tool == 3:
 		if b.cargo.is_empty():
-			if scrap.size() < LOAD or frame.cells.has(at+Vector3i.UP):
+			if scrap.size() < LOAD or not _clear(at+Vector3i.UP,[]):
 				return _result(false,"Нужны свободный верх и 5 материалов")
 			for i in LOAD:
 				b.cargo.append(scrap.pop_back())

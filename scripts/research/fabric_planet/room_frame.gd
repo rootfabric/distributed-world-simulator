@@ -251,9 +251,16 @@ func hit(p: Vector3i) -> void:
 		version += 1
 
 
-# Sweep each detached assembly to the first solid contact. Rubble remains
-# distinct from the supporting model until lifted by a repair operation.
-func _fall() -> void:
+# A crate reserves the whole cell above its carrier, including on a
+# settled fragment. Placement and gravity use the same contact envelope.
+func _occupy(occupied: Dictionary, p: Vector3i, height: int) -> void:
+	var at := p-Vector3i.UP*height
+	occupied[at] = true
+	if not cells[p].cargo.is_empty():
+		occupied[at+Vector3i.UP] = true
+
+
+func solid_cells() -> Dictionary:
 	var occupied := {}
 	var moving := {}
 	for g in falls:
@@ -261,7 +268,14 @@ func _fall() -> void:
 	for p in cells:
 		var b: Dictionary = cells[p]
 		if not b.ruin or (b.group > 0 and not moving.has(b.group)):
-			occupied[p-Vector3i.UP*roundi(b.drop/PITCH)] = true
+			_occupy(occupied,p,roundi(b.drop/PITCH))
+	return occupied
+
+
+# Sweep each detached assembly to the first solid contact. Rubble remains
+# distinct from the supporting model until lifted by a repair operation.
+func _fall() -> void:
+	var occupied := solid_cells()
 	# Equal acceleration for all groups released in one event. Find the
 	# nearest landing first so upper groups see the newly settled blocks.
 	var pending := falls.duplicate()
@@ -284,7 +298,7 @@ func _fall() -> void:
 		for p in first.parts:
 			cells[p].drop = first.offset
 			if landed:
-				occupied[p-Vector3i.UP*distance] = true
+				_occupy(occupied,p,distance)
 		pending.erase(first)
 		if landed:
 			falls.erase(first)

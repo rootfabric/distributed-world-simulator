@@ -135,6 +135,24 @@ func missing_foot() -> void:
 	check(command(BASE,2).ok and stock.audit(),"rebuild lost support")
 
 
+func cargo_contact(before: bool) -> void:
+	reset()
+	var canopy := Vector3i(0,3,0)
+	for y in 4:
+		check(command(Vector3i(1,y,0),2).ok,"side post")
+	check(command(BASE,2).ok and command(canopy,2).ok,"canopy with vertical gap")
+	if before:
+		check(command(BASE,3).ok,"load before fall")
+	check(command(Vector3i(1,3,0),5).ok,"release canopy")
+	advance(30)
+	var expected := Frame.PITCH if before else 2*Frame.PITCH
+	check(is_equal_approx(model.cells[canopy].drop,expected),"cargo stops falling canopy")
+	if not before:
+		var state := stock.report()
+		check(not command(BASE,3).ok and stock.report()==state,"reject load inside rubble")
+	check(command(Vector3i(1,3,0),2).ok and command(BASE,6).ok and stock.audit(),"canopy repair")
+
+
 func scenario(props: int) -> void:
 	reset()
 	for p in preload("res://tests/research/fabric_planet/room_layout.gd").layout():
@@ -167,6 +185,8 @@ func run() -> void:
 	guards()
 	contacts()
 	missing_foot()
+	cargo_contact(false)
+	cargo_contact(true)
 	for n in 3:
 		scenario(n)
 	print("ROOM_TEST ",count," errors ",errors)

@@ -103,10 +103,10 @@ func _block(v: Dictionary) -> Node3D:
 			var cut := _part(obj,Vector3(-0.03,(i-1)*0.137,0.272),Vector3(0.028,0.18,0.015),INK)
 			cut.rotation.z = 0.62 if i%2 else -0.62
 	if v.cargo:
-		var cargo := _node(obj,Vector3.UP*0.405)
-		_part(cargo,Vector3.ZERO,Vector3(0.43,0.26,0.43),"f4bb42")
+		var cargo := _node(obj,Vector3.UP*H)
+		_part(cargo,Vector3.ZERO,Vector3(0.43,H-0.02,0.43),"f4bb42")
 		for x in [-0.125,0.125]:
-			_part(cargo,Vector3.RIGHT*x,Vector3(0.047,0.275,0.45),INK)
+			_part(cargo,Vector3.RIGHT*x,Vector3(0.047,H-0.01,0.45),INK)
 	return obj
 
 
@@ -163,8 +163,8 @@ func _aim(states: Dictionary) -> void:
 			delta.y = -0.2
 			dims.y = 0.14
 		if v.cargo and v.group != 0:
-			dims.y += 0.27
-			delta.y += 0.135
+			dims.y += H
+			delta.y += H*0.5
 		var box := AABB(v.pos+delta-dims*0.5,dims)
 		var hit = box.intersects_ray(start,ray)
 		if hit == null or start.distance_to(hit) >= best:
