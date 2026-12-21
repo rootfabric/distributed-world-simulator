@@ -1,0 +1,9 @@
+Godot Engine v4.7.1.stable.double.custom_build.a13da4feb (2026-07-13 21:00:28 UTC) - https://godotengine.org
+
+COMPARE 2352 J concrete 3 stone 0
+CUT largest kg 2566.0546875 rooted kg 2118.33984375
+MULTI 0 accepted 5 kg 2.63671875 loose 8250.8203125 fines 4706.54296875
+MULTI 1 accepted 6 kg 204.336914062496 loose 9440.1298828125 fines 4827.533203125
+WALK before 0.54020837154889 after -1.83396782512769
+DEMO {"auto":false,"busy":false,"crossed":false,"debug":false,"holes":386,"live":0,"mass":9314.47265625,"panel":1,"shots":2,"speed":32,"splits":1,"stage":4,"target":[800,469],"walk":false,"z":12.0}
+MONO_TEST 177 errors 0

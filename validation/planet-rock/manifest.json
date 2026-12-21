@@ -1,0 +1,107 @@
+{
+  "head": "ffc1c344578549d3ef9233282957abc81f909837",
+  "engine": "Godot Engine v4.7.1.stable.double.custom_build.a13da4feb (2026-07-13 21:00:28 UTC)",
+  "commands": [
+    {
+      "log": "rock1.txt",
+      "exit": 0,
+      "command": "GODOT_BIN --headless --fixed-fps 60 --path . --quit-after 50000 --log-file artifacts/rock/rock1.log --script res://tests/research/fabric_planet/rock_test.gd",
+      "env": {
+        "BREAKPOINT_RUNTIME_DISABLED": "1"
+      }
+    },
+    {
+      "log": "rock2.txt",
+      "exit": 0,
+      "command": "GODOT_BIN --headless --fixed-fps 60 --path . --quit-after 50000 --log-file artifacts/rock/rock2.log --script res://tests/research/fabric_planet/rock_test.gd",
+      "env": {
+        "BREAKPOINT_RUNTIME_DISABLED": "1"
+      }
+    },
+    {
+      "log": "rock3.txt",
+      "exit": 0,
+      "command": "GODOT_BIN --headless --fixed-fps 60 --path . --quit-after 50000 --log-file artifacts/rock/rock3.log --script res://tests/research/fabric_planet/rock_test.gd",
+      "env": {
+        "BREAKPOINT_RUNTIME_DISABLED": "1"
+      }
+    },
+    {
+      "log": "mono.txt",
+      "exit": 0,
+      "command": "GODOT_BIN --headless --fixed-fps 60 --path . --quit-after 50000 --log-file artifacts/rock/mono.log --script res://tests/research/fabric_planet/mono_test.gd",
+      "env": {
+        "BREAKPOINT_RUNTIME_DISABLED": "1"
+      }
+    },
+    {
+      "log": "m8.txt",
+      "exit": 0,
+      "command": "GODOT_BIN --headless --fixed-fps 60 --path . --quit-after 50000 --log-file artifacts/rock/m8.log --script res://tests/research/fabric_planet/m8_test.gd",
+      "env": {
+        "BREAKPOINT_RUNTIME_DISABLED": "1"
+      }
+    },
+    {
+      "log": "m9.txt",
+      "exit": 0,
+      "command": "GODOT_BIN --headless --fixed-fps 60 --path . --quit-after 50000 --log-file artifacts/rock/m9.log --script res://tests/research/fabric_planet/m9_test.gd",
+      "env": {
+        "BREAKPOINT_RUNTIME_DISABLED": "1"
+      }
+    },
+    {
+      "log": "highrise.txt",
+      "exit": 0,
+      "command": "GODOT_BIN --headless --fixed-fps 60 --path . --quit-after 50000 --log-file artifacts/rock/highrise.log --script res://tests/research/fabric_planet/highrise_test.gd",
+      "env": {
+        "BREAKPOINT_RUNTIME_DISABLED": "1"
+      }
+    },
+    {
+      "log": "payload.txt",
+      "exit": 0,
+      "command": "GODOT_BIN --headless --fixed-fps 60 --path . --quit-after 50000 --log-file artifacts/rock/payload.log --script res://tests/research/fabric_planet/crash_payload_test.gd",
+      "env": {
+        "BREAKPOINT_RUNTIME_DISABLED": "1"
+      }
+    },
+    {
+      "log": "mcp.txt",
+      "exit": 0,
+      "command": "node artifacts/rock/mcp.cjs",
+      "env": {
+        "BREAKPOINT_RUNTIME_PORT": "9487"
+      }
+    },
+    {
+      "log": "sweep.txt",
+      "exit": 0,
+      "command": "GODOT_BIN --headless --fixed-fps 60 --path . --quit-after 50000 --log-file artifacts/rock/sweep.log --script res://artifacts/rock/sweep.gd",
+      "env": {
+        "BREAKPOINT_RUNTIME_DISABLED": "1"
+      },
+      "script": "sweep.gd.txt"
+    }
+  ],
+  "sha256": {
+    "rock1.txt": "d818dc89b730be02c603d07172a06d16b2fd1957eabc9c2b628fccdf19163797",
+    "rock2.txt": "6a7cbc12dcdae55df071009981dd27eca917180bd49e3d5552fe9136f23e1885",
+    "rock3.txt": "4db70dd0814b3a1b55889a4bfa1e06900f4db1d463ab3fa20c2c3eb3aeb9a712",
+    "mono.txt": "227c31d981adda81d02fc7c5e931f11f3683dba2363bfb5134bf2755cd9c0dd5",
+    "m8.txt": "aebfa6ce8edc888b5f5f32948c4b56090c8566bee62e2ea74650b0cdcfd9b787",
+    "m9.txt": "a3e1b748d02f2d4d138ea0bb70b626ec152dae502512b86737fe580ac2bde9b0",
+    "highrise.txt": "f7600214cccb874c86f2b63aaee8d51bbc5e52761091cba4bc2c5c39eb33f0be",
+    "payload.txt": "652f7ffe61ae720bad9386eec20627ff2d2bd3084624551c8308e28aad6ffe0e",
+    "mcp.txt": "fbf42443d1c380346392eee0fabcf472aca3967e04c08ce1f98e388568ec3b0d",
+    "intact.png": "81e2439c8d164c806ef65c8d29aad6ef984e73e0e7aed2e5c9dcd568675cff69",
+    "scar.png": "8369b42f4ae2064f93201c7eab1ff41c43e55a8c316cad749c577580bbfee9dd",
+    "scan.png": "3390a46102a9c4f8818fe346961e95138c9991359b9aadccddbff1a6ab5e3afa",
+    "hit.png": "f802cf4d54801a2ca11b7846b36fd417ca6733d4ee957ee66994b8ee865f1c62",
+    "chipped.png": "d83e9102a60c3df5587703b4cb663308cf3314d54674b8daaf5bfd1be373876d",
+    "demo.png": "c19d285ae6a1de4fb18f8aef691938e26b4ad1607ae80c3b4355b3887c5bd18b",
+    "mcp.cjs": "b42f91c2f973d204d32f9c1fca17f4913d6bcc5a184d4de57a1292f097c58b56",
+    "sweep.txt": "1686e3cb4ea0d75dddcc1a55ad26633e3d0be98680c30bc42cc09b300d1e3cef",
+    "sweep.gd.txt": "29b9c939ec0a9379832713ef25459f1da851a0b7563496a1b40c7913cf1e350d"
+  }
+}

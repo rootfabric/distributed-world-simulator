@@ -1,0 +1,7 @@
+Godot Engine v4.7.1.stable.double.custom_build.a13da4feb (2026-07-13 21:00:28 UTC) - https://godotengine.org
+
+hits 20 parts 85 moving 48
+hits 40 parts 169 moving 69
+hits 60 parts 260 moving 88
+final 71 parts 310 peak 142
+static 310 idle_visits 0 errors 0

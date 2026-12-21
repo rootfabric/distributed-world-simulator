@@ -1,0 +1,19 @@
+{
+  version: '4.7.1.stable.double.custom_build.a13da4feb',
+  raw: {
+    code: 0,
+    stdout: '4.7.1.stable.double.custom_build.a13da4feb\r\n',
+    stderr: '',
+    timedOut: false
+  }
+}
+managed godot-1
+{"auto":false,"busy":false,"hits":0,"kg":6610.73897691034,"parts":0,"pitch":0.3,"scan":false,"stage":0,"static":0,"tool":1,"visits":0,"yaw":0.47}
+{"auto":false,"busy":false,"hits":1,"kg":6610.73897691034,"parts":0,"pitch":0.3,"scan":false,"stage":0,"static":0,"tool":0,"visits":0,"yaw":0.47}
+{"auto":false,"busy":false,"hits":1,"kg":6610.73897691034,"parts":0,"pitch":0.3,"scan":true,"stage":0,"static":0,"tool":0,"visits":0,"yaw":0.47}
+{"auto":false,"busy":true,"hits":2,"kg":6513.67773704893,"parts":5,"pitch":0.3,"scan":false,"stage":0,"static":0,"tool":2,"visits":0,"yaw":0.47}
+{"auto":false,"busy":false,"hits":2,"kg":6513.67773704893,"parts":5,"pitch":0.3,"scan":false,"stage":0,"static":5,"tool":2,"visits":124,"yaw":0.47}
+{"auto":false,"busy":false,"hits":0,"kg":6610.73897691034,"parts":0,"pitch":0.3,"scan":false,"stage":0,"static":0,"tool":1,"visits":124,"yaw":0.47}
+{"auto":false,"busy":false,"hits":5,"kg":6275.64144099343,"parts":16,"pitch":0.3,"scan":false,"stage":5,"static":16,"tool":2,"visits":428,"yaw":0.47}
+INPUT_DONE
+errors []

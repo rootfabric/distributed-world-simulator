@@ -1,0 +1,101 @@
+extends SceneTree
+const Target = preload("res://scripts/research/fabric_planet/rock_target.gd")
+const Schedule = preload("res://scripts/research/fabric_planet/mono_schedule.gd")
+var schedule := Schedule.new()
+var errors := 0
+var checks := 0
+var idle_visits := 0
+var target := Target.new()
+
+
+func _initialize() -> void:
+	call_deferred("run")
+
+
+func check(ok: bool, label: String) -> void:
+	checks += 1
+	if not ok:
+		if errors<10:
+			print("FAIL ",label)
+		errors += 1
+
+
+func mass() -> void:
+	var all := {}
+	var total: float = target.rock.volume*target.rock.RHO
+	for group in target.chips.active+target.chips.parked:
+		var item: Dictionary = group.parts[0]
+		var kg := 0.0
+		for id in item.ids:
+			check(not all.has(id) and target.rock.broken.has(id),"unique")
+			all[id] = true
+			kg += target.rock.cells[id].volume*target.rock.RHO
+		check(absf(kg-group.kg)<0.001 and group.body.transform.is_finite(),"chunk")
+		total += group.kg
+	check(all.size()==target.rock.broken.size(),"no lost stone")
+	check(absf(total-target.rock.original*target.rock.RHO)<0.001,"mass")
+	check(not target.rock._floating(),"disconnected")
+
+
+func rest() -> void:
+	for i in 1000:
+		if not target.busy():
+			break
+		schedule.step(1.0/60)
+		await physics_frame
+	if target.busy():
+		for g in target.chips.active:
+			var b: RigidBody3D = g.body
+			if b.linear_velocity.length()>0.01 or b.angular_velocity.length()>0.04:
+				print("active ",b.position," v ",b.linear_velocity," w ",b.angular_velocity)
+	check(not target.busy() and not schedule.active,"rest")
+	var visits := schedule.visits
+	for i in 120:
+		schedule.step(1.0/60)
+		await physics_frame
+	idle_visits += schedule.visits-visits
+	check(schedule.visits==visits,"idle")
+	for g in target.chips.parked:
+		check(g.body is StaticBody3D and g.body.position.y>0.0,"static")
+	mass()
+
+
+func run() -> void:
+	var ground := StaticBody3D.new()
+	var floor_shape := CollisionShape3D.new()
+	floor_shape.shape = BoxShape3D.new()
+	floor_shape.shape.size = Vector3(80,1,80)
+	ground.position.y = -0.5
+	ground.add_child(floor_shape)
+	root.add_child(ground)
+	root.add_child(target)
+	await physics_frame
+	var r := target.rock
+	var limit := 200
+	var impacts := 0
+	var peak := 0
+	while target.surface.ids.size()>0 and impacts<limit:
+		var j := -1
+		for i in target.surface.ids.size():
+			if target.surface.normals[i*3].y>0.001 and (j<0 or target.surface.points[i*3].y>target.surface.points[j*3].y):
+				j = i
+		var origin: Vector3 = target.rock.cells[target.surface.ids[j]].center+Vector3.UP*4
+		var h := target.hit(origin,Vector3.DOWN,2)
+		if not h:
+			print("miss")
+			break
+		schedule.wake(target)
+		peak = maxi(peak,target.chips.active.size())
+		impacts += 1
+		for i in 12:
+			schedule.step(1.0/60)
+			await physics_frame
+		mass()
+		if impacts%20==0:print("hits ",impacts," parts ",r.broken.size()," moving ",target.chips.active.size())
+	print("final ",impacts," parts ",r.broken.size()," peak ",peak)
+	check(r.broken.size()==r.cells.size(),"all detached")
+	await rest()
+	print("static ",target.chips.parked.size()," idle_visits ",idle_visits," errors ",errors)
+	target.free()
+	ground.free()
+	quit(int(errors!=0))
