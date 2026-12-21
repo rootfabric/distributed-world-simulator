@@ -15,6 +15,7 @@ var _char1_camera_toggles := 0
 var _body_pose := {"crouch": false, "lean": 0, "held": false, "light": false, "pitch": 0.0}
 var _last_pose := {}
 var _last_pose_ms := -1000
+var _keyboard_velocity := Vector2.ZERO
 var _playtest_peer_layer: CanvasLayer
 var _playtest_peer_hint: Label
 var _playtest_hint_at := 0
@@ -204,6 +205,24 @@ func _process(delta: float) -> void:
 	char1_avatar_presentation.refresh_projection()
 
 
+# Shape only the local keyboard stick. Replicated movement still comes from
+# the ordinary fixed-tick service, including airborne motion and gravity.
+func _shape_keyboard_intent(intent: Dictionary, delta: float) -> void:
+	var speed := 1.2 if _body_pose.crouch else (6.0 if intent.sprint else 2.1)
+	var desired := Vector2(intent.move_x, intent.move_z).limit_length() * speed
+	var acceleration := 32.0 if desired.is_zero_approx() else 22.0
+	_keyboard_velocity = _keyboard_velocity.move_toward(desired, acceleration * delta)
+	intent.sprint = intent.sprint and not _body_pose.crouch
+	var maximum := 12.0 if intent.sprint else 6.0
+	intent.move_x = _keyboard_velocity.x / maximum
+	intent.move_z = _keyboard_velocity.y / maximum
+
+
+func _submit_mvp_neutral_input() -> void:
+	_keyboard_velocity = Vector2.ZERO
+	super._submit_mvp_neutral_input()
+
+
 func _update_body_pose() -> void:
 	var client = m3_multiplayer_client_runtime
 	if earth_explorer == null or not _m3_attached or client == null or not client.has_method("send_avatar_pose"):
@@ -257,7 +276,7 @@ func _pose_report(host: Dictionary) -> Dictionary:
 
 
 func _command_lamp(_args: Array[String]) -> Dictionary:
-	if not _m3_attached or not m3_multiplayer_client_runtime.has_method("set_flashlight_async"):
+	if not _m3_attached or m3_multiplayer_client_runtime == null or not m3_multiplayer_client_runtime.has_method("set_flashlight_async"):
 		return {"success": false, "error_code": "LAMP_CLIENT_NOT_READY"}
 	var result: Dictionary = m3_multiplayer_client_runtime.set_flashlight_async(
 		not _body_pose.light, earth_explorer.get_surface_relative_yaw())

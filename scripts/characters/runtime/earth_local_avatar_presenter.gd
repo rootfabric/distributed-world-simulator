@@ -136,21 +136,23 @@ func refresh_projection() -> void:
 		_earth_world.basis
 	)
 	# Host +Z follows the live tangent heading. Pitch never tips the feet.
-	# Keep the gameplay camera, ray origin and world anchor untouched.
+	# The eye rig is visual only. Keep the surface anchor and aim orientation.
 	var forward := Vector3.FORWARD.rotated(Vector3.UP, _earth_explorer.get_surface_relative_yaw())
+	var camera: Camera3D
 	if _earth_explorer.has_method("get_camera"):
-		var camera: Camera3D = _earth_explorer.get_camera()
+		camera = _earth_explorer.get_camera()
 		if camera != null:
 			var look := global_basis.inverse() * -camera.global_basis.z
 			look.y = 0.0
 			if look.length_squared() > 0.000001:
 				forward = look.normalized()
 	_host.rotation.y = atan2(forward.x, forward.z)
-	if _earth_explorer.has_method("get_camera"):
-		var eye: Camera3D = _earth_explorer.get_camera()
-		if eye != null:
+	if camera != null:
+		if _first_person_mode:
 			var offset: Vector3 = _host.view_offset() + Vector3.BACK * _forward_m
-			eye.global_position = _host.to_global(Vector3.UP * _eye_height_m + offset) if _first_person_mode else eye.get_parent().global_position
+			camera.global_position = _host.to_global(Vector3.UP * _eye_height_m + offset)
+		else:
+			camera.position = Vector3.ZERO
 	_projection_updates += 1
 
 func set_body_pose(pose: Dictionary) -> void:

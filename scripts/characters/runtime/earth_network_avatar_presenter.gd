@@ -15,6 +15,7 @@ var _avatar_setup_error := ""
 var _avatar_motion_updates := 0
 var _avatar_motion_failures := 0
 var _avatar_character_id := "character/quaternius/regular"
+var _legacy_lamp: SpotLight3D
 var _remote_legacy_body: GeometryInstance3D
 
 
@@ -74,11 +75,13 @@ func setup(record: Dictionary, snapshot: Dictionary, map_position: Callable) -> 
 	var prepared: Dictionary = prewarm_visual(_avatar_character_id)
 	if not bool(prepared.get("success", false)):
 		return prepared
+	_avatar_host.reset_body_pose()
 	var definition: Dictionary = _avatar_host.get_active_definition()
 	_avatar_host.position = Vector3(
 		0.0, -float(definition.get("eye_height_m", 1.62)), 0.0
 	)
 	_avatar_host.set_first_person_mode(false)
+	_legacy_lamp = _delegate.get_node_or_null("RemoteFlashlight") as SpotLight3D
 	_remote_legacy_body = _delegate.get_node_or_null("RemoteBody") as GeometryInstance3D
 	if _remote_legacy_body != null:
 		_remote_legacy_body.visible = false
@@ -90,6 +93,7 @@ func apply_replica(record: Dictionary, snapshot: Dictionary) -> Dictionary:
 	if result.get("success", false) and record.get("transport_session_id") != _session:
 		_session = String(record.get("transport_session_id", ""))
 		_pose.clear()
+		_avatar_host.reset_body_pose()
 	return result
 
 
@@ -111,9 +115,8 @@ func _apply_avatar_sample() -> void:
 		_pose.clear()
 	_pose["light"] = _delegate.target_flashlight
 	_avatar_host.set_body_pose(_pose)
-	var legacy_lamp := _delegate.get_node_or_null("RemoteFlashlight") as SpotLight3D
-	if legacy_lamp != null:
-		legacy_lamp.visible = false
+	if _legacy_lamp != null:
+		_legacy_lamp.visible = false
 	var velocity: Vector3 = _delegate.target_velocity
 	var record := {
 		"schema": Contract.MOTION_SCHEMA,

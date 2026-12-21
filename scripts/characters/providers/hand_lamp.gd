@@ -17,7 +17,9 @@ func _init() -> void:
 	_ring(-0.018, 0.183, 0.026, rubber)
 	for i in 8:
 		_ring(-0.098 + i * 0.020, 0.006, 0.028, metal)
-	_ring(-0.11, 0.012, 0.03, band)
+	_ring(-0.106, 0.006, 0.03, band)
+	_ring(-0.115, 0.012, 0.0305, rubber)
+	_ring(-0.122, 0.003, 0.018, metal)
 	_ring(0.075, 0.04, 0.037, metal)
 	_ring(0.096, 0.009, 0.042, band)
 	_ring(0.13, 0.06, 0.048, metal)

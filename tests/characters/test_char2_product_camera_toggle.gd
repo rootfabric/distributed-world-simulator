@@ -31,6 +31,17 @@ func _init() -> void:
 
 func _run() -> void:
 	var app = EarthApp.new()
+	var control := {"move_x": 0.0, "move_z": 1.0, "sprint": false}
+	app._shape_keyboard_intent(control, 0.5)
+	_check(is_equal_approx(control.move_z, 0.35), "walk speed")
+	app._command_pose(["crouch"])
+	control.merge({"move_z": 1.0, "sprint": true}, true)
+	app._shape_keyboard_intent(control, 0.5)
+	_check(is_equal_approx(control.move_z, 0.2) and not control.sprint, "crouch limits input")
+	app._command_pose(["crouch"])
+	control.merge({"move_z": 1.0, "sprint": true}, true)
+	app._shape_keyboard_intent(control, 0.5)
+	_check(is_equal_approx(control.move_z, 0.5) and control.sprint, "run speed")
 	var scene_root := Node3D.new()
 	root.add_child(scene_root)
 	var explorer := FakeExplorer.new()

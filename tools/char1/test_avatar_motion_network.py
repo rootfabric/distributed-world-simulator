@@ -135,6 +135,10 @@ def run():
     wait_for(lambda: all(p["semantic"]=="crouch_idle" and p["body"]["lean"]>0.9 and
                          p["body"]["crouch"]>0.98 and abs(p["body"]["pitch"]+0.4)<0.05 and
                          p["body"]["grip_distance_m"]<0.13 for p in sample()),"crouch, tilt, grip")
+    def beams_aligned():
+        local, remote = sample()
+        return math.dist(local["body"]["beam_direction"], remote["body"]["beam_direction"]) < 0.025
+    wait_for(beams_aligned, "matching beam direction")
     capture("a","crouch")
     capture("b","crouch")
     command("a","character.camera.toggle")
@@ -149,6 +153,7 @@ def run():
     call("a","movement.set",look_yaw=yaw,jump=True,look_pitch=-1.25,ttl_ms=6500)
     wait_for(lambda: all(p["semantic"]=="jump" and p["body"]["light"] for p in sample()),"jump")
     time.sleep(0.35)
+    wait_for(beams_aligned, "matching beam in flight")
     capture("a","jump")
     capture("b","jump")
     wait_for(lambda: all(p["semantic"]=="idle" for p in sample()),"land")
@@ -162,6 +167,10 @@ if __name__=="__main__":
     passed = False
     try:
         run()
+        for role in processes:
+            runtime = (out/role/"runtime.log").read_text(encoding="utf-8",errors="replace")
+            if "SCRIPT ERROR:" in runtime or "ERROR:" in runtime:
+                raise RuntimeError(f"{role}: Godot reported errors")
         passed = True
     finally:
         for proc in reversed(list(processes.values())):

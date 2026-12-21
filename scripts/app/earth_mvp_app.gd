@@ -366,6 +366,10 @@ func _map_m3_position_to_earth_world(x: float, z: float) -> Vector3:
 	)
 
 
+func _shape_keyboard_intent(_intent: Dictionary, _delta: float) -> void:
+	pass
+
+
 func _apply_m3_network_input(delta: float) -> void:
 	if _mvp_spectator_enabled or _mvp_inventory_visible:
 		return
@@ -409,6 +413,7 @@ func _apply_m3_network_input(delta: float) -> void:
 			"sprint": Input.is_action_pressed("boost"),
 			"delta_seconds": maxf(delta, 0.000001),
 		}
+		_shape_keyboard_intent(intent, delta)
 	var advanced: Dictionary = m3_multiplayer_client_runtime.advance_local_prediction(
 		intent,
 		delta

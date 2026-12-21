@@ -106,6 +106,11 @@ func set_body_pose(pose: Dictionary) -> void:
 	if _active_presenter != null and _active_presenter.has_method("set_body_pose"):
 		_active_presenter.set_body_pose(_body_pose)
 
+func reset_body_pose() -> void:
+	_body_pose = {}
+	if _active_presenter != null and _active_presenter.has_method("reset_body_pose"):
+		_active_presenter.reset_body_pose()
+
 func view_offset() -> Vector3:
 	if _active_presenter != null and _active_presenter.has_method("view_offset"):
 		return _active_presenter.view_offset()

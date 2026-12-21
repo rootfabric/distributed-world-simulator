@@ -50,6 +50,9 @@ func apply_motion_state(state: Dictionary) -> Dictionary:
 func set_body_pose(pose: Dictionary) -> void:
 	_engine.set_body_pose(pose)
 
+func reset_body_pose() -> void:
+	_engine.body_pose.reset()
+
 func view_offset() -> Vector3:
 	return _engine.body_pose.view_offset
 

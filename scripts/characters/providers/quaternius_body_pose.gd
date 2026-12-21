@@ -13,8 +13,23 @@ var pitch := 0.0
 var draw_weight := 0.0
 var view_offset := Vector3.ZERO
 var targets := {}
+var _forward := 0.0
 var _landing := 0.0
 var _airborne := false
+
+func reset() -> void:
+	targets = {}
+	_forward = 0.0
+	_landing = 0.0
+	_airborne = false
+	pitch = 0.0
+	lean = 0.0
+	draw_weight = 0.0
+	crouch = 0.0
+	view_offset = Vector3.ZERO
+	if lamp != null:
+		lamp.visible = false
+		lamp.set_lit(false)
 
 func bind(rig: Skeleton3D) -> void:
 	skeleton = rig
@@ -44,8 +59,10 @@ func advance(delta: float, root: Node3D, airborne: bool, crouched: bool, mount: 
 	if bones.has("Head"):
 		var point := root.to_local(skeleton.to_global(_joint("Head")))
 		forward = clampf((point.z - 0.045) * 1.2, 0.0, 0.52)
-	forward *= 1.0 - crouch * 0.37
-	view_offset = Vector3(-lean * 0.19, -0.69 * crouch - _landing - absf(lean) * 0.032, forward)
+	forward *= 1.0 - crouch * 0.32
+	# Clear a fast torso lean quickly, damp the return from each stride.
+	_forward = lerpf(_forward, forward, 1.0 - exp(-delta * (42.0 if forward > _forward else 12.0)))
+	view_offset = Vector3(-lean * 0.19, -0.69 * crouch - _landing - absf(lean) * 0.032, _forward)
 	if not bones.has_all(["upperarm_r", "lowerarm_r", "hand_r", "middle_01_r"]):
 		return
 	if draw_weight > 0.0 and lamp == null:
@@ -84,7 +101,7 @@ func _reach_lamp() -> void:
 	var upper := elbow.distance_to(shoulder)
 	var lower := wrist.distance_to(elbow)
 	var aim := Vector3(0, sin(pitch), cos(pitch))
-	var goal := Vector3(-0.035, 0.135 + 0.32 * aim.y, 0.48 - 0.08 * absf(aim.y))
+	var goal := Vector3(-0.035 - 0.065 * crouch, 0.135 + 0.32 * aim.y - 0.05 * crouch, 0.48 - 0.08 * absf(aim.y))
 	var reach := clampf(goal.length(), absf(upper - lower) + 0.001, upper + lower - 0.001)
 	var axis := goal.normalized()
 	var along := (upper * upper - lower * lower + reach * reach) / (2.0 * reach)
