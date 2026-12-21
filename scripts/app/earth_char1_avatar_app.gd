@@ -217,7 +217,13 @@ func set_char1_camera_third_person(enabled: bool) -> Dictionary:
 func _input(event: InputEvent) -> void:
 	if _flight == null or not local_input_enabled or not _mvp_spectator_enabled:
 		return
-	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+	if event is InputEventMouseButton and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+		if event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+			if event.pressed:
+				var amount := absf(event.factor) if event.factor != 0.0 else 1.0
+				_flight.adjust_speed(amount if event.button_index == MOUSE_BUTTON_WHEEL_UP else -amount)
+			get_viewport().set_input_as_handled()
+	elif event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		_flight.turn(event.relative)
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("level_horizon"):
@@ -892,7 +898,7 @@ func _refresh_range_hud() -> void:
 	var seam: Dictionary = client.get_product_seam_state() if client.has_method("get_product_seam_state") else {}
 	_range_hud.refresh(client.get_local_player_id(), seam, peer_text, item,
 		_mvp_spectator_enabled, camera.global_position.distance_to(earth_explorer.global_position),
-		_char1_third_person)
+		_char1_third_person, _flight.speed_mps(), _flight.clearance_m)
 
 
 func _set_mvp_spectator_enabled(enabled: bool) -> void:
@@ -909,7 +915,7 @@ func _set_mvp_spectator_enabled(enabled: bool) -> void:
 		_submit_mvp_neutral_input()
 		_clear_i2s_focus()
 		char1_avatar_presentation.set_first_person_mode(false)
-		_flight.enter(char1_avatar_presentation, earth_explorer.get_camera())
+		_flight.enter(char1_avatar_presentation, earth_explorer.get_camera(), _range.anchor, earth_world)
 	else:
 		set_char1_camera_third_person(_char1_third_person)
 	_mvp_spectator_enabled = enabled
@@ -940,6 +946,7 @@ func _command_free_camera(args: Array[String]) -> Dictionary:
 		"body": _vector_to_array(body), "camera": _vector_to_array(camera),
 		"third_person": _char1_third_person, "posts": _range.post_count,
 		"body_visible": char1_avatar_presentation.is_visible_in_tree(),
+		"speed_mps": _flight.speed_mps(), "clearance_m": _flight.clearance_m,
 		"distance_m": camera.distance_to(body)}
 	return {"success": true, "details": details, "output": JSON.stringify(details)}
 

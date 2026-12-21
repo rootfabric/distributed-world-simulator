@@ -67,19 +67,26 @@ func _line(parent: Control, font_size: int) -> Label:
 	return label
 
 
+func _metres(value: float) -> String:
+	return "%.1f км" % (value / 1000.0) if value >= 1000.0 else "%.1f м" % value
+
+
 func refresh(identity: String, seam: Dictionary, peer: String, item: String,
-		flight: bool, distance: float, third_person: bool) -> void:
+		flight: bool, distance: float, third_person: bool, speed: float, altitude: float) -> void:
 	# The inherited USER1 primary region "a" is served by the range worker B.
 	var area := "Подключение"
 	match seam.get("region_id", ""):
 		"region/user1/a": area = "ПОЛИГОН   /   Сервер B"
 		"region/user1/b": area = "ЗЕМЛЯ   /   Сервер A"
-	_location.text = "%s      ·      Игрок %s" % [area, identity.to_upper()]
+	if not flight:
+		_location.text = "%s      ·      Игрок %s" % [area, identity.to_upper()]
+		_peer.text = peer
 	_location.add_theme_color_override("font_color", SAND if flight else MINT)
-	_peer.text = "Наблюдатель    ·    Тело в %.1f м" % distance if flight else peer
 	_reticle.visible = not flight and not third_person
 	if flight:
-		_actions.text = "WASD  Полёт     Пробел / Ctrl  Высота     Shift  Быстрее     F3  В тело"
+		_location.text = "Наблюдатель   ·   %s/с   ·   Высота %s" % [_metres(speed), _metres(altitude)]
+		_peer.text = "Тело в %s   ·   %s   ·   Игрок %s" % [_metres(distance), area, identity.to_upper()]
+		_actions.text = "WASD  Полёт    Колесо  Скорость    Пробел / Ctrl  Высота    Shift  ×5    F3  В тело"
 	elif not item.is_empty():
 		_actions.text = "%s     Y  Передать     G  Положить     T  Бросить     F3  Полёт" % item
 	else:

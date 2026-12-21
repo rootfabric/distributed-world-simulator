@@ -121,12 +121,55 @@ def run(game):
         finally:
             call(role, "input.key", key="F3", pressed=False)
 
+    def orbit(role):
+        def camera():
+            return command(role, "earth.spectator status")["details"]
+
+        def wheel(direction):
+            for pressed in (True, False):
+                call(role, "input.pointer_button", x=440, y=220, button="wheel_"+direction, pressed=pressed)
+
+        def hold(key, condition, timeout):
+            try:
+                call(role, "input.key", key=key, pressed=True)
+                game.wait(lambda: condition(camera()), role+" "+key, timeout)
+            finally:
+                call(role, "input.key", key=key, pressed=False)
+            time.sleep(.25)
+            return camera()
+
+        assert camera()["speed_mps"] == 9
+        wheel("down")
+        game.wait(lambda: camera()["speed_mps"] == 4.5, role+" wheel down", 4)
+        wheel("up")
+        game.wait(lambda: camera()["speed_mps"] == 9, role+" wheel up", 4)
+        if role != "a":
+            return
+        for _ in range(20):
+            wheel("up")
+        game.wait(lambda: camera()["speed_mps"] == 7800000, "planet speed", 4)
+        top = hold("SPACE", lambda c: c["clearance_m"] > 10500000, 8)
+        capture(role,"orbit")
+        print("orbit",top, flush=True)
+        # Over the antipode the camera-to-body distance grows by Earth's diameter.
+        high = top["clearance_m"]
+        opposite = hold("W", lambda c: c["distance_m"] > high+12500000, 20)
+        capture(role,"antipode")
+        back = hold("W", lambda c: c["distance_m"] < high+200000, 20)
+        capture(role,"lap")
+        for c in (opposite,back):
+            assert abs(c["clearance_m"]-high) < 15000, c
+        descent = hold("CTRL", lambda c: c["clearance_m"] < high-1000000, 6)
+        assert 1 <= descent["clearance_m"] < high-1000000, descent
+        trace.append(dict(orbit=role,top=top,opposite=opposite,back=back,descent=descent))
+
     def spectator(role):
         start = status(role)
         toggle(role)
         time.sleep(.4)
         initial = command(role, "earth.spectator status")["details"]
         assert initial["active"] and initial["body_visible"] and initial["posts"] >= 160, initial
+        assert initial["speed_mps"] == 9 and initial["clearance_m"] < 5, initial
         capture(role,"detached")
         moved = command(role, "earth.spectator move 0 5 -9")["details"]
         time.sleep(.4)
@@ -143,6 +186,7 @@ def run(game):
         assert far["active"] and far["distance_m"] > 180, far
         time.sleep(.6)
         capture(role,"range")
+        orbit(role)
         parked = status(role)
         assert parked["local_player"]["position"] == start["local_player"]["position"]
         assert parked["seam_crossings"] == start["seam_crossings"]

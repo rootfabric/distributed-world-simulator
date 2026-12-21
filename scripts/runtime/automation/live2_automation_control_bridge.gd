@@ -20,6 +20,8 @@ const AUTOMATION_KEYS := {
 	"F1": KEY_F1,
 	"F3": KEY_F3,
 	"F6": KEY_F6,
+	"SPACE": KEY_SPACE,
+	"CTRL": KEY_CTRL,
 	"W": KEY_W,
 	"A": KEY_A,
 	"S": KEY_S,
@@ -39,6 +41,8 @@ const AUTOMATION_MOUSE_BUTTONS := {
 	"left": MOUSE_BUTTON_LEFT,
 	"right": MOUSE_BUTTON_RIGHT,
 	"middle": MOUSE_BUTTON_MIDDLE,
+	"wheel_up": MOUSE_BUTTON_WHEEL_UP,
+	"wheel_down": MOUSE_BUTTON_WHEEL_DOWN,
 }
 
 var _app
