@@ -33,6 +33,12 @@ class RemoteMovement extends "res://scripts/runtime/networked_gameplay/services/
 					if goal.z != allowed.z:
 						next.position.z = allowed.z
 						next.velocity.z = 0.0
+				if earth_floor != null and earth_floor.revision > 0:
+					project_excavation(record, next, intent, delta)
+					if next.position != record.position and not body.details.changed:
+						body.details.changed = true
+						next.state_revision = int(record.state_revision) + 1
+					body.details.server_simulation.grounded = is_zero_approx(next.velocity.y) and next.position.y <= 0.0
 				return body
 		link.failed = true
 		return {"success": false, "error_code": "SPATIAL_COMPUTE_FAILED"}

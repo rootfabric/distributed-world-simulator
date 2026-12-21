@@ -4,15 +4,17 @@ signal resource_mining_updated(snapshot: Dictionary)
 signal product_seam_updated(state: Dictionary)
 signal earth_house_frame(packet: Dictionary)
 signal earth_swing(event: Dictionary)
+signal earth_dig_event(event: Dictionary)
+var earth_soil = null
 var earth_frames := {}
 var _earth_strike_serial := 0
 
 
-func earth_strike(pitch: float) -> bool:
+func earth_strike(pitch: float, tool := "pickaxe") -> bool:
 	if not _joined or OS.get_environment("DWS_EARTH_MVP") != "1":
 		return false
 	_earth_strike_serial += 1
-	return _send_on_channel("EARTH_STRIKE", {"pitch":pitch, "serial":_earth_strike_serial},
+	return _send_on_channel("EARTH_STRIKE", {"pitch":pitch, "serial":_earth_strike_serial, "tool":tool},
 		RealtimeChannelPolicy.CONTROL, "RELIABLE_ORDERED", false)
 
 
@@ -51,6 +53,8 @@ func _reset_extended_reconnect_replica_state() -> void:
 
 
 func setup(config: Dictionary) -> Dictionary:
+	if OS.get_environment("DWS_EARTH_MVP") == "1":
+		earth_soil = preload("res://scripts/world/earth/earth_excavation.gd").new()
 	_resource_mining_snapshot.clear()
 	_resource_snapshot_updates = 0
 	_resource_delta_updates = 0
@@ -82,6 +86,12 @@ func _accept_compact_snapshot(snapshot: Dictionary) -> void:
 func _handle_message(payload: Dictionary) -> void:
 	var message_type := String(payload.get("type", ""))
 	match message_type:
+		"EARTH_DIG":
+			if earth_soil != null and earth_soil.receive(payload):
+				earth_dig_event.emit(earth_soil.last)
+		"EARTH_DIG_MISS":
+			if earth_soil != null:
+				earth_dig_event.emit(payload)
 		"EARTH_HOUSE_FRAME":
 			if OS.get_environment("DWS_EARTH_MVP") == "1" and payload.get("stats") is Dictionary:
 				earth_frames[int(payload.stats.site)] = payload

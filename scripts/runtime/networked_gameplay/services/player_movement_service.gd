@@ -2,6 +2,43 @@ extends RefCounted
 
 # Registered only by the Earth range in its M3 and client processes.
 static var earth_walls := {}
+static var earth_floor = null
+
+
+# The spatial worker computes planar movement. Prediction and M3 both
+# resolve the vertical step from the same replicated cut before publishing.
+func project_excavation(old: Dictionary, next: Dictionary, input: Dictionary, dt: float) -> void:
+	if earth_floor == null or earth_floor.revision == 0:
+		return
+	var prev: Dictionary = old.position
+	var pos: Dictionary = next.position
+	var ground: float = earth_floor.height(prev.x, prev.z)
+	var floor_y: float = earth_floor.height(pos.x, pos.z)
+	if ground == 0.0 and floor_y == 0.0 and prev.y >= 0.0:
+		return
+	var vy := float(old.get("velocity", {}).get("y", 0.0))
+	var y := float(prev.y)
+	if y <= ground + PLAYGROUND_GROUND_EPSILON_M and vy <= 0.0:
+		y = ground
+		vy = 0.0
+		if input.get("jump_pressed", false):
+			# Give the player enough clearance to leave a deep shaft.
+			vy = sqrt(PLAYGROUND_JUMP_SPEED_MPS ** 2 - 2.0 * _gravity_mps2 * ground)
+	else:
+		vy -= _gravity_mps2 * dt
+	y += vy * dt
+	if floor_y > y + 0.34:
+		pos.x = prev.x
+		pos.z = prev.z
+		next.velocity.x = 0.0
+		next.velocity.z = 0.0
+		floor_y = ground
+	if y < floor_y:
+		y = floor_y
+		vy = 0.0
+	pos.y = _canonical_zero(y)
+	next.velocity.y = _canonical_zero(vy)
+
 
 
 static func slide_walls(before: Vector3, pos: Vector3) -> Vector3:
@@ -167,6 +204,10 @@ func _apply_movement(
 
 	next["position"] = {"x": position.x, "y": position.y, "z": position.z}
 	next["velocity"] = {"x": velocity.x, "y": velocity.y, "z": velocity.z}
+	if earth_floor != null:
+		project_excavation(record, next, payload, delta_seconds)
+		position = Vector3(next.position.x, next.position.y, next.position.z)
+		velocity = Vector3(next.velocity.x, next.velocity.y, next.velocity.z)
 	next["orientation_yaw"] = look_yaw
 	next["last_input_sequence"] = input_sequence
 	var changed: bool = (
@@ -183,7 +224,7 @@ func _apply_movement(
 		"server_simulation": {
 			"delta_seconds": delta_seconds,
 			"look_pitch": look_pitch,
-			"grounded": position.y <= PLAYGROUND_GROUND_HEIGHT_M + PLAYGROUND_GROUND_EPSILON_M,
+			"grounded": position.y <= PLAYGROUND_GROUND_HEIGHT_M + PLAYGROUND_GROUND_EPSILON_M and (earth_floor == null or is_zero_approx(velocity.y)),
 			"fixed_tick": not require_new_sequence,
 		},
 	})

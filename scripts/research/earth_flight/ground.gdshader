@@ -8,8 +8,14 @@ uniform sampler2D earth_night : source_color, filter_linear_mipmap, repeat_enabl
 uniform sampler2D rock : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D meadow : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D fields_tex : source_color, filter_linear_mipmap, repeat_enable;
-uniform sampler2D gravel : source_color, filter_linear_mipmap, repeat_enable;
+uniform sampler2D gravel : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform vec2 phase;
+uniform sampler2D dig_mask : filter_nearest, repeat_disable;
+uniform bool dig_active = false;
+uniform bool dig_tile = false;
+uniform vec3 chart_eye;
+uniform mat3 chart_frame;
+varying vec3 chart_position;
 varying vec3 ground;
 varying vec3 planet;
 varying vec3 smooth_normal;
@@ -17,40 +23,87 @@ varying float bed;
 varying float sunlit;
 
 void vertex() {
-	float scale = max(1., eye*.36);
-	float dist = scale*(exp(log(1.+1.63*R/scale)*VERTEX.y)-1.);
-	float angle = dist/R;
-	float s = sin(angle*.5);
-	vec3 arc = vec3(VERTEX.x*sin(angle),-2.*s*s,VERTEX.z*sin(angle));
-	vec3 up = arc+vec3(0.,1.,0.);
-	vec3 offset = frame*(arc*R);
-	planet = frame*up;
-	float spacing = max(.003,(dist+scale)*.012);
-	bed = elevation(offset,planet,spacing);
-	float h = max(0.,bed);
-	ground = arc*R+up*h-vec3(0.,base+eye,0.);
-	smooth_normal = up;
-	if (dist<180000. && bed>0.) {
-		float ds = max(.26,spacing*.84);
-		vec3 dx = frame[0]*ds;
-		vec3 dz = frame[2]*ds;
-		float a = elevation(offset+dx,normalize(planet+dx/R),spacing) - elevation(offset-dx,normalize(planet-dx/R),spacing);
-		float b = elevation(offset+dz,normalize(planet+dz/R),spacing) - elevation(offset-dz,normalize(planet-dz/R),spacing);
-		smooth_normal = normalize(up-vec3(a,0.,b)/(2.*ds));
-	}
-	sunlit = 1.;
-	if (dist < 40000. && bed > 0. && sunward.y>0.) {
-		vec3 along = frame*vec3(sunward.x,0.,sunward.z);
-		float reach = max(5.,spacing*2.);
-		for (int i=0; i<7; i++) {
-			float ridge = elevation(offset+along*reach,planet,max(spacing,reach*.035));
-			sunlit = min(sunlit,smoothstep(-.045,.025,sunward.y+(bed-ridge)/reach));
-			reach *= 3.4;
+	if (!dig_tile) {
+		float scale = max(1., eye*.36);
+		float dist = scale*(exp(log(1.+1.63*R/scale)*VERTEX.y)-1.);
+		float angle = dist/R;
+		float s = sin(angle*.5);
+		vec3 arc = vec3(VERTEX.x*sin(angle),-2.*s*s,VERTEX.z*sin(angle));
+		vec3 up = arc+vec3(0.,1.,0.);
+		vec3 offset = frame*(arc*R);
+		planet = frame*up;
+		float spacing = max(.003,(dist+scale)*.012);
+		bed = elevation(offset,planet,spacing);
+		float h = max(0.,bed);
+		ground = arc*R+up*h-vec3(0.,base+eye,0.);
+		smooth_normal = up;
+		if (dist<180000. && bed>0.) {
+			float ds = max(.26,spacing*.84);
+			vec3 dx = frame[0]*ds;
+			vec3 dz = frame[2]*ds;
+			float a = elevation(offset+dx,normalize(planet+dx/R),spacing) - elevation(offset-dx,normalize(planet-dx/R),spacing);
+			float b = elevation(offset+dz,normalize(planet+dz/R),spacing) - elevation(offset-dz,normalize(planet-dz/R),spacing);
+			smooth_normal = normalize(up-vec3(a,0.,b)/(2.*ds));
 		}
-		sunlit = mix(sunlit,1.,smoothstep(16000.,40000.,dist));
+		sunlit = 1.;
+		if (dist < 40000. && bed > 0. && sunward.y>0.) {
+			vec3 along = frame*vec3(sunward.x,0.,sunward.z);
+			float reach = max(5.,spacing*2.);
+			for (int i=0; i<7; i++) {
+				float ridge = elevation(offset+along*reach,planet,max(spacing,reach*.035));
+				sunlit = min(sunlit,smoothstep(-.045,.025,sunward.y+(bed-ridge)/reach));
+				reach *= 3.4;
+			}
+			sunlit = mix(sunlit,1.,smoothstep(16000.,40000.,dist));
+		}
+		VERTEX = ground;
+		NORMAL = up;
+		chart_position = chart_eye + chart_frame * ground;
+	} else {
+		// Preserve original depth for material blending. Bend the top of the
+		// tangent plane onto the same graded sphere as the camera-relative disc.
+		chart_position = VERTEX;
+		VERTEX.y -= dot(VERTEX.xz, VERTEX.xz) / (2. * (R + pad_height));
+		ground = transpose(chart_frame) * (VERTEX - chart_eye);
+		planet = frame * normalize(ground + vec3(0., R + base + eye, 0.));
+		smooth_normal = transpose(chart_frame) * NORMAL;
+		bed = pad_height;
+		sunlit = 1.;
 	}
-	VERTEX = ground;
-	NORMAL = up;
+}
+
+bool replaced(vec2 point) {
+	ivec2 size = textureSize(dig_mask, 0);
+	ivec2 tile = ivec2(floor(point * .5)) + size / 2;
+	if (any(lessThan(tile, ivec2(0))) || any(greaterThanEqual(tile, size))) return false;
+	return texelFetch(dig_mask, tile, 0).r > .5;
+}
+
+vec3 triplanar(sampler2D field, vec3 point, vec3 w) {
+	return texture(field, point.zy).rgb * w.x
+		+ texture(field, point.xz).rgb * w.y
+		+ texture(field, point.xy).rgb * w.z;
+}
+
+vec3 excavation(vec3 turf, vec3 point, vec3 normal, vec4 material) {
+	vec3 w = normal * normal;
+	w *= w;
+	w /= dot(w, vec3(1.));
+	vec3 grit = triplanar(gravel, point / 1.4, w);
+	vec3 cliff = triplanar(rock, point / 2.7, w);
+	// Matter stores linear albedo and a treatment code in alpha (0 soil, .5 rock).
+	vec3 tint = material.rgb;
+	if (OUTPUT_IS_SRGB) tint = pow(tint, vec3(1. / 2.2));
+	float layer = point.y + .19 * point.x + .08 * grit.r;
+	float strata = .91 + .09 * sin(layer * 29.);
+	vec3 earth = tint * (.38 + 1.38 * grit.r);
+	vec3 stone = mix(tint * (.42 + 1.4 * cliff.r), cliff, .46) * strata;
+	vec3 cut = mix(earth, stone, smoothstep(.08, .44, material.a));
+	float depth = max(0., -point.y);
+	cut *= .44 + .56 * exp(-depth * .93);
+	float exposed = smoothstep(.004, .065 + .075 * grit.r, depth);
+	exposed = max(exposed, 1. - smoothstep(.52, .96, normal.y));
+	return mix(turf, cut, exposed);
 }
 
 vec3 ocean(vec3 ray,vec3 up,float d,vec2 p,float light,float time) {
@@ -79,6 +132,11 @@ vec3 ocean(vec3 ray,vec3 up,float d,vec2 p,float light,float time) {
 }
 
 void fragment() {
+	if (dig_tile) {
+		if (!dig_active) discard;
+	} else if (dig_active && replaced(chart_position.xz)) {
+		discard;
+	}
 	float d = length(ground);
 	vec3 ray = ground/d;
 	vec3 n = normalize(planet);
@@ -130,6 +188,9 @@ void fragment() {
 		color *= 1.+dry*.062*sand_ripples*(1.-smoothstep(2.,10.,d));
 		color = mix(satellite,color,close);
 	}
+	if (dig_tile) {
+		color = excavation(color, chart_position, chart_frame * normal, COLOR);
+	}
 	float diffuse = mix(max(0.,light),max(0.,dot(normal,sunward)),close);
 	float day = smoothstep(-.1,.12,light);
 	vec3 sun = light_color(light);
@@ -153,7 +214,7 @@ void fragment() {
 	float local_light = (1.-smoothstep(52.,100.,d))*day*.63*(1.-sea);
 	ALBEDO = color*local_light;
 	EMISSION = color*(1.-local_light);
-	NORMAL = normalize((VIEW_MATRIX*MODEL_MATRIX*vec4(normal,0.)).xyz);
+	NORMAL = normalize((VIEW_MATRIX*MODEL_MATRIX*vec4(dig_tile ? chart_frame * normal : normal,0.)).xyz);
 }
 void light() {
 	DIFFUSE_LIGHT += ALBEDO*ATTENUATION;

@@ -42,6 +42,7 @@ def exercise(game, call, command, status, capture, toggle, walk, look, pos, act,
             capture(r, name+"-after")
 
     act("a","pickup shovel","a")
+    look("a",0,0)
     click("a")
     assert not report("a")["swing"]
     act("a","drop","")

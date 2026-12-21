@@ -58,6 +58,7 @@ func setup(authority: bool) -> void:
 func _exit_tree() -> void:
 	if _active:
 		Movement.earth_walls.clear()
+		Movement.earth_floor = null
 
 
 func update_walls(index: int, hp: PackedByteArray) -> void:

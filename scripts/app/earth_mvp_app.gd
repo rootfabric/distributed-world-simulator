@@ -277,7 +277,7 @@ func _apply_mvp_presentation_record(record: Dictionary) -> void:
 	var position: Dictionary = position_value
 	var planar_x := float(position.get("x", 0.0))
 	var planar_z := float(position.get("z", 0.0))
-	var vertical_offset := maxf(float(position.get("y", 0.0)), 0.0)
+	var vertical_offset := maxf(float(position.get("y", 0.0)), -6.0 if _mvp_free_camera else 0.0)
 	_m3_local_planar_position = Vector2(planar_x, planar_z)
 	_mvp_local_vertical_offset_m = vertical_offset
 	if not _mvp_spectator_enabled or _mvp_free_camera:

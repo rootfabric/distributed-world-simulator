@@ -10,6 +10,7 @@ const Contract = preload("res://scripts/characters/avatar/avatar_contract.gd")
 var _avatar_host
 var _pose := {}
 var _carry := {}
+var _shovel := preload("res://scripts/characters/earth_shovel_motion.gd").new()
 var _pose_until := 0
 var _session := ""
 var _avatar_setup_error := ""
@@ -70,6 +71,7 @@ func setup(record: Dictionary, snapshot: Dictionary, map_position: Callable) -> 
 		_delegate = null
 	_pose.clear()
 	_carry.clear()
+	_shovel.reset()
 	_session = String(record.get("transport_session_id", ""))
 	var inherited: Dictionary = super.setup(record, snapshot, map_position)
 	if not bool(inherited.get("success", false)):
@@ -95,8 +97,13 @@ func apply_replica(record: Dictionary, snapshot: Dictionary) -> Dictionary:
 	if result.get("success", false) and record.get("transport_session_id") != _session:
 		_session = String(record.get("transport_session_id", ""))
 		_pose.clear()
+		_shovel.reset()
 		_avatar_host.reset_body_pose()
 	return result
+
+
+func swing_shovel(elapsed_ms: int = 0) -> void:
+	_shovel.swing(elapsed_ms)
 
 
 func set_carry(state: Dictionary) -> void:
@@ -124,7 +131,7 @@ func _apply_avatar_sample() -> void:
 		_pose.erase("grip")
 	else:
 		_pose.merge(_carry, true)
-	_avatar_host.set_body_pose(_pose)
+	_avatar_host.set_body_pose(_shovel.apply(_pose))
 	if _legacy_lamp != null:
 		_legacy_lamp.visible = false
 	var velocity: Vector3 = _delegate.target_velocity

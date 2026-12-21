@@ -14,6 +14,8 @@ var render_enabled := true
 var _surface
 var _sky_environment: Environment
 var _solar_direction: Vector3
+var _dig_anchor: Transform3D
+var _dig_material: ShaderMaterial
 
 
 func setup(
@@ -73,6 +75,34 @@ func update_for_view(
 	set_render_origin(new_render_origin_world)
 
 
+func bind_dig_surface(anchor: Transform3D, mask: ImageTexture) -> ShaderMaterial:
+	if not render_enabled:
+		return null
+	var ground: ShaderMaterial = _surface.terrain.material_override
+	ground.set_shader_parameter("dig_mask", mask)
+	_dig_anchor = anchor
+	_dig_material = ground.duplicate() as ShaderMaterial
+	_dig_material.set_shader_parameter("dig_tile", true)
+	return _dig_material
+
+
+func _project_dig_surface(absolute_eye: Vector3, frame: Basis) -> void:
+	var ground: ShaderMaterial = _surface.terrain.material_override
+	# Subtract Earth-sized positions in double precision before sending floats.
+	var inverse := _dig_anchor.basis.transposed()
+	var chart_eye := inverse * (absolute_eye - _dig_anchor.origin)
+	# Return to the continuous planetary LOD when the site is far away.
+	var nearby := chart_eye.length_squared() < 2000.0 * 2000.0
+	for material: ShaderMaterial in [ground, _dig_material]:
+		material.set_shader_parameter("dig_active", nearby)
+		if nearby:
+			material.set_shader_parameter("chart_eye", chart_eye)
+			material.set_shader_parameter("chart_frame", inverse * frame)
+	if nearby:
+		for key in [&"frame", &"eye", &"base", &"sunward", &"phase"]:
+			_dig_material.set_shader_parameter(key, ground.get_shader_parameter(key))
+
+
 func _process(_delta: float) -> void:
 	if not initialized or not render_enabled:
 		return
@@ -98,6 +128,8 @@ func _process(_delta: float) -> void:
 		"render_to_tangent", _surface.global_basis.transposed()
 	)
 	_surface.update_surface(frame, eye, ground, _solar_direction, phase)
+	if _dig_material != null:
+		_project_dig_surface(absolute_eye, frame)
 
 
 func get_surface_height(direction_value: Vector3) -> float:

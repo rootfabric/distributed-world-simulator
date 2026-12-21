@@ -15,6 +15,7 @@ const Projector = preload(
 var _earth_world
 var _earth_explorer
 var _host
+var _shovel := preload("res://scripts/characters/earth_shovel_motion.gd").new()
 var _projection_updates := 0
 var _motion_updates := 0
 var _network_motion_updates := 0
@@ -172,9 +173,13 @@ func _limit_eye(origin: Vector3, desired: Vector3, near_m: float) -> Vector3:
 	return origin + axis * clampf(origin.distance_to(hit.position) - near_m, 0.0, distance)
 
 
+func swing_shovel(elapsed_ms: int = 0) -> void:
+	_shovel.swing(elapsed_ms)
+
+
 func set_body_pose(pose: Dictionary) -> void:
 	if _host != null:
-		_host.set_body_pose(pose)
+		_host.set_body_pose(_shovel.apply(pose))
 
 
 func switch_avatar(character_id: String) -> Dictionary:

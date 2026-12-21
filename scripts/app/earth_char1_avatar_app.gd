@@ -13,6 +13,12 @@ const RangeHud = preload("res://scripts/world/earth/earth_mvp_hud.gd")
 const Buildings = preload("res://scripts/world/earth/earth_buildings.gd")
 const Pickaxe = preload("res://scripts/world/earth/earth_pickaxe.gd")
 var _buildings: Buildings
+const DigView = preload("res://scripts/world/earth/earth_dig_view.gd")
+const Excavation = preload("res://scripts/world/earth/earth_excavation.gd")
+var _dig_view: DigView
+var _dig_action := false
+var _dig_feedback := ""
+var _dig_feedback_ms := 0
 var _first_pick: Pickaxe
 var _pick_time := -1000
 var _pick_due := 0
@@ -137,6 +143,9 @@ func attach_m3_multiplayer_client(runtime) -> Dictionary:
 		_buildings = Buildings.new()
 		_range.add_child(_buildings)
 		_buildings.setup(false)
+		_dig_view = DigView.new()
+		_range.add_child(_dig_view)
+		_dig_view.setup(earth_world, _range.anchor)
 		_first_pick = Pickaxe.new()
 		earth_explorer.get_camera().add_child(_first_pick)
 		_first_pick.setup(true, char1_avatar_presentation)
@@ -152,6 +161,11 @@ func attach_m3_multiplayer_client(runtime) -> Dictionary:
 		_live2_action_label.offset_bottom = -100
 		_i2s_prompt_label.add_theme_color_override("font_outline_color", Color.BLACK)
 		_i2s_prompt_label.add_theme_constant_override("outline_size", 4)
+	Buildings.Movement.earth_floor = runtime.earth_soil
+	if not runtime.earth_soil.rebuilt.is_connected(_dig_view.update_tiles):
+		runtime.earth_soil.rebuilt.connect(_dig_view.update_tiles)
+		runtime.earth_dig_event.connect(_on_dig_event)
+		_dig_view.update_tiles(runtime.earth_soil.tiles)
 	if not runtime.earth_house_frame.is_connected(_buildings.receive):
 		runtime.earth_house_frame.connect(_buildings.receive)
 		runtime.earth_swing.connect(_on_earth_swing)
@@ -325,7 +339,11 @@ func _update_picks() -> void:
 			_external_pick(remote).visible = not _carry_for(id).held
 	if _pick_due and Time.get_ticks_msec() >= _pick_due:
 		_pick_due = 0
-		if free and not (_mvp_spectator_enabled or _mvp_inventory_visible or _live2_build_mode):
+		if _mvp_spectator_enabled or _mvp_inventory_visible or _live2_build_mode:
+			return
+		if _dig_action and _carry_for(client.get_local_player_id()).grip == "shovel":
+			client.earth_strike(float(_body_pose.pitch), "shovel")
+		elif free and not _dig_action:
 			client.earth_strike(float(_body_pose.pitch))
 
 
@@ -334,16 +352,55 @@ func _command_live2_primary(args: Array[String]) -> Dictionary:
 		return super._command_live2_primary(args)
 	if _mvp_spectator_enabled:
 		return _spectator_blocked()
-	if not _m3_attached or _carry_for(m3_multiplayer_client_runtime.get_local_player_id()).held:
+	if not _m3_attached:
+		return {"success":false, "error_code":"NOT_ATTACHED"}
+	var held := _carry_for(m3_multiplayer_client_runtime.get_local_player_id())
+	if held.held and held.grip != "shovel":
 		return {"success":false, "error_code":"PICK_HANDS_BUSY", "output":"G — освободить руки"}
 	var now := Time.get_ticks_msec()
-	if now - _pick_time < Buildings.INTERVAL_MS:
+	if now - _pick_time < (Excavation.INTERVAL if _dig_action else Buildings.INTERVAL_MS):
 		return {"success":true, "output":""}
 	_pick_time = now
-	_pick_due = now + 150
-	_first_pick.swing()
-	_external_pick(char1_avatar_presentation).swing()
+	_dig_action = held.grip == "shovel"
+	if _dig_action:
+		_pick_due = now + 240
+		char1_avatar_presentation.swing_shovel()
+	else:
+		_pick_due = now + 150
+		_first_pick.swing()
+		_external_pick(char1_avatar_presentation).swing()
 	return {"success":true, "output":""}
+
+
+func _on_dig_event(event: Dictionary) -> void:
+	if event.has("reject"):
+		_dig_feedback = {"AIM_DOWN":"Направьте лопату вниз", "OUTSIDE_PAD":"За пределами участка раскопок",
+			"TOO_FAR":"Подойдите ближе", "FOUNDATION":"Здесь фундамент", "BEDROCK":"Достигнуто дно участка"}.get(event.reject, "Не удалось выкопать")
+	elif event.actor == m3_multiplayer_client_runtime.get_local_player_id():
+		_dig_feedback = "Глубина %.2f м   ·   Пробел + WASD   Выбраться" % event.depth_m
+	else:
+		var remote = _m3_remote_presenters.get(event.actor)
+		if is_instance_valid(remote):
+			remote.swing_shovel()
+		return
+	_dig_feedback_ms = Time.get_ticks_msec()
+
+
+func _dig_status(_args: Array[String]) -> Dictionary:
+	if _dig_view == null or not _m3_attached:
+		return {"success":false, "error_code":"NOT_ATTACHED"}
+	var soil: Excavation = m3_multiplayer_client_runtime.earth_soil
+	var peers := {}
+	for id in _m3_remote_presenters:
+		var remote = _m3_remote_presenters[id]
+		if is_instance_valid(remote):
+			peers[id] = remote._presented_vertical_offset_m
+	var pos := _m3_local_planar_position
+	var report := {"revision":soil.revision, "geometry":soil.checksum, "samples":soil.field.changes.size(),
+		"tiles":_dig_view.get_child_count(), "last":soil.last, "feedback":_dig_feedback,
+		"ground":soil.height(pos.x,pos.y), "local_y":_mvp_local_vertical_offset_m, "peers":peers,
+		"pitch":_body_pose.pitch}
+	return {"success":true,"details":report,"output":JSON.stringify(report)}
 
 
 func _on_earth_swing(event: Dictionary) -> void:
@@ -510,6 +567,10 @@ func _on_live2_async_command_result(result: Dictionary) -> void:
 func register_runtime_commands(registry, owner_id: String) -> void:
 	super.register_runtime_commands(registry, owner_id)
 	if _mvp_free_camera:
+		_register_command(registry, owner_id, {
+			"id": "earth.dig", "category": "character", "description": "Состояние воксельной поверхности",
+			"usage": "earth.dig"
+		}, _dig_status)
 		_register_command(registry, owner_id, {
 			"id": "earth.houses", "category": "character", "description": "Состояние зданий полигона",
 			"usage": "earth.houses"
@@ -983,6 +1044,8 @@ func _refresh_range_hud() -> void:
 		var site := int(_last_swing.site)
 		peer_text = "Вне досягаемости   ·   Подойдите к стене" if site < 0 else "%s   ·   Отделено частей %d" % [
 			Buildings.TITLES[site], _buildings.reports[site].removed]
+	if _dig_feedback != "" and Time.get_ticks_msec() - _dig_feedback_ms < 2400:
+		peer_text = _dig_feedback
 	_range_hud.refresh(client.get_local_player_id(), seam, peer_text, item,
 		_mvp_spectator_enabled, camera.global_position.distance_to(earth_explorer.global_position),
 		_char1_third_person, _flight.speed_mps(), _flight.clearance_m)

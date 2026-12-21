@@ -2,6 +2,7 @@ extends RefCounted
 
 const Visual = preload("res://scripts/characters/providers/grip_visual.gd")
 const Grips = preload("res://scripts/characters/grip_profiles.gd")
+const Shovel = preload("res://scripts/characters/earth_shovel_motion.gd")
 var _visuals := {}
 var _active := ""
 var _contacts := {}
@@ -91,7 +92,34 @@ func advance(delta: float, root: Node3D, airborne: bool, crouched: bool, mount: 
 			lamp = visual
 	if _active == "lamp":
 		lamp.set_lit(lit)
+	elif _active == "shovel":
+		var ms := int(targets.get("shovel_ms", Shovel.CYCLE_MS))
+		if ms < Shovel.CYCLE_MS:
+			_dig_stance(root, Shovel.stance(ms))
 	_solve_grip(_visuals[_active])
+
+# Dip at the knees without moving the camera, the body owner, or the feet.
+func _dig_stance(root: Node3D, dig: float) -> void:
+	var weight := dig * (1.0 - crouch) * smoothstep(0.9, 1.0, draw_weight)
+	if weight <= 0.0 or _airborne or not bones.has_all(["upperarm_r", "upperarm_l"]):
+		return
+	_rotate("spine_01", Vector3.RIGHT, 0.21 * weight)
+	_rotate("neck_01", Vector3.RIGHT, -0.12 * weight)
+	if not bones.has_all(["thigh_l", "calf_l", "foot_l", "thigh_r", "calf_r", "foot_r"]):
+		return
+	var height := (_joint("upperarm_r").y + _joint("upperarm_l").y) * 0.5
+	var drop := clampf(height - 1.06, 0.0, CROUCH_DROP) * weight
+	root.position.y -= drop
+	for side: String in ["r", "l"]:
+		var thigh := "thigh_" + side
+		var calf := "calf_" + side
+		var foot := "foot_" + side
+		var saved := skeleton.get_bone_global_pose(bones[foot])
+		var axis := (saved.origin - _joint(thigh)).normalized()
+		var pole := (_joint(calf) - _joint(thigh)).slide(axis)
+		_bend_limb(thigh, calf, foot, saved.origin + Vector3.UP * drop, pole + Vector3.BACK * drop)
+		var parent := skeleton.get_bone_global_pose(bones[calf]).basis
+		skeleton.set_bone_pose_rotation(bones[foot], (parent.inverse() * saved.basis).get_rotation_quaternion())
 
 func reset_grip() -> void:
 	if lamp != null:
@@ -136,7 +164,18 @@ func _solve_grip(visual: Node3D) -> void:
 		facing = Basis(Vector3.RIGHT, -pitch)
 		offset += Vector3(-0.065 * crouch, 0.31 * sin(pitch) - 0.04 * crouch, -0.08 * absf(sin(pitch)))
 	elif _active == "shovel":
-		facing = Basis(Vector3.UP, -0.31) * Basis(Vector3.BACK, -0.12)
+		var ms := int(targets.get("shovel_ms", Shovel.CYCLE_MS))
+		var stroke := Shovel.sample(offset, pitch, ms)
+		offset = stroke.origin
+		facing = stroke.basis
+		var dig := Shovel.thrust(ms)
+		if dig > 0.0:
+			# Slide both gloves along the wood, keeping the blade rigid.
+			var slide := lerpf(0.25, 0.09, crouch) * dig
+			profile = profile.duplicate(true)
+			for contact in profile.hands.values():
+				contact[0].x -= slide
+			offset += facing.x * slide
 	# Fit the common rigid transform to BOTH reach spheres before solving.
 	if profile.hands.size() > 1:
 		for side in profile.hands:
@@ -145,6 +184,11 @@ func _solve_grip(visual: Node3D) -> void:
 			var elbow := _joint("lowerarm_" + side)
 			var limit := arm.distance_to(elbow) + elbow.distance_to(_joint("hand_" + side)) - 0.005
 			var wrist := origin + offset + facing * _wrist_offset(contact, side) - arm
+			if _active == "shovel":
+				# Reserve 16 cm of forward reach even at the bottom of a stroke.
+				var y := sqrt(maxf(0.0, limit * limit - wrist.x * wrist.x - 0.16 * 0.16))
+				offset.y += maxf(0.0, -y - wrist.y)
+				wrist.y = maxf(wrist.y, -y)
 			var z := sqrt(maxf(0.0, limit * limit - wrist.x * wrist.x - wrist.y * wrist.y))
 			offset.z -= maxf(0.0, wrist.z - z)
 	var object_pose := Transform3D(facing, origin + offset)
@@ -174,20 +218,23 @@ func _wrist_offset(contact: Array, side: String) -> Vector3:
 	var length_axis := across.cross(normal) * (1.0 if side == "r" else -1.0)
 	return contact[0] - length_axis * 0.098 - normal * (contact[3] + 0.018)
 
+func _bend_limb(base: String, middle: String, end: String, target: Vector3, pole: Vector3) -> void:
+	var origin := _joint(base)
+	var upper := _joint(middle).distance_to(origin)
+	var lower := _joint(end).distance_to(_joint(middle))
+	var goal := target - origin
+	var reach := clampf(goal.length(), absf(upper - lower) + 0.001, upper + lower - 0.001)
+	var axis := goal.normalized()
+	var along := (upper * upper - lower * lower + reach * reach) / (2.0 * reach)
+	var bend := pole.slide(axis).normalized()
+	_align(base, middle, axis * along + bend * sqrt(maxf(0.0, upper * upper - along * along)))
+	_align(middle, end, origin + axis * reach - _joint(middle))
+
 func _reach_hand(side: String, target: Vector3, reach_axis: Vector3, handle_axis: Vector3) -> void:
 	var arm := "upperarm_" + side
 	var forearm := "lowerarm_" + side
 	var hand := "hand_" + side
-	var shoulder := _joint(arm)
-	var upper := _joint(forearm).distance_to(shoulder)
-	var lower := _joint(hand).distance_to(_joint(forearm))
-	var goal := target - shoulder
-	var reach := clampf(goal.length(), absf(upper - lower) + 0.001, upper + lower - 0.001)
-	var axis := goal.normalized()
-	var along := (upper * upper - lower * lower + reach * reach) / (2.0 * reach)
-	var bend := Vector3(-0.55 if side == "r" else 0.55, -1, 0).slide(axis).normalized()
-	_align(arm, forearm, axis * along + bend * sqrt(maxf(0.0, upper * upper - along * along)))
-	_align(forearm, hand, shoulder + axis * reach - _joint(forearm))
+	_bend_limb(arm, forearm, hand, target, Vector3(-0.55 if side == "r" else 0.55, -1, 0))
 	# Align the forearm roll before solving the wrist. Otherwise a large
 	# correction on just the hand collapses the skinned wrist.
 	var long_axis := (_joint(hand) - _joint(forearm)).normalized()

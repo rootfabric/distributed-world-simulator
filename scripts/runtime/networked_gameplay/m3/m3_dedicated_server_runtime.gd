@@ -41,6 +41,24 @@ var _live2_diagnostics = Live2Diagnostics.new()
 var _outpost = null
 var _spatial_link = null
 var _earth_houses = null
+var _earth_soil = null
+
+
+func _send_dig(peer: String, packet: Dictionary) -> void:
+	if not _send_on_channel(peer, "EARTH_DIG", packet, RealtimeChannelPolicy.RESYNC, "RELIABLE_ORDERED"):
+		push_error("EARTH_DIG_SEND_FAILED")
+
+
+func _dig(actor: String, peer: String, row: Dictionary, pitch: float, serial: int) -> void:
+	var packet: Dictionary = _earth_soil.dig(actor, row, pitch, serial)
+	if packet.is_empty():
+		return
+	if packet.has("reject"):
+		_send(peer, "EARTH_DIG_MISS", packet)
+		return
+	print("[earth_dig] ", JSON.stringify(_earth_soil.last), " mesh=", _earth_soil.checksum)
+	for other in _peer_to_player:
+		_send_dig(other, packet)
 
 
 func _send_house_frame(peer: String, packet: Dictionary) -> void:
@@ -61,17 +79,22 @@ func _earth_strike(peer: String, session: String, payload: Dictionary) -> void:
 	var row: Dictionary = _service.get_player(actor)
 	if not row.get("connected", false) or row.get("transport_session_id") != session:
 		return
-	if not _service.product_mutation_allowed(actor) or _service.get_product_seam_state(actor).region_id != "region/user1/a":
+	if not _service.product_mutation_allowed(actor):
 		return
 	if not _p1b_item_pending.is_empty() or not _outpost.pending.is_empty():
 		return
-	if not _service.get_canonical_item_graph_port().earth_carried_ids(actor).is_empty():
-		return
+	var hands: Array = _service.get_canonical_item_graph_port().earth_carried_ids(actor)
 	var pitch = payload.get("pitch")
 	var serial = payload.get("serial")
 	if typeof(pitch) not in [TYPE_FLOAT, TYPE_INT] or not is_finite(pitch) or absf(pitch) > 1.55:
 		return
 	if typeof(serial) not in [TYPE_INT, TYPE_FLOAT] or not is_finite(serial) or serial < 1 or serial > 2147483647 or serial != int(serial):
+		return
+	if payload.get("tool", "") == "shovel":
+		if hands == ["item/grip/shovel/1"]:
+			_dig(actor, peer, row, pitch, int(serial))
+		return
+	if not hands.is_empty() or _service.get_product_seam_state(actor).region_id != "region/user1/a":
 		return
 	var event: Dictionary = _earth_houses.strike(actor, row, pitch, int(serial))
 	if not event.is_empty():
@@ -99,6 +122,8 @@ func setup(config: Dictionary) -> Dictionary:
 			add_child(_earth_houses)
 			_earth_houses.setup(true)
 			_earth_houses.changed.connect(_broadcast_house_frame)
+			_earth_soil = preload("res://scripts/world/earth/earth_excavation.gd").new()
+			_earth_houses.Movement.earth_floor = _earth_soil
 	return result
 
 func _run_fixed_tick(server_tick: int) -> void:
@@ -333,6 +358,8 @@ func _publish_join_replica_extensions(peer_id: String) -> void:
 	if _earth_houses != null:
 		for frame in _earth_houses.join_frames():
 			_send_house_frame(peer_id, frame)
+		for packet in _earth_soil.join_frames():
+			_send_dig(peer_id, packet)
 
 
 func _reject_construction_id_collision(peer_id: String, operation_id: String, kind: String) -> bool:
