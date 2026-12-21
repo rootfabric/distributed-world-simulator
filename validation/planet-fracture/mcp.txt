@@ -1,0 +1,24 @@
+{
+  version: '4.7.1.stable.double.custom_build.a13da4feb',
+  raw: {
+    code: 0,
+    stdout: '4.7.1.stable.double.custom_build.a13da4feb\r\n',
+    stderr: '',
+    timedOut: false
+  }
+}
+managed godot-1
+{"auto":false,"beam":false,"broken":0,"busy":false,"count":1,"hits":0,"kg":[6610.73897691034],"profile":0,"scan":false,"tool":2,"visits":0,"wedge":false}
+{"auto":false,"beam":false,"broken":51,"busy":false,"count":1,"hits":1,"kg":[6610.73897691034],"profile":0,"scan":false,"tool":2,"visits":0,"wedge":true}
+{"auto":false,"beam":false,"broken":51,"busy":false,"count":1,"hits":1,"kg":[6610.73897691034],"profile":0,"scan":true,"tool":2,"visits":0,"wedge":true}
+{"auto":false,"beam":false,"broken":185,"busy":false,"count":2,"hits":4,"kg":[3402.65043808927,3208.08853882108],"profile":0,"scan":false,"tool":2,"visits":51,"wedge":false}
+{"auto":false,"beam":false,"broken":340,"busy":false,"count":3,"hits":7,"kg":[3208.08853882108,1780.57577585838,1622.07466223089],"profile":0,"scan":false,"tool":2,"visits":95,"wedge":false}
+{"auto":false,"beam":false,"broken":348,"busy":true,"count":4,"hits":8,"kg":[3191.70077521874,1780.57577585838,1622.07466223089,16.3877636023307],"profile":0,"scan":false,"tool":0,"visits":95,"wedge":false}
+{"auto":false,"beam":false,"broken":348,"busy":false,"count":4,"hits":8,"kg":[3191.70077521874,1780.57577585838,1622.07466223089,16.3877636023307],"profile":0,"scan":false,"tool":0,"visits":183,"wedge":false}
+{"auto":false,"beam":true,"broken":0,"busy":false,"count":1,"hits":0,"kg":[2764.8],"profile":3,"scan":false,"tool":2,"visits":183,"wedge":false}
+{"auto":false,"beam":true,"broken":42,"busy":false,"count":2,"hits":1,"kg":[1395.12019221212,1369.67980778788],"profile":3,"scan":false,"tool":2,"visits":244,"wedge":false}
+{"auto":false,"beam":true,"broken":0,"busy":false,"count":1,"hits":0,"kg":[3087.36],"profile":0,"scan":false,"tool":2,"visits":244,"wedge":false}
+{"auto":true,"beam":false,"broken":0,"busy":false,"count":1,"hits":0,"kg":[6610.73897691034],"profile":0,"scan":false,"tool":2,"visits":244,"wedge":false}
+{"auto":false,"beam":false,"broken":185,"busy":false,"count":2,"hits":4,"kg":[3402.65043808927,3208.08853882108],"profile":0,"scan":false,"tool":2,"visits":294,"wedge":false}
+INPUT_DONE
+errors []
