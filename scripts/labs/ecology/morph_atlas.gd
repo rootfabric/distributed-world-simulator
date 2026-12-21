@@ -1,11 +1,15 @@
 extends Node3D
 const M = preload("res://scripts/research/ecology/v2/living_patch/meristem.gd")
-const Geo = preload("patch_mesh.gd")
+const Geo = preload("woody_mesh.gd")
 const COLORS := ["285e44","749335","5e8134","92ae47","466b34","648441"]
 var states := []
 var models := []
 var captions := []
 var bare := false
+var mode := 0
+var recovery := false
+var cache := {}
+var detail := true
 var compare := false
 var seed_value := 19
 var azimuth := 0.0
@@ -46,13 +50,13 @@ func _ready():
 	info.position = Vector2(28,15)
 	info.add_theme_font_size_override("font_size",26)
 	var row := HBoxContainer.new()
-	row.position = Vector2(618,14)
+	row.position = Vector2(508,14)
 	row.add_theme_constant_override("separation",9)
 	canvas.add_child(row)
-	for title in ["Сначала","+ Шаг","Новый seed","Скелет","Свет","Поворот"]:
+	for title in ["Сначала","+ Шаг","Новый seed","Скелет","Свет","Поворот","Срез","После","Слои"]:
 		var button := Button.new()
 		button.text = title
-		button.custom_minimum_size = Vector2(148,42)
+		button.custom_minimum_size = Vector2(111,42)
 		button.pressed.connect(action.bind(title))
 		row.add_child(button)
 	for i in 6:
@@ -71,6 +75,8 @@ func _ready():
 	reset(15)
 
 func reset(ticks: int):
+	cache.clear()
+	recovery = false
 	states.clear()
 	for i in 6:
 		var kind: int = (1 if i<3 else 4) if compare else i
@@ -87,19 +93,57 @@ func grow():
 
 func _unhandled_key_input(event):
 	if event is InputEventKey and event.pressed and not event.echo:
+		if event.keycode==KEY_L:
+			detail = not detail
+			draw_all()
 		if event.keycode==KEY_F5:
-			saved = [states.map(func(s):return M.Record.encode(s)),seed_value,compare,screens.duplicate()]
+			saved = [states.map(func(s):return M.Record.encode(s)),seed_value,compare,screens.duplicate(),recovery]
 			info.text = "Снимок в памяти   ·   F9 вернуть"
 		if event.keycode==KEY_F9 and not saved.is_empty():
 			var next: Array = saved[0].map(func(data):return M.restore(data))
 			if not next.has({}):
+				cache.clear()
+				recovery = saved[4]
 				states = next
 				seed_value = saved[1]
 				compare = saved[2]
 				screens = saved[3].duplicate()
 				draw_all()
 
+func stages():
+	cache.clear()
+	compare = false
+	recovery = true
+	states.clear()
+	screens.fill(0)
+	for kind in [1,4]:
+		var s := M.garden([kind],seed_value)
+		for t in 12:
+			M.step(s)
+		states.append(s.duplicate(true))
+		M.cut(s)
+		states.append(s.duplicate(true))
+		for t in 6:
+			M.step(s)
+		states.append(s)
+	draw_all()
+
 func action(title: String):
+	if title=="После":
+		stages()
+		return
+	if recovery and title in ["Срез","+ Шаг"]:
+		reset(15)
+	if title=="Срез":
+		recovery=false
+		for state in states:
+			M.cut(state)
+		draw_all()
+		return
+	if title=="Слои":
+		mode=(mode+1)%4
+		draw_all()
+		return
 	match title:
 		"Сначала":
 			reset(1)
@@ -123,38 +167,32 @@ func action(title: String):
 
 func draw_all():
 	info.text = ("Свет и рост" if compare else "Морфогенез") + "   /   шаг %02d    ·    seed %d" % [states[0].tick,seed_value]
+	if recovery:
+		info.text = "Срез   /   через 6 шагов"
+	mat.vertex_color_use_as_albedo = mode!=3
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED if mode==3 else BaseMaterial3D.SHADING_MODE_PER_PIXEL
+	mat.albedo_color = Color("173933") if mode==3 else Color.WHITE
+	if mode==3:
+		info.text = "Силуэт"
+	elif mode:
+		info.text = "Возраст   /   зелёный — молодой" if mode==1 else "Свет   /   яркий — освещённый"
 	var sizes := []
 	for i in 6:
 		var p: Dictionary = states[i].plants[0]
 		var geo := Geo.new()
-		var extent := 0.0
-		var height := 0.0
-		var color := Color(COLORS[p.kind])
-		var idx := 0
-		for seg in p.wood:
-			var a: Vector3 = seg.start
-			var b: Vector3 = seg.end
-			var r := M.radius(seg)
-			var thickness := r*(1.24 if p.kind<4 else 0.47)
-			geo.tube(a,b,thickness*1.07,thickness*0.87,Color("624331"),7)
-			height = maxf(height,b.y)
-			extent = maxf(extent,Vector2(b.x,b.z).length())
-			if not bare and seg.load<=5:
-				var scale := 0.38 if p.kind<4 else 0.125
-				var tone := color.darkened(0.4*(1-seg.light/1000.0))
-				for j in 11:
-					var phi := j*2.39996+idx*1.97
-					var dir := Vector3(cos(phi),sin(phi*3.21)*0.84- (0.85 if p.kind==3 else 0.0),sin(phi))
-					var center := b.lerp(a,j*0.047)
-					geo.blade(center,center+dir*scale*(0.8+0.31*sin(phi*7)),scale*0.46,tone.lightened(j*0.009),phi,3)
-			idx += 1
-		models[i].mesh = geo.mesh.commit()
+		geo.build(p,bare,detail,mode%3,states[i].tick,models[i],mat,cache)
+		var height := geo.height
+		var extent := geo.extent
+		var idx := geo.visible_count
+
 		models[i].position = Vector3((i%3-1)*10.66,0.94-8.12*(i/3),0)
 		models[i].rotation.y = azimuth
 		var pad := 0.62 if p.kind<4 else 0.21
 		sizes.append(minf(6.22/(height+pad),4.88/(extent+pad)))
 		var name: String = ["Свет слева","Открытое место","Свет справа"][i%3] if compare else M.NAMES[p.kind]
+		if recovery:
+			name=["До обрезки","Сразу после","Через 6 шагов"][i%3]
 		captions[i].text = "%s\n%.2f м   ·   %d сегм." % [name,height,idx]
 	for i in 6:
-		var factor: float = sizes.slice(i/3*3,i/3*3+3).min() if compare else sizes[i]
+		var factor: float = sizes.slice(i/3*3,i/3*3+3).min() if compare or recovery else sizes[i]
 		models[i].scale = Vector3.ONE*factor

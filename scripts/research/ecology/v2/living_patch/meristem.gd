@@ -3,7 +3,7 @@ extends RefCounted
 const Arch = preload("architecture.gd")
 const Patch = preload("patch.gd")
 const Record = preload("record.gd")
-const VERSION := "eco.meristem.v1"
+const VERSION := "eco.meristem.v2"
 const LIMIT := 2048
 const NAMES := ["Коническое дерево","Раскидистое дерево","Зонтичная крона","Плакучая крона","Многоствольный куст","Стелющийся куст"]
 # Basal axes, clear bole, divergence, lateral vigour, gravity, whorl, internode, dominance.
@@ -19,7 +19,7 @@ const GENES := [
 static func plant(kind: int, seed_value: int) -> Dictionary:
 	var g: Array = GENES[kind].duplicate()
 	var p := {"kind":kind,"gene":g,"seed":seed_value,"wood":[],"buds":[],"next":0,
-		"energy":80,"mass":0,"income":80,"spent":0,"water":0,"transport":0}
+		"energy":80,"mass":0,"income":80,"spent":0,"water":0,"transport":0,"litter":0,"returned":0,"cuts":0,"pruned":0,"leader":-1}
 	for j in g[0]:
 		var angle: float = j*2.39996
 		var tilt: float = 0.0 if g[0]==1 else (78.0 if kind==5 else 8.0+j*7)
@@ -134,14 +134,121 @@ static func accept(p: Dictionary,b: Dictionary,c: Dictionary,t: int,grant: Dicti
 	p.mass += material
 	p.water += water
 	var parent: int = b.parent
+	var own := material
 	while parent>=0:
+		var base: Dictionary = p.wood[parent]
+		var below: int = 0 if base.parent<0 else p.wood[base.parent].path
+		var increment := ceili(base.path/100.0)-ceili(below/100.0)
+		base.tissue += increment
+		own -= increment
 		p.wood[parent].load += 1
 		parent = p.wood[parent].parent
 	var id: int = p.wood.size()
 	p.wood.append({"parent":b.parent,"start":c.start,"end":c.end,"order":b.order,
-		"path":path,"load":1,"born":t,"light":c.light,"bud":b.id})
+		"tissue":own,"moisture":water,"state":"live","loss":0,"leaf":true,"dry_at":-1,"path":path,"load":1,"born":t,"light":c.light,"bud":b.id})
 	spawn(p,b,c.dir,id,t)
 	return true
+
+# Paid pipe increments above a cut leave with the branch. The lower
+# conducting wood remains in the trunk, even when the tip has gone.
+static func drop(p: Dictionary,seg: Dictionary) -> void:
+	if seg.state=="gone":
+		return
+	var amount: int = seg.tissue
+	var water: int = seg.moisture
+	p.mass -= amount
+	p.litter += amount
+	p.water -= water
+	p.returned += water
+	seg.state = "gone"
+	seg.leaf = false
+
+static func clean(p: Dictionary) -> void:
+	p.buds = p.buds.filter(func(b): return b.parent<0 or p.wood[b.parent].state=="live")
+
+static func season(p: Dictionary,t: int,offset: Vector3,grid: Dictionary,screen: int) -> int:
+	var income := 0
+	var margins := []
+	var supported := []
+	for seg in p.wood:
+		margins.append(0)
+		supported.append(false)
+		if seg.state=="dry" and t-seg.dry_at>=3:
+			drop(p,seg)
+		if seg.state!="live":
+			continue
+		seg.light = light(seg.end+offset,grid,screen)
+		var productive: bool = seg.load<=5 and t-seg.born<=10
+		seg.leaf = productive and seg.loss<2
+		if seg.leaf:
+			income += seg.light*40/1000
+		margins[-1] = (seg.light-390 if productive else -35)
+	# A supporting axis may be shaded itself while feeding productive tips.
+	for i in range(p.wood.size()-1,-1,-1):
+		var seg: Dictionary = p.wood[i]
+		if seg.state!="live":
+			continue
+		seg.loss = maxi(0,seg.loss-1) if margins[i]>=0 else seg.loss+1
+		if seg.loss>=2:
+			seg.leaf = false
+		if seg.parent>=0:
+			margins[seg.parent]+=margins[i]
+			supported[seg.parent]=true
+		if seg.loss>=5 and not supported[i] and seg.order>0:
+			seg.state="dry"
+			seg.dry_at=t
+			p.pruned+=1
+	clean(p)
+	return income
+
+# Remove the upper leader, or alternate basal axes on shrubs.
+static func cut(s: Dictionary,index := 0) -> int:
+	var p: Dictionary = s.plants[index]
+	var roots := []
+	var shrub: bool = p.gene[0]>1
+	var highest := 0.0
+	for i in p.wood.size():
+		var seg: Dictionary = p.wood[i]
+		if seg.state!="live":
+			continue
+		highest = maxf(highest,seg.end.y)
+		if seg.parent<0:
+			roots.append(i)
+	var severed := {}
+	var count := 0
+	for i in p.wood.size():
+		var seg: Dictionary = p.wood[i]
+		if seg.state=="gone":
+			continue
+		var remove: bool = (seg.parent<0 and roots.find(i)%2==0) if shrub else seg.end.y>highest*0.58
+		if remove or severed.has(seg.parent):
+			severed[i]=true
+			drop(p,seg)
+			count+=1
+	if count==0:
+		return 0
+	p.cuts+=1
+	clean(p)
+	if shrub:
+		for j in range(0,roots.size(),2):
+			bud(p,-1,Arch.axis(Vector3.UP,j*2.4+p.cuts,30),0,0,s.tick+1,1.0)
+	else:
+		var winner := -1
+		var best := -INF
+		for i in p.wood.size():
+			var seg: Dictionary = p.wood[i]
+			if seg.state!="live":
+				continue
+			var score: float = seg.end.y+seg.light*0.0003+minf(0.8,seg.order*0.6)
+			if score>best:
+				best=score
+				winner=i
+		if winner>=0:
+			var tip: Dictionary = p.wood[winner]
+			tip.loss=0
+			p.leader=p.next
+			bud(p,winner,((tip.end-tip.start).normalized()+Vector3.UP*1.8).normalized(),0,0,s.tick+1,1.0)
+	return count
 
 static func step(s: Dictionary, screen := 0, reverse := false) -> bool:
 	var grid := {}
@@ -153,20 +260,19 @@ static func step(s: Dictionary, screen := 0, reverse := false) -> bool:
 	for i in s.plants.size():
 		var p: Dictionary = s.plants[i]
 		for seg in p.wood:
-			grid[voxel(seg.end+origin(s,i))] = true
+			if seg.state=="gone":
+				continue
+			if seg.leaf:
+				grid[voxel(seg.end+origin(s,i))] = true
 			for cell in trace(seg,origin(s,i)):
 				occupied[cell] = true
 	for i in s.plants.size():
 		var p: Dictionary = s.plants[i]
 		var offset := origin(s,i)
-		var income := 0
-		for seg in p.wood:
-			seg.light = light(seg.end+offset,grid,screen)
-			if seg.load<=5:
-				income += seg.light*40/1000
+		var income := season(p,t,offset,grid,screen)
 		p.income += income
 		p.energy += income
-		var upkeep := mini(p.energy,p.wood.size()+p.mass/140)
+		var upkeep := mini(p.energy,p.wood.filter(func(w):return w.state=="live").size()+p.mass/140)
 		p.energy -= upkeep
 		p.spent += upkeep
 		var buds: Array = p.buds.duplicate()
@@ -174,6 +280,9 @@ static func step(s: Dictionary, screen := 0, reverse := false) -> bool:
 			buds.reverse()
 		var need := 0
 		for b in buds:
+			if b.parent>=0 and not p.wood[b.parent].leaf and p.wood[b.parent].loss>=2:
+				b.status = "dormant"
+				continue
 			if p.wood.size()>=LIMIT:
 				b.status = "limit"
 				continue
@@ -244,12 +353,15 @@ static func balanced(s: Dictionary) -> bool:
 	for p in s.plants:
 		if p.income!=p.energy+p.spent:
 			return false
-		food += p.mass
-		water += p.water
+		food += p.mass+p.litter
+		water += p.water+p.returned
 	return food==s.stock and water==s.stock
 
 # Local snapshot. Verify the pipe area, paid tissue and attachment chain.
 static func valid_body(p: Dictionary) -> bool:
+	var fallen := 0
+	var released := 0
+	var moisture := 0
 	var loads := []
 	var material := 0
 	var transport := 0
@@ -262,6 +374,16 @@ static func valid_body(p: Dictionary) -> bool:
 		var path: int = 0 if root else p.wood[seg.parent].path
 		if seg.start!=anchor or seg.path!=path+ceili(anchor.distance_to(seg.end)*1000):
 			return false
+		if seg.state not in ["live","dry","gone"] or (seg.state!="live" and seg.leaf):
+			return false
+		if not root and seg.state!="gone" and p.wood[seg.parent].state=="gone":
+			return false
+		if seg.tissue!=(ceili(seg.path/100.0)-ceili(path/100.0))*seg.load or seg.moisture!=ceili(ceili(seg.path/100.0)/3.0):
+			return false
+		moisture+=seg.moisture
+		if seg.state=="gone":
+			fallen+=seg.tissue
+			released+=seg.moisture
 		loads.append(1)
 		material += ceili(seg.path/100.0)
 		transport += ceili(seg.path/400.0)
@@ -274,7 +396,11 @@ static func valid_body(p: Dictionary) -> bool:
 	for b in p.buds:
 		if b.parent>=p.wood.size() or b.parent< -1:
 			return false
-	return material==p.mass and transport==p.transport
+		if b.parent>=0 and p.wood[b.parent].state!="live":
+			return false
+	if fallen!=p.litter or released!=p.returned or moisture!=p.water+released:
+		return false
+	return material==p.mass+p.litter and transport==p.transport
 
 static func restore(bytes: PackedByteArray) -> Dictionary:
 	if bytes.size()<=32 or Record.checksum(bytes.slice(32))!=bytes.slice(0,32):
