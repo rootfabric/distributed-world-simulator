@@ -1,0 +1,19 @@
+Godot Engine v4.7.1.stable.double.custom_build.a13da4feb (2026-07-13 21:00:28 UTC) - https://godotengine.org
+
+4 tiers [64, 32, 32] habits [16, 16, 16, 16, 16, 16, 16, 16] shared 0 segments 1588 births 128 us 38912
+16 tiers [156, 43, 32] habits [16, 16, 17, 26, 52, 31, 36, 37] shared 43 segments 7240 births 231 us 76137
+44 tiers [416, 154, 53] habits [28, 25, 45, 109, 124, 95, 95, 102] shared 197 segments 18568 births 806 us 241547
+71 tiers [472, 274, 83] habits [36, 47, 75, 199, 123, 134, 112, 103] shared 305 segments 34946 births 1426 us 262650
+72 tiers [460, 261, 85] habits [38, 47, 75, 186, 122, 133, 110, 95] shared 288 segments 36786 births 1443 us 628725
+100 tiers [484, 310, 108] habits [53, 55, 79, 231, 137, 125, 141, 81] shared 330 segments 51614 births 2118 us 358571
+120 tiers [468, 305, 116] habits [59, 57, 81, 224, 140, 128, 132, 68] shared 318 segments 48975 births 2539 us 346415
+131 tiers [344, 262, 117] habits [60, 57, 64, 198, 92, 108, 95, 49] shared 218 segments 43295 births 2665 us 224465
+160 tiers [456, 298, 130] habits [65, 65, 72, 226, 119, 129, 137, 71] shared 312 segments 48178 births 3375 us 437589
+180 tiers [480, 320, 112] habits [61, 51, 76, 244, 121, 138, 139, 82] shared 333 segments 41646 births 3866 us 746740
+200 tiers [482, 330, 117] habits [64, 53, 88, 242, 119, 139, 142, 82] shared 348 segments 48720 births 4319 us 533768
+220 tiers [459, 315, 125] habits [75, 50, 88, 227, 105, 141, 137, 76] shared 321 segments 45122 births 4770 us 538959
+300 tiers [484, 319, 141] habits [86, 55, 114, 205, 113, 141, 144, 86] shared 346 segments 47760 births 6566 us 312430
+320 tiers [487, 326, 147] habits [90, 57, 117, 209, 120, 141, 143, 83] shared 354 segments 47593 births 7041 us 304492
+400 tiers [481, 320, 138] habits [94, 44, 139, 181, 115, 144, 143, 79] shared 342 segments 45638 births 8846 us 304332
+480 tiers [449, 292, 145] habits [97, 48, 133, 159, 99, 136, 132, 82] shared 315 segments 44588 births 10586 us 273533
+PASS median/p99 us 309764 633280 peak 1152749787

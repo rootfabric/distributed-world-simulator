@@ -1,0 +1,46 @@
+Godot Engine v4.7.1.stable.double.custom_build.a13da4feb (2026-07-13 21:00:28 UTC) - https://godotengine.org
+
+4 tiers [16, 8, 8] habits [4, 4, 4, 4, 4, 4, 4, 4] shared 0 segments 402 births 32 us 12715
+16 tiers [43, 9, 8] habits [4, 4, 5, 4, 17, 8, 8, 10] shared 15 segments 1827 births 60 us 16267
+44 tiers [105, 39, 13] habits [5, 8, 12, 27, 41, 19, 14, 31] shared 49 segments 4737 births 205 us 40123
+71 tiers [121, 71, 19] habits [7, 12, 27, 44, 33, 32, 28, 28] shared 81 segments 8698 births 366 us 56121
+72 tiers [117, 68, 19] habits [7, 12, 27, 41, 31, 32, 27, 27] shared 75 segments 9189 births 368 us 155204
+100 tiers [122, 78, 22] habits [7, 15, 31, 47, 30, 36, 34, 22] shared 83 segments 12326 births 524 us 48693
+120 tiers [116, 75, 27] habits [8, 19, 40, 35, 29, 34, 31, 22] shared 77 segments 11122 births 637 us 67271
+131 tiers [89, 68, 26] habits [7, 19, 36, 32, 18, 33, 22, 16] shared 58 segments 10950 births 675 us 46533
+160 tiers [121, 88, 32] habits [11, 21, 42, 46, 34, 32, 36, 19] shared 89 segments 13186 births 850 us 67163
+180 tiers [124, 92, 25] habits [7, 18, 45, 47, 28, 41, 35, 20] shared 94 segments 11464 births 983 us 125620
+200 tiers [116, 84, 29] habits [8, 21, 39, 45, 24, 40, 34, 18] shared 83 segments 12139 births 1083 us 75947
+220 tiers [118, 81, 30] habits [11, 19, 37, 44, 22, 37, 39, 20] shared 86 segments 11026 births 1200 us 104301
+300 tiers [121, 86, 33] habits [11, 22, 41, 45, 29, 36, 36, 20] shared 89 segments 11909 births 1653 us 78217
+320 tiers [122, 90, 36] habits [12, 24, 41, 49, 26, 37, 35, 24] shared 100 segments 12577 births 1779 us 96212
+400 tiers [120, 88, 39] habits [17, 22, 41, 47, 26, 37, 33, 24] shared 92 segments 12930 births 2226 us 89154
+500 tiers [126, 90, 41] habits [23, 18, 56, 34, 26, 38, 38, 24] shared 98 segments 12970 births 2807 us 84223
+600 tiers [119, 85, 39] habits [21, 18, 51, 34, 27, 38, 32, 22] shared 89 segments 12725 births 3343 us 120272
+700 tiers [120, 86, 40] habits [24, 16, 58, 28, 31, 38, 29, 22] shared 92 segments 12147 births 3925 us 130362
+800 tiers [122, 89, 46] habits [34, 12, 54, 35, 28, 35, 40, 19] shared 97 segments 13825 births 4514 us 145031
+900 tiers [119, 88, 40] habits [29, 11, 60, 28, 27, 35, 39, 18] shared 92 segments 13148 births 5077 us 148946
+1000 tiers [123, 94, 37] habits [27, 10, 63, 31, 32, 31, 40, 20] shared 102 segments 12664 births 5655 us 113487
+1100 tiers [124, 81, 36] habits [24, 12, 49, 32, 30, 36, 41, 17] shared 88 segments 12229 births 6215 us 117189
+1200 tiers [117, 85, 39] habits [30, 9, 49, 36, 34, 30, 35, 18] shared 90 segments 12862 births 6792 us 97700
+1300 tiers [120, 84, 45] habits [35, 10, 50, 34, 26, 32, 41, 21] shared 94 segments 13270 births 7380 us 92183
+1400 tiers [121, 82, 52] habits [40, 12, 49, 33, 27, 37, 35, 22] shared 96 segments 13896 births 7931 us 65646
+1500 tiers [126, 82, 46] habits [32, 14, 49, 33, 31, 36, 38, 21] shared 95 segments 12885 births 8502 us 109704
+1600 tiers [125, 86, 38] habits [23, 15, 49, 37, 36, 31, 42, 16] shared 97 segments 12109 births 9064 us 70395
+1700 tiers [120, 84, 40] habits [23, 17, 45, 39, 38, 32, 31, 19] shared 87 segments 13291 births 9646 us 60802
+1800 tiers [115, 77, 45] habits [24, 21, 43, 34, 31, 30, 33, 21] shared 84 segments 12382 births 10215 us 62565
+1900 tiers [120, 90, 38] habits [20, 18, 46, 44, 25, 28, 39, 28] shared 91 segments 13371 births 10810 us 77314
+2000 tiers [119, 84, 44] habits [24, 20, 53, 31, 35, 31, 30, 23] shared 91 segments 13119 births 11380 us 59521
+2100 tiers [124, 85, 40] habits [24, 16, 52, 33, 41, 28, 34, 21] shared 97 segments 11867 births 11958 us 54712
+2200 tiers [119, 91, 43] habits [29, 14, 62, 29, 32, 29, 38, 20] shared 91 segments 13449 births 12542 us 62583
+2300 tiers [120, 85, 43] habits [28, 15, 58, 27, 34, 27, 34, 25] shared 94 segments 13018 births 13117 us 56457
+2400 tiers [117, 85, 41] habits [28, 13, 54, 31, 30, 35, 30, 22] shared 91 segments 12878 births 13688 us 51933
+2500 tiers [120, 87, 39] habits [29, 10, 59, 28, 32, 32, 36, 20] shared 89 segments 12589 births 14269 us 56304
+2600 tiers [122, 80, 35] habits [26, 9, 54, 26, 35, 29, 31, 27] shared 88 segments 11697 births 14840 us 76702
+2700 tiers [120, 93, 35] habits [27, 8, 59, 34, 29, 33, 32, 26] shared 99 segments 12647 births 15421 us 52791
+2800 tiers [119, 92, 41] habits [33, 8, 55, 37, 30, 32, 31, 26] shared 97 segments 12814 births 16014 us 59546
+2900 tiers [123, 93, 32] habits [28, 4, 54, 39, 28, 28, 37, 30] shared 100 segments 13153 births 16577 us 69372
+3000 tiers [116, 81, 31] habits [28, 3, 49, 32, 29, 28, 32, 27] shared 86 segments 11229 births 17154 us 60308
+3100 tiers [117, 83, 40] habits [38, 2, 47, 36, 29, 27, 31, 30] shared 84 segments 12058 births 17749 us 54418
+3200 tiers [116, 83, 38] habits [37, 1, 52, 31, 32, 30, 30, 24] shared 84 segments 12839 births 18315 us 54396
+PASS median/p99 us 70686 166695 peak 450911955
