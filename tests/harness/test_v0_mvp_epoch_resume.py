@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from datetime import datetime, timedelta
 import json
+import jsonschema
 from pathlib import Path
 import unittest
 
@@ -248,6 +249,13 @@ class MVPEpochResumeTests(unittest.TestCase):
             self.assertFalse(blocked["runtime_authorized"])
             self.assertTrue(blocked["next"]["role_exit_allowed"])
             self.assertFalse(blocked["next"]["mission_exit_allowed"])
+            code, planned = self.cli(root, "plan")
+            self.assertEqual(0, code, planned)
+            schema = fixtures.ROOT / "validation/harness/control-development-output.schema.v1.json"
+            jsonschema.validate(planned, json.loads(schema.read_bytes()))
+            self.assertEqual(blocked["drive"]["next_action"], planned["plan"]["next_action"])
+            self.assertEqual(0, planned["plan"]["autonomous_runtime_workers"])
+            self.assertEqual("FORBIDDEN", planned["plan"]["v0_mvp_gate"]["runtime_mutation"])
 
             _, event_subject, audited_main = self.append_post_progress_audit(root)
             self.assertNotEqual(event_subject, audited_main)

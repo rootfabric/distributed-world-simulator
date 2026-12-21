@@ -378,6 +378,11 @@ def _validate_event_git_provenance(
         raise ContractValidationError("EVENT_PATH_COUNT_MISMATCH")
     if not event_paths:
         raise ContractValidationError("EVENT_LEDGER_EMPTY")
+    # Check original paths before _repo_relative resolves a link, including
+    # Windows junctions to another tracked work order in the same checkout.
+    for path in event_paths:
+        if path.is_symlink() or path.resolve() != path.absolute():
+            raise ContractValidationError(f"EVENT_WORKTREE_MUTATION_DETECTED:{path.name}")
     # Compute proofs here. Callers cannot pass a set of exempt paths.
     proven = {}
     if execution_dir is not None and work_order is not None:

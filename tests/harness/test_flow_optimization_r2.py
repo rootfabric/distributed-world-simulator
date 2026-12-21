@@ -1,7 +1,7 @@
 """Real Git regressions for the fast path and non-authorizing development view."""
 from __future__ import annotations
 
-from contextlib import redirect_stdout
+from contextlib import nullcontext, redirect_stdout
 from fnmatch import fnmatchcase
 from io import StringIO
 import json
@@ -128,6 +128,27 @@ class GitFlowTests(unittest.TestCase):
         tip = self.commit("other subject")
         with scoped_reads(self.root), self.assertRaisesRegex(ContractValidationError, "EVENT_SUBJECT_NOT_ANCESTOR"):
             _validate_event_git_provenance(self.root, [path], [event], tip)
+
+    def test_parent_link_cannot_substitute_event_from_another_work_order(self):
+        other = dict(self.event, event_id="other")
+        self.save(PREFIX + "-other/0001.json", json.dumps(other).encode())
+        tip = self.commit("another work order")
+        path = self.root / EVENT
+        directory = path.parent
+        other_dir = self.root / (PREFIX + "-other")
+        self.git("update-index", "--assume-unchanged", "--", EVENT)
+        path.unlink()
+        directory.rmdir()
+        if sys.platform == "win32":
+            import _winapi
+            _winapi.CreateJunction(str(other_dir), str(directory))
+        else:
+            directory.symlink_to(other_dir, target_is_directory=True)
+        self.assertEqual(other, json.loads(path.read_bytes()))
+        for batch in (True, False):
+            with self.subTest(batch=batch), (scoped_reads(self.root) if batch else nullcontext()):
+                with self.assertRaisesRegex(ContractValidationError, "EVENT_WORKTREE_MUTATION"):
+                    _validate_event_git_provenance(self.root, [path], [other], tip)
 
     def test_concurrent_main_update_during_acceptance_cannot_mix_snapshots(self):
         state = {"active_work_order": {"goal_checkpoint": "EXAMPLE"},

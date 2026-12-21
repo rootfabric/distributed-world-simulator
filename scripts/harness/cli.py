@@ -198,6 +198,18 @@ def main(argv: list[str] | None = None) -> int:
                 state["active_work_order"],
                 state["reduced_work_order"],
             )
+            # A historical dispatch is not a lease on a moved base. Keep
+            # the static checkpoint plan, but suppress stale worker advice.
+            if state["epoch"]["validation"]["action"] != "CONTINUE":
+                plan = state["plan"]
+                plan.update(mode="PLANNING_ONLY", autonomous_runtime_workers=0,
+                            next_action=continuation["next_action"])
+                for name, gate in plan.items():
+                    if name.endswith("_gate") and isinstance(gate, dict):
+                        gate.update(status="EPOCH_NOT_CONTINUABLE", runtime_mutation="FORBIDDEN")
+                if "c22_dry_run" in plan:
+                    plan["c22_dry_run"].update(status="BLOCKED", branch_creation="FORBIDDEN",
+                                               reason="EPOCH_NOT_CONTINUABLE")
         elif args.mode == "resume":
             state["resume"] = {
                 "active_epoch": state["epoch"]["epoch_id"],
