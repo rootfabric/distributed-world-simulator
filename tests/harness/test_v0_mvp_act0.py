@@ -97,6 +97,20 @@ class MVPAct0Tests(base.MVPAct0Tests):
             shutil.rmtree(tmp, ignore_errors=True)
 
 
+    def test_adopted_control_routes_to_mvp_and_requires_epoch_audit(self):
+        # The frozen ACT0 module predates the Director-first movement policy.
+        with self.fixture(adopted=True) as root:
+            code, payload = self.cli(root, "drive")
+            self.assertEqual(0, code, payload)
+            self.assertEqual(MVP, payload["selected_checkpoint"])
+            self.assertEqual("MAIN_MOVED_REVIEW_REQUIRED", payload["epoch"]["validation"]["status"])
+            self.assertTrue(payload["continuation_blocked"])
+            self.assertFalse(payload["next"]["mission_complete"])
+            self.assertEqual("DIRECTOR", payload["next"]["next_actor"])
+            self.assertEqual("RUN_MAIN_MOVEMENT_EPOCH_AUDIT_AND_ROUTE_RESULT", payload["next"]["next_action"])
+            code, closed = self.cli(root, "close-mission")
+            self.assertEqual(8, code, closed)
+
     def test_all_p7_execution_and_acceptance_blobs_are_unchanged(self):
         """Freeze the accepted V0 merge, without reserving successor runtime forever."""
         current_main = git(ROOT, "rev-parse", "origin/main")
