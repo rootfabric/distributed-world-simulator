@@ -1,0 +1,6 @@
+Godot Engine v4.7.1.stable.double.custom_build.a13da4feb (2026-07-13 21:00:28 UTC) - https://godotengine.org
+
+20260912 all layers 53 living genomes 58 regrew 30/30 new mature 18/20 recruiting forms 8
+20260913 all layers 54 living genomes 57 regrew 27/27 new mature 14/17 recruiting forms 8
+20260914 all layers 51 living genomes 62 regrew 28/28 new mature 15/18 recruiting forms 8
+20260915 all layers 55 living genomes 59 regrew 23/24 new mature 17/22 recruiting forms 8

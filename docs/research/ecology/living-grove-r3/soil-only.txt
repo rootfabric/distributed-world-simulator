@@ -1,0 +1,10 @@
+Godot Engine v4.7.1.stable.double.custom_build.a13da4feb (2026-07-13 21:00:28 UTC) - https://godotengine.org
+
+10 [4, 4, 4, 4, 7, 5, 7, 6] bank 39 born 41 elapsed 293
+40 [9, 8, 15, 24, 12, 22, 12, 13] bank 591 born 143 elapsed 2405
+100 [16, 23, 25, 37, 13, 26, 22, 3] bank 698 born 340 elapsed 5623
+151 [10, 33, 26, 37, 10, 11, 37, 4] bank 563 born 521 elapsed 8660
+200 [8, 43, 31, 32, 11, 6, 41, 3] bank 523 born 693 elapsed 11580
+500 [11, 47, 33, 29, 5, 0, 45, 7] bank 481 born 1733 elapsed 29766
+1000 [1, 55, 32, 28, 0, 0, 52, 9] bank 477 born 3451 elapsed 61346
+GROVE COMPLETE late recruitment [22, 233, 231, 221, 12, 0, 869, 130]
