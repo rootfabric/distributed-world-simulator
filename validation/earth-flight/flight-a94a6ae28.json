@@ -1,0 +1,97 @@
+{
+  "subject": "a94a6ae28443de5d46fbfb1f0f9b446e42357228",
+  "base": "50fea52194066bf7f46fdc8c4943afd9e78c8396",
+  "scene": "res://scenes/research/earth_flight/earth.tscn",
+  "godot": "4.7.1.stable.double.custom_build.a13da4feb",
+  "renderer": "OpenGL API 3.3.0 NVIDIA 610.88 - Compatibility - Using Device: NVIDIA - NVIDIA GeForce RTX 4060",
+  "headless": "EARTH_FLIGHT_TEST PASS",
+  "clock": "Time.get_ticks_usec / _process",
+  "routes": {
+    "straight": {
+      "altitude": 0,
+      "frames": 4281,
+      "max_ms": 38.955,
+      "median_ms": 6.06,
+      "orbit_m": 12800000,
+      "over_50_ms": 0,
+      "p95_ms": 6.251,
+      "p99_ms": 6.678,
+      "phases": {
+        "down": {
+          "frames": 2146,
+          "max_ms": 8.36,
+          "p99_ms": 6.669
+        },
+        "up": {
+          "frames": 2135,
+          "max_ms": 38.955,
+          "p99_ms": 6.678
+        }
+      },
+      "slow_frames": [
+        [
+          "up",
+          3915754.8552034,
+          38.955
+        ]
+      ],
+      "traverse_m": 0,
+      "viewport": "(1280, 720)"
+    },
+    "long": {
+      "altitude": 0,
+      "frames": 5035,
+      "max_ms": 7.748,
+      "median_ms": 6.059,
+      "orbit_m": 12800000,
+      "over_50_ms": 0,
+      "p95_ms": 6.246,
+      "p99_ms": 6.427,
+      "phases": {
+        "down": {
+          "frames": 2146,
+          "max_ms": 7.245,
+          "p99_ms": 6.342
+        },
+        "side": {
+          "frames": 743,
+          "max_ms": 7.748,
+          "p99_ms": 6.622
+        },
+        "up": {
+          "frames": 2146,
+          "max_ms": 7.4,
+          "p99_ms": 6.497
+        }
+      },
+      "slow_frames": [],
+      "traverse_m": 9063674.64316319,
+      "viewport": "(1280, 720)"
+    },
+    "repeat": {
+      "altitude": 0,
+      "frames": 4292,
+      "max_ms": 16.834,
+      "median_ms": 6.06,
+      "orbit_m": 12800000,
+      "over_50_ms": 0,
+      "p95_ms": 6.176,
+      "p99_ms": 6.331,
+      "phases": {
+        "down": {
+          "frames": 2147,
+          "max_ms": 8.064,
+          "p99_ms": 6.459
+        },
+        "up": {
+          "frames": 2145,
+          "max_ms": 16.834,
+          "p99_ms": 6.281
+        }
+      },
+      "slow_frames": [],
+      "traverse_m": 0,
+      "viewport": "(1280, 720)"
+    }
+  }
+}
