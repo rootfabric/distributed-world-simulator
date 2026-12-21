@@ -1,0 +1,267 @@
+{
+  "head": "87bc6d6a071d72643b41b461d0e4dcf9e1a3a054",
+  "run": "earth-pair-10d9610969",
+  "passed": true,
+  "server": {
+    "event": "ready",
+    "tick": 0,
+    "time_ms": 1797856908294,
+    "m3": 33852,
+    "items": 100,
+    "workers": {
+      "A": 22612,
+      "B": 32644
+    }
+  },
+  "clients": {
+    "a": 30608,
+    "b": 34108
+  },
+  "impacts": [
+    {
+      "actor": "a",
+      "serial": 2,
+      "site": 0,
+      "target": 80
+    },
+    {
+      "actor": "b",
+      "serial": 1,
+      "site": 1,
+      "target": 11
+    },
+    {
+      "actor": "b",
+      "serial": 2,
+      "site": 2,
+      "target": 11
+    },
+    {
+      "actor": "b",
+      "serial": 3,
+      "site": 2,
+      "target": 17
+    }
+  ],
+  "trace": [
+    {
+      "blocked": {
+        "x": -5.0,
+        "y": 0.0,
+        "z": -7.63
+      }
+    },
+    {
+      "settled": 0,
+      "copies": [
+        {
+          "bakes": 3.0,
+          "count": 560.0,
+          "decks": 4.0,
+          "digest": "336ae49f447afe365d30969bdac68a3886edf3381b341beaafa0a32df9015360",
+          "hits": 1.0,
+          "lost": 25.0,
+          "moving": 0.0,
+          "name": "Кирпичный дом",
+          "packed": 1.0,
+          "phase": 0.0,
+          "removed": 43.0,
+          "roofs": 8.0,
+          "site": 0.0
+        },
+        {
+          "bakes": 3.0,
+          "count": 560.0,
+          "decks": 4.0,
+          "digest": "336ae49f447afe365d30969bdac68a3886edf3381b341beaafa0a32df9015360",
+          "hits": 1.0,
+          "lost": 25.0,
+          "moving": 0.0,
+          "name": "Кирпичный дом",
+          "packed": 1.0,
+          "phase": 0.0,
+          "removed": 43.0,
+          "roofs": 8.0,
+          "site": 0.0
+        }
+      ]
+    },
+    {
+      "settled": 1,
+      "copies": [
+        {
+          "bakes": 5.0,
+          "count": 275.0,
+          "decks": 2.0,
+          "digest": "3a2bd58f1cb4f786643e34e04a1313134f5fa8688ba9c03ebad6be3926177e02",
+          "hits": 1.0,
+          "lost": 24.0,
+          "moving": 0.0,
+          "name": "Бетонный дом",
+          "packed": 1.0,
+          "phase": 0.0,
+          "removed": 28.0,
+          "roofs": 2.0,
+          "site": 1.0
+        },
+        {
+          "bakes": 5.0,
+          "count": 275.0,
+          "decks": 2.0,
+          "digest": "3a2bd58f1cb4f786643e34e04a1313134f5fa8688ba9c03ebad6be3926177e02",
+          "hits": 1.0,
+          "lost": 24.0,
+          "moving": 0.0,
+          "name": "Бетонный дом",
+          "packed": 1.0,
+          "phase": 0.0,
+          "removed": 28.0,
+          "roofs": 2.0,
+          "site": 1.0
+        }
+      ]
+    },
+    {
+      "settled": 2,
+      "copies": [
+        {
+          "bakes": 3.0,
+          "count": 699.0,
+          "decks": 5.0,
+          "digest": "c2c0b4c738814b77684062a6d3c16890abbae4f497613ff040e25c5a3547c27b",
+          "hits": 1.0,
+          "lost": 75.0,
+          "moving": 0.0,
+          "name": "Башня",
+          "packed": 1.0,
+          "phase": 0.0,
+          "removed": 79.0,
+          "roofs": 2.0,
+          "site": 2.0
+        },
+        {
+          "bakes": 3.0,
+          "count": 699.0,
+          "decks": 5.0,
+          "digest": "c2c0b4c738814b77684062a6d3c16890abbae4f497613ff040e25c5a3547c27b",
+          "hits": 1.0,
+          "lost": 75.0,
+          "moving": 0.0,
+          "name": "Башня",
+          "packed": 1.0,
+          "phase": 0.0,
+          "removed": 79.0,
+          "roofs": 2.0,
+          "site": 2.0
+        }
+      ]
+    },
+    {
+      "settled": 2,
+      "copies": [
+        {
+          "bakes": 50.0,
+          "count": 699.0,
+          "decks": 23.0,
+          "digest": "b4b9af33261cca648cafe79b96cdb1af9a3a34b437ce85daca4b88fcbdea6e68",
+          "hits": 2.0,
+          "lost": 231.0,
+          "moving": 0.0,
+          "name": "Башня",
+          "packed": 2.0,
+          "phase": 0.0,
+          "removed": 254.0,
+          "roofs": 8.0,
+          "site": 2.0
+        },
+        {
+          "bakes": 50.0,
+          "count": 699.0,
+          "decks": 23.0,
+          "digest": "b4b9af33261cca648cafe79b96cdb1af9a3a34b437ce85daca4b88fcbdea6e68",
+          "hits": 2.0,
+          "lost": 231.0,
+          "moving": 0.0,
+          "name": "Башня",
+          "packed": 2.0,
+          "phase": 0.0,
+          "removed": 254.0,
+          "roofs": 8.0,
+          "site": 2.0
+        }
+      ]
+    },
+    {
+      "returned": 2,
+      "buildings": [
+        {
+          "bakes": 3.0,
+          "count": 560.0,
+          "decks": 4.0,
+          "digest": "336ae49f447afe365d30969bdac68a3886edf3381b341beaafa0a32df9015360",
+          "hits": 1.0,
+          "lost": 25.0,
+          "moving": 0.0,
+          "name": "Кирпичный дом",
+          "packed": 1.0,
+          "phase": 0.0,
+          "removed": 43.0,
+          "roofs": 8.0,
+          "site": 0.0
+        },
+        {
+          "bakes": 5.0,
+          "count": 275.0,
+          "decks": 2.0,
+          "digest": "3a2bd58f1cb4f786643e34e04a1313134f5fa8688ba9c03ebad6be3926177e02",
+          "hits": 1.0,
+          "lost": 24.0,
+          "moving": 0.0,
+          "name": "Бетонный дом",
+          "packed": 1.0,
+          "phase": 0.0,
+          "removed": 28.0,
+          "roofs": 2.0,
+          "site": 1.0
+        },
+        {
+          "bakes": 50.0,
+          "count": 699.0,
+          "decks": 23.0,
+          "digest": "b4b9af33261cca648cafe79b96cdb1af9a3a34b437ce85daca4b88fcbdea6e68",
+          "hits": 2.0,
+          "lost": 231.0,
+          "moving": 0.0,
+          "name": "Башня",
+          "packed": 2.0,
+          "phase": 0.0,
+          "removed": 254.0,
+          "roofs": 8.0,
+          "site": 2.0
+        }
+      ]
+    }
+  ],
+  "images": {
+    "before": {
+      "file": "a/skyline.png",
+      "sha256": "2820cb27aa4d3ac0f03fe46e85913f5f497fc35fde022e68aa8e4841ae1416c9"
+    },
+    "after": {
+      "file": "a/second-after.png",
+      "sha256": "084d7b4b0ceefb7648c21d030171eabc31c0bab6fa9c700eb5c3375143e3a7a4"
+    },
+    "pickaxe": {
+      "file": "b/street.png",
+      "sha256": "53496d06d784b94b38df3b8c872e3ea631fbaffdb22ab30c551f2d2e5c835d66"
+    },
+    "observer": {
+      "file": "b/brick-after.png",
+      "sha256": "6f06e3ca886195ab8de349b6fe5999e545e5c80d5f626401217c11f5238eeb86"
+    },
+    "fall": {
+      "file": "b/second-fall.png",
+      "sha256": "4f85477940d1d6ea323be45d716255396962ca112e003266c9f06f5e821b1efd"
+    }
+  }
+}
