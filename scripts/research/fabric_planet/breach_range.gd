@@ -92,6 +92,10 @@ func _hud() -> void:
 	controls = _label(46,849,"",16,DIM)
 
 
+func _new_world() -> World:
+	return World.new()
+
+
 func _reset(play := false) -> void:
 	flight.clear()
 	selected.clear()
@@ -100,7 +104,7 @@ func _reset(play := false) -> void:
 	schedule.active.clear()
 	if world:
 		world.free()
-	world = World.new()
+	world = _new_world()
 	add_child(world)
 	walking = false
 	crossed = false
@@ -172,7 +176,7 @@ func _refresh() -> void:
 	var kg := world.total()
 	state.text = "Секций   %d     •     "%count+("Показ" if auto else ("Движение" if world.busy() or flight else "Покой"))
 	metric.text = ("В секциях   %.1f кг         Отделено   %.1f кг"%[kg,world.accounted()-kg]).replace(".",",")
-	setting.text = "Клин   /   %d ед."%CUT_WORK if tool==3 else "%d кг    ×    %d м/с      %d Дж"%[WEIGHT[tool],speed,WEIGHT[tool]*speed*speed/2]
+	setting.text = "Клин   /   %d ед."%CUT_WORK if tool>=3 else "%d кг    ×    %d м/с      %d Дж"%[WEIGHT[tool],speed,WEIGHT[tool]*speed*speed/2]
 	angle.text = "T   "+("Вертикаль" if vertical else "Горизонталь")
 	controls.text = "ЛКМ   удар в точку       Пробел   удар по центру / повтор клина       Колесо   скорость       ПКМ   камера       Z   масштаб"
 	if walking:
@@ -258,6 +262,17 @@ func _feedback(point: Vector3,heavy: bool) -> void:
 	_refresh()
 
 
+func _demo_step() -> void:
+	if stage<=5:
+		_choose(1 if stage==1 else (2 if stage==2 else 3))
+		_act(_center())
+		if stage==2:
+			timer = 1.55
+	else:
+		auto = false
+		_refresh()
+
+
 func _physics_process(dt: float) -> void:
 	if flight:
 		flight.distance -= speed*dt
@@ -281,14 +296,7 @@ func _physics_process(dt: float) -> void:
 		if timer<=0:
 			timer = 0.92
 			stage += 1
-			if stage<=5:
-				_choose(1 if stage==1 else (2 if stage==2 else 3))
-				_act(_center())
-				if stage==2:
-					timer = 1.55
-			else:
-				auto = false
-				_refresh()
+			_demo_step()
 	if walking:
 		var axis := Vector3(int(Input.is_physical_key_pressed(KEY_D))-int(Input.is_physical_key_pressed(KEY_A)),0,
 			int(Input.is_physical_key_pressed(KEY_S))-int(Input.is_physical_key_pressed(KEY_W)))

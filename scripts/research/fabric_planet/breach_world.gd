@@ -22,8 +22,12 @@ var last_groups := 0
 func _ready() -> void:
 	add_child(debris)
 	debris.color = Color("958d83")
-	var slab := Plate.new()
+	var slab := _new_slab()
 	_install(slab,Transform3D.IDENTITY,false,Vector3.ZERO,Vector3.ZERO)
+
+
+func _new_slab() -> Plate:
+	return Plate.new()
 
 
 func _node(parts: Array,at: Transform3D,dynamic: bool,_tint: Color) -> PhysicsBody3D:
@@ -48,15 +52,19 @@ func _node(parts: Array,at: Transform3D,dynamic: bool,_tint: Color) -> PhysicsBo
 			col.shape = shape
 			body.add_child(col)
 	else:
-		var col := CollisionShape3D.new()
-		col.position = -item.center
-		var shape := ConcavePolygonShape3D.new()
-		shape.backface_collision = true
-		shape.set_faces(item.skin.vertices)
-		col.shape = shape
-		body.add_child(col)
+		body.add_child(_static_collider(item))
 	add_child(body)
 	return body
+
+
+func _static_collider(item: Dictionary) -> CollisionShape3D:
+	var col := CollisionShape3D.new()
+	col.position = -item.center
+	var shape := ConcavePolygonShape3D.new()
+	shape.backface_collision = true
+	shape.set_faces(item.skin.vertices)
+	col.shape = shape
+	return col
 
 
 func _lines(item: Dictionary) -> void:
@@ -73,13 +81,9 @@ func overlay(on: bool) -> void:
 func _install(slab: Plate,frame: Transform3D,moving: bool,v: Vector3,w: Vector3) -> void:
 	var skin := PlateSurface.new()
 	var mesh := Target._mesh(skin.build(slab),Color.WHITE)
-	var paint := ShaderMaterial.new()
-	paint.shader = preload("mono_finish.gdshader")
-	paint.set_shader_parameter("base",Color("a8a49c"))
-	paint.set_shader_parameter("local_plate",true)
-	mesh.surface_set_material(0,paint)
+	mesh.surface_set_material(0,_finish())
 	serial += 1
-	var item := {"uid":serial,"kg":slab.mass,"center":slab.center,"slab":slab,"skin":skin,"mesh":mesh}
+	var item := {"uid":serial,"kg":slab.mass,"center":slab.center,"slab":slab,"skin":skin,"mesh":mesh,"fixed":not moving}
 	sections[serial] = item
 	var at := frame.translated_local(slab.center)
 	if moving:
@@ -90,6 +94,14 @@ func _install(slab: Plate,frame: Transform3D,moving: bool,v: Vector3,w: Vector3)
 	else:
 		var body := _node([item],at,false,color)
 		parked.append({"body":body,"parts":[item],"kg":item.kg,"color":color})
+
+
+func _finish() -> ShaderMaterial:
+	var paint := ShaderMaterial.new()
+	paint.shader = preload("mono_finish.gdshader")
+	paint.set_shader_parameter("base",Color("a8a49c"))
+	paint.set_shader_parameter("local_plate",true)
+	return paint
 
 
 func frame_of(item: Dictionary) -> Transform3D:
@@ -161,6 +173,10 @@ func _retire(item: Dictionary) -> void:
 	item.body.free()
 
 
+func _fixed_base() -> bool:
+	return false
+
+
 func _replace(item: Dictionary,children: Array,axis: Vector3) -> void:
 	var frame := frame_of(item)
 	var moving := item.body is RigidBody3D
@@ -171,6 +187,8 @@ func _replace(item: Dictionary,children: Array,axis: Vector3) -> void:
 	# Only a nearby piece may lose support when the parent disappears.
 	for i in range(parked.size()-1,-1,-1):
 		var other: Dictionary = parked[i].parts[0]
+		if _fixed_base() and other.fixed:
+			continue
 		if region.intersects(frame_of(other)*other.mesh.get_aabb()):
 			unpark(i)
 	for i in range(debris.parked.size()-1,-1,-1):
@@ -203,7 +221,13 @@ func _replace(item: Dictionary,children: Array,axis: Vector3) -> void:
 		var velocity := v+w.cross(frame.basis*(child.center-item.center))
 		velocity += (kicks[i]-mean)*1.38
 		var on_base := child.boxes.any(func(box):return box.position.y==0)
-		_install(child,frame,moving or large.size()>1 or not on_base,velocity,w)
+		var released := moving or large.size()>1 or not on_base
+		if _fixed_base():
+			released = not item.fixed or not on_base
+			if released and item.fixed:
+				# Clear the joint while gravity takes over. The foundation absorbs recoil.
+				velocity = frame.basis*Vector3(0,0.16,2.35)
+		_install(child,frame,released,velocity,w)
 
 
 func fire(uid: int,at: Vector2,energy: float) -> bool:

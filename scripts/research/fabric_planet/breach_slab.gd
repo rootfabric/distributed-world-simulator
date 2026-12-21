@@ -12,6 +12,10 @@ func _components() -> Array:
 	return []
 
 
+func _material(_key: int) -> Dictionary:
+	return CONCRETE
+
+
 func _join(g: Graph,a: int,b: int,id: int,vertical: bool) -> void:
 	var key := edge(id%NX,id/NX,vertical)
 	var damage: float = bonds.get(key,0.0)
@@ -22,7 +26,7 @@ func _join(g: Graph,a: int,b: int,id: int,vertical: bool) -> void:
 		return
 	var c := point(id)-Vector2(P*0.5,0) if vertical else point(id)-Vector2(0,P*0.5)
 	var axis := Vector3.RIGHT if vertical else Vector3.UP
-	var index := g.connect_parts(a,b,Vector3(c.x,c.y,overlap*0.5),axis,overlap*P,CONCRETE)
+	var index := g.connect_parts(a,b,Vector3(c.x,c.y,overlap*0.5),axis,overlap*P,_material(key))
 	g.bonds[index].damage = damage
 	g.bonds[index].key = key
 

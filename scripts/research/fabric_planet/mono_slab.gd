@@ -104,6 +104,10 @@ func _refine(x: int,y: int,n: int,at: Vector2,r: float) -> float:
 
 # A crack walks along material bonds. A fractured edge cannot transfer
 # connectivity. Partial damage also lowers the cost of the next chip.
+func _crack_factor(_key: int) -> float:
+	return 1.0
+
+
 func _crack(at: Vector2,r: float,energy: float) -> void:
 	var start := Vector2i((at/P).round())
 	for ray in (6 if kind==0 else 4):
@@ -121,7 +125,7 @@ func _crack(at: Vector2,r: float,energy: float) -> void:
 				var key := edge(lower.x,lower.y,step.y!=0)
 				var previous: float = bonds.get(key,0.0)
 				var amount := sqrt(energy/(9200.0 if kind==0 else 15500.0))*(1.0-0.68*j/reach)
-				bonds[key] = minf(1.0,previous+amount)
+				bonds[key] = minf(1.0,previous+amount*_crack_factor(key))
 				if previous<1 and bonds[key]>=1:
 					broken += 1
 				here += step
