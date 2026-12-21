@@ -1,9 +1,6 @@
 """Run Earth Playtest with optional local spatial workers, or verify the full ENet path."""
 import argparse
-import json
 from pathlib import Path
-import subprocess
-import time
 
 from RUN_SPATIAL_LAB import engine_path
 from tools.live2.shared_gameplay_check import SharedGameplayCheck, require, durable
@@ -52,7 +49,10 @@ class DynamicCheck(SharedGameplayCheck):
             self.validate_sessions(super().checkpoint('on-C', 5, 0, 3, 0, durable(states['a'])))
         elif label == 'foundation':
             self.validate_sessions(states)
-            self.wait('foundation-on-C', lambda: spatial.view.get('construction') == states['a']['construction']['checksum'])
+            self.wait('foundation-on-C', lambda: spatial.view == {
+                'items': states['a']['items']['checksum'],
+                'construction': states['a']['construction']['checksum']})
+            self.foundation_view = dict(spatial.view)
             proc = spatial.workers['C'].proc
             require(proc.poll() is None and both_on('C', proc.pid), 'C_NOT_ACTIVE')
             # Kill only the exact child launched by this check, with both clients connected.
@@ -77,6 +77,10 @@ class DynamicCheck(SharedGameplayCheck):
         for r, session in self.sessions.items():
             require(states[r]['report']['transport_session_id'] == session, 'SESSION_CHANGED_' + r)
 
+    def prepare_stop(self):
+        for spatial in self.servers:
+            spatial.expect_disconnect.set()
+
     def finish_servers(self):
         failures = []
         for s in self.servers:
@@ -89,6 +93,9 @@ class DynamicCheck(SharedGameplayCheck):
         require(not failures, str(failures))
         if self.report['result'] == 'PASS':
             events = self.servers[0].events
+            restart = next(e for e in events if e['event'] == 'restart')
+            require(restart['players'] == ['a','b'] and restart['view'] == self.foundation_view,
+                    'INCOMPLETE_RECOVERED_VIEW')
             require([e['event'] for e in events if e['event'] in ('transfer', 'restart')]
                     == ['transfer', 'restart', 'transfer'], 'INCOMPLETE_LIFECYCLE')
 
@@ -102,9 +109,15 @@ def main():
     parser.add_argument('--restart-after-seconds', type=int, default=110)
     parser.add_argument('--items', type=int, default=6000)
     parser.add_argument('--steps', type=int, default=52)
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument('--visual', action='store_true', help='Test recovery and handoff with two GUI game clients')
+    mode.add_argument('--play', action='store_true', help='Manual play with two clients, no forced crashes')
     args = parser.parse_args()
     args.godot = Path(engine_path(str(args.godot)))
     require(args.restart_after_seconds >= 60, 'RESTART_WINDOW_TOO_SHORT')
+    if args.visual or args.play:
+        from tools.live2.earth_visual import EarthVisual
+        return EarthVisual(args).run()
     return DynamicCheck(args).run()
 
 

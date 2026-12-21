@@ -62,6 +62,8 @@ class Earth:
         # Ore runs every sixth M3 tick. Reserve 1/3 of its 100 ms period for a worker.
         self.policy = Placement(30, Policy.fast() if fast else Policy())
         self.demand = Event()
+        self.load_on_presence = False
+        self.expect_disconnect = Event()
         self.stop = Event()
         self.bound = Event()
         self.listener = socket.socket()
@@ -138,7 +140,7 @@ class Earth:
                             response = {"committed": True}
                 break
         except Exception as exc:
-            if not (self.stop.is_set() and isinstance(exc, OSError)):
+            if not (self.expect_disconnect.is_set() and isinstance(exc, (ConnectionResetError, BrokenPipeError, ConnectionAbortedError))):
                 self.error = traceback.format_exc()
                 self.event("error", reason=str(exc))
         finally:
@@ -215,7 +217,8 @@ class Earth:
         self.last_frame = msg["tick"]
         if "view" in msg:
             self.view = msg["view"]
-        steps = self.steps if self.demand.is_set() else 1
+        occupied = self.load_on_presence and any(cell_for(row) == OUTPOST for row in msg["actors"].values())
+        steps = self.steps if occupied or self.demand.is_set() else 1
         started = time.perf_counter()
         packets = {r: self._batch(r, msg, steps) for r in self.workers}
         # Each owner advances a disjoint set in parallel. Retry only the dead

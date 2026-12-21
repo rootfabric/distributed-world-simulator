@@ -152,6 +152,9 @@ class SharedGameplayCheck:
     def server_environment(self, role):
         return {}
 
+    def prepare_stop(self):
+        pass
+
     def finish_servers(self):
         pass
 
@@ -334,6 +337,7 @@ class SharedGameplayCheck:
                         self.rpc(role, 'quit')
                     except Exception:
                         pass
+            self.prepare_stop()
             for process in self.processes.values():
                 if process.poll() is None:
                     process.terminate()

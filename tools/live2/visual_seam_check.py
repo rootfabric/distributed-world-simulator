@@ -14,7 +14,10 @@ import socket
 import subprocess
 import time
 
-from live2_automation_client import request
+if __package__:
+    from .live2_automation_client import request
+else:
+    from live2_automation_client import request
 
 
 def require(condition, code):
@@ -111,8 +114,13 @@ class VisualCheck:
         env.update(BREAKPOINT_RUNTIME_DISABLED='1', APPDATA=str(folder), LOCALAPPDATA=str(folder))
         env.update(self.profile['server_environment' if role == 'server' else 'client_environment'])
         env.update({k: '0' for k in self.profile['disabled_environment']})
+        manual = getattr(self.args, 'play', False) and role != 'server'
+        if role == 'server':
+            env.update(getattr(self, 'server_env', {}))
         args = [str(self.args.godot), '--path', str(self.project), '--max-fps', '60', '--disable-vsync']
         args += ['--headless'] if role == 'server' else ['--rendering-driver', 'opengl3', '--resolution', '960x640']
+        if manual:
+            args += ['--position', '10,35' if role == 'a' else '780,35']
         args += ['--', '--network-mvp', '--world=earth',
                  '--role=' + ('dedicated-server' if role == 'server' else 'game-client'),
                  '--server-address=127.0.0.1', f'--server-port={self.port}',
@@ -120,6 +128,8 @@ class VisualCheck:
                  '--network-git-commit=' + self.head, '--network-debug', '--node-id=visual-' + role]
         if role == 'server':
             args += ['--product-seam', '--persistence-root=' + str(self.root / 'world')]
+        elif manual:
+            args += ['--player-identity=' + role]
         else:
             args += ['--player-identity=' + role, '--automation-control',
                      '--automation-control-token=' + self.token,
@@ -127,7 +137,7 @@ class VisualCheck:
                      '--automation-control-output-dir=' + str(folder / 'frames')]
         info = subprocess.STARTUPINFO()
         info.dwFlags |= subprocess.STARTF_USESHOWWINDOW
-        info.wShowWindow = 0
+        info.wShowWindow = 1 if manual else 0
         log = (folder / 'runtime.log').open('w', encoding='utf-8')
         self.logs.append(log)
         self.processes[role] = subprocess.Popen(args, cwd=self.project, env=env,
@@ -215,6 +225,9 @@ seek.oninput=()=>{clearTimeout(timer);playing=false;index=Number(seek.value);sho
 document.getElementById('play').onclick=()=>{clearTimeout(timer);playing=!playing;if(index>=frames.length-1)index=0;show();next()};show();</script>'''
         (self.root / 'index.html').write_text(html.replace('PAYLOAD', payload), encoding='utf-8')
 
+    def prepare_stop(self):
+        pass
+
     def run(self):
         try:
             if self.args.expected_head and self.head != self.args.expected_head:
@@ -260,6 +273,7 @@ document.getElementById('play').onclick=()=>{clearTimeout(timer);playing=!playin
                 except Exception:
                     pass
             time.sleep(1)
+            self.prepare_stop()
             for proc in self.processes.values():
                 if proc.poll() is None:
                     proc.terminate()
