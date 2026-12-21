@@ -1,5 +1,6 @@
 extends RefCounted
 ## LAB-only patch owner. Published states and cached developmental graphs are immutable.
+const Grove = preload("grove.gd")
 const Arch = preload("architecture.gd")
 const Field = preload("../local_environment_field_v1.gd")
 const F = preload("../environment_field_contract_v1.gd")
@@ -22,7 +23,7 @@ static func roll(s: Dictionary, id: int, event: String) -> int:
 func form(p: Dictionary) -> Dictionary:
 	var key: Dictionary = p.g
 	if not cache.has(key):
-		cache[key] = Arch.compile(p.g)
+		cache[key] = Grove.compile(p.g) if p.g.version==2 else Arch.compile(p.g)
 	return cache[key][p.stage]
 
 func create(seed_value := 20260912, mode := "community", mutations := "structural",
@@ -44,7 +45,18 @@ func create(seed_value := 20260912, mode := "community", mutations := "structura
 			"nutrient_mg": 0 if s.opts.zero == "food" else (300 if s.opts.common else 150 + (7 - z) * 26),
 			"organic_mg": 0}, "light": 0 if s.opts.zero == "light" else sun,
 			"wet": wet, "shade": 0, "litter": 0})
-	if mode == "ancestor":
+	if s.opts.get("grove",false):
+		for c in s.cells:
+			c.layers = [F.stock(),F.stock()]
+			for lower in c.layers:
+				lower.water_mg = c.stocks.water_mg
+				lower.nutrient_mg = c.stocks.nutrient_mg/2
+		if mode=="ancestor":
+			found(s,27,0,Grove.genes(4))
+		else:
+			for i in 32:
+				found(s,(i*19+i/8*3)%64,i%4,Grove.genes(i%8))
+	elif mode == "ancestor":
 		found(s, 27, 0)
 	elif mode == "community":
 		for i in START.size():
@@ -74,6 +86,9 @@ static func totals(s: Dictionary) -> Array:
 	var matter: int = SEED_M * s.bank.size()
 	var energy: int = SEED_E * s.bank.size()
 	for c in s.cells:
+		for lower in c.get("layers",[]):
+			water += lower.water_mg
+			matter += lower.nutrient_mg
 		water += c.stocks.water_mg
 		matter += c.stocks.organic_mg + c.stocks.nutrient_mg
 	for p in s.plants:
@@ -98,7 +113,12 @@ static func climate(s: Dictionary) -> void:
 		var stock: Dictionary = c.stocks
 		var rain: int = 0 if s.opts.dry or s.opts.zero == "water" else (3 + c.wet * 3) * pulse / 2
 		var evap := mini(stock.water_mg, 2 + c.light / 250)
+		if c.has("layers"):
+			rain *= 2
+			evap = evap*(1000-c.shade/2)/1000
 		stock.water_mg += rain - evap
+		if c.has("layers"):
+			Grove.infiltrate(c)
 		var runoff := maxi(0, stock.water_mg - 128)
 		stock.water_mg -= runoff
 		s.flows.rain += rain
@@ -110,21 +130,37 @@ static func climate(s: Dictionary) -> void:
 			stock.nutrient_mg += rate
 			s.flows.recycled += rate
 		c.litter = maxi(0, c.litter - 1)
+		if c.has("layers"):
+			c.last_shade = c.shade
 		c.shade = 0
 
 static func settle(s: Dictionary) -> void:
+	var grove: bool = s.opts.get("grove",false)
 	var occupied := {}
+	if grove:
+		var ranks := {}
+		for seed in s.bank:
+			var site: Dictionary = s.cells[seed.cell]
+			var g: Dictionary = seed.g
+			var exposure: int = site.light*(1000-site.get("last_shade",0))/1000
+			var moisture: int = site.wet*110+site.stocks.water_mg*2
+			var optimum: int = clampi((g.pitch-20)*17,60,940)
+			var penalty := absi(moisture-optimum)+absi(exposure-(950-g.width*7))/2
+			ranks[seed.key] = penalty + roll(s,seed.parent,seed.key)%180
+		s.bank = s.bank.duplicate()
+		s.bank.sort_custom(func(a,b): return ranks[a.key]<ranks[b.key] if ranks[a.key]!=ranks[b.key] else a.key<b.key)
 	for p in s.plants:
-		occupied[p.cell] = true
+		occupied[p.cell+64*Grove.layer(p.g) if grove else p.cell] = true
 	var kept := []
 	for seed in s.bank:
 		var c: Dictionary = s.cells[seed.cell]
+		var slot: int = seed.cell+64*Grove.layer(seed.g) if grove else seed.cell
 		if s.tick - seed.sent > LIFETIME:
 			decay(s, seed.cell, SEED_M, 0, SEED_E)
 			s.flows.lost += 1
-		elif s.tick >= seed.wake and not occupied.has(seed.cell) and c.stocks.water_mg >= 20 \
+		elif s.tick >= seed.wake and not occupied.has(slot) and c.stocks.water_mg >= 20 \
 				and c.stocks.nutrient_mg > 0 and c.light > 0:
-			occupied[seed.cell] = true
+			occupied[slot] = true
 			germinate(s, seed)
 		else:
 			kept.append(seed)
@@ -142,7 +178,7 @@ static func seed_for(s: Dictionary, p: Dictionary, slot: int) -> Dictionary:
 		if dx >= 0 and dx < 8 and dz >= 0 and dz < 8 and (not s.opts.barrier or dx / 4 == x / 4):
 			dest = dz * 8 + dx
 	return {"key": key, "parent": p.id, "origin": p.cell, "cell": dest,
-		"line": p.line, "g": Arch.inherit_genes(p.g, roll(s, p.id, key + ".g"), s.mutation),
+		"line": p.line, "g": Grove.mutate(p.g,roll(s,p.id,key+".g"),s.mutation) if p.g.version==2 else Arch.inherit_genes(p.g, roll(s, p.id, key + ".g"), s.mutation),
 		"sent": s.tick, "wake": s.tick + 1 + (draw / 25) % 6}
 
 static func orientation(p: Dictionary) -> float:
@@ -160,14 +196,16 @@ func canopy(s: Dictionary) -> Dictionary:
 		var p: Dictionary = row[2]
 		var m: Dictionary = row[3]
 		var cell: Dictionary = s.cells[p.cell]
+		var grove: bool = p.g.version==2
+		var size := 4000 if grove else 1000
 		var projected := {}
 		var light := 0
 		var area := 0
 		var sine := sin(orientation(p))
 		var cosine := cos(orientation(p))
 		for leaf in m.shadows:
-			var x := int(p.cell % 8) + floori((500 + cosine*leaf[0] + sine*leaf[1] - 0.43*leaf[3]) / 1000.0)
-			var z := int(p.cell / 8) + floori((500 + cosine*leaf[1] - sine*leaf[0] + 0.23*leaf[3]) / 1000.0)
+			var x := int(p.cell % 8) + floori((size/2 + cosine*leaf[0] + sine*leaf[1] - 0.43*leaf[3]) / float(size))
+			var z := int(p.cell / 8) + floori((size/2 + cosine*leaf[1] - sine*leaf[0] + 0.23*leaf[3]) / float(size))
 			var i: int = z * 8 + x if x >= 0 and x < 8 and z >= 0 and z < 8 else p.cell
 			var c: Dictionary = s.cells[i]
 			projected[i] = projected.get(i, 0) + leaf[2]
@@ -175,10 +213,12 @@ func canopy(s: Dictionary) -> Dictionary:
 			area += leaf[2]
 		for i in projected:
 			var c: Dictionary = s.cells[i]
-			c.shade = mini(940, c.shade + projected[i] / 640)
+			c.shade = mini(940, c.shade + projected[i] / (17000 if grove else 640))
 		var received: int = light / (1000 * area) if area else cell.light * (1000 - cell.shade) / 1000
 		var demand: int = 0 if p.stage == 5 else form_at(p, p.stage + 1).cost - m.cost
-		samples[p.id] = {"light": received, "area": m.area, "reach": m.reach,
+		if grove and p.stage>0 and p.age < p.stage*p.g.ripe/5:
+			demand = 0
+		samples[p.id] = {"light": received, "area": mini(430000,m.area) if grove else m.area, "reach": m.reach,
 			"depth": m.depth, "aerated": 1250 - 105 * cell.wet, "aridity": maxi(0, 4 - cell.wet), "demand": demand, "height": m.height, "modules": m.body.size()}
 	return samples
 
@@ -189,6 +229,14 @@ static func prepare(p: Dictionary, sample: Dictionary) -> Array:
 	var position := [p.cell % 8 * 1000 + 500, 0, p.cell / 8 * 1000 + 500]
 	var id := "p%06d" % p.id
 	var basal: bool = p.stage == 0
+	if p.g.version==2:
+		var layer := Grove.layer(p.g) if p.stage>0 else 0
+		position[2] += layer*8000
+		var amount := maxi(0,sample.demand+(32 if p.stage>=4 else 0)-p.food)
+		var requests := [Ports.demand(id+".w",id,"water_mg",maxi(1,10-p.water),position,0)]
+		if amount>0:
+			requests.append(Ports.demand(id+".n",id,"nutrient_mg",mini(amount,18),position,0))
+		return requests
 	if basal and p.age >= 3:
 		return []
 	# Uptake falls where deep roots extend below the aerated soil horizon.
@@ -211,6 +259,8 @@ static func advance(p: Dictionary, sample: Dictionary, grants: Dictionary, s: Di
 	p.food += food
 	p.age += 1
 	var transpiration: int = 3 + sample.area / 52500 + sample.height / 720 + sample.aridity * p.g.width * mini(sample.area,250000) / 7250000
+	if p.g.version==2:
+		transpiration = 1+sample.area/145000+Grove.layer(p.g)
 	var use := mini(p.water, transpiration)
 	p.water -= use
 	var sun := 0
@@ -218,6 +268,8 @@ static func advance(p: Dictionary, sample: Dictionary, grants: Dictionary, s: Di
 		sun = mini(66, (19 + sample.area / 11000) * sample.light / 700) * use / transpiration
 	p.energy += sun
 	var maintenance := mini(p.energy, 2 + p.mass / 23 + sample.height / 350)
+	if p.g.version==2:
+		maintenance = mini(p.energy,1+p.mass/18+sample.height/1800)
 	p.energy -= maintenance
 	var growth := 0
 	var paid := 0
@@ -265,7 +317,7 @@ static func advance(p: Dictionary, sample: Dictionary, grants: Dictionary, s: Di
 	var death := ""
 	if p.age >= p.g.span:
 		death = "age"
-	elif p.stress >= 4:
+	elif p.stress >= ([6,9,13][Grove.layer(p.g)] if p.g.version==2 else 4):
 		death = "stress"
 	return {"plant": p, "seeds": seeds, "death": death}
 
@@ -309,7 +361,7 @@ func fail(reason: String) -> Dictionary:
 func step(source: Dictionary, parallel := true, action := "") -> Dictionary:
 	var start := Time.get_ticks_usec()
 	error = ""
-	if source.schema != SCHEMA or source.plants.size() > 64 or source.bank.size() > MAX_BANK:
+	if source.schema != SCHEMA or source.plants.size() > (192 if source.opts.get("grove",false) else 64) or source.bank.size() > MAX_BANK:
 		return fail("PATCH_LIMIT_OR_SCHEMA")
 	if cache.size() > 256:
 		cache.clear()
@@ -325,6 +377,16 @@ func step(source: Dictionary, parallel := true, action := "") -> Dictionary:
 	if action == "clear":
 		for p in s.plants.duplicate():
 			if p.stage >= 4 and p.cell % 8 < 4:
+				if p.g.version==2:
+					if Grove.layer(p.g)==0:
+						continue
+					if Grove.layer(p.g)==1:
+						var stump: int = form(p).cost
+						var retained: int = form_at(p,1).cost
+						decay(s,p.cell,stump-retained,0,0)
+						p.mass = retained
+						p.stage = 1
+						continue
 				retire(s, p, "cut")
 				s.plants.erase(p)
 	elif action == "dry" or action == "rain":
@@ -358,6 +420,12 @@ func step(source: Dictionary, parallel := true, action := "") -> Dictionary:
 	if not demands.is_empty():
 		var field := {"width": 8, "depth": 8, "origin_mm": [0,0,0], "cell_size_mm": 1000,
 			"cells": s.cells, "revision": 0, "operation_count": 0, "ledger": {"outputs": F.stock()}}
+		if s.opts.get("grove",false):
+			field.depth = 24
+			field.cells = s.cells.duplicate()
+			for level in 2:
+				for cell in s.cells:
+					field.cells.append({"stocks":cell.layers[level]})
 		var result := Field._allocate_owned_batch(field, demands)
 		if not result.success:
 			return fail(result.error)

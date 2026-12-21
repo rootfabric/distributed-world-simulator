@@ -3,7 +3,8 @@ const Patch = preload("res://scripts/research/ecology/v2/living_patch/patch.gd")
 const Record = preload("res://scripts/research/ecology/v2/living_patch/record.gd")
 const Geometry = preload("patch_mesh.gd")
 const Foliage = preload("patch_foliage.gdshader")
-const SAVE := "user://eco-living-patch-v1.bin"
+@export var grove := false
+var SAVE := "user://eco-living-patch-v1.bin"
 const INK := Color("e9f3ee")
 const SOFT := Color("a1bdb7")
 const MINT := Color("8ce6b6")
@@ -37,6 +38,8 @@ var summary: Label
 var climate: Label
 var surface := MultiMeshInstance3D.new()
 var layer_index := 0
+var visible_tier := -1
+var horizon := 0
 var legend: Label
 var detail: Label
 var note: Label
@@ -54,7 +57,9 @@ func _ready() -> void:
 	get_viewport().msaa_3d = Viewport.MSAA_4X
 	build_landscape()
 	build_panel()
-	reset(24)
+	if grove:
+		SAVE = "user://eco-grove-v1.bin"
+	reset(44 if grove else 24)
 
 func build_landscape() -> void:
 	var env := Environment.new()
@@ -233,6 +238,18 @@ func build_panel() -> void:
 	legend = Label.new()
 	layers.add_child(legend)
 	legend.add_theme_color_override("font_color",INK)
+	if grove:
+		var filters := HBoxContainer.new()
+		layer.add_child(filters)
+		filters.position = Vector2(420,72)
+		filters.custom_minimum_size = Vector2(475,36)
+		for i in 4:
+			button(filters,["Все ярусы","Травы","Кусты","Деревья"][i],show_tier.bind(i-1))
+		var depth := OptionButton.new()
+		for name in ["Верхний грунт","Средний грунт","Глубокий грунт"]:
+			depth.add_item(name)
+		depth.item_selected.connect(select_depth)
+		filters.add_child(depth)
 	var help := Label.new()
 	help.text = "ЛКМ   выбрать        ПКМ   вращать        Колесо   масштаб        Пробел   пуск / пауза"
 	help.add_theme_font_size_override("font_size",16)
@@ -244,6 +261,19 @@ func build_panel() -> void:
 	help.position = Vector2(470,848)
 	help.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
+func select_depth(index: int) -> void:
+	horizon = index
+	show_layer(layer_index if layer_index in [1,2] else 1)
+
+func show_tier(index: int) -> void:
+	visible_tier = index
+	selected = -1
+	for p in state.plants:
+		plants[p.id].visible = index<0 or Patch.Grove.layer(p.g)==index
+		if selected<0 and plants[p.id].visible:
+			selected = p.id
+	refresh()
+
 func show_layer(index: int) -> void:
 	layer_index = index
 	legend.text = ["","   0  →  128 мг","   0  →  300 мг","   0  →  94 %   до роста и отмирания"][index]
@@ -252,7 +282,8 @@ func show_layer(index: int) -> void:
 		return
 	for i in 64:
 		var c: Dictionary = state.cells[i]
-		var v: float = [0,c.stocks.water_mg/128.0,c.stocks.nutrient_mg/300.0,c.shade/940.0][index]
+		var stock: Dictionary = c.stocks if horizon==0 else c.layers[horizon-1]
+		var v: float = [0,stock.water_mg/128.0,stock.nutrient_mg/300.0,c.shade/940.0][index]
 		var color := Color("433122").lerp([Color.WHITE,Color("38cdff"),Color("ade95d"),Color("9469ff")][index],clampf(v,0,1))
 		color.a = 0.62
 		surface.multimesh.set_instance_transform(i,Transform3D(Basis.IDENTITY,location(i)+Vector3.UP*0.015))
@@ -277,7 +308,7 @@ func reset(warm: int) -> void:
 	history.clear()
 	clear_meshes()
 	state = model.create(input.text.to_int(), ["community","ancestor"][modes.selected],
-		["structural","small","off"][genes.selected])
+		["structural","small","off"][genes.selected],{"grove":true} if grove else {})
 	for i in warm:
 		history.append(counts_for(state))
 		state = model.step(state,parallel)
@@ -311,7 +342,7 @@ func restore() -> void:
 	if not idle():
 		return
 	var next := Record.decode(FileAccess.get_file_as_bytes(SAVE)) if FileAccess.file_exists(SAVE) else {}
-	if next.is_empty():
+	if next.is_empty() or next.opts.get("grove",false)!=grove:
 		note.text = "Нет совместимого снимка"
 		return
 	running = false
@@ -394,7 +425,7 @@ func clear_meshes() -> void:
 func counts_for(s: Dictionary) -> Array:
 	var counts := [0,0,0,0]
 	for p in s.plants:
-		counts[p.line] += 1
+		counts[Patch.Grove.layer(p.g) if grove else p.line] += 1
 	return counts
 
 func publish() -> void:
@@ -405,6 +436,8 @@ func publish() -> void:
 	if not state.plants.any(func(p): return p.id == selected):
 		selected = -1 if state.plants.is_empty() else state.plants[0].id
 	draw_plants()
+	if visible_tier>=0 and (not plants.has(selected) or not plants[selected].visible):
+		show_tier(visible_tier)
 	refresh()
 
 func draw_plants() -> void:
@@ -426,10 +459,14 @@ func draw_plants() -> void:
 			instance.material_override = shader
 			instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
 			instance.position = location(p.cell)
+			if grove:
+				instance.position += Patch.Grove.position(p)
+				instance.scale = Vector3.ONE*0.25
 			instance.rotation.y = Patch.orientation(p)
 			add_child(instance)
 			plants[p.id] = instance
 		var node: MeshInstance3D = plants[p.id]
+		node.visible = visible_tier<0 or Patch.Grove.layer(p.g)==visible_tier
 		var mat: ShaderMaterial = node.material_override
 		if node.get_meta("key",[]) != key:
 			if not meshes.has(key):
@@ -461,7 +498,7 @@ func draw_plants() -> void:
 		mm.set_instance_transform(state.bank.size()+i,Transform3D(Basis.from_scale(size),location(i)))
 		mm.set_instance_color(state.bank.size()+i,Color("644026"))
 	ground.visible = not section
-	scatter.visible = not section
+	scatter.visible = not section and not grove
 	render_ms = (Time.get_ticks_usec()-start)/1000
 
 func refresh() -> void:
@@ -469,9 +506,17 @@ func refresh() -> void:
 	var s := state
 	var k := history.back() as Array
 	var totals := Patch.F.totals(s.cells)
+	if grove:
+		for c in s.cells:
+			for lower in c.layers:
+				totals.water_mg += lower.water_mg
+				totals.nutrient_mg += lower.nutrient_mg
 	header.text = "Живой участок   /   %03d" % s.tick
 	run_button.text = ("Пауза" if running else "Пуск") + "  %d×" % roundi(1/period)
 	summary.text = "%d из 64 мест   ·   %d семян\nA  %d       B  %d       C  %d       D  %d" % [s.plants.size(),s.bank.size(),k[0],k[1],k[2],k[3]]
+	if grove:
+		header.text = "Живая роща   /   %03d" % s.tick
+		summary.text = "%d растений   ·   %d семян\nТравы %d   Кусты %d   Деревья %d" % [s.plants.size(),s.bank.size(),k[0],k[1],k[2]]
 	dry_button.text = "Вернуть дождь" if s.opts.dry else "Засуха"
 	climate.text = "%s    •    Вода  %d мг\nПитание  %d    ·    Опад  %d мг" % [
 		"Засуха" if s.opts.dry else ["Дожди","Спад","Сухой сезон"][0 if s.tick%24<9 else (1 if s.tick%24<17 else 2)],
@@ -479,15 +524,19 @@ func refresh() -> void:
 	detail.text = "Семена в почве" if not s.bank.is_empty() else "Участок пуст"
 	ring.visible = false
 	for p in s.plants:
-		if p.id != selected:
+		if p.id != selected or not plants[p.id].visible:
 			continue
-		ring.position = location(p.cell)+Vector3.UP*0.05
+		ring.position = plants[p.id].position+Vector3.UP*0.05
 		ring.visible = true
 		var rec: Dictionary = s.history[p.id]
 		var m := display.form(p)
 		var b: Dictionary = p.budget
-		var children: int = s.history.filter(func(h): return h.parent == p.id).size()
+		var children := 0
+		for i in range(p.id+1,s.history.size()):
+			children += int(s.history[i].parent==p.id)
 		detail.text = "%s · №%d    %s    /    поколение %d\n" % ["ABCD"[p.line],p.id,"основатель" if rec.parent<0 else "от №%d" % rec.parent,rec.generation]
+		if grove:
+			detail.text = "%s №%d · пок. %d\n" % [Patch.Grove.NAMES[p.g.habit],p.id,rec.generation]
 		detail.text += "Возраст %d/%d   ·   %s\n" % [p.age,p.g.span,p.reason]
 		detail.text += "Вверх %d   ·   корни %d мм   ·   %d узл.\n" % [m.height,m.depth,m.body.size()]
 		detail.text += "Семян %d   ·   укоренилось %d\n" % [p.seeds,children]
@@ -503,7 +552,9 @@ func view(index: int) -> void:
 	yaw = [0.34,0.0,0.0,0.13][index]
 	pitch = [0.66,1.569,0.085,0.23][index]
 	zoom = [10.8,9.45,7.6,8.0][index]
-	target = Vector3(0,0.32,0)
+	target = Vector3(0,1.05 if grove and index!=1 else 0.32,0)
+	if grove and index==0:
+		zoom = 11.7
 	update_camera()
 	if not history.is_empty():
 		draw_plants()
@@ -513,9 +564,9 @@ func set_style(value: int) -> void:
 	draw_plants()
 
 func focus_plant() -> void:
-	if plants.has(selected):
+	if plants.has(selected) and plants[selected].visible:
 		target = plants[selected].position+Vector3.UP*(0.24 if section else 0.72)
-		zoom = 3.55
+		zoom = 4.65 if grove else 3.55
 		pitch = 0.24
 		update_camera()
 		draw_plants()
@@ -531,9 +582,11 @@ func _unhandled_input(event: InputEvent) -> void:
 		if event.button_index == MOUSE_BUTTON_LEFT:
 			var best := INF
 			for p in state.plants:
-				var pos := location(p.cell)
+				if not plants[p.id].visible:
+					continue
+				var pos: Vector3 = plants[p.id].position
 				var a := camera.unproject_position(pos)
-				var b := camera.unproject_position(pos+Vector3.UP*display.form(p).height*0.001)
+				var b := camera.unproject_position(pos+Vector3.UP*display.form(p).height*(0.00025 if grove else 0.001))
 				var distance := Geometry2D.get_closest_point_to_segment(event.position,a,b).distance_to(event.position)
 				if distance < best:
 					best = distance

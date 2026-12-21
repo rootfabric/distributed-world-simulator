@@ -1,6 +1,6 @@
 # Godot Double LAB. Never starts the game or joins a network session.
 param(
-    [ValidateSet("Play","Checks","Series","Scene")][string]$Mode = "Play",
+    [ValidateSet("Play","Grove","Checks","Series","Scene")][string]$Mode = "Play",
     [string]$GodotPath = ""
 )
 $ErrorActionPreference = "Stop"
@@ -20,8 +20,9 @@ try {
         & $binary --headless --editor --path $PSScriptRoot --import --log-file (Join-Path $logs "import.log")
         if ($LASTEXITCODE -ne 0) { throw "Godot import failed" }
     }
-    if ($Mode -eq "Play") {
-        & $binary --path $PSScriptRoot --log-file (Join-Path $logs "play.log") res://scenes/labs/ecology/eco_living_patch.tscn
+    if ($Mode -in "Play","Grove") {
+        $scene = if ($Mode -eq "Grove") { "eco_living_grove" } else { "eco_living_patch" }
+        & $binary --path $PSScriptRoot --log-file (Join-Path $logs "play.log") "res://scenes/labs/ecology/$scene.tscn"
     } else {
         $test = $Mode.ToLowerInvariant()
         [string[]]$options = if ($Mode -eq "Scene") { @("--resolution","1440x810","--max-fps","60") } else { @("--headless") }

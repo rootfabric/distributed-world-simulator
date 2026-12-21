@@ -67,6 +67,7 @@ func flower(center: Vector3, angle: float, color: Color) -> void:
 func plant(m: Dictionary, g: Dictionary, style: int, detail: bool) -> ArrayMesh:
 	var green := Color("629635").lerp(Color("135644"),clampf((g.width-15)/98.0,0,1))
 	var petals := Color("fff5c3").lerp(Color("fa9169"),clampf((g.rise-70)/285.0,0,1))
+	var grove: bool = g.version==2
 	var count := 0
 	for part in m.body:
 		count += 1
@@ -81,13 +82,23 @@ func plant(m: Dictionary, g: Dictionary, style: int, detail: bool) -> ArrayMesh:
 		if style == 1:
 			tube(a,b,0.007,0.005,Color("9fdc86") if part.role == "collector" else tone,3)
 		elif part.role == "collector":
-			var tint := green.lightened(0.07*(1+sin(angle)) + 0.055*b.y)
-			blade(a,b,g.width*0.001,tint,angle,9 if detail else 5)
+			var tint := green.lightened(0.07*(1+sin(angle)) + 0.055*b.y*(0.13 if grove else 1.0))
+			if grove and g.habit<4:
+				tint = Color("26552c").lerp(Color("829f37"),0.34+0.16*sin(angle)+0.2*(g.habit%2))
+				var span := 0.52 if g.habit<2 else 0.17
+				for j in 5:
+					var offset := Vector3(cos(angle+j*1.26),sin(angle+j),sin(angle+j*1.26))*span
+					blade(a,b+offset,span*0.85,tint,angle+j,5 if detail else 3)
+			else:
+				blade(a,b,g.width*0.001,tint,angle,9 if detail else 5)
 		elif part.role == "reproductive":
 			tube(a,b,0.004,0.002,green,4)
 			flower(b,angle,petals)
 		else:
 			var radius: float = part.radius_mm * (0.0042 if root else 0.0028)
+			if grove:
+				radius *= 2.5 if g.habit<2 else 1.5
+				tone = Color("805938")
 			var mid := (a+b)*0.5 + Vector3(cos(angle),0,sin(angle))*a.distance_to(b)*0.056
 			tube(a,mid,radius, radius*0.83,tone)
 			tube(mid,b,radius*0.83,radius*0.58,tone)

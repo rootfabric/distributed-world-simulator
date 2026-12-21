@@ -27,8 +27,24 @@ static func decode(bytes: PackedByteArray) -> Dictionary:
 static func bounded(row: Dictionary, key: String, limit: int) -> bool:
 	return row.get(key) is int and row[key] >= 0 and row[key] < limit
 
+static func valid_genes(s: Dictionary,g: Dictionary) -> bool:
+	if not s.opts.get("grove",false):
+		return Arch.valid(g)
+	if not bounded(g,"habit",8):
+		return false
+	var base := Patch.Grove.genes(g.habit)
+	if g.get("version")!=2 or g.size()!=base.size():
+		return false
+	for k in Arch.LIMITS:
+		if k in ["ripe","span"]:
+			if g.get(k)!=base[k]:
+				return false
+		elif not bounded(g,k,Arch.LIMITS[k][1]+1) or g[k]<Arch.LIMITS[k][0]:
+			return false
+	return g.habit>=4 or g.buds<4 or g.split==0
+
 static func linked(s: Dictionary, row: Dictionary, index: int, bank: bool) -> bool:
-	if not row.get("g") is Dictionary or not Arch.valid(row.g) or not bounded(row,"cell",64) \
+	if not row.get("g") is Dictionary or not valid_genes(s,row.g) or not bounded(row,"cell",64) \
 			or not bounded(row,"line",4) or not row.get("parent") is int or not row.get("key") is String:
 		return false
 	if row.parent == -1:
@@ -71,6 +87,7 @@ static func valid(s: Dictionary) -> bool:
 			or not s.get("flows") is Dictionary or s.get("mutation") not in ["structural","small","off"] \
 			or s.cells.size() != 64 or s.bank.size() > Patch.MAX_BANK or s.history.size() > Patch.MAX_HISTORY:
 		return false
+	var grove: bool = s.opts.get("grove",false)
 	for k in ["disperse","barrier","mineral","common","dry"]:
 		if not s.opts.get(k) is bool:
 			return false
@@ -83,6 +100,12 @@ static func valid(s: Dictionary) -> bool:
 		if not c is Dictionary or not Patch.F.valid_stock(c.get("stocks")) or not bounded(c,"light",1001) \
 				or not bounded(c,"wet",8) or not bounded(c,"shade",1001) or not bounded(c,"litter",6):
 			return false
+		if grove:
+			if not c.get("layers") is Array or c.layers.size()!=2:
+				return false
+			for stock in c.layers:
+				if not Patch.F.valid_stock(stock) or stock.water_mg>128 or stock.organic_mg!=0:
+					return false
 	var seen := {}
 	var i := 0
 	for rows in [s.history, s.bank]:
@@ -99,14 +122,15 @@ static func valid(s: Dictionary) -> bool:
 		if not p is Dictionary or not bounded(p,"id",i) or not bounded(p,"stage",6):
 			return false
 		var row: Dictionary = s.history[p.id]
-		if row.cell != p.get("cell") or row.line != p.get("line") or row.g != p.get("g") or occupied.has(p.cell):
+		var slot: int = row.cell+64*Patch.Grove.layer(row.g) if grove else row.cell
+		if row.cell != p.get("cell") or row.line != p.get("line") or row.g != p.get("g") or occupied.has(slot):
 			return false
-		occupied[p.cell] = true
+		occupied[slot] = true
 		for k in ["age","mass","food","energy","stress","seeds","water"]:
 			if not bounded(p,k,1000000):
 				return false
 		if p.age != s.tick - row.born + int(row.parent >= 0) or not valid_budget(p) or not p.get("reason") is String:
 			return false
-		if p.stage > p.age or p.age >= p.g.span or p.stress >= 4 or p.mass != model.form(p).cost:
+		if p.stage > p.age or p.age >= p.g.span or p.stress >= ([6,9,13][Patch.Grove.layer(p.g)] if grove else 4) or p.mass != model.form(p).cost:
 			return false
 	return Patch.totals(s) == s.initial
