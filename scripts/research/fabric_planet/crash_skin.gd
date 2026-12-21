@@ -215,12 +215,18 @@ func fit_payload(rig: Node3D) -> void:
 	rack = Node3D.new()
 	rig.visuals[0].add_child(rack)
 	holder = rack
-	var floor_y: float = 0.11 if rig.stock.parts[0].style=="frame" else -0.28
-	for s in [-1,1]:
-		box(Vector3(0,floor_y,s*0.55),Vector3(4,0.13,0.115),STEEL)
-		box(Vector3(s*1.45,floor_y,0),Vector3(0.17,0.13,1.6),STEEL)
-	for x in [-0.49,0.49]:
-		box(Vector3(x,floor_y,0),Vector3(0.1,0.09,1.2),STEEL)
+	if rig.stock.parts[0].style=="deck":
+		# The retained pallet compresses between the deck and the crate.
+		rack.position = Vector3(0.12,0.075,0)
+		for s in [-1,1]:
+			box(Vector3(0,0.5,s*0.17),Vector3(1.12,1.0,0.102),STEEL)
+	else:
+		var floor_y: float = 0.11 if rig.stock.parts[0].style=="frame" else -0.28
+		for s in [-1,1]:
+			box(Vector3(0,floor_y,s*0.55),Vector3(4,0.13,0.115),STEEL)
+			box(Vector3(s*1.45,floor_y,0),Vector3(0.17,0.13,1.6),STEEL)
+		for x in [-0.49,0.49]:
+			box(Vector3(x,floor_y,0),Vector3(0.1,0.09,1.2),STEEL)
 	for m in rig.payload.modules:
 		var d: Vector3 = m.size
 		var housing := Node3D.new()
@@ -261,7 +267,9 @@ func fit_payload(rig: Node3D) -> void:
 
 func show_payload(rig: Node3D, cut: bool) -> void:
 	var deck: bool = rig.stock.parts[0].style=="deck"
-	rack.visible = cut and not deck
+	rack.visible = cut or deck
+	if deck:
+		rack.scale.y = 0.085+rig.payload.modules[0].offset.y
 	var root: Node3D = rig.visuals[0]
 	for node in root.get_children():
 		if node is MeshInstance3D:
