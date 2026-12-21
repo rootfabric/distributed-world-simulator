@@ -28,6 +28,33 @@ func settle(h: Home) -> void:
 	check(h.rest.size()+h.taken.size()==h.hp.count(0) and Index._house(h.snapshot()),"snapshot")
 
 
+func check_cover() -> void:
+	for heavy in [false,true]:
+		var h := Home.new()
+		root.add_child(h)
+		h.setup(Plan.new())
+		var shield: int = h.plan.top[0] if heavy else h.plan.cells[Vector3i(0,0,11)]
+		var aim: int = h.plan.cells[Vector3i(0,13,3)]
+		h._remove(shield,Vector3.ZERO,"hit")
+		h._release()
+		var body: RigidBody3D = h.moving[0].body
+		body.position = Vector3(1.76,0.88,3.1)
+		if heavy:
+			body.rotation.x = PI*0.5
+		h._compact()
+		# Isolate the ballistic calculation before starting the solver.
+		check(h.fire(Vector3(1.76,1.18,4.9),aim,2),"cover fire")
+		for i in 60:
+			h._fly()
+			if h.phase!=h.FLIGHT:
+				break
+		check(h.hits==1 and h.crossed.has(shield) and h.reactivated==1,"cover contact")
+		check((h.last_hit==shield and h.hp[aim]==100) if heavy else (
+			h.last_hit!=shield and h.hp[aim]<100),"cover resistance")
+		print("COVER ",h.plan.kg[shield]," kg, wall HP ",h.hp[aim]," hits ",h.hits)
+		h.free()
+
+
 func check_pile() -> void:
 	var h := Home.new()
 	root.add_child(h)
@@ -70,6 +97,7 @@ func check_pile() -> void:
 
 
 func run() -> void:
+	check_cover()
 	await check_pile()
 	var h := Home.new()
 	root.add_child(h)

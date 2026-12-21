@@ -137,7 +137,7 @@ func _range_hud(mine: Dictionary) -> void:
 	var floors := 32 if plan.village else 8
 	_status.text = "%s   ·   Плиты %d/%d   ·   Опоры %d" % [STAGES[r.phase],floors-r.decks,floors,r.props]
 	_status.modulate = Color(TEAL if r.phase==0 else AMBER)
-	_notice.text = "Выстрелы %d   Обвалы %d   Пробития %d" % [r.shots,r.secondary,r.pierced]
+	_notice.text = "Попадания %d/%d   Обвалы %d   Пробития %d" % [r.hits,r.shots,r.secondary,r.pierced]
 	_task.text = "Тел %d   Повторно %d   Лом %d" % [r.moving,r.wake,mine.scrap]
 	if queued>=0:
 		_task.text = "Выстрел в очереди"

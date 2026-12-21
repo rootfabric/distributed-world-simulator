@@ -11,6 +11,7 @@ var pierced := 0
 var reactivated := 0
 var braced_n := 0.0
 var flight_ticks := 0
+var crossed := {}
 var column_for := {}
 const SLEEP := 0
 const FLIGHT := 1
@@ -88,6 +89,7 @@ func reset() -> void:
 	pierced = 0
 	reactivated = 0
 	flight_ticks = 0
+	crossed.clear()
 	if pile!=null:
 		pile.free()
 	pile = StaticBody3D.new()
@@ -342,6 +344,7 @@ func fire(from: Vector3, target: int, kind: int) -> bool:
 	if velocity.length()>18.0:
 		return false
 	flight_ticks = 0
+	crossed.clear()
 	shots += 1
 	phase = FLIGHT
 	revision += 1
@@ -354,11 +357,22 @@ func fire(from: Vector3, target: int, kind: int) -> bool:
 
 
 func _impact(id: int) -> void:
-	hits += 1
+	# Count successful shots, even if one ball reaches several targets.
+	if last_hit<0:
+		hits += 1
 	last_hit = id
 	if not hp[id]:
-		_scatter(id,velocity.normalized()*minf(6.0,Plan.MASS[preset]*velocity.length()/plan.kg[id]))
+		var mass: float = Plan.MASS[preset]
+		var transfer := mass/(mass+plan.kg[id])
+		_scatter(id,(velocity*transfer).limit_length(6.0))
+		crossed[id] = true
+		# The ball can push past lighter, unbonded parts. Spend additional
+		# energy on deformation and limit work inside a dense pile.
+		velocity *= transfer*0.9
+		if mass<=plan.kg[id] or velocity.length()<3.0 or crossed.size()>=4:
+			phase = BREAK
 		return
+	phase = BREAK
 	var radius: float = Plan.RADII[preset]+0.11
 	var weights := {}
 	var total := 0.0
@@ -385,19 +399,24 @@ func _impact(id: int) -> void:
 
 
 func _fly() -> void:
-	var next := ball+velocity*Plan.DT+Vector3.DOWN*Plan.G*Plan.DT*Plan.DT*0.5
 	flight_ticks += 1
-	var contact := plan.intersect(ball,next,hp,Plan.RADII[preset],debris())
-	if contact.x>=0:
+	var remaining := Plan.DT
+	while remaining>0.000001 and phase==FLIGHT:
+		var next := ball+velocity*remaining+Vector3.DOWN*Plan.G*remaining*remaining*0.5
+		var loose := debris()
+		for id in crossed:
+			loose.erase(id)
+		var contact := plan.intersect(ball,next,hp,Plan.RADII[preset],loose)
+		if contact.x<0:
+			ball = next
+			velocity.y -= Plan.G*remaining
+			break
 		ball = ball.lerp(next,contact.y)
-		velocity.y -= Plan.G*Plan.DT*contact.y
+		velocity.y -= Plan.G*remaining*contact.y
+		remaining *= 1.0-contact.y
 		_impact(int(contact.x))
-		phase = BREAK
-	else:
-		ball = next
-		velocity.y -= Plan.G*Plan.DT
-		if ball.y<0 or flight_ticks>60:
-			phase = FALL
+	if phase==FLIGHT and (ball.y<0 or flight_ticks>=60):
+		phase = FALL
 
 
 func tick() -> bool:
