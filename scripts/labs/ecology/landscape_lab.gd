@@ -135,7 +135,7 @@ func orient():
 	# Orthographic projection: pixels per metre, not camera distance.
 	var extent := get_viewport().get_visible_rect().size
 	var ppm := minf(extent.y,1080.0)/camera.size
-	var mix_level := smoothstep(1.95,3.2,ppm) if not reference_view else 1.0
+	var mix_level := smoothstep(2.1,3.2,ppm) if not reference_view else 1.0
 	var next := 3 if mix_level<1 else (2 if ppm<5.4 else (1 if ppm<12 else 0))
 	if reference_view:
 		next=0
