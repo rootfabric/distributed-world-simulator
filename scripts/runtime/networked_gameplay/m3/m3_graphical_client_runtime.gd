@@ -13,6 +13,9 @@ var _earth_strike_serial := 0
 func earth_strike(pitch: float, tool := "pickaxe") -> bool:
 	if not _joined or OS.get_environment("DWS_EARTH_MVP") != "1":
 		return false
+	# The dot product at the horizon may leave a sub-ulp residue. Keep
+	# the wire value stable across the frame codec's JSON round trip.
+	pitch = 0.0 if absf(pitch) < 0.000001 else pitch
 	_earth_strike_serial += 1
 	return _send_on_channel("EARTH_STRIKE", {"pitch":pitch, "serial":_earth_strike_serial, "tool":tool},
 		RealtimeChannelPolicy.CONTROL, "RELIABLE_ORDERED", false)

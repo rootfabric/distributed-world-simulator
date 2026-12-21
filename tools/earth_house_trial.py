@@ -45,6 +45,10 @@ def exercise(game, call, command, status, capture, toggle, walk, look, pos, act,
     look("a",0,0)
     click("a")
     assert not report("a")["swing"]
+    def missed():
+        details = command("a", "earth.dig")["details"]
+        return details["revision"] == 0 and bool(details["feedback"])
+    game.wait(missed, "horizontal shovel miss reaches both ends", 5)
     act("a","drop","")
     look("a",0,-.04)
     look("b",0,.08)
