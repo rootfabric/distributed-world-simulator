@@ -4,6 +4,7 @@ const Schedule = preload("res://scripts/research/fabric_planet/mono_schedule.gd"
 var schedule := Schedule.new()
 var failed := false
 const Flex = preload("res://scripts/research/fabric_planet/crash_flex.gd")
+var materials := "--uniform" not in OS.get_cmdline_user_args()
 var flex := "--rigid" not in OS.get_cmdline_user_args()
 
 
@@ -58,6 +59,8 @@ func verify_groups(rig: Rig) -> void:
 
 func trial(k: int, mode: int, level: int) -> Dictionary:
 	var rig: Rig = Flex.new() if flex else Rig.new()
+	if flex:
+		(rig as Flex).materials = materials
 	root.add_child(rig)
 	var preset := Rig.preset(mode,level)
 	var mass: float = Rig.Stock.new(k).kg
@@ -105,6 +108,10 @@ func trial(k: int, mode: int, level: int) -> Dictionary:
 	if flex:
 		var d := rig as Flex
 		data.stage = d.peak_stage
+		data.peak_tyre = d.peak_tyre
+		data.tyre_set = d.tyre_set
+		data.rim_set = d.rim_set
+		data.shell_set = d.shell_set
 		data.stages = d.stages
 		data.spring = d.peak_spring
 		data.permanent = d.permanent
@@ -125,7 +132,7 @@ func trial(k: int, mode: int, level: int) -> Dictionary:
 		check(d.springs.is_empty() and d.peak_spring>0.0,"spring recovery")
 		check(d.peak_stage==1 or d.permanent>0.0,"permanent deformation")
 		for hit in d.hits:
-			check(hit.joint_work<=hit.work+0.001,"joint budget")
+			check(hit.joint_work+hit.tyre_work<=hit.work+0.001,"joint budget")
 			for id in hit.broken:
 				check(id in hit.patches,"remote tear")
 	data.impact_peak = impact.max() if impact else 0
@@ -153,6 +160,6 @@ func run() -> void:
 				check(data.lost>=previous if flex else data.lost>previous,"severity ordering")
 				previous = data.lost
 				trials.append(data)
-	print("CRASH_BENCH ",JSON.stringify({"flex":flex,"cpu":OS.get_processor_name(),"unit":"us",
+	print("CRASH_BENCH ",JSON.stringify({"materials":materials and flex,"flex":flex,"cpu":OS.get_processor_name(),"unit":"us",
 		"failed":failed,"trials":trials}))
 	quit(int(failed))

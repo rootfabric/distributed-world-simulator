@@ -1,6 +1,7 @@
 extends RefCounted
 ## Attachment tree. Coordinates in metres, masses in kg, fracture work in J.
 ## +X forward, Y up. Only the stock depends on vehicle type.
+const MaterialSpec = preload("crash_material.gd")
 const NAMES := ["Тележка", "Машина", "Турболёт"]
 var parts := []
 var kg := 0.0
@@ -22,7 +23,7 @@ func _init(kind: int) -> void:
 func _add(title: String, style: String, at: Vector3, size: Vector3, mass: float,
 		work: float, side := 1, parent := 0) -> int:
 	parts.append({"title":title,"style":style,"at":at,"size":size,"kg":mass,
-		"parent":parent,"work":work,"side":side})
+		"material":MaterialSpec.for_style(style),"parent":parent,"work":work,"side":side})
 	return parts.size()-1
 
 

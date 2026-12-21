@@ -138,6 +138,7 @@ func _part(p: Dictionary) -> void:
 			box(Vector3.DOWN*d.y*0.46,d*Vector3(0.84,0.19,0.8),INK)
 		"wheel":
 			_disc(o,d.x*0.5,d.z,RUBBER,true)
+			holder.get_child(-1).set_meta("tyre",true)
 			_disc(Vector3.BACK*s*d.z*0.38,d.x*0.35,d.z*0.29,SILVER,true)
 			_disc(Vector3.BACK*s*d.z*0.54,d.x*0.28,d.z*0.05,INK,true)
 			for i in 5:

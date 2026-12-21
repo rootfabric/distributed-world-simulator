@@ -1,6 +1,17 @@
 extends RefCounted
 ## 3 x 3 x 3 material samples, X fastest. Rest coordinates stay in part space.
 const N := 27
+const MaterialSpec = preload("crash_material.gd")
+const RIM_SCALE := Vector3(0.70,0.70,1.12)
+const TYRE_FOLLOW := 0.22
+var material: MaterialSpec
+var calibrated := false
+var tyre := {}
+var carrier := Vector3.ZERO
+var rim_set := PackedVector3Array()
+var rim_depth := 0.0
+var local_depth := 0.0
+var peak_compression := 0.0
 var rest := PackedVector3Array()
 var offsets := PackedVector3Array()
 var dents := PackedVector3Array()
@@ -19,7 +30,12 @@ var depth := 0.0
 var severity := 0
 
 
-func _init(p: Dictionary, original: Shape3D) -> void:
+func _init(p: Dictionary, original: Shape3D, materials := false, tyre_mode := MaterialSpec.Tyre.STANDARD) -> void:
+	calibrated = materials
+	material = MaterialSpec.profile(p.material if materials else MaterialSpec.Kind.UNIFORM)
+	if materials and p.style=="wheel":
+		tyre = MaterialSpec.tyre(tyre_mode)
+		rim_set.resize(N)
 	size = p.size
 	center = p.at
 	for z in [-1,0,1]:
@@ -54,23 +70,75 @@ func _push(i: int, delta: Vector3) -> void:
 	changed = true
 
 
+func stroke(normal: Vector3) -> float:
+	# Tread has more travel than the sidewall. Keep the wheel hub fixed.
+	var clearance := lerpf(size.x*0.15,size.z*0.13,absf(normal.z))
+	return clearance*tyre.stroke
+
+
+func transmitted(specific: float, normal: Vector3) -> float:
+	if tyre.is_empty():
+		return specific
+	var reserve := 16.0*pow(stroke(normal)/(size.x*0.15*0.76),2)
+	return maxf(0.0,specific-reserve)
+
+
+func rim_offsets() -> PackedVector3Array:
+	var grid := rim_set.duplicate()
+	for i in grid.size():
+		grid[i] += carrier
+	return grid
+
+
 func indent(point: Vector3, normal: Vector3, fraction: float) -> void:
 	# Limit local shortening to retain a material layer behind the dent.
-	var thickness := size.dot(normal.abs())
-	var radius := maxf(0.09,size.length()*0.46)
-	var travel := minf(thickness*0.39,radius*0.49)
+	var wheel := not tyre.is_empty()
+	var extent := size*RIM_SCALE if wheel else size
+	var thickness := extent.dot(normal.abs())
+	# For oblique hits the projected bounding-box width can be much
+	# larger than the material path along the normal, especially for roofs.
+	if calibrated:
+		for axis in 3:
+			if absf(normal[axis])>0.0001:
+				thickness = minf(thickness,extent[axis]/absf(normal[axis]))
+	var radius := maxf(0.09,extent.length()*0.46)
+	var travel := minf(thickness*0.39,radius*0.49)*material.crush
+	if wheel:
+		point += normal*(size-extent).dot(normal.abs())*0.5
 	for i in N:
 		var r := center+rest[i]+offsets[i]-point
+		if wheel:
+			r = center+carrier+rest[i]*RIM_SCALE+rim_set[i]-point
 		var radial := r.slide(normal).length()/radius
 		var face := clampf(1.0-r.dot(normal)/thickness,0,1)
-		var room := maxf(0,travel-maxf(0,dents[i].dot(normal)))
+		var prior := rim_set[i] if wheel else dents[i]
+		var room := maxf(0,travel-maxf(0,prior.dot(normal)))
 		var push := normal*room*fraction*face*(0.08+0.92*exp(-2.7*radial*radial))
+		if wheel:
+			if push.length_squared()<0.00000025:
+				continue
+			rim_set[i] += push
+			rim_depth = maxf(rim_depth,rim_set[i].length())
+			push *= TYRE_FOLLOW
+			changed = true
+		if not wheel and push.length_squared()<0.00000025:
+			continue
 		dents[i] += push
+		local_depth = maxf(local_depth,dents[i].length())
 		_push(i,push)
 
 
 func bend(point: Vector3, normal: Vector3, radius: float, amount: float) -> void:
-	# Same continuous bending field for the frame, skin and attached nodes.
+	# A wheel follows its mount as a unit. Bending the chassis must not
+	# plastically flatten an untouched tyre on the opposite side.
+	if tyre:
+		var distance := (center+carrier-point).length()/radius
+		var move := normal*amount*pow(maxf(0.0,1.0-distance*distance),2)
+		if move.length_squared()>=0.00000025:
+			carrier += move
+			for i in N:
+				_push(i,move)
+		return
 	for i in N:
 		var d := (center+rest[i]+offsets[i]-point).length()/radius
 		var weight := pow(maxf(0.0,1.0-d*d),2)
@@ -103,14 +171,19 @@ func rebuild() -> void:
 
 
 func compress(normal: Vector3, speed: float) -> void:
-	var amplitude := minf(speed*0.004,minf(size.dot(normal.abs())*0.12,0.04))
-	spring = (spring+normal*amplitude).limit_length(0.04)
+	var limit := 0.04
+	var amplitude := minf(speed*material.compliance,minf(size.dot(normal.abs())*material.compression_limit,limit))
+	if tyre:
+		limit = stroke(normal)
+		amplitude = minf(speed*tyre.compliance,limit)
+	spring = (spring+normal*amplitude).limit_length(limit)
+	peak_compression = maxf(peak_compression,spring.length())
 	rate = Vector3.ZERO
 
 
 func relax(dt: float) -> bool:
 	# Exact critically damped spring integrated at the fixed simulation step.
-	var w := 23.0
+	var w: float = tyre.recovery if tyre else material.recovery
 	var c := rate+spring*w
 	var decay := exp(-w*dt)
 	spring = (spring+c*dt)*decay

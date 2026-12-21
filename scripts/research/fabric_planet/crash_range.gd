@@ -36,6 +36,11 @@ var width := 1.0
 var demo := 0
 var peak_us := 0
 var flexible := true
+var materials := true
+var tyre_mode := Flex.MaterialSpec.Tyre.STANDARD
+var material_button: Button
+var tyre_button: Button
+var readings_panel: Label
 var heat := false
 var map_button: Button
 var version_button: Button
@@ -141,7 +146,11 @@ func _row(group: int,y: int,titles: Array) -> void:
 
 func _ui() -> void:
 	_panel(22,22,1055,72)
-	_label(44,44,"FABRIC    /    01     +     ИСПЫТАНИЕ КОРПУСОВ",19,MINT)
+	_label(42,44,"FABRIC",19,MINT)
+	material_button = _button(Rect2(143,34,240,48),"",_material)
+	tyre_button = _button(Rect2(396,34,230,48),"",_tyre)
+	_panel(22,99,1055,43)
+	readings_panel = _label(43,107,"",18,MINT)
 	caption = _label(641,41,"",23)
 	_panel(1103,22,474,856)
 	_label(1127,44,"01     КОРПУС",17,DIM)
@@ -172,7 +181,7 @@ func _ui() -> void:
 	launch_button.add_theme_color_override("font_color",MINT)
 	launch_button.add_theme_font_size_override("font_size",22)
 	stop_button = _button(Rect2(22,676,310,46),"F    Стоп при ударе   /   выкл",_stop_mode)
-	legend = _label(46,115,"Синий   →   бирюзовый   →   жёлтый   →   красный      /      рост смещения",17,MINT)
+	legend = _label(46,149,"Синий   →   бирюзовый   →   жёлтый   →   красный      /      рост смещения",17,MINT)
 	legend.add_theme_color_override("font_shadow_color",Color.BLACK)
 	map_button = _button(Rect2(344,676,302,46),"",_map)
 	version_button = _button(Rect2(658,676,419,46),"",_version)
@@ -180,6 +189,20 @@ func _ui() -> void:
 	numbers = _label(44,750,"",23,MINT)
 	log_line = _label(44,794,"",19,GOLD)
 	_label(44,837,"1–3   корпус      Q / W / E   сценарий      ПКМ   обзор      Колесо   масштаб      P   пауза",18,DIM)
+
+
+func _material() -> void:
+	if not flexible:
+		return
+	materials = not materials
+	_reset(false)
+
+
+func _tyre() -> void:
+	if not flexible or not materials or kind==2:
+		return
+	tyre_mode = (tyre_mode+1)%Flex.MaterialSpec.TYRE_NAMES.size()
+	_reset(false)
 
 
 func _version() -> void:
@@ -254,6 +277,9 @@ func _reset(standard: bool) -> void:
 	add_child(rig)
 	var force := Vector3(knobs[1].value,knobs[2].value,knobs[3].value)
 	var tilt := Vector3(knobs[4].value,knobs[5].value,knobs[6].value)
+	if flexible:
+		(rig as Flex).materials = materials
+		(rig as Flex).tyre_mode = tyre_mode
 	rig.setup(kind,knobs[0].value,force,tilt,barrier)
 	skin.attach(rig)
 	if flexible:
@@ -363,6 +389,11 @@ func _refresh() -> void:
 			var extent: Vector3 = part.size*0.49
 			skin.box(at.clamp(-extent,extent),Vector3.ONE*0.11,HullArt.RED)
 		marked += 1
+	material_button.disabled = not flexible
+	material_button.text = "M   "+("Разные материалы" if materials else "Один материал")
+	tyre_button.disabled = not flexible or not materials or kind==2
+	tyre_button.text = "T   Шина  /  "+("—" if tyre_button.disabled else Flex.MaterialSpec.TYRE_NAMES[tyre_mode])
+	readings_panel.text = "Для сравнения включите деформируемый корпус и разные материалы"
 	version_button.text = "D    Корпус    /    "+("деформируемый" if flexible else "жёсткий")
 	legend.visible = flexible and heat
 	map_button.disabled = not flexible
@@ -371,10 +402,18 @@ func _refresh() -> void:
 	if flexible:
 		var d := rig as Flex
 		stage = d.peak_stage
+		if materials:
+			var frame_info := "Каркас   %.1f мм       Обшивка   %.1f мм"%[d.frame_bend*1000,d.shell_set*1000]
+			if kind==2:
+				readings_panel.text = frame_info+"       •       Киль и пилоны усилены"
+			else:
+				readings_panel.text = "Шина   пик %.1f  /  след %.1f мм       Диск   %.1f мм       "%[
+					d.peak_tyre*1000,d.tyre_set*1000,d.rim_set*1000]+frame_info
 		if stage>0:
 			log_line.text = "Пик    %d    %s      Упруго    %.1f мм      Смятие, пик    %.1f мм      Первый удар    %.1f м/с"%[
 				stage,Flex.STATES[stage],1000*d.peak_spring,1000*d.permanent,rig.hits[0].speed]
-	status = JSON.stringify({"flex":flexible,"heat":heat,"stage":stage,"kind":kind,"mode":mode,"level":level,"wall":barrier,
+	var rim_mm := (rig as Flex).rim_set*1000 if flexible else 0.0
+	status = JSON.stringify({"materials":materials,"tyre":tyre_mode,"rim_mm":rim_mm,"flex":flexible,"heat":heat,"stage":stage,"kind":kind,"mode":mode,"level":level,"wall":barrier,
 		"ticks":rig.ticks,"busy":rig.busy(),"lost":rig.lost,"speed":rig.start_speed.length(),
 		"stop":stop_on_hit,"height":rig.height,"hits":rig.hits.size(),"pause":get_tree().paused})
 
@@ -385,6 +424,10 @@ func _input(event: InputEvent) -> void:
 		if key==KEY_P:
 			get_tree().paused = not get_tree().paused
 			_refresh()
+		elif key==KEY_M:
+			_material()
+		elif key==KEY_T:
+			_tyre()
 		elif key==KEY_C:
 			_map()
 		elif key==KEY_D:

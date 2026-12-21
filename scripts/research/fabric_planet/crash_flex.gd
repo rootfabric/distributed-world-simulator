@@ -1,10 +1,13 @@
 extends "res://scripts/research/fabric_planet/crash_rig.gd"
 const Cage = preload("crash_cage.gd")
 const STATES := ["Целый", "Упругость", "Вмятина", "Изгиб", "Отрыв"]
-# Specific work in J/kg. Only the residual above the crush reserve reaches joints.
-const YIELD := 7.0
-const BEND := 43.0
-const TEAR := 103.0
+const MaterialSpec = preload("crash_material.gd")
+var materials := true
+var tyre_mode := MaterialSpec.Tyre.STANDARD
+var peak_tyre := 0.0
+var tyre_set := 0.0
+var rim_set := 0.0
+var shell_set := 0.0
 var cells := {}
 var shapes := {}
 var springs := {}
@@ -30,7 +33,7 @@ func _spawn(ids: Array, frame: Transform3D, velocity: Vector3, omega: Vector3, f
 	for id in ids:
 		var c: CollisionShape3D = shapes[id]
 		if not cells.has(id):
-			cells[id] = Cage.new(stock.parts[id],c.shape)
+			cells[id] = Cage.new(stock.parts[id],c.shape,materials,tyre_mode)
 		else:
 			c.shape = cells[id].active_surface
 			_place(id)
@@ -47,6 +50,8 @@ func _place(id: int) -> void:
 			visuals[id].apply_spring(cell.compression)
 	if visuals:
 		visuals[id].position = col.position
+		if cell.tyre:
+			visuals[id].place_rim(cell.shift+cell.spring*0.5)
 
 
 func step(dt: float) -> void:
@@ -93,33 +98,47 @@ func _impact(b: Chunk) -> void:
 	centroid /= weight
 	var stage := 1
 	var broken := []
-	var bend_work := 0.0
+	var bend_ratio := 0.0
+	var absorbed := 0.0
 	var joint_work := 0.0
 	for id in patches:
 		var patch: Dictionary = patches[id]
 		var cell: Cage = cells[id]
 		var share: float = work*patch.weight/weight
-		var specific: float = 0.275*patch.speed*patch.speed
+		var mat := cell.material
+		var incoming: float = 0.275*patch.speed*patch.speed
+		var specific := cell.transmitted(incoming,normal)
+		var transmitted := share*(specific/incoming)
+		absorbed += share-transmitted
 		cell.compress(normal,patch.speed)
 		springs[id] = true
 		peak_spring = maxf(peak_spring,cell.spring.length())
 		cell.severity = maxi(cell.severity,1)
-		if specific>YIELD:
-			cell.indent(patch.point,normal,clampf((specific-YIELD)/(BEND-YIELD),0,1))
+		if cell.tyre:
+			peak_tyre = maxf(peak_tyre,cell.peak_compression)
+		if specific>mat.dent:
+			cell.indent(patch.point,normal,clampf((specific-mat.dent)/(mat.bend-mat.dent),0,1))
+			if cell.tyre:
+				tyre_set = maxf(tyre_set,cell.local_depth)
+				rim_set = maxf(rim_set,cell.rim_depth)
+			if stock.parts[id].material==MaterialSpec.Kind.SHEET:
+				shell_set = maxf(shell_set,cell.local_depth)
 			if cell.changed:
 				cell.severity = maxi(cell.severity,2)
 				stage = maxi(stage,2)
-		if specific>BEND:
-			bend_work += minf(TEAR-BEND,specific-BEND)/patches.size()
-		if specific>TEAR and id!=b.ids[0]:
-			var residual: float = share*(1.0-TEAR/specific)
+		if specific>mat.bend:
+			bend_ratio += minf(1.0,(specific-mat.bend)/(mat.tear-mat.bend))/patches.size()
+		if specific>mat.tear and id!=b.ids[0]:
+			var residual: float = transmitted*(1.0-mat.tear/specific)
 			joint_work += residual
 			wear[id] = minf(1.0,wear[id]+residual/stock.parts[id].work)
 			if wear[id]>=1.0:
 				broken.append(id)
-	if bend_work>0.0:
+	if bend_ratio>0.0 and (b.ids.size()>1 or cells[b.ids[0]].tyre.is_empty()):
 		var span := stock.span if b.ids[0]==0 else Vector3(stock.parts[b.ids[0]].size).length()
-		var amount := 0.075*span*sqrt(bend_work/(TEAR-BEND))
+		# A coherent bend across attached parts follows the load-bearing root.
+		var root_cell: Cage = cells[b.ids[0]]
+		var amount := 0.075*span*sqrt(bend_ratio)*root_cell.material.flex
 		for id in b.ids:
 			var cell: Cage = cells[id]
 			var before := cell.offsets.duplicate()
@@ -140,7 +159,7 @@ func _impact(b: Chunk) -> void:
 			cell.rebuild()
 			if not broken:
 				shapes[id].shape = cell.surface
-			permanent = maxf(permanent,cell.depth)
+			permanent = maxf(permanent,maxf(cell.depth,cell.rim_depth))
 			updates += 1
 			if visuals:
 				visuals[id].apply_cage(cell,heat)
@@ -153,7 +172,7 @@ func _impact(b: Chunk) -> void:
 	peak_stage = maxi(peak_stage,stage)
 	stages[stage] += 1
 	hits.append({"tick":ticks,"surface":main.surface,"part":main.id,"speed":main.speed,
-		"work":work,"joint_work":joint_work,"stage":stage,"patches":patches.keys(),
+		"work":work,"tyre_work":absorbed,"joint_work":joint_work,"stage":stage,"patches":patches.keys(),
 		"rebuilds":updates,"broken":broken})
 	if broken:
 		_separate(b,main,broken)

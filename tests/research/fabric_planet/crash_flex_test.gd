@@ -32,6 +32,7 @@ func owners(d: Flex) -> void:
 
 func actual(k: int, mode: int, level: int, expected: int) -> void:
 	var d := Flex.new()
+	d.materials = false
 	root.add_child(d)
 	var p := Flex.preset(mode,level)
 	var kg: float = Flex.Stock.new(k).kg
@@ -91,6 +92,7 @@ func actual(k: int, mode: int, level: int, expected: int) -> void:
 
 func isolate() -> void:
 	var d := Flex.new()
+	d.materials = false
 	root.add_child(d)
 	d.setup(1,8,Vector3.ZERO,Vector3.ZERO,false)
 	var b = d.bodies[0]
