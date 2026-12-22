@@ -1,0 +1,22 @@
+{
+  version: '4.7.1.stable.double.custom_build.a13da4feb',
+  raw: {
+    code: 0,
+    stdout: '4.7.1.stable.double.custom_build.a13da4feb\r\n',
+    stderr: '',
+    timedOut: false
+  }
+}
+managed godot-1
+{"a":606,"auto":false,"b":606,"bodies":1,"draw":60,"flow_a":10,"flow_b":10,"fuel":7152,"generation":80,"groups":1,"joined":true,"lamps":4,"motor":true,"moving":0,"rate":1,"stage":0}
+{"a":622.333333333334,"auto":false,"b":596.333333333332,"bodies":2,"draw":60,"flow_a":70,"flow_b":-50,"fuel":7125.33333333334,"generation":80,"groups":2,"joined":false,"lamps":4,"motor":true,"moving":1,"rate":1,"stage":0}
+{"a":1200,"auto":false,"b":0,"bodies":2,"draw":10,"flow_a":0,"flow_b":0,"fuel":6428.4,"generation":10,"groups":2,"joined":false,"lamps":2,"motor":false,"moving":0,"rate":10,"stage":0}
+{"a":1200,"auto":false,"b":3.99999999999977,"bodies":1,"draw":60,"flow_a":0,"flow_b":20,"fuel":6402.06666666667,"generation":80,"groups":1,"joined":true,"lamps":4,"motor":true,"moving":0,"rate":1,"stage":0}
+{"a":1193,"auto":false,"b":0,"bodies":1,"draw":60,"flow_a":-60,"flow_b":0,"fuel":6390.06666666667,"generation":0,"groups":1,"joined":true,"lamps":4,"motor":true,"moving":0,"rate":1,"stage":0}
+{"a":1181,"auto":false,"b":0,"bodies":1,"draw":20,"flow_a":-20,"flow_b":0,"fuel":6390.06666666667,"generation":0,"groups":1,"joined":true,"lamps":4,"motor":false,"moving":0,"rate":1,"stage":0}
+{"a":629.833333333335,"auto":false,"b":591.833333333333,"bodies":2,"draw":10,"flow_a":70,"flow_b":0,"fuel":7153.33333333333,"generation":80,"groups":2,"joined":false,"lamps":2,"motor":false,"moving":1,"rate":1,"stage":0}
+{"a":657.833333333335,"auto":false,"b":579.333333333333,"bodies":2,"draw":60,"flow_a":70,"flow_b":-50,"fuel":7121.33333333333,"generation":80,"groups":2,"joined":false,"lamps":4,"motor":true,"moving":0,"rate":1,"stage":0}
+{"a":602.166666666667,"auto":true,"b":602.166666666667,"bodies":1,"draw":60,"flow_a":10,"flow_b":10,"fuel":7182.66666666667,"generation":80,"groups":1,"joined":true,"lamps":4,"motor":true,"moving":0,"rate":1,"stage":0}
+{"a":1200,"auto":false,"b":0,"bodies":2,"draw":10,"flow_a":0,"flow_b":0,"fuel":6223.80000000001,"generation":10,"groups":2,"joined":false,"lamps":2,"motor":false,"moving":0,"rate":1,"stage":3}
+INPUT_DONE
+errors []

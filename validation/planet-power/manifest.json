@@ -1,0 +1,74 @@
+{
+  "head": "7d7607011db424a16364c83feb95aef894579ee2",
+  "pre_fix": {
+    "code": "fccc619d3fb955efb636e9b4c846a634800e168d",
+    "log": "isolation_before.txt",
+    "exit": 1
+  },
+  "runs": [
+    {
+      "file": "trial1.txt",
+      "exit": 0,
+      "command": "GODOT_BIN --headless --fixed-fps 60 --path . --quit-after 50000 --log-file artifacts/power/trial1.log --script res://tests/research/fabric_planet/power_test.gd",
+      "BREAKPOINT_RUNTIME_DISABLED": 1
+    },
+    {
+      "file": "trial2.txt",
+      "exit": 0,
+      "command": "GODOT_BIN --headless --fixed-fps 60 --path . --quit-after 50000 --log-file artifacts/power/trial2.log --script res://tests/research/fabric_planet/power_test.gd",
+      "BREAKPOINT_RUNTIME_DISABLED": 1
+    },
+    {
+      "file": "trial3.txt",
+      "exit": 0,
+      "command": "GODOT_BIN --headless --fixed-fps 60 --path . --quit-after 50000 --log-file artifacts/power/trial3.log --script res://tests/research/fabric_planet/power_test.gd",
+      "BREAKPOINT_RUNTIME_DISABLED": 1
+    },
+    {
+      "file": "mcp.txt",
+      "exit": 0,
+      "command": "node artifacts/power/mcp.cjs",
+      "port": 9514
+    },
+    {
+      "file": "legacy.txt",
+      "exit": 0,
+      "command": "node artifacts/power/legacy.cjs",
+      "port": 9514
+    },
+    {
+      "file": "grid.txt",
+      "exit": 0,
+      "command": "GODOT_BIN --headless --fixed-fps 60 --path . --quit-after 50000 --log-file artifacts/power/grid.log --script res://tests/research/fabric_planet/grid_test.gd",
+      "BREAKPOINT_RUNTIME_DISABLED": 1
+    },
+    {
+      "file": "lamp.txt",
+      "exit": 0,
+      "command": "GODOT_BIN --headless --fixed-fps 60 --path . --quit-after 50000 --log-file artifacts/power/lamp.log --script res://tests/research/fabric_planet/lamp_test.gd",
+      "BREAKPOINT_RUNTIME_DISABLED": 1
+    },
+    {
+      "file": "fracture.txt",
+      "exit": 0,
+      "command": "GODOT_BIN --headless --fixed-fps 60 --path . --quit-after 50000 --log-file artifacts/power/fracture.log --script res://tests/research/fabric_planet/fracture_test.gd",
+      "BREAKPOINT_RUNTIME_DISABLED": 1
+    }
+  ],
+  "sha256": {
+    "trial1.txt": "e3a46c57b58140fd96f13c6a595e1fb8c726919a4bbdd7d3bedbeb1e90c1ad00",
+    "trial2.txt": "443c41362ad1afae2b53620712ce2769f79d2be81edae4c6514360144a5df810",
+    "trial3.txt": "9d29ad73d9bb571c462b31742b17465df5ace9e9ad5b06f88efca6bf59724136",
+    "mcp.txt": "0227e90088bf08ec72262b213842f10119bfcdb7323f55c5441072eb4f1aa771",
+    "mcp.cjs": "3b252e510311ff42ed8086652893a6109b287f91a594e65fdea543caeb8d7016",
+    "legacy.txt": "772fbc2c0bef3d99479d35b9e735fc4fea110342437a0d94a0d54367f8964a6f",
+    "legacy.cjs": "35e27b30880d82bb82fc9ad3c9faaa2e2199818d9f4c5f10beae616a2d42b984",
+    "grid.txt": "48924e8c3244f4175dcd9866e3cf6095c7d65a42927db346c53c035a7dc48526",
+    "lamp.txt": "6376b8fd71d7e26d5a376c43bdd165c83a6e1bb04620378dc314c154d77246f8",
+    "fracture.txt": "12eb9fc9911bd375e0a501eb1cf5339bbe57a4e7f81b41660c9f2c132e8edd64",
+    "joined.png": "73ccf4b12ed3d09d786fa3717f9ba681e681e1fa4de92a92d30a6f5bfe368c18",
+    "split.png": "da595e9cd73543a0749dd120896cce6ed74e1ebe7cbd5c29ce98f508e821a88c",
+    "empty.png": "d38e684a4f823c31867eb95b87f024f9e03b06ccedaba541d7d99c9271e18499",
+    "isolation_before.txt": "a6ad5a092f030b2ff46c8253806e00ed939ebde901acff4336044f5697f3fc8a"
+  }
+}

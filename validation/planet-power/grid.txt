@@ -1,0 +1,5 @@
+Godot Engine v4.7.1.stable.double.custom_build.a13da4feb (2026-07-13 21:00:28 UTC) - https://godotengine.org
+
+GRAPH cuts=128 median_us=173 p95_us=256
+COLLAPSE y=0.58063121587468 energy=1737.23125000006 kg=24.92
+GRID_TEST checks 4243 errors 0

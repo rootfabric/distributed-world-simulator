@@ -1,0 +1,16 @@
+Godot Engine v4.7.1.stable.double.custom_build.a13da4feb (2026-07-13 21:00:28 UTC) - https://godotengine.org
+
+SPLIT t=12s A_J=1200.0 B_J=0.0 load_W=10.0 motor_J=480.0
+FAIL unrelated switch during recovery
+FAIL unrelated depletion during recovery
+FAIL restart on full
+BATCH model_only grids=1000 advance_1s_us=9177
+BATCH model_only grids=1000 split_total_us=88139
+MODEL_SPLIT n=1000 median_us=74 p95_us=155 max_us=364
+BATCH model_only grids=2000 advance_15s_us=39538
+WHOLE_FRAME n=300 median_us=8 p95_us=120 max_us=156
+AFTER_CUT_FRAME n=45 median_us=160 p95_us=427 max_us=860
+TWO_FRAME n=240 median_us=8 p95_us=121 max_us=242
+RIGHT_OFF_FRAME n=240 median_us=8 p95_us=81 max_us=99
+SCENE_CUT n=60 median_us=702 p95_us=1069 max_us=1387
+POWER_TEST checks 9891 errors 3

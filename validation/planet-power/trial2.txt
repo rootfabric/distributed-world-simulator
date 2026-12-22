@@ -1,0 +1,13 @@
+Godot Engine v4.7.1.stable.double.custom_build.a13da4feb (2026-07-13 21:00:28 UTC) - https://godotengine.org
+
+SPLIT t=12s A_J=1200.0 B_J=0.0 load_W=10.0 motor_J=480.0
+BATCH model_only grids=1000 advance_1s_us=11919
+BATCH model_only grids=1000 split_total_us=148875
+MODEL_SPLIT n=1000 median_us=102 p95_us=285 max_us=521
+BATCH model_only grids=2000 advance_15s_us=42776
+WHOLE_FRAME n=300 median_us=10 p95_us=163 max_us=710
+AFTER_CUT_FRAME n=45 median_us=181 p95_us=613 max_us=1390
+TWO_FRAME n=240 median_us=10 p95_us=162 max_us=349
+RIGHT_OFF_FRAME n=240 median_us=8 p95_us=85 max_us=186
+SCENE_CUT n=60 median_us=1101 p95_us=1607 max_us=1983
+POWER_TEST checks 9892 errors 0
