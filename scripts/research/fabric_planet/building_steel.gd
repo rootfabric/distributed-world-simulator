@@ -7,6 +7,7 @@ var profile := Catalog.get_profile("steel")
 var offset := {}
 var released_work := {}
 var peak := 0.0
+var dent_sign := 1.0
 
 
 func _init() -> void:
@@ -35,17 +36,24 @@ func _damage(id: int,numerator: float,total: float) -> int:
 	if amount>=profile.tear-profile.dent:
 		offset.erase(id)
 		return L
+	# Reversing the blow reverses only the incremental displacement.
+	# Plastic work still accumulates towards the local tear threshold.
+	var prior: float = strain.get(id,0.0)
+	var delta := _travel(amount)-_travel(prior)
 	strain[id] = amount
-	var yield_work: float = profile.bend-profile.dent
-	var dent := 0.035*minf(1.0,amount/yield_work)
-	var fold: float = maxf(0,amount-yield_work)/(profile.tear-profile.bend)
-	var shift: float = dent+profile.flex*profile.travel_mm*0.001*sqrt(fold)
-	offset[id] = shift
-	peak = maxf(peak,shift)
+	offset[id] = offset.get(id,0.0)+dent_sign*delta
+	peak = maxf(peak,absf(offset[id]))
 	# Force fine tessellation on both sides without removing any mass.
 	depth[id] = 0
 	changed.append(id)
 	return 0
+
+
+func _travel(amount: float) -> float:
+	var yield_work: float = profile.bend-profile.dent
+	var dent := 0.035*minf(1.0,amount/yield_work)
+	var fold: float = maxf(0,amount-yield_work)/(profile.tear-profile.bend)
+	return dent+profile.flex*profile.travel_mm*0.001*sqrt(fold)
 
 
 func warp(pts: PackedVector3Array) -> void:

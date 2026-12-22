@@ -82,7 +82,15 @@ func run() -> void:
 	scene = Scene.new()
 	root.add_child(scene)
 	await physics_frame
-	scene._samples()
+	# Keep the original generic (non-building) fragment as a control.
+	scene.reset(false)
+	var size := Vector3(4.8,0.24,2)
+	for i in 3:
+		var model := scene.models[i]
+		var at := Scene.SAMPLE_CENTER+Scene.SAMPLE_ROW*(i-1)-model.position
+		model.stock += model.deck_mass()/3
+		model._queue([AABB(-size/2,size)],Transform3D(Basis.IDENTITY,at),Vector3.ZERO,Vector3.ZERO,model.deck_color)
+		scene.schedule.wake(model)
 	await settle()
 	await steel(scene.models[2])
 	for k in 2:

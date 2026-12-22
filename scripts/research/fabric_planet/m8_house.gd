@@ -30,6 +30,10 @@ func deck_mass() -> float:
 	return DECK_KG*(debris.density/2400.0)
 
 
+func _deck_weight(_key: int) -> float:
+	return deck_mass()
+
+
 func setup(cache: Dictionary) -> void:
 	add_child(debris)
 	debris.color = Color("a39786")
@@ -125,6 +129,10 @@ func _load(i: int) -> float:
 	return kg
 
 
+func _course(row: int) -> float:
+	return float(row)
+
+
 func _release_wall(i: int,crushed := false) -> void:
 	var w := walls[i]
 	w.detach()
@@ -136,7 +144,7 @@ func _release_wall(i: int,crushed := false) -> void:
 		# Clip existing intervals so neither windows nor craters gain material.
 		for y in 3:
 			for x in 4:
-				var block := AABB(Vector3(x*1.5,y,0),Vector3(1.5,1,Slab.D))
+				var block := AABB(Vector3(x*1.5,_course(y),0),Vector3(1.5,_course(y+1)-_course(y),Slab.D))
 				var parts := []
 				for box in w.slab.boxes:
 					var piece := block.intersection(box)
@@ -225,6 +233,12 @@ func impact(i: int,p: Vector2,joules: float) -> bool:
 	return not busy() and _strike_wall(i,p,joules)
 
 
+func _queue_chip(group: Array,w: Wall,p: Vector2) -> void:
+	var dx: float = group[0].get_center().x-p.x
+	_queue(group,w.transform.translated_local(Vector3.BACK*0.36),
+		w.basis*Vector3(signf(dx)*2.1,1.1,3.1),Vector3(0.8,0.27,-0.65))
+
+
 func _strike_wall(i: int,p: Vector2,joules: float) -> bool:
 	if i<0 or i>=walls.size() or not walls[i].live:
 		return false
@@ -246,9 +260,7 @@ func _strike_wall(i: int,p: Vector2,joules: float) -> bool:
 	for group in s.fallen:
 		_queue_fallen(group,w)
 	for group in s.chips:
-		var dx: float = group[0].get_center().x-p.x
-		_queue(group,w.transform.translated_local(Vector3.BACK*0.36),
-			w.basis*Vector3(signf(dx)*2.1,1.1,3.1),Vector3(0.8,0.27,-0.65))
+		_queue_chip(group,w,p)
 	s.fallen.clear()
 	s.chips.clear()
 	last = {"wall":i,"tiles":dirty,"supports":visits-old,"model":model-start,

@@ -37,7 +37,7 @@ func _ground_size() -> Vector3:
 
 func _ready() -> void:
 	super._ready()
-	get_window().title = "FABRIC   /   Три материала   /   Разрушение домов"
+	get_window().title = "FABRIC   /   Три материала   /   Локальное разрушение плит"
 	_camera()
 
 
@@ -94,7 +94,9 @@ func _samples() -> void:
 		var b := models[i]
 		var at := SAMPLE_CENTER+SAMPLE_ROW*(i-1)-b.position
 		b.stock += b.deck_mass()/3
-		b._queue([AABB(-size/2,size)],Transform3D(Basis.IDENTITY,at),Vector3.ZERO,Vector3.ZERO,b.deck_color)
+		var parts := [AABB(-size/2,size)]
+		b._queue(parts,Transform3D(Basis.IDENTITY,at),Vector3.ZERO,Vector3.ZERO,b.deck_color)
+		b.pending.back().append(Tower.FragmentPanel.blank(b.material_id,parts))
 		schedule.wake(b)
 	_camera()
 
@@ -282,7 +284,7 @@ func _physics_process(dt: float) -> void:
 				_guide()
 			else:
 				auto = false
-				message = "Управление передано"
+				message = "Управление передано" if power==0 else "Мощный заряд   ·   1 для вмятин"
 				dirty = true
 	if dirty:
 		_report()
@@ -365,9 +367,9 @@ func _report() -> void:
 		card.add_theme_color_override("font_color",Color(TINTS[k]))
 		card.text = "%s   ·   %.1f т    |    Плит %d / %d" % [b.profile.name,b.stock/1000,b.decks.size(),floors]
 		if samples_mode:
-			card.text = "%s    |    Разделений %d" % [b.profile.name,b.debris.splits]
+			card.text = "%s    |    Сколов %d" % [b.profile.name,b.debris.splits]
 			if k==2:
-				card.text = "Сталь    |    Изгибов %d    Разрывов %d" % [b.bends,b.debris.splits]
+				card.text = "Сталь    |    Вмятин %d    Пробоев %d" % [b.bends,b.debris.splits]
 		if drop_height>0:
 			card.text = "%s ↓ %s   |   Расколы %d   Изгибы %d" % [models[(k+offset_material)%3].profile.name,
 				b.profile.name,b.clashes.splits,b.clashes.folds]
@@ -388,7 +390,7 @@ func _report() -> void:
 	if samples_mode:
 		info.text = "%s      ·      Движущихся обломков  %d" % [message if message!="" else "Плиты 4,8 × 2 × 0,24 м",active]
 		helper.text = "1 / 2   энергия      ЛКМ   удар по выбранной плите      ПКМ   осмотр      M   новые плиты      H   к домам"
-		bottom.text = "Камень и бетон раскалываются. У стали накапливается остаточный изгиб до разрыва."
+		bottom.text = "Камень и бетон крошатся. У стали остаются местные вмятины и пробоины."
 	if drop_height>0:
 		header.text = "FABRIC     /     ПАДЕНИЕ С %.0f М          %s          В движении  %d" % [drop_height,mode,active]
 		info.text = "Удары между обломками     %d   /   %d   /   %d       ·       %s" % [

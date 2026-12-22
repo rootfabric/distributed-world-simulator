@@ -59,12 +59,14 @@ func _supports(g: Dictionary) -> void:
 				_edge(g,result.get_collider(i),result.get_collider_shape(i),result.get_collision_normal(i))
 
 
-func _batch(parent: Node3D,pos: Vector3) -> StaticBody3D:
+func _batch(parent: Node3D,pos: Vector3,shapes: int) -> StaticBody3D:
 	var cell := Vector3i((pos/CELL+Vector3.ONE*0.5).floor())
 	if not batches.has(cell):
 		batches[cell] = []
 	for body in batches[cell]:
-		if body.get_meta("count")<LIMIT:
+		# Shape owner removal reindexes subsequent shapes. Bound that work
+		# even when individual panels have hundreds of surface intervals.
+		if body.get_meta("count")<LIMIT and PhysicsServer3D.body_get_shape_count(body.get_rid())+shapes<=48:
 			return body
 	var batch := StaticBody3D.new()
 	batch.set_meta("pile",cell)
@@ -77,7 +79,7 @@ func _batch(parent: Node3D,pos: Vector3) -> StaticBody3D:
 func park(parent: Node3D,g: Dictionary) -> void:
 	_supports(g)
 	var old: RigidBody3D = g.body
-	var batch := _batch(parent,old.position)
+	var batch := _batch(parent,old.position,old.get_child_count()-1)
 	var node := Node3D.new()
 	node.transform = old.transform
 	parent.add_child(node)

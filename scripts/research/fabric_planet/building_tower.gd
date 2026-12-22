@@ -1,4 +1,5 @@
 extends "res://scripts/research/fabric_planet/highrise.gd"
+const FragmentPanel = preload("rubble_panel.gd")
 const Bend = preload("rubble_bend.gd")
 const Cut = preload("building_cut.gd")
 const Bearing = preload("building_wall.gd")
@@ -57,40 +58,42 @@ func impact(i: int,p: Vector2,joules: float) -> bool:
 	return _strike_wall(i,p,joules)
 
 
+func _course(row: int) -> float:
+	# Compression blocks must end on column boundaries.
+	return roundf(row/Slab.P)*Slab.P
+
+
 func _release_wall(i: int,crushed := false) -> void:
-	# A torn steel panel drops as a shell, not a grid of crushed blocks.
-	var slab = walls[i].slab
 	var old := pending.size()
 	super._release_wall(i,crushed and material_id!="steel")
-	if pending.size()>old:
-		_preserve_wall(slab,slab.boxes)
+	for k in range(old,pending.size()):
+		pending[k].append(FragmentPanel.new(walls[i].slab,pending[k][0]))
 
 
 func _queue_fallen(group: Array,w: Wall) -> void:
 	super._queue_fallen(group,w)
-	_preserve_wall(w.slab,group)
+	pending.back().append(FragmentPanel.new(w.slab,group).snapshot())
 
 
-func _preserve_wall(slab: Slab,parts: Array) -> void:
-	if slab is Steel and not slab.offset.is_empty():
-		var plane := Cut.bounds(parts)
-		plane.size.z = 0.0
-		var form := Bend.new(plane)
-		form.imprint = Bend.Imprint.new(slab,parts)
-		if not form.imprint.vertices.is_empty():
-			pending.back().append({"form":form,"damage":0.0,"torn":false})
+func _queue_chip(group: Array,w: Wall,p: Vector2) -> void:
+	super._queue_chip(group,w,p)
+	pending.back().append(FragmentPanel.new(w.slab,group).snapshot(true))
 
 
 func _launch(job: Array) -> void:
 	if job.size()==5:
 		super._launch(job)
 		return
-	var state: Dictionary = job[5]
-	debris.launch_piece(job[0],job[1],job[2],job[4],state.form,state.torn)
-	debris.active.back().damage_j = state.damage
-	if state.has("opening_work"):
-		# Both halves have now been centred and assigned their actual masses.
-		clashes.separate(debris.active[-2],debris.active[-1],state.opening_work)
+	_launch_panel(job[5],job[0],job[1],job[2],job[4])
+
+
+func _launch_panel(panel: FragmentPanel,parts: Array,pose: Transform3D,kick: Vector3,tint: Color) -> void:
+	var skin := panel if panel.needs_skin() else null
+	debris.launch_piece(parts,pose,kick,tint,skin)
+	var g: Dictionary = debris.active.back()
+	if skin==null:
+		panel.center += pose.affine_inverse()*g.body.position
+	g.panel = panel
 
 
 func _deck_segments() -> int:
@@ -112,48 +115,77 @@ func _drop_strips(key: int,side: int) -> void:
 
 
 func _queue_panel(parts: Array,body: StaticBody3D,kick: Vector3,spin: Vector3,tint: Color) -> void:
-	var form: Bend
-	if body.has_meta("fold"):
-		form = Bend.new(Cut.bounds(parts))
-		form.copy_fold(body.get_meta("fold"))
-	var damage := 0.0 if material_id=="steel" else float(body.get_meta("damage_j",0.0))
-	var groups := [parts]
-	if body.has_meta("break_at"):
-		var point: Vector3 = body.get_meta("break_at")
-		if form!=null:
-			groups = Cut.bisect(parts,point)
-		else:
-			var stone := material_id=="stone"
-			groups = Cut.partition(parts,point,damage>=5*Slab.COST[int(stone)]*0.75,0.16 if stone else 0.09)
-			damage = 0.0
-		debris.splits += 1
-	for group in groups:
+	if not body.has_meta("panels"):
+		_queue(parts,body.transform,kick,spin,tint)
+		pending.back().append(FragmentPanel.blank(material_id,parts))
+		return
+	for panel: FragmentPanel in body.get_meta("panels"):
+		var group := panel.parts()
 		_queue(group,body.transform,kick,spin,tint)
-		pending.back().append({"form":form,"damage":damage,"torn":form!=null and groups.size()>1})
-	if groups.size()==2:
-		pending.back()[5].opening_work = body.get_meta("damage_j")
+		pending.back().append(panel.child(panel.source,panel.spans))
 
 
-func _bend_attached(body: StaticBody3D,parts: Array,hit: Dictionary,ray: Vector3,energy: float,tint: Color) -> bool:
-	var box := Cut.bounds(parts)
-	var point := body.to_local(hit.at)
-	var form := Bend.new(box)
-	if body.has_meta("fold"):
-		form.copy_fold(body.get_meta("fold"))
-		point = form.rest_point(point)
-	var torn := form.bend(box,point,body.global_basis.inverse()*ray,energy*0.68/200.0,
-		Steel.Catalog.get_profile("steel"))
-	bends += 1
-	if torn:
-		body.set_meta("break_at",point)
-		body.set_meta("fold",form)
-		return true
-	var compiled: Bend = form.compile_piece(parts,Vector3.ZERO,tint,false)
-	for child in body.get_children():
-		child.free()
-	compiled.attach(body)
-	body.set_meta("fold",compiled)
-	return torn
+func _panel_damage(panel: FragmentPanel,local: Vector3,direction: Vector3,energy: float,kg: float,contact: bool) -> Dictionary:
+	var result := panel.strike(local,energy,direction)
+	if result.is_empty():
+		return {}
+	if result.action=="Изгиб стали":
+		bends += 1
+	if result.lost:
+		debris.splits += 1
+		# Release the largest plugs on a shot. Contact fines go to the mass
+		# ledger instead of starting an unbounded cascade of tiny bodies.
+		var s: Slab = result.slab
+		if not contact:
+			for group in s.chips.slice(0,2):
+				result.panels.append(panel.child(s,group).snapshot(true))
+		var kept := 0.0
+		for piece: FragmentPanel in result.panels:
+			for span in piece.spans:
+				kept += piece.box_at(span).get_volume()*debris.density
+		dust += maxf(0,kg-kept)
+	return result
+
+
+func _recut_panel(hit: Dictionary,g: Dictionary,local: Vector3,ray: Vector3,energy: float,contact: bool) -> String:
+	var result := _panel_damage(g.panel,local,g.body.global_basis.inverse()*ray,energy,g.kg,contact)
+	if result.is_empty():
+		return "Пролёт"
+	if contact and result.action=="Удар":
+		return result.action
+	var pose: Transform3D = g.body.transform
+	var velocity := Vector3.ZERO
+	var spin := Vector3.ZERO
+	if hit.kind=="active":
+		velocity = g.body.linear_velocity
+		spin = g.body.angular_velocity
+		_watch.remove_at(hit.key)
+		debris.active.remove_at(hit.key)
+	else:
+		_unload(g)
+		debris.parked.remove_at(hit.key)
+	pile.remove(g)
+	g.body.free()
+	var first := debris.active.size()
+	for panel: FragmentPanel in result.panels:
+		var parts := panel.parts()
+		var away := pose.basis*(Cut.bounds(parts).get_center()-local)
+		var kick := velocity
+		if not contact:
+			kick += (ray+0.7*away.normalized()+Vector3.UP*0.3)*minf(7.0,sqrt(energy*0.24/g.kg))
+		_launch_panel(panel,parts,pose,kick,g.color)
+		var piece: Dictionary = debris.active.back()
+		piece.body.linear_velocity += spin.cross(piece.body.position-pose.origin)
+		piece.body.angular_velocity = spin if contact else spin+ray.cross(away.normalized())*1.3
+		if contact:
+			piece.ready_tick = frames+5
+		_monitor(piece)
+	if result.panels.size()==2:
+		clashes.separate(debris.active[first],debris.active[first+1],energy)
+	if not contact:
+		pile.wake(self)
+		_reactions()
+	return result.action
 
 
 func _stroke() -> float:
@@ -187,8 +219,15 @@ func _trapped(g: Dictionary) -> bool:
 	return supports>=2
 
 
+func _deck_weight(key: int) -> float:
+	return decks[key].get_meta("net_kg",deck_mass())
+
+
 func balance() -> float:
-	return super.balance()-dust
+	var missing := 0.0
+	for key in decks:
+		missing += deck_mass()-_deck_weight(key)
+	return super.balance()+missing-dust
 
 
 func _unload(group: Dictionary) -> void:
@@ -275,6 +314,8 @@ func _recut(hit: Dictionary,ray: Vector3,energy: float,contact := false) -> Stri
 	var local: Vector3 = g.body.to_local(hit.at)
 	if not contact:
 		energy += clashes.take_work(g)
+	if g.has("panel"):
+		return _recut_panel(hit,g,local,ray,energy,contact)
 	var box := Cut.bounds(g.parts)
 	var pieces := [g.parts]
 	var action := "Удар"
@@ -360,26 +401,50 @@ func strike_visible(hit: Dictionary,ray: Vector3,energy: float) -> String:
 		"end","deck":
 			var is_deck: bool = hit.kind=="deck"
 			var body: StaticBody3D = decks[key] if is_deck else ends[key].body
-			var kg: float = deck_mass() if is_deck else ends[key].kg
+			var kg: float = _deck_weight(key) if is_deck else ends[key].kg
+			var parts: Array = _deck_parts() if is_deck else ends[key].parts
+			var panel: FragmentPanel
+			if body.has_meta("panels"):
+				panel = body.get_meta("panels")[0]
+			else:
+				panel = FragmentPanel.blank(material_id,parts)
+			var result := _panel_damage(panel,body.to_local(hit.at),body.global_basis.inverse()*ray,energy,kg,false)
+			if result.is_empty():
+				return "Пролёт"
 			var work: float = body.get_meta("damage_j",0.0)+energy
-			var limit: float = kg*profile.strength*(36.0 if material_id=="steel" else 3.0)
-			var torn := false
 			body.set_meta("damage_j",work)
-			if material_id=="steel":
-				var parts: Array = _deck_parts() if is_deck else ends[key].parts
-				torn = _bend_attached(body,parts,hit,ray,energy,deck_color if is_deck else end_color)
-			if not torn and work<limit:
-				return "Изгиб стали" if material_id=="steel" else "Повреждение %d%%" % roundi(100*work/limit)
-			if material_id!="steel" and work>=Slab.COST[int(material_id=="stone")]*minf(0.75,kg/debris.density):
-				body.set_meta("break_at",body.to_local(hit.at))
+			var limit: float = kg*profile.strength*(36.0 if material_id=="steel" else 3.0)
+			body.set_meta("panels",result.panels)
+			# A shallow crater does not detach a supported slab. Keep only
+			# its main connected web attached and release loose pieces now.
+			if not result.slab.boxes.is_empty() and work<limit and not (result.lost and material_id=="steel"):
+				var skin: FragmentPanel = result.panels[0]
+				if result.lost:
+					for extra: FragmentPanel in result.panels.slice(1):
+						_queue(extra.parts(),body.transform,ray*1.5,Vector3(0,1,0))
+						pending.back().append(extra)
+					body.set_meta("panels",[skin])
+					var net := 0.0
+					for span in skin.spans:
+						net += skin.box_at(span).get_volume()*debris.density
+					if is_deck:
+						body.set_meta("net_kg",net)
+					else:
+						ends[key].kg = net
+					_reactions()
+				skin.compile_piece([],Vector3.ZERO,deck_color if is_deck else end_color,false)
+				for child in body.get_children():
+					child.free()
+				skin.attach(body)
+				body.set_meta("fold",skin)
+				return result.action
 			if is_deck:
 				_release_above(key,int(hit.at.z<global_position.z))
-				return "Разрыв стали" if torn else "Срыв перекрытия"
-			var panel: Dictionary = ends[key]
-			_queue_panel(panel.parts,body,ray*2.5,Vector3(0,0,1.0),end_color)
-			body.free()
-			ends.erase(key)
-			_wake_released(0)
-			_reactions()
-			return "Разрыв стали" if torn else "Срыв торца"
+			else:
+				_queue_panel(parts,body,ray*2.5,Vector3(0,0,1.0),end_color)
+				body.free()
+				ends.erase(key)
+				_wake_released(0)
+				_reactions()
+			return result.action
 	return "Пролёт"

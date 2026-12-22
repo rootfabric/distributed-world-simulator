@@ -139,6 +139,8 @@ func unpark(id: int) -> void:
 		launch_piece(g.parts,pose,Vector3.ZERO,g.color,g.form,false,g.material_id,g.rho)
 	else:
 		launch(g.parts,pose,Vector3.ZERO,g.color)
+	if g.has("panel"):
+		active.back().panel = g.panel
 	if g.has("damage_j"):
 		active.back().damage_j = g.damage_j
 	if g.has("job"):

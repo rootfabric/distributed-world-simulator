@@ -78,7 +78,7 @@ func _reactions() -> void:
 	var above := Vector2.ZERO
 	for level in range(levels-1,-1,-1):
 		if decks.has(level):
-			above += Vector2.ONE*(deck_mass()/2)
+			above += Vector2.ONE*(_deck_weight(level)/2)
 			if secondary:
 				above += _standing.get(level,Vector2.ZERO)
 		for face in 2:
