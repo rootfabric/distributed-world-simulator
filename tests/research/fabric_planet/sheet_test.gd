@@ -29,7 +29,7 @@ func reset() -> void:
 
 func record(name: String,i: int) -> void:
 	var p := rig.panels[i]
-	print(name," ",i," hits=",p.hits," peak_mm=",snappedf(p.peak*1000,0.01)," lost_kg=",snappedf(p.lost*p.P*p.P*p.THICKNESS*p.density,0.0001)," bake_us=",rig.elapsed)
+	print(name," ",i," hits=",p.hits," peak_mm=",snappedf(p.peak*1000,0.01)," lost_kg=",snappedf(p.lost*p.P*p.P*p.thickness*p.density,0.0001)," bake_us=",rig.elapsed)
 	check(absf(initial-rig.accounted())<0.00001,"mass")
 	check(p.collider.shape.get_faces().size()==p.faces.size(),"shared geometry")
 

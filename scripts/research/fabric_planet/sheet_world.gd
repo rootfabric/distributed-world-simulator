@@ -59,22 +59,34 @@ func fire(uid: int,at: Vector2,energy: float,spread := 1.0) -> bool:
 	if at.x<0 or at.y<0 or at.x>Sheet.W or at.y>Sheet.H:
 		return false
 	var start := Time.get_ticks_usec()
-	var panel := panels[uid]
-	var before := panel.lost
-	var kg := panel.mass()
-	panel.strike(at,energy,spread<1)
-	last_breaks = panel.lost-before
-	if last_breaks:
-		# One equivalent folded scrap per tear, with the actual removed mass.
-		debris.density = panel.density
-		var length := sqrt((kg-panel.mass())/(panel.density*0.05))
-		var size := Vector3(length,length,0.05)
-		var center := panel.position+Vector3(at.x,at.y,-panel.peak-0.14)
-		debris.launch([AABB(-size*0.5,size)],Transform3D(Basis.IDENTITY,center),Vector3(0,-1,-2),Color("798795" if uid else "938072"))
+	_damage(uid,at,energy,spread)
 	shots += 1
 	last_panel = uid
 	elapsed = Time.get_ticks_usec()-start
 	return true
+
+
+func _damage(uid: int,at: Vector2,energy: float,spread: float) -> void:
+	var panel := panels[uid]
+	var before := panel.lost
+	var kg := panel.mass()
+	panel.strike(at,energy,spread<1,panel.support!=null)
+	last_breaks = panel.lost-before
+	var removed := kg-panel.mass()
+	if removed>0 and removed/panel.density<0.00006:
+		dust += removed
+	elif removed>0:
+		# One equivalent folded scrap per tear, with the actual removed mass.
+		debris.density = panel.density
+		var volume := removed/panel.density
+		var length := minf(0.52,sqrt(volume/0.05))
+		var size := Vector3(length,length,volume/(length*length))
+		var center := panel.position+Vector3(at.x,at.y,-panel.peak-0.14-size.z*0.5)
+		var kick := Vector3(0,-1,-2)
+		if panel.support:
+			center.z = panel.position.z+0.14+size.z*0.5
+			kick.z = 2
+		debris.launch([AABB(-size*0.5,size)],Transform3D(Basis.IDENTITY,center),kick,Color(panel.settings.tint))
 
 
 func overlay(on: bool) -> void:

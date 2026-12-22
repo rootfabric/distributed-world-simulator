@@ -49,7 +49,7 @@ func step(world: World,dt: float,on_result: Callable) -> void:
 			model.position += shot.ray*length
 			continue
 		active.erase(shot)
-		if hit and world.fire(hit.uid,hit.point,shot.energy,shot.spread):
+		if hit and world.impact(hit,shot.ray,shot.energy,shot.spread):
 			if shot.spread<1:
 				_flash(hit.world,shot.ray)
 		else:

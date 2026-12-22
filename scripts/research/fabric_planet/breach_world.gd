@@ -234,6 +234,10 @@ func _replace(item: Dictionary,children: Array,axis: Vector3) -> void:
 		_install(child,frame,released,velocity,w)
 
 
+func impact(hit: Dictionary,_ray: Vector3,energy: float,spread: float) -> bool:
+	return fire(hit.uid,hit.point,energy,spread)
+
+
 func fire(uid: int,at: Vector2,energy: float,spread := 1.0) -> bool:
 	if not sections.has(uid):
 		return false

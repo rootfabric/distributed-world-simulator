@@ -54,7 +54,7 @@ func _refresh() -> void:
 	for i in 2:
 		var p := rig.panels[i]
 		gauges[i].text = "%s     ·     Макс. прогиб  %.0f мм     ·     Отрыв  %.2f кг     ·     Удары  %d"%[
-			p.last,p.peak*1000,p.lost*p.P*p.P*p.THICKNESS*p.density,p.hits]
+			p.last,p.peak*1000,p.lost*p.P*p.P*p.thickness*p.density,p.hits]
 		data.append({"hits":p.hits,"depth":p.peak,"lost":p.lost,"bakes":p.bakes})
 	var mass: float = WEIGHT[_ammo()]
 	setting.text = "%d кг    ×    %d м/с      %d Дж"%[mass,speed,mass*speed*speed/2]
@@ -82,7 +82,7 @@ func _manual_pair() -> void:
 
 func _result(hit: Dictionary) -> void:
 	if not auto:
-		note.text = "Снаряд прошёл мимо металла."
+		note.text = "Снаряд прошёл мимо материала."
 	if hit:
 		var panel := (world as Sheets).panels[hit.uid]
 		if not auto:
