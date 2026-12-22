@@ -1,5 +1,13 @@
 # PlanetSimulator
 
+## Earth MVP R2
+
+Основная игровая линия — `main`. Для локальной сетевой игры на Windows используйте
+[RUN_EARTH_MVP.cmd](RUN_EARTH_MVP.cmd). Откроются два клиента на одной Земле.
+[Подготовка ресурсов, управление и проверка сборки](docs/testing/EARTH_MVP_R2_RU.md).
+
+## Архитектурные контрольные точки
+
 Текущая принятая архитектурная база: `v16.9.4-architecture-a2-networked-gameplay` (`FROZEN_WITH_GATES`).
 
 Принятый стратегический checkpoint: `v16.9.5-roadmap-single-server-multiplayer-first`.
