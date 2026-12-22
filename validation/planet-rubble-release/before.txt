@@ -1,0 +1,11 @@
+Godot Engine v4.7.1.stable.double.custom_build.a13da4feb (2026-07-13 21:00:28 UTC) - https://godotengine.org
+
+FACADE depth_mm=180.10828640658 jump_mm=180.10828640658 material=steel folded=false
+FAIL dent survives release
+DECK stone free=3
+FAIL no pre-cut on support loss
+DECK concrete free=3
+FAIL no pre-cut on support loss
+DECK steel free=3
+FAIL no pre-cut on support loss
+RELEASE failures=4
