@@ -89,6 +89,14 @@ func _initialize() -> void:
 	_check(graph.execute("a", 1, "op/2", "item.pickup", payload, underground).success, "reachable underground")
 	var blocked := graph.execute("a", 1, "op/3", "grip.throw", payload, underground)
 	_check(blocked.error_code == "ITEM_INTERACTION_OCCLUDED", "cannot throw through rock")
+	graph.ensure_player("b")
+	var give := underground.duplicate(true)
+	give.recipient = "b"
+	give.recipient_position = {"x":-5.0,"y":-7.0,"z":-3.85}
+	_cut(-6.0, -3.85)
+	var handoff := graph.execute("a", 1, "op/blocked", "grip.give",
+		{"item_id":LAMP,"recipient":"b"},give)
+	_check(handoff.error_code == "ITEM_INTERACTION_OCCLUDED","no transfer through a rock pillar")
 	_cut(-6.0, -2.75)
 	var dropped := graph.execute("a", 1, "op/4", "item.drop", payload, underground)
 	_check(dropped.success, "lower floor placement")

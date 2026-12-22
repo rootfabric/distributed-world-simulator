@@ -7,7 +7,7 @@ const Support = preload("res://scripts/world/earth/earth_grip_support.gd")
 # M3 has the current voxel window. Its trusted spatial context travels to
 # the M4 owner with the command, separately from all client payload fields.
 func _earth_grip_context(command: String, payload: Dictionary, context: Dictionary) -> Dictionary:
-	if Support.Movement.earth_floor == null or command not in ["item.pickup", "item.drop", "grip.throw"]:
+	if Support.Movement.earth_floor == null or command not in ["item.pickup", "item.drop", "grip.throw", "grip.give"]:
 		return context
 	var item: Dictionary = _items.get(str(payload.get("item_id", "")), {})
 	var key := Grips.kind(item)
@@ -16,6 +16,12 @@ func _earth_grip_context(command: String, payload: Dictionary, context: Dictiona
 	var bounds: Vector3 = Grips.PROFILES[key].bounds
 	var origin := _context_vector(context, "interaction_origin")
 	var resolved := context.duplicate()
+	if command == "grip.give":
+		if context.has("recipient_position"):
+			var delta := _context_vector(context,"recipient_position") - _context_vector(context,"player_position")
+			if delta.is_finite() and delta.length() <= Grips.PASS_RANGE:
+				resolved["terrain_blocked"] = not Support.clear_segment(origin,origin+delta)
+		return resolved
 	var pose: Transform3D
 	if command == "item.pickup":
 		if item.location.kind != "WORLD":
@@ -171,7 +177,7 @@ func _give(actor: String, item: Dictionary, payload: Dictionary, context: Dictio
 	if delta.length() > 0.25 and delta.normalized().dot(_context_vector(context, "view_direction")) < 0.5:
 		return _failure("GRIP_RECIPIENT_NOT_FACING")
 	var eye := _context_vector(context, "interaction_origin")
-	if _has_world_item_occluder("", eye, eye + delta):
+	if context.get("terrain_blocked", false) or _has_world_item_occluder("", eye, eye + delta):
 		return _failure("ITEM_INTERACTION_OCCLUDED")
 	if _hands_busy(recipient):
 		return _failure("GRIP_HANDS_BUSY")
