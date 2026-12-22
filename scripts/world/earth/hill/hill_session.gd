@@ -22,6 +22,7 @@ var _serial := {}
 var _next := {}
 var _active := false
 var save_error := false
+var occupied := false
 var contacts := 0
 var pairs := 0
 
@@ -257,7 +258,25 @@ func _commit(soil, previous: Dictionary, actor: String, room: int, text: String)
 	return true
 
 
-func reset(soil, scope: String) -> bool:
+# Compare the same clearance tests used for walking, before changing
+# the saved state or creating/removing any physics bodies.
+func _obstructions(soil, players: Array) -> Dictionary:
+	soil.field.clear_cache()
+	var blocked := {}
+	for feet: Vector3 in players:
+		if not h.contains(feet):
+			continue
+		for level in [0.0,0.25,0.58,0.91,1.24,1.57,1.82]:
+			var point := feet + Vector3.UP * float(level)
+			var gap: float = soil.distance(point)
+			if gap < (-0.01 if level in [0.0,1.82] else 0.16):
+				blocked[point] = gap
+	soil.field.clear_cache()
+	return blocked
+
+
+func reset(soil, scope: String, players := []) -> bool:
+	occupied = false
 	_capture()
 	var previous := _copy()
 	if not bodies.is_empty():
@@ -269,6 +288,7 @@ func reset(soil, scope: String) -> bool:
 			if not b.has("room"):
 				b.room = h.room(b.pose.origin.x)
 		return _commit(soil,previous,"a",-1,"Гравитация пород %.3f м/с²" % h.gravity)
+	var before := _obstructions(soil,players)
 	var room := int(scope.get_slice(" ",1))-1
 	var initial := Hill.new()
 	initial.seed()
@@ -281,6 +301,13 @@ func reset(soil, scope: String) -> bool:
 		for q in seed_data:
 			if room < 0 or h.room(q.x*0.25) == room:
 				target[q] = seed_data[q]
+	var after := _obstructions(soil,players)
+	for point in after:
+		if after[point] < before.get(point,INF):
+			for key in KEYS:
+				h.set(key,previous[key])
+			occupied = true
+			return false
 	for id in h.blocks.keys():
 		if room < 0 or h.blocks[id].room == room:
 			h.blocks.erase(id)

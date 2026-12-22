@@ -51,14 +51,18 @@ func _hill_broadcast(frames: Array) -> void:
 			_send_dig(peer,packet)
 
 
-func _hill_action(actor: String, peer: String, row: Dictionary, pitch: float, serial: int, tool: String) -> bool:
+func _hill_players() -> Array:
 	var players := []
 	for player in _peer_to_player.values():
 		var current: Dictionary = _service.get_player(player)
 		if current.has("position"):
 			var p: Dictionary = current.position
 			players.append(_earth_soil.map.point(p.x,p.y,p.z))
-	var result := _hill.act(_earth_soil,actor,row,pitch,serial,tool,players)
+	return players
+
+
+func _hill_action(actor: String, peer: String, row: Dictionary, pitch: float, serial: int, tool: String) -> bool:
+	var result := _hill.act(_earth_soil,actor,row,pitch,serial,tool,_hill_players())
 	if result.is_empty():
 		return false
 	if result.has("reject"):
@@ -153,8 +157,8 @@ func _request_reset(peer: String, session: String, payload: Dictionary) -> void:
 		if _fatal_persistence_failure or not _service.product_mutation_allowed(actor) or not _p1b_item_pending.is_empty() or not _outpost.pending.is_empty():
 			error = "BUSY"
 		elif String(payload.scope).begins_with("hill"):
-			if not _hill.reset(_earth_soil,payload.scope):
-				error = "STORE"
+			if not _hill.reset(_earth_soil,payload.scope,_hill_players()):
+				error = "OCCUPIED" if _hill.occupied else "STORE"
 			else:
 				_hill_broadcast(_hill.frames())
 		elif not _earth_houses.reset_range(payload.scope):

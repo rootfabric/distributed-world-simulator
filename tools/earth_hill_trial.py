@@ -79,7 +79,12 @@ def exercise(game, call, command, capture, walk, look, pos, act, trace):
     assert expect(9)["accounts"] != dug["accounts"]
     assert command("a","reset hill")["success"]
     assert expect(10)["geometry"] == initial["geometry"]
-    assert not command("b","hill gravity zero")["success"]
+    try:
+        command("b","hill gravity zero")
+    except RuntimeError as exc:
+        assert exc.args == (("b", "command.execute", "RESET_DENIED"),), exc
+    else:
+        raise AssertionError("player B changed operator gravity")
     for rev, (mode, acceleration) in enumerate([("moon",1.62), ("asteroid",.001), ("zero",0.), ("earth",9.81)],11):
         time.sleep(.85)
         assert command("a", "hill gravity "+mode)["success"]
