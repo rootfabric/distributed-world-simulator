@@ -1,0 +1,9 @@
+Godot Engine v4.7.1.stable.double.custom_build.a13da4feb (2026-07-13 21:00:28 UTC) - https://godotengine.org
+
+CHIP { "wall": 0, "tiles": 1, "supports": 2, "model": 1110, "solve": 211, "geometry": 3068, "impact": 4424, "ratio": 0.51148490936704, "no_section": false, "released": 4, "decks": 0, "walls": 0 }
+BREACH { "wall": 0, "tiles": 4, "supports": 2, "model": 6011, "solve": 405, "geometry": 5752, "impact": 12203, "ratio": 0.83358368293103, "no_section": false, "released": 9, "decks": 0, "walls": 0 }
+COLLAPSE { "wall": 0, "tiles": 0, "supports": 3, "model": 3701, "solve": 1054, "geometry": 0, "impact": 4771, "ratio": 1.5920654262069, "no_section": false, "released": 29, "decks": 2, "walls": 3 }
+DECK heights [1.5989709976807, 1.73883067751016, 2.05360686474117, 2.087522698727, 2.11606698979941, 2.80402139200495] mass error 0.0
+ROOF { "wall": 2, "tiles": 0, "supports": 4, "model": 5256, "solve": 1061, "geometry": 1, "impact": 6340, "ratio": 0.0, "no_section": true, "released": 16, "decks": 1, "walls": 1 }
+DEMO {"auto":false,"balance":0.0,"busy":false,"debug":false,"decks":2,"hits":3,"last":{"decks":2,"geometry":0,"impact":4429,"model":3504,"no_section":false,"ratio":1.5920654262069,"released":29,"solve":912,"supports":3,"tiles":0,"wall":0,"walls":3},"live":0,"rear":0,"stage":3,"target":[1028.57530820302,597.059234818357],"walls":3}
+M8_TEST 284 errors 0

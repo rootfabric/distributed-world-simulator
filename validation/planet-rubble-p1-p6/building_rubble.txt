@@ -1,0 +1,7 @@
+Godot Engine v4.7.1.stable.double.custom_build.a13da4feb (2026-07-13 21:00:28 UTC) - https://godotengine.org
+
+REHIT 1 pixel=(876.569354254049, 576.493739678543) splits=53 parked=53 balance=-0.0000000000291
+REHIT 2 pixel=(828.470094735566, 604.717777179479) splits=54 parked=56 balance=-0.0000000000291
+REHIT 3 pixel=(744.354310450664, 651.952226702214) splits=55 parked=58 balance=-0.00000000011642
+STACK active=4 parked=0
+RUBBLE checks=10766 failures=0

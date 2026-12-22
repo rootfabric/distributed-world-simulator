@@ -1,0 +1,9 @@
+Godot Engine v4.7.1.stable.double.custom_build.a13da4feb (2026-07-13 21:00:28 UTC) - https://godotengine.org
+
+PATCH stone retained=12 built=12
+PATCH concrete retained=12 built=12
+PATCH steel retained=13 built=11
+EDGE visible=3 original=7
+PILE 57 -> 1 -> 57
+BUDGET jobs=3 delayed=2 max=1
+OPTIMIZATION failures=0
