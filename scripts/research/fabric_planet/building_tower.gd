@@ -460,6 +460,8 @@ func strike_visible(hit: Dictionary,ray: Vector3,energy: float) -> String:
 					child.free()
 				skin.attach(body)
 				body.set_meta("fold",skin)
+				pile.recheck(body,skin.shapes)
+				pile.wake(self)
 				return result.action
 			if is_deck:
 				_release_above(key,int(hit.at.z<global_position.z))

@@ -25,7 +25,7 @@ static func member(body: Object,index: int) -> Dictionary:
 	return owner.get_meta("fragment") if is_instance_valid(owner) else {}
 
 
-func _edge(g: Dictionary,other: Object,shape: int,normal: Vector3) -> void:
+func _edge(g: Dictionary,other: Object,shape: int,normal: Vector3,point: Vector3) -> void:
 	if normal.y<0.35 or not is_instance_valid(other):
 		return
 	var lower := member(other,shape)
@@ -34,7 +34,13 @@ func _edge(g: Dictionary,other: Object,shape: int,normal: Vector3) -> void:
 		if id!=g.tag:
 			g.supports[id] = true
 	elif other is StaticBody3D and not other.has_meta("pile"):
-		g.anchors[other.get_instance_id()] = true
+		var id := other.get_instance_id()
+		if other.has_meta("ground"):
+			g.anchors[id] = true
+		else:
+			if not g.anchors.has(id):
+				g.anchors[id] = []
+			g.anchors[id].append(other.to_local(point))
 
 
 # When the manifold has already been retired by the solver, sweeping a
@@ -65,7 +71,7 @@ func _probe(g: Dictionary,body: RigidBody3D) -> void:
 			query.to = at+Vector3.DOWN*0.035
 			var hit := state.intersect_ray(query)
 			if not hit.is_empty():
-				_edge(g,hit.collider,hit.shape,hit.normal)
+				_edge(g,hit.collider,hit.shape,hit.normal,hit.position)
 
 
 func _supports(g: Dictionary,sweep := true) -> void:
@@ -76,7 +82,7 @@ func _supports(g: Dictionary,sweep := true) -> void:
 	if state!=null:
 		for i in state.get_contact_count():
 			_edge(g,state.get_contact_collider_object(i),state.get_contact_collider_shape(i),
-				state.get_contact_local_normal(i))
+				state.get_contact_local_normal(i),state.get_contact_collider_position(i))
 	# Early members of the same settling batch may have retired already.
 	# A short shape sweep recovers those contacts and small solver gaps.
 	if sweep and g.supports.is_empty() and g.anchors.is_empty():
@@ -91,7 +97,7 @@ func _supports(g: Dictionary,sweep := true) -> void:
 		var result := PhysicsTestMotionResult3D.new()
 		if PhysicsServer3D.body_test_motion(body.get_rid(),query,result):
 			for i in result.get_collision_count():
-				_edge(g,result.get_collider(i),result.get_collider_shape(i),result.get_collision_normal(i))
+				_edge(g,result.get_collider(i),result.get_collider_shape(i),result.get_collision_normal(i),result.get_collision_point(i))
 
 
 func _batch(parent: Node3D,pos: Vector3,shapes: int) -> StaticBody3D:
@@ -119,6 +125,32 @@ func _anchor_lost(id: int) -> void:
 			members[tag].anchors.erase(id)
 			lost[tag] = true
 	anchored_by.erase(id)
+
+
+# A local deck/end hit can replace shapes without removing the anchor.
+# Invalidate only members whose actual contact points all lost material.
+func recheck(body: StaticBody3D,boxes: Array) -> void:
+	var id := body.get_instance_id()
+	if not anchored_by.has(id):
+		return
+	for tag in anchored_by[id].keys():
+		var g: Dictionary = members[tag]
+		var points = g.anchors[id]
+		var retained := []
+		if points is Array:
+			for point in points:
+				for box: AABB in boxes:
+					if box.grow(0.012).has_point(point):
+						retained.append(point)
+						break
+		if retained.is_empty():
+			g.anchors.erase(id)
+			anchored_by[id].erase(tag)
+			lost[tag] = true
+		else:
+			g.anchors[id] = retained
+	if anchored_by[id].is_empty():
+		anchored_by.erase(id)
 
 
 func register_links(g: Dictionary) -> void:

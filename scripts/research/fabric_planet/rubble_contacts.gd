@@ -28,6 +28,7 @@ var last := {}
 class StepBudget:
 	var limit_us := 14000
 	var spent_us := 0
+	var panel_used := false
 	var deferred := 0
 	var overrun_steps := 0
 	var max_us := 0
@@ -35,19 +36,23 @@ class StepBudget:
 
 	func begin() -> void:
 		spent_us = 0
+		panel_used = false
 		first = null
 
-	func allow(tower: Node3D) -> bool:
-		if spent_us<limit_us or spent_us==0:
+	func allow(tower: Node3D,unserved: bool) -> bool:
+		# A detailed panel reserves the remainder of this step. This
+		# keeps lane order independent of CPU speed in the tower range.
+		if not panel_used and (spent_us<limit_us or spent_us==0):
 			return true
-		if first==null:
+		if unserved and first==null:
 			first = tower
 		deferred += 1
 		return false
 
-	func charge(us: int) -> void:
+	func charge(us: int,panel: bool) -> void:
 		if spent_us<=limit_us and spent_us+us>limit_us:
 			overrun_steps += 1
+		panel_used = panel_used or panel
 		spent_us += us
 		max_us = maxi(max_us,spent_us)
 
@@ -199,7 +204,7 @@ func resolve(tower: Node3D) -> void:
 		if g.has("panel") and panels>=1:
 			delayed_panels += 1
 			break
-		if budget!=null and not budget.allow(tower):
+		if budget!=null and not budget.allow(tower,count==0):
 			break
 		panels += int(g.has("panel"))
 		queue.pop_front()
@@ -214,7 +219,7 @@ func resolve(tower: Node3D) -> void:
 		var start := Time.get_ticks_usec()
 		tower._recut(hit,body.global_basis*hit.normal,hit.work,true)
 		if budget!=null:
-			budget.charge(Time.get_ticks_usec()-start)
+			budget.charge(Time.get_ticks_usec()-start,g.has("panel"))
 		splits += tower.debris.splits-before
 		folds += tower.bends-bends
 		changed = changed or not is_instance_valid(body)

@@ -67,13 +67,34 @@ func local_wake() -> void:
 	print("LOCAL checked=",b.pile.checked," wakes=",b.pile.wakes," total=20")
 
 
-func fairness() -> void:
+func deck_hole() -> void:
+	scene.reset(false)
+	var b := scene.models[1]
+	var deck: StaticBody3D = b.decks[4]
+	var point := deck.global_position+Vector3.UP*0.225
+	for x in [0.0,2.0]:
+		b.sample_box("concrete",Vector3.ONE*0.20,point+Vector3.RIGHT*x,false)
+	scene.schedule.wake(b)
+	await settle()
+	var id := deck.get_instance_id()
+	check(b.pile.anchored_by.get(id,{}).size()==2,"two direct seats")
+	b.strike_visible({"kind":"deck","key":4,"at":point},Vector3.DOWN,24192)
+	check(b.decks.has(4) and b.pile.wakes==1,"only unsupported piece wakes")
+	check(b.debris.parked.size()==1 and b.debris.parked[0].body.position.x>1,"other seat retained")
+	print("HOLE wakes=",b.pile.wakes)
+
+
+func fairness(panels: bool) -> void:
 	scene.reset(false)
 	scene.budget.limit_us = 1
 	for b in scene.models:
-		for level in 2:
-			b._drop_strips(level,1)
-		b.step(1.0/60)
+		if panels:
+			for level in 2:
+				b._drop_strips(level,1)
+			b.step(1.0/60)
+		else:
+			for level in 2:
+				b.sample_box("concrete",Vector3.ONE,b.global_position+Vector3(5,3+level*2,0),false)
 		for g in b.debris.active:
 			b.clashes._add(g.body,g.body.global_position,Vector3.UP,6000)
 		scene.schedule.wake(b)
@@ -88,7 +109,7 @@ func fairness() -> void:
 	for b in scene.models:
 		check(b.clashes.queue.is_empty() and absf(b.balance())<0.001,"budget drain")
 	check(scene.budget.deferred>0 and scene.budget.overrun_steps==6,"soft cap")
-	print("BUDGET processed=6 deferred=",scene.budget.deferred," overruns=",scene.budget.overrun_steps)
+	print("BUDGET panels=",panels," processed=6 deferred=",scene.budget.deferred," overruns=",scene.budget.overrun_steps)
 
 
 func run() -> void:
@@ -98,7 +119,9 @@ func run() -> void:
 	window()
 	await stack()
 	local_wake()
-	await fairness()
+	await deck_hole()
+	await fairness(true)
+	await fairness(false)
 	print("REST failures=",errors)
 	scene.free()
 	quit(1 if errors else 0)
