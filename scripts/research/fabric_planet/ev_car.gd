@@ -65,6 +65,7 @@ func _install(uid: int,at: Transform3D,v: Vector3,w: Vector3) -> void:
 	bodies[uid] = b
 	if car:
 		main = b
+		b.sleeping_state_changed.connect(_support_changed)
 	else:
 		debris[uid] = {"age":0,"stable":0}
 	for id in g.ids:
@@ -98,6 +99,12 @@ func controls(demand: float,turn: float,stop: bool) -> void:
 	brake = stop
 	model.throttle(absf(demand)>0.01 and not stop)
 	if parked and (model.watts>0 or absf(turn)>0.01):
+		_wake()
+
+
+# When the chassis rests on loose parts it must wake if they move away.
+func _support_changed() -> void:
+	if parked and not main.freeze and not main.sleeping:
 		_wake()
 
 
@@ -158,7 +165,10 @@ func _physics_process(dt: float) -> void:
 			if quiet>=45:
 				main.linear_velocity = Vector3.ZERO
 				main.angular_velocity = Vector3.ZERO
-				main.freeze = true
+				if contacts>=3:
+					main.freeze = true
+				else:
+					main.sleeping = true
 				parked = true
 		else:
 			quiet = 0

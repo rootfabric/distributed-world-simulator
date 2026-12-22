@@ -78,7 +78,7 @@ static func make(p: Dictionary,cell: Model.Cage) -> SkinPanel:
 			for z in [-1,1]:
 				box(part,Vector3(0,-0.086,z*size.z/2),Vector3(size.x,0.043,0.07),"a4b1b9")
 		"motor":
-			cylinder(part,0.176,0.213,0,"c47341")
+			cylinder(part,0.176,size.z,0,"c47341")
 		"bumper":
 			box(part,Vector3.ZERO,size,TRIM)
 			box(part,Vector3(signf(p.center.x)*0.085,0,0),Vector3(0.016,0.056,1.68),"b3c0c9")

@@ -24,6 +24,63 @@ var pack_failed := false
 var failed_motors := {}
 
 
+# Only weld touching parts. Keep the actual seam in material coordinates
+# so fracture work is applied at the joint, not halfway between two centres.
+func join_parts(a: int,b: int,stock: Stock,section: float) -> void:
+	var pa: Dictionary = graph.parts[a]
+	var pb: Dictionary = graph.parts[b]
+	var lo: Vector3 = (pa.center-pa.size*0.5).max(pb.center-pb.size*0.5)
+	var hi: Vector3 = (pa.center+pa.size*0.5).min(pb.center+pb.size*0.5)
+	var span_ab := hi-lo
+	var axis := span_ab.min_axis_index()
+	if span_ab[axis] < -0.00001 or span_ab[(axis+1)%3]<=0 or span_ab[(axis+2)%3]<=0:
+		return
+	super.join_parts(a,b,stock,section)
+	var seam: Dictionary = graph.bonds.back()
+	seam.point = (lo+hi)*0.5
+	var normal := Vector3.ZERO
+	normal[axis] = signf(pb.center[axis]-pa.center[axis])
+	seam.normal = normal
+	seam.span = span_ab.max(Vector3.ZERO)
+
+
+# Evaluate only seams on the deformed part, never the parked assembly.
+# Sample the two edges and middle of the joint. Compression is allowed.
+func _touching(seam: Dictionary) -> bool:
+	if seam.a in wheels or seam.b in wheels:
+		return true # Rolling joints follow the hub, not the deforming tyre.
+	var a: Cage = cells[seam.a]
+	var b: Cage = cells[seam.b]
+	var axis: int = seam.normal.abs().max_axis_index()
+	var u := (axis+1)%3
+	var v := (axis+2)%3
+	const TOLERANCE := 0.012
+	for i in [-0.5,0.0,0.5]:
+		for j in [-0.5,0.0,0.5]:
+			var point: Vector3 = seam.point
+			point[u] += i*seam.span[u]
+			point[v] += j*seam.span[v]
+			var gap := b.displacement(point-b.center)-a.displacement(point-a.center)
+			if gap.dot(seam.normal)>TOLERANCE:
+				continue
+			if absf(gap[u])<=seam.span[u]+TOLERANCE and absf(gap[v])<=seam.span[v]+TOLERANCE:
+				return true
+	return false
+
+
+func _release_open_seams(id: int) -> void:
+	var uid: int = owner[id]
+	var start := Time.get_ticks_usec()
+	var before := graph.broken
+	for index in graph.adjacent[id]:
+		var seam: Dictionary = graph.bonds[index]
+		if seam.damage<1 and not _touching(seam):
+			seam.damage = 1.0
+			graph.broken += 1
+	if before!=graph.broken:
+		_partition(uid,{"groups":graph.components(groups[uid].ids)},start)
+
+
 func _piece(key: String,at: Vector3,size: Vector3,kg: float,style: String,parent: int,area: float) -> int:
 	var mat := Spec.Kind.SHEET if style=="sheet" else Spec.for_style(style)
 	var stock := Stock.STEEL
@@ -61,10 +118,10 @@ func _piece(key: String,at: Vector3,size: Vector3,kg: float,style: String,parent
 	return id
 
 
-func _sheet(key: String,at: Vector3,size: Vector3,parent: int) -> void:
+func _sheet(key: String,at: Vector3,size: Vector3,parent: int) -> int:
 	var surface := size.x*size.y*size.z/size[size.min_axis_index()]
 	var kg: float = Catalog.get_profile("iron").density*GAUGE*surface
-	_piece(key,at,size,kg,"sheet",parent,0.045)
+	return _piece(key,at,size,kg,"sheet",parent,0.045)
 
 
 func _init() -> void:
@@ -74,22 +131,29 @@ func _init() -> void:
 	for x: int in [-1,1]:
 		var end := "front" if x>0 else "rear"
 		var beam := _piece(end,Vector3(x*1.41,0.55,0),Vector3(1.34,0.22,1.25),70,"frame",middle,4.6)
-		_sheet(end+"_cover",Vector3(x*1.45,1.02,0),Vector3(1.36,0.09,1.70),beam)
-		_sheet(end+"_face",Vector3(x*2.06,0.83,0),Vector3(0.10,0.34,1.7),beam)
+		var face := _sheet(end+"_face",Vector3(x*2.06,0.8175,0),Vector3(0.10,0.315,1.7),beam)
+		_sheet(end+"_cover",Vector3(x*1.45,1.02,0),Vector3(1.36,0.09,1.70),face)
 		_piece(end+"_bar",Vector3(x*2.16,0.53,0),Vector3(0.16,0.25,1.86),15,"bumper",beam,0.5)
 		for z: int in [-1,1]:
 			var suffix := end+("_r" if z>0 else "_l")
-			var motor := _piece("motor_"+suffix,Vector3(x*1.39,0.54,z*0.742),Vector3(0.45,0.34,0.228),22,"motor",beam,0.62)
+			var motor := _piece("motor_"+suffix,Vector3(x*1.39,0.54,z*0.745),Vector3(0.45,0.34,0.24),22,"motor",beam,0.62)
 			drive(motor,MOTOR_W,0.90,18.0)
 			enabled[motor] = false
 			var wheel := _piece("wheel_"+suffix,Vector3(x*1.39,RADIUS,z*1.045),Vector3(0.87,0.87,0.36),23,"wheel",motor,0.76)
 			wheels.append(wheel)
 			axle[wheel] = motor
-		_piece(end+"_glass",Vector3(x*0.74,1.425,0),Vector3(0.06,0.71,1.45),9,"screen",middle,0.045)
+		# Two visible steel crossmembers flank the battery and carry the cab.
+		var support := _piece(end+"_support",Vector3(x*0.70,0.8625,0),Vector3(0.08,0.405,1.55),7,"frame",middle,0.46)
+		_piece(end+"_glass",Vector3(x*0.74,1.42,0),Vector3(0.06,0.71,1.45),9,"screen",support,0.045)
 	for z: int in [-1,1]:
-		_sheet("door_"+str(z),Vector3(0,1.122,z*0.795),Vector3(1.47,0.30,0.065),middle)
-		_piece("glass_"+str(z),Vector3(0,1.518,z*0.754),Vector3(1.40,0.48,0.056),6,"screen",middle,0.045)
-	_sheet("roof",Vector3(0,1.82,0),Vector3(1.62,0.09,1.65),middle)
+		var door := _sheet("door_"+str(z),Vector3(0,1.122,z*0.8075),Vector3(1.47,0.30,0.065),ids.front_support)
+		join_parts(ids.rear_support,door,Stock.ALLOY,0.045)
+		_piece("glass_"+str(z),Vector3(0,1.5235,z*0.77),Vector3(1.40,0.503,0.056),6,"screen",door,0.045)
+	# Window frames carry the roof. Losing the last path releases the roof
+	# even when none of the rounds hit the roof itself.
+	var roof := _sheet("roof",Vector3(0,1.82,0),Vector3(1.62,0.09,1.65),ids.front_glass)
+	for pane in [ids.rear_glass,ids.glass_1,ids["glass_-1"]]:
+		join_parts(pane,roof,Stock.GLASS,0.045)
 	layers.compile(self,cells)
 	compile()
 
@@ -150,6 +214,7 @@ func damage(id: int,point: Vector3,ray: Vector3,joules: float,rubber := false) -
 		cell.bend(point,normal,p.size.length()*0.67,minf(0.19,0.034*q/spec.bend)*spec.flex)
 	if cell.changed:
 		cell.rebuild()
+		_release_open_seams(id)
 	damage_j[id] += maxf(0.0,q-spec.dent)*p.kg
 	if motors.has(id) and damage_j[id]>p.kg*Payload.RESERVE[Payload.ENGINE]:
 		failed_motors[id] = true

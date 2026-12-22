@@ -174,6 +174,7 @@ func _readout() -> void:
 	gauges[2].text = "%d / 4     Проколы  %d"%[live,flat]
 	gauges[3].text = "%d деталей     Тел  %d"%[m.parts.size(),car.bodies.size()]
 	status = JSON.stringify({"live":live,"flat":flat,"failed":m.pack_failed,"joules":joules,"watts":m.watts,
+		"roof_attached":m.owner[m.ids.roof]==m.owner[m.ids.core],"roof_y":car.forms[m.ids.roof].global_position.y,
 		"bodies":car.bodies.size(),"parked":car.parked,"visits":car.visits,"speed":car.speed(),
 		"x":car.main.position.x,"z":car.main.position.z,"builds":m.builds,"fired":flights.fired,
 		"peak":flights.peak,"hits":hits,"ammo":ammo,"chase":chase,"heat":car.heat,"demo":demo})
