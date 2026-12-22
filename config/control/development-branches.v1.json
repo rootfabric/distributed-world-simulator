@@ -1,0 +1,27 @@
+{
+  "schema": "distributed_world_simulator.development_branches.v1",
+  "canonical_branch": "main",
+  "created_from": "8fdff02c942b6b3cbf90da8708543614a4ad60ad",
+  "rules": "docs/agent/AGENT_BRANCH_AND_DELIVERY_RULES_RU.md",
+  "program_registry": "config/control/project-program-registry.v1.json",
+  "task_prefix": "codex/",
+  "permanent_branches": {
+    "feature/fabric": "Физика и материалы",
+    "feature/voxels": "Воксели и геология",
+    "feature/eco": "Экология и растения",
+    "feature/network": "Серверы и бесшовность",
+    "feature/character": "Персонажи и анимации",
+    "feature/inventory": "Инвентарь и предметы",
+    "feature/planet": "Планеты и генерация",
+    "feature/construction": "Строительство",
+    "feature/vehicles": "Техника"
+  },
+  "task_base": "synchronized_direction",
+  "cross_cutting_control_base": "main",
+  "integration_target": "main",
+  "integration_checks": {
+    "clients": 2,
+    "regional_servers": 2
+  },
+  "preserve_legacy_branches": true
+}

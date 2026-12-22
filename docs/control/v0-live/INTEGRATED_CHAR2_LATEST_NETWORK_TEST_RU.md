@@ -1,5 +1,8 @@
 # Latest-network + CHAR2 — real two-client Windows test candidate
 
+Эта инструкция относится к исторической сборке CHAR2. Для новой работы используйте
+[Earth MVP R2](../../testing/EARTH_MVP_R2_RU.md) и [правила веток](../../agent/AGENT_BRANCH_AND_DELIVERY_RULES_RU.md).
+
 Branch: `integration/char2-current-main-playtest-r1` (intentionally NOT main).
 Source parent: main `8b504a2d854e891baa4688c6a8f25e9dc8c956d7`, which includes N3 R0a PR #871.
 Imported: visual-only CHAR1/CHAR2 sources from `feature/char2-network-avatar-product-r1` @ `0558ff19eee17d99023ef89508050c51c9e1e7bf`.

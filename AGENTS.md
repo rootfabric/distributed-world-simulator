@@ -1,13 +1,21 @@
-## Принятая центральная игровая база — 31 октября 2026
+## Игровая разработка с 22 декабря 2026 года
 
-По явному решению владельца после ручного испытания центральная база дальнейшей
-разработки и проверки бесшовности — **Playtest R1**, ветка
-`integration/char2-current-main-playtest-r1`, точный commit
-`3b634cea35d5ed2ddf3a80952e9bcd0b1916d901`.
-Решение и границы: [принятая база](docs/control/PLAYTEST_R1_BASELINE_ACCEPTED_20261031_RU.md).
-Это main-owned выбор runtime-базы: новые игровые продолжения должны сохранять
-её CHAR2, NET-SMOOTH1 и recovery-композицию, а не начинаться с прежнего runtime main.
-Бесшовность — следующая проверяемая цель; её полная приёмка ещё не заявлена.
+Основная рабочая сборка — `main` (Earth MVP R2). В начале каждой сессии
+выполните `git fetch origin`, сверьте инструкции с `git show origin/main:AGENTS.md`
+и прочитайте [правила веток](docs/agent/AGENT_BRANCH_AND_DELIVERY_RULES_RU.md)
+и [реестр направлений](config/control/development-branches.v1.json) из актуальной `main`.
+
+Постоянные ветки — `feature/fabric`, `feature/voxels`, `feature/eco`,
+`feature/network`, `feature/character`, `feature/inventory`, `feature/planet`,
+`feature/construction` и `feature/vehicles`. Синхронизируйте направление с `main`
+перед задачей и перед интеграцией. От него создавайте временную ветку `codex/*`.
+Маршрут игровых изменений через PR — `codex/*` → выбранная `feature/*` → `main`.
+Перед интеграцией в `main` проверьте игру на двух клиентах и двух региональных
+серверах. Общая документация и контроль проекта идут через `codex/*` от `main`.
+
+Сохраняйте постоянные и старые ветки. Уважайте точные SHA, ветки действующих
+Work Orders и требования к слиянию. [Playtest R1](docs/control/PLAYTEST_R1_BASELINE_ACCEPTED_20261031_RU.md)
+сохранён для исторических проверок.
 
 <!-- DEV-FLOW-2026-10-28-R1 -->
 ## Действующее обновление процесса — 28 октября 2026
@@ -40,6 +48,8 @@ docs/control/HARNESS_CHANNEL_RECOVERY_RU.md
 config/control/project-program-registry.v1.json
 config/control/harness/project-goals.v1.json
 config/control/harness/checkpoint-catalog.v1.json
+config/control/development-branches.v1.json
+docs/agent/AGENT_BRANCH_AND_DELIVERY_RULES_RU.md
 ```
 
 Then read the active program passport, nearest scoped `AGENTS.md` / local guidance, and relevant validation/checkpoint evidence. If historical/local prose conflicts with the main-owned registry, PC0, Harness policy or architecture ownership, the central main-owned control state wins.

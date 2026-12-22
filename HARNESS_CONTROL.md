@@ -13,6 +13,10 @@ FABRIC: интеграция проверенных ремонтов; ENGINE48: 
 
 # Distributed World Simulator — Harness Control
 
+Для новых игровых задач применяйте [правила веток](docs/agent/AGENT_BRANCH_AND_DELIVERY_RULES_RU.md)
+и [реестр направлений](config/control/development-branches.v1.json) из `origin/main`.
+При возобновлении поручения используйте закреплённые в нём ветку и SHA.
+
 Проектный обзор: `CONTROL_DEVELOPMENT.ps1 -Overview`. Цели и порядок работ:
 `docs/plans/PROJECT_DEVELOPMENT_FOCUS_RU.md`. Семейства MVP/ECO/FABRIC/PRESENTATION
 объявлены в существующем registry; их рекомендации не являются dispatch.

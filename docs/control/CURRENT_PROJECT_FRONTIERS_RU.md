@@ -1,5 +1,9 @@
 # Текущий маршрут проекта
 
+Для выбора рабочей ветки используйте [реестр направлений](../../config/control/development-branches.v1.json)
+и [правила интеграции](../agent/AGENT_BRANCH_AND_DELIVERY_RULES_RU.md).
+Ветки в обзоре программ служат источниками состояния и доказательств конкретных этапов.
+
 Этот файл — указатель, а не самостоятельная таблица статусов. Точный срез с commit каждой ветки выдаёт `CONTROL_DEVELOPMENT.ps1 -Overview`; цели и порядок этапов описаны в [плане развития](../plans/PROJECT_DEVELOPMENT_FOCUS_RU.md).
 
 Источники: `project-goals.v1.json → lane_goals` и `project-program-registry.v1.json → coordination`. Исполнение разрешают scheduler, catalog, activation и Work Order. Обзор отличает продвинувшуюся ветку от сохранённого источника доказательств и сам не делает fetch.
