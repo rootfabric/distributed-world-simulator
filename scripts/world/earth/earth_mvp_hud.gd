@@ -69,7 +69,7 @@ func _line(parent: Control, font_size: int) -> Label:
 
 
 func _metres(value: float) -> String:
-	return "%.1f км" % (value / 1000.0) if value >= 1000.0 else "%.1f м" % value
+	return "%.1f км" % (value / 1000.0) if absf(value) >= 1000.0 else "%.1f м" % value
 
 
 func refresh(identity: String, seam: Dictionary, peer: String, item: String,
@@ -87,7 +87,7 @@ func refresh(identity: String, seam: Dictionary, peer: String, item: String,
 	if flight:
 		_location.text = "Наблюдатель   ·   %s/с   ·   Высота %s" % [_metres(speed), _metres(altitude)]
 		_peer.text = "Тело в %s   ·   %s   ·   Игрок %s" % [_metres(distance), area, identity.to_upper()]
-		_actions.text = "WASD  Полёт    Колесо  Скорость    Пробел / Ctrl  Высота    Shift  ×5    F3  В тело"
+		_actions.text = "WASD  Полёт    Колесо  Скорость    Пробел / Ctrl  Вверх / вниз    Shift  ×5    F3  В тело"
 	elif item.begins_with("Проба "):
 		_actions.text = "%s     ЛКМ  Выстрел     Колесо  Шар     F4  Убрать" % item
 	elif item == "Кирка":

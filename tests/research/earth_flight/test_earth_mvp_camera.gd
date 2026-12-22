@@ -40,26 +40,59 @@ func _test() -> void:
 	check(camera.speed_mps() == Camera.MAX_SPEED, "max")
 	camera.adjust_speed(-1)
 	check(camera.speed_mps() < Camera.MAX_SPEED, "reverse at cap")
-	camera.travel(Vector3.UP * 12000000.0)
 	var start := camera.transform
-	var radius := (anchor * camera.position).length()
-	for i in range(1, 721):
-		camera.travel(Vector3.BACK * (TAU * radius / 720.0))
-		var pos := anchor * camera.position
-		check(absf(pos.length() - radius) < 0.001, "orbit radius")
-		check(camera.basis.is_finite() and absf(camera.basis.determinant()-1.0)<1e-8, "frame")
-		check((anchor.basis * camera.basis.z).dot(pos.normalized()) > 0.999999, "nadir")
-		if i == 360:
-			check((pos + anchor * start.origin).length() < 0.001, "antipode")
-	check(camera.position.distance_to(start.origin) < 0.001, "full orbit")
-	check(camera.basis.is_equal_approx(start.basis), "heading after full orbit")
-	camera.travel(Vector3.DOWN * 90000000.0)
-	check(camera.clearance_m >= 0.999, "terrain floor")
+	var forward := -start.basis.z
+	var wall := StaticBody3D.new()
+	var collision := CollisionShape3D.new()
+	collision.shape = BoxShape3D.new()
+	wall.add_child(collision)
+	wall.position = camera.position + forward * 2.0
+	root.add_child(wall)
+	await physics_frame
+	camera.travel(Vector3.BACK * 2.0)
+	var query := PhysicsPointQueryParameters3D.new()
+	query.position = camera.global_position
+	var space := camera.get_world_3d().direct_space_state
+	check(not space.intersect_point(query).is_empty(), "inside solid wall")
+	camera.travel(Vector3.FORWARD * 2.0)
+	camera.travel(Vector3.BACK * 40.0)
+	check(camera.clearance_m < -5.0, "cross terrain")
+	check(camera.position.distance_to(start.origin + forward * 40.0) < 1e-6, "follow gaze")
+	camera.travel(Vector3.FORWARD * 40.0)
+	check(camera.position.distance_to(start.origin) < 1e-6, "back through terrain")
+
+	# Joining two points on opposite sides of the globe must be a straight path.
+	var center := anchor.affine_inverse() * Vector3.ZERO
+	var to_center := start.basis.transposed() * (center - start.origin)
+	to_center.z = -to_center.z
+	camera.travel(to_center)
+	check(camera.position.distance_to(center) < 1e-6, "reach center")
+	check(absf(camera.clearance_m + world.get_planet_radius()) < 1e-6, "center readout")
+	camera.travel(to_center)
+	check(camera.position.distance_to(2.0 * center - start.origin) < 1e-6, "cross planet")
+	check(camera.basis.is_equal_approx(start.basis), "no horizon rotation")
+
 	camera.enter(body, eye, anchor, world)
 	check(camera.speed_mps() == 9.0 and camera.clearance_m < 5.0, "re-entry")
-	camera.turn(Vector2(600, -400))
 	camera.travel(Vector3.UP * 99000000.0)
-	check(camera.clearance_m <= Camera.LIMIT, "maximum altitude")
+	check(camera.clearance_m > 66000000.0, "unbounded altitude")
+	check(camera.basis.is_equal_approx(start.basis), "no automatic pitch")
+	var climb := camera.position
+	for i in 100:
+		camera.travel(Vector3.BACK * 1000000.0)
+	check(camera.position.distance_to(climb + forward * 100000000.0) < 1e-5, "no orbit")
+	camera.turn(Vector2(600, -1400))
+	var turned := camera.transform
+	check(absf(turned.basis.determinant() - 1.0) < 1e-8, "orthonormal")
+	camera.travel(Vector3(3, 4, 5))
+	var step := turned.basis.transposed() * (camera.position - turned.origin)
+	check(step.distance_to(Vector3(3, 4, -5)) < 1e-6, "local controls after turn")
 	check(body.position == Vector3.ZERO, "body parked")
+
+	# On the far side a vertical gaze has no horizontal heading.
+	body.position = center * 2.0
+	eye.basis = Basis(Vector3.RIGHT, PI * 0.5)
+	camera.enter(body, eye, anchor, world)
+	check(camera.basis.is_finite() and camera.position.y < body.position.y, "far-side entry")
 	print("EARTH_MVP_CAMERA ", "FAIL" if failed else "PASS")
 	quit(int(failed))
