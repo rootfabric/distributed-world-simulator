@@ -1,6 +1,7 @@
 extends Node3D
 ## Physical fragments are compounds. Keep their local geometry so a second
 ## impact can bisect even a previously compiled fragment.
+var pile: RefCounted
 var active := []
 var parked := []
 var splits := 0
@@ -76,6 +77,8 @@ func launch_piece(parts: Array,at: Transform3D,kick: Vector3,tint: Color,form,to
 	body.continuous_cd = true
 	active.append({"body":body,"parts":local,"kg":rho*volume,"color":tint,"material_id":id,
 		"rho":rho,"form":form,"damage_j":0.0})
+	if pile!=null:
+		active.back().tag = body.get_instance_id()
 	if not id.is_empty():
 		body.set_meta("fragment",active.back())
 	frames = 0
@@ -113,6 +116,10 @@ func tick() -> void:
 
 
 func park(g: Dictionary) -> void:
+	if pile!=null:
+		pile.park(self,g)
+		parked.append(g)
+		return
 	var at: Transform3D = g.body.transform
 	g.body.free()
 	g.body = _formed_body(g.form,at,false) if g.get("form")!=null else _node(g.parts,at,false,g.color)
@@ -124,6 +131,8 @@ func park(g: Dictionary) -> void:
 # A parked fragment can lose its seat when a lower deck gives way.
 func unpark(id: int) -> void:
 	var g: Dictionary = parked.pop_at(id)
+	if pile!=null:
+		pile.remove(g)
 	var pose: Transform3D = g.body.transform
 	g.body.free()
 	if not g.get("material_id","").is_empty():
@@ -132,6 +141,10 @@ func unpark(id: int) -> void:
 		launch(g.parts,pose,Vector3.ZERO,g.color)
 	if g.has("damage_j"):
 		active.back().damage_j = g.damage_j
+	if g.has("job"):
+		active.back().job = g.job
+		g.job.body = active.back().body
+		g.erase("job")
 	active.back().body.angular_velocity = Vector3.ZERO
 
 

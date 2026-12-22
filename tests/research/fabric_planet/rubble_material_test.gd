@@ -51,7 +51,7 @@ func steel(b: Tower) -> void:
 	var cached: Tower.Bend = g.form
 	var value := cached.offset(Vector3.ZERO).y
 	check(value < -0.10 and cached.hulls.size()==8,"first fold")
-	check(g.body.get_child(1).shape==cached.hulls[0],"solid fold")
+	check(g.batch.shape_owner_get_shape(g.owners.front(),0)==cached.hulls[0],"solid fold")
 	check(ray(b,g,Vector3.UP,Vector3.UP*0.08).is_empty(),"vacated surface")
 	var face := ray(b,g,Vector3.DOWN,Vector3.DOWN*0.13)
 	check(not face.is_empty() and absf(g.body.to_local(face.at).y-value+0.12)<0.0001,"new contour")

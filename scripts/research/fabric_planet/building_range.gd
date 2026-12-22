@@ -18,6 +18,11 @@ var power := 0
 var top := true
 var shots := 0
 var spacing := 13.0
+const SOILS := ["sand","soil","rock"]
+const NAMES := ["Песок","Земля","Скала"]
+var soil := 1
+var ground_mode := false
+var dropped_on := 1
 var samples_mode := false
 var drop_height := 0.0
 var offset_material := 0
@@ -37,6 +42,7 @@ func _ready() -> void:
 
 
 func reset(show: bool) -> void:
+	ground_mode = false
 	drop_height = 0
 	samples_mode = false
 	bottom.text = "ЛКМ   фасады / обломок     ПКМ   поворот     F   фасад     R   повреждения     Пробел   шаг     H   сброс"
@@ -58,6 +64,7 @@ func reset(show: bool) -> void:
 	spacing = 14.3 if floors==5 else 10.5
 	for k in 3:
 		var b := Tower.new(floors,IDS[k])
+		b.clashes.ground_id = SOILS[soil]
 		b.layer = 2<<k
 		b.position.x = spacing*(k-1)
 		add_child(b)
@@ -105,6 +112,22 @@ func drop_test(height: float,shift: int,damage := true,both_moving := false) -> 
 		var center := SAMPLE_CENTER+SAMPLE_ROW*(i-1)
 		b.sample_box(IDS[i],Vector3(4.8,0.24,2),center,not both_moving)
 		b.sample_box(IDS[(i+shift)%3],Vector3(2,0.96,2),center+Vector3.UP*(height+0.60),false)
+		schedule.wake(b)
+	_camera()
+
+
+func ground_test(height: float) -> void:
+	reset(false)
+	samples_mode = true
+	ground_mode = true
+	dropped_on = soil
+	drop_height = height
+	angle = 0
+	pitch = 0.49
+	for i in models.size():
+		var b := models[i]
+		var center := SAMPLE_CENTER+SAMPLE_ROW*(i-1)
+		b.sample_box(IDS[i],Vector3(4.8,0.24,2),center+Vector3.UP*height,false)
 		schedule.wake(b)
 	_camera()
 
@@ -282,6 +305,12 @@ func _input(e: InputEvent) -> void:
 		var k: int = e.physical_keycode if e.physical_keycode else e.keycode
 		match k:
 			KEY_M: _samples()
+			KEY_T:
+				soil = (soil+1)%SOILS.size()
+				if not ground_mode:
+					for b in models:
+						b.clashes.ground_id = SOILS[soil]
+			KEY_G: ground_test(5.0 if power==0 else 12.0)
 			KEY_C,KEY_V: drop_test(5.0 if power==0 else 12.0,0 if k==KEY_C else 1)
 			KEY_3,KEY_5:
 				floors = 3 if k==KEY_3 else 5
@@ -345,13 +374,17 @@ func _report() -> void:
 			card.add_theme_font_size_override("font_size",17)
 		else:
 			card.add_theme_font_size_override("font_size",20)
+		if ground_mode:
+			card.text = "%s   |   Расколы %d   Изгибы %d" % [b.profile.name,b.clashes.splits,b.clashes.folds]
+		elif not samples_mode and b.debris.parked.size()>0:
+			card.text = "%s    |    Обломков %d    Тел %d" % [b.profile.name,b.debris.parked.size(),b.pile.body_count()]
 		active += b.debris.active.size()
 		samples.append({"hits":b.hits,"lost":b.deck_losses,"peak":b.peak,"contacts":b.contacts,
-			"pairs":b.clashes.pairs,"contact_splits":b.clashes.splits,"folds":b.clashes.folds,"bends":b.bends,"splits":b.debris.splits,"dust":b.dust,"balance":b.balance(),"causes":b.history.map(func(entry):return entry.cause)})
+			"ground":b.clashes.landings,"bodies":b.pile.body_count(),"parked":b.debris.parked.size(),"pairs":b.clashes.pairs,"contact_splits":b.clashes.splits,"folds":b.clashes.folds,"bends":b.bends,"splits":b.debris.splits,"dust":b.dust,"balance":b.balance(),"causes":b.history.map(func(entry):return entry.cause)})
 	var target := get_viewport().get_final_transform()*camera.unproject_position(home.walls[0].to_global(Vector3(3,0.66,Home.Slab.D)))
 	info.text = "%s      ·      Движущихся обломков  %d     ·     Ударов обломков   %d  /  %d  /  %d" % [
 		message if message!="" else "Три независимые конструкции",active,models[0].clashes.pairs,models[1].clashes.pairs,models[2].clashes.pairs]
-	helper.text = "3 / 5   этажность      1 / 2   энергия      D   серия по верхнему этажу      B   серия по первому этажу      M   плиты    C / V   падение"
+	helper.text = "3 / 5   этажи     1 / 2   энергия     D / B   верх / низ     M   плиты     C / V   блоки     G   сброс     T   грунт · "+NAMES[soil]
 	if samples_mode:
 		info.text = "%s      ·      Движущихся обломков  %d" % [message if message!="" else "Плиты 4,8 × 2 × 0,24 м",active]
 		helper.text = "1 / 2   энергия      ЛКМ   удар по выбранной плите      ПКМ   осмотр      M   новые плиты      H   к домам"
@@ -362,5 +395,11 @@ func _report() -> void:
 			models[0].clashes.pairs,models[1].clashes.pairs,models[2].clashes.pairs,message if message!="" else "ЛКМ   повторное попадание"]
 		helper.text = "1 / 2   сброс с 5 / 12 м      C   один материал      V   разные материалы      M   плиты      H   дома"
 		bottom.text = "Выбрано для следующего сброса    %d м     ·     Слева от стрелки указан материал падающего блока" % (5 if power==0 else 12)
-	status = JSON.stringify({"drop_height":drop_height,"samples_mode":samples_mode,"samples":samples,"local_hits":local_hits,"shots":shots,"launched":launched,"flights":flights.size(),"stage":stage,"auto":auto,"active":active,
+	if ground_mode:
+		header.text = "FABRIC     /     %s     /     %.0f М           %s          В движении  %d" % [NAMES[dropped_on].to_upper(),drop_height,mode,active]
+		info.text = "Удары о грунт с повреждением    %d   /   %d   /   %d       ·       %s" % [
+			models[0].clashes.landings,models[1].clashes.landings,models[2].clashes.landings,message]
+		helper.text = "T   сменить грунт      1 / 2   высота      G   сбросить      ЛКМ   выстрел      H   дома"
+		bottom.text = "Следующий сброс    %s   ·   %d м      |      Выбранный грунт действует и для домов" % [NAMES[soil],5 if power==0 else 12]
+	status = JSON.stringify({"soil":SOILS[soil],"ground_mode":ground_mode,"drop_height":drop_height,"samples_mode":samples_mode,"samples":samples,"local_hits":local_hits,"shots":shots,"launched":launched,"flights":flights.size(),"stage":stage,"auto":auto,"active":active,
 		"busy":_busy(),"floors":floors,"power":power,"top":top,"target":[target.x,target.y]})

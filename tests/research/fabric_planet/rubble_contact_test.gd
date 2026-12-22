@@ -30,7 +30,7 @@ func drop(height: float,shift: int,enabled: bool,moving: bool) -> void:
 				check(c.folds==2 if k==2 else c.splits==2,"both same-material bodies damaged")
 			elif id=="steel" or b.material_id=="steel":
 				check(c.folds==1,"mixed metal")
-		check(c.pending.is_empty() and c.hits.is_empty() and b._watch.is_empty(),"no pending events")
+		check(c.pending.is_empty() and c.queue.is_empty() and b._watch.is_empty(),"no pending events")
 	var before := scene.schedule.visits
 	for tick in 120:
 		await physics_frame

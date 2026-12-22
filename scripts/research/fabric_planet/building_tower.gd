@@ -8,6 +8,7 @@ const PROFILES := {
 	"concrete":{"name":"Бетон","strength":1.0,"stroke":0.0045,"end":"a7a59e","deck":"8a979a","chips":"ada79d"},
 	"steel":{"name":"Сталь","strength":1.60,"stroke":0.025,"end":"577890","deck":"aac8d7","chips":"6e8faa"}
 }
+var pile := preload("rubble_pile.gd").new()
 var clashes := preload("rubble_contacts.gd").new()
 var bends := 0
 var dust := 0.0
@@ -19,6 +20,7 @@ func _init(floors: int,id: String) -> void:
 	super(floors)
 	material_id = id
 	debris.material_id = id
+	debris.pile = pile
 	profile = PROFILES[id]
 	fragment_color = Color(profile.chips)
 	deck_color = Color(profile.deck)
@@ -105,42 +107,31 @@ func _unload(group: Dictionary) -> void:
 			ledger[level] = (ledger[level]-weight).max(Vector2.ZERO)
 
 
-func _wake_overlying(box: AABB) -> void:
-	_wake_stack([box])
+func _wake_released(_level: int) -> void:
+	pile.check_anchors()
+	pile.wake(self)
 
 
-func _wake_stack(pending_boxes: Array) -> void:
-	# Walk upward through contact candidates before changing parked indices.
-	# Cache each compound bound once. Descending removals keep indices stable.
-	var bounds: Array[AABB] = []
-	for g in debris.parked:
-		bounds.append(_world_box(g))
-	var wake := {}
-	while not pending_boxes.is_empty():
-		var support: AABB = pending_boxes.pop_back()
-		var reach := support.grow(0.05)
-		for i in bounds.size():
-			if wake.has(i) or bounds[i].get_center().y<=support.get_center().y:
-				continue
-			if reach.intersects(bounds[i]):
-				wake[i] = true
-				pending_boxes.append(bounds[i])
-	for i in range(bounds.size()-1,-1,-1):
-		if wake.has(i):
-			_unload(debris.parked[i])
-			debris.unpark(i)
-			_monitor(debris.active.back())
+func busy() -> bool:
+	return super.busy() or not clashes.queue.is_empty()
 
 
-func _world_box(g: Dictionary) -> AABB:
-	var box: AABB = Cut.bounds(g.parts) if g.form==null else g.form.mesh.get_aabb()
-	return g.body.transform*box
+func pile_stats() -> Dictionary:
+	return {"bodies":pile.body_count(),"wakes":pile.wakes,"ground":clashes.landings,
+		"backlog":clashes.backlog,"processed":clashes.processed,"max_batch":clashes.max_batch}
 
 
 func _monitor(g: Dictionary) -> void:
 	super._monitor(g)
+	g.born_at = frames
 	if secondary and clashes.enabled:
 		clashes.snapshot(g,frames)
+		g.body.body_shape_entered.connect(_shape_enter.bind(g))
+
+
+func _shape_enter(_rid: RID,other: Node,index: int,_local_index: int,g: Dictionary) -> void:
+	if other.has_meta("pile") and other.get_parent()==debris:
+		clashes.observe(g.body,other,index)
 
 
 func sample_box(id: String,size: Vector3,at: Vector3,parked: bool) -> void:
@@ -160,16 +151,23 @@ func sample_box(id: String,size: Vector3,at: Vector3,parked: bool) -> void:
 
 func _enter(other: Node,g: Dictionary) -> void:
 	super._enter(other,g)
-	if secondary and clashes.enabled and other.has_meta("fragment") and other.get_parent()==debris:
-		clashes.observe(g.body,other)
+	if secondary and clashes.enabled:
+		if other.has_meta("fragment") and other.get_parent()==debris:
+			clashes.observe(g.body,other)
+		elif other.has_meta("ground") and clashes.ground_id!="off":
+			clashes.observe(g.body,other)
 
 
 func step(dt: float) -> void:
 	clashes.resolve(self)
 	super.step(dt)
 	# A pile can form on the sample stand or outside a surviving house.
-	if deck_losses==0 and clashes.pairs>0 and debris.frames>150 and not debris.active.is_empty():
-		_compact()
+	if not debris.active.is_empty():
+		if deck_losses==0 and clashes.pairs>0 and debris.frames>150:
+			_compact()
+		elif deck_losses>0 and debris.frames<=(60 if decks.is_empty() else 150) and frames>36:
+			# Secondary fragments must not restart the rest timer of the entire pile.
+			_compact(true)
 	if secondary and clashes.enabled:
 		for g in debris.active:
 			clashes.snapshot(g,frames)
@@ -181,7 +179,8 @@ func _recut(hit: Dictionary,ray: Vector3,energy: float,contact := false) -> Stri
 	var g: Dictionary = groups[hit.key]
 	var pose: Transform3D = g.body.transform
 	var local: Vector3 = g.body.to_local(hit.at)
-	var old_box := _world_box(g)
+	if not contact:
+		energy += clashes.take_work(g)
 	var box := Cut.bounds(g.parts)
 	var pieces := [g.parts]
 	var action := "Удар"
@@ -225,6 +224,7 @@ func _recut(hit: Dictionary,ray: Vector3,energy: float,contact := false) -> Stri
 		_watch.remove_at(hit.key)
 	else:
 		_unload(g)
+	pile.remove(g)
 	g.body.free()
 	if pieces.is_empty():
 		dust += g.kg
@@ -250,12 +250,8 @@ func _recut(hit: Dictionary,ray: Vector3,energy: float,contact := false) -> Stri
 			_monitor(piece)
 		if contact and pieces.size()==2:
 			clashes.separate(debris.active[first_index],debris.active[first_index+1],energy)
-	if not active:
-		if contact:
-			clashes.supports.append(old_box)
-		else:
-			_wake_overlying(old_box)
 	if not contact:
+		pile.wake(self)
 		_reactions()
 	return action
 
@@ -283,6 +279,7 @@ func strike_visible(hit: Dictionary,ray: Vector3,energy: float) -> String:
 			_queue(panel.parts,body.transform,ray*2.5,Vector3(0,0,1.0),end_color)
 			body.free()
 			ends.erase(key)
+			_wake_released(0)
 			_reactions()
 			return "Срыв торца"
 	return "Пролёт"

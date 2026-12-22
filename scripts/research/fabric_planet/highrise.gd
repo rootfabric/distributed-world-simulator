@@ -16,11 +16,14 @@ func _trapped(_g: Dictionary) -> bool:
 	return false
 
 
-func _compact() -> void:
+func _compact(early := false) -> void:
 	var count := 0
 	for i in range(debris.active.size()-1,-1,-1):
 		var g: Dictionary = debris.active[i]
 		var b: RigidBody3D = g.body
+		if early and (frames-g.born_at<18 or g.touch==0 or b.linear_velocity.length_squared()>0.16):
+			g.still = 0
+			continue
 		# A trapped shard can alternate between equal and opposite solver
 		# velocities without going anywhere. Require two seconds in a
 		# bounded pose, in persistent contact, before relying on pose alone.
@@ -43,6 +46,8 @@ func _compact() -> void:
 			if other is StaticBody3D:
 				seat = true
 				break
+		if early and not seat:
+			continue
 		if not seat:
 			# Dissipate low-speed jitter in the dense contact pile and
 			# require twice the stability interval for indirect contacts.

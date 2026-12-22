@@ -129,13 +129,17 @@ func _release_above(level: int,failed_face: int) -> void:
 				ends.erase(id)
 			if walls[2*y+face].live:
 				_release_wall(2*y+face)
+	_wake_released(level)
+	_reactions()
+
+
+func _wake_released(level: int) -> void:
 	# Fragments parked on lost supports must not remain suspended.
 	for k in range(debris.parked.size()-1,-1,-1):
 		var g: Dictionary = debris.parked[k]
 		if g.body.position.y>(level+1)*HEIGHT-THICK:
 			debris.unpark(k)
 			_monitor(debris.active.back())
-	_reactions()
 
 
 func _monitor(g: Dictionary) -> void:
@@ -231,6 +235,6 @@ func step(dt: float) -> void:
 	for i in range(prior,debris.active.size()):
 		_monitor(debris.active[i])
 	peak = maxi(peak,debris.active.size())
-	if not busy():
+	if debris.active.is_empty() and pending.is_empty():
 		_parked = _standing.duplicate()
 		_watch.clear()

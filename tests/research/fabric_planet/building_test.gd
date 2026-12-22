@@ -32,7 +32,7 @@ func verify(b: Tower) -> void:
 	check(not b.busy() and b._watch.is_empty(),"rest")
 	check(b.deck_losses+b.decks.size()==b.levels,"deck count")
 	for item in b.debris.parked:
-		check(item.body is StaticBody3D and item.body.position.is_finite(),"parked shape")
+		check(item.batch is StaticBody3D and item.body.position.is_finite() and not item.owners.is_empty(),"parked shape")
 	for e in b.history:
 		if e.cause=="impact":
 			var seen := false

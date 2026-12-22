@@ -9,18 +9,31 @@ var enabled := true
 var pairs := 0
 var splits := 0
 var folds := 0
-var supports := []
+const Pile = preload("rubble_pile.gd")
+const GROUND := {"off":0.0,"sand":0.012,"soil":0.055,"rock":0.24}
+const BUDGET := 4
+var ground_id := "soil"
+var landings := 0
+var queue := []
+var backlog := 0
+var processed := 0
+var max_batch := 0
 var pending := {}
-var hits := {}
 var last := {}
 
 
-func observe(a: RigidBody3D,b: PhysicsBody3D) -> void:
+func observe(a: RigidBody3D,b: PhysicsBody3D,index := -1) -> void:
+	var target: Node3D = b
+	if index>=0:
+		var g := Pile.member(b,index)
+		if g.is_empty():
+			return
+		target = g.body
 	var x := a.get_instance_id()
-	var y := b.get_instance_id()
+	var y := target.get_instance_id()
 	var key := [mini(x,y),maxi(x,y)]
 	if not pending.has(key):
-		pending[key] = [a,b]
+		pending[key] = [a,b,target]
 
 
 func snapshot(g: Dictionary,tick: int) -> void:
@@ -31,27 +44,38 @@ func snapshot(g: Dictionary,tick: int) -> void:
 	g.ready_tick = g.get("ready_tick",tick)
 
 
-func _velocity(body: PhysicsBody3D,g: Dictionary,point: Vector3) -> Vector3:
-	if body is StaticBody3D:
+func _velocity(body: Node3D,g: Dictionary,point: Vector3) -> Vector3:
+	if not body is RigidBody3D:
 		return Vector3.ZERO
 	return g.incoming+g.rotation_rate.cross(point-body.global_position)
 
 
-func _add(body: PhysicsBody3D,point: Vector3,normal: Vector3,work: float) -> void:
-	# Recompile a recipient once, at its strongest hit in this step.
-	if not hits.has(body):
-		hits[body] = {"work":0.0,"largest":0.0}
-	var hit: Dictionary = hits[body]
+func _add(body: Node3D,point: Vector3,normal: Vector3,work: float) -> void:
+	var g: Dictionary = body.get_meta("fragment")
+	if not g.has("job"):
+		g.job = {"work":0.0,"largest":0.0,"body":body}
+		queue.append(g.job)
+	var hit: Dictionary = g.job
 	hit.work += work
 	if work>hit.largest:
 		hit.largest = work
-		hit.at = point
-		hit.ray = normal
+		hit.local = body.to_local(point)
+		hit.normal = body.global_basis.inverse()*normal
 
 
-func _pair(a: RigidBody3D,b: PhysicsBody3D,tick: int) -> void:
+func take_work(g: Dictionary) -> float:
+	if not g.has("job"):
+		return 0.0
+	var work: float = g.job.work
+	g.job.body = null
+	g.erase("job")
+	return work
+
+
+func _pair(a: RigidBody3D,collider: PhysicsBody3D,b: Node3D,tick: int) -> void:
 	var first: Dictionary = a.get_meta("fragment")
-	var second: Dictionary = b.get_meta("fragment")
+	var ground := collider.has_meta("ground")
+	var second: Dictionary = {} if ground else b.get_meta("fragment")
 	if tick<first.get("ready_tick",0) or tick<second.get("ready_tick",0):
 		return
 	var state := PhysicsServer3D.body_get_direct_state(a.get_rid())
@@ -61,7 +85,9 @@ func _pair(a: RigidBody3D,b: PhysicsBody3D,tick: int) -> void:
 	var normal := Vector3.ZERO
 	var n := 0
 	for k in state.get_contact_count():
-		if state.get_contact_collider(k)!=b.get_rid():
+		if state.get_contact_collider(k)!=collider.get_rid():
+			continue
+		if collider!=b and Pile.member(collider,state.get_contact_collider_shape(k)).get("body")!=b:
 			continue
 		var axis := state.get_contact_local_normal(k)
 		if n and normal.dot(axis)<0.9:
@@ -74,6 +100,14 @@ func _pair(a: RigidBody3D,b: PhysicsBody3D,tick: int) -> void:
 	point /= n
 	var closing := (_velocity(b,second,point)-_velocity(a,first,point)).dot(normal)
 	if closing<MIN_CLOSING:
+		return
+	if ground:
+		var energy := minf(0.5*first.kg*closing*closing,first.budget)
+		var work: float = energy*GROUND[ground_id]
+		if work>=MIN_WORK:
+			first.budget -= energy
+			landings += 1
+			_add(a,point,normal,work)
 		return
 	var reduced: float = first.kg*second.kg/(first.kg+second.kg)
 	var other_budget: float = second.budget if b is RigidBody3D else 0.0
@@ -107,29 +141,37 @@ func separate(a: Dictionary,b: Dictionary,work: float) -> void:
 
 
 func resolve(tower: Node3D) -> void:
-	if pending.is_empty():
+	if pending.is_empty() and queue.is_empty():
 		return
 	if enabled and tower.secondary:
 		for pair in pending.values():
-			if is_instance_valid(pair[0]) and is_instance_valid(pair[1]):
-				_pair(pair[0],pair[1],tower.frames)
+			if is_instance_valid(pair[0]) and is_instance_valid(pair[1]) and is_instance_valid(pair[2]):
+				_pair(pair[0],pair[1],pair[2],tower.frames)
 	pending.clear()
+	backlog = maxi(backlog,queue.size())
 	var changed := false
-	for body in hits:
+	var count := 0
+	while count<BUDGET and not queue.is_empty():
+		var hit: Dictionary = queue.pop_front()
+		var body: Node3D = hit.body
+		if not is_instance_valid(body):
+			continue
 		var g: Dictionary = body.get_meta("fragment")
+		g.erase("job")
 		var active := body is RigidBody3D
 		var groups: Array = tower.debris.active if active else tower.debris.parked
-		var hit: Dictionary = hits[body]
 		hit.key = groups.find(g)
 		hit.kind = "active" if active else "parked"
+		hit.at = body.to_global(hit.local)
 		var before: int = tower.debris.splits
 		var bends: int = tower.bends
-		tower._recut(hit,hit.ray,hit.work,true)
+		tower._recut(hit,body.global_basis*hit.normal,hit.work,true)
 		splits += tower.debris.splits-before
 		folds += tower.bends-bends
 		changed = changed or not is_instance_valid(body)
-	hits.clear()
-	if not supports.is_empty():
-		tower._wake_stack(supports)
+		count += 1
+	processed += count
+	max_batch = maxi(max_batch,count)
 	if changed:
+		tower.pile.wake(tower)
 		tower._reactions()
