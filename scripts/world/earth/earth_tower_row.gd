@@ -20,6 +20,7 @@ var budget := Budget.new()
 var dirty := {}
 var cache := {}
 var tick := 0
+var objects
 
 
 func setup(authority: bool) -> void:
@@ -59,9 +60,22 @@ func rebuild() -> void:
 		dirty[i] = true
 
 
+func watch_items(space: Node) -> void:
+	objects = space
+	for b in models:
+		for body in b.decks.values():
+			objects.watch_supports(body)
+		for side in b.ends.values():
+			objects.watch_supports(side.body)
+
+
 func _mark_wall(node: Node) -> void:
 	if node is StaticBody3D:
 		node.set_meta("earth_wall",true)
+		# Walls replace whole tiles. Decks and gables replace box shapes
+		# inside a surviving body, which need an explicit item wake.
+		if objects!=null and node.get_parent() is Tower:
+			objects.watch_supports(node)
 
 
 func _mark_debris(node: Node) -> void:
@@ -93,6 +107,15 @@ func step(delta: float) -> void:
 	for i in dirty.keys():
 		var b := models[i]
 		b.clashes.budget = null
+		# A hole may shed many small pieces while every floor remains.
+		# The lab compacts these only following an energetic debris pair.
+		# Ground-only contacts in Earth also need individual rest windows.
+		if b.deck_losses==0 and not b.debris.active.is_empty():
+			b.pile.rest.collect(b)
+			if b.clashes.pairs==0 and b.debris.frames>150:
+				b._compact()
+			if not b.busy():
+				schedule.active.erase(b)
 		if b.busy() and tick%PERIOD!=0:
 			dirty.erase(i)
 	flush()

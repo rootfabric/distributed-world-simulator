@@ -5,7 +5,9 @@ const Tower = preload("res://scripts/research/fabric_planet/building_tower.gd")
 const Piece = Tower.FragmentPanel
 const Movement = preload("res://scripts/runtime/networked_gameplay/services/player_movement_service.gd")
 const LIMIT := 16 * 1024 * 1024
-const CELLS := 6.0
+# slide_walls culls at six metres. Half a cell plus the largest rotated
+# slab half-diagonal and player margin must fit inside that distance.
+const CELLS := 3.0
 var material_id: String
 var last := {}
 var visuals := {}

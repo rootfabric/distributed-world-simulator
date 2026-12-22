@@ -57,6 +57,54 @@ func wait_pile() -> void:
 	verify(client)
 
 
+func steel_shot(b: Tower,x: float) -> void:
+	var eye := b.position+Vector3(x,0.66,2.8)
+	var hit := server.towers.intersect(eye,eye+Vector3.FORWARD*1.5)
+	check(hit.get("tower")==b and hit.kind=="wall","steel bearing")
+	if hit.has("tower"):
+		server.towers.impact(hit,Vector3.FORWARD,67600)
+
+
+func test_terrain() -> void:
+	# Place a parked fragment and a moving fragment in a previously cut cell.
+	# A voxel reset must not refill the hole around either piece or heal them.
+	var b := server.towers.models[0]
+	var soil := server._soil
+	var group: Dictionary = b.debris.parked[0]
+	var form = group.panel
+	var count := b.deck_losses
+	var point := Vector3(31,-0.5,6)
+	group.body.global_position = point
+	var other: Dictionary = b.debris.parked[1]
+	b._unload(other)
+	b.debris.unpark(1)
+	var live: Dictionary = b.debris.active.back()
+	b._monitor(live)
+	live.body.global_position = point+Vector3.RIGHT*0.25
+	soil.field.add_cut(point*1000,{})
+	check(server.reset_range("voxels"),"terrain reset")
+	check(b.deck_losses==count,"do not heal collapsed storeys")
+	var both := 0
+	for g in b.debris.active:
+		if g.panel==form or g.panel==live.panel:
+			both += 1
+			var bounds: AABB = g.body.global_transform*Tower.Cut.bounds(g.parts)
+			check(bounds.position.y>=0,"lift buried geometry")
+	check(both==2,"same two panels after reset")
+	print("RESTORED lifted=",both," lost=",count)
+
+
+func test_foundation() -> void:
+	var b := server.towers.models[1]
+	var at := b.position+Vector3(0,0,2.25)
+	for x in [-2.25,-0.75,0.75,2.25]:
+		server._soil.field.add_cut((at+Vector3.RIGHT*x)*1000,{})
+	server.towers.foundations()
+	check(b.deck_losses==5 and b.history[0].cause=="support","unsupported tower")
+	check(server.towers.models[0].deck_losses==0,"neighbour unaffected")
+	print("FOUNDATION lost=",b.deck_losses)
+
+
 func run() -> void:
 	root.add_child(server)
 	server.setup(true)
@@ -79,15 +127,16 @@ func run() -> void:
 	await wait_pile()
 	print("FIRST ",JSON.stringify(server.reports.slice(3)))
 	check(frames>start,"activity published")
-	for i in 3:
-		var b := server.towers.models[i]
-		for x in [2.56,-2.56,1.4,-1.4,0.5,-0.5]:
-			if b.deck_losses>0:
-				break
-			var eye := b.position+Vector3(x,0.66,6)
-			var hit := server.towers.intersect(eye,eye+Vector3.FORWARD*5)
-			if hit.has("tower"):
-				server.towers.impact(hit,Vector3.FORWARD,67600)
+	# Leave the last steel pier intact. No energetic fragment pair is
+	# required for the chips to stop. Aim close so the other pile cannot
+	# intercept the ray between the firing point and this wall.
+	var steel := server.towers.models[2]
+	for x in [2.56,1.4,-1.4,0.5,-0.5]:
+		steel_shot(steel,x)
+	await wait_pile()
+	check(steel.deck_losses==0 and not steel.debris.parked.is_empty(),"partial steel")
+	print("PARTIAL steel parked=",steel.debris.parked.size()," pairs=",steel.clashes.pairs)
+	steel_shot(steel,-2.56)
 	await wait_pile()
 	print("COLLAPSE ",JSON.stringify(server.reports.slice(3)))
 	for i in 3:
@@ -117,8 +166,10 @@ func run() -> void:
 	for i in 120:
 		await physics_frame
 	check(frames==previous,"idle")
+	test_terrain()
 	check(server.reset_range("buildings"),"reset")
 	check(client.reports[3].packed==0 and client.reports[3].hits==0,"intact after reset")
+	test_foundation()
 	print("TOWERS frames=",frames," peak_blob=",peak," errors=",errors)
 	client.free()
 	server.free()

@@ -1,7 +1,6 @@
 """Live Earth controls only. Observe the same M3 collapse on both clients."""
-
-
 import math
+import time
 
 
 def exercise(game, call, command, capture, walk, look, pos, trace):
@@ -40,6 +39,15 @@ def exercise(game, call, command, capture, walk, look, pos, trace):
     for r in "ab":
         look(r,-1.41,.16)
         capture(r,"row")
+    for pressed in (True,False):
+        call("a","input.key",key="F3",pressed=pressed)
+    game.wait(lambda: command("a","earth.spectator status")["details"]["active"], "free view")
+    command("a","earth.spectator move 12 6 3")
+    time.sleep(.55)
+    capture("a","overview")
+    for pressed in (True,False):
+        call("a","input.key",key="F3",pressed=pressed)
+    game.wait(lambda: not command("a","earth.spectator status")["details"]["active"], "exit free view")
     walk("b",15,10)
     look("b",-1.29,.19)
     walk("a",32,16)

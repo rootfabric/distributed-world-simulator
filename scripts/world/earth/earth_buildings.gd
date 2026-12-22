@@ -127,6 +127,7 @@ func enable_objects() -> void:
 	objects = preload("res://scripts/world/earth/earth_fabric_space.gd").new()
 	add_child(objects)
 	objects.setup(_soil,_ground)
+	towers.watch_items(objects)
 	objects.support_removed.connect(_wake_debris)
 	for home: Home in houses:
 		objects.watch_supports(home.pile)
