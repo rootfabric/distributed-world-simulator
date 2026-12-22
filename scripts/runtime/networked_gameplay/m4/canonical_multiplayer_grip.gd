@@ -146,6 +146,13 @@ func _hands_busy(actor: String) -> bool:
 
 func _execute(actor: String, command: String, payload: Dictionary, context: Dictionary) -> Dictionary:
 	if _earth_pack():
+		# Mining tools are individual P5 instances even after pickup by a peer.
+		if command in ["item.stack", "item.transfer"]:
+			var target := str(payload.get("target_item_id", "")).strip_edges()
+			if _items.get(target, {}).get("definition_id") == MINING_TOOL_DEFINITION_ID:
+				var source := str(payload.get("source_item_id" if command == "item.stack" else "item_id", ""))
+				if _items.get(source, {}).get("definition_id") == MINING_TOOL_DEFINITION_ID:
+					return _failure("EQUIPMENT_ITEM_MUST_BE_SINGLETON")
 		if command == "item.drop" and (payload.has("source") or payload.has("from_index")):
 			if (typeof(payload.get("source")) != TYPE_STRING
 					or not _valid_slot(payload.source, payload.get("from_index"))

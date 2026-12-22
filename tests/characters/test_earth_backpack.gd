@@ -44,6 +44,7 @@ func _initialize() -> void:
 	_act("b", "grip.throw", lamp)
 	_act("a", "item.drop", {"item_id": CRATE})
 	_check(graph.earth_carried_ids("a") == [SHOVEL], "release from storage")
+	_equipment_release()
 	# Fill both storage areas with distinct legal identities, leaving only
 	# the last bag slot free. Pickup must never evict a bound item.
 	for index in 10:
@@ -67,3 +68,28 @@ func _fixture(area: String, index: int) -> void:
 		"location": {"kind": "INVENTORY", "player_id": "a"}, "mounted": false}
 	graph._add_to_inventory("a", id)
 	graph._write_slot("a", area, index, id)
+
+func _equipment_release() -> void:
+	var tool := "item/player/b/p5-mining-tool"
+	var release := {"item_id": tool, "quantity": -1, "source": "hotbar", "from_index": 8}
+	_act("b", "item.equip", {"item_id": tool, "slot_id": "tool/main"})
+	_act("b", "item.drop", release.merged({"quantity": 2}, true), "INVALID_SPLIT_QUANTITY")
+	_restore_equipment(true)
+	var result := _act("b", "item.drop", release)
+	var replay := graph.execute("b", 1, "op/%d" % sequence, "item.drop", release, CONTEXT)
+	_check(replay.get("replay", false) and result.snapshot == graph.create_snapshot(), "release exactly once")
+	_restore_equipment(false)
+	_check(graph._items[tool].location.kind == "WORLD", "same tool released")
+	_act("a", "item.pickup", {"item_id": tool})
+	var other := "item/player/a/p5-mining-tool"
+	_act("a", "item.stack", {"source_item_id": tool, "target_item_id": other}, "EQUIPMENT_ITEM_MUST_BE_SINGLETON")
+	_act("a", "item.transfer", {"item_id": tool, "target_item_id": other,
+		"target_container_id": "inventory/a"}, "EQUIPMENT_ITEM_MUST_BE_SINGLETON")
+	_act("a", "item.drop", {"item_id": tool})
+
+func _restore_equipment(equipped: bool) -> void:
+	var fresh := Graph.new()
+	fresh.setup("authority/test", 1)
+	_check(fresh.restore_durable_state(graph.export_durable_state()).success, "restore P5 tool")
+	_check(fresh.has_equipped_mining_tool("b") == equipped, "P5 relation after restore")
+	_check(fresh.create_snapshot().checksum == graph.create_snapshot().checksum, "equipment checksum")

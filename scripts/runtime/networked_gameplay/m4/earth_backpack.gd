@@ -24,6 +24,13 @@ func ensure_player(logical_player_id: String) -> void:
 func earth_pick_selected(actor: String) -> bool:
 	return _items.get(_selected_id(actor), {}).get("definition_id") == MINING_TOOL_DEFINITION_ID
 
+# P5 equipment is only valid while the item belongs to its wearer.
+# M4 calls this hook after all checks, before publishing a successful release.
+func _remove_from_inventory(actor: String, id: String) -> void:
+	if _earth_pack() and _items.has(id) and _items[id].get("equipment", {}).get("player_id") == actor:
+		_items[id].erase("equipment")
+	super._remove_from_inventory(actor, id)
+
 func _selected_id(actor: String) -> String:
 	var inventory: Dictionary = _inventories.get(actor, {})
 	var bar: Array = inventory.get("hotbar", [])

@@ -2,6 +2,7 @@ extends CanvasLayer
 
 signal inventory_visibility_changed(value: bool)
 
+const Outpost = preload("res://scripts/runtime/networked_gameplay/m3/m3_mvp_outpost_client_adapter.gd")
 const Board = preload("res://scripts/ui/inventory/networked/earth_pack_board.gd")
 
 # Keep the P1 slot projection and its revision/checksum fence. Earth exposes
@@ -14,6 +15,7 @@ class PackProjection extends "res://scripts/runtime/networked_gameplay/m5/m4_ite
 		return _build_slot_container("hotbar/" + actor, "Быстрый доступ", ids, 10,
 			int(inv.get("selected_hotbar_index", 0)), overlay, "hotbar")
 
+var _outpost := Outpost.new()
 var projection := PackProjection.new()
 var board := Board.new()
 var _actor := ""
@@ -34,9 +36,13 @@ func setup(runtime, actor: String) -> Dictionary:
 	board.close_requested.connect(set_inventory_visible.bind(false))
 	dispatch = get_parent()._submit_i2s_command_async
 	if runtime != null:
+		_outpost.setup(runtime)
 		runtime.item_graph_updated.connect(accept_snapshot)
 		accept_snapshot(runtime.get_item_graph_snapshot())
 	return {"success": true}
+
+func build_next_stage_async() -> Dictionary:
+	return _outpost.build_next_stage_async()
 
 func accept_snapshot(snapshot: Dictionary) -> void:
 	if snapshot.is_empty():

@@ -36,6 +36,8 @@ def run(game):
         views = {}
         for role, peer in (("a", "b"), ("b", "a")):
             view = grip(role)
+            if role == "b" and view["revision"] != views["a"]["revision"]:
+                return False
             local = command(role, "character.pose")["details"]["engine"]["body"]
             remote = command(role, "character.remote.status")["details"]["remote_players"][peer]["engine"]["body"]
             for actor, pose in ((role, local), (peer, remote)):
@@ -120,6 +122,12 @@ def run(game):
     act("character.grip drop", "", "b")
     owners["crate"] = ""
     act("character.grip throw", "")
+    before = grip("a")["revision"]
+    command("a", "tool.mining.equip")
+    game.wait(lambda: all(grip(r)["revision"] == before + 1 for r in "ab"), "P5 equip replicated")
+    command("a", "inventory.toggle")
+    act("inventory.pack drop hotbar 9", "")
+    assert not pack()["hotbar"][8] and grip("b")["revision"] == before + 2
     game.check()
     evidence["passed"] = True
     trace.write_text(json.dumps(evidence, indent=2))
