@@ -89,8 +89,48 @@ def exercise(game, call, command, capture, walk, look, pos, act, trace):
         time.sleep(.85)
         assert command("a", "hill gravity "+mode)["success"]
         assert expect(rev)["gravity"] == acceleration
+    apron(game, call, command, capture, walk, look, pos, trace)
     for log in list(game.folder.glob("*/runtime.log")) + list((game.folder/"spatial").glob("*.log")):
         assert "ERROR:" not in log.read_text(encoding="utf-8",errors="replace"), log
     server = (game.folder/"server"/"runtime.log").read_text(encoding="utf-8",errors="replace")
     assert re.search(r"rock_contacts=[1-9]",server), "no contact between rocks"
     print("EARTH_HILL PASS",flush=True)
+
+
+def apron(game, call, command, capture, walk, look, pos, trace):
+    """Join a planetary cut to a second cut on the hill side of the old seam."""
+    def terrain(role):
+        return command(role, "earth.dig")["details"]
+
+    def hill(role):
+        return command(role, "hill info")["details"]
+
+    def click():
+        for pressed in (True, False):
+            call("a", "input.pointer_button", x=472, y=265, button="left", pressed=pressed)
+
+    walk("a", pos("a")["x"], -5.85)
+    walk("a", -34, -5.85)
+    look("a", -1.02, -.27)
+    capture("a", "apron")
+    original = terrain("a")["revision"]
+    version = hill("a")["revision"]
+    look("a", 0, -.81)
+    click()
+    game.wait(lambda: all(terrain(r)["revision"] == original+1 for r in "ab"), "planet side", 12)
+    assert terrain("a")["geometry"] == terrain("b")["geometry"]
+    first = hill("a")
+    assert first["revision"] == version
+    time.sleep(.9)
+    look("a", 0, -.526)
+    capture("a", "before_join")
+    click()
+    game.wait(lambda: all(hill(r)["revision"] == version+1 for r in "ab"), "hill side", 12)
+    second = hill("a")
+    assert second == hill("b") and second["geometry"] != first["geometry"]
+    assert second["accounts"] != first["accounts"]
+    assert terrain("a")["geometry"] == terrain("b")["geometry"]
+    trace.append(dict(apron=second, planet=terrain("a")))
+    print("joined", pos("a"), terrain("a")["last"], second["last"], flush=True)
+    time.sleep(.5)
+    capture("a", "joined")

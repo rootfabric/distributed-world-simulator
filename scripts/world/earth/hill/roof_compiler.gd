@@ -58,7 +58,7 @@ func _span(q: Vector3i) -> Dictionary:
 	var hi := q
 	while lo.y > 4 and field.fine_value(lo + Vector3i.DOWN) < 0:
 		lo.y -= 1
-	while hi.y < 93 and field.fine_value(hi + Vector3i.UP) < 0:
+	while hi.y <= field.MAX_Y and field.fine_value(hi + Vector3i.UP) < 0:
 		hi.y += 1
 	var run := {"base": lo, "top": hi, "grounded": lo.y == 4}
 	for y in range(lo.y, hi.y + 1):
@@ -90,7 +90,7 @@ func _section(first: Dictionary) -> bool:
 		var q: Vector3i = run.base
 		# Outside the compiled envelope the intact field remains authoritative.
 		# Do not cut a large body just because a search reached its budget.
-		if run.top.y > 92 or not field._inside(q, 2.5):
+		if run.top.y > field.MAX_Y or not field._inside(q, 1.0):
 			return false
 		if local_columns.is_empty() and sites.size() + run.top.y - q.y + 1 > MAX_SITES:
 			return false

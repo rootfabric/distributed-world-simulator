@@ -338,11 +338,11 @@ func act(soil, actor: String, row: Dictionary, pitch: float, serial: int, tool: 
 	var direction := up * Basis(Vector3.UP,row.orientation_yaw) * Basis(Vector3.RIGHT,pitch) * Vector3.FORWARD
 	if pitch <= -1.03:
 		direction = -up.y
-	if bodies.is_empty() and not AABB(Vector3(-52,-6,-34),Vector3(42,20,26)).grow(h.REACH).has_point(eye):
+	if bodies.is_empty() and not Hill.AREA.grow(h.REACH).has_point(eye):
 		return {}
 	var hit: Vector3 = soil.trace(eye,direction,h.REACH)
 	var rock := _rock_hit(eye,direction,minf(h.REACH,eye.distance_to(hit)))
-	if rock.is_empty() and (not hit.is_finite() or not h.contains(hit)):
+	if rock.is_empty() and (not hit.is_finite() or not Hill.AREA.has_point(hit)):
 		return {}
 	var session: String = row.transport_session_id
 	var now := Time.get_ticks_msec()

@@ -59,6 +59,24 @@ func _initialize() -> void:
 	var base := soil.hill_hash
 	for x in [-51.5,-10.5]:
 		check(absf(soil.distance(Vector3(x,0,-12))) < .01,"apron")
+	# Impact is in the hill domain, but the brush extends through its edge.
+	for p in [Vector3(-34,0,-8.05),Vector3(-34,0,-8.5),Vector3(-34,0,-9.5),
+			Vector3(-51.95,0,-21),Vector3(-10.05,0,-21),Vector3(-34,0,-33.95),
+			Vector3(-51.95,0,-8.05),Vector3(-10.05,0,-33.95)]:
+		var f := Hill.new()
+		f.seed()
+		var dig := f.edit(p,Vector3.UP,p+Vector3.BACK*2,false)
+		check(dig.get("changed",0) > 0,"apron cut %s" % p)
+		var crossed := false
+		for q in f.changes:
+			var site: Vector3 = Hill.ORIGIN + Vector3(q)*Hill.FINE
+			if not Hill.AREA.has_point(site) and f.changes[q] > 0 and f.base(q) < 0:
+				crossed = true
+				check(soil.is_hill_tile(Soil.Field.tile_of(site)),"outside mesh %s" % site)
+		if p.z != -9.5:
+			check(crossed,"full stroke %s" % p)
+		var fill := f.edit(p-Vector3.UP*0.92,Vector3.UP,p+Vector3.BACK*2,true)
+		check(fill.get("changed",0) > 0,"apron fill %s" % p)
 	var row := {"position":{"x":-16.0,"y":0.0,"z":-14.4},"orientation_yaw":0.0,"transport_session_id":"trial"}
 	var slot := "user://hill-%s" % OS.get_process_id()
 	s.path = slot+".hill-v1"

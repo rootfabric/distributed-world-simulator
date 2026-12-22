@@ -17,11 +17,12 @@ func install_hill(source: Hill) -> void:
 	hill = source
 	field.hill = source
 	var dirty := {}
-	for x in range(-26,-5):
-		for z in range(-17,-4):
+	for x in range(Hill.LOW.x,Hill.HIGH.x):
+		for z in range(Hill.LOW.z,Hill.HIGH.z):
 			# Keep all columns crossing the pad and the crown, including
 			# empty floor cells which replace the original flat collider.
-			for y in range(-1,6):
+			var crown := x > Hill.LOW.x and x < Hill.HIGH.x-1 and z > Hill.LOW.z and z < Hill.HIGH.z-1
+			for y in range(-1,6 if crown else 1):
 				dirty[Vector3i(x,y,z)] = true
 	for q in source.changes:
 		source._mark(q,dirty)
@@ -35,7 +36,8 @@ func update_hill(source: Hill, dirty: Dictionary) -> void:
 
 
 func is_hill_tile(k: Vector3i) -> bool:
-	return hill != null and k.x >= -26 and k.x <= -6 and k.z >= -17 and k.z <= -5 and k.y >= -4 and k.y <= 6
+	return hill != null and k.x >= Hill.LOW.x and k.x < Hill.HIGH.x \
+		and k.z >= Hill.LOW.z and k.z < Hill.HIGH.z and k.y >= Hill.LOW.y and k.y < Hill.HIGH.y
 
 var map = field.map
 var store := Pages.new()
@@ -140,6 +142,8 @@ func height(x: float, z: float, at_y := 0.0) -> float:
 
 
 func _rebuild(dirty: Dictionary) -> void:
+	if hill != null:
+		hill.planet_cuts = field.cuts
 	field.clear_cache()
 	var updated := {}
 	for key in dirty:
