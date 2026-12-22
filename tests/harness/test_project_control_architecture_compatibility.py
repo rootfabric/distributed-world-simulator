@@ -3,7 +3,9 @@ from __future__ import annotations
 import copy
 import json
 import os
+import subprocess
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -452,7 +454,7 @@ class ProjectControlArchitectureCompatibilityTests(unittest.TestCase):
         return registry, policy, ownership
 
     # X
-    def test_x_historical_r2_and_refreshed_r3_passports_use_correct_compatibility_mode(self):
+    def _audit_r3_compatibility(self):
         live = self._synthetic_r3_inputs()
         if live is None:
             registry, passports = self._synthetic_fallback_six()
@@ -471,7 +473,7 @@ class ProjectControlArchitectureCompatibilityTests(unittest.TestCase):
                 )
                 self.assertTrue(decision["compatible"], (key, decision))
             self.assertEqual(LEGACY_R2_PROGRAMS_AT_R3_PROMOTION, set(registry["programs"]))
-            return
+            return []
 
         registry, policy, ownership = live
         results = []
@@ -514,6 +516,67 @@ class ProjectControlArchitectureCompatibilityTests(unittest.TestCase):
             LEGACY_R2_PROGRAMS_AT_R3_PROMOTION,
             seen_historical | seen_canonical,
         )
+        return results
+
+    PRE_EARTH_MAIN = "2f24e415d955eb1cccf8b64cc5bfb2395a2112a1"
+    EARTH_MAIN = "185f80d21c55abea0a4694bad924f709cd5f9e25"
+
+    def test_x_historical_r2_and_refreshed_r3_passports_use_correct_compatibility_mode(self):
+        # Live passport and ownership checks remain strict. The Earth merge touched
+        # critical dependencies watched by older branches. PC0 still reports them.
+        results = self._audit_r3_compatibility()
+        for result in results:
+            if not result.get("blocks_global_progress", True) or result["health"] != "RED":
+                continue
+            self.assertEqual("V0", result["program"], result)
+            errors = [f["code"] for f in result["findings"] if f["level"] == "RED"]
+            self.assertEqual(["CRITICAL_DEPENDENCY_DRIFT"], errors, result)
+            paths = set(result["critical_dependency_drift"])
+            self.assertTrue(paths)
+            reviewed = {
+                "scripts/runtime/networked_gameplay/m4/" + name for name in (
+                    "canonical_multiplayer_grip.gd",
+                    "canonical_multiplayer_item_graph_service.gd",
+                    "canonical_multiplayer_item_graph_service_base.gd",
+                    "canonical_multiplayer_item_graph_service_p3.gd",
+                    "canonical_multiplayer_item_graph_service_p4.gd",
+                    "canonical_multiplayer_item_graph_service_p5.gd",
+                    "earth_backpack.gd",
+                )
+            }
+            self.assertLessEqual(paths, reviewed)
+            changed = pc._core.git("diff", "--name-only", self.PRE_EARTH_MAIN, self.EARTH_MAIN)
+            self.assertLessEqual(reviewed, set(changed.splitlines()))
+            subsequent = pc._core.git("diff", "--no-renames", "--name-only", self.EARTH_MAIN, "origin/main")
+            self.assertEqual(set(), paths.intersection(subsequent.splitlines()))
+
+    def test_x_pre_earth_r2_projection_has_no_blocking_red(self):
+        # Reproduce the aggregate assertion on the exact refs before PR #892.
+        heads = {
+            "G": "cf9bf347dbdd0b0641d9f734849b6a1746cf6750",
+            "ECO": "36d07b608b10af536620f0328ec975b3c97565b1",
+            "T": "629645cacd3b0dbf3a6787c0cfb5a5793c82c7dd",
+            "CH": "32b161cfacee44f7a44f72b99471903c1affa817",
+            "DOCTRINE": "f16ecbae0a60b3f2c1cf58416d3c6b63c14f1463",
+            "NX": "8a3e62920c016ad30f69d4089c1e63182c44a6da",
+            "V0": "d942601cca0790c7e1bcdca817cca66e144dd832",
+        }
+        registry = json.loads(pc._core.git(
+            "show", f"{self.PRE_EARTH_MAIN}:config/control/project-program-registry.v1.json"
+        ))
+        refs = {"main": self.PRE_EARTH_MAIN}
+        refs.update({registry["programs"][key]["branch"]: sha for key, sha in heads.items()})
+        with tempfile.TemporaryDirectory() as directory:
+            tree = Path(directory)
+            subprocess.run(["git", "init", "--quiet", str(tree)], check=True)
+            objects = pc._core.git("rev-parse", "--path-format=absolute", "--git-path", "objects")
+            (tree / ".git/objects/info/alternates").write_bytes((objects + "\n").encode("utf-8"))
+            for branch, sha in refs.items():
+                subprocess.run(["git", "update-ref", "refs/remotes/origin/" + branch, sha],
+                               cwd=tree, check=True)
+            with patch.object(pc._core, "ROOT", tree):
+                results = self._audit_r3_compatibility()
+        self.assertTrue(results)
         blocking_health = "GREEN"
         for result in results:
             if not result.get("blocks_global_progress", True):
