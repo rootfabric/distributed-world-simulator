@@ -1,0 +1,9 @@
+Godot Engine v4.7.1.stable.double.custom_build.a13da4feb (2026-07-13 21:00:28 UTC) - https://godotengine.org
+
+Masonry compact_kg=270.527343750002 heavy_kg=3537.94921875
+Masonry slow_peak=3 shots=6
+Masonry compact_us=[4838, 6025, 6170, 7091, 11364, 10215] idle_visits=0 kg=12960.0
+Breach compact_kg=270.52734375 heavy_kg=3537.94921875
+Breach slow_peak=3 shots=6
+Breach compact_us=[5445, 5661, 6156, 6542, 12213, 7528] idle_visits=0 kg=12960.0
+SALVO_TEST checks 84 errors 0
