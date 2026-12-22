@@ -1,0 +1,63 @@
+{
+  "head": "2d1d9d1aadf4054d810dcffdfc4f9f48f6821a6e",
+  "runs": [
+    {
+      "file": "trial1.txt",
+      "exit": 0,
+      "command": "GODOT_BIN --headless --fixed-fps 60 --path . --quit-after 50000 --log-file artifacts/grid/trial1.log --script res://tests/research/fabric_planet/grid_test.gd",
+      "BREAKPOINT_RUNTIME_DISABLED": 1
+    },
+    {
+      "file": "trial2.txt",
+      "exit": 0,
+      "command": "GODOT_BIN --headless --fixed-fps 60 --path . --quit-after 50000 --log-file artifacts/grid/trial2.log --script res://tests/research/fabric_planet/grid_test.gd",
+      "BREAKPOINT_RUNTIME_DISABLED": 1
+    },
+    {
+      "file": "trial3.txt",
+      "exit": 0,
+      "command": "GODOT_BIN --headless --fixed-fps 60 --path . --quit-after 50000 --log-file artifacts/grid/trial3.log --script res://tests/research/fabric_planet/grid_test.gd",
+      "BREAKPOINT_RUNTIME_DISABLED": 1
+    },
+    {
+      "file": "mcp.txt",
+      "exit": 0,
+      "command": "node artifacts/grid/mcp.cjs",
+      "port": 9511
+    },
+    {
+      "file": "legacy.txt",
+      "exit": 0,
+      "command": "node artifacts/grid/legacy.cjs",
+      "port": 9511
+    },
+    {
+      "file": "lamp.txt",
+      "exit": 0,
+      "command": "GODOT_BIN --headless --fixed-fps 60 --path . --quit-after 50000 --log-file artifacts/grid/lamp.log --script res://tests/research/fabric_planet/lamp_test.gd",
+      "BREAKPOINT_RUNTIME_DISABLED": 1
+    },
+    {
+      "file": "fracture.txt",
+      "exit": 0,
+      "command": "GODOT_BIN --headless --fixed-fps 60 --path . --quit-after 50000 --log-file artifacts/grid/fracture.log --script res://tests/research/fabric_planet/fracture_test.gd",
+      "BREAKPOINT_RUNTIME_DISABLED": 1
+    }
+  ],
+  "sha256": {
+    "trial1.txt": "f35e2e8f2d09e8b1f7124947cfb467c5fb5af36e9b6a775e7595a3728dd84c64",
+    "trial2.txt": "7ef93878a5cbfa03e6274df4abd9ab224c3197d515b2db072f585219f2e7fd5a",
+    "trial3.txt": "e4b905509525d8fe10791654532ad18f7faa4d0faecad515d355fea82f5e74aa",
+    "mcp.txt": "668086c3cf7763203861b202e66944ebb5386ec97dfd809f24ab31b6da183ac3",
+    "mcp.cjs": "32f7aadd10c7f87359e56ad8b287daf138fbc199a71a5da339042b0625d6e6bd",
+    "legacy.txt": "58be3eea6adb8f582ae4c76dbdacda4b091bfc30dd389b50ee0692ecaad73762",
+    "legacy.cjs": "2d530c5d8667ef988397fa3dfea30a296e75add97aaccd919d8754f63b47a5ce",
+    "lamp.txt": "117ead12cca823569b13368462f1e7ef9a30b904be026361fff8a080c9ca6da8",
+    "fracture.txt": "451efa23c10de14739787fbce22cf1c4e639668034026541e2edfd820c425234",
+    "on.png": "02e4b4fc722a81082db7ab4f5066879b16e198bfda820a8220e67986d266b63c",
+    "path.png": "98190c206650757d514e0496593fe7443687da07871dddcece3803401420e6c3",
+    "split.png": "f06c181b6318130d1f92c005c9ce1c8afe3b1632bf611282f6fe7c04ebcba93e",
+    "pieces.png": "b416b11eba6e1ca5c6f0c75372d94ed43de8184f72bc00af35d08c83e2daaca4",
+    "free.png": "ff603ad850424926549616424105210eeeb47deb6a0c893fd65696db067b1108"
+  }
+}

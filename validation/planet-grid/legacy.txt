@@ -1,0 +1,24 @@
+{
+  version: '4.7.1.stable.double.custom_build.a13da4feb',
+  raw: {
+    code: 0,
+    stdout: '4.7.1.stable.double.custom_build.a13da4feb\r\n',
+    stderr: '',
+    timedOut: false
+  }
+}
+managed godot-1
+{"active":0,"auto":false,"broken":[],"builds":1,"closed":true,"energy":1796.69453864329,"error":"","kg":27.0094,"lit":4,"parked":0,"solves":1,"stage":0,"watts":5.50910226118026}
+{"active":0,"auto":false,"broken":[],"builds":1,"closed":false,"energy":1795.13362633596,"error":"","kg":27.0094,"lit":0,"parked":0,"solves":1,"stage":0,"watts":0}
+{"active":0,"auto":false,"broken":[],"builds":1,"closed":true,"energy":1793.93998751271,"error":"","kg":27.0094,"lit":4,"parked":0,"solves":1,"stage":0,"watts":5.50910226118026}
+{"active":1,"auto":false,"broken":["led2"],"builds":2,"closed":true,"energy":1791.81090949787,"error":"","kg":26.9294,"lit":3,"parked":0,"solves":2,"stage":0,"watts":4.21810410280934}
+{"active":0,"auto":false,"broken":["led2","upper"],"builds":3,"closed":true,"energy":1790.40487479694,"error":"","kg":26.8853,"lit":0,"parked":2,"solves":2,"stage":0,"watts":0}
+{"active":0,"auto":false,"broken":["led2"],"builds":4,"closed":true,"energy":1789.56125397637,"error":"","kg":26.9294,"lit":3,"parked":1,"solves":3,"stage":0,"watts":4.21810410280934}
+{"active":0,"auto":false,"broken":[],"builds":5,"closed":true,"energy":1787.82671790872,"error":"","kg":27.0094,"lit":4,"parked":0,"solves":4,"stage":0,"watts":5.50910226118026}
+{"active":1,"auto":false,"broken":["battery"],"builds":6,"closed":false,"energy":1786.90853419852,"error":"","kg":23.6094,"lit":0,"parked":0,"solves":4,"stage":0,"watts":0}
+{"active":0,"auto":false,"broken":[],"builds":7,"closed":false,"energy":1786.90853419852,"error":"","kg":27.0094,"lit":0,"parked":0,"solves":5,"stage":0,"watts":0}
+{"active":0,"auto":false,"broken":[],"builds":7,"closed":true,"energy":1785.80671374629,"error":"","kg":27.0094,"lit":4,"parked":0,"solves":5,"stage":0,"watts":5.50910226118026}
+{"active":0,"auto":true,"broken":[],"builds":1,"closed":true,"energy":1798.89817954776,"error":"","kg":27.0094,"lit":4,"parked":0,"solves":1,"stage":0,"watts":5.50910226118026}
+{"active":0,"auto":false,"broken":[],"builds":5,"closed":true,"energy":1770.07233028564,"error":"","kg":27.0094,"lit":4,"parked":0,"solves":4,"stage":6,"watts":5.50910226118026}
+INPUT_DONE
+errors []

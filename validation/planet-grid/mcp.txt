@@ -1,0 +1,23 @@
+{
+  version: '4.7.1.stable.double.custom_build.a13da4feb',
+  raw: {
+    code: 0,
+    stdout: '4.7.1.stable.double.custom_build.a13da4feb\r\n',
+    stderr: '',
+    timedOut: false
+  }
+}
+managed godot-1
+{"active":0,"bodies":1,"broken":0,"builds":1,"closed":true,"demo":false,"energy":1796.7,"groups":1,"lit":4,"source":0,"stage":0,"watts":5.5,"wood":false}
+{"active":0,"bodies":1,"broken":0,"builds":1,"closed":false,"demo":false,"energy":1794.775,"groups":1,"lit":0,"source":0,"stage":0,"watts":0,"wood":false}
+{"active":1,"bodies":2,"broken":1,"builds":2,"closed":true,"demo":false,"energy":1792.48333333334,"groups":2,"lit":3,"source":0,"stage":0,"watts":4.125,"wood":false}
+{"active":0,"bodies":3,"broken":3,"builds":3,"closed":true,"demo":false,"energy":1784.02708333335,"groups":3,"lit":3,"source":0,"stage":0,"watts":4.125,"wood":false}
+{"active":2,"bodies":5,"broken":5,"builds":4,"closed":true,"demo":false,"energy":1783.47708333335,"groups":5,"lit":0,"source":0,"stage":0,"watts":0,"wood":false}
+{"active":0,"bodies":5,"broken":5,"builds":4,"closed":true,"demo":false,"energy":1783.47708333335,"groups":5,"lit":0,"source":0,"stage":0,"watts":0,"wood":false}
+{"active":0,"bodies":9,"broken":9,"builds":5,"closed":true,"demo":false,"energy":1783.47708333335,"groups":9,"lit":0,"source":0,"stage":0,"watts":0,"wood":false}
+{"active":0,"bodies":1,"broken":0,"builds":6,"closed":true,"demo":false,"energy":1782.37708333335,"groups":1,"lit":4,"source":0,"stage":0,"watts":5.5,"wood":false}
+{"active":0,"bodies":2,"broken":1,"builds":7,"closed":true,"demo":false,"energy":1766.79375000003,"groups":2,"lit":4,"source":1,"stage":0,"watts":5.5,"wood":false}
+{"active":0,"bodies":1,"broken":0,"builds":1,"closed":true,"demo":true,"energy":1798.80833333333,"groups":1,"lit":4,"source":0,"stage":0,"watts":5.5,"wood":false}
+{"active":0,"bodies":9,"broken":9,"builds":5,"closed":true,"demo":false,"energy":1772.08750000003,"groups":9,"lit":0,"source":0,"stage":6,"watts":0,"wood":false}
+INPUT_DONE
+errors []
