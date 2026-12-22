@@ -96,6 +96,18 @@ func _initialize() -> void:
 	for packet in s.frames():
 		replica.receive(packet,soil)
 	check(replica.h.blocks == h.blocks and replica.h.accounts == h.accounts,"join")
+	# Late motion during graceful leave must not touch freed view nodes.
+	replica.root = Node3D.new()
+	replica._sync()
+	replica.root.free()
+	var poses := PackedFloat32Array()
+	for piece in h.blocks.values():
+		var p: Vector3 = piece.pose.origin + Vector3.DOWN
+		poses.append_array(PackedFloat32Array([p.x,p.y,p.z,0,0,0,1]))
+	for packet in s._split(poses.to_byte_array(),"hill_motion"):
+		replica.receive(packet,soil)
+	var tail = h.blocks.keys().back()
+	check(replica.h.blocks[tail].pose.origin.is_equal_approx(h.blocks[tail].pose.origin+Vector3.DOWN),"late motion")
 	var restarted = Session.new()
 	var scene := Node3D.new()
 	check(restarted.setup(soil,scene,slot),"reload")
