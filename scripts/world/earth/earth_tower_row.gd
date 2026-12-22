@@ -6,7 +6,7 @@ const Tower = Frame.Tower
 const Trace = preload("res://scripts/research/fabric_planet/building_trace.gd")
 const Budget = preload("res://scripts/research/fabric_planet/rubble_contacts.gd").StepBudget
 const Schedule = preload("res://scripts/research/fabric_planet/mono_schedule.gd")
-const SITES := [Vector3(32,0,6),Vector3(32,0,-7),Vector3(32,0,-20)]
+const SITES := [Vector3(32,0,6),Vector3(32,0,-7),Vector3(36,0,-18)]
 const IDS := ["stone","concrete","steel"]
 const FLOORS := 5
 const FIRST := 3
@@ -46,8 +46,27 @@ func rebuild() -> void:
 		b.layer = 1
 		add_child(b)
 		b.setup(cache)
+		for wall in b.walls:
+			wall.child_entered_tree.connect(_mark_wall)
+			for tile in wall.tiles:
+				_mark_wall(tile)
+		for deck in b.decks.values():
+			_mark_wall(deck)
+		for side in b.ends.values():
+			_mark_wall(side.body)
+		b.debris.child_entered_tree.connect(_mark_debris)
 		models.append(b)
 		dirty[i] = true
+
+
+func _mark_wall(node: Node) -> void:
+	if node is StaticBody3D:
+		node.set_meta("earth_wall",true)
+
+
+func _mark_debris(node: Node) -> void:
+	if node is PhysicsBody3D:
+		node.set_meta("earth_pile",true)
 
 
 func flush() -> void:
@@ -138,3 +157,33 @@ func disturb(center: Vector3,radius: float) -> void:
 		if dirty.has(i):
 			b.pile.wake(b)
 			schedule.wake(b)
+
+
+func lift_buried(previous: Dictionary) -> void:
+	const Soil = preload("earth_excavation.gd")
+	if previous.is_empty():
+		return
+	for i in models.size():
+		var b := models[i]
+		var lift := 0.0
+		var buried: Array[RigidBody3D] = []
+		for g in b.debris.active+b.debris.parked:
+			var box: AABB = g.body.global_transform*Tower.Cut.bounds(g.parts)
+			if box.position.y>=-0.015 or not Soil.overlaps_cut(box,previous):
+				continue
+			lift = maxf(lift,-box.position.y)
+			if g.body is RigidBody3D:
+				buried.append(g.body)
+			else:
+				b._unload(g)
+				b.debris.unpark(b.debris.parked.find(g))
+				b._monitor(b.debris.active.back())
+				buried.append(b.debris.active.back().body)
+		if buried.is_empty():
+			continue
+		for body in buried:
+			body.position.y += lift+0.02
+			body.sleeping = false
+		b.pile.wake(b)
+		dirty[i] = true
+		schedule.wake(b)

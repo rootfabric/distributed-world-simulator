@@ -1,6 +1,9 @@
 """Live Earth controls only. Observe the same M3 collapse on both clients."""
 
 
+import math
+
+
 def exercise(game, call, command, capture, walk, look, pos, trace):
     def state(role):
         return command(role, "earth.houses")["details"]
@@ -12,7 +15,7 @@ def exercise(game, call, command, capture, walk, look, pos, trace):
                 return False
         return True
 
-    def fire(number):
+    def fire(number,site=3,joules=43008):
         try:
             call("a", "input.pointer_button", x=472, y=265, button="left", pressed=True)
         finally:
@@ -21,10 +24,10 @@ def exercise(game, call, command, capture, walk, look, pos, trace):
         impacts = [state(r)["impact"] for r in "ab"]
         print(impacts, flush=True)
         trace.append(dict(impacts=impacts))
-        assert all(i["site"]==3 and i["joules"]==43008 for i in impacts)
+        assert all(i["site"]==site and i["joules"]==joules for i in impacts)
 
-    def same(n):
-        rows = [state(r)["buildings"][3] for r in "ab"]
+    def same(n,site=3):
+        rows = [state(r)["buildings"][site] for r in "ab"]
         if rows[0]!=rows[1] or rows[0]["hits"]!=n or rows[0]["phase"]:
             return False
         assert rows[0]["packed"]>0 and rows[0]["lost"]==5
@@ -59,6 +62,39 @@ def exercise(game, call, command, capture, walk, look, pos, trace):
     assert state("a")["buildings"]==state("b")["buildings"]
     for r in "ab":
         capture(r,"second")
+    # Approach the two remaining facades from the clear east side.
+    def aim(x,z):
+        p = pos("a")
+        dx, dz = x-p["x"], z-p["z"]
+        look("a",math.atan2(-dx,-dz),math.atan2(.66-p["y"]-1.65,math.hypot(dx,dz)))
+
+    walk("a",48,16)
+    walk("a",48,2)
+    aim(32,-4.6)
+    capture("a","concrete")
+    fire(3,4)
+    game.wait(lambda: same(1,4), "concrete settled",85)
+    capture("a","concrete-after")
+    walk("a",48,-10)
+    aim(36,-15.6)
+    capture("a","steel")
+    fire(4,5)
+    try:
+        call("a","input.pointer_button",x=472,y=265,button="wheel_up",pressed=True)
+    finally:
+        call("a","input.pointer_button",x=472,y=265,button="wheel_up",pressed=False)
+    game.wait(lambda: state("a")["probe"]==3, "high energy", 10)
+    for no, offset in enumerate((2.56,-2.56,1.4,-1.4,.5,-.5,2,-2),5):
+        if state("a")["buildings"][5]["lost"]==5:
+            break
+        aim(36+offset,-15.6)
+        fire(no,5,67600)
+        game.wait(lambda: state("a")["buildings"][5]["hits"]==no-3,"steel impact",20)
+    game.wait(lambda: same(state("a")["buildings"][5]["hits"],5), "steel settled",85)
+    capture("a","steel-after")
+    for r in "ab":
+        capture(r,"all-after")
+    assert state("a")["buildings"] == state("b")["buildings"]
     for log in list(game.folder.glob("*/runtime.log")) + list((game.folder/"spatial").glob("*.log")):
         assert "ERROR:" not in log.read_text(encoding="utf8",errors="replace"), log
     print("EARTH_TOWER_PAIR PASS",flush=True)

@@ -103,6 +103,7 @@ func reset_range(scope: String) -> bool:
 		# explicitly chose to leave the excavation in place.
 		_rebuild_ground({})
 	else:
+		towers.lift_buried(previous)
 		for i in houses.size():
 			if houses[i].lift_buried_debris(previous):
 				_activate(i)
