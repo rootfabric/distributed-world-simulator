@@ -170,6 +170,7 @@ func attach_m3_multiplayer_client(runtime) -> Dictionary:
 		add_child(_range_hud)
 		if planetary_overlay != null:
 			planetary_overlay.hide()
+			planetary_overlay.set_process_input(false)  # Hidden debug HUD otherwise captures F1.
 		_ux0_identity_label.hide()
 		_ux0_state_label.hide()
 		_ux0_hint_label.hide()
