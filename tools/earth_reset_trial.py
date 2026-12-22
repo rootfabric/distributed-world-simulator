@@ -107,7 +107,7 @@ def exercise(game, call, command, capture, walk, look, pos, act, trace):
     assert before["active"]
     reset("all", "F1")
     after = command("a", "earth.spectator status")["details"]
-    assert after["active"] and before["camera"] == after["camera"]
+    assert after["active"] and before["camera"] == after["camera"], (before, after)
     key("a", "F3")
     time.sleep(.5)
     assert len(list(game.folder.glob("excavation.backup-*"))) == 2

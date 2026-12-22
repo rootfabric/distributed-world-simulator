@@ -1295,7 +1295,9 @@ func _command_free_camera(args: Array[String]) -> Dictionary:
 		"status": pass
 		_: return {"success": false, "error_code": "SPECTATOR_UNKNOWN_ACTION"}
 	var active := get_viewport().get_camera_3d()
-	var camera := _range.to_local(active.global_position)
+	# Report the same coordinates as tp. A render-origin shift during a terrain
+	# reset can perturb a world-to-local round trip even for a parked camera.
+	var camera := _flight.position if active == _flight else _range.to_local(active.global_position)
 	var body := _range.to_local(char1_avatar_presentation.global_position)
 	var details := {"active": _mvp_spectator_enabled and active == _flight,
 		"teleport": m3_multiplayer_client_runtime.last_teleport,

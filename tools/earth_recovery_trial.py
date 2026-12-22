@@ -100,10 +100,19 @@ def run():
         time.sleep(1)
         result["before"] = verify(first,geometry)
         old = first.processes["b"]
+        log = first.folder/"server"/"runtime.log"
+        offset = log.stat().st_size
         old.terminate()
         old.wait(10)
         del first.processes["b"]
-        time.sleep(4)
+        # Abrupt termination leaves ENet waiting for its heartbeat timeout.
+        # Rejoining earlier must be rejected as a duplicate identity.
+        def released():
+            with log.open("rb") as source:
+                source.seek(offset)
+                return any(b'"event":"SERVER_HEALTH"' in line and b'"connected_peers":1' in line
+                           for line in source)
+        first.wait(released, "server released B", 90)
         join(first,"b","reconnected-b")
         result["reconnect"] = verify(first,geometry)
         result["b_pids"] = [old.pid, first.processes["b"].pid]
