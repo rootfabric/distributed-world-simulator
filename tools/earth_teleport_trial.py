@@ -45,6 +45,7 @@ def exercise(game, call, command, status, capture, look, pos, act, check_grip, t
         assert not result["active"] and "position" in reply, result
         assert math.dist(target, [reply["position"][c] for c in "xyz"]) < .01
         region = "region/user1/" + ("b" if index == 1 else "a")
+        assert reply["region_id"] == region, reply
         game.wait(lambda: status(role)["region_id"] == region and abs(pos(role)["y"]) < .01,
                   "landed "+region)
 

@@ -13,6 +13,14 @@ func check(ok: bool, label: String) -> void:
 
 
 func _initialize() -> void:
+	var seam := {"transfer_state":"ACTIVE", "region_id":"region/user1/a"}
+	check(Teleport.confirmed_region(seam, 0.25, 0.25).is_empty(), "source cannot acknowledge exit")
+	check(Teleport.confirmed_region(seam, 0.0, 0.25) == seam.region_id, "inside margin")
+	seam.region_id = "region/user1/b"
+	check(Teleport.confirmed_region(seam, -0.25, 0.25) == seam.region_id, "return boundary")
+	check(Teleport.confirmed_region(seam, -0.26, 0.25).is_empty(), "source cannot acknowledge return")
+	seam.transfer_state = "PENDING"
+	check(Teleport.confirmed_region(seam, 5.0, 0.25).is_empty(), "pending transfer")
 	var gate := Teleport.new()
 	var soil := Dig.new()
 	Movement.earth_floor = soil

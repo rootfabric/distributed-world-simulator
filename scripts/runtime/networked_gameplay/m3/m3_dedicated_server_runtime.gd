@@ -96,8 +96,14 @@ func _finish_teleports() -> void:
 		if row.get("transport_session_id") != job.session or _peer_to_session.get(job.peer) != job.session:
 			continue
 		var result: Dictionary = job.get("result", {"error":"BUSY"})
-		if result.has("position") and row.get("position") != result.position:
-			result = {"error":"BUSY"}
+		if result.has("position"):
+			var distance: float = _service.range_distance(result.position.x, result.position.z)
+			var region: String = _spatial_link.teleport.confirmed_region(
+				_service.get_product_seam_state(actor), distance, _service.RANGE_MARGIN)
+			if region.is_empty() or row.get("position") != result.position:
+				result = {"error":"BUSY"}
+			else:
+				result["region_id"] = region
 		_teleport_reply(job.peer, job.serial, result)
 	pending.clear()
 

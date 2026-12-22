@@ -61,6 +61,19 @@ func _overlaps_solid(feet: Vector3, up: Vector3) -> bool:
 	return not objects.get_world_3d().direct_space_state.intersect_shape(query, 1).is_empty()
 
 
+# A write on the source alone is insufficient if the authority handoff
+# fails. Inside the hysteresis band either current owner is valid.
+static func confirmed_region(seam: Dictionary, distance: float, margin: float) -> String:
+	if seam.get("transfer_state") != "ACTIVE":
+		return ""
+	match seam.get("region_id"):
+		"region/user1/a":
+			return seam.region_id if distance < margin else ""
+		"region/user1/b":
+			return seam.region_id if distance >= -margin else ""
+	return ""
+
+
 func apply(actor: String, record: Dictionary, next: Dictionary) -> void:
 	var job: Dictionary = pending.get(actor, {})
 	if job.get("session") != record.get("transport_session_id") or job.is_empty() or job.has("result"):
