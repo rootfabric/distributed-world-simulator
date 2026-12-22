@@ -5,29 +5,45 @@ const NX := 56
 const NY := 48
 const P := 0.05
 const Catalog = preload("sheet_catalog.gd")
+const Patch = preload("sheet_patch.gd")
+# Each row fits in one signed Godot integer for this fixed 56-cell panel.
+const FULL := (1<<NX)-1
+const BORDER := 1|(1<<(NX-1))
+const SIDE := 8
+const COLS := NX/SIDE
+const ROWS := NY/SIDE
+const STEP := SIDE+1
+const VERTICES := STEP*STEP
+const W := NX*P
+const H := NY*P
+const STRIDE := NX+1
+const N := STRIDE*(NY+1)
+const FINISH = preload("sheet_finish.gdshader")
 var thickness: float
 var settings: Dictionary
 var response: String
 var seed: int
 var support: StaticBody3D
 var fractures := PackedVector2Array()
-var lines := MeshInstance3D.new()
+var solid := PackedInt64Array()
+static var influence: Array[PackedInt32Array] = []
+var patches: Array[Patch] = []
+var dirty := {}
+var line_dirty := {}
+var support_dirty := {}
+var ink := StandardMaterial3D.new()
+var supported := PackedFloat64Array()
+var facing: StaticBody3D
+var rebuilt := 0
+var last_rebuilt := 0
 var chipped := 0.0
 var pending := false
-const W := NX*P
-const H := NY*P
-const STRIDE := NX+1
-const N := STRIDE*(NY+1)
-const FINISH = preload("sheet_finish.gdshader")
 var profile: Spec
 var steel: bool
 var density: float
 var work := PackedFloat64Array()
 var depth := PackedFloat64Array()
 var torn := PackedByteArray()
-var faces := PackedVector3Array()
-var model := MeshInstance3D.new()
-var collider := CollisionShape3D.new()
 var paint := ShaderMaterial.new()
 var hits := 0
 var bakes := 0
@@ -45,18 +61,52 @@ func _init(hard: Variant) -> void:
 	thickness = settings.thickness_mm/1000.0
 	profile = Spec.new(settings.name,settings.dent,settings.bend,settings.tear,0,0,settings.travel_mm/1000.0,settings.flex)
 	density = settings.density
-	add_child(lines)
+	ink.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	ink.albedo_color = Color("e4fcff" if response=="glass" else "282728")
 	work.resize(N)
 	depth.resize(N)
 	torn.resize(NX*NY)
-	add_child(model)
-	add_child(collider)
+	solid.resize(NY)
+	solid.fill(FULL)
 	paint.shader = preload("layers_glass.gdshader") if response=="glass" else FINISH
 	paint.set_shader_parameter("tint",Color(settings.tint))
 	paint.set_shader_parameter("kind",["metal","fiber","glass","stone"].find(response))
-	model.material_override = paint
+	if influence.is_empty():
+		_build_influence()
+	for y in ROWS:
+		for x in COLS:
+			dirty[patches.size()] = true
+			patches.append(Patch.new(self,Vector2i(x,y)*SIDE,paint))
 	_compile()
 	bakes = 0
+	rebuilt = 0
+	last_rebuilt = 0
+
+
+static func _build_influence() -> void:
+	# Include the shared edge and the one-sample normal stencil.
+	assert(NX<63 and NX%SIDE==0 and NY%SIDE==0)
+	for y in NY+1:
+		for x in NX+1:
+			var ids := PackedInt32Array()
+			for py in range(maxi(0,y-2)/SIDE,mini(NY-1,y+1)/SIDE+1):
+				for px in range(maxi(0,x-2)/SIDE,mini(NX-1,x+1)/SIDE+1):
+					ids.append(py*COLS+px)
+			influence.append(ids)
+
+
+func _mark(i: int) -> void:
+	for id in influence[i]:
+		dirty[id] = true
+
+
+func _remove_cell(cell: int) -> void:
+	torn[cell] = 1
+	solid[cell/NX] &= ~(1<<(cell%NX))
+	lost += 1
+	var i := cell+cell/NX
+	_mark(i)
+	_mark(i+STRIDE+1)
 
 
 func mass() -> float:
@@ -64,28 +114,43 @@ func mass() -> float:
 
 
 func _supported() -> void:
-	# Remove islands disconnected from the clamped perimeter after a tear.
-	var seen := PackedByteArray()
-	seen.resize(NX*NY)
-	var stack: Array[int] = [0]
-	seen[0] = 1
-	while stack:
-		var i: int = stack.pop_back()
-		for j in [i-1,i+1,i-NX,i+NX]:
-			if j<0 or j>=NX*NY or seen[j] or torn[j]:
+	# Flood four-connected runs from the unbreakable border. A tear can
+	# detach an island far beyond the impact footprint. Only detached
+	# cells invalidate additional patches, never the rows traversed here.
+	var reach := PackedInt64Array()
+	reach.resize(NY)
+	reach.fill(BORDER)
+	reach[0] = FULL
+	reach[NY-1] = FULL
+	var changed := true
+	var step := 1
+	while changed:
+		changed = false
+		for k in range(1,NY-1):
+			var y := k if step==1 else NY-1-k
+			if reach[y]==solid[y]:
 				continue
-			if abs(i%NX-j%NX)>1:
-				continue
-			seen[j] = 1
-			stack.append(j)
-	for i in seen.size():
-		if not seen[i] and not torn[i]:
-			torn[i] = 1
-			lost += 1
+			var row := (reach[y-1]|reach[y]|reach[y+1])&solid[y]
+			while row!=solid[y]:
+				var more := ((row<<1)|(row>>1))&solid[y]
+				if (more|row)==row:
+					break
+				row |= more
+			if row!=reach[y]:
+				changed = true
+				reach[y] = row
+		step = -step
+	for y in NY:
+		var detached := solid[y]&~reach[y]
+		if detached:
+			for x in NX:
+				if detached&(1<<x):
+					_remove_cell(y*NX+x)
 
 
 func strike(at: Vector2,energy: float,compact: bool,delay_mesh := false) -> void:
 	hits += 1
+	last_rebuilt = 0
 	var radius := 0.21 if compact else clampf(0.40+0.0028*sqrt(energy),0.40,0.68)
 	var specific := energy/(PI*radius*radius*density*thickness)
 	if specific<=profile.dent:
@@ -94,8 +159,6 @@ func strike(at: Vector2,energy: float,compact: bool,delay_mesh := false) -> void
 	var before := lost
 	var brittle := response in ["glass","stone"]
 	var paper := response=="fiber"
-	if brittle:
-		_cracks(at,radius,specific)
 	var severity := 0.0
 	# Stable variation by impact site and grade, independent of shot order.
 	var phase := 4.0*sin(at.x*9+at.y*3+seed)
@@ -123,6 +186,7 @@ func strike(at: Vector2,energy: float,compact: bool,delay_mesh := false) -> void
 			if local<=0:
 				continue
 			work[i] += local
+			_mark(i)
 			severity = maxf(severity,work[i])
 			if brittle:
 				if response=="stone":
@@ -139,6 +203,8 @@ func strike(at: Vector2,energy: float,compact: bool,delay_mesh := false) -> void
 	if severity==0:
 		last = "Упругий отклик"
 		return
+	if brittle:
+		_cracks(at,radius,specific)
 	for y in range(lo.y,mini(NY-1,hi.y+1)):
 		for x in range(lo.x,mini(NX-1,hi.x+1)):
 			var id := y*NX+x
@@ -153,8 +219,7 @@ func strike(at: Vector2,energy: float,compact: bool,delay_mesh := false) -> void
 			elif brittle:
 				strength = 1.0+0.23*sin(id*2.7)+0.14*cos(delta.angle()*9.0)
 			if strain>profile.tear*strength:
-				torn[id] = 1
-				lost += 1
+				_remove_cell(id)
 	if lost>before:
 		_supported()
 		last = "Пробоина" if brittle else "Разрыв"
@@ -171,23 +236,73 @@ func strike(at: Vector2,energy: float,compact: bool,delay_mesh := false) -> void
 
 func _compile() -> void:
 	pending = false
-	var surface := depth
+	# A rear-only hit can affect a previously bent edge. Wait for the
+	# next facing bake and invalidate only where its constraint changed.
+	if facing:
+		facing.support_dirty.merge(dirty)
 	if support:
-		surface = depth.duplicate()
-		for i in N:
-			if not support.open_vertex(i):
-				surface[i] = minf(depth[i],support.depth[i])
+		if supported.is_empty():
+			supported.resize(N)
+		for id in support_dirty:
+			if not dirty.has(id) and _support_changed(patches[id]):
+				dirty[id] = true
+		support_dirty.clear()
+	last_rebuilt = dirty.size()
+	rebuilt += last_rebuilt
+	for id in dirty:
+		var patch := patches[id]
+		_rebuild(patch)
+		if patch.segments or patch.lines.mesh:
+			line_dirty[id] = true
+	for id in line_dirty:
+		_draw_cracks(patches[id])
+	dirty.clear()
+	line_dirty.clear()
+	peak = 0.0
+	chipped = 0.0
+	for patch in patches:
+		peak = maxf(peak,patch.peak)
+		chipped += patch.chipped
+	bakes += 1
+
+
+func _support_changed(patch: Patch) -> bool:
+	var x0 := patch.origin.x
+	var y0 := patch.origin.y
+	for y in range(maxi(0,y0-1),mini(NY,y0+SIDE+1)+1):
+		for x in range(maxi(0,x0-1),mini(NX,x0+SIDE+1)+1):
+			var i := x+y*STRIDE
+			if depth[i]>0 and supported[i]!=_limited(i):
+				return true
+	return false
+
+
+func _limited(i: int) -> float:
+	if depth[i]>0 and not support.open_vertex(i):
+		return minf(depth[i],support.depth[i])
+	return depth[i]
+
+
+func _rebuild(patch: Patch) -> void:
+	var x0 := patch.origin.x
+	var y0 := patch.origin.y
+	if support:
+		for y in range(maxi(0,y0-1),mini(NY,y0+SIDE+1)+1):
+			for x in range(maxi(0,x0-1),mini(NX,x0+SIDE+1)+1):
+				var i := x+y*STRIDE
+				supported[i] = _limited(i)
+	var surface := supported if support else depth
 	var points := PackedVector3Array()
 	var normals := PackedVector3Array()
 	var colors := PackedColorArray()
-	points.resize(N)
-	normals.resize(N)
-	colors.resize(N)
-	peak = 0.0
-	for i in N:
-		var x := i%STRIDE
-		var y := i/STRIDE
-		points[i] = Vector3(x*P,y*P,-surface[i])
+	points.resize(VERTICES)
+	normals.resize(VERTICES)
+	colors.resize(VERTICES)
+	for local in VERTICES:
+		var x := x0+local%STEP
+		var y := y0+local/STEP
+		var i := y*STRIDE+x
+		points[local] = Vector3(x*P,y*P,-surface[i])
 		# Inset sharp corners at the tear only. The collider and mesh
 		# share these edge vertices, including the exposed metal lip.
 		var edge := 0.0
@@ -200,56 +315,46 @@ func _compile() -> void:
 			if a+b+c+d in [1,2,3]:
 				edge = 1.0
 				var direction := 1.0 if a+b+c+d==1 else -1.0
-				points[i] += Vector3(b+d-a-c,c+d-a-b,0)*P*0.22*direction
+				points[local] += Vector3(b+d-a-c,c+d-a-b,0)*P*0.22*direction
 		var dx := surface[i+int(x<NX)]-surface[i-int(x>0)]
 		var dy := surface[i+STRIDE*int(y<NY)]-surface[i-STRIDE*int(y>0)]
-		normals[i] = Vector3(dx,dy,2*P).normalized()
-		colors[i] = Color(minf(work[i]/profile.tear,1.0),surface[i],edge)
-	chipped = 0
+		normals[local] = Vector3(dx,dy,2*P).normalized()
+		colors[local] = Color(minf(work[i]/profile.tear,1.0),surface[i],edge)
+	patch.chipped = 0
 	var indices := PackedInt32Array()
-	for id in torn.size():
-		if torn[id]:
-			continue
-		var i := id+id/NX
-		if response=="stone":
-			chipped += P*P*density*0.25*(surface[i]+surface[i+1]+surface[i+STRIDE]+surface[i+STRIDE+1])
-		indices.append_array(PackedInt32Array([i,i+STRIDE,i+1,i+1,i+STRIDE,i+STRIDE+1]))
-	faces.resize(indices.size())
-	for n in indices.size():
-		faces[n] = points[indices[n]]
-		peak = maxf(peak,surface[indices[n]])
-	var arrays := []
-	arrays.resize(Mesh.ARRAY_MAX)
-	arrays[Mesh.ARRAY_VERTEX] = points
-	arrays[Mesh.ARRAY_NORMAL] = normals
-	arrays[Mesh.ARRAY_COLOR] = colors
-	arrays[Mesh.ARRAY_INDEX] = indices
-	var mesh := ArrayMesh.new()
-	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
-	model.mesh = mesh
-	var shape := ConcavePolygonShape3D.new()
-	shape.backface_collision = true
-	shape.set_faces(faces)
-	collider.shape = shape
-	if fractures:
-		_draw_cracks()
-	bakes += 1
+	for y in SIDE:
+		for x in SIDE:
+			var id := (y+y0)*NX+x+x0
+			if torn[id]:
+				continue
+			if response=="stone":
+				var j := id+id/NX
+				patch.chipped += P*P*density*0.25*(surface[j]+surface[j+1]+surface[j+STRIDE]+surface[j+STRIDE+1])
+			var i := y*STEP+x
+			indices.append_array(PackedInt32Array([i,i+STEP,i+1,i+1,i+STEP,i+STEP+1]))
+	patch.publish(points,normals,colors,indices)
 
 
 func contact(origin: Vector3,ray: Vector3,reach: float) -> Vector3:
 	var box := AABB(Vector3(0,0,-peak-0.0001),Vector3(W,H,peak+0.0002))
-	if is_finite(reach) and box.intersects_segment(origin,origin+ray*reach)==null:
+	var end := origin+ray*reach if is_finite(reach) else origin
+	if is_finite(reach) and box.intersects_segment(origin,end)==null:
 		return Vector3.INF
 	if box.intersects_ray(origin,ray)==null:
 		return Vector3.INF
 	var nearest := Vector3.INF
 	var best := (reach+0.000001)**2
-	for i in range(0,faces.size(),3):
-		var p = Geometry3D.ray_intersects_triangle(origin,ray,faces[i],faces[i+1],faces[i+2])
-		if p!=null and origin.distance_squared_to(p)<best:
-			best = origin.distance_squared_to(p)
-			nearest = p
+	for patch in patches:
+		if not patch.faces or patch.bounds.intersects_ray(origin,ray)==null:
+			continue
+		var faces := patch.faces
+		for i in range(0,faces.size(),3):
+			var p = Geometry3D.ray_intersects_triangle(origin,ray,faces[i],faces[i+1],faces[i+2])
+			if p!=null and origin.distance_squared_to(p)<best:
+				best = origin.distance_squared_to(p)
+				nearest = p
 	return nearest
+
 
 func open_vertex(i: int) -> bool:
 	var x := i%STRIDE
@@ -272,38 +377,44 @@ func _cracks(at: Vector2,radius: float,specific: float) -> void:
 			var q := at+dir*j*0.032+dir.orthogonal()*sin(k*5.7+j*2.4)*0.011
 			if q.x<0 or q.x>=W or q.y<0 or q.y>=H:
 				break
+			var id := _segment_owner(prev)
+			patches[id].segments.append(prev)
+			patches[id].segments.append(q)
+			line_dirty[id] = true
 			fractures.append(prev)
 			fractures.append(q)
 			prev = q
 	if fractures.size()>8192:
-		fractures = fractures.slice(fractures.size()-8192)
+		var excess := fractures.size()-8192
+		var counts := {}
+		for i in range(0,excess,2):
+			var id := _segment_owner(fractures[i])
+			counts[id] = counts.get(id,0)+2
+		for id in counts:
+			patches[id].segments = patches[id].segments.slice(counts[id])
+			line_dirty[id] = true
+		fractures = fractures.slice(excess)
+
+
+static func _segment_owner(at: Vector2) -> int:
+	var cell := sample_cell(at)
+	return cell.y/SIDE*COLS+cell.x/SIDE
 
 
 static func sample_cell(point: Vector2) -> Vector2i:
 	return Vector2i(point/P).clamp(Vector2i.ZERO,Vector2i(NX-1,NY-1))
 
 
-func _draw_cracks() -> void:
+func _draw_cracks(patch: Patch) -> void:
+	var segments := patch.segments
 	var vertices := PackedVector3Array()
-	for i in range(0,fractures.size(),2):
-		var a := fractures[i]
-		var b := fractures[i+1]
+	for i in range(0,segments.size(),2):
+		var a := segments[i]
+		var b := segments[i+1]
 		var u := sample_cell(a)
 		var v := sample_cell(b)
 		if torn[u.x+u.y*NX] or torn[v.x+v.y*NX]:
 			continue
 		vertices.append(Vector3(a.x,a.y,0.002-depth[u.x+u.y*STRIDE]))
 		vertices.append(Vector3(b.x,b.y,0.002-depth[v.x+v.y*STRIDE]))
-	if vertices.is_empty():
-		lines.mesh = null
-		return
-	var mesh := ArrayMesh.new()
-	var arrays := []
-	arrays.resize(Mesh.ARRAY_MAX)
-	arrays[Mesh.ARRAY_VERTEX] = vertices
-	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_LINES,arrays)
-	var mat := StandardMaterial3D.new()
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.albedo_color = Color("e4fcff" if response=="glass" else "282728")
-	lines.material_override = mat
-	lines.mesh = mesh
+	patch.publish_lines(vertices,ink)

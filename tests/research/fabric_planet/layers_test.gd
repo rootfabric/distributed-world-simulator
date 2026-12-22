@@ -48,7 +48,7 @@ func catalog_test() -> void:
 	for pos in [Vector2(1.4,glass.H),Vector2(glass.W,1.2),Vector2(glass.W,glass.H)]:
 		var edge := Rig.Sheet.new("glass")
 		edge.strike(pos,1200,false)
-		check(edge.lines.mesh!=null,"brittle edge")
+		check(edge.patches.any(func(part): return part.lines.mesh!=null),"brittle edge")
 		edge.free()
 	extra.free()
 	glass.free()
@@ -109,7 +109,7 @@ func run() -> void:
 	check(front.peak<=back.peak+0.00001,"supported")
 	check(rig.received[0]+rig.received[1]==1200 and rig.received[1]>0,"energy split")
 	check(rig.escaped==0,"no unassigned work in contact")
-	check(ray().uid==0 and rig.replica.mesh==back.model.mesh,"inspection sync")
+	check(ray().uid==0 and back.patches.all(func(part): return part.mirror.mesh==part.model.mesh and part.mirror_lines.mesh==part.lines.mesh),"inspection sync")
 	await physics_frame
 	check(body_ray().collider==front,"intact physical collider")
 	reset(true)

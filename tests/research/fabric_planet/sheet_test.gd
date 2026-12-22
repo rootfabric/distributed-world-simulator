@@ -31,7 +31,7 @@ func record(name: String,i: int) -> void:
 	var p := rig.panels[i]
 	print(name," ",i," hits=",p.hits," peak_mm=",snappedf(p.peak*1000,0.01)," lost_kg=",snappedf(p.lost*p.P*p.P*p.thickness*p.density,0.0001)," bake_us=",rig.elapsed)
 	check(absf(initial-rig.accounted())<0.00001,"mass")
-	check(p.collider.shape.get_faces().size()==p.faces.size(),"shared geometry")
+	check(p.patches.all(func(part): return part.collider.shape.get_faces()==part.faces if part.collider.shape else part.faces.is_empty()),"shared geometry")
 
 
 func ray(i: int) -> Dictionary:
@@ -60,13 +60,13 @@ func run() -> void:
 		record("light",i)
 		check((p.peak>0 if i==0 else p.bakes==0) and p.lost==0,"light threshold")
 	reset()
-	var other := rig.panels[1].collider.shape
+	var other := rig.panels[1].patches.map(func(part): return part.collider.shape)
 	for i in 2:
 		check(rig.fire(i,CENTER,1200),"medium")
 		record("medium",i)
 		check(rig.panels[i].peak>0 and rig.panels[i].lost==0,"permanent dent")
 		if i==0:
-			check(rig.panels[1].collider.shape==other,"untouched panel")
+			check(rig.panels[1].patches.map(func(part): return part.collider.shape)==other,"untouched panel")
 	check(rig.panels[0].peak>rig.panels[1].peak,"material sensitivity")
 	await physics_frame
 	for i in 2:

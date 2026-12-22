@@ -87,7 +87,7 @@ func _refresh() -> void:
 		selectors[i].add_theme_color_override("font_disabled_color",Color.WHITE)
 		selectors[i].text = "%s    /    %s    %.1f мм"%[title,p.profile.label,p.thickness*1000]
 		var loss: float = p.lost*p.P*p.P*p.thickness*p.density+p.chipped
-		gauges[i].text = "%s   ·   %.0f мм   ·   −%.2f кг   ·   %d Дж   ·   Удары  %d"%[p.last,p.peak*1000,loss,rig.received[i],p.hits]
+		gauges[i].text = "%s   ·   %.0f мм   ·   −%.2f кг   ·   %d Дж   ·   Участки  %d/%d"%[p.last,p.peak*1000,loss,rig.received[i],p.last_rebuilt,p.patches.size()]
 	controls.text = "ЛКМ   удар / удерживать      Пробел   %s      Колесо   скорость      ПКМ   камера      H   сброс      В полёте  %d      Мимо  %d      Удар  %.2f мс"%[
 		"центр" if stacked else "пара",flights.active.size(),flights.misses,rig.elapsed/1000.0]
 	var info: Dictionary = JSON.parse_string(status)

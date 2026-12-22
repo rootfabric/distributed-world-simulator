@@ -3,8 +3,6 @@ extends "sheet_world.gd"
 var stacked: bool
 var ids: Array
 var preview: Node3D
-var replica: MeshInstance3D
-var cracks: MeshInstance3D
 var received := [0.0,0.0]
 var path := ""
 var escaped := 0.0
@@ -29,21 +27,11 @@ func _ready() -> void:
 		panels[1].position.z -= panels[0].thickness
 		panels[0].support = panels[1]
 		preview = Node3D.new()
-		replica = MeshInstance3D.new()
-		cracks = MeshInstance3D.new()
+		panels[1].facing = panels[0]
 		preview.position = Vector3(3.2,0.25,Plate.D)
 		add_child(preview)
-		preview.add_child(replica)
-		preview.add_child(cracks)
-		_sync()
-
-
-func _sync() -> void:
-	var stone := panels[1]
-	replica.mesh = stone.model.mesh
-	replica.material_override = stone.paint
-	cracks.mesh = stone.lines.mesh
-	cracks.material_override = stone.lines.material_override
+		for patch in panels[1].patches:
+			patch.preview(preview)
 
 
 func fire(uid: int,at: Vector2,energy: float,spread := 1.0) -> bool:
@@ -63,6 +51,8 @@ func impact(hit: Dictionary,ray: Vector3,energy: float,spread: float) -> bool:
 	var uid: int = hit.uid
 	var at: Vector2 = hit.point
 	if stacked:
+		for panel in panels:
+			panel.last_rebuilt = 0
 		received = [0.0,0.0]
 		escaped = 0.0
 	received[uid] = energy
@@ -97,8 +87,6 @@ func impact(hit: Dictionary,ray: Vector3,energy: float,spread: float) -> bool:
 		if stacked:
 			path = "В камень через проём"
 		_damage(uid,at,energy,spread)
-	if stacked:
-		_sync()
 	shots += 1
 	last_panel = uid
 	elapsed = Time.get_ticks_usec()-start

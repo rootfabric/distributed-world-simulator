@@ -55,7 +55,7 @@ func _refresh() -> void:
 		var p := rig.panels[i]
 		gauges[i].text = "%s     ·     Макс. прогиб  %.0f мм     ·     Отрыв  %.2f кг     ·     Удары  %d"%[
 			p.last,p.peak*1000,p.lost*p.P*p.P*p.thickness*p.density,p.hits]
-		data.append({"hits":p.hits,"depth":p.peak,"lost":p.lost,"bakes":p.bakes})
+		data.append({"hits":p.hits,"depth":p.peak,"lost":p.lost,"bakes":p.bakes,"tiles":p.last_rebuilt,"rebuilt":p.rebuilt})
 	var mass: float = WEIGHT[_ammo()]
 	setting.text = "%d кг    ×    %d м/с      %d Дж"%[mass,speed,mass*speed*speed/2]
 	controls.text = "ЛКМ   выстрел / удерживать      Колесо   скорость      ПКМ   камера      Z   масштаб      В полёте  %d     Мимо  %d     Обломки  %d     Удар  %.2f мс"%[
