@@ -12,6 +12,7 @@ const SEA := 6371000.0
 const SOIL_DEPTH := 0.60
 const HALO := 0.75
 var map := PlanetMap.new()
+var hill
 var cuts := {} # 2 m tile -> PackedVector4Array of overlapping cuts including meshing halo
 var pages := {} # 16 m chunk -> centres in integer mm
 var _natural := {}
@@ -57,7 +58,13 @@ func add_cut(mm: Vector3, dirty: Dictionary) -> void:
 	_samples.clear()
 
 
+func on_hill(point: Vector3) -> bool:
+	return hill != null and hill.contains(point)
+
+
 func near(point: Vector3) -> bool:
+	if on_hill(point):
+		return true
 	var key := tile_of(point)
 	if cuts.has(key):
 		return true
@@ -88,6 +95,16 @@ func material(depth: float) -> String:
 
 
 func distance(point: Vector3) -> float:
+	if on_hill(point):
+		var f := point/FINE
+		var q := Vector3i(f.floor())
+		var t := f - Vector3(q)
+		var d := 0.0
+		for i in 8:
+			var off := Vector3i(i&1, (i>>1)&1, (i>>2)&1)
+			var weight := Vector3.ONE - (t - Vector3(off)).abs()
+			d += sample(q+off)*weight.x*weight.y*weight.z
+		return d
 	var base := natural(point)
 	var key := tile_of(point)
 	if not cuts.has(key) or base >= RADIUS:
@@ -105,6 +122,10 @@ func sample(q: Vector3i) -> float:
 	if not _natural.has(q):
 		_natural[q] = natural(point)
 	var value: float = _natural[q]
+	if on_hill(point):
+		value = hill.fine_value(q+hill.SHIFT)
+		if absf(value) < 0.00002:
+			value = _natural[q]
 	if value < RADIUS:
 		var key := Vector3i(q.x >> 3, q.y >> 3, q.z >> 3)
 		if cuts.has(key):

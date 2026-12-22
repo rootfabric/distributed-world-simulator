@@ -26,7 +26,15 @@ func update_tiles(tiles: Dictionary) -> void:
 				_models[key].queue_free()
 				_models.erase(key)
 			continue
-		_cuts[key] = data.cuts
+		if data.cuts.is_empty():
+			_cuts.erase(key)
+		else:
+			_cuts[key] = data.cuts
+		if data.indices.is_empty():
+			if _models.has(key):
+				_models[key].queue_free()
+				_models.erase(key)
+			continue
 		if not _models.has(key):
 			var model := MeshInstance3D.new()
 			model.name = "Dig_%d_%d_%d" % [key.x, key.y, key.z]
@@ -86,6 +94,11 @@ static func _make_mesh(key: Vector3i, data: Dictionary) -> ArrayMesh:
 	arrays[Mesh.ARRAY_VERTEX] = data.vertices
 	arrays[Mesh.ARRAY_NORMAL] = data.normals
 	arrays[Mesh.ARRAY_COLOR] = data.colors
+	if data.has("hill"):
+		var uv := PackedVector2Array()
+		for d in data.damage:
+			uv.append(Vector2(d,0.0))
+		arrays[Mesh.ARRAY_TEX_UV2] = uv
 	arrays[Mesh.ARRAY_INDEX] = data.indices
 	var samples := PackedFloat32Array()
 	samples.resize(4 * data.vertices.size())

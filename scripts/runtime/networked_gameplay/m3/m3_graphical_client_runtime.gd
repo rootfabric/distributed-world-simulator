@@ -17,6 +17,7 @@ signal earth_dig_event(event: Dictionary)
 const Reset = preload("res://scripts/world/earth/earth_reset.gd")
 var last_reset := {}
 var earth_soil = null
+var hill := preload("res://scripts/world/earth/hill/hill_session.gd").new()
 var earth_frames := {}
 var _earth_strike_serial := 0
 
@@ -112,6 +113,7 @@ func _reset_extended_reconnect_replica_state() -> void:
 func setup(config: Dictionary) -> Dictionary:
 	if OS.get_environment("DWS_EARTH_MVP") == "1":
 		earth_soil = preload("res://scripts/world/earth/earth_excavation.gd").new()
+		hill.setup(earth_soil)
 	_resource_mining_snapshot.clear()
 	_resource_snapshot_updates = 0
 	_resource_delta_updates = 0
@@ -155,13 +157,17 @@ func _handle_message(payload: Dictionary) -> void:
 			if not payload.has("error"):
 				if payload.get("scope") not in Reset.SCOPES:
 					return
-				if payload.scope != "buildings":
+				if payload.scope in ["voxels","all"]:
 					earth_soil.reset_terrain()
-				probe_result.clear()
+				if not String(payload.scope).begins_with("hill"):
+					probe_result.clear()
 				last_reset = {"scope":payload.scope,"serial":payload.serial}
 			earth_reset_result.emit(payload)
 		"EARTH_DIG":
-			if earth_soil != null and earth_soil.receive(payload) and payload.mode == "cut":
+			if earth_soil != null and payload.get("mode") in ["hill","hill_motion"]:
+				if hill.receive(payload,earth_soil):
+					earth_dig_event.emit(hill.h.receipt)
+			elif earth_soil != null and earth_soil.receive(payload) and payload.mode == "cut":
 				earth_dig_event.emit(earth_soil.last)
 		"EARTH_DIG_MISS":
 			if earth_soil != null:
