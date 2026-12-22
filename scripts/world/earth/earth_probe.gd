@@ -124,6 +124,11 @@ func _contact(buildings, shot: Dictionary, length: float) -> Dictionary:
 		result = {"target":"house" if home.hp[int(hit.x)] else "debris",
 			"point":start+ray*best,"site":i,"part":int(hit.x)}
 	var index: int = shot.mode
+	var panel: Dictionary = buildings.towers.intersect(start,end)
+	if not panel.is_empty() and start.distance_to(panel.at)<best:
+		var site: int = buildings.towers.impact(panel,ray,energy(index))
+		return {"target":"debris" if panel.kind in ["active","parked"] else "house",
+			"point":panel.at,"site":site,"part":panel.key}
 	var mass: float = TestRange.WEIGHT[index]
 	var speed: float = TestRange.SPEED[index]
 	if result.has("site"):
