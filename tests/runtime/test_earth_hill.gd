@@ -85,6 +85,9 @@ func _initialize() -> void:
 	for g in ["moon","zero","asteroid","earth"]:
 		check(restarted.reset(soil,"hill "+g),"change gravity")
 		check(scene.get_child(0).acceleration == restarted.h.gravity,"fragment gravity")
+	var revision: int = restarted.h.revision
+	check(not restarted.reset(soil,"hill 1",[Vector3(-16,1,-17)]) and restarted.occupied,"occupied pillar")
+	check(restarted.h.revision == revision and soil.hill_hash == after,"atomic rejection")
 	check(restarted.reset(soil,"hill 1") and soil.hill_hash == base and not scene.get_child_count(),"restore")
 	scene.free()
 	DirAccess.remove_absolute(s.path)
