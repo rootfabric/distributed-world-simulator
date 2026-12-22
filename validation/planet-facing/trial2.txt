@@ -1,0 +1,11 @@
+Godot Engine v4.7.1.stable.double.custom_build.a13da4feb (2026-07-13 21:00:28 UTC) - https://godotengine.org
+
+light_pair energy=[216.0, 216.0] loss_kg=0.0 depth_mm=0.0/109.12 cells=0/0 us=22552
+pair_after_medium energy=[1200.0, 1200.0] loss_kg=3.5124 depth_mm=0.0/233.08 cells=59/87 us=33831
+backed_medium energy=[768.0, 432.0] loss_kg=0.5749 depth_mm=3.06/3.06 cells=0/0 us=57827
+backed_heavy energy=[27525.12, 15482.88] loss_kg=104.3242 depth_mm=56.12/68.6 cells=148/0 us=62848
+through_steel energy=[0.0, 1200.0] loss_kg=107.1268 depth_mm=56.12/74.97 cells=148/0 us=20232
+backed_compact energy=[43264.0, 24336.0] loss_kg=26.1414 depth_mm=160.0/160.0 cells=30/16 us=70570
+{"auto":false,"busy":false,"contact":4,"debug":false,"energy":[43264.0,24336.0],"fired":6.0,"ids":["steel","stone"],"inspect":true,"misses":1.0,"panels":[{"bakes":4.0,"depth":0.109397671625966,"hits":4.0,"lost":172.0},{"bakes":5.0,"depth":0.16,"hits":5.0,"lost":18.0}],"peak":1.0,"shots":5.0,"stacked":true,"stage":7.0,"tool":6.0,"total":3015.264,"visits":583.0}
+{"auto":false,"busy":false,"contact":0,"debug":false,"energy":[67600.0,67600.0],"fired":14.0,"ids":["glass","card"],"inspect":true,"misses":2.0,"panels":[{"bakes":7.0,"depth":0.0,"hits":7.0,"lost":106.0},{"bakes":5.0,"depth":0.208545289906328,"hits":5.0,"lost":133.0}],"peak":2.0,"shots":12.0,"stacked":false,"stage":8.0,"tool":6.0,"total":151.6032,"visits":900.0}
+LAYERS_TEST checks 53 errors 0
