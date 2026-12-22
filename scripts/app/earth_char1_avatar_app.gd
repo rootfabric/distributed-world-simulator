@@ -289,7 +289,7 @@ func _input(event: InputEvent) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if _flight != null and _mvp_spectator_enabled:
-		if event is InputEventKey and event.keycode not in [KEY_ESCAPE, KEY_F1, KEY_F3, KEY_F6]:
+		if event is InputEventKey and event.keycode not in [KEY_ESCAPE, KEY_F1, KEY_F2, KEY_F3, KEY_F6]:
 			get_viewport().set_input_as_handled()
 		elif event is InputEventMouseButton and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 			get_viewport().set_input_as_handled()
@@ -370,6 +370,8 @@ func _command_teleport(args: Array[String]) -> Dictionary:
 func _on_teleport(packet: Dictionary) -> void:
 	if packet.has("position") and not packet.has("error"):
 		_set_mvp_spectator_enabled(false)
+	elif _range_hud != null and _mvp_spectator_enabled:
+		_range_hud.teleport_refused(packet.get("error", ""))
 
 
 func _command_reset(args: Array[String]) -> Dictionary:
@@ -1297,6 +1299,7 @@ func _command_free_camera(args: Array[String]) -> Dictionary:
 	var body := _range.to_local(char1_avatar_presentation.global_position)
 	var details := {"active": _mvp_spectator_enabled and active == _flight,
 		"teleport": m3_multiplayer_client_runtime.last_teleport,
+		"forward": _vector_to_array(-_flight.basis.z), "up": _vector_to_array(_flight.basis.y),
 		"body": _vector_to_array(body), "camera": _vector_to_array(camera),
 		"third_person": _char1_third_person, "posts": _range.post_count,
 		"body_visible": char1_avatar_presentation.is_visible_in_tree(),

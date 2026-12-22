@@ -10,6 +10,8 @@ var _peer: Label
 var _actions: Label
 var _reticle: Control
 var operator := false
+var _teleport_notice := ""
+var _notice_until := 0
 
 
 func _ready() -> void:
@@ -72,6 +74,15 @@ func _metres(value: float) -> String:
 	return "%.1f км" % (value / 1000.0) if absf(value) >= 1000.0 else "%.1f м" % value
 
 
+func teleport_refused(reason: String) -> void:
+	match reason:
+		"TERRAIN": _teleport_notice = "В точке камеры грунт. Выберите свободное место."
+		"WALL": _teleport_notice = "Переносу мешает строение или предмет."
+		"BUSY": _teleport_notice = "Сервер занят. Повторите F2 через секунду."
+		_: _teleport_notice = "Сервер отклонил телепортацию."
+	_notice_until = Time.get_ticks_msec() + 3000
+
+
 func refresh(identity: String, seam: Dictionary, peer: String, item: String,
 		flight: bool, distance: float, third_person: bool, speed: float, altitude: float) -> void:
 	# The inherited USER1 primary region "a" is served by the range worker B.
@@ -80,6 +91,7 @@ func refresh(identity: String, seam: Dictionary, peer: String, item: String,
 		"region/user1/a": area = "ПОЛИГОН   /   Сервер B"
 		"region/user1/b": area = "ЗЕМЛЯ   /   Сервер A"
 	if not flight:
+		_notice_until = 0
 		_location.text = "%s      ·      Игрок %s" % [area, identity.to_upper()]
 		_peer.text = peer
 	_location.add_theme_color_override("font_color", SAND if flight else MINT)
@@ -87,7 +99,9 @@ func refresh(identity: String, seam: Dictionary, peer: String, item: String,
 	if flight:
 		_location.text = "Наблюдатель   ·   %s/с   ·   Высота %s" % [_metres(speed), _metres(altitude)]
 		_peer.text = "Тело в %s   ·   %s   ·   Игрок %s" % [_metres(distance), area, identity.to_upper()]
-		_actions.text = "WASD  Полёт    Колесо  Скорость    Пробел / Ctrl  ↑↓    Shift  ×5    F3  В тело    F1 → tp  Перенос"
+		if Time.get_ticks_msec() < _notice_until:
+			_peer.text = _teleport_notice
+		_actions.text = "WASD  Полёт    Q / E  Крен    Пробел / Ctrl  ↑↓    Колесо  Скорость    Shift  ×5    F2  Перенос    F3  В тело"
 	elif item.begins_with("Проба "):
 		_actions.text = "%s     ЛКМ  Выстрел     Колесо  Шар     F4  Убрать" % item
 	elif item == "Кирка":

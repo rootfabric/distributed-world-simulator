@@ -82,6 +82,16 @@ func _test() -> void:
 		camera.travel(Vector3.BACK * 1000000.0)
 	check(camera.position.distance_to(climb + forward * 100000000.0) < 1e-5, "no orbit")
 	camera.turn(Vector2(600, -1400))
+	var unrolled := camera.transform
+	camera.roll(PI * 0.5)
+	check(camera.basis.y.is_equal_approx(-unrolled.basis.x), "left bank around local gaze")
+	check(camera.basis.z.is_equal_approx(unrolled.basis.z) and camera.position == unrolled.origin, "fixed gaze and position")
+	camera.roll(-PI * 0.5)
+	check(camera.transform.is_equal_approx(unrolled), "reverse bank")
+	for i in 720:
+		camera.roll(TAU / 720.0)
+	check(camera.transform.is_equal_approx(unrolled), "continuous full roll")
+	camera.roll(0.73)
 	var turned := camera.transform
 	check(absf(turned.basis.determinant() - 1.0) < 1e-8, "orthonormal")
 	camera.travel(Vector3(3, 4, 5))

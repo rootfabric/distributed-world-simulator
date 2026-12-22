@@ -3,6 +3,7 @@ extends Camera3D
 # The parent is the polygon's tangent frame. Only the camera travels.
 const SPEED := 9.0
 const MAX_SPEED := 7800000.0
+const ROLL_SPEED := 1.35
 const MOUSE_SCALE := 0.0018
 var clearance_m := 0.0
 var _wheel_steps := 0.0
@@ -50,14 +51,24 @@ func turn(relative: Vector2) -> void:
 	basis = (basis * yaw * pitch).orthonormalized()
 
 
+func roll(angle: float) -> void:
+	# Local +Z points back toward the viewer. Positive roll tilts the camera left.
+	basis = (basis * Basis(Vector3.BACK, angle)).orthonormalized()
+
+
 func fly(delta: float) -> void:
+	var dt := minf(0.1, delta)
+	# Existing Earth bindings give Q a positive angle and E a negative one.
+	var bank := Input.get_axis("roll_left", "roll_right")
+	if not is_zero_approx(bank):
+		roll(bank * ROLL_SPEED * dt)
 	var controls := Vector3(
 		Input.get_axis("move_left", "move_right"),
 		Input.get_axis("move_down", "move_up"),
 		Input.get_axis("move_back", "move_forward")
 	)
 	if not controls.is_zero_approx():
-		travel(controls.limit_length() * speed_mps() * minf(0.1, delta))
+		travel(controls.limit_length() * speed_mps() * dt)
 
 
 func travel(local: Vector3) -> void:
