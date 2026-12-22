@@ -357,4 +357,7 @@ func set_hinge(id: int,state: Dictionary) -> void:
 		d.released = true
 		release(id)
 	_pose(id)
-	d.set_physics_process(not d.released and (d.target>=0 or d.joint.speed!=0 or not d.latched))
+	# A closed latch stops the joint but not the elastic return of either skin.
+	var recovering := not d.outer.sheet.spring.is_empty() or not d.inner.sheet.spring.is_empty()
+	var moving := d.target>=0 or d.joint.speed!=0 or not d.latched or d.hinges()==0
+	d.set_physics_process(not d.released and (moving or recovering))
