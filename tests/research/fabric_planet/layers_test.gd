@@ -45,6 +45,11 @@ func catalog_test() -> void:
 	extra.strike(AIM,216,false)
 	glass.strike(AIM,216,false)
 	check(Array(extra.work).max()<Array(glass.work).max(),"thickness drives response")
+	for pos in [Vector2(1.4,glass.H),Vector2(glass.W,1.2),Vector2(glass.W,glass.H)]:
+		var edge := Rig.Sheet.new("glass")
+		edge.strike(pos,1200,false)
+		check(edge.lines.mesh!=null,"brittle edge")
+		edge.free()
 	extra.free()
 	glass.free()
 	Catalog.all().erase("extra")

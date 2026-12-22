@@ -74,7 +74,7 @@ func impact(hit: Dictionary,ray: Vector3,energy: float,spread: float) -> bool:
 		received[0] -= reserve
 		_damage(0,at,received[0],spread)
 		var cut := last_breaks
-		var cell := Vector2i(at/Sheet.P).clamp(Vector2i.ZERO,Vector2i(Sheet.NX-1,Sheet.NY-1))
+		var cell := Sheet.sample_cell(at)
 		var through := steel.torn[cell.x+cell.y*Sheet.NX]!=0
 		var node := Vector2i((at/Sheet.P).round()).clamp(Vector2i.ZERO,Vector2i(Sheet.NX,Sheet.NY))
 		var index := node.x+node.y*Sheet.STRIDE

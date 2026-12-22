@@ -279,13 +279,17 @@ func _cracks(at: Vector2,radius: float,specific: float) -> void:
 		fractures = fractures.slice(fractures.size()-8192)
 
 
+static func sample_cell(point: Vector2) -> Vector2i:
+	return Vector2i(point/P).clamp(Vector2i.ZERO,Vector2i(NX-1,NY-1))
+
+
 func _draw_cracks() -> void:
 	var vertices := PackedVector3Array()
 	for i in range(0,fractures.size(),2):
 		var a := fractures[i]
 		var b := fractures[i+1]
-		var u := Vector2i(a/P)
-		var v := Vector2i(b/P)
+		var u := sample_cell(a)
+		var v := sample_cell(b)
 		if torn[u.x+u.y*NX] or torn[v.x+v.y*NX]:
 			continue
 		vertices.append(Vector3(a.x,a.y,0.002-depth[u.x+u.y*STRIDE]))
