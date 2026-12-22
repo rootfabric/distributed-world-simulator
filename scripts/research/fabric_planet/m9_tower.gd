@@ -108,11 +108,15 @@ func _fail(i: int,cause: String,work: float,ratio: float) -> void:
 	history.append({"cause":cause,"floor":level+1,"face":i%2,"tick":frames,
 		"shot":hits,"joules":work,"ratio":ratio,"live":debris.active.size()})
 	_release_wall(i,true)
+	_release_above(level,i%2)
+
+
+func _release_above(level: int,failed_face: int) -> void:
 	for y in range(level,levels):
 		_parked.erase(y)
 		_standing.erase(y)
 		if decks.has(y):
-			_drop_strips(y,1-2*(i%2))
+			_drop_strips(y,1-2*failed_face)
 		if y==level:
 			continue
 		for face in 2:

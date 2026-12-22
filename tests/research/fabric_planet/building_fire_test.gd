@@ -96,10 +96,14 @@ func run() -> void:
 		await physics_frame
 	check(scene.shots==3 and scene.home.deck_losses==5 and scene.home.hits==1,"same-tick bearing loss")
 	check(scene.home.busy(),"collapse in progress")
+	var steel := scene.models[2]
+	var before := steel.hits
+	var panel := steel.walls[0].slab
+	check(before==2 and panel.surface(panel.cell(Vector2(3,0.66)))==0,"third shot traverses torn steel")
 	click(0,Vector2(0.46,0.95),2)
 	check(scene.launched==4,"click on remaining samples during collapse")
 	await settle()
-	check(scene.models[2].hits==4,"steel still accepts impacts")
+	check(steel.hits==before+1,"steel still accepts impacts")
 
 	key(KEY_H)
 	key(KEY_SPACE)

@@ -1,5 +1,6 @@
 extends "res://scripts/research/fabric_planet/m8_range.gd"
 ## Three independent lanes. Shots share material coordinates and energy.
+const Trace = preload("building_trace.gd")
 const Tower = preload("building_tower.gd")
 const IDS := ["stone","concrete","steel"]
 const TINTS := ["ffbd78","e2e4e4","82d9fa"]
@@ -11,6 +12,7 @@ const SPEED := 24.0
 var flights: Array[Dictionary] = []
 var available := []
 var launched := 0
+var local_hits := 0
 var floors := 5
 var power := 0
 var top := true
@@ -26,7 +28,7 @@ func _ground_size() -> Vector3:
 func _ready() -> void:
 	super._ready()
 	get_window().title = "FABRIC   /   Три материала   /   Разрушение домов"
-	bottom.text = "ЛКМ   выстрел по трём     ПКМ   поворот     F   фасад     R   повреждения     Пробел   шаг     H   сброс"
+	bottom.text = "ЛКМ   фасады / обломок     ПКМ   поворот     F   фасад     R   повреждения     Пробел   шаг     H   сброс"
 	_camera()
 
 
@@ -41,6 +43,7 @@ func reset(show: bool) -> void:
 		_recycle(flight)
 	flights.clear()
 	launched = 0
+	local_hits = 0
 	schedule.active.clear()
 	for model in models:
 		model.free()
@@ -81,23 +84,44 @@ func _busy() -> bool:
 	return not flights.is_empty() or not schedule.active.is_empty()
 
 
+func _target_at(pixel: Vector2) -> Dictionary:
+	var eye := camera.project_position(pixel,camera.near)
+	var ray := camera.project_ray_normal(pixel)
+	var hit := Trace.new().cast(models,eye,eye+ray*120)
+	cursor.visible = not hit.is_empty()
+	if cursor.visible:
+		cursor.position = hit.at-ray*0.04
+	return hit
+
+
 func _pick(pixel: Vector2) -> bool:
-	cursor.visible = false
-	var pos = Plane(Vector3.BACK,(1-2*rear)*Home.SPAN/2).intersects_ray(
-		camera.project_ray_origin(pixel),camera.project_ray_normal(pixel))
-	if pos==null:
-		return false
-	for b in models:
-		for i in range(rear,b.walls.size(),2):
-			var p := b.walls[i].to_local(pos)
-			var uv := Vector2(p.x,p.y)
-			if Home.Slab.cell(uv)>=0 and b.walls[i].live:
-				selected = i
-				aim = uv
-				cursor.visible = true
-				cursor.position = pos+b.walls[i].basis.z*0.02
-				return true
-	return false
+	return not _target_at(pixel).is_empty()
+
+
+func _manual(pixel: Vector2) -> void:
+	var hit := _target_at(pixel)
+	dirty = true
+	auto = false
+	# Only matching exterior facades have a common material coordinate.
+	# A specific fragment or surface behind a gap belongs to one lane.
+	if hit.get("kind")=="wall" and hit.key%2==rear:
+		_fire(hit.key,hit.point)
+		return
+	if flights.size()>=MAX_FLIGHTS:
+		message = "Достигнут предел залпов в полёте (%d)" % MAX_FLIGHTS
+		return
+	var group := _rounds()
+	var lane := models.find(hit.get("tower"))
+	var ball: MeshInstance3D = group[maxi(0,lane)]
+	var ray := camera.project_ray_normal(pixel)
+	var at: Vector3 = hit.get("at",camera.project_position(pixel,camera.near)+ray*50)
+	ball.position = at-ray*DISTANCE
+	ball.scale = Vector3.ONE*(0.32+0.13*power)
+	ball.visible = true
+	flights.append({"lane":lane,"at":at,"ray":ray,"energy":ENERGIES[power],
+		"left":DISTANCE,"rounds":group})
+	launched += 1
+	message = "Выстрел в пустоту" if lane<0 else "Выстрел по объекту   ·   "+models[lane].profile.name
 
 
 func _rounds() -> Array:
@@ -131,13 +155,30 @@ func _fire(i: int,p: Vector2) -> void:
 		ball.position = w.to_global(Vector3(p.x,p.y,Home.Slab.D+DISTANCE))
 		ball.scale = Vector3.ONE*(0.32+0.13*power)
 		ball.visible = w.live
-	flights.append({"wall":i,"point":p,"energy":ENERGIES[power],"left":DISTANCE,"rounds":group})
+	flights.append({"wall":i,"point":p,"ray":-home.walls[i].basis.z,"energy":ENERGIES[power],"left":DISTANCE,"rounds":group})
 	launched += 1
 	message = "Залп %d   ·   этаж %d" % [launched,i/2+1]
 
 
 func _resolve_flight(flight: Dictionary) -> void:
 	shots += 1
+	if flight.has("lane"):
+		if flight.lane<0:
+			message = "Пролёт"
+			_recycle(flight)
+			return
+		var b := models[flight.lane]
+		# The old body may have moved, split, or changed from rigid to static.
+		# Resolve the same line again without keeping a stale body or index.
+		var hit := Trace.new().cast([b],flight.at-flight.ray*DISTANCE,flight.at+flight.ray*0.15)
+		message = "Пролёт"
+		if not hit.is_empty():
+			message = b.strike_visible(hit,flight.ray,flight.energy)
+			if message!="Пролёт":
+				local_hits += 1
+			schedule.wake(b)
+		_recycle(flight)
+		return
 	var hits := 0
 	for b in models:
 		if b.impact(flight.wall,flight.point,flight.energy):
@@ -161,9 +202,9 @@ func _physics_process(dt: float) -> void:
 				finished += 1
 				_resolve_flight(flight)
 			else:
-				var motion := home.walls[flight.wall].basis.z*travel
+				var motion: Vector3 = flight.ray*travel
 				for ball in flight.rounds:
-					ball.position -= motion
+					ball.position += motion
 		for i in finished:
 			flights.pop_front()
 		dirty = true
@@ -229,12 +270,7 @@ func _input(e: InputEvent) -> void:
 		else:
 			_pick(e.position)
 	if e is InputEventMouseButton and e.pressed and e.button_index==MOUSE_BUTTON_LEFT:
-		if _pick(e.position):
-			auto = false
-			_fire(selected,aim)
-		else:
-			message = "Выберите целый участок фасада   ·   F — другая сторона"
-			dirty = true
+		_manual(e.position)
 
 
 func _report() -> void:
@@ -252,10 +288,10 @@ func _report() -> void:
 		card.text = "%s   ·   %.1f т    |    Плит %d / %d" % [b.profile.name,b.stock/1000,b.decks.size(),floors]
 		active += b.debris.active.size()
 		samples.append({"hits":b.hits,"lost":b.deck_losses,"peak":b.peak,"contacts":b.contacts,
-			"balance":b.balance(),"causes":b.history.map(func(entry):return entry.cause)})
+			"splits":b.debris.splits,"dust":b.dust,"balance":b.balance(),"causes":b.history.map(func(entry):return entry.cause)})
 	var target := get_viewport().get_final_transform()*camera.unproject_position(home.walls[0].to_global(Vector3(3,0.66,Home.Slab.D)))
 	info.text = "%s      ·      Движущихся обломков  %d     ·     Вторичных контактов   %d  /  %d  /  %d" % [
 		message if message!="" else "Три независимые конструкции",active,models[0].contacts,models[1].contacts,models[2].contacts]
 	helper.text = "3 / 5   этажность      1 / 2   энергия      D   серия по верхнему этажу      B   серия по первому этажу"
-	status = JSON.stringify({"samples":samples,"shots":shots,"launched":launched,"flights":flights.size(),"stage":stage,"auto":auto,"active":active,
+	status = JSON.stringify({"samples":samples,"local_hits":local_hits,"shots":shots,"launched":launched,"flights":flights.size(),"stage":stage,"auto":auto,"active":active,
 		"busy":_busy(),"floors":floors,"power":power,"top":top,"target":[target.x,target.y]})

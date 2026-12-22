@@ -1,4 +1,5 @@
 extends "res://scripts/research/fabric_planet/highrise.gd"
+const Cut = preload("building_cut.gd")
 const Bearing = preload("building_wall.gd")
 const Steel = preload("building_steel.gd")
 const PROFILES := {
@@ -6,6 +7,7 @@ const PROFILES := {
 	"concrete":{"name":"Бетон","strength":1.0,"stroke":0.0045,"end":"a7a59e","deck":"8a979a","chips":"ada79d"},
 	"steel":{"name":"Сталь","strength":1.60,"stroke":0.025,"end":"577890","deck":"aac8d7","chips":"6e8faa"}
 }
+var dust := 0.0
 var material_id: String
 var profile: Dictionary
 
@@ -79,3 +81,92 @@ func _trapped(g: Dictionary) -> bool:
 		if other is StaticBody3D:
 			supports += 1
 	return supports>=2
+
+
+func balance() -> float:
+	return super.balance()-dust
+
+
+func _unload(group: Dictionary) -> void:
+	var level: int = group.seat
+	if level<0 or group.age<12 or not decks.has(level):
+		return
+	var weight := _shares(group.body.position.z)*float(group.kg)
+	for ledger in [_parked,_standing]:
+		if ledger.has(level):
+			ledger[level] = (ledger[level]-weight).max(Vector2.ZERO)
+
+
+func _wake_overlying(box: AABB) -> void:
+	# A previously compiled piece can lose its seat when the pile is cut.
+	for i in range(debris.parked.size()-1,-1,-1):
+		var g: Dictionary = debris.parked[i]
+		var other: AABB = g.body.transform*Cut.bounds(g.parts)
+		if other.get_center().y>box.get_center().y and other.intersects(box.grow(0.05)):
+			_unload(g)
+			debris.unpark(i)
+			_monitor(debris.active.back())
+
+
+func _recut(hit: Dictionary,ray: Vector3,energy: float) -> void:
+	var active: bool = hit.kind=="active"
+	var groups: Array = debris.active if active else debris.parked
+	var g: Dictionary = groups.pop_at(hit.key)
+	var pose: Transform3D = g.body.transform
+	var local: Vector3 = g.body.to_local(hit.at)
+	var velocity := Vector3.ZERO
+	var spin := Vector3.ZERO
+	if active:
+		velocity = g.body.linear_velocity
+		spin = g.body.angular_velocity
+		_watch.remove_at(hit.key)
+	else:
+		_unload(g)
+	g.body.free()
+	var pieces := Cut.partition(g.parts,local,energy>=100000)
+	if pieces.is_empty():
+		dust += g.kg
+	else:
+		debris.splits += 1
+		var kick := minf(7.0,sqrt(energy*0.24/g.kg))
+		for parts in pieces:
+			var away: Vector3 = pose.basis*(Cut.bounds(parts).get_center()-local)
+			var launch := velocity+(ray+away.normalized()*0.7+Vector3.UP*0.3)*kick
+			debris.launch(parts,pose,launch,g.color)
+			var piece: Dictionary = debris.active.back()
+			piece.body.linear_velocity += spin.cross(piece.body.position-pose.origin)
+			piece.body.angular_velocity = spin+ray.cross(away.normalized())*1.3
+			_monitor(piece)
+	if not active:
+		_wake_overlying(pose*Cut.bounds(g.parts))
+	_reactions()
+
+
+func strike_visible(hit: Dictionary,ray: Vector3,energy: float) -> String:
+	var key: int = hit.key
+	match hit.kind:
+		"wall":
+			return "Стена" if impact(key,hit.point,energy) else "Пролёт"
+		"active","parked":
+			var before := dust
+			_recut(hit,ray,energy)
+			return "Крошка" if dust>before else "Раскол обломка"
+		"end","deck":
+			var is_deck: bool = hit.kind=="deck"
+			var body: StaticBody3D = decks[key] if is_deck else ends[key].body
+			var kg: float = deck_mass() if is_deck else ends[key].kg
+			var work: float = body.get_meta("damage_j",0.0)+energy
+			var limit: float = kg*profile.strength*(36.0 if material_id=="steel" else 3.0)
+			if work<limit:
+				body.set_meta("damage_j",work)
+				return "Повреждение %d%%" % roundi(100*work/limit)
+			if is_deck:
+				_release_above(key,int(hit.at.z<global_position.z))
+				return "Срыв перекрытия"
+			var panel: Dictionary = ends[key]
+			_queue(panel.parts,body.transform,ray*2.5,Vector3(0,0,1.0),end_color)
+			body.free()
+			ends.erase(key)
+			_reactions()
+			return "Срыв торца"
+	return "Пролёт"
