@@ -685,7 +685,8 @@ func _on_mvp_prediction_updated(
 	report: Dictionary
 ) -> void:
 	if _range!=null and _m3_attached and not _mvp_spectator_enabled:
-		presentation_state = _local_motion.present(presentation_state,report,Time.get_ticks_usec())
+		presentation_state = _local_motion.present(
+			presentation_state,report,Engine.get_process_frames(),get_process_delta_time())
 	super._on_mvp_prediction_updated(predicted_state, presentation_state, report)
 	if char1_avatar_presentation != null and not presentation_state.is_empty():
 		char1_avatar_presentation.apply_player_record(presentation_state)

@@ -141,7 +141,7 @@ func _setup_meter() -> void:
 	grid.add_theme_constant_override("h_separation",16)
 	grid.add_theme_constant_override("v_separation",0)
 	stack.add_child(grid)
-	for title in ["Клиент","Сервер"]:
+	for title in ["Клиент","Сервер M3"]:
 		_line(grid,19).text = title
 		var fps := _line(grid,20)
 		fps.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
