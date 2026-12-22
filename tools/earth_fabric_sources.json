@@ -1,0 +1,36 @@
+{
+  "unified": {
+    "ref": "codex/fabric-unified-r1",
+    "commit": "4597f74ed42bfbeacfa9b44c038afa5036bd3a65",
+    "paths": [
+      "scripts/research/fabric_bake0",
+      "scripts/research/fabric_planet",
+      "scripts/research/fabric_bridge",
+      "scenes/research/fabric_bridge",
+      "tests/research/fabric_planet",
+      "tests/research/fabric_bridge",
+      "tests/research/fabric_two_ties",
+      "scripts/runtime/networked_gameplay/planet_duo",
+      "RUN_PLANET_CLUSTER.py",
+      "RUN_SIGNAL.py",
+      "RUN_PLANET_DUO.py",
+      "tools/live2/signal_audit.py",
+      "tools/live2/builder_audit.py",
+      "tools/live2/planet_duo_audit.py",
+      "tools/live2/world_probe.py",
+      "tests/runtime/signal_walk.gd",
+      "tests/runtime/monitor_tour.gd",
+      "tests/runtime/signal_bots.gd",
+      "tests/runtime/builder_walk.gd",
+      "tests/runtime/planet_duo*.gd"
+    ]
+  },
+  "lamp": {
+    "ref": "codex/fabric-lamp-r1",
+    "commit": "8a2fd7445acc694c0b1932a24c22d8fa4df78049",
+    "paths": [
+      "scripts/research/fabric_planet/lamp*",
+      "tests/research/fabric_planet/lamp_test.gd"
+    ]
+  }
+}
