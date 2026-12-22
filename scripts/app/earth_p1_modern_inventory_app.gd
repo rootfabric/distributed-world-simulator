@@ -1,5 +1,6 @@
 extends "res://scripts/app/earth_p1_app.gd"
 
+const EarthPackShell = preload("res://scripts/ui/inventory/networked/earth_pack_shell.gd")
 const ModernM5NetworkedInventoryShellScript = preload(
 	"res://scripts/ui/inventory/networked/m5_v0_modern_inventory_shell_r5.gd"
 )
@@ -17,7 +18,7 @@ func _ensure_mvp_inventory_shell(runtime) -> Dictionary:
 			"details": {},
 		}
 
-	_mvp_inventory_shell = ModernM5NetworkedInventoryShellScript.new()
+	_mvp_inventory_shell = EarthPackShell.new() if _mvp_free_camera else ModernM5NetworkedInventoryShellScript.new()
 	_mvp_inventory_shell.name = "V0ModernNetworkedInventory"
 	add_child(_mvp_inventory_shell)
 	var setup_result: Dictionary = _mvp_inventory_shell.setup(
@@ -40,8 +41,8 @@ func _ensure_mvp_inventory_shell(runtime) -> Dictionary:
 		"success": true,
 		"error_code": "",
 		"details": {
-			"ui": "M5_MODERN_NETWORKED_INVENTORY_SCREEN_R5",
-			"bridge": "M5_INVENTORY_UI_BRIDGE",
+			"ui": "EARTH_BACKPACK" if _mvp_free_camera else "M5_MODERN_NETWORKED_INVENTORY_SCREEN_R5",
+			"bridge": "P1_SLOT_PROJECTION" if _mvp_free_camera else "M5_INVENTORY_UI_BRIDGE",
 			"canonical_truth": "SERVER_M4_ITEM_GRAPH",
 		},
 	}

@@ -118,7 +118,7 @@ func _earth_strike(peer: String, session: String, payload: Dictionary) -> void:
 		return
 	if not _p1b_item_pending.is_empty() or not _outpost.pending.is_empty():
 		return
-	var hands: Array = _service.get_canonical_item_graph_port().earth_carried_ids(actor)
+	var hands: Array = _service.get_canonical_item_graph_port().earth_hand_ids(actor)
 	var pitch = payload.get("pitch")
 	var serial = payload.get("serial")
 	if typeof(pitch) not in [TYPE_FLOAT, TYPE_INT] or not is_finite(pitch) or absf(pitch) > 1.55:

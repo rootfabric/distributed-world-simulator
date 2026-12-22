@@ -1,0 +1,91 @@
+extends "res://scripts/runtime/networked_gameplay/m4/canonical_multiplayer_item_graph_service_p5.gd"
+
+# Keep P1's exclusive slots. The hotbar is a location within the owning
+# inventory, never an additional stack or a separate persistent container.
+func _earth_pack() -> bool:
+	return _sandbox_mode and OS.get_environment("DWS_EARTH_MVP") == "1"
+
+func _seed_sandbox_player(actor: String) -> void:
+	super._seed_sandbox_player(actor)
+	if _earth_pack():
+		# Let P1 assign starter materials ordinary backpack slots on join.
+		_inventories[actor].hotbar.fill("")
+
+func _selected_id(actor: String) -> String:
+	var inventory: Dictionary = _inventories.get(actor, {})
+	var bar: Array = inventory.get("hotbar", [])
+	var index := int(inventory.get("selected_hotbar_index", 0))
+	return bar[index] if index >= 0 and index < bar.size() else ""
+
+func _free_key(actor: String) -> int:
+	var inv: Dictionary = _inventories[actor]
+	var bar: Array = inv.hotbar
+	var index := int(inv.selected_hotbar_index)
+	if index < bar.size() and bar[index] == "":
+		return index
+	if bar.size() < _hotbar_size():
+		# Missing trailing keys from a previous UI version are available too.
+		return bar.size()
+	return bar.find("")
+
+func _valid_slot(kind: String, index: Variant) -> bool:
+	if kind not in ["hotbar", "player"] or typeof(index) not in [TYPE_FLOAT, TYPE_INT]:
+		return false
+	var capacity := _hotbar_size() if kind == "hotbar" else PLAYER_INVENTORY_CAPACITY
+	return is_finite(index) and index >= 0 and index < capacity and int(index) == index
+
+func _occupant(actor: String, kind: String, index: int) -> String:
+	if kind == "player":
+		return _inventory_slot_occupant(actor, index)
+	var bar: Array = _inventories[actor].hotbar
+	return bar[index] if index < bar.size() else ""
+
+func _write_slot(actor: String, kind: String, index: int, id: String) -> void:
+	if kind == "hotbar":
+		var bar: Array = _inventories[actor].hotbar
+		while bar.size() < _hotbar_size():
+			bar.append("")
+		bar[index] = id
+		if not id.is_empty():
+			_items[id].location.erase("slot_index")
+	elif not id.is_empty():
+		_items[id].location["slot_index"] = index
+
+func _move_slot(actor: String, payload: Dictionary) -> Dictionary:
+	# Compare both endpoints before writing either one. An unrelated update
+	# (e.g. another player's pickup) does not invalidate a drag.
+	for field in ["source", "target", "item_id", "expected"]:
+		if typeof(payload.get(field)) != TYPE_STRING:
+			return _failure("INVALID_SLOT_REQUEST")
+	if not _valid_slot(payload.source, payload.get("from_index")) or not _valid_slot(payload.target, payload.get("to_index")):
+		return _failure("INVALID_SLOT_INDEX")
+	var id: String = payload.item_id
+	var other: String = payload.expected
+	if id.is_empty() or id == other or not _owned_item(actor, id).success:
+		return _failure("PLAYER_PERMISSION_DENIED")
+	if not other.is_empty() and not _owned_item(actor, other).success:
+		return _failure("PLAYER_PERMISSION_DENIED")
+	if (_occupant(actor, payload.source, int(payload.from_index)) != id
+			or _occupant(actor, payload.target, int(payload.to_index)) != other):
+		return _failure("INVENTORY_SLOT_CHANGED")
+	_write_slot(actor, payload.source, int(payload.from_index), other)
+	_write_slot(actor, payload.target, int(payload.to_index), id)
+	return _success({"item_id": id, "displaced_item_id": other})
+
+func _validate_pack_slots(snapshot: Dictionary) -> Dictionary:
+	var rows := {}
+	for item in snapshot.items:
+		rows[item.item_id] = item
+	for inv in snapshot.inventories.values():
+		var occupied := {}
+		for id in inv.inventory:
+			var loc: Dictionary = rows[id].location
+			if id in inv.hotbar:
+				if loc.has("slot_index"):
+					return _failure("DUPLICATE_EARTH_ITEM_SLOT")
+				continue
+			var index = loc.get("slot_index")
+			if not _valid_slot("player", index) or occupied.has(int(index)):
+				return _failure("INVALID_EARTH_PACK_SLOT")
+			occupied[int(index)] = true
+	return _success()

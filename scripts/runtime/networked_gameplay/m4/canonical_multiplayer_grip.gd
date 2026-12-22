@@ -1,4 +1,4 @@
-extends "res://scripts/runtime/networked_gameplay/m4/canonical_multiplayer_item_graph_service_p5.gd"
+extends "res://scripts/runtime/networked_gameplay/m4/earth_backpack.gd"
 
 const Grips = preload("res://scripts/characters/grip_profiles.gd")
 const Support = preload("res://scripts/world/earth/earth_grip_support.gd")
@@ -83,8 +83,7 @@ func setup(owner: String, epoch: int, options: Dictionary = {}) -> Dictionary:
 	_note_r31bp1_state_change()
 	return _success({"snapshot": create_snapshot()})
 
-# A carryable singleton in inventory occupies both the inventory slot and
-# the carry action. Derive hands from that membership even after recovery.
+# The region receives all portable identities, including stowed ones.
 func earth_carried_ids(actor: String) -> Array:
 	# Derived directly from M4. The target receives references, never a second inventory.
 	var ids: Array = []
@@ -131,13 +130,26 @@ func add_earth_item_focus(points: Array) -> void:
 		points.append(top-up*(p.y-support))
 
 
+func earth_hand_ids(actor: String) -> Array:
+	if not _earth_pack():
+		return earth_carried_ids(actor)
+	var id := _selected_id(actor)
+	return [] if Grips.kind(_items.get(id, {})).is_empty() else [id]
+
 func _hands_busy(actor: String) -> bool:
+	if _earth_pack():
+		return not earth_hand_ids(actor).is_empty()
 	for id in _inventories[actor].inventory:
 		if not Grips.kind(_items[id]).is_empty():
 			return true
 	return false
 
 func _execute(actor: String, command: String, payload: Dictionary, context: Dictionary) -> Dictionary:
+	if _earth_pack():
+		if command == "inventory.move_slot":
+			return _move_slot(actor, payload)
+		if command == "inventory.select_hotbar" and not _valid_slot("hotbar", payload.get("selected_hotbar_index")):
+			return _failure("INVALID_HOTBAR_INDEX")
 	for field in ["source_item_id", "target_item_id"]:
 		var other := str(payload.get(field, "")).strip_edges().to_lower()
 		if not Grips.kind(_items.get(other, {})).is_empty():
@@ -152,7 +164,7 @@ func _execute(actor: String, command: String, payload: Dictionary, context: Dict
 	if command == "item.pickup":
 		if item.location.kind != "WORLD":
 			return _failure("ITEM_ALREADY_CLAIMED")
-		if _hands_busy(actor):
+		if not _earth_pack() and _hands_busy(actor):
 			return _failure("GRIP_HANDS_BUSY")
 		if Grips.flight_fraction(item) < 1.0:
 			return _failure("GRIP_IN_FLIGHT")
@@ -161,13 +173,20 @@ func _execute(actor: String, command: String, payload: Dictionary, context: Dict
 		var spatial := _validate_world_item_interaction(item, context, 3.7)
 		if not spatial.success:
 			return spatial
-		var picked := _pickup(actor, id, context)
+		# Only spatially validated pickups can leave WORLD. Prefer a free
+		# shortcut, then fall back to storage without displacing any item.
+		var slot := _free_key(actor) if _earth_pack() else -1
+		var picked := _transfer_to_hotbar_slot(actor, id, 1, slot) if slot >= 0 else _pickup(actor, id, context)
+		if picked.success and slot >= 0:
+			_select_hotbar(actor, slot)
 		if picked.success:
 			item.erase("launch_ms")
 		return picked
 	var access := _owned_item(actor, id)
 	if not access.success:
 		return access
+	if _earth_pack() and command in ["grip.give", "grip.toggle", "grip.throw"] and id != _selected_id(actor):
+		return _failure("GRIP_NOT_SELECTED")
 	match command:
 		"grip.give":
 			return _give(actor, item, payload, context)
@@ -217,6 +236,16 @@ func _give(actor: String, item: Dictionary, payload: Dictionary, context: Dictio
 		return _failure("ITEM_INTERACTION_OCCLUDED")
 	if _hands_busy(recipient):
 		return _failure("GRIP_HANDS_BUSY")
+	if _earth_pack():
+		var key := _free_key(recipient)
+		if key < 0:
+			return _failure("HOTBAR_FULL")
+		_remove_from_inventory(actor, item.item_id)
+		item.location = {"kind": "INVENTORY", "player_id": recipient}
+		_add_to_inventory(recipient, item.item_id)
+		_write_slot(recipient, "hotbar", key, item.item_id)
+		_select_hotbar(recipient, key)
+		return _success({"item_id": item.item_id, "recipient": recipient})
 	var slot := _first_free_inventory_slot(recipient)
 	if slot < 0:
 		return _failure("CONTAINER_FULL")
@@ -229,6 +258,11 @@ func validate_durable_state(value: Dictionary) -> Dictionary:
 	var result := super.validate_durable_state(value)
 	if not result.success:
 		return result
+	var pack: bool = value.snapshot.get("playable_sandbox", false) and OS.get_environment("DWS_EARTH_MVP") == "1"
+	if pack:
+		var valid := _validate_pack_slots(value.snapshot)
+		if not valid.success:
+			return valid
 	var hands := {}
 	for item in value.snapshot.items:
 		var key := Grips.kind(item)
@@ -239,7 +273,7 @@ func validate_durable_state(value: Dictionary) -> Dictionary:
 			return _failure("INVALID_GRIP_ITEM")
 		if item.location.kind == "INVENTORY":
 			var owner: String = item.location.player_id
-			if hands.has(owner) or item.has("launch_ms"):
+			if (not pack and hands.has(owner)) or item.has("launch_ms"):
 				return _failure("INVALID_GRIP_MEMBERSHIP")
 			hands[owner] = true
 		elif (typeof(item.get("launch_ms", 0)) not in [TYPE_FLOAT, TYPE_INT]

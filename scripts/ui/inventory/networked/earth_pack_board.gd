@@ -1,0 +1,251 @@
+extends Control
+
+signal move_requested(source: Dictionary, target: Dictionary)
+signal drop_requested(source: Dictionary)
+signal select_requested(index: int)
+signal close_requested
+
+const Icons = preload("res://scripts/ui/inventory/networked/earth_pack_icons.gd")
+const Grips = preload("res://scripts/characters/grip_profiles.gd")
+const MINT := Color("8ee6cf")
+const TEXT := Color("f2f6f7")
+const SUB := Color("aec1cc")
+const AMBER := Color("ffc572")
+const CELL := Color("21323e")
+const LINE := Color("405662")
+const DROP := Rect2(1068,518,294,58)
+const CLOSE := Rect2(1230,91,145,53)
+
+var bar: Array = []
+var bag: Array = []
+var cursor := {}
+var _open := false
+var _pointer := Vector2(-1,-1)
+var _down := Vector2.ZERO
+var _pressed := false
+var _dragging := false
+var _message := ""
+var _error := false
+var _until := 0
+
+func _ready() -> void:
+	set_open(false)
+
+func apply_view(player_cells: Array, hotbar_cells: Array) -> void:
+	bag = player_cells
+	bar = hotbar_cells
+	for area in ["player","hotbar"]:
+		for cell in (bag if area == "player" else bar):
+			cell["area"] = area
+			var key := Grips.kind(cell)
+			if not key.is_empty():
+				cell.display_name = Grips.PROFILES[key].title
+			elif cell.definition_id == "item/tool/mining":
+				cell.display_name = "Горный инструмент"
+			elif cell.definition_id == "item/mount-base":
+				cell.display_name = "Основание"
+			elif cell.definition_id == "item/battery":
+				cell.display_name = "Батарея"
+	if not cursor.is_empty() and slot(cursor.area,cursor.source_slot_index).get("item_id") != cursor.item_id:
+		_cancel()
+	queue_redraw()
+
+func slot(area: String, index: int) -> Dictionary:
+	var cells := bar if area == "hotbar" else bag
+	return cells[index] if area in ["player","hotbar"] and index >= 0 and index < cells.size() else {}
+
+func set_open(value: bool) -> void:
+	_open = value
+	mouse_filter = MOUSE_FILTER_STOP if value else MOUSE_FILTER_IGNORE
+	_cancel()
+	_pointer = Vector2(-1,-1)
+	queue_redraw()
+
+func notify_user(message: String, failed := false) -> void:
+	_message = message
+	_error = failed
+	_until = Time.get_ticks_msec() + 2400
+	set_process(true)
+	queue_redraw()
+
+func _process(_delta: float) -> void:
+	if Time.get_ticks_msec() >= _until:
+		_message = ""
+		set_process(false)
+		queue_redraw()
+
+func _cancel() -> void:
+	cursor = {}
+	_pressed = false
+	_dragging = false
+	queue_redraw()
+
+func rect_for(cell: Dictionary) -> Rect2:
+	var index: int = cell.source_slot_index
+	if cell.area == "hotbar":
+		var step := 102 if _open else 83
+		return Rect2(Vector2(800 - step * 5 + index * step + 3, 677 if _open else 808), Vector2.ONE * (step - 6))
+	return Rect2(222 + index % 8 * 100, 184 + floori(index / 8.0) * 100, 92, 92)
+
+func _at(point: Vector2) -> Dictionary:
+	for cell in bag + bar:
+		if rect_for(cell).has_point(point):
+			return cell
+	return {}
+
+func _quick(cell: Dictionary) -> void:
+	_cancel()
+	for target in (bar if cell.area == "player" else bag):
+		if target.item_id.is_empty():
+			move_requested.emit(cell, target)
+			return
+	notify_user("Нет свободного места", true)
+
+func _place(target: Dictionary) -> void:
+	var source := cursor
+	_cancel()
+	if target.is_empty() and DROP.has_point(_pointer):
+		drop_requested.emit(source)
+	elif not target.is_empty() and source.item_id != target.item_id:
+		move_requested.emit(source, target)
+
+func _gui_input(event: InputEvent) -> void:
+	if not _open or not event is InputEventMouse:
+		return
+	_pointer = event.position
+	queue_redraw()
+	if event is InputEventMouseMotion:
+		if _pressed and _down.distance_to(_pointer) > 7:
+			_dragging = true
+		return
+	if not event is InputEventMouseButton:
+		return
+	accept_event()
+	var cell := _at(_pointer)
+	if event.button_index == MOUSE_BUTTON_RIGHT and event.pressed:
+		if not cursor.is_empty():
+			_cancel()
+		elif not cell.get("item_id", "").is_empty():
+			_quick(cell)
+	if event.button_index != MOUSE_BUTTON_LEFT:
+		return
+	if not event.pressed:
+		if _dragging:
+			_place(cell)
+		_pressed = false
+		return
+	if CLOSE.has_point(_pointer):
+		close_requested.emit()
+	elif not cursor.is_empty():
+		_place(cell)
+	elif DROP.has_point(_pointer):
+		for entry in bar:
+			if entry.selected and not entry.item_id.is_empty():
+				drop_requested.emit(entry)
+				return
+	elif not cell.get("item_id","").is_empty():
+		cursor = cell
+		_pressed = true
+		_down = _pointer
+	elif cell.get("area") == "hotbar":
+		select_requested.emit(cell.source_slot_index)
+
+func _input(event: InputEvent) -> void:
+	if not _open or not event is InputEventKey or not event.pressed or event.echo:
+		return
+	var key: int = event.physical_keycode if event.physical_keycode else event.keycode
+	if key == KEY_ESCAPE and not cursor.is_empty():
+		_cancel()
+	elif key in [KEY_TAB, KEY_ESCAPE]:
+		close_requested.emit()
+	elif key == KEY_G:
+		var cell := _at(_pointer) if cursor.is_empty() else cursor
+		_cancel()
+		if not cell.get("item_id","").is_empty():
+			drop_requested.emit(cell)
+	elif key >= KEY_0 and key <= KEY_9:
+		var index := (key - KEY_1 + 10) % 10
+		if cursor.is_empty():
+			select_requested.emit(index)
+		else:
+			_place(slot("hotbar", index))
+	elif key not in [KEY_E, KEY_F, KEY_B, KEY_Q, KEY_T, KEY_Y, KEY_V, KEY_N]:
+		return
+	get_viewport().set_input_as_handled()
+
+func _box(rect: Rect2, fill: Color, border := Color.TRANSPARENT, radius := 10) -> void:
+	var style := StyleBoxFlat.new()
+	style.bg_color = fill
+	style.set_corner_radius_all(radius)
+	if border.a > 0:
+		style.set_border_width_all(2)
+		style.border_color = border
+	draw_style_box(style,rect)
+
+func _text(text: String, at: Vector2, font_size: int, tint := TEXT, width := -1, align := HORIZONTAL_ALIGNMENT_LEFT) -> void:
+	draw_string(ThemeDB.fallback_font, at, text, align, width, font_size, tint)
+
+func _cell(cell: Dictionary) -> void:
+	var rect := rect_for(cell)
+	var focus := _open and rect.has_point(_pointer)
+	var marked: bool = cell.selected or cursor.get("item_id") == cell.item_id
+	var fill := Color("284e50") if marked else (CELL if _open else Color("13212beb"))
+	_box(rect, Color("395565") if focus else fill, AMBER if focus else (MINT if marked else LINE))
+	var middle := rect.get_center()
+	if cell.area == "hotbar":
+		_text(str((cell.source_slot_index + 1) % 10),rect.position + Vector2(7,21),18,MINT if marked else SUB)
+		middle.y += 4
+	if cell.item_id.is_empty():
+		draw_circle(middle, 2.2, LINE)
+	else:
+		Icons.paint(self,cell.definition_id,middle,rect.size.x / 119.0)
+		if cell.quantity > 1:
+			_text(str(cell.quantity),rect.end - Vector2(21,7),19)
+	if cell.selected:
+		_box(Rect2(rect.get_center().x-16,rect.end.y-5,32,4),MINT,Color.TRANSPARENT,2)
+
+func _draw() -> void:
+	if bar.is_empty():
+		return
+	if _open:
+		draw_rect(Rect2(Vector2.ZERO,size),Color("050f19bb"))
+		_box(Rect2(181,63,1238,776),Color("10202afc"),LINE,24)
+		_box(Rect2(222,104,8,36),MINT)
+		_text("Рюкзак", Vector2(250,137),40)
+		var count := bag.filter(func(c): return not c.item_id.is_empty()).size()
+		_text("%d / %d" % [count,bag.size()],Vector2(883,135),25,MINT,126,HORIZONTAL_ALIGNMENT_RIGHT)
+		_box(CLOSE, CELL, MINT if CLOSE.has_point(_pointer) else LINE)
+		_text("Закрыть   ×", Vector2(1230,126),22,TEXT,145,HORIZONTAL_ALIGNMENT_CENTER)
+		for cell in bag:
+			_cell(cell)
+		var info := _at(_pointer) if cursor.is_empty() else cursor
+		if info.get("item_id","").is_empty():
+			for cell in bar:
+				if cell.selected:
+					info = cell
+		_box(Rect2(1046,184,338,414), Color("192d39"))
+		if not info.get("item_id","").is_empty():
+			var kind := Grips.kind(info)
+			var hint := "Снаряжение"
+			if not kind.is_empty():
+				hint = "Двуручный хват" if Grips.PROFILES[kind].hands.size() == 2 else "Одноручный хват"
+			_text("В РУКАХ" if info.selected and not kind.is_empty() else "ПРЕДМЕТ",Vector2(1071,228),19,MINT)
+			Icons.paint(self,info.definition_id,Vector2(1215,330),1.8)
+			_text(info.display_name,Vector2(1071,441),26,TEXT,300)
+			_text(hint + "   ·   " + str(info.quantity) + " шт.",Vector2(1071,478),20,SUB)
+		else:
+			_text("Выберите предмет",Vector2(1071,379),24,SUB)
+		var over := DROP.has_point(_pointer)
+		_box(DROP,Color("653e30") if over else Color("332e2b"),AMBER if over else Color("805f46"))
+		_text("G   Выложить на землю",Vector2(1068,555),21,AMBER,294,HORIZONTAL_ALIGNMENT_CENTER)
+		_text("Быстрый доступ",Vector2(222,650),26)
+		_text("1 – 0    Выбрать слот",Vector2(1080,650),20,SUB,298,HORIZONTAL_ALIGNMENT_RIGHT)
+		var hint := "ЛКМ   Переместить      ·      ПКМ   Быстрый перенос      ·      G   Выложить      ·      Tab   Закрыть"
+		if not cursor.is_empty():
+			hint = "Выберите ячейку или нажмите цифру      ·      Esc   Отменить"
+		_text(hint if _message.is_empty() else _message,Vector2(182,813),20,AMBER if _error else SUB,1236,HORIZONTAL_ALIGNMENT_CENTER)
+	for cell in bar:
+		_cell(cell)
+	if _open and not cursor.is_empty():
+		Icons.paint(self,cursor.definition_id,_pointer + Vector2(20,24),0.72)
+
