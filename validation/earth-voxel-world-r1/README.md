@@ -1,5 +1,7 @@
 # Земля · объёмная копка
 
+[Сборка с физикой FABRIC, компиляцией предметов и общей обработкой столкновений](../earth-fabric/README.md).
+
 [Следующая сборка с опорой зданий, обломков и предметов на воксели](support/README.md).
 
 Ветка `codex/earth-voxel-world-r1`, итоговый игровой код `de606481376d80c390947323ef46ec1ea2926ad4`. [Запуск двух клиентов](../../RUN_EARTH_MVP.cmd) · [Объём](../../docs/testing/EARTH_VOXEL_WORLD_RU.md) · [Сценарий копки](../../tools/earth_dig_trial.py) · [Специальные точки](../../tools/earth_world_trial.py).

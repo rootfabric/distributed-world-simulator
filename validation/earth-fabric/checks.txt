@@ -1,0 +1,159 @@
+ef-review-probe
+Godot Engine v4.7.1.stable.double.custom_build.a13da4feb (2026-07-13 21:00:28 UTC) - https://godotengine.org
+
+stack { "objects": { "crate": { "mm": [-5000, 152, -1800], "q": [0, 0, -1, 100000], "rest": true, "speed_mm": 0, "ground": 1, "wall": 0, "debris": 0, "other": 1, "strikes": 0, "parts": 4, "bonds": 3, "grams": 4000 }, "lamp": { "mm": [-5000, 347, -1803], "q": [-3558, 2, -17, 99937], "rest": true, "speed_mm": 0, "ground": 0, "wall": 0, "debris": 0, "other": 1, "strikes": 0, "parts": 3, "bonds": 2, "grams": 380 } } }
+after { "objects": { "lamp": { "mm": [-5000, 347, -1803], "q": [-3558, 2, -17, 99937], "rest": true, "speed_mm": 0, "ground": 0, "wall": 0, "debris": 0, "other": 1, "strikes": 0, "parts": 3, "bonds": 2, "grams": 380 } } }
+
+ef-stack-ef-stack-shape
+Godot Engine v4.7.1.stable.double.custom_build.a13da4feb (2026-07-13 21:00:28 UTC) - https://godotengine.org
+
+before { "mm": [-5000, 354, -1801], "q": [-2610, 1, -45, 99966], "rest": true, "speed_mm": 0, "ground": 0, "wall": 0, "debris": 1, "other": 0, "strikes": 0, "parts": 3, "bonds": 2, "grams": 380 }
+after { "mm": [-5000, 354, -1801], "q": [-2610, 1, -45, 99966], "rest": true, "speed_mm": 0, "ground": 0, "wall": 0, "debris": 1, "other": 0, "strikes": 0, "parts": 3, "bonds": 2, "grams": 380 }
+
+current-units
+eb824625f157943e8f2306074fb382a29997b555
+research/earth_flight/test_earth_fabric_compiler 0 EARTH_FABRIC_COMPILER PASS
+research/earth_flight/test_earth_fabric_space 0 EARTH_FABRIC_SPACE PASS
+research/earth_flight/test_earth_support 0 EARTH_SUPPORT PASS
+research/earth_flight/test_earth_demolition 0 EARTH_DEMOLITION PASS
+research/earth_flight/test_earth_building_plan 0 EARTH_BUILDING_PLAN PASS
+research/earth_flight/test_earth_world_motion 0 EARTH_WORLD_MOTION PASS
+research/earth_flight/test_earth_excavation 0 EARTH_EXCAVATION PASS
+characters/test_earth_grip_support 0 EARTH_GRIP height=-6.937 failures=0
+characters/test_avatar_grip_graph 0 GRIP_GRAPH actions=16 failures=0
+research/earth_flight/test_earth_pickaxe 0 EARTH_PICKAXE PASS
+
+current-test_earth_fabric_compiler
+Godot Engine v4.7.1.stable.double.custom_build.a13da4feb (2026-07-13 21:00:28 UTC) - https://godotengine.org
+
+lamp { "success": true, "kg": 0.38, "parts": 3, "bonds": 2, "min_stiffness_n_per_m": 43318385.6502242, "checksum": "b5dac41f7bcc527a6e7efc9f6884d84bb194b17cd1b57c2393f79664d114a86a" }
+shovel { "success": true, "kg": 1.64, "parts": 3, "bonds": 2, "min_stiffness_n_per_m": 15473887.8143133, "checksum": "a5ebee894410b55e592ca23596b2e361a618f06e204b95233b4fbd483fd3cced" }
+crate { "success": true, "kg": 4.0, "parts": 4, "bonds": 3, "min_stiffness_n_per_m": 21792492.2439929, "checksum": "b6e42d0dc5e2cd45a924aea4306a0d73a0c69e34f2e4085ecf6a65358b3154e7" }
+lamp y=0.03410776051841 speed=0.00004634061682
+shovel y=0.02111857435848 speed=0.000068402671
+crate y=0.14700372468853 speed=0.00006050541046
+crate to lamp peak speed=2.16507283587802
+EARTH_FABRIC_COMPILER PASS
+
+current-test_earth_fabric_space
+Godot Engine v4.7.1.stable.double.custom_build.a13da4feb (2026-07-13 21:00:28 UTC) - https://godotengine.org
+
+thrown { "mm": [-5000, 148, -7526], "q": [-247, -8, -1, 100000], "rest": true, "speed_mm": 0, "ground": 1, "wall": 1, "debris": 0, "other": 0, "strikes": 0, "parts": 4, "bonds": 3, "grams": 4000 }
+after { "mm": [-5014, -552, -7530], "q": [-13112, 6608, -177, 98916], "rest": true, "speed_mm": 0, "ground": 3, "wall": 1, "debris": 4, "other": 0, "strikes": 0, "parts": 4, "bonds": 3, "grams": 4000 }
+mortar fractures 4
+removed support [-5000, 347, -1803] -> [-5000, 39, -1804]
+removed pile shape [-5000, 354, -1801] -> [-5000, 38, -1802]
+far (11999999.9999775, 0.03926334995776, 999.996143371471) { "mm": [12000000000, 39, 999996], "q": [-3953, 7, -16, 99922], "rest": true, "speed_mm": 0, "ground": 2, "wall": 0, "debris": 0, "other": 0, "strikes": 0, "parts": 3, "bonds": 2, "grams": 380 }
+EARTH_FABRIC_SPACE PASS
+
+pinned-fabric
+eb824625f157943e8f2306074fb382a29997b555
+house exit=0 errors=0 HOUSE_TEST 5678 errors 0
+collapse exit=0 errors=0 COLLAPSE_PASS
+brick exit=0 errors=0 BRICK_TEST_PASS 640
+fracture exit=0 errors=0 FRACTURE_TEST checks 42338 idle_visits 0 errors 0
+rock exit=0 errors=0 ROCK_TEST 4695 errors 0
+masonry exit=0 errors=0 MASONRY_TEST checks 17948 idle_visits 0 errors 0
+mono exit=0 errors=0 MONO_TEST 177 errors 0
+breach exit=0 errors=0 BREACH_TEST checks 19811 idle_visits 0 errors 0
+layers exit=0 errors=0 LAYERS_TEST checks 53 errors 0
+sheet exit=0 errors=0 SHEET_TEST checks 61 idle_visits 0 errors 0
+patch exit=0 errors=0 PATCH_TEST checks 223 errors 0
+salvo exit=0 errors=0 SALVO_TEST checks 84 errors 0
+volley exit=0 errors=0 VOLLEY_TEST checks 1274 errors 0
+lamp exit=0 errors=0 LAMP_TEST checks 2172 errors 0
+crash_layers exit=0 errors=0 LAYERS_TEST failed=false
+crash_material exit=0 errors=0 MATERIAL_TEST 884 errors 0
+crash_payload exit=0 errors=0 PAYLOAD_TEST failed=false
+m8 exit=0 errors=0 M8_TEST 284 errors 0
+m9 exit=0 errors=0 M9_TEST 545 errors 0
+highrise exit=0 errors=0 HIGHRISE_TEST 354 errors 0
+workshop exit=0 errors=0 WORKSHOP checks=60 errors=0
+room exit=0 errors=0 ROOM_TEST 299 errors 0
+depot exit=0 errors=0 DEPOT_TEST 43 checks 0 failures
+chest exit=0 errors=0 CHEST checks=71 errors=0
+menu exit=0 errors=0 MENU checks=41 errors=0
+toolbox exit=0 errors=0 TOOLBOX checks=67 errors=0
+
+pinned-truss
+Godot Engine v4.7.1.stable.double.custom_build.a13da4feb (2026-07-13 21:00:28 UTC) - https://godotengine.org
+
+side removed_kg=6475.19410125094 hash=c5670f15a5922b9d62c39c302aaca1d399b82b3dc81d738606f8929bdd3d12e9
+under removed_kg=6475.19410125094 hash=91e6c7761d58431448e96a61866219b5ecd05e71916f9dce14ecf721345660df
+kg=80.0 diagonal_N=399.771431046933, 399.771431046932
+kg=80 before={ "bearing_N": (190.229938705739, 806.550122588524, 190.229938705739), "peak": 0.14346431729264, "proposal": "", "deflection_mm": 0.0, "source": "6c950344bf4443b645758d936e651f23c4d0d0245de28bac5e9b3bdc9bab6186" } after={ "bearing_N": (593.505000000014, -0.00000000000469, 593.505000000014), "peak": 0.42081203268098, "proposal": "", "deflection_mm": 1.01686008749772, "source": "d3367229caf4572482df88c8e30b5bf42866523edef7f746821bcf73cef16877" }
+kg=400.0 diagonal_N=1025.29740096457, 1025.29740096457
+kg=400 before={ "bearing_N": (190.229938705739, 2376.15012258852, 190.229938705739), "peak": 0.14346431729264, "proposal": "", "deflection_mm": 0.0, "source": "6c950344bf4443b645758d936e651f23c4d0d0245de28bac5e9b3bdc9bab6186" } after={ "bearing_N": (1378.30500000004, -0.00000000001785, 1378.30500000004), "peak": 1.07926042206797, "proposal": "bond/down001", "deflection_mm": 2.99573721941612, "source": "d3367229caf4572482df88c8e30b5bf42866523edef7f746821bcf73cef16877" }
+TRUSS_UNDERCUT_PASS
+
+ef-stack-final-ef-review-probe
+Godot Engine v4.7.1.stable.double.custom_build.a13da4feb (2026-07-13 21:00:28 UTC) - https://godotengine.org
+
+stack { "objects": { "crate": { "mm": [-5000, 152, -1800], "q": [0, 0, -1, 100000], "rest": true, "speed_mm": 0, "ground": 1, "wall": 0, "debris": 0, "other": 1, "strikes": 0, "parts": 4, "bonds": 3, "grams": 4000 }, "lamp": { "mm": [-5000, 347, -1803], "q": [-3558, 2, -17, 99937], "rest": true, "speed_mm": 0, "ground": 0, "wall": 0, "debris": 0, "other": 1, "strikes": 0, "parts": 3, "bonds": 2, "grams": 380 } } }
+after { "objects": { "lamp": { "mm": [-5000, 38, -1804], "q": [-3965, 1, -42, 99921], "rest": true, "speed_mm": 0, "ground": 1, "wall": 0, "debris": 0, "other": 1, "strikes": 0, "parts": 3, "bonds": 2, "grams": 380 } } }
+
+ef-stack-final-ef-stack-shape
+Godot Engine v4.7.1.stable.double.custom_build.a13da4feb (2026-07-13 21:00:28 UTC) - https://godotengine.org
+
+before { "mm": [-5000, 354, -1801], "q": [-2610, 1, -45, 99966], "rest": true, "speed_mm": 0, "ground": 0, "wall": 0, "debris": 1, "other": 0, "strikes": 0, "parts": 3, "bonds": 2, "grams": 380 }
+after { "mm": [-5000, 38, -1802], "q": [-3807, -2, -115, 99927], "rest": true, "speed_mm": 0, "ground": 2, "wall": 0, "debris": 1, "other": 0, "strikes": 0, "parts": 3, "bonds": 2, "grams": 380 }
+
+ef-stack-final-ef-stack-sill
+Godot Engine v4.7.1.stable.double.custom_build.a13da4feb (2026-07-13 21:00:28 UTC) - https://godotengine.org
+
+before { "mm": [9220, 1087, -9150], "q": [-4027, -1, -10, 99919], "rest": true, "speed_mm": 0, "ground": 0, "wall": 1, "debris": 0, "other": 0, "strikes": 0, "parts": 3, "bonds": 2, "grams": 380 }
+[earth_house] {"actor":"a","serial":1,"site":1,"target":22}
+{ "actor": "a", "site": 1, "serial": 1, "target": 22 }
+after { "mm": [9173, 323, -10184], "q": [-10121, -3964, 72330, 68193], "rest": true, "speed_mm": 4, "ground": 0, "wall": 1, "debris": 4, "other": 0, "strikes": 0, "parts": 3, "bonds": 2, "grams": 380 }
+house { "site": 1, "name": "Бетонный дом", "count": 275, "hits": 1, "removed": 3, "moving": 0, "phase": 0, "lost": 0, "decks": 0, "roofs": 0, "bakes": 2, "packed": 1, "broken_joints": 0, "undermined": 0, "reactivated": 0, "lowest_m": 0.0, "digest": "645d81de72d2e0494407b09c451115c5e8ea6659f3d91f088a02b7fc07485328" }
+
+ef-verify-physical
+Godot Engine v4.7.1.stable.double.custom_build.a13da4feb (2026-07-13 21:00:28 UTC) - https://godotengine.org
+
+thrown { "mm": [-5000, 148, -7526], "q": [-247, -8, -1, 100000], "rest": true, "speed_mm": 0, "ground": 1, "wall": 1, "debris": 0, "other": 0, "strikes": 0, "parts": 4, "bonds": 3, "grams": 4000 }
+after { "mm": [-5014, -552, -7530], "q": [-13112, 6608, -177, 98916], "rest": true, "speed_mm": 0, "ground": 3, "wall": 1, "debris": 4, "other": 0, "strikes": 0, "parts": 4, "bonds": 3, "grams": 4000 }
+mortar fractures 4
+removed support [-5000, 347, -1803] -> [-5000, 39, -1804]
+removed pile shape [-5000, 354, -1801] -> [-5000, 38, -1802]
+far (11999999.9999775, 0.03926334995776, 999.996143371471) { "mm": [12000000000, 39, 999996], "q": [-3953, 7, -16, 99922], "rest": true, "speed_mm": 0, "ground": 2, "wall": 0, "debris": 0, "other": 0, "strikes": 0, "parts": 3, "bonds": 2, "grams": 380 }
+EARTH_FABRIC_SPACE PASS
+
+ef-replay
+Applied patch to 'scripts/research/fabric_planet/breach_range.gd' cleanly.
+Applied patch to 'scripts/research/fabric_planet/layers_range.gd' cleanly.
+Applied patch to 'scripts/research/fabric_planet/layers_world.gd' cleanly.
+Applied patch to 'scripts/research/fabric_planet/salvo_flights.gd' cleanly.
+Applied patch to 'scripts/research/fabric_planet/sheet_panel.gd' cleanly.
+Applied patch to 'scripts/research/fabric_planet/sheet_range.gd' cleanly.
+Applied patch to 'scripts/research/fabric_planet/sheet_world.gd' cleanly.
+Falling back to direct application...
+Falling back to direct application...
+Falling back to direct application...
+Applied patch to 'scripts/research/fabric_planet/breach_range.gd' cleanly.
+Applied patch to 'scripts/research/fabric_planet/layers_range.gd' cleanly.
+Applied patch to 'scripts/research/fabric_planet/layers_world.gd' cleanly.
+Applied patch to 'scripts/research/fabric_planet/salvo_flights.gd' cleanly.
+Applied patch to 'scripts/research/fabric_planet/sheet_panel.gd' cleanly.
+Applied patch to 'scripts/research/fabric_planet/sheet_range.gd' cleanly.
+Applied patch to 'scripts/research/fabric_planet/sheet_world.gd' cleanly.
+Falling back to direct application...
+Falling back to direct application...
+Falling back to direct application...
+6f9b1bae10c2ca70d1d606d439143b2db09a2ebe => 4597f74ed42bfbeacfa9b44c038afa5036bd3a65
+264 source files, Earth overrides: ['scripts/research/fabric_planet/falling_section.gd', 'scripts/research/fabric_planet/house.gd']
+264 source files, Earth overrides: ['scripts/research/fabric_planet/falling_section.gd', 'scripts/research/fabric_planet/house.gd']
+ scripts/research/fabric_planet/breach_range.gd    |   3 +-
+ scripts/research/fabric_planet/layers_range.gd    |  46 +++++-
+ scripts/research/fabric_planet/layers_world.gd    |   1 +
+ scripts/research/fabric_planet/salvo_flights.gd   |  13 +-
+ scripts/research/fabric_planet/sheet_panel.gd     | 171 +++++++++++++++++++---
+ scripts/research/fabric_planet/sheet_range.gd     |   1 -
+ scripts/research/fabric_planet/sheet_world.gd     |  29 ++++
+ scripts/research/fabric_planet/volley_pattern.gd  |  10 ++
+ tests/research/fabric_planet/volley_bench_test.gd | 144 ++++++++++++++++++
+ tests/research/fabric_planet/volley_test.gd       | 114 +++++++++++++++
+ 10 files changed, 505 insertions(+), 27 deletions(-)
+
+Staged. Inspect the diff, run FABRIC and Earth tests, then commit.
+267 source files, Earth overrides: ['scripts/research/fabric_planet/falling_section.gd', 'scripts/research/fabric_planet/house.gd']
+IDENTICAL_TO_EARTH eb824625f157943e8f2306074fb382a29997b555
