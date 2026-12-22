@@ -1,0 +1,988 @@
+{
+  "head": "d4a63979d1a204426a20eabd2bf309df9c413e93",
+  "trials": {
+    "digging": {
+      "slot": "earth-pair-0a437fec0c",
+      "source_sha256": "bbf36b814292b22795a23390983aa5939a6bfbba45c5fd193b86179b04a08885",
+      "server": 29440,
+      "workers": {
+        "A": 12376,
+        "B": 24412
+      },
+      "clients": [
+        "a",
+        "b"
+      ],
+      "logs_checked": 5,
+      "cuts": {
+        "B": 3,
+        "A": 20
+      },
+      "depth_m": 11.6,
+      "hashes": [
+        "4b203476c3d809f173eab601368e7811ba65f53b22ae32cbabbd31ceade1baf0",
+        "4679467cbe42466a1bd494adb551c4a297ae3952b25eba58b24a048609c22a3d",
+        "dfd2a4cd3ff13169bd44e3d5f18dd0242bd7b0287d8d6bc90182460593d14dcd",
+        "9388ceacfc68512d4ac6c6094a72488b63d3f6033bbe78bbba8aadafabda5f73",
+        "0ad1b524f78a1276f27aec6209ba6643b6b29e8622589a24ace41380b8d47963",
+        "ae8daa39a48eb77acd052a774bdf4bf5d0ca05f727186ea8ade62f743d8c199f",
+        "09d32c8bea25e178b025b72a0c254630686740c6238bc0ea1ac0bdef2978d883",
+        "8f569bfbb8f01f7028c1e76ab36eaad6130e30a906d4c5865cccad01ab891671",
+        "ceebcc4e9a46f21623d5b78c8c136d8692688f39c587ae576c5d37938f7e3efc",
+        "abc49663163841559afc3ee31a1207409fe42a29bb9fab8ddcf65dfe8a341e6f",
+        "36b9dde373be77e06a5d04df95e25bae5d66c4a2de530bed038f29fe4728fac0",
+        "e0d4156b17ddbc647dcd8641fa7a28ed951d74e42f07fcb66c5d03a4e390b9a5",
+        "8233dedb00c0306caca13ce2c64e8fcc1d5625f88e8198ee0a8cb31ac12ce2fc",
+        "0f7ea45dd6d557d6934695633dc6e0377b59ac2585f8fdc044650bd4ba519e13",
+        "84bf7efce997a8d03b0005f6cb6ef62bb85009bdb2e06eccdca4c6e0faa2f1a6",
+        "ab1e8ad37637ca218f8181f5fd0698a8cf7d5b32a177ea718400d9c23607e5f9",
+        "e8d20edc634c28dd310ff588fafdbbf01cda57268cd13046ab8274c71eb87ed7",
+        "6b34c89d9e08cf981f149626821a8d31c7c664c0a370b5887a532141af5cb67e",
+        "50b96bb74c5ad933aac30d5bc6c744cd26407c0c8a059b9e51fd6121c90920bb",
+        "6717e72c393b791b3e8f79e387f770c3b1b8b3714f227f24598d363a950c5476",
+        "c25f3af38247984e0dcb02ca095c89088d66082829dd61fda15745d93f9b9b25",
+        "6f310865fdfcd803a08779fb5323dfb1d4f30bda5aa92401a2881d52bc3f0f23",
+        "545b896795b7a2259dfc53b858e06d52d5c9b846d830a8a7e3691cc438bb76d2"
+      ]
+    },
+    "seams": {
+      "slot": "earth-pair-297457d6a8",
+      "source_sha256": "202c315c5a37572bef016793014b97a7f652486164e6d9a23f6bdffa49626560",
+      "server": 21948,
+      "workers": {
+        "A": 22548,
+        "B": 15908
+      },
+      "clients": [
+        "a",
+        "b"
+      ],
+      "logs_checked": 5,
+      "cuts": {},
+      "crossings": {
+        "a": 20,
+        "b": 20
+      },
+      "actions": [
+        [
+          "a",
+          "pickup shovel"
+        ],
+        [
+          "a",
+          "drop"
+        ],
+        [
+          "b",
+          "pickup shovel"
+        ],
+        [
+          "b",
+          "give"
+        ],
+        [
+          "a",
+          "give"
+        ],
+        [
+          "b",
+          "give"
+        ],
+        [
+          "a",
+          "give"
+        ]
+      ]
+    },
+    "undercut": {
+      "slot": "earth-pair-62d4502182",
+      "source_sha256": "a646a9134cdb643199a020183ac07f88dfb4e9a819680cc6c4dbf28bef7b56f7",
+      "server": 26752,
+      "workers": {
+        "A": 24464,
+        "B": 26948
+      },
+      "clients": [
+        "a",
+        "b"
+      ],
+      "logs_checked": 5,
+      "cuts": {
+        "B": 3
+      },
+      "trace": [
+        {
+          "cut": 1,
+          "terrain": [
+            {
+              "revision": 1,
+              "geometry": "2cabfdf16d13a3dd5017875df5778c946538bd0d9afc18508c03e15ddd562976",
+              "cuts": 1,
+              "pages": 1,
+              "tiles": 14,
+              "last": {
+                "revision": 1,
+                "actor": "a",
+                "removed": {
+                  "matter/soil": 58.0
+                },
+                "x": -5.00000125175855,
+                "z": -1.744997855561787,
+                "depth_m": 0.34600000000000003,
+                "chunk": [
+                  -1.0,
+                  0.0,
+                  -1.0
+                ]
+              },
+              "feedback": "Глубина 0.35 м   ·   Пробел + WASD   Выбраться",
+              "ground": 0.0,
+              "local_y": 0.0,
+              "peers": {
+                "b": 0.0
+              },
+              "pitch": -0.6400000000000002
+            },
+            {
+              "revision": 1,
+              "geometry": "2cabfdf16d13a3dd5017875df5778c946538bd0d9afc18508c03e15ddd562976",
+              "cuts": 1,
+              "pages": 1,
+              "tiles": 14,
+              "last": {
+                "revision": 1,
+                "actor": "a",
+                "removed": {
+                  "matter/soil": 58.0
+                },
+                "x": -5.00000125175855,
+                "z": -1.744997855561787,
+                "depth_m": 0.34600000000000003,
+                "chunk": [
+                  -1.0,
+                  0.0,
+                  -1.0
+                ]
+              },
+              "feedback": "",
+              "ground": 0.0,
+              "local_y": 0.0,
+              "peers": {
+                "a": 0.0
+              },
+              "pitch": -2.654126918244515e-16
+            }
+          ]
+        },
+        {
+          "lamp_before": [
+            {
+              "owner": "",
+              "lit": false,
+              "world": true,
+              "flight_frames": 0,
+              "flight": 1.0,
+              "transform": {
+                "position_m": [
+                  -5.0,
+                  0.05,
+                  -1.8
+                ],
+                "rotation_xyzw": [
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0
+                ],
+                "schema": "planet_simulator.transform3d_dto.v1"
+              },
+              "height_m": 0.05,
+              "support_m": 0.0,
+              "falling": false
+            },
+            {
+              "owner": "",
+              "lit": false,
+              "world": true,
+              "flight_frames": 0,
+              "flight": 1.0,
+              "transform": {
+                "position_m": [
+                  -5.0,
+                  0.05,
+                  -1.8
+                ],
+                "rotation_xyzw": [
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0
+                ],
+                "schema": "planet_simulator.transform3d_dto.v1"
+              },
+              "height_m": 0.05,
+              "support_m": 0.0,
+              "falling": false
+            }
+          ],
+          "lamp_after": [
+            {
+              "owner": "",
+              "lit": false,
+              "world": true,
+              "flight_frames": 0,
+              "flight": 1.0,
+              "transform": {
+                "position_m": [
+                  -5.0,
+                  0.05,
+                  -1.8
+                ],
+                "rotation_xyzw": [
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0
+                ],
+                "schema": "planet_simulator.transform3d_dto.v1"
+              },
+              "height_m": -0.6769999999999999,
+              "support_m": -0.727,
+              "falling": false
+            },
+            {
+              "owner": "",
+              "lit": false,
+              "world": true,
+              "flight_frames": 0,
+              "flight": 1.0,
+              "transform": {
+                "position_m": [
+                  -5.0,
+                  0.05,
+                  -1.8
+                ],
+                "rotation_xyzw": [
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0
+                ],
+                "schema": "planet_simulator.transform3d_dto.v1"
+              },
+              "height_m": -0.6769999999999999,
+              "support_m": -0.727,
+              "falling": false
+            }
+          ]
+        },
+        {
+          "support": "before",
+          "buildings": [
+            {
+              "site": 0,
+              "name": "Кирпичный дом",
+              "count": 560,
+              "hits": 0,
+              "removed": 0,
+              "moving": 0,
+              "lost": 0,
+              "phase": 0,
+              "digest": "intact"
+            },
+            {
+              "site": 0,
+              "name": "Кирпичный дом",
+              "count": 560,
+              "hits": 0,
+              "removed": 0,
+              "moving": 0,
+              "lost": 0,
+              "phase": 0,
+              "digest": "intact"
+            }
+          ],
+          "players": [
+            {
+              "x": -5.003378,
+              "y": 0.0,
+              "z": -5.899914
+            },
+            {
+              "x": -1.607599,
+              "y": 0.0,
+              "z": -5.862379
+            }
+          ]
+        },
+        {
+          "cut": 2,
+          "terrain": [
+            {
+              "revision": 2,
+              "geometry": "af76ee56ac97a017ec14d9a3350ce0b00b1396131cff56e268915823b778f675",
+              "cuts": 2,
+              "pages": 1,
+              "tiles": 26,
+              "last": {
+                "revision": 2,
+                "actor": "a",
+                "removed": {
+                  "matter/basalt": 1.0,
+                  "matter/soil": 58.0
+                },
+                "x": -5.003006268434922,
+                "z": -7.77299762774143,
+                "depth_m": 0.332,
+                "chunk": [
+                  -1.0,
+                  0.0,
+                  -1.0
+                ]
+              },
+              "feedback": "Глубина 0.33 м   ·   Пробел + WASD   Выбраться",
+              "ground": 0.0,
+              "local_y": 0.0,
+              "peers": {
+                "b": 0.0
+              },
+              "pitch": -0.6100000000000001
+            },
+            {
+              "revision": 2,
+              "geometry": "af76ee56ac97a017ec14d9a3350ce0b00b1396131cff56e268915823b778f675",
+              "cuts": 2,
+              "pages": 1,
+              "tiles": 26,
+              "last": {
+                "revision": 2,
+                "actor": "a",
+                "removed": {
+                  "matter/basalt": 1.0,
+                  "matter/soil": 58.0
+                },
+                "x": -5.003006268434922,
+                "z": -7.77299762774143,
+                "depth_m": 0.332,
+                "chunk": [
+                  -1.0,
+                  0.0,
+                  -1.0
+                ]
+              },
+              "feedback": "",
+              "ground": 0.0,
+              "local_y": 0.0,
+              "peers": {
+                "a": 0.0
+              },
+              "pitch": -0.35000000000000003
+            }
+          ]
+        },
+        {
+          "support": "undercut",
+          "buildings": [
+            {
+              "bakes": 2.0,
+              "count": 560.0,
+              "decks": 5.0,
+              "digest": "513ff216e934c7ebeda6842f020e997f4ca979652f9470c0ff06d9248cf98aac",
+              "hits": 0.0,
+              "lost": 87.0,
+              "lowest_m": -0.56,
+              "moving": 0.0,
+              "name": "Кирпичный дом",
+              "packed": 1.0,
+              "phase": 0.0,
+              "reactivated": 0.0,
+              "removed": 87.0,
+              "roofs": 10.0,
+              "site": 0.0,
+              "undermined": 6.0
+            },
+            {
+              "bakes": 2.0,
+              "count": 560.0,
+              "decks": 5.0,
+              "digest": "513ff216e934c7ebeda6842f020e997f4ca979652f9470c0ff06d9248cf98aac",
+              "hits": 0.0,
+              "lost": 87.0,
+              "lowest_m": -0.56,
+              "moving": 0.0,
+              "name": "Кирпичный дом",
+              "packed": 1.0,
+              "phase": 0.0,
+              "reactivated": 0.0,
+              "removed": 87.0,
+              "roofs": 10.0,
+              "site": 0.0,
+              "undermined": 6.0
+            }
+          ],
+          "players": [
+            {
+              "x": -5.003378,
+              "y": 0.0,
+              "z": -5.899914
+            },
+            {
+              "x": -1.607599,
+              "y": 0.0,
+              "z": -5.862379
+            }
+          ]
+        },
+        {
+          "cut": 3,
+          "terrain": [
+            {
+              "revision": 3,
+              "geometry": "0b1202e79870fcc094e5203ff7ec0588cb2955b184141aed1e920d8e5377860d",
+              "cuts": 3,
+              "pages": 2,
+              "tiles": 28,
+              "last": {
+                "revision": 3,
+                "actor": "a",
+                "removed": {
+                  "matter/basalt": 85.0,
+                  "matter/soil": 38.0
+                },
+                "x": -5.003006847634433,
+                "z": -7.886998387265841,
+                "depth_m": 1.073,
+                "chunk": [
+                  -1.0,
+                  -1.0,
+                  -1.0
+                ]
+              },
+              "feedback": "Глубина 1.07 м   ·   Пробел + WASD   Выбраться",
+              "ground": 0.0,
+              "local_y": 0.0,
+              "peers": {
+                "b": 0.0
+              },
+              "pitch": -0.7700000000000001
+            },
+            {
+              "revision": 3,
+              "geometry": "0b1202e79870fcc094e5203ff7ec0588cb2955b184141aed1e920d8e5377860d",
+              "cuts": 3,
+              "pages": 2,
+              "tiles": 28,
+              "last": {
+                "revision": 3,
+                "actor": "a",
+                "removed": {
+                  "matter/basalt": 85.0,
+                  "matter/soil": 38.0
+                },
+                "x": -5.003006847634433,
+                "z": -7.886998387265841,
+                "depth_m": 1.073,
+                "chunk": [
+                  -1.0,
+                  -1.0,
+                  -1.0
+                ]
+              },
+              "feedback": "",
+              "ground": 0.0,
+              "local_y": 0.0,
+              "peers": {
+                "a": 0.0
+              },
+              "pitch": -0.35000000000000003
+            }
+          ]
+        },
+        {
+          "support": "deeper",
+          "buildings": [
+            {
+              "bakes": 5.0,
+              "count": 560.0,
+              "decks": 5.0,
+              "digest": "4cf1be4a8293c8b891da9b1836293e33e3a93007f129f31ccacceff5774b5b1b",
+              "hits": 0.0,
+              "lost": 97.0,
+              "lowest_m": -1.22,
+              "moving": 0.0,
+              "name": "Кирпичный дом",
+              "packed": 2.0,
+              "phase": 0.0,
+              "reactivated": 86.0,
+              "removed": 100.0,
+              "roofs": 10.0,
+              "site": 0.0,
+              "undermined": 6.0
+            },
+            {
+              "bakes": 5.0,
+              "count": 560.0,
+              "decks": 5.0,
+              "digest": "4cf1be4a8293c8b891da9b1836293e33e3a93007f129f31ccacceff5774b5b1b",
+              "hits": 0.0,
+              "lost": 97.0,
+              "lowest_m": -1.22,
+              "moving": 0.0,
+              "name": "Кирпичный дом",
+              "packed": 2.0,
+              "phase": 0.0,
+              "reactivated": 86.0,
+              "removed": 100.0,
+              "roofs": 10.0,
+              "site": 0.0,
+              "undermined": 6.0
+            }
+          ],
+          "players": [
+            {
+              "x": -5.003378,
+              "y": 0.0,
+              "z": -5.899914
+            },
+            {
+              "x": -1.607599,
+              "y": 0.0,
+              "z": -5.862379
+            }
+          ]
+        }
+      ]
+    },
+    "pickaxe": {
+      "slot": "earth-pair-b71005d815",
+      "source_sha256": "e9b55932ed9d9b51accdf563fc9a0ccff0a9293a9c8d3b159aa45f001b84c524",
+      "server": 1560,
+      "workers": {
+        "A": 17068,
+        "B": 20400
+      },
+      "clients": [
+        "a",
+        "b"
+      ],
+      "logs_checked": 5,
+      "cuts": {},
+      "trace": [
+        {
+          "settled": 0,
+          "copies": [
+            {
+              "bakes": 4.0,
+              "count": 560.0,
+              "decks": 4.0,
+              "digest": "c9cb786e0f373c6474d29653ca4d386c499a59a88b48ff5803bf5bd021c3b307",
+              "hits": 1.0,
+              "lost": 25.0,
+              "lowest_m": 0.0,
+              "moving": 0.0,
+              "name": "Кирпичный дом",
+              "packed": 1.0,
+              "phase": 0.0,
+              "reactivated": 0.0,
+              "removed": 44.0,
+              "roofs": 8.0,
+              "site": 0.0,
+              "undermined": 0.0
+            },
+            {
+              "bakes": 4.0,
+              "count": 560.0,
+              "decks": 4.0,
+              "digest": "c9cb786e0f373c6474d29653ca4d386c499a59a88b48ff5803bf5bd021c3b307",
+              "hits": 1.0,
+              "lost": 25.0,
+              "lowest_m": 0.0,
+              "moving": 0.0,
+              "name": "Кирпичный дом",
+              "packed": 1.0,
+              "phase": 0.0,
+              "reactivated": 0.0,
+              "removed": 44.0,
+              "roofs": 8.0,
+              "site": 0.0,
+              "undermined": 0.0
+            }
+          ]
+        },
+        {
+          "settled": 1,
+          "copies": [
+            {
+              "bakes": 8.0,
+              "count": 275.0,
+              "decks": 2.0,
+              "digest": "70b28738fffe284a8d1f2a18ffebbf144b6e1b3849ee76aa33436469015089c0",
+              "hits": 1.0,
+              "lost": 24.0,
+              "lowest_m": 0.0,
+              "moving": 0.0,
+              "name": "Бетонный дом",
+              "packed": 1.0,
+              "phase": 0.0,
+              "reactivated": 0.0,
+              "removed": 28.0,
+              "roofs": 2.0,
+              "site": 1.0,
+              "undermined": 0.0
+            },
+            {
+              "bakes": 8.0,
+              "count": 275.0,
+              "decks": 2.0,
+              "digest": "70b28738fffe284a8d1f2a18ffebbf144b6e1b3849ee76aa33436469015089c0",
+              "hits": 1.0,
+              "lost": 24.0,
+              "lowest_m": 0.0,
+              "moving": 0.0,
+              "name": "Бетонный дом",
+              "packed": 1.0,
+              "phase": 0.0,
+              "reactivated": 0.0,
+              "removed": 28.0,
+              "roofs": 2.0,
+              "site": 1.0,
+              "undermined": 0.0
+            }
+          ]
+        },
+        {
+          "settled": 2,
+          "copies": [
+            {
+              "bakes": 4.0,
+              "count": 699.0,
+              "decks": 5.0,
+              "digest": "ffee17501d544437783f1342cf87028fb523c878b8b4203544e7ef440ff85bf7",
+              "hits": 1.0,
+              "lost": 75.0,
+              "lowest_m": 0.0,
+              "moving": 0.0,
+              "name": "Башня",
+              "packed": 1.0,
+              "phase": 0.0,
+              "reactivated": 0.0,
+              "removed": 79.0,
+              "roofs": 2.0,
+              "site": 2.0,
+              "undermined": 0.0
+            },
+            {
+              "bakes": 4.0,
+              "count": 699.0,
+              "decks": 5.0,
+              "digest": "ffee17501d544437783f1342cf87028fb523c878b8b4203544e7ef440ff85bf7",
+              "hits": 1.0,
+              "lost": 75.0,
+              "lowest_m": 0.0,
+              "moving": 0.0,
+              "name": "Башня",
+              "packed": 1.0,
+              "phase": 0.0,
+              "reactivated": 0.0,
+              "removed": 79.0,
+              "roofs": 2.0,
+              "site": 2.0,
+              "undermined": 0.0
+            }
+          ]
+        },
+        {
+          "settled": 2,
+          "copies": [
+            {
+              "bakes": 53.0,
+              "count": 699.0,
+              "decks": 23.0,
+              "digest": "4dde7108177a1779b94e14594d34784cd5f3ee0d15b6ac55b125fbef3c1e9c58",
+              "hits": 2.0,
+              "lost": 234.0,
+              "lowest_m": 0.0,
+              "moving": 0.0,
+              "name": "Башня",
+              "packed": 2.0,
+              "phase": 0.0,
+              "reactivated": 73.0,
+              "removed": 262.0,
+              "roofs": 8.0,
+              "site": 2.0,
+              "undermined": 0.0
+            },
+            {
+              "bakes": 53.0,
+              "count": 699.0,
+              "decks": 23.0,
+              "digest": "4dde7108177a1779b94e14594d34784cd5f3ee0d15b6ac55b125fbef3c1e9c58",
+              "hits": 2.0,
+              "lost": 234.0,
+              "lowest_m": 0.0,
+              "moving": 0.0,
+              "name": "Башня",
+              "packed": 2.0,
+              "phase": 0.0,
+              "reactivated": 73.0,
+              "removed": 262.0,
+              "roofs": 8.0,
+              "site": 2.0,
+              "undermined": 0.0
+            }
+          ]
+        },
+        {
+          "returned": 2,
+          "buildings": [
+            {
+              "bakes": 4.0,
+              "count": 560.0,
+              "decks": 4.0,
+              "digest": "c9cb786e0f373c6474d29653ca4d386c499a59a88b48ff5803bf5bd021c3b307",
+              "hits": 1.0,
+              "lost": 25.0,
+              "lowest_m": 0.0,
+              "moving": 0.0,
+              "name": "Кирпичный дом",
+              "packed": 1.0,
+              "phase": 0.0,
+              "reactivated": 0.0,
+              "removed": 44.0,
+              "roofs": 8.0,
+              "site": 0.0,
+              "undermined": 0.0
+            },
+            {
+              "bakes": 8.0,
+              "count": 275.0,
+              "decks": 2.0,
+              "digest": "70b28738fffe284a8d1f2a18ffebbf144b6e1b3849ee76aa33436469015089c0",
+              "hits": 1.0,
+              "lost": 24.0,
+              "lowest_m": 0.0,
+              "moving": 0.0,
+              "name": "Бетонный дом",
+              "packed": 1.0,
+              "phase": 0.0,
+              "reactivated": 0.0,
+              "removed": 28.0,
+              "roofs": 2.0,
+              "site": 1.0,
+              "undermined": 0.0
+            },
+            {
+              "bakes": 53.0,
+              "count": 699.0,
+              "decks": 23.0,
+              "digest": "4dde7108177a1779b94e14594d34784cd5f3ee0d15b6ac55b125fbef3c1e9c58",
+              "hits": 2.0,
+              "lost": 234.0,
+              "lowest_m": 0.0,
+              "moving": 0.0,
+              "name": "Башня",
+              "packed": 2.0,
+              "phase": 0.0,
+              "reactivated": 73.0,
+              "removed": 262.0,
+              "roofs": 8.0,
+              "site": 2.0,
+              "undermined": 0.0
+            }
+          ]
+        }
+      ]
+    },
+    "saved": {
+      "slot": "earth-pair-d75451920e",
+      "source_sha256": "0cc406d67868188da403d503b771c25cd628c3ae1b1f8cf30b9724e12a05bc45",
+      "server": 5568,
+      "workers": {
+        "A": 6320,
+        "B": 28876
+      },
+      "clients": [
+        "a",
+        "b"
+      ],
+      "logs_checked": 5,
+      "cuts": {},
+      "trace": [
+        {
+          "stage": "restored",
+          "buildings": [
+            {
+              "bakes": 5.0,
+              "count": 560.0,
+              "decks": 5.0,
+              "digest": "291c3321d311f6a7fea77650afac149f0af300f6079a900338842d91f6318121",
+              "hits": 0.0,
+              "lost": 153.0,
+              "lowest_m": -1.79,
+              "moving": 0.0,
+              "name": "Кирпичный дом",
+              "packed": 1.0,
+              "phase": 0.0,
+              "reactivated": 0.0,
+              "removed": 153.0,
+              "roofs": 10.0,
+              "site": 0.0,
+              "undermined": 12.0
+            },
+            {
+              "bakes": 5.0,
+              "count": 560.0,
+              "decks": 5.0,
+              "digest": "291c3321d311f6a7fea77650afac149f0af300f6079a900338842d91f6318121",
+              "hits": 0.0,
+              "lost": 153.0,
+              "lowest_m": -1.79,
+              "moving": 0.0,
+              "name": "Кирпичный дом",
+              "packed": 1.0,
+              "phase": 0.0,
+              "reactivated": 0.0,
+              "removed": 153.0,
+              "roofs": 10.0,
+              "site": 0.0,
+              "undermined": 12.0
+            }
+          ],
+          "terrain": [
+            {
+              "revision": 11,
+              "geometry": "46cc691e24f1ae1f04912b8269966056ab9f41eb9db87bb2dc76f27c4d7bd1b8",
+              "cuts": 11,
+              "pages": 2,
+              "tiles": 36,
+              "last": {},
+              "feedback": "",
+              "ground": 0.0,
+              "local_y": 0.0,
+              "peers": {
+                "b": 0.0
+              },
+              "pitch": -0.3200000000000001
+            },
+            {
+              "revision": 11,
+              "geometry": "46cc691e24f1ae1f04912b8269966056ab9f41eb9db87bb2dc76f27c4d7bd1b8",
+              "cuts": 11,
+              "pages": 2,
+              "tiles": 36,
+              "last": {},
+              "feedback": "",
+              "ground": 0.0,
+              "local_y": 0.0,
+              "peers": {
+                "a": 0.0
+              },
+              "pitch": -0.38
+            }
+          ]
+        },
+        {
+          "stage": "after-pick",
+          "buildings": [
+            {
+              "bakes": 6.0,
+              "count": 560.0,
+              "decks": 5.0,
+              "digest": "f838b9ff109a4ca9bcf59e68f4f6ab8de383e367f5f45f7c9cb640c766c26c4e",
+              "hits": 1.0,
+              "lost": 161.0,
+              "lowest_m": -1.79,
+              "moving": 0.0,
+              "name": "Кирпичный дом",
+              "packed": 2.0,
+              "phase": 0.0,
+              "reactivated": 10.0,
+              "removed": 181.0,
+              "roofs": 10.0,
+              "site": 0.0,
+              "undermined": 12.0
+            },
+            {
+              "bakes": 6.0,
+              "count": 560.0,
+              "decks": 5.0,
+              "digest": "f838b9ff109a4ca9bcf59e68f4f6ab8de383e367f5f45f7c9cb640c766c26c4e",
+              "hits": 1.0,
+              "lost": 161.0,
+              "lowest_m": -1.79,
+              "moving": 0.0,
+              "name": "Кирпичный дом",
+              "packed": 2.0,
+              "phase": 0.0,
+              "reactivated": 10.0,
+              "removed": 181.0,
+              "roofs": 10.0,
+              "site": 0.0,
+              "undermined": 12.0
+            }
+          ],
+          "terrain": [
+            {
+              "revision": 11,
+              "geometry": "46cc691e24f1ae1f04912b8269966056ab9f41eb9db87bb2dc76f27c4d7bd1b8",
+              "cuts": 11,
+              "pages": 2,
+              "tiles": 36,
+              "last": {},
+              "feedback": "",
+              "ground": 0.0,
+              "local_y": 0.0,
+              "peers": {
+                "b": 0.0
+              },
+              "pitch": -0.3200000000000001
+            },
+            {
+              "revision": 11,
+              "geometry": "46cc691e24f1ae1f04912b8269966056ab9f41eb9db87bb2dc76f27c4d7bd1b8",
+              "cuts": 11,
+              "pages": 2,
+              "tiles": 36,
+              "last": {},
+              "feedback": "",
+              "ground": 0.0,
+              "local_y": 0.0,
+              "peers": {
+                "a": 0.0
+              },
+              "pitch": -0.22000000000000008
+            }
+          ]
+        }
+      ],
+      "pages": {
+        "-1_-1_-1.v1": "22448669837eb873437e5a8968c4b0f7840c08d5520db86902964c48ab7c8e63",
+        "-1_0_-1.v1": "a7ef04ae054a659c2ce299028393772c6b857056364d76b121c5b413579df0ca"
+      }
+    },
+    "concurrent_tower_timeout": {
+      "slot": "earth-pair-fa5a198e6f",
+      "source_sha256": "4c4e0ea6679b25c6708ea2b5caa720c121ae155f1a7e24d0a38dba25220d9a7b",
+      "last": {
+        "bakes": 55.0,
+        "count": 699.0,
+        "decks": 21.0,
+        "digest": "e44b12fb1869e7f9b57186d27204c12f2daad40bedf21ffa82dbab263e3d2cd6",
+        "hits": 2.0,
+        "lost": 220.0,
+        "lowest_m": 0.0,
+        "moving": 235.0,
+        "name": "Башня",
+        "packed": 1.0,
+        "phase": 3.0,
+        "reactivated": 74.0,
+        "removed": 240.0,
+        "roofs": 8.0,
+        "site": 2.0,
+        "undermined": 0.0
+      },
+      "limit_s": 35,
+      "passed": false
+    }
+  }
+}
