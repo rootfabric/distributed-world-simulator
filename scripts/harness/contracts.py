@@ -34,7 +34,7 @@ def _validator(schema: dict[str, Any]):
     return Draft202012Validator(schema, format_checker=FormatChecker())
 
 
-def read_json(path: Path) -> dict[str, Any]:
+def read_json_document(path: Path) -> Any:
     def reject_duplicate_keys(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
         value: dict[str, Any] = {}
         for key, item in pairs:
@@ -51,6 +51,11 @@ def read_json(path: Path) -> dict[str, Any]:
         raise
     except (OSError, UnicodeError, json.JSONDecodeError) as exc:
         raise ContractValidationError(f"JSON_LOAD_FAILED:{path}:{exc}") from exc
+    return value
+
+
+def read_json(path: Path) -> dict[str, Any]:
+    value = read_json_document(path)
     if not isinstance(value, dict):
         raise ContractValidationError(f"JSON_OBJECT_REQUIRED:{path}")
     return value

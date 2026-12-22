@@ -246,6 +246,26 @@ class ProjectControlValidationTests(unittest.TestCase):
         self.commit({"docs/control/test-only-note.md": "No control state changed.\n"})
         self.assertEqual(self.read(validation.REGISTRY)["registry_generation"], self.validate()["registry_generation"])
 
+    def test_data_arrays_and_multiple_test_paths(self):
+        paths = ["tests/tools/a.py", "tests/runtime/b.gd"]
+        self.commit({"scripts/research/fabric/sample.json": [{"id":"steel"}],
+                     "validation/earth/trial.json": [{"passed":True}],
+                     **{path:"# fixture" for path in paths}})
+        self.assertEqual(sorted(paths), self.validate()["validated_test_evidence_sink_paths"])
+
+    def test_duplicate_in_array_is_rejected(self):
+        self.commit({"validation/earth/trial.json": '[{"a":1,"a":2}]'})
+        with self.assertRaisesRegex(ContractValidationError, "JSON_DUPLICATE_KEY"):
+            self.validate()
+
+    def test_arrays_cannot_replace_control_objects(self):
+        for path in ("config/control/test.json", "validation/harness/test.json"):
+            with self.subTest(path=path):
+                self.commit({path:[]})
+                with self.assertRaisesRegex(ContractValidationError, "JSON_OBJECT_REQUIRED:"+".*"+Path(path).name):
+                    self.validate()
+                self.commit({path:{}})
+
     def test_post_merge_push_checks_new_duplicate_json(self):
         self.commit({"config/control/harness/test-only-evidence.json": '{"subject":1,"subject":2}\n'}, canonical=True)
         with self.assertRaisesRegex(ContractValidationError, "JSON_DUPLICATE_KEY"):

@@ -7,7 +7,7 @@ import subprocess
 from pathlib import Path
 from typing import Any
 
-from .contracts import ContractBundle, ContractValidationError, _validator, read_json
+from .contracts import ContractBundle, ContractValidationError, _validator, read_json, read_json_document
 from .evidence_sink_guard import validate_optional_evidence_sinks
 from .mission import _parse_json_object
 
@@ -60,7 +60,7 @@ def changed_test_paths(root: Path, base: str | None) -> list[str]:
         raw = _git(root, "ls-files", "-z", "--", "tests")
     else:
         raw = _git(root, "diff", "--name-only", "--diff-filter=ACMR", "-z", base, "HEAD", "--", "tests")
-    return [path for path in raw.split("\\0") if path.endswith((".gd", ".py"))]
+    return [path for path in raw.split("\0") if path.endswith((".gd", ".py"))]
 
 
 def validate_generation(root: Path, base: str | None, changed: list[str]) -> int:
@@ -93,8 +93,15 @@ def validate_control(root: Path, *, event_name: str = "", event: dict[str, Any] 
     # The bundle's policy-owned contracts have already had strict duplicate-key
     # parsing and integrity checks. Include their schemas in the printed record.
     for path in sorted(paths):
-        value = read_json(root / path)
-        if "$schema" in value:
+        # Catalogs and trial sequences can be arrays. Control contracts and
+        # schema definitions still require objects. Both readers reject duplicate keys.
+        data_path = (path.startswith(("scripts/research/", "validation/"))
+                     and not path.startswith("validation/harness/")
+                     and ".schema." not in path)
+        value = (read_json_document if data_path else read_json)(root / path)
+        if not isinstance(value, (dict, list)):
+            raise ContractValidationError(f"JSON_CONTAINER_REQUIRED:{path}")
+        if isinstance(value, dict) and "$schema" in value:
             _validator(value).check_schema(value)
         print(f"JSON DUPLICATE-KEY VALIDATION OK: {path}")
     generation = validate_generation(root, base, changed)

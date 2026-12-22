@@ -1,0 +1,27 @@
+{
+  "schema": "distributed_world_simulator.harness_evidence_ledger_reconciliation.v1",
+  "version": 1,
+  "reconciliation_id": "E2026-09-09-V0-MVP-R1-WO-001-EVIDENCE-RECONCILIATION-001",
+  "project_epoch": "E2026-09-09-V0-MVP-R1",
+  "work_order_id": "V0-MVP-R1-WO-001",
+  "authority": "DIRECTOR_REPAIR_EXACT_PINNED_LEGACY_EVIDENCE",
+  "mode": "QUARANTINE_EXACT_IMMUTABLE_MISTYPED_EVIDENCE_MAPS",
+  "reason": "The immutable MVP8 pre-review summary from 918672b63af4fc938465ad726c6290a0be6a2402 uses pending checks and PASS_READY_FOR_FRESH_REVIEW under a final evidence map identity. Retain it as supporting history only. It cannot authorize acceptance or replace independent verdicts.",
+  "constraints": {
+    "quarantine_exact_paths_only": true,
+    "git_blob_pin_required": true,
+    "quarantined_file_must_remain_present": true,
+    "quarantined_file_must_have_single_add_commit": true,
+    "wildcard_paths_forbidden": true,
+    "canonical_evidence_map_schema_unchanged": true,
+    "future_unlisted_evidence_is_authoritative": true
+  },
+  "quarantined_evidence": [
+    {
+      "path": "config/control/harness/executions/E2026-09-09-V0-MVP-R1/evidence/MVP8-EVIDENCE-MAP-90BC1026-R1.v1.json",
+      "git_blob_sha": "9d6d6c676fdca3501ec35b8962c8dca36eaccfd7",
+      "reason": "PRE_REVIEW_STATUS_MISTYPED_AS_CANONICAL_EVIDENCE_MAP"
+    }
+  ],
+  "status": "ACTIVE_RECONCILIATION"
+}
