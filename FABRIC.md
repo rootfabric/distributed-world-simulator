@@ -10,6 +10,7 @@
 
 | Опыт | Запуск в Windows | Что проверить |
 |---|---|---|
+| Изогнутое крыло S1–S5 | [Стенд](PLAY_SHELL.cmd) · [Показ](PLAY_SHELL_DEMO.cmd) · [Устройство](docs/network/PLANET_FABRIC_SHELL_RU.md) | Вмятины, пробоины, контакт с колесом и отрыв болтов |
 | Электромобиль | [Полигон](PLAY_EV.cmd) · [Показ](PLAY_EV_DEMO.cmd) · [Опыт](docs/network/PLANET_FABRIC_EV_RU.md) | Разгон, выстрелы, деформация, потеря привода и пересборка грида |
 | Дома из трёх материалов | [Полигон](PLAY_BUILDINGS.cmd) · [Показ](PLAY_BUILDINGS_DEMO.cmd) · [Замеры](validation/planet-buildings/README.md) | Камень, бетон, сталь. 3 и 5 этажей, удары по несущим стенам |
 | Изгиб балок | [Полигон](PLAY_BEAMS.cmd) · [Результаты](validation/planet-beam/README.md) | Камень, железо, сталь под одинаковыми ударами. Пробел бьёт в центр |
