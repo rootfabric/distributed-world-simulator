@@ -1,0 +1,25 @@
+{
+  version: '4.7.1.stable.double.custom_build.a13da4feb',
+  raw: {
+    code: 0,
+    stdout: '4.7.1.stable.double.custom_build.a13da4feb\r\n',
+    stderr: '',
+    timedOut: false
+  }
+}
+managed godot-1
+{"auto":false,"busy":false,"contact":0,"debug":false,"energy":[0,0],"fired":0,"ids":["steel","stone"],"inspect":true,"misses":0,"panels":[{"bakes":0,"depth":0,"hits":0,"lost":0,"rebuilt":0,"tiles":0},{"bakes":0,"depth":0,"hits":0,"lost":0,"rebuilt":0,"tiles":0}],"peak":0,"shots":0,"stacked":true,"stage":0,"tool":1,"total":3015.264,"visits":0}
+{"auto":true,"busy":true,"contact":3,"debug":false,"energy":[27525.12,15482.88],"fired":3,"ids":["steel","stone"],"inspect":true,"misses":0,"panels":[{"bakes":3,"depth":0.0558941419528273,"hits":3,"lost":145,"rebuilt":31,"tiles":16},{"bakes":3,"depth":0.0684916396561987,"hits":3,"lost":0,"rebuilt":28,"tiles":16}],"peak":1,"shots":3,"stacked":true,"stage":3,"tool":2,"total":3015.264,"visits":162}
+{"auto":true,"busy":true,"contact":3,"debug":false,"energy":[0,1200],"fired":4,"ids":["steel","stone"],"inspect":true,"misses":0,"panels":[{"bakes":3,"depth":0.0558941419528273,"hits":3,"lost":145,"rebuilt":31,"tiles":0},{"bakes":4,"depth":0.0748406829090685,"hits":4,"lost":0,"rebuilt":36,"tiles":8}],"peak":1,"shots":4,"stacked":true,"stage":4,"tool":1,"total":3015.264,"visits":412}
+{"auto":false,"busy":false,"contact":4,"debug":false,"energy":[43264,24336],"fired":6,"ids":["steel","stone"],"inspect":true,"misses":1,"panels":[{"bakes":4,"depth":0.109397671625966,"hits":4,"lost":172,"rebuilt":43,"tiles":12},{"bakes":5,"depth":0.16,"hits":5,"lost":18,"rebuilt":40,"tiles":4}],"peak":1,"shots":5,"stacked":true,"stage":7,"tool":6,"total":3015.264,"visits":583}
+{"auto":false,"busy":false,"contact":4,"debug":false,"energy":[43264,24336],"fired":6,"ids":["steel","stone"],"inspect":false,"misses":1,"panels":[{"bakes":4,"depth":0.109397671625966,"hits":4,"lost":172,"rebuilt":43,"tiles":12},{"bakes":5,"depth":0.16,"hits":5,"lost":18,"rebuilt":40,"tiles":4}],"peak":1,"shots":5,"stacked":true,"stage":7,"tool":6,"total":3015.264,"visits":583}
+{"auto":false,"busy":false,"contact":0,"debug":false,"energy":[0,0],"fired":0,"ids":["glass","card"],"inspect":true,"misses":0,"panels":[{"bakes":0,"depth":0,"hits":0,"lost":0,"rebuilt":0,"tiles":0},{"bakes":0,"depth":0,"hits":0,"lost":0,"rebuilt":0,"tiles":0}],"peak":0,"shots":0,"stacked":false,"stage":0,"tool":1,"total":151.6032,"visits":583}
+{"auto":true,"busy":false,"contact":0,"debug":false,"energy":[216,216],"fired":2,"ids":["glass","card"],"inspect":true,"misses":0,"panels":[{"bakes":1,"depth":0,"hits":1,"lost":0,"rebuilt":8,"tiles":8},{"bakes":1,"depth":0.109071094348698,"hits":1,"lost":0,"rebuilt":9,"tiles":9}],"peak":2,"shots":2,"stacked":false,"stage":1,"tool":0,"total":151.6032,"visits":583}
+{"auto":false,"busy":false,"contact":0,"debug":false,"energy":[67600,67600],"fired":14,"ids":["glass","card"],"inspect":true,"misses":2,"panels":[{"bakes":7,"depth":0,"hits":7,"lost":106,"rebuilt":55,"tiles":6},{"bakes":5,"depth":0.208545289906328,"hits":5,"lost":133,"rebuilt":42,"tiles":6}],"peak":2,"shots":12,"stacked":false,"stage":8,"tool":6,"total":151.6032,"visits":900}
+{"auto":false,"busy":false,"contact":0,"debug":false,"energy":[0,0],"fired":0,"ids":["card","stone"],"inspect":true,"misses":0,"panels":[{"bakes":0,"depth":0,"hits":0,"lost":0,"rebuilt":0,"tiles":0},{"bakes":0,"depth":0,"hits":0,"lost":0,"rebuilt":0,"tiles":0}],"peak":0,"shots":0,"stacked":false,"stage":0,"tool":1,"total":2716.4928,"visits":900}
+{"auto":false,"busy":false,"contact":6,"debug":false,"energy":[768,432],"fired":6,"ids":["steel","stone"],"inspect":true,"misses":0,"panels":[{"bakes":6,"depth":0.00306353605070229,"hits":6,"lost":0,"rebuilt":24,"tiles":4},{"bakes":6,"depth":0.00306353605070229,"hits":6,"lost":0,"rebuilt":24,"tiles":4}],"peak":3,"shots":6,"stacked":true,"stage":0,"tool":1,"total":3015.264,"visits":1014}
+{"auto":false,"busy":false,"contact":4,"debug":false,"energy":[0,43008],"fired":6,"ids":["steel","stone"],"inspect":true,"misses":0,"panels":[{"bakes":4,"depth":0.362488131447059,"hits":4,"lost":571,"rebuilt":64,"tiles":0},{"bakes":6,"depth":0.16,"hits":6,"lost":145,"rebuilt":88,"tiles":12}],"peak":1,"shots":6,"stacked":true,"stage":0,"tool":2,"total":3015.264,"visits":1265}
+{"auto":false,"busy":false,"contact":6,"debug":false,"energy":[43264,24336],"fired":6,"ids":["steel","stone"],"inspect":true,"misses":0,"panels":[{"bakes":6,"depth":0.16,"hits":6,"lost":181,"rebuilt":24,"tiles":4},{"bakes":6,"depth":0.16,"hits":6,"lost":94,"rebuilt":24,"tiles":4}],"peak":1,"shots":6,"stacked":true,"stage":0,"tool":6,"total":3015.264,"visits":1563}
+{"auto":false,"busy":false,"contact":1,"debug":false,"energy":[768,432],"fired":1,"ids":["steel","stone"],"inspect":true,"misses":0,"panels":[{"bakes":1,"depth":0.00306183165676766,"hits":1,"lost":0,"rebuilt":8,"tiles":8},{"bakes":1,"depth":0.00306183165676766,"hits":1,"lost":0,"rebuilt":6,"tiles":6}],"peak":1,"shots":1,"stacked":true,"stage":0,"tool":1,"total":3015.264,"visits":1630}
+INPUT_DONE
+errors []

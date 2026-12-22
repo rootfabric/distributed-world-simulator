@@ -1,0 +1,14 @@
+Godot Engine v4.7.1.stable.double.custom_build.a13da4feb (2026-07-13 21:00:28 UTC) - https://godotengine.org
+
+intact vertical true work 1350.0 halves [6480.0, 6480.0]
+intact vertical false work 2700.0 halves [6480.0, 6480.0]
+loss fresh 60.1171875 after wedge 70.13671875
+intact_us [3054, 2484, 2266, 2377, 2732, 2915, 2378, 2559, 2359, 2303, 15779] work 1350.0
+passable false z 0.54021340484089
+chip_us 7931 kg 12837.65625
+bore_us 22927 kg 9422.05078125 sections 1
+passable true z -1.8341181292742
+wedge_us [2728, 2657, 15888] work 341.015625 halves [4723.41796875, 4698.6328125]
+passable true z -1.8341181292742
+repeat_us 10888
+BREACH_TEST checks 19811 idle_visits 0 errors 0
