@@ -8,8 +8,11 @@ var broken_joints := 0
 
 # Filling a pit must not leave compacted colliders under the new plane.
 # Free affected clusters and let the same solver settle their original IDs.
-func lift_buried_debris() -> bool:
+func lift_buried_debris(previous: Dictionary) -> bool:
+	const Soil = preload("res://scripts/world/earth/earth_excavation.gd")
 	var lift := 0.0
+	var unpacked := false
+	var buried: Array[RigidBody3D] = []
 	for id in clusters.keys():
 		if not clusters.has(id):
 			continue
@@ -17,18 +20,20 @@ func lift_buried_debris() -> bool:
 		if id != c.ids[0]:
 			continue
 		var bounds: AABB = c.at * AABB(-c.dims*0.5,c.dims)
-		if bounds.position.y < -0.015:
+		if bounds.position.y < -0.015 and Soil.overlaps_cut(transform*bounds,previous):
 			_unpack(c,-1,Vector3.ZERO,false)
+			unpacked = true
 	for group in moving:
 		var box: AABB = group.body.transform * AABB(-group.dims*0.5,group.dims)
-		lift = maxf(lift,-box.position.y)
-	if lift <= 0.015:
-		return false
-	for group in moving:
-		var body: RigidBody3D = group.body
+		if box.position.y < -0.015 and Soil.overlaps_cut(transform*box,previous):
+			buried.append(group.body)
+			lift = maxf(lift,-box.position.y)
+	# Keep the relative offsets within the buried pile. Already airborne
+	# sections keep their original motion, including during a collapse.
+	for body in buried:
 		body.position.y += lift + 0.02
 		body.sleeping = false
-	return true
+	return unpacked or not buried.is_empty()
 
 
 func _spawn(ids: Array, loose_pose = null, kick := Vector3.ZERO) -> void:

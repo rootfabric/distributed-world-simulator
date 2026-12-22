@@ -44,7 +44,7 @@ class RemoteMovement extends "res://scripts/runtime/networked_gameplay/services/
 						if scope != "buildings" and p.y < 0.0:
 							p.y = 0.0
 							next.velocity.y = 0.0
-						if p.y >= 0.0:
+						if p.y >= 0.0 and (scope != "voxels" or record.position.y < 0.0):
 							p = clear_of_walls(p,1.78)
 						next.position = {"x":p.x,"y":p.y,"z":p.z}
 					if next.position != record.position and not body.details.changed:

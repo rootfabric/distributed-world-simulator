@@ -117,14 +117,14 @@ func project_excavation(old: Dictionary, next: Dictionary, input: Dictionary, dt
 
 
 # Only used when a reset can rebuild solid geometry around a body.
-static func clear_of_walls(p: Vector3, height: float, margin := 0.0) -> Vector3:
+static func clear_of_walls(p: Vector3, height: float, margin := Vector2.ZERO) -> Vector3:
 	for center: Vector2 in earth_walls:
 		if Vector2(p.x,p.z).distance_to(center) > 10.0:
 			continue
 		for box: AABB in earth_walls[center]:
 			if p.y + height <= box.position.y or p.y >= box.end.y:
 				continue
-			if p.x > box.position.x-margin and p.x < box.end.x+margin and p.z > box.position.z-margin and p.z < box.end.z+margin:
+			if p.x > box.position.x-margin.x and p.x < box.end.x+margin.x and p.z > box.position.z-margin.y and p.z < box.end.z+margin.y:
 				return Vector3(center.x,0.0,center.y+6.0)
 	return p
 

@@ -50,6 +50,21 @@ func open(folder: String) -> bool:
 	return true
 
 
+# Consult the previous sparse field so filling a distant shaft cannot
+# disturb imperfect contacts in an unrelated pile on flat ground.
+static func overlaps_cut(bounds: AABB, previous: Dictionary) -> bool:
+	var lo := Field.tile_of(bounds.position)
+	var hi := Field.tile_of(bounds.end)
+	for x in range(lo.x,hi.x+1):
+		for y in range(lo.y,hi.y+1):
+			for z in range(lo.z,hi.z+1):
+				for cut: Vector4 in previous.get(Vector3i(x,y,z),[]):
+					var p := Vector3(cut.x,cut.y,cut.z)
+					if p.distance_squared_to(p.clamp(bounds.position,bounds.end)) <= cut.w*cut.w:
+						return true
+	return false
+
+
 func reset_terrain() -> bool:
 	if not store.reset():
 		return false

@@ -43,17 +43,26 @@ func _wake(center: Vector3, radius: float) -> void:
 			entry.quiet = 0
 
 
-func restore_contacts(ground_reset: bool) -> void:
+func restore_contacts(scope: String, previous: Dictionary) -> void:
 	const Movement = preload("res://scripts/runtime/networked_gameplay/services/player_movement_service.gd")
 	for entry in bodies.values():
 		var body: RigidBody3D = entry.body
 		var p: Vector3 = soil.map.inverse(body.position)
 		var radius: float = entry.radius
 		var restored := p
-		if ground_reset and p.y < 0.0:
-			restored.y = radius + 0.05
-		var feet := restored - Vector3.UP*radius
-		var clear := Movement.clear_of_walls(feet,2*radius,maxf(0.0,radius-0.25))
+		var size: Vector3 = Grips.PROFILES[entry.release.key].bounds
+		var bounds: AABB = body.transform*AABB(-size*0.5,size)
+		var up: Vector3 = soil.map.basis(p.x,p.z).y
+		var extent := up.abs().dot(bounds.size)*0.5
+		if scope != "buildings" and p.y < extent-0.015 and Soil.overlaps_cut(bounds,previous):
+			restored.y = extent + 0.05
+		elif scope == "voxels":
+			continue
+		# The movement boxes include a 25 cm player margin. Test the actual
+		# item's extents with a small tolerance for normal resting contacts.
+		var feet := restored - Vector3.UP*extent
+		var margin := Vector2(bounds.size.x,bounds.size.z)*0.5 - Vector2.ONE*0.265
+		var clear := Movement.clear_of_walls(feet,2*extent,margin)
 		if clear != feet:
 			restored = clear + Vector3.UP*(radius+0.05)
 		if restored != p:

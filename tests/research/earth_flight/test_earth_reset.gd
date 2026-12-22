@@ -37,6 +37,14 @@ func run() -> void:
 	range_server.setup(true)
 	range_server.bind_terrain(soil)
 	range_server.enable_objects()
+	var crate := {"at":Transform3D(Basis.IDENTITY,Vector3(-5,0.9,-6.9)), "key":"crate","launch":1}
+	range_server.objects.reconcile({"crate":crate})
+	for tick in 320:
+		await physics_frame
+	var body_at_wall: RigidBody3D = range_server.objects.bodies.crate.body
+	var at_wall := body_at_wall.transform
+	check(range_server.reset_range("voxels") and body_at_wall.transform == at_wall,"keep crate by wall")
+	range_server.objects.reconcile({})
 	var row := {"transport_session_id":"one","orientation_yaw":0.0,"position":{"x":-5.0,"y":0.0,"z":-7.98}}
 	check(soil.dig("a",row,-1.4,1).has("data"),"undermine")
 	check(range_server.reset_range("buildings"),"restore on undermined ground")
@@ -69,6 +77,25 @@ func run() -> void:
 	for frame in range_server.join_frames():
 		check(frame.stats.removed == 0 and frame.stats.hits == 0 and frame.stats.moving == 0,"pristine late join")
 	check(range_server.join_frames().size() == 3,"three houses")
+	check(soil.dig("c",row,-1.4,3).has("data"),"excavate before mid-air reset")
+	var checked_air := false
+	for tick in 200:
+		await physics_frame
+		var below := false
+		var airborne := {}
+		for group in range_server.houses[0].moving:
+			var box: AABB = group.body.transform * AABB(-group.dims*0.5,group.dims)
+			if box.position.y < -0.1:
+				below = true
+			elif box.position.y > 0.2:
+				airborne[group.body] = group.body.transform
+		if below and not airborne.is_empty():
+			check(range_server.reset_range("voxels"),"fill during collapse")
+			for body in airborne:
+				check(body.transform == airborne[body],"unaffected flight")
+			checked_air = true
+			break
+	check(checked_air,"mixed airborne and submerged sections")
 	range_server.free()
 	print("EARTH_RESET ", "FAIL" if failed else "PASS")
 	quit(int(failed))

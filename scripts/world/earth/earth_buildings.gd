@@ -75,6 +75,9 @@ func _new_house(index: int) -> Home:
 
 
 func reset_range(scope: String) -> bool:
+	if scope not in ["voxels","buildings","all"]:
+		return false
+	var previous: Dictionary = _soil.field.cuts
 	var ground := scope != "buildings"
 	var rebuild := scope != "voxels"
 	if ground and not _soil.reset_terrain():
@@ -91,12 +94,12 @@ func reset_range(scope: String) -> bool:
 		_rebuild_ground({})
 	else:
 		for i in houses.size():
-			if houses[i].lift_buried_debris():
+			if houses[i].lift_buried_debris(previous):
 				_activate(i)
 	for i in houses.size():
 		_publish(i)
 	if objects != null:
-		objects.restore_contacts(ground)
+		objects.restore_contacts(scope,previous)
 	return true
 
 
