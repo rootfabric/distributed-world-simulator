@@ -1,0 +1,23 @@
+{
+  version: '4.7.1.stable.double.custom_build.a13da4feb',
+  raw: {
+    code: 0,
+    stdout: '4.7.1.stable.double.custom_build.a13da4feb\r\n',
+    stderr: '',
+    timedOut: false
+  }
+}
+managed godot-1
+{"bakes":0,"bolts":4,"demo":0,"fired":0,"heat":false,"hits":0,"jam":false,"lost":0,"mass":19.1690639921893,"motor":true,"parts":0,"peak":0,"rpm":52,"salvo":0,"y":0}
+{"bakes":0,"bolts":4,"demo":0,"fired":0,"heat":false,"hits":0,"jam":false,"lost":0,"mass":19.1690639921893,"motor":false,"parts":0,"peak":0,"rpm":0,"salvo":0,"y":0}
+{"bakes":12,"bolts":4,"demo":0,"fired":1,"heat":false,"hits":1,"jam":false,"lost":22,"mass":18.8102692006935,"motor":false,"parts":0,"peak":0.17,"rpm":0,"salvo":1,"y":0}
+{"bakes":12,"bolts":4,"demo":0,"fired":2,"heat":false,"hits":1,"jam":false,"lost":22,"mass":18.8102692006935,"motor":false,"parts":0,"peak":0.17,"rpm":0,"salvo":1,"y":0}
+{"bakes":12,"bolts":4,"demo":0,"fired":2,"heat":true,"hits":1,"jam":false,"lost":22,"mass":18.8102692006935,"motor":false,"parts":0,"peak":0.17,"rpm":0,"salvo":1,"y":0}
+{"bakes":31,"bolts":4,"demo":0,"fired":4,"heat":false,"hits":4,"jam":false,"lost":0,"mass":19.1690639921893,"motor":true,"parts":0,"peak":0.237435005774076,"rpm":52,"salvo":3,"y":0}
+{"bakes":34,"bolts":4,"demo":217,"fired":3,"heat":false,"hits":3,"jam":false,"lost":22,"mass":18.8080900638899,"motor":true,"parts":0,"peak":0.22956330910658,"rpm":52,"salvo":1,"y":0}
+{"bakes":46,"bolts":4,"demo":351,"fired":4,"heat":false,"hits":4,"jam":true,"lost":22,"mass":18.8080900638899,"motor":true,"parts":0,"peak":0.22956330910658,"rpm":0,"salvo":1,"y":0}
+{"bakes":46,"bolts":1,"demo":574,"fired":7,"heat":false,"hits":7,"jam":true,"lost":22,"mass":18.8080900638899,"motor":true,"parts":0,"peak":0.22956330910658,"rpm":0,"salvo":1,"y":0}
+{"bakes":47,"bolts":0,"demo":0,"fired":8,"heat":false,"hits":8,"jam":false,"lost":22,"mass":0,"motor":true,"parts":1,"peak":0.22956330910658,"rpm":52,"salvo":1,"y":0.191574353226748}
+{"bakes":0,"bolts":4,"demo":0,"fired":0,"heat":false,"hits":0,"jam":false,"lost":0,"mass":19.1690639921893,"motor":true,"parts":0,"peak":0,"rpm":18.2,"salvo":0,"y":0}
+INPUT_DONE
+errors []
