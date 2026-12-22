@@ -80,6 +80,10 @@ func bind_dig_surface(anchor: Transform3D, mask: ImageTexture) -> ShaderMaterial
 		return null
 	var ground: ShaderMaterial = _surface.terrain.material_override
 	ground.set_shader_parameter("dig_mask", mask)
+	# Clip both passes to the same patch, inside the half-cell mesh rim.
+	var patch: AABB = preload("hill/hill_field.gd").PATCH.grow(-0.25)
+	ground.set_shader_parameter("hill_min",patch.position)
+	ground.set_shader_parameter("hill_max",patch.end)
 	_dig_anchor = anchor
 	_dig_material = ground.duplicate() as ShaderMaterial
 	_dig_material.set_shader_parameter("dig_tile", true)

@@ -123,7 +123,7 @@ func sample(q: Vector3i) -> float:
 		_natural[q] = natural(point)
 	var value: float = _natural[q]
 	if on_hill(point):
-		value = hill.fine_value(q+hill.SHIFT)
+		value = hill.local_value(q+hill.SHIFT)
 		if absf(value) < 0.00002:
 			value = _natural[q]
 	if value < RADIUS:

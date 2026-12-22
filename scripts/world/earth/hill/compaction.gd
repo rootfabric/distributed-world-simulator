@@ -20,7 +20,7 @@ static func apply(field, hit: Vector3, feet: Vector3, pressure := PRESSURE_PA) -
 			if x*x + z*z > 10 or work + pressure * volume > BUDGET_J:
 				continue
 			var q := center + Vector3i(x, 2, z)
-			if not field._inside(q, 2.0) or q.y > 92 or q.y < 11:
+			if not field._inside(q, 0.5) or q.y > field.MAX_Y or q.y < field.MIN_Y + 1:
 				continue
 			var pos: Vector3 = field.ORIGIN + Vector3(q) * field.FINE
 			if Vector2(pos.x - field.SPAWN.x, pos.z - field.SPAWN.z).length() < 1.25:

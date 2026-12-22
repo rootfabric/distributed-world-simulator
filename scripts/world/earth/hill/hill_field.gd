@@ -15,7 +15,14 @@ const SPAWN := Vector3(-5,0,0)
 const REACH := 3.4
 const REACH_EPS := 0.001
 const BRUSH := 0.82
-const CELLS := Vector3i(0,48,0)
+# Only the impact selects the owner. Reserve a full 2 m mesh tile
+# for the displaced brush, its distance band and shared net vertices.
+const LOW := Vector3i(-27,-4,-18)
+const HIGH := Vector3i(-4,8,-3)
+const PATCH := AABB(Vector3(LOW)*2.0,Vector3(HIGH-LOW)*2.0)
+const AREA := AABB(Vector3(LOW+Vector3i.ONE)*2.0,Vector3(HIGH-LOW-2*Vector3i.ONE)*2.0)
+const MIN_Y := int((LOW.y * 2.0 - ORIGIN.y + 0.5) / FINE)
+const MAX_Y := int((HIGH.y * 2.0 - ORIGIN.y - 0.5) / FINE)
 const TITLES := ["Колонна","Консоль","Тонкий свод","Слои","Насыпь","Две опоры"]
 const CENTERS := [-16,-22,-28,-34,-40,-46]
 const NAMES := ["Подкопайте основание","Ударьте снизу","Проверьте прогиб","Вскройте жилу","Уплотните грунт","Снимайте по одной"]
@@ -34,6 +41,7 @@ var blocks := {}
 var accounts := {}
 var receipt := {}
 var _heights := {}
+var planet_cuts := {}
 
 
 static func room(x: float) -> int:
@@ -41,7 +49,7 @@ static func room(x: float) -> int:
 
 
 static func contains(p: Vector3) -> bool:
-	return p.x >= -52 and p.x <= -10 and p.z >= -34 and p.z <= -8 and p.y >= -6 and p.y <= 14
+	return PATCH.has_point(p)
 
 
 # Movement uses the same centres as the rigid hulls. Allow a trapped
@@ -61,7 +69,8 @@ func clearance(feet: Vector3) -> float:
 
 func _inside(q: Vector3i, margin: float) -> bool:
 	var p := ORIGIN + Vector3(q)*FINE
-	return p.x >= -53+margin and p.x <= -9-margin and p.z >= -35+margin and p.z <= -7-margin
+	return p.x >= PATCH.position.x+margin and p.x <= PATCH.end.x-margin \
+		and p.z >= PATCH.position.z+margin and p.z <= PATCH.end.z-margin
 
 
 static func _bounded(v: float) -> float:
@@ -132,10 +141,29 @@ func seed() -> void:
 						changes[q] = -0.125
 
 
+# Existing Earth cuts can straddle the apron. Use their empty space in
+# brush accounting and support queries as well as in the surface mesh.
+func planet_void(q: Vector3i) -> float:
+	var k := q - SHIFT
+	var tile := Vector3i(k.x >> 3,k.y >> 3,k.z >> 3)
+	if not planet_cuts.has(tile):
+		return -INF
+	var p := Vector3(k)*FINE
+	var d := -INF
+	for sphere: Vector4 in planet_cuts[tile]:
+		d = maxf(d,sphere.w - p.distance_to(Vector3(sphere.x,sphere.y,sphere.z)))
+	return d
+
+
+func local_value(q: Vector3i) -> float:
+	return changes[q] if changes.has(q) else base(q)
+
+
 func fine_value(q: Vector3i) -> float:
-	if changes.has(q):
-		return changes[q]
-	return base(q)
+	var d := local_value(q)
+	if not planet_cuts.is_empty():
+		d = maxf(d,planet_void(q))
+	return d
 
 
 func material_at(q: Vector3i) -> String:
@@ -200,11 +228,13 @@ func edit(hit: Vector3, normal: Vector3, feet: Vector3, fill: bool, added := Pac
 				var d := Shape.signed_distance_validated(shape, pos)
 				if d >= FINE:
 					continue
-				if v.y < 21 or v.y > CELLS.y * 2 - 4 or not _inside(v, 2.0):
+				if v.y < MIN_Y or v.y > MAX_Y or not _inside(v, 0.5):
 					if d >= 0.0:
 						continue
 					return {"error": "Граница участка"}
-				var old := fine_value(v)
+				if not planet_cuts.is_empty() and planet_void(v) >= 0.0:
+					continue
+				var old := local_value(v)
 				var updated := _bounded(minf(old, d) if fill else maxf(old, -d))
 				if d == 0.0 or updated == old:
 					continue
@@ -320,7 +350,7 @@ func resolve_motion(support: Dictionary, disturbed: Dictionary, fill: bool, feet
 func reload_spans(feet: Vector3) -> Dictionary:
 	var openings := {}
 	for q in flex:
-		if _inside(q, 2.5) and fine_value(q) < 0 and fine_value(q + Vector3i.DOWN) >= 0:
+		if _inside(q, 1.0) and fine_value(q) < 0 and fine_value(q + Vector3i.DOWN) >= 0:
 			openings[q + Vector3i.DOWN] = null
 	var support := Support.new().compile_edit(self, openings)
 	var tiles := {}
@@ -335,7 +365,7 @@ func strike(hit: Vector3, normal: Vector3, feet: Vector3) -> Dictionary:
 	if not hit.is_finite() or not normal.is_normalized() or (feet + Vector3.UP*1.55).distance_to(hit) > REACH + REACH_EPS:
 		return {"error": "Вне досягаемости"}
 	var q := Vector3i(((hit - normal * FINE * 0.55 - ORIGIN) / FINE).round())
-	if not _inside(q, 2.5) or fine_value(q) >= 0:
+	if not _inside(q, 1.0) or fine_value(q) >= 0:
 		return {"error": "Наведите на нижнюю грань свода"}
 	# A point blow also needs neighbours when a large roof falls back
 	# to the local reduction. Only include exposed columns of this soffit.

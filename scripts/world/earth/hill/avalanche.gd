@@ -18,7 +18,7 @@ func _enqueue(q: Vector3i) -> void:
 	if not field.placed.has(q) or queued.has(q):
 		return
 	var loose: bool = Materials.TYPES[field.placed[q]].get("loose", false) and not field.packing.has(q)
-	if (loose or broken.has(q)) and field._inside(q, 2.0):
+	if (loose or broken.has(q)) and field._inside(q, 0.5):
 		queued[q] = true
 		queue.append(q)
 
@@ -31,7 +31,7 @@ func _wake(q: Vector3i) -> void:
 
 
 func _free(q: Vector3i) -> bool:
-	return vacant.has(q) or (not field.placed.has(q) and field.fine_value(q) >= 0)
+	return vacant.has(q) or (not field.placed.has(q) and field.fine_value(q) >= 0 and field.planet_void(q) < 0)
 
 
 func _position(q: Vector3i) -> Vector3:
@@ -39,7 +39,7 @@ func _position(q: Vector3i) -> Vector3:
 
 
 func _allowed(q: Vector3i) -> bool:
-	if q.y < 4 or not field._inside(q, 2.0):
+	if q.y < 4 or not field._inside(q, 0.5):
 		return false
 	var p := _position(q)
 	return Vector2(p.x - field.SPAWN.x, p.z - field.SPAWN.z).length() >= 1.25 and not field.near_player(p, feet)
