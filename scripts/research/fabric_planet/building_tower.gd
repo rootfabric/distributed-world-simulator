@@ -88,6 +88,9 @@ func _launch(job: Array) -> void:
 	var state: Dictionary = job[5]
 	debris.launch_piece(job[0],job[1],job[2],job[4],state.form,state.torn)
 	debris.active.back().damage_j = state.damage
+	if state.has("opening_work"):
+		# Both halves have now been centred and assigned their actual masses.
+		clashes.separate(debris.active[-2],debris.active[-1],state.opening_work)
 
 
 func _deck_segments() -> int:
@@ -127,6 +130,8 @@ func _queue_panel(parts: Array,body: StaticBody3D,kick: Vector3,spin: Vector3,ti
 	for group in groups:
 		_queue(group,body.transform,kick,spin,tint)
 		pending.back().append({"form":form,"damage":damage,"torn":form!=null and groups.size()>1})
+	if groups.size()==2:
+		pending.back()[5].opening_work = body.get_meta("damage_j")
 
 
 func _bend_attached(body: StaticBody3D,parts: Array,hit: Dictionary,ray: Vector3,energy: float,tint: Color) -> bool:

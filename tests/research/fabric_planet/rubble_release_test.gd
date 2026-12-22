@@ -94,6 +94,13 @@ func rupture() -> void:
 	check(b.debris.active.size()==2,"tear before release")
 	for g in b.debris.active:
 		check(g.form!=null and g.form.work[g.form.work.size()/2]<50,"plastic work released")
+	var a: Dictionary = b.debris.active[0]
+	var other: Dictionary = b.debris.active[1]
+	var axis: Vector3 = (other.body.position-a.body.position).normalized()
+	var speed: float = axis.dot(other.body.linear_velocity-a.body.linear_velocity)
+	var net: float = axis.dot(a.body.linear_velocity*a.kg+other.body.linear_velocity*other.kg)
+	check(speed>0.1 and speed<=2.50001 and absf(net)<0.001,"opening impulse")
+	print("OPEN speed=",speed," net=",net)
 	check(absf(b.balance())<0.001,"torn deck mass")
 
 
