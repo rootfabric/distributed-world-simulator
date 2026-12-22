@@ -109,9 +109,16 @@ func run() -> void:
 				scene.schedule.wake(b)
 			await settle()
 		else:
+			var collapse := []
 			for k in 3:
 				scene._guide()
-				await settle()
+				collapse.append(await settle())
+			var counts := []
+			for b in scene.models:
+				counts.append({"id":b.material_id,"parked":b.debris.parked.size(),
+					"pairs":b.clashes.pairs if "clashes" in b else 0,
+					"bends":b.bends,"splits":b.debris.splits})
+			print("COLLAPSE ",JSON.stringify({"floors":levels,"shots":collapse,"counts":counts}))
 			for b in scene.models:
 				check(b.deck_losses==levels,"base collapse")
 		for b in scene.models:
