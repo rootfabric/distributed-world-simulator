@@ -53,6 +53,19 @@ func patch_test(b: Tower) -> void:
 	print("PATCH ",b.material_id," retained=",kept," built=",rebuilt)
 
 
+func edge_test() -> void:
+	var slab := Slab.new(0)
+	var fragment := Piece.new(slab,[AABB(Vector3(8*Slab.P,6*Slab.P,0),Vector3(3*Slab.P,2*Slab.P,Slab.D))])
+	var inside := [Slab.edge(8,6,true),Slab.edge(11,7,true),Slab.edge(10,8,false)]
+	var outside := [Slab.edge(7,6,true),Slab.edge(8,5,false),Slab.edge(11,7,false),Slab.edge(10,8,true)]
+	for key in inside+outside:
+		slab.bonds[key] = 1.0
+	var skin := fragment.materialize(true)
+	check(skin.bonds.keys()==inside,"clip both crack endpoints, keep perimeter")
+	check(fragment.materialize().bonds.size()==7 and slab.bonds.size()==7,"keep physical history")
+	print("EDGE visible=",skin.bonds.size()," original=",slab.bonds.size())
+
+
 func pile_test() -> void:
 	scene.reset(false)
 	var b := scene.models[2]
@@ -99,6 +112,7 @@ func run() -> void:
 	await physics_frame
 	for b in scene.models:
 		patch_test(b)
+	edge_test()
 	pile_test()
 	budget()
 	print("OPTIMIZATION failures=",errors)

@@ -162,7 +162,12 @@ func materialize(surface_only := false) -> Slab:
 		region = region.intersection(clip.grow(1))
 		for key in s.bonds.keys():
 			var k: int = key>>1
-			if not clip.grow(1).has_point(Vector2i(k%(Slab.NX+1),k/(Slab.NX+1))):
+			# The apron provides samples for vertices on the perimeter.
+			# Keep both endpoints inside the closed vertex bounds.
+			var x := k%(Slab.NX+1)
+			var y := k/(Slab.NX+1)
+			var dy: int = key&1
+			if x<clip.position.x or y<clip.position.y or x+1-dy>clip.end.x or y+dy>clip.end.y:
 				s.bonds.erase(key)
 	for y in range(region.position.y,region.end.y):
 		for i in range(y*Slab.NX+region.position.x,y*Slab.NX+region.end.x):
