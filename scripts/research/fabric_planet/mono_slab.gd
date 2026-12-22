@@ -16,6 +16,7 @@ const MARGIN := 0.000001
 # Detached panels have no anchored bottom row. Keep the largest connected
 # island as the carrier and return the other islands through the usual path.
 var free_panel := false
+var packed_rows := {}
 var rear := {} # back layer of a chip cut out of an already eroded column
 var detached_strain := {}
 var kind: int
@@ -205,22 +206,25 @@ func _components() -> Array:
 
 
 # Equal front/back intervals merge horizontally, then across courses.
-static func pack(ranges: Dictionary, intact_default := false, region := Rect2i(0,0,NX,NY)) -> Array[AABB]:
+static func pack(ranges: Dictionary, intact_default := false, region := Rect2i(0,0,NX,NY),rows := {}) -> Array[AABB]:
 	var out: Array[AABB] = []
 	var fallback := L if intact_default else 0
 	var prior := {}
 	for y in range(region.position.y,region.end.y):
 		var row := {}
-		var x := region.position.x
-		while x<region.end.x:
-			var span: int = ranges.get(y*NX+x,fallback)
-			var start := x
-			x += 1
-			while x<region.end.x and ranges.get(y*NX+x,fallback)==span:
+		if not rows.has(y):
+			var runs: Array[Vector3i] = []
+			var x := region.position.x
+			while x<region.end.x:
+				var span: int = ranges.get(y*NX+x,fallback)
+				var start := x
 				x += 1
-			if not span:
-				continue
-			var key := Vector3i(start,x,span)
+				while x<region.end.x and ranges.get(y*NX+x,fallback)==span:
+					x += 1
+				if span:
+					runs.append(Vector3i(start,x,span))
+			rows[y] = runs
+		for key: Vector3i in rows[y]:
 			if prior.has(key):
 				var id: int = prior[key]
 				var b := out[id]
@@ -229,8 +233,8 @@ static func pack(ranges: Dictionary, intact_default := false, region := Rect2i(0
 				row[key] = id
 			else:
 				row[key] = out.size()
-				var back := span>>4
-				out.append(AABB(Vector3(start*P,y*P,back*DZ),Vector3((x-start)*P,P,((span&15)-back)*DZ)))
+				var back := key.z>>4
+				out.append(AABB(Vector3(key.x*P,y*P,back*DZ),Vector3((key.y-key.x)*P,P,((key.z&15)-back)*DZ)))
 		prior = row
 	return out
 
@@ -256,7 +260,12 @@ func _compile() -> void:
 	var live := {}
 	for id in depth:
 		live[id] = (int(rear.get(id,0))<<4)|(L-depth[id]) if depth[id]<L else 0
-	boxes = pack(live,true)
+	if free_panel:
+		for id in changed:
+			packed_rows.erase(id/NX)
+		boxes = pack(live,true,Rect2i(0,0,NX,NY),packed_rows)
+	else:
+		boxes = pack(live,true)
 	compiles += 1
 	mass = maxf(0,mass)
 	center = moment/mass if mass>MARGIN else Vector3.ZERO

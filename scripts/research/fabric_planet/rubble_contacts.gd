@@ -18,6 +18,8 @@ var queue := []
 var backlog := 0
 var processed := 0
 var max_batch := 0
+var delayed_panels := 0
+var max_panels := 0
 var pending := {}
 var last := {}
 
@@ -151,12 +153,23 @@ func resolve(tower: Node3D) -> void:
 	backlog = maxi(backlog,queue.size())
 	var changed := false
 	var count := 0
+	var panels := 0
 	while count<BUDGET and not queue.is_empty():
-		var hit: Dictionary = queue.pop_front()
+		var hit: Dictionary = queue.front()
 		var body: Node3D = hit.body
 		if not is_instance_valid(body):
+			queue.pop_front()
 			continue
 		var g: Dictionary = body.get_meta("fragment")
+		# A compound panel can publish up to eight detailed patches.
+		# Preserve FIFO and the local contact until its turn comes. Manual
+		# impacts can still consume queued work without waiting for the pile.
+		if g.has("panel"):
+			if panels>=1:
+				delayed_panels += 1
+				break
+			panels += 1
+		queue.pop_front()
 		g.erase("job")
 		var active := body is RigidBody3D
 		var groups: Array = tower.debris.active if active else tower.debris.parked
@@ -172,6 +185,7 @@ func resolve(tower: Node3D) -> void:
 		count += 1
 	processed += count
 	max_batch = maxi(max_batch,count)
+	max_panels = maxi(max_panels,panels)
 	if changed:
 		tower.pile.wake(tower)
 		tower._reactions()

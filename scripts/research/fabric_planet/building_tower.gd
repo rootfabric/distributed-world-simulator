@@ -36,6 +36,21 @@ func setup(cache: Dictionary) -> void:
 	if not cache.has(material_id):
 		cache[material_id] = {}
 	super.setup(cache[material_id])
+	for body in decks.values():
+		_finish(body,_deck_parts())
+	for end in ends.values():
+		_finish(end.body,end.parts)
+
+
+func _finish(body: StaticBody3D,parts: Array) -> void:
+	# Use the same material coordinates before release, in flight and at rest.
+	for node in body.get_children():
+		if node is MeshInstance3D:
+			node.free()
+	var panel: FragmentPanel = FragmentPanel.blank(material_id,parts)
+	var surface := FragmentPanel.Grid.new()
+	surface.compile(panel,panel.source,{},-1)
+	surface.attach(body)
 
 
 func _bearing(level: int) -> Wall:
@@ -88,12 +103,8 @@ func _launch(job: Array) -> void:
 
 
 func _launch_panel(panel: FragmentPanel,parts: Array,pose: Transform3D,kick: Vector3,tint: Color) -> void:
-	var skin := panel if panel.needs_skin() else null
-	debris.launch_piece(parts,pose,kick,tint,skin)
-	var g: Dictionary = debris.active.back()
-	if skin==null:
-		panel.center += pose.affine_inverse()*g.body.position
-	g.panel = panel
+	debris.launch_piece(parts,pose,kick,tint,panel)
+	debris.active.back().panel = panel
 
 
 func _deck_segments() -> int:

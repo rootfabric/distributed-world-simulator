@@ -41,23 +41,33 @@ func _quad(a: Vector3,b: Vector3,c: Vector3,d: Vector3) -> void:
 	vertices.append(c)
 
 
-func build(slab: Slab,region := Rect2i(0,0,Slab.NX,Slab.NY)) -> PackedVector3Array:
-	wall = slab
-	vertices = PackedVector3Array()
-	corners.clear()
+func detail_map(slab: Slab,region := Rect2i(0,0,Slab.NX,Slab.NY)) -> PackedByteArray:
 	# Keep intact rectangles flat. Subdivide only the one-cell apron of
 	# a cut and its interior. Every boundary with a void has a side face.
 	var detailed := PackedByteArray()
 	detailed.resize(Slab.N)
 	var apron := region.grow(1)
-	for id in wall.depth:
+	for id in slab.depth:
 		var x: int = id%Slab.NX
 		var y: int = id/Slab.NX
 		if not apron.has_point(Vector2i(x,y)):
 			continue
+		var left := maxi(x-1,0)
+		var right := mini(x+2,Slab.NX)
 		for j in range(maxi(0,y-1),mini(y+2,Slab.NY)):
-			for i in range(maxi(0,x-1),mini(x+2,Slab.NX)):
-				detailed[j*Slab.NX+i] = 1
+			var base := j*Slab.NX
+			detailed[base+left] = 1
+			detailed[base+left+1] = 1
+			detailed[base+right-1] = 1
+	return detailed
+
+
+func build(slab: Slab,region := Rect2i(0,0,Slab.NX,Slab.NY),detailed := PackedByteArray()) -> PackedVector3Array:
+	wall = slab
+	vertices = PackedVector3Array()
+	corners.clear()
+	if detailed.is_empty():
+		detailed = detail_map(slab,region)
 	var flat := Vector3(1,1,0)
 	for y in range(region.position.y,region.end.y):
 		var x := region.position.x

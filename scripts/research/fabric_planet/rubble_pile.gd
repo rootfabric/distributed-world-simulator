@@ -8,6 +8,7 @@ var members := {}
 var above := {}
 var lost := {}
 var wakes := 0
+var compact_shapes := 0
 
 
 static func member(body: Object,index: int) -> Dictionary:
@@ -79,7 +80,10 @@ func _batch(parent: Node3D,pos: Vector3,shapes: int) -> StaticBody3D:
 func park(parent: Node3D,g: Dictionary) -> void:
 	_supports(g)
 	var old: RigidBody3D = g.body
-	var batch := _batch(parent,old.position,old.get_child_count()-1)
+	# A parked complex member needs only one owner. Concave collision is
+	# static-only. Keep the original convex runs cached for waking.
+	var compact: bool = g.has("panel") and g.panel.shapes.size()>4
+	var batch := _batch(parent,old.position,1 if compact else old.get_shape_owners().size())
 	var node := Node3D.new()
 	node.transform = old.transform
 	parent.add_child(node)
@@ -89,8 +93,16 @@ func park(parent: Node3D,g: Dictionary) -> void:
 	g.batch = batch
 	g.owners = []
 	node.set_meta("fragment",g)
+	if compact:
+		var owner := batch.create_shape_owner(node)
+		batch.shape_owner_set_transform(owner,node.transform)
+		batch.shape_owner_add_shape(owner,g.panel.static_shape())
+		g.owners.append(owner)
+		compact_shapes += 1
 	for child in old.get_children():
 		if child is CollisionShape3D:
+			if compact:
+				continue
 			var owner := batch.create_shape_owner(node)
 			batch.shape_owner_set_transform(owner,node.transform*child.transform)
 			batch.shape_owner_add_shape(owner,child.shape)

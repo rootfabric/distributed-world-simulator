@@ -12,9 +12,16 @@ var scale := Vector3.ONE
 var side := false
 var center := Vector3.ZERO
 var mesh: ArrayMesh
-var trace: TriangleMesh
+const Grid = preload("rubble_grid.gd")
+var trace: Grid
+var inherited := {}
+var dirty := -1
+var collision_rows := {}
 var lines: ArrayMesh
 var shapes := []
+var compound: ConcavePolygonShape3D
+# Share only immutable shape resources, never nodes or owner transforms.
+static var box_cache := {}
 
 
 func _init(slab: Slab,boxes: Array) -> void:
@@ -89,7 +96,13 @@ func child(slab: Slab,boxes: Array):
 
 # Siblings can share an immutable history. Material outside the selected
 # intervals must not reappear or contribute plastic work to a new hit.
-func materialize() -> Slab:
+func footprint() -> Rect2i:
+	var bounds := Cut.bounds(spans)
+	return Rect2i(roundi(bounds.position.x/Slab.P),roundi(bounds.position.y/Slab.P),
+		roundi(bounds.size.x/Slab.P),roundi(bounds.size.y/Slab.P))
+
+
+func materialize(surface_only := false) -> Slab:
 	var metal := source is Steel
 	var s := Steel.new() if metal else Slab.new(source.kind)
 	s.free_panel = true
@@ -100,6 +113,7 @@ func materialize() -> Slab:
 		# The main connected component already has an exact sparse map.
 		# Copy only mutable data, since separated siblings share the source.
 		s.depth = source.depth.duplicate()
+		s.packed_rows = source.packed_rows.duplicate()
 		s.rear = source.rear.duplicate()
 		s.strain = source.strain.duplicate()
 		s.holes = source.holes
@@ -140,9 +154,20 @@ func materialize() -> Slab:
 					s.strain[i] = source.strain[i]
 				elif source.detached_strain.has(i):
 					s.strain[i] = source.detached_strain[i]
-	for i in Slab.N:
-		if empty[i]:
-			s.depth[i] = Slab.L
+	var region := Rect2i(0,0,Slab.NX,Slab.NY)
+	if surface_only:
+		# Only neighbouring columns can contribute to a boundary vertex.
+		# Never use this cropped view for fracture or connectivity.
+		var clip := footprint()
+		region = region.intersection(clip.grow(1))
+		for key in s.bonds.keys():
+			var k: int = key>>1
+			if not clip.grow(1).has_point(Vector2i(k%(Slab.NX+1),k/(Slab.NX+1))):
+				s.bonds.erase(key)
+	for y in range(region.position.y,region.end.y):
+		for i in range(y*Slab.NX+region.position.x,y*Slab.NX+region.end.x):
+			if empty[i]:
+				s.depth[i] = Slab.L
 	s.material_kg = s.mass
 	s.center = s.moment/s.mass
 	return s
@@ -169,7 +194,15 @@ func strike(at: Vector3,energy: float,direction := Vector3.ZERO) -> Dictionary:
 		return {}
 	var result := []
 	if not s.boxes.is_empty():
-		result.append(child(s,s.boxes))
+		var main = child(s,s.boxes)
+		if trace!=null:
+			main.inherited = trace.tiles
+			main.dirty = Grid.mask(s.changed)
+			if footprint()==main.footprint():
+				main.collision_rows = collision_rows.duplicate()
+				for id in s.changed:
+					main.collision_rows.erase(id/Slab.NX)
+		result.append(main)
 	for group in s.fallen:
 		result.append(child(s,group))
 	var action := "Раскол обломка" if s.mass<before else "Трещина"
@@ -201,55 +234,80 @@ func needs_skin() -> bool:
 	return (source is Steel and not source.offset.is_empty()) or not source.bonds.is_empty()
 
 
+func remap_side(points: PackedVector3Array) -> void:
+	if side:
+		for i in points.size():
+			var mapped := _map(points[i],false)
+			points[i] = Vector3(mapped.x,mapped.y,points[i].z)
+
+
 func compile_piece(_parts: Array,centroid: Vector3,tint: Color,_torn: bool):
 	center += centroid
-	var s := source if is_same(spans,source.boxes) else materialize()
-	var skin := Target.Surface.new()
-	var bounds := Cut.bounds(spans)
-	var region := Rect2i(roundi(bounds.position.x/Slab.P),roundi(bounds.position.y/Slab.P),
-		roundi(bounds.size.x/Slab.P),roundi(bounds.size.y/Slab.P))
-	var pts := skin.build(s,region)
-	if s is Steel:
-		s.warp(pts)
-	for i in pts.size():
-		pts[i] = local(pts[i])
-	mesh = Target._mesh(pts,tint)
-	trace = TriangleMesh.new()
-	trace.create_from_faces(pts)
+	var s := source if is_same(spans,source.boxes) or not needs_skin() else materialize(true)
+	trace = Grid.new()
+	trace.compile(self,s,inherited,dirty)
+	inherited = {}
+	for tile: Grid.Patch in trace.tiles.values():
+		if tile.mesh!=null:
+			mesh = tile.mesh
+			break
+	if not needs_skin():
+		shapes = parts()
+		return self
 	if not s.bonds.is_empty():
+		var skin := Target.Surface.new()
+		skin.wall = s
 		var marks := skin.lines(false)
-		for i in marks.size():
-			marks[i] = local(marks[i])
+		remap_side(marks)
 		lines = Target._mesh(marks,Color("352f2b"))
 	# Collision uses merged solid runs. Never bridge a hole. Quantise
 	# plastic displacement only in the solver, not for picking or rendering.
 	var ranges := {}
 	for i in s.depth:
+		if collision_rows.has(i/Slab.NX):
+			continue
 		if s.depth[i]==Slab.L:
 			ranges[i] = 0
 		elif s is Steel:
 			# The signed high bits encode a bin, including reverse dents.
-			ranges[i] = Slab.L+16*roundi(s.offset.get(i,0.0)/0.05)
+			ranges[i] = Slab.L+16*roundi(s.offset.get(i,0.0)/0.075)
 		else:
-			ranges[i] = maxi(1,floori((Slab.L-s.depth[i])/3.0)*3)
-	for box in Slab.pack(ranges,true):
+			ranges[i] = 6 if s.depth[i]<=6 else 1
+	for box in Slab.pack(ranges,true,footprint(),collision_rows):
 		if s is Steel:
-			box.position.z = -roundi(box.position.z/Slab.DZ)*0.05
+			box.position.z = -roundi(box.position.z/Slab.DZ)*0.075
 			box.size.z = Slab.D
 		shapes.append(box_at(box))
 	return self
 
 
 func attach(body: PhysicsBody3D) -> void:
-	for surface in [mesh,lines]:
-		if surface!=null:
-			var visible := MeshInstance3D.new()
-			visible.mesh = surface
-			body.add_child(visible)
+	trace.attach(body)
+	if lines!=null:
+		var visible := MeshInstance3D.new()
+		visible.mesh = lines
+		visible.transform = trace.transform
+		body.add_child(visible)
 	for box: AABB in shapes:
 		var col := CollisionShape3D.new()
-		var shape := BoxShape3D.new()
-		shape.size = box.size*0.985
-		col.shape = shape
+		if not box_cache.has(box.size):
+			var shape := BoxShape3D.new()
+			shape.size = box.size*0.985
+			if box_cache.size()>=256:
+				box_cache.clear()
+			box_cache[box.size] = shape
+		col.shape = box_cache[box.size]
 		col.position = box.get_center()
 		body.add_child(col)
+
+
+func static_shape() -> ConcavePolygonShape3D:
+	if compound==null:
+		var runs := []
+		for box: AABB in shapes:
+			var size := box.size*0.985
+			runs.append(AABB(box.get_center()-size/2,size))
+		compound = ConcavePolygonShape3D.new()
+		compound.backface_collision = true
+		compound.set_faces(Grid.boxes(runs))
+	return compound
