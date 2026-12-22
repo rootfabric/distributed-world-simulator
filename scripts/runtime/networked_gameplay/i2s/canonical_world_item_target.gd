@@ -91,6 +91,15 @@ func _apply_carry_item(key: String, record: Dictionary) -> void:
 func supported_transform(pose: Transform3D) -> Transform3D:
 	if _profile.is_empty() or Support.Movement.earth_floor == null:
 		return pose
+	var terrain = Support.Movement.earth_floor
+	if terrain.rigid_items:
+		# Both the visual and the interaction Area use the same server pose.
+		# Avoid adding the legacy cosmetic flight on top of rigid motion.
+		_soil = terrain
+		_carry_visual.transform = Transform3D.IDENTITY
+		_flight_time = 1.0
+		set_process(false)
+		return terrain.item_poses.get(canonical_item_id,pose)
 	if _soil != Support.Movement.earth_floor or _anchor != pose:
 		if _soil != null:
 			_soil.rebuilt.disconnect(_update_support)
@@ -116,6 +125,13 @@ func _update_support(_tiles: Dictionary) -> void:
 func terrain_status() -> Dictionary:
 	if _soil == null:
 		return {}
+	if _soil.rigid_items:
+		var report: Dictionary = _soil.item_status.get(canonical_item_id,{}).duplicate()
+		if report.is_empty():
+			return {}
+		report["height_m"] = report.mm[1]*0.001
+		report["falling"] = not report.rest
+		return report
 	return {"height_m": _height, "support_m": _settled - Grips.PROFILES[_profile].bounds.y * 0.5,
 		"falling": _height > _settled}
 
@@ -125,7 +141,7 @@ func flight_fraction() -> float:
 
 
 func _process(delta: float) -> void:
-	if _carry_visual == null:
+	if _carry_visual == null or (_soil != null and _soil.rigid_items):
 		set_process(false)
 		return
 	# A slow first render after loading a mesh must not skip the entire arc.

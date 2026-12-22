@@ -6,6 +6,9 @@ const SIDE := Field.CHUNK / Field.TILE
 const OFFSET := Field.FINE * 0.5
 var _shapes := {}
 var _stamps := {}
+var _outer := {}
+var _centers := {}
+const SurfaceNet = preload("res://scripts/research/surface_cave/adaptive_mesh.gd")
 
 
 func setup() -> void:
@@ -19,6 +22,12 @@ func setup() -> void:
 
 
 func rebuild(updated: Dictionary, tiles: Dictionary) -> void:
+	for key in updated:
+		if _outer.has(key):
+			if is_instance_valid(_outer[key]):
+				_outer[key].free()
+			_outer.erase(key)
+			_centers.clear()
 	var blocks := {}
 	for key: Vector3i in updated:
 		var block := Vector2i(floori(float(key.x)/SIDE),floori(float(key.z)/SIDE))
@@ -77,3 +86,48 @@ func _build(block: Vector2i, edits: Array) -> void:
 	mesh.set_faces(faces)
 	node.position = origin
 	node.shape = mesh
+
+
+# Outside the level range, keep a small shell of actual Earth triangles
+# around every free body. Shapes share coordinates and the editing lattice.
+func focus_bodies(points: Array, soil) -> void:
+	var centers := {}
+	for point: Vector3 in points:
+		if absf(point.x)>60 or absf(point.z)>60 or point.y < -128.0:
+			centers[Field.tile_of(point)] = true
+	if centers == _centers:
+		return
+	_centers = centers
+	var needed := {}
+	for c: Vector3i in centers:
+		for x in range(-1,2):
+			for y in range(-1,2):
+				for z in range(-1,2):
+					var key := c+Vector3i(x,y,z)
+					var block := Vector2i(floori(float(key.x)/SIDE),floori(float(key.z)/SIDE))
+					if not _shapes.has(block):
+						needed[key] = true
+	for key in _outer.keys():
+		if not needed.has(key):
+			if is_instance_valid(_outer[key]):
+				_outer[key].free()
+			_outer.erase(key)
+	for key: Vector3i in needed:
+		if _outer.has(key):
+			continue
+		var data: Dictionary = soil.tiles[key] if soil.tiles.has(key) else SurfaceNet.new().build(soil.field,key)
+		_outer[key] = null
+		if data.indices.is_empty():
+			continue
+		var faces := PackedVector3Array()
+		for idx in data.indices:
+			faces.append(data.vertices[idx])
+		var mesh := ConcavePolygonShape3D.new()
+		mesh.backface_collision = true
+		mesh.set_faces(faces)
+		var shape := CollisionShape3D.new()
+		shape.shape = mesh
+		shape.position = Vector3(key)*Field.TILE
+		add_child(shape)
+		_outer[key] = shape
+	soil.field.clear_cache()

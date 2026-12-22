@@ -5,6 +5,7 @@ const EarthSurfaceRenderProjector = preload(
 )
 const RESULT_SCHEMA := "planet_simulator.i2s_earth_item_spatial_projection.v1"
 
+const Movement = preload("res://scripts/runtime/networked_gameplay/services/player_movement_service.gd")
 var _earth_world
 var _anchor_direction: Vector3 = Vector3.ZERO
 
@@ -67,6 +68,13 @@ func project_transform(canonical_transform: Transform3D) -> Dictionary:
 		local_east = local_east.normalized()
 	var local_north := surface_direction.cross(local_east).normalized()
 	var surface_basis := Basis(local_east, surface_direction, -local_north).orthonormalized()
+	# Earth MVP uses geographic metres. The tangent approximation above
+	# belongs to the classic playground and diverges far from the spawn.
+	if Movement.earth_floor != null and Movement.earth_floor.rigid_items:
+		var map = Movement.earth_floor.map
+		surface_direction = map.direction(local_position.x,local_position.z)
+		world_position = map.anchor*(map.point(local_position.x,local_position.y,local_position.z)-map.CENTER)
+		surface_basis = map.anchor*map.basis(local_position.x,local_position.z)
 	var earth_fixed_transform := Transform3D(
 		(surface_basis * canonical_transform.basis).orthonormalized(),
 		world_position

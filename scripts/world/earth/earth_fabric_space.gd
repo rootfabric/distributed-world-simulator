@@ -1,0 +1,186 @@
+extends Node3D
+## One authority for free objects. Inventory owns existence, FABRIC owns the
+## compound shape, the shared Godot space owns motion, including at a handoff.
+const Compiler = preload("res://scripts/world/earth/earth_fabric_compiler.gd")
+const Grips = preload("res://scripts/characters/grip_profiles.gd")
+const Soil = preload("res://scripts/world/earth/earth_excavation.gd")
+const Section = preload("res://scripts/research/fabric_planet/falling_section.gd")
+const Field = Soil.Field
+const G := 9.81
+var soil: Soil
+var ground: StaticBody3D
+var bodies := {}
+var _last := {}
+var _frame := 0
+signal changed(packet: Dictionary)
+signal support_removed(center: Vector3, radius: float)
+
+
+func setup(source: Soil, collider: StaticBody3D) -> void:
+	soil = source
+	ground = collider
+	soil.rigid_items = true
+	soil.item_line_clear = line_clear
+	soil.excavated.connect(_wake)
+
+
+func _wake(center: Vector3, radius: float) -> void:
+	for entry in bodies.values():
+		var body: RigidBody3D = entry.body
+		if body.position.distance_to(center) < radius + 1.5:
+			body.sleeping = false
+			entry.quiet = 0
+
+
+func reconcile(items: Dictionary) -> void:
+	# Called only with a committed M4 world set, never a pending transaction.
+	for id in bodies.keys():
+		var entry: Dictionary = bodies[id]
+		if items.has(id) and items[id] == entry.release:
+			continue
+		var body: RigidBody3D = entry.body
+		var center := body.position
+		body.free()
+		bodies.erase(id)
+		soil.item_poses.erase(id)
+		support_removed.emit(center,entry.radius)
+	for id in items:
+		if not bodies.has(id):
+			_spawn(id,items[id])
+
+
+func _spawn(id: String, item: Dictionary) -> void:
+	var body := RigidBody3D.new()
+	var model := Compiler.build(item.key,body)
+	if not model.success:
+		body.free()
+		push_error("FABRIC_COMPILE_FAILED " + id)
+		return
+	var at: Transform3D = item.at
+	var p := at.origin
+	var basis: Basis = soil.map.basis(p.x,p.z)
+	body.transform = Transform3D(basis*at.basis,soil.map.point(p.x,p.y,p.z))
+	body.gravity_scale = 0
+	body.constant_force = -basis.y * G * body.mass
+	body.continuous_cd = true
+	body.linear_damp = 0.12
+	body.angular_damp = 1.05
+	body.contact_monitor = true
+	body.max_contacts_reported = 24
+	body.set_meta("earth_item",id)
+	if item.launch > 0:
+		var speed: float = (Grips.PROFILES[item.key].range-0.55)/0.55
+		body.linear_velocity = -body.basis.z*speed + basis.y*1.1
+		body.angular_velocity = body.basis.x * -4.0
+	var size: Vector3 = Grips.PROFILES[item.key].bounds
+	bodies[id] = {"body":body,"release":item,"radius":size.length()*0.5,"quiet":0,
+		"terrain":0,"wall":0,"debris":0,"other":0,"strikes":0,"model":model,
+		"anchor":body.position,"stack":false}
+	body.body_entered.connect(_contact.bind(id))
+	add_child(body)
+
+
+func _contact(other: Node, id: String) -> void:
+	if not bodies.has(id) or not is_instance_valid(other):
+		return
+	var entry: Dictionary = bodies[id]
+	if other == ground:
+		entry.terrain += 1
+	elif other.has_meta("earth_item"):
+		entry.other += 1
+	elif other is Section or other.has_meta("earth_pile"):
+		entry.debris += 1
+		entry.stack = true
+	elif other.has_meta("earth_wall"):
+		entry.wall += 1
+
+
+func line_clear(from: Vector3, to: Vector3, target: String) -> bool:
+	# Sweep a grip rather than a zero-width line through a mortar seam.
+	var query := PhysicsShapeQueryParameters3D.new()
+	var grip := SphereShape3D.new()
+	grip.radius = 0.025
+	query.shape = grip
+	query.transform.origin = from
+	query.motion = to-from
+	# Soil is checked analytically by Support.clear_segment. The shaft
+	# of a resting shovel is thinner than this clearance radius.
+	var ignored: Array[RID] = [ground.get_rid()]
+	if bodies.has(target):
+		ignored.append(bodies[target].body.get_rid())
+	query.exclude = ignored
+	var space := get_world_3d().direct_space_state
+	var fractions := space.cast_motion(query)
+	return fractions.size() == 2 and fractions[0] >= 1.0
+
+
+func hit(from: Vector3, direction: Vector3, reach: float) -> String:
+	# Intersect real shapes, so neither masonry nor a buried object can
+	# be struck through the nearer obstacle.
+	var ray := PhysicsRayQueryParameters3D.create(from,from+direction*reach)
+	var result := get_world_3d().direct_space_state.intersect_ray(ray)
+	if result.is_empty() or not result.collider.has_meta("earth_item"):
+		return ""
+	var id: String = result.collider.get_meta("earth_item")
+	if not bodies.has(id):
+		return ""
+	var entry: Dictionary = bodies[id]
+	var body: RigidBody3D = entry.body
+	body.sleeping = false
+	body.apply_impulse((direction+Vector3.UP*0.27)*body.mass*4.2,result.position-body.position)
+	entry.strikes += 1
+	entry.quiet = 0
+	return id
+
+
+func _physics_process(_delta: float) -> void:
+	_frame += 1
+	var points := []
+	for id in bodies:
+		var entry: Dictionary = bodies[id]
+		var body: RigidBody3D = entry.body
+		var p := body.position
+		points.append(p)
+		if entry.stack and p.distance_to(entry.anchor) > 0.10:
+			support_removed.emit(entry.anchor,entry.radius)
+			entry.stack = false
+		if not entry.stack:
+			entry.anchor = p
+		if not body.sleeping:
+			var up := (p-Field.CENTER).normalized()
+			if (up + body.constant_force.normalized()).length_squared() > 1e-12:
+				body.constant_force = -up*G*body.mass
+			var slow := body.linear_velocity.length_squared() < 0.0004 and body.angular_velocity.length_squared() < 0.004
+			entry.quiet = entry.quiet+1 if slow and body.get_contact_count() > 0 else 0
+			if entry.quiet >= 45:
+				body.sleeping = true
+		if body.sleeping and entry.get("rest_at") == body.transform:
+			continue
+		entry["rest_at"] = body.transform if body.sleeping else null
+		var geo: Vector3 = soil.map.inverse(p)
+		var axes: Basis = soil.map.basis(geo.x,geo.z)
+		soil.item_poses[id] = Transform3D(axes.transposed()*body.basis,geo)
+	ground.focus_bodies(points,soil)
+	if _frame % 3 == 0:
+		var packet := snapshot()
+		if packet != _last:
+			_last = packet
+			changed.emit(packet)
+
+
+func snapshot() -> Dictionary:
+	var rows := {}
+	for id in bodies:
+		if not soil.item_poses.has(id):
+			continue
+		var entry: Dictionary = bodies[id]
+		var body: RigidBody3D = entry.body
+		var at: Transform3D = soil.item_poses[id]
+		var p := (at.origin * 1000.0).round()
+		var q := at.basis.get_rotation_quaternion()
+		var model: Dictionary = entry.model
+		rows[id] = {"mm":[int(p.x),int(p.y),int(p.z)],"q":[roundi(q.x*100000),roundi(q.y*100000),
+			roundi(q.z*100000),roundi(q.w*100000)],"rest":body.sleeping,"speed_mm":roundi(body.linear_velocity.length()*1000),
+			"ground":entry.terrain,"wall":entry.wall,"debris":entry.debris,"other":entry.other,
+			"strikes":entry.strikes,"parts":model.parts,"bonds":model.bonds,"grams":roundi(model.kg*1000)}
+	return {"objects":rows}

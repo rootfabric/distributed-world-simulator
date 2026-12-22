@@ -37,10 +37,12 @@ static func center_y(anchor: Transform3D, bounds: Vector3, releasing := false) -
 	return snappedf(highest, 0.001) + half.y
 
 
-static func clear_segment(a: Vector3, b: Vector3) -> bool:
+static func clear_segment(a: Vector3, b: Vector3, target := "") -> bool:
 	var soil = Movement.earth_floor
 	var start: Vector3 = soil.map.point(a.x, a.y, a.z)
 	var end: Vector3 = soil.map.point(b.x, b.y, b.z)
+	if soil.item_line_clear.is_valid() and not soil.item_line_clear.call(start,end,target):
+		return false
 	var steps := maxi(1, ceili(a.distance_to(b) / 0.08))
 	for i in range(1, steps + 1):
 		if soil.distance(start.lerp(end, float(i) / steps)) < -0.005:

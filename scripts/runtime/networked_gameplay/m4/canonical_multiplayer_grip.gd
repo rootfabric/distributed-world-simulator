@@ -27,17 +27,32 @@ func _earth_grip_context(command: String, payload: Dictionary, context: Dictiona
 		if item.location.kind != "WORLD":
 			return context
 		pose = PlayableStateCodec.transform_from_dto(item.transform)
-		pose.origin.y = Support.center_y(pose, bounds)
+		var soil = Support.Movement.earth_floor
+		if soil.rigid_items:
+			var id := str(payload.item_id)
+			if not soil.item_poses.has(id):
+				resolved["terrain_blocked"] = true
+				return resolved
+			pose = soil.item_poses[id]
+			resolved["physical_target"] = PlayableStateCodec.create_transform_dto(pose)
+		else:
+			pose.origin.y = Support.center_y(pose, bounds)
 		if origin.distance_to(pose.origin) <= 3.7:
-			resolved["terrain_blocked"] = not Support.clear_segment(origin, pose.origin)
+			resolved["terrain_blocked"] = not Support.clear_segment(origin, pose.origin, str(payload.item_id))
 	else:
 		var reach: float = Grips.PROFILES[key].range if command == "grip.throw" else SANDBOX_DROP_DISTANCE_M
+		var dynamic: bool = Support.Movement.earth_floor.rigid_items
+		if dynamic and command == "grip.throw":
+			reach = 0.55
 		var landing := _server_world_transform(context, reach, bounds.y * 0.5)
 		if not landing.success:
 			return context
 		pose = PlayableStateCodec.transform_from_dto(landing.details.transform)
 		pose.origin.y = origin.y
 		resolved["terrain_blocked"] = not Support.clear_segment(origin, pose.origin)
+		if dynamic:
+			resolved["physical_release"] = PlayableStateCodec.create_transform_dto(pose)
+			return resolved
 		pose.origin.y = Support.center_y(pose, bounds, true)
 		if not is_finite(pose.origin.y):
 			resolved["terrain_blocked"] = true
@@ -79,16 +94,35 @@ func earth_carried_ids(actor: String) -> Array:
 	return ids
 
 
+# M4 alone adds/removes world bodies. The transform is a release point,
+# not the moving target used to judge pickup distance.
+func earth_world_items() -> Dictionary:
+	var items := {}
+	for id in _items:
+		var item: Dictionary = _items[id]
+		var key := Grips.kind(item)
+		if not key.is_empty() and item.location.kind == "WORLD":
+			items[id] = {"key":key, "at":PlayableStateCodec.transform_from_dto(item.transform),
+				"launch":int(item.get("launch_ms",0))}
+	return items
+
+
 # Keep the vertical interval from each world release to its first support
 # resident. Each focus includes a page of lookahead in the fall direction.
 func add_earth_item_focus(points: Array) -> void:
 	var soil = Support.Movement.earth_floor
-	for item: Dictionary in _items.values():
+	for id in _items:
+		var item: Dictionary = _items[id]
 		var key := Grips.kind(item)
 		if key.is_empty() or item.location.kind != "WORLD":
 			continue
 		var anchor := PlayableStateCodec.transform_from_dto(item.transform)
 		var p := anchor.origin
+		if soil.rigid_items:
+			if soil.item_poses.has(id):
+				p = soil.item_poses[id].origin
+			points.append(soil.map.point(p.x,p.y,p.z))
+			continue
 		var support := Support.center_y(anchor,Grips.PROFILES[key].bounds)
 		var up: Vector3 = soil.map.basis(p.x,p.z).y
 		var top: Vector3 = soil.map.point(p.x,p.y,p.z)
@@ -151,7 +185,9 @@ func _execute(actor: String, command: String, payload: Dictionary, context: Dict
 				return landing
 			if context.get("terrain_blocked", false):
 				return _failure("ITEM_INTERACTION_OCCLUDED")
-			if context.has("terrain_y"):
+			if context.has("physical_release"):
+				landing.details.transform = context.physical_release
+			elif context.has("terrain_y"):
 				var pose := PlayableStateCodec.transform_from_dto(landing.details.transform)
 				pose.origin.y = context.terrain_y
 				landing.details.transform = PlayableStateCodec.create_transform_dto(pose)

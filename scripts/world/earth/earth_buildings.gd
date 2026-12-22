@@ -3,7 +3,7 @@ extends Node3D
 # A single drawing is shared by picking, collision and both client projections.
 const Plan = preload("res://scripts/world/earth/earth_building_plan.gd")
 const MeshBatch = preload("res://scripts/research/fabric_planet/house_mesh.gd")
-const Home = preload("res://scripts/research/fabric_planet/house.gd")
+const Home = preload("res://scripts/world/earth/earth_fabric_house.gd")
 const Movement = preload("res://scripts/runtime/networked_gameplay/services/player_movement_service.gd")
 const SITES := [Vector3(-6.6, 0, -10), Vector3(6.6, 0, -12), Vector3(18, 0, -18)]
 const TITLES := ["Кирпичный дом", "Бетонный дом", "Башня"]
@@ -14,6 +14,7 @@ const Ground = preload("res://scripts/world/earth/earth_terrain_collider.gd")
 const Excavation = preload("res://scripts/world/earth/earth_excavation.gd")
 var _ground: Ground
 var _soil: Excavation
+var objects = null
 var _undermined := [0,0,0]
 signal changed(packet: Dictionary)
 var plans := []
@@ -48,6 +49,8 @@ func setup(authority: bool) -> void:
 			home.position = SITES[index]
 			add_child(home)
 			home.setup(plan,false)
+			home.shell.set_meta("earth_wall",true)
+			home.pile.set_meta("earth_pile",true)
 			houses.append(home)
 		else:
 			var model := MeshBatch.new()
@@ -68,6 +71,13 @@ func bind_terrain(soil: Excavation) -> void:
 	soil.rebuilt.connect(_rebuild_ground)
 	soil.excavated.connect(_wake_debris)
 	_rebuild_ground(soil.tiles)
+
+
+func enable_objects() -> void:
+	objects = preload("res://scripts/world/earth/earth_fabric_space.gd").new()
+	add_child(objects)
+	objects.setup(_soil,_ground)
+	objects.support_removed.connect(_wake_debris)
 
 
 func add_focus(points: Array) -> void:
@@ -207,6 +217,11 @@ func strike(actor: String, row: Dictionary, pitch: float, serial: int) -> Dictio
 	var eye := Vector3(row.position.x, row.position.y + 1.65, row.position.z)
 	var look := Basis(Vector3.UP, float(row.orientation_yaw)) * Basis(Vector3.RIGHT, pitch)
 	var swing := {"actor":actor, "site":-1, "serial":serial}
+	if objects != null:
+		var object_id: String = objects.hit(eye,-look.z,REACH)
+		if not object_id.is_empty():
+			swing["item"] = object_id
+			return swing
 	for i in houses.size():
 		var from: Vector3 = eye - SITES[i]
 		if absf(from.x) > 8.0 or absf(from.z) > 8.0:
@@ -287,6 +302,7 @@ func pack_state(index: int, state: Dictionary) -> Dictionary:
 	var stats := {"site":index, "name":TITLES[index], "count":n, "hits":state.hits,
 		"removed":removed, "moving":state.moving, "phase":state.phase, "lost":state.lost,
 		"decks":state.decks, "roofs":state.roofs, "bakes":state.bakes, "packed":state.packed,
+		"broken_joints":houses[index].broken_joints,
 		"undermined":_undermined[index],"reactivated":state.wake,"lowest_m":lowest,
 		"digest":blob.sha256_text()}
 	return {"stats":stats, "blob":blob}

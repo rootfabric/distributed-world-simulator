@@ -95,6 +95,9 @@ func _handle_message(payload: Dictionary) -> void:
 		"EARTH_DIG_MISS":
 			if earth_soil != null:
 				earth_dig_event.emit(payload)
+		"EARTH_OBJECTS":
+			if earth_soil != null and payload.get("objects") is Dictionary:
+				earth_soil.receive_objects(payload.objects)
 		"EARTH_HOUSE_FRAME":
 			if OS.get_environment("DWS_EARTH_MVP") == "1" and payload.get("stats") is Dictionary:
 				earth_frames[int(payload.stats.site)] = payload

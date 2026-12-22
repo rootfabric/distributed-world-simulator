@@ -91,6 +91,15 @@ func _send_house_frame(peer: String, packet: Dictionary) -> void:
 	_send_on_channel(peer, "EARTH_HOUSE_FRAME", packet, RealtimeChannelPolicy.RESYNC, "RELIABLE_ORDERED")
 
 
+func _send_objects(peer: String, packet: Dictionary) -> void:
+	_send_on_channel(peer, "EARTH_OBJECTS", packet, RealtimeChannelPolicy.RESYNC, "RELIABLE_ORDERED")
+
+
+func _broadcast_objects(packet: Dictionary) -> void:
+	for peer in _peer_to_player:
+		_send_objects(peer, packet)
+
+
 func _broadcast_house_frame(packet: Dictionary) -> void:
 	for peer in _peer_to_player:
 		_send_house_frame(peer, packet)
@@ -158,6 +167,8 @@ func setup(config: Dictionary) -> Dictionary:
 			_earth_soil.sample_region = _sample_excavation
 			_earth_houses.Movement.earth_floor = _earth_soil
 			_earth_houses.bind_terrain(_earth_soil)
+			_earth_houses.enable_objects()
+			_earth_houses.objects.changed.connect(_broadcast_objects)
 	return result
 
 func _run_fixed_tick(server_tick: int) -> void:
@@ -168,6 +179,9 @@ func _run_fixed_tick(server_tick: int) -> void:
 		return
 	_spatial_link.tick = server_tick
 	super._run_fixed_tick(server_tick)
+	if _earth_houses != null and _p1b_item_pending.is_empty() and _outpost.pending.is_empty():
+		var graph = _service.get_canonical_item_graph_port()
+		_earth_houses.objects.reconcile(graph.earth_world_items())
 	if server_tick % 6 == 0 and not _spatial_link.failed:
 		_send_spatial_frame(server_tick)
 	if _spatial_link.failed:
@@ -404,6 +418,7 @@ func _publish_join_replica_extensions(peer_id: String) -> void:
 	# Keep resources on the same reliable RESYNC stream after a successful ACK.
 	_send_resource_snapshot(peer_id, "PLAYER_JOINED")
 	if _earth_houses != null:
+		_send_objects(peer_id,_earth_houses.objects.snapshot())
 		for frame in _earth_houses.join_frames():
 			_send_house_frame(peer_id, frame)
 		for packet in _earth_soil.join_frames():

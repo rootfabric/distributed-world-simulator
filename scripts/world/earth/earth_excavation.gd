@@ -14,6 +14,26 @@ var sample_region: Callable
 var revision := 0
 var tiles := {}
 var active_cuts := 0
+var rigid_items := false
+var item_line_clear: Callable
+var item_poses := {}
+var item_status := {}
+
+
+func receive_objects(rows: Dictionary) -> void:
+	var poses := {}
+	for id in rows:
+		var row: Dictionary = rows[id]
+		var p: Array = row.mm
+		var q: Array = row.q
+		if p.size() != 3 or q.size() != 4:
+			return
+		var rotation := Quaternion(q[0],q[1],q[2],q[3]).normalized()
+		poses[id] = Transform3D(Basis(rotation),Vector3(p[0],p[1],p[2])*0.001)
+	rigid_items = true
+	item_poses = poses
+	item_status = rows
+
 var _digests := {}
 var _last_serial := {}
 var _last_ms := {}

@@ -377,7 +377,10 @@ func _execute(actor: String, kind: String, payload: Dictionary, context: Diction
 func _validate_world_item_interaction(item: Dictionary, context: Dictionary, maximum_distance: float) -> Dictionary:
 	# Both the grip reach check and the subsequent inventory transaction
 	# must see the same settled target, without mutating M4 on rejection.
-	if context.has("terrain_y") and not Grips.kind(item).is_empty():
+	if context.has("physical_target") and not Grips.kind(item).is_empty():
+		item = item.duplicate()
+		item.transform = context.physical_target
+	elif context.has("terrain_y") and not Grips.kind(item).is_empty():
 		item = item.duplicate()
 		var pose := PlayableStateCodec.transform_from_dto(item.transform)
 		pose.origin.y = context.terrain_y

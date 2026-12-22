@@ -1,0 +1,68 @@
+extends SceneTree
+
+const Buildings = preload("res://scripts/world/earth/earth_buildings.gd")
+const Soil = preload("res://scripts/world/earth/earth_excavation.gd")
+const CRATE := "item/grip/crate/1"
+const LAMP := "item/grip/lamp/1"
+var failed := false
+var server := Buildings.new()
+var soil := Soil.new()
+
+
+func check(value: bool, label: String) -> void:
+	if not value:
+		push_error(label)
+		failed = true
+
+
+func _initialize() -> void:
+	run.call_deferred()
+
+
+func run() -> void:
+	root.add_child(server)
+	server.setup(true)
+	server.bind_terrain(soil)
+	server.enable_objects()
+	Buildings.Movement.earth_floor = soil
+	var space = server.objects
+	var crate := {"at":Transform3D(Basis.IDENTITY,Vector3(-5,0.9,-6.9)), "key":"crate","launch":1}
+	var items := {CRATE:crate}
+	space.reconcile(items)
+	for frame in 320:
+		await physics_frame
+	var before: Dictionary = space.snapshot().objects[CRATE]
+	print("thrown ",before)
+	check(before.wall > 0 and before.ground > 0 and before.rest,"crate rests after wall impact")
+	check(not space.line_clear(Vector3(-5,1,-6.5),Vector3(-5,1,-9),""),"solid wall blocks release")
+	check(space.line_clear(Vector3(-5,1,-6.5),soil.item_poses[CRATE].origin,CRATE),"visible object selectable")
+	var client := Soil.new()
+	client.receive_objects(space.snapshot().objects)
+	check(client.item_poses[CRATE].origin.distance_to(soil.item_poses[CRATE].origin)<0.001,"late join pose")
+	var row := {"position":{"x":-5,"y":0,"z":-5.45},"orientation_yaw":0.0,"transport_session_id":"a"}
+	check(soil.dig("a",row,-0.54,1).has("data"),"dig")
+	for frame in 900:
+		await physics_frame
+	var after: Dictionary = space.snapshot().objects[CRATE]
+	print("after ",after)
+	check(after.debris>0 and after.mm!=before.mm and after.rest,"debris contacts in shared pit")
+	print("mortar fractures ",server.houses[0].broken_joints)
+	check(server.houses[0].broken_joints>0,"impact fractured a mortar joint")
+	check(server.houses[0].phase==0 and server.houses[0].balanced(),"undercut stable")
+	space.reconcile({})
+	await physics_frame
+	check(space.bodies.is_empty() and soil.item_poses.is_empty(),"no collision ghost after pickup")
+	for frame in 600:
+		await physics_frame
+	check(server.houses[0].phase==0,"stack recomputed after pickup")
+	var far := Vector3(12000000,0.6,1000)
+	space.reconcile({LAMP:{"at":Transform3D(Basis.IDENTITY,far),"key":"lamp","launch":0}})
+	for frame in 240:
+		await physics_frame
+	var far_pose: Vector3 = soil.item_poses[LAMP].origin
+	print("far ",far_pose," ",space.snapshot().objects[LAMP])
+	check(absf(far_pose.y)<0.15 and space.snapshot().objects[LAMP].ground>0,"remote surface collision")
+	space.reconcile({})
+	server.free()
+	print("EARTH_FABRIC_SPACE ", "FAIL" if failed else "PASS")
+	quit(int(failed))

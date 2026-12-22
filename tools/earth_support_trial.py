@@ -39,8 +39,12 @@ def exercise(game, call, command, capture, walk, look, pos, act, trace):
     print("lamp", before, flush=True)
     look("a", 0, -.64)
     click(1)
-    time.sleep(1.2)
+    # Rigid bodies can roll and rock after landing. Compare the final
+    # authoritative contact, not two different ticks of that motion.
+    game.wait(lambda: all(lamp(r).get("rest") and lamp(r)["height_m"] < -.25 for r in "ab"),
+              "lamp resting on edited terrain", 18)
     after = [lamp(r) for r in "ab"]
+    assert after[0]["mm"] == after[1]["mm"] and after[0]["q"] == after[1]["q"]
     print("lamp after", after, flush=True)
     for old, new in zip(before, after):
         assert not new["falling"] and new["world"] and not new["owner"]

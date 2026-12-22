@@ -67,4 +67,4 @@ func build(source: Field, key: Vector3i) -> Dictionary:
 					var d := _vertex(q-v)
 					indices.append_array(PackedInt32Array([a,d,c,a,c,b] if inside else [a,b,c,a,c,d]))
 	return {"vertices":vertices, "normals":normals, "indices":indices, "colors":colors,
-		"depth":depth, "cuts":field.cuts[key]}
+		"depth":depth, "cuts":field.cuts.get(key,PackedVector4Array())}
