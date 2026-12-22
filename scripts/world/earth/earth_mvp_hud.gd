@@ -107,7 +107,7 @@ func refresh(identity: String, seam: Dictionary, peer: String, item: String,
 	elif item == "Кирка":
 		_actions.text = "ЛКМ  Удар киркой     E  Подобрать     Tab  Рюкзак     V  Камера     F3  Полёт"
 	elif item == "Лопата":
-		_actions.text = "ЛКМ  Копать     Взгляд вниз  Под себя     Y  Передать     G  Положить     Tab  Рюкзак"
+		_actions.text = "ЛКМ  Копать    J  Засыпать    K  Уплотнить    Y  Передать    G  Положить    Tab  Рюкзак"
 	elif not item.is_empty():
 		_actions.text = "%s     Y  Передать     G  Положить     T  Бросить     Tab  Рюкзак" % item
 	else:

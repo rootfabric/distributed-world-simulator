@@ -13,6 +13,7 @@ var vertices := PackedVector3Array()
 var normals := PackedVector3Array()
 var colors := PackedColorArray()
 var indices := PackedInt32Array()
+var damage := PackedFloat32Array()
 var depth := PackedFloat32Array()
 var _index := {}
 var _first: Vector3i
@@ -40,11 +41,28 @@ func _vertex(q: Vector3i) -> int:
 		n += (Vector3(CORNERS[i]) * 2.0 - Vector3.ONE) * values[i]
 	var id := vertices.size()
 	_index[q] = id
-	vertices.append((Vector3(q - _first) + sub) * Field.FINE)
-	normals.append(n.normalized() if n.length_squared() > 1e-14 else (p - Field.CENTER).normalized())
+	var local := (Vector3(q - _first) + sub) * Field.FINE
+	var fracture := 0.0
+	var material := ""
 	var metres := maxf(0.0, -field.natural(p))
+	if field.on_hill(p):
+		var h = field.hill
+		var best := INF
+		var drop := 0.0
+		for i in 8:
+			var sample_id: Vector3i = q + CORNERS[i] + h.SHIFT
+			drop += h.flex.get(sample_id,0.0)
+			fracture = maxf(fracture,h.cracks.get(sample_id,0.0))
+			if values[i] < 0 and absf(values[i]) < best:
+				best = absf(values[i])
+				material = h.material_at(sample_id)
+		local.y -= drop / 8.0
+		metres = maxf(metres,h.height_at(p.x,p.z)-p.y)
+	damage.append(fracture)
+	vertices.append(local)
+	normals.append(n.normalized() if n.length_squared() > 1e-14 else (p - Field.CENTER).normalized())
 	depth.append(metres)
-	colors.append(Field.Materials.TYPES[field.material(metres)].tint)
+	colors.append(Field.Materials.TYPES[field.material(metres) if material.is_empty() else material].tint)
 	return id
 
 
@@ -67,4 +85,4 @@ func build(source: Field, key: Vector3i) -> Dictionary:
 					var d := _vertex(q-v)
 					indices.append_array(PackedInt32Array([a,d,c,a,c,b] if inside else [a,b,c,a,c,d]))
 	return {"vertices":vertices, "normals":normals, "indices":indices, "colors":colors,
-		"depth":depth, "cuts":field.cuts.get(key,PackedVector4Array())}
+		"depth":depth, "damage":damage, "cuts":field.cuts.get(key,PackedVector4Array())}

@@ -7,7 +7,36 @@ const INTERVAL := 650
 const REACH := 3.4
 signal rebuilt(tiles: Dictionary)
 signal excavated(center: Vector3, radius: float)
+const Hill = preload("hill/hill_field.gd")
 var field := Field.new()
+var hill: Hill
+var hill_hash := ""
+
+
+func install_hill(source: Hill) -> void:
+	hill = source
+	field.hill = source
+	var dirty := {}
+	for x in range(-26,-5):
+		for z in range(-17,-4):
+			# Keep all columns crossing the pad and the crown, including
+			# empty floor cells which replace the original flat collider.
+			for y in range(-1,6):
+				dirty[Vector3i(x,y,z)] = true
+	for q in source.changes:
+		source._mark(q,dirty)
+	_rebuild(dirty)
+
+
+func update_hill(source: Hill, dirty: Dictionary) -> void:
+	hill = source
+	field.hill = source
+	_rebuild(dirty)
+
+
+func is_hill_tile(k: Vector3i) -> bool:
+	return hill != null and k.x >= -26 and k.x <= -6 and k.z >= -17 and k.z <= -5 and k.y >= -4 and k.y <= 6
+
 var map = field.map
 var store := Pages.new()
 var sample_region: Callable
@@ -111,14 +140,18 @@ func height(x: float, z: float, at_y := 0.0) -> float:
 
 
 func _rebuild(dirty: Dictionary) -> void:
+	field.clear_cache()
 	var updated := {}
 	for key in dirty:
-		if not field.cuts.has(key):
+		var local := is_hill_tile(key)
+		if not local and not field.cuts.has(key):
 			tiles.erase(key)
 			_digests.erase(key)
 			updated[key] = {}
 			continue
 		var data := SurfaceNet.new().build(field,key)
+		if local:
+			data.hill = hill.revision
 		tiles[key] = data
 		updated[key] = data
 		var digest := HashingContext.new()
@@ -133,8 +166,13 @@ func _rebuild(dirty: Dictionary) -> void:
 	var keys := _digests.keys()
 	keys.sort()
 	var hashes := PackedStringArray()
+	var local_hashes := PackedStringArray()
 	for key in keys:
-		hashes.append(_digests[key])
+		if is_hill_tile(key) and not tiles[key].indices.is_empty():
+			local_hashes.append(_digests[key])
+		if field.cuts.has(key):
+			hashes.append(_digests[key])
+	hill_hash = "".join(local_hashes).sha256_text() if not local_hashes.is_empty() else ""
 	checksum = "".join(hashes).sha256_text() if not hashes.is_empty() else ""
 	rebuilt.emit(updated)
 

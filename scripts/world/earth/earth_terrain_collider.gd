@@ -36,7 +36,7 @@ func rebuild(updated: Dictionary, tiles: Dictionary) -> void:
 		var data: Dictionary = updated[key]
 		if data.is_empty():
 			_stamps.erase(key)
-		elif _stamps.get(key) == data.cuts:
+		elif not data.has("hill") and _stamps.get(key) == data.cuts:
 			continue
 		else:
 			# The field appends subsequent cuts to the same packed array.

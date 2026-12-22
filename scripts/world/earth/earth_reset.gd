@@ -1,8 +1,9 @@
 extends RefCounted
 ## A request is valid for a single connection, counter and named reset.
 const Operator = preload("earth_probe.gd")
-const SCOPES := ["buildings","voxels","all"]
-const HELP := "reset buildings   —   восстановить строения\nreset voxels   —   восстановить рельеф всей Земли\nreset all   —   восстановить строения и рельеф"
+const GRAVITY := {"hill earth":9.81,"hill moon":1.62,"hill asteroid":0.001,"hill zero":0.0}
+const SCOPES := ["buildings","voxels","all","hill","hill 1","hill 2","hill 3","hill 4","hill 5","hill 6","hill earth","hill moon","hill asteroid","hill zero"]
+const HELP := "reset hill [1–6]   —   восстановить холм или зал\nreset buildings   —   восстановить строения\nreset voxels   —   восстановить рельеф всей Земли\nreset all   —   восстановить строения и рельеф"
 var _session := ""
 var _serial := 0
 var _last_ms := -1000
@@ -43,6 +44,10 @@ static func describe(packet: Dictionary) -> String:
 		"STORE": return "Не удалось сохранить резервную копию. Сброс отменён."
 		"": pass
 		_: return "Сервер отклонил запрос сброса."
+	if GRAVITY.has(packet.scope):
+		return "Гравитация пород   %.3f м/с²" % GRAVITY[packet.scope]
+	if String(packet.scope).begins_with("hill"):
+		return "Испытательный участок восстановлен"
 	match packet.scope:
 		"voxels": return "Рельеф Земли восстановлен. Повреждения зданий сохранены."
 		"buildings": return "Строения восстановлены. Существующие подкопы влияют на опору."

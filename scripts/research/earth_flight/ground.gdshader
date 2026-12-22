@@ -165,8 +165,13 @@ void fragment() {
 	float d = max(.0001,length(ground));
 	if (dig_active && d < 512.) {
 		if (dig_tile) {
-			if (!in_cut(chart_position,.29)) discard;
-		} else if (in_cut(chart_position,.085)) discard;
+			vec3 site = chart_position + vec3(chart_tile)*2.;
+			bool hill = site.x > -52. && site.x < -10.25 && site.z > -34. && site.z < -8.25 && site.y > -5.6 && site.y < 13.6;
+			if (!hill && !in_cut(chart_position,.29)) discard;
+		} else {
+			vec3 site = chart_position + vec3(chart_tile)*2.;
+			if ((site.x > -51.95 && site.x < -10.3 && site.z > -33.95 && site.z < -8.3 && abs(site.y) < 1.) || in_cut(chart_position,.085)) discard;
+		}
 	} else if (dig_tile) discard;
 	vec3 ray = ground/d;
 	vec3 n = normalize(planet);
@@ -221,6 +226,15 @@ void fragment() {
 	if (dig_tile) {
 		vec3 stone_position = chart_position + 2.*vec3(chart_tile & ivec3(255));
 		color = excavation(color, stone_position, chart_frame * normal, COLOR);
+		vec3 site = chart_position + vec3(chart_tile)*2.;
+		if (site.x < -10. && site.x > -52. && site.z < -7. && site.z > -34. && site.y > 0.) {
+			vec3 w = abs(chart_frame*normal);
+			w /= max(.001,w.x+w.y+w.z);
+			vec3 hard = triplanar(rock,site*.27,w);
+			float face = smoothstep(.08,.76,1.-abs((chart_frame*normal).y));
+			color = mix(color,hard*vec3(.92,.86,.77),.68*face*(1.-smoothstep(.15,.6,cut_depth)));
+			if (COLOR.a > .75) color = mix(color, COLOR.rgb*(.65 + hard.r),.65);
+		}
 	}
 	float diffuse = mix(max(0.,light),max(0.,dot(normal,sunward)),close);
 	float day = smoothstep(-.1,.12,light);
@@ -245,13 +259,18 @@ void fragment() {
 	if (dig_tile) {
 		// Soft local fill in shafts and galleries, fading with distance.
 		float fill = .18+.50*max(0.,dot(normal,-ray));
-		color += vec3(.19,.16,.14)*fill*smoothstep(.08,1.2,cut_depth)/(1.+d*d*.09);
+		color += vec3(.27,.23,.19)*fill*smoothstep(.08,1.2,cut_depth)/(1.+d*d*.09);
 	}
 	color = air(color,ray,d,light,incidence);
 	// Only the nearby part receives projected vegetation shadows.
 	float local_light = (1.-smoothstep(52.,100.,d))*day*.63*(1.-sea);
 	ALBEDO = color*local_light;
 	EMISSION = color*(1.-local_light);
+	if (dig_tile && UV2.x > .01) {
+		vec3 crack_pos = chart_position + vec3(chart_tile)*2.;
+		float line = abs(fract(crack_pos.x*2.1 + crack_pos.z*.35 + sin(crack_pos.z*16.+crack_pos.y*9.)*.075 + sin(crack_pos.y*55.+crack_pos.z*23.)*.04)-.5);
+		ALBEDO *= mix(.08,1.,smoothstep(.005,.012+UV2.x*.095,line));
+	}
 	NORMAL = normalize((VIEW_MATRIX*MODEL_MATRIX*vec4(dig_tile ? chart_frame * normal : normal,0.)).xyz);
 }
 void light() {
