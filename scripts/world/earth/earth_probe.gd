@@ -115,7 +115,7 @@ func _contact(buildings, shot: Dictionary, length: float) -> Dictionary:
 	for i in buildings.houses.size():
 		var home = buildings.houses[i]
 		var local := start - Vector3(home.position)
-		if local.length_squared() > 32*32:
+		if local.length_squared() > 32*32 and home.moving.is_empty() and home.rest.is_empty():
 			continue
 		var hit: Vector2 = home.plan.intersect(local,end-home.position,home.hp,0.0,home.debris())
 		if hit.x < 0 or hit.y*length > best:

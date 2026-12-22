@@ -50,6 +50,11 @@ def exercise(game, call, command, status, capture, toggle, walk, look, pos, act,
         return details["revision"] == 0 and bool(details["feedback"])
     game.wait(missed, "horizontal shovel miss reaches both ends", 5)
     act("a","drop","")
+    # After dropping the shovel the active hotbar slot is empty.
+    try:
+        call("a", "input.key", key="9", pressed=True)
+    finally:
+        call("a", "input.key", key="9", pressed=False)
     look("a",0,-.04)
     look("b",0,.08)
     for r in "ab":

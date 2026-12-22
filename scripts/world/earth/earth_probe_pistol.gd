@@ -17,7 +17,7 @@ func _process(delta: float) -> void:
 	_model.visible = _first_person or rig != null
 	var pose: Transform3D
 	if _first_person:
-		var grip := Vector3(0.245,-0.245,-0.49+kick*0.042)
+		var grip := Vector3(0.22,-0.193,-0.545+kick*0.042)
 		var facing := Basis(Vector3.UP,PI+0.10)*Basis(Vector3.RIGHT,-0.055-kick*0.17)
 		pose = get_parent().global_transform*Transform3D(facing,grip)
 	elif rig != null:
