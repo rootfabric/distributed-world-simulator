@@ -1,0 +1,19 @@
+{
+  version: '4.7.1.stable.double.custom_build.a13da4feb',
+  raw: {
+    code: 0,
+    stdout: '4.7.1.stable.double.custom_build.a13da4feb\r\n',
+    stderr: '',
+    timedOut: false
+  }
+}
+managed godot-1
+{"active":0,"auto":false,"busy":false,"flights":0,"floors":5,"launched":0,"power":0,"samples":[{"balance":2.91038304567337e-11,"causes":[],"contacts":0,"hits":0,"lost":0,"peak":0},{"balance":-8.73114913702011e-11,"causes":[],"contacts":0,"hits":0,"lost":0,"peak":0},{"balance":0,"causes":[],"contacts":0,"hits":0,"lost":0,"peak":0}],"shots":0,"stage":0,"target":[653.017502953484,540.058876667338],"top":true}
+{"active":0,"auto":true,"busy":false,"flights":0,"floors":5,"launched":0,"power":0,"samples":[{"balance":2.91038304567337e-11,"causes":[],"contacts":0,"hits":0,"lost":0,"peak":0},{"balance":-8.73114913702011e-11,"causes":[],"contacts":0,"hits":0,"lost":0,"peak":0},{"balance":0,"causes":[],"contacts":0,"hits":0,"lost":0,"peak":0}],"shots":0,"stage":0,"target":[653.017502953484,540.058876667338],"top":true}
+{"active":63,"auto":false,"busy":true,"flights":0,"floors":5,"launched":1,"power":0,"samples":[{"balance":2.91038304567337e-11,"causes":[],"contacts":0,"hits":1,"lost":0,"peak":10},{"balance":-5.82076609134674e-11,"causes":["shot"],"contacts":0,"hits":1,"lost":5,"peak":53},{"balance":0,"causes":[],"contacts":0,"hits":1,"lost":0,"peak":0}],"shots":1,"stage":0,"target":[653.017502953484,540.058876667338],"top":true}
+{"active":123,"auto":false,"busy":true,"flights":0,"floors":5,"launched":4,"power":0,"samples":[{"balance":-2.91038304567337e-11,"causes":["shot"],"contacts":0,"hits":2,"lost":5,"peak":69},{"balance":-5.82076609134674e-11,"causes":["shot"],"contacts":0,"hits":1,"lost":5,"peak":53},{"balance":0,"causes":[],"contacts":0,"hits":4,"lost":0,"peak":1}],"shots":4,"stage":0,"target":[653.017502953484,540.058876667338],"top":true}
+{"active":0,"auto":false,"busy":false,"flights":0,"floors":5,"launched":4,"power":0,"samples":[{"balance":0,"causes":["shot"],"contacts":0,"hits":2,"lost":5,"peak":69},{"balance":-8.73114913702011e-11,"causes":["shot"],"contacts":0,"hits":1,"lost":5,"peak":53},{"balance":0,"causes":[],"contacts":0,"hits":4,"lost":0,"peak":1}],"shots":4,"stage":0,"target":[653.017502953484,540.058876667338],"top":true}
+{"active":42,"auto":false,"busy":true,"flights":0,"floors":5,"launched":2,"power":0,"samples":[{"balance":2.91038304567337e-11,"causes":[],"contacts":0,"hits":2,"lost":0,"peak":24},{"balance":-8.73114913702011e-11,"causes":[],"contacts":0,"hits":2,"lost":0,"peak":18},{"balance":0,"causes":[],"contacts":0,"hits":2,"lost":0,"peak":0}],"shots":2,"stage":2,"target":[653.017502953484,540.058876667338],"top":true}
+{"active":0,"auto":false,"busy":false,"flights":0,"floors":5,"launched":0,"power":0,"samples":[{"balance":2.91038304567337e-11,"causes":[],"contacts":0,"hits":0,"lost":0,"peak":0},{"balance":-8.73114913702011e-11,"causes":[],"contacts":0,"hits":0,"lost":0,"peak":0},{"balance":0,"causes":[],"contacts":0,"hits":0,"lost":0,"peak":0}],"shots":0,"stage":0,"target":[653.017502953484,540.058876667338],"top":true}
+INPUT_DONE
+errors []

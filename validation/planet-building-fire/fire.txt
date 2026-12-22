@@ -1,0 +1,4 @@
+Godot Engine v4.7.1.stable.double.custom_build.a13da4feb (2026-07-13 21:00:28 UTC) - https://godotengine.org
+
+clicks [0, 3, 16, 22] arrivals [12, 15, 28, 34]
+BUILDING_FIRE checks=2477 failures=0

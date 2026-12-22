@@ -1,0 +1,9 @@
+Godot Engine v4.7.1.stable.double.custom_build.a13da4feb (2026-07-13 21:00:28 UTC) - https://godotengine.org
+
+click tick=0 busy=true dispatch_us=36
+input=[0] arrivals=[12] at_rest=270 peak_interval_us=31974 hits=[1, 1, 1]
+click tick=0 busy=true dispatch_us=69
+click tick=3 busy=true dispatch_us=4
+click tick=16 busy=true dispatch_us=8
+click tick=22 busy=true dispatch_us=7
+input=[0, 3, 16, 22] arrivals=[12] at_rest=266 peak_interval_us=35531 hits=[1, 1, 1]
