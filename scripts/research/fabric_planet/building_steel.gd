@@ -5,6 +5,7 @@ const Catalog = preload("sheet_catalog.gd")
 const FILL := 0.10
 var profile := Catalog.get_profile("steel")
 var offset := {}
+var released_work := {}
 var peak := 0.0
 
 
@@ -18,6 +19,12 @@ func _radius(energy: float) -> float:
 
 func _crack(_at: Vector2,_r: float,_energy: float) -> void:
 	pass
+
+
+func _cut(id: int,amount: int) -> int:
+	if offset.has(id):
+		released_work[id] = strain.get(id,0.0)
+	return super._cut(id,amount)
 
 
 func _damage(id: int,numerator: float,total: float) -> int:

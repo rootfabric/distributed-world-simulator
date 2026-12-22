@@ -59,7 +59,96 @@ func impact(i: int,p: Vector2,joules: float) -> bool:
 
 func _release_wall(i: int,crushed := false) -> void:
 	# A torn steel panel drops as a shell, not a grid of crushed blocks.
+	var slab = walls[i].slab
+	var old := pending.size()
 	super._release_wall(i,crushed and material_id!="steel")
+	if pending.size()>old:
+		_preserve_wall(slab,slab.boxes)
+
+
+func _queue_fallen(group: Array,w: Wall) -> void:
+	super._queue_fallen(group,w)
+	_preserve_wall(w.slab,group)
+
+
+func _preserve_wall(slab: Slab,parts: Array) -> void:
+	if slab is Steel and not slab.offset.is_empty():
+		var plane := Cut.bounds(parts)
+		plane.size.z = 0.0
+		var form := Bend.new(plane)
+		form.imprint = Bend.Imprint.new(slab,parts)
+		if not form.imprint.vertices.is_empty():
+			pending.back().append({"form":form,"damage":0.0,"torn":false})
+
+
+func _launch(job: Array) -> void:
+	if job.size()==5:
+		super._launch(job)
+		return
+	var state: Dictionary = job[5]
+	debris.launch_piece(job[0],job[1],job[2],job[4],state.form,state.torn)
+	debris.active.back().damage_j = state.damage
+
+
+func _deck_segments() -> int:
+	return 1
+
+
+func _deck_parts() -> Array:
+	var size := Vector3(6,THICK,SPAN)
+	return [AABB(-size/2,size)]
+
+
+# Losing a bearing releases the panel. Only actual damage can divide it.
+func _drop_strips(key: int,side: int) -> void:
+	var body: StaticBody3D = decks[key]
+	_queue_panel(_deck_parts(),body,Vector3(0,0,side*0.32),Vector3(side*0.65,0,0),deck_color)
+	body.free()
+	decks.erase(key)
+	deck_losses += 1
+
+
+func _queue_panel(parts: Array,body: StaticBody3D,kick: Vector3,spin: Vector3,tint: Color) -> void:
+	var form: Bend
+	if body.has_meta("fold"):
+		form = Bend.new(Cut.bounds(parts))
+		form.copy_fold(body.get_meta("fold"))
+	var damage := 0.0 if material_id=="steel" else float(body.get_meta("damage_j",0.0))
+	var groups := [parts]
+	if body.has_meta("break_at"):
+		var point: Vector3 = body.get_meta("break_at")
+		if form!=null:
+			groups = Cut.bisect(parts,point)
+		else:
+			var stone := material_id=="stone"
+			groups = Cut.partition(parts,point,damage>=5*Slab.COST[int(stone)]*0.75,0.16 if stone else 0.09)
+			damage = 0.0
+		debris.splits += 1
+	for group in groups:
+		_queue(group,body.transform,kick,spin,tint)
+		pending.back().append({"form":form,"damage":damage,"torn":form!=null and groups.size()>1})
+
+
+func _bend_attached(body: StaticBody3D,parts: Array,hit: Dictionary,ray: Vector3,energy: float,tint: Color) -> bool:
+	var box := Cut.bounds(parts)
+	var point := body.to_local(hit.at)
+	var form := Bend.new(box)
+	if body.has_meta("fold"):
+		form.copy_fold(body.get_meta("fold"))
+		point = form.rest_point(point)
+	var torn := form.bend(box,point,body.global_basis.inverse()*ray,energy*0.68/200.0,
+		Steel.Catalog.get_profile("steel"))
+	bends += 1
+	if torn:
+		body.set_meta("break_at",point)
+		body.set_meta("fold",form)
+		return true
+	var compiled: Bend = form.compile_piece(parts,Vector3.ZERO,tint,false)
+	for child in body.get_children():
+		child.free()
+	compiled.attach(body)
+	body.set_meta("fold",compiled)
+	return torn
 
 
 func _stroke() -> float:
@@ -194,7 +283,7 @@ func _recut(hit: Dictionary,ray: Vector3,energy: float,contact := false) -> Stri
 		if specific>metal.dent and box.size[box.size.max_axis_index()]>=0.15:
 			var shape := Bend.new(box)
 			if form!=null:
-				local -= form.offset(local)
+				local = form.rest_point(local)
 				shape.copy_fold(form)
 			form = shape
 			var torn := form.bend(box,local,pose.basis.inverse()*ray,specific,metal)
@@ -269,17 +358,23 @@ func strike_visible(hit: Dictionary,ray: Vector3,energy: float) -> String:
 			var kg: float = deck_mass() if is_deck else ends[key].kg
 			var work: float = body.get_meta("damage_j",0.0)+energy
 			var limit: float = kg*profile.strength*(36.0 if material_id=="steel" else 3.0)
-			if work<limit:
-				body.set_meta("damage_j",work)
-				return "Повреждение %d%%" % roundi(100*work/limit)
+			var torn := false
+			body.set_meta("damage_j",work)
+			if material_id=="steel":
+				var parts: Array = _deck_parts() if is_deck else ends[key].parts
+				torn = _bend_attached(body,parts,hit,ray,energy,deck_color if is_deck else end_color)
+			if not torn and work<limit:
+				return "Изгиб стали" if material_id=="steel" else "Повреждение %d%%" % roundi(100*work/limit)
+			if material_id!="steel" and work>=Slab.COST[int(material_id=="stone")]*minf(0.75,kg/debris.density):
+				body.set_meta("break_at",body.to_local(hit.at))
 			if is_deck:
 				_release_above(key,int(hit.at.z<global_position.z))
-				return "Срыв перекрытия"
+				return "Разрыв стали" if torn else "Срыв перекрытия"
 			var panel: Dictionary = ends[key]
-			_queue(panel.parts,body.transform,ray*2.5,Vector3(0,0,1.0),end_color)
+			_queue_panel(panel.parts,body,ray*2.5,Vector3(0,0,1.0),end_color)
 			body.free()
 			ends.erase(key)
 			_wake_released(0)
 			_reactions()
-			return "Срыв торца"
+			return "Разрыв стали" if torn else "Срыв торца"
 	return "Пролёт"

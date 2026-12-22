@@ -24,6 +24,12 @@ func _boxes(tower: Node3D,kind: String,key: int,body: Node3D,parts: Array) -> vo
 			_take(tower,kind,key,body.to_global(point))
 
 
+func _folded(tower: Node3D,kind: String,key: int,body: Node3D,form) -> void:
+	var face: Dictionary = form.trace.intersect_segment(body.to_local(origin),body.to_local(tip))
+	if not face.is_empty():
+		_take(tower,kind,key,body.to_global(face.position))
+
+
 func _wall(tower: Node3D,key: int,wall: Node3D) -> void:
 	var start := wall.to_local(origin)
 	var stop := wall.to_local(tip)
@@ -59,11 +65,17 @@ func cast(towers: Array,start: Vector3,stop: Vector3) -> Dictionary:
 				_wall(b,i,b.walls[i])
 		for i in b.decks:
 			var deck: StaticBody3D = b.decks[i]
+			if deck.has_meta("fold"):
+				_folded(b,"deck",i,deck,deck.get_meta("fold"))
+				continue
 			var size: Vector3 = deck.get_child(0).shape.size
 			_boxes(b,"deck",i,deck,[AABB(-size*0.5,size)])
 		for i in b.ends:
 			var g: Dictionary = b.ends[i]
-			_boxes(b,"end",i,g.body,g.parts)
+			if g.body.has_meta("fold"):
+				_folded(b,"end",i,g.body,g.body.get_meta("fold"))
+			else:
+				_boxes(b,"end",i,g.body,g.parts)
 		for kind in ["parked","active"]:
 			var groups: Array = b.debris.get(kind)
 			for i in groups.size():
@@ -71,10 +83,7 @@ func cast(towers: Array,start: Vector3,stop: Vector3) -> Dictionary:
 				if g.form==null:
 					_boxes(b,kind,i,g.body,g.parts)
 				else:
-					var body: Node3D = g.body
-					var face: Dictionary = g.form.trace.intersect_segment(body.to_local(origin),body.to_local(tip))
-					if not face.is_empty():
-						_take(b,kind,i,body.to_global(face.position))
+					_folded(b,kind,i,g.body,g.form)
 	if hit.get("kind")=="wall":
 		var wall = hit.tower.walls[hit.key]
 		var point: Vector3 = wall.to_local(hit.at)

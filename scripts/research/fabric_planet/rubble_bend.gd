@@ -1,10 +1,14 @@
 extends RefCounted
 ## Piecewise transverse shear in the local rest frame. The longitudinal
 ## coordinate is invariant, so the inverse and each slice volume are exact.
+const Imprint = preload("rubble_imprint.gd")
 const Cut = preload("building_cut.gd")
 const Target = preload("mono_target.gd")
 const SPANS := 8
 const FACES := [[0,2,6,4],[1,5,7,3],[0,4,5,1],[2,3,7,6],[0,1,3,2],[4,6,7,5]]
+var imprint: Imprint
+var origin := Vector3.ZERO
+var retained := 1.0
 var axis: int
 var stations := PackedFloat64Array()
 var shifts := PackedVector3Array()
@@ -28,12 +32,30 @@ func _span(x: float) -> int:
 
 
 func offset(p: Vector3) -> Vector3:
+	var delta := _fold(p)
+	if imprint!=null:
+		delta.z += imprint.shift(p+origin)
+	return delta
+
+
+func rest_point(p: Vector3) -> Vector3:
+	p -= _fold(p)
+	if imprint!=null:
+		p.z -= imprint.shift(p+origin)
+	return p
+
+
+func _fold(p: Vector3) -> Vector3:
 	var x := p[axis]
 	var i := _span(x)
 	return shifts[i].lerp(shifts[i+1],clampf(inverse_lerp(stations[i],stations[i+1],x),0,1))
 
 
 func copy_fold(source) -> void:
+	tear_limit = source.tear_limit
+	imprint = source.imprint
+	origin = source.origin
+	retained = source.retained
 	axis = source.axis
 	stations = source.stations.duplicate()
 	shifts = source.shifts.duplicate()
@@ -59,7 +81,7 @@ func _inherit(source,box: AABB,centroid: Vector3) -> void:
 	for i in stations.size():
 		var point := centroid
 		point[axis] += stations[i]
-		shifts[i] = source.offset(point)
+		shifts[i] = source._fold(point)
 		var j: int = source._span(point[axis])
 		var u := inverse_lerp(source.stations[j],source.stations[j+1],point[axis])
 		var inherited := lerpf(source.work[j],source.work[j+1],clampf(u,0,1))
@@ -91,6 +113,10 @@ func bend(box: AABB,point: Vector3,dir: Vector3,specific: float,profile: Diction
 		if work[i]<profile.bend-profile.dent:
 			amount *= 0.25
 		shifts[i] = (shifts[i]+dir.normalized()*amount*travel).limit_length(travel)
+	if imprint!=null:
+		var k := _span(point[axis])
+		var u := clampf(inverse_lerp(stations[k],stations[k+1],point[axis]),0,1)
+		torn = torn or lerpf(work[k],work[k+1],u)+retained*imprint.prior(point+origin)>=limit
 	return torn
 
 
@@ -100,10 +126,13 @@ func compile_piece(parts: Array,centroid: Vector3,tint: Color,torn: bool):
 	var result = get_script().new(Cut.bounds(parts))
 	if torn:
 		result._inherit(self,Cut.bounds(parts),centroid)
+		result.imprint = imprint
+		result.retained = retained*0.25
 	else:
 		result.copy_fold(self)
 		for i in stations.size():
 			result.stations[i] -= centroid[axis]
+	result.origin = origin+centroid
 	var pts := PackedVector3Array()
 	for box: AABB in parts:
 		var low := box.position[axis]
@@ -115,7 +144,7 @@ func compile_piece(parts: Array,centroid: Vector3,tint: Color,torn: bool):
 				var slice := box
 				slice.position[axis] = low
 				slice.size[axis] = high-low
-				result._slice(slice,pts)
+				result._patch(slice,pts)
 				low = high
 			if low>=box.end[axis]:
 				break
@@ -124,12 +153,28 @@ func compile_piece(parts: Array,centroid: Vector3,tint: Color,torn: bool):
 	return result
 
 
+func _patch(box: AABB,pts: PackedVector3Array) -> void:
+	if imprint==null or not imprint.region.intersects(Rect2(
+			Vector2(box.position.x+origin.x,box.position.y+origin.y),Vector2(box.size.x,box.size.y))):
+		_slice(box,pts)
+		return
+	var xs := imprint.cuts(box,origin,0)
+	var ys := imprint.cuts(box,origin,1)
+	for i in xs.size()-1:
+		for j in ys.size()-1:
+			var patch := AABB(Vector3(xs[i],ys[j],box.position.z),
+				Vector3(xs[i+1]-xs[i],ys[j+1]-ys[j],box.size.z))
+			_slice(patch,pts)
+
+
 func _slice(box: AABB,pts: PackedVector3Array) -> void:
 	var corners := PackedVector3Array()
-	var lo := offset(box.position)
-	var hi := offset(box.end)
+	var lo := _fold(box.position)
+	var hi := _fold(box.end)
 	for i in 8:
 		var p := box.position+box.size*Vector3(i&1,(i>>1)&1,(i>>2)&1)
+		if imprint!=null:
+			p.z += imprint.shift(p+origin)
 		corners.append(p+(hi if i&(1<<axis) else lo))
 	for face in FACES:
 		for j in [0,1,2,0,2,3]:

@@ -86,6 +86,10 @@ func _end_panel(key: int,side := 0) -> void:
 	add_child(body)
 
 
+func _deck_segments() -> int:
+	return 3
+
+
 func _deck(key: int) -> void:
 	var body := StaticBody3D.new()
 	body.position = Vector3((key/2)*6-3,(key%2+1)*HEIGHT-THICK/2,0)
@@ -94,15 +98,16 @@ func _deck(key: int) -> void:
 	shape.size = Vector3(6,THICK,SPAN)
 	col.shape = shape
 	body.add_child(col)
-	for strip in 3:
+	var count := _deck_segments()
+	for strip in count:
 		var view := MeshInstance3D.new()
 		var mesh := BoxMesh.new()
-		mesh.size = Vector3(1.986,THICK,SPAN)
+		mesh.size = Vector3(6.0/count-(0.014 if count>1 else 0.0),THICK,SPAN)
 		var mat := StandardMaterial3D.new()
 		mat.albedo_color = deck_color
 		mesh.material = mat
 		view.mesh = mesh
-		view.position.x = (strip-1)*2
+		view.position.x = (strip-(count-1)*0.5)*6.0/count
 		body.add_child(view)
 	add_child(body)
 	decks[key] = body
@@ -145,6 +150,14 @@ func _release_wall(i: int,crushed := false) -> void:
 		return
 	# Give the fractured façade a small outward tipping impulse.
 	_queue(w.slab.boxes,w.transform,w.basis.z*1.7,Vector3(w.basis.z.z*1.3,0,0))
+
+
+func _queue_fallen(group: Array,w: Wall) -> void:
+	_queue(group,w.transform.translated_local(Vector3.FORWARD*0.34),-w.basis.z*1.4,Vector3(0.32,0,0.1))
+
+
+func _queue_panel(parts: Array,body: StaticBody3D,kick: Vector3,spin: Vector3,tint: Color) -> void:
+	_queue(parts,body.transform,kick,spin,tint)
 
 
 func _queue(parts: Array,pose: Transform3D,kick: Vector3,spin: Vector3,tint := Color.TRANSPARENT) -> void:
@@ -231,7 +244,7 @@ func _strike_wall(i: int,p: Vector2,joules: float) -> bool:
 	var dirty := w.refresh() if w.live else 0
 	var geo := Time.get_ticks_usec()
 	for group in s.fallen:
-		_queue(group,w.transform.translated_local(Vector3.FORWARD*0.34),-w.basis.z*1.4,Vector3(0.32,0,0.1))
+		_queue_fallen(group,w)
 	for group in s.chips:
 		var dx: float = group[0].get_center().x-p.x
 		_queue(group,w.transform.translated_local(Vector3.BACK*0.36),
@@ -244,13 +257,17 @@ func _strike_wall(i: int,p: Vector2,joules: float) -> bool:
 	return true
 
 
+func _launch(job: Array) -> void:
+	debris.launch(job[0],job[1],job[2],job[4])
+
+
 func step(_dt: float) -> void:
 	frames += 1
 	# Release all structural members together so they collide immediately.
 	# The bodies enter the solver on the tick after the static rebuild.
 	if not pending.is_empty():
 		for job in pending:
-			debris.launch(job[0],job[1],job[2],job[4])
+			_launch(job)
 			debris.active.back().body.angular_velocity = job[3]
 			debris.active.back().start_y = debris.active.back().body.position.y
 		pending.clear()

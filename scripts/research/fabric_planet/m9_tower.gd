@@ -124,7 +124,7 @@ func _release_above(level: int,failed_face: int) -> void:
 			if ends.has(id):
 				var end: Dictionary = ends[id]
 				var outward := Vector3.RIGHT*(2*face-1)
-				_queue(end.parts,end.body.transform,outward*1.1,Vector3(0,0,-outward.x),end_color)
+				_queue_panel(end.parts,end.body,outward*1.1,Vector3(0,0,-outward.x),end_color)
 				end.body.free()
 				ends.erase(id)
 			if walls[2*y+face].live:
