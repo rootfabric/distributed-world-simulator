@@ -18,6 +18,10 @@ var impact_us := 0
 
 func setup(wood: bool) -> void:
 	model.lamp(wood)
+	_create_shapes()
+
+
+func _create_shapes() -> void:
 	for id in model.ids.values():
 		var p: Dictionary = model.graph.parts[id]
 		var col := CollisionShape3D.new()
@@ -147,6 +151,10 @@ func pick(origin: Vector3,ray: Vector3) -> int:
 
 
 func strike(id: int,work: float) -> Dictionary:
+	return _break_grid(id,work,Vector3.ZERO,Vector3.ZERO)
+
+
+func _break_grid(id: int,work: float,point: Vector3,normal: Vector3) -> Dictionary:
 	if not model.owner.has(id):
 		return {}
 	var start := Time.get_ticks_usec()
@@ -154,16 +162,13 @@ func strike(id: int,work: float) -> Dictionary:
 	var old: PhysicsBody3D = objects[uid]
 	var before: Dictionary = model.groups[uid]
 	var frame := old.transform.translated_local(-before.center)
-	var hit := model.strike(id,work)
+	var slicing := not normal.is_zero_approx()
+	var hit := model.cut(id,point,normal,work) if slicing else model.strike(id,work)
 	if not hit:
 		return {}
 	var p: Dictionary = model.graph.parts[id]
-	var previous_mark := shapes[id].get_node_or_null("Fracture") as MeshInstance3D
-	if previous_mark:
-		previous_mark.free()
-	var mark := MeshParts.block(shapes[id],Vector3(0,-0.04,p.size.z*0.5+0.011),Vector3(p.size.x*0.82,0.025,0.014),"36221e")
-	mark.name = "Fracture"
-	mark.rotation.z = 0.27 if hit.severed else -0.24
+	if not slicing:
+		_mark(id,p,hit)
 	if hit.groups.size()>1:
 		var v: Vector3 = old.linear_velocity if old is RigidBody3D else Vector3.ZERO
 		var w: Vector3 = old.angular_velocity if old is RigidBody3D else Vector3.ZERO
@@ -174,7 +179,10 @@ func strike(id: int,work: float) -> Dictionary:
 			var offset: Vector3 = frame.basis*(model.groups[child].center-before.center)
 			var impulse := Vector3(0.78,0.2,0.25)
 			var spin := Vector3(0.48,0,-1.4)
-			if group.has(id):
+			if slicing:
+				impulse = frame.basis*normal*1.35
+				spin = Vector3.ZERO
+			elif group.has(id):
 				# Push a severed segment out across its section. Twisting it
 				# between flush neighbours wedges it back into the frame.
 				impulse = frame.basis*Vector3(3.4*signf(p.center.x),0,1.45) if p.key.begins_with("left") or p.key.begins_with("right") else frame.basis*Vector3(0,0,2.3)
@@ -184,6 +192,15 @@ func strike(id: int,work: float) -> Dictionary:
 		refresh()
 	impact_us = Time.get_ticks_usec()-start
 	return hit
+
+
+func _mark(id: int,p: Dictionary,hit: Dictionary) -> void:
+	var previous_mark := shapes[id].get_node_or_null("Fracture") as MeshInstance3D
+	if previous_mark:
+		previous_mark.free()
+	var mark := MeshParts.block(shapes[id],Vector3(0,-0.04,p.size.z*0.5+0.011),Vector3(p.size.x*0.82,0.025,0.014),"36221e")
+	mark.name = "Fracture"
+	mark.rotation.z = 0.27 if hit.severed else -0.24
 
 
 func restore() -> void:

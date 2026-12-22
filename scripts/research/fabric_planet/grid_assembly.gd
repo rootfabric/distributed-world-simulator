@@ -132,6 +132,19 @@ func strike(id: int,work: float) -> Dictionary:
 	var p: Dictionary = graph.parts[id]
 	var start := Time.get_ticks_usec()
 	var hit := graph.load_front(groups[uid].ids,p.center,Vector3.FORWARD,work,id)
+	return _partition(uid,hit,start)
+
+
+func cut(id: int,point: Vector3,normal: Vector3,work: float) -> Dictionary:
+	if not owner.has(id) or not point.is_finite() or not normal.is_finite() or not is_finite(work):
+		return {}
+	var start := Time.get_ticks_usec()
+	var uid: int = owner[id]
+	var hit := graph.load_front(groups[uid].ids,point,normal,work)
+	return _partition(uid,hit,start)
+
+
+func _partition(uid: int,hit: Dictionary,start: int) -> Dictionary:
 	if not hit:
 		return {}
 	if hit.groups.size()>1:
