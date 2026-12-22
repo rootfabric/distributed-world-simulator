@@ -131,6 +131,18 @@ func run() -> void:
 	check(iron.span.residual()>sample("iron",9000).residual(),"progressive bend")
 	rig._reset()
 	check(rig.misses==0 and rig.bodies[0].fragments.is_empty(),"reset")
+	for n in [45,46,47,48]:
+		rig._reset()
+		for j in n:
+			rig.fire(0,MID)
+		var key := InputEventKey.new()
+		key.pressed = true
+		key.keycode = KEY_F if n%2 else KEY_SPACE
+		rig._unhandled_input(key)
+		check(rig.shots.size()==(48 if n==45 else n),"all lanes or none")
+		if n==45:
+			for j in 3:
+				check(rig.shots[n+j].lane==j,"equal start")
 	rig.free()
 	print("BEAM checks=",checks," failures=",errors)
 	quit(1 if errors else 0)

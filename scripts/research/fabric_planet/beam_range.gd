@@ -4,6 +4,7 @@ const Span = preload("beam_span.gd")
 const HUD = preload("beam_hud.gd")
 const MATERIALS := ["stone","iron","steel"]
 const ENERGY := [300,3000,9000,18000,32000,56000]
+const MAX_ACTIVE := 48
 const MASS := 12.0
 const GAP := 1.04
 const PITCH := 0.22
@@ -108,11 +109,19 @@ func _refresh() -> void:
 
 
 func fire(row: int, x: float) -> void:
-	if shots.size() >= 48:
+	if shots.size() >= MAX_ACTIVE:
 		return
 	var energy: float = ENERGY[level]
 	shots.append({"lane":row,"x":x,"y":0.43,"energy":energy,"speed":sqrt(2*energy/MASS)})
 	_refresh()
+
+
+func fire_all(x: float) -> void:
+	# A comparison is valid only if all lanes start on the same tick.
+	if shots.size()+bodies.size() > MAX_ACTIVE:
+		return
+	for i in bodies.size():
+		fire(i,x)
 
 
 func _physics_process(dt: float) -> void:
@@ -165,5 +174,4 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_H:
 				_reset()
 			KEY_F,KEY_SPACE:
-				for i in 3:
-					fire(i,aim if event.keycode==KEY_F else Span.LENGTH*0.5)
+				fire_all(aim if event.keycode==KEY_F else Span.LENGTH*0.5)
