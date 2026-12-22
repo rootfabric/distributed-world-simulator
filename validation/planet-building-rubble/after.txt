@@ -1,0 +1,4 @@
+Godot Engine v4.7.1.stable.double.custom_build.a13da4feb (2026-07-13 21:00:28 UTC) - https://godotengine.org
+
+lost=5 parked=53 target_kg=10302.1875 pixel=(805.885710602707, 685.339183443145)
+launched_delta=1 splits=1 active=2 mass_error=-0.0000000000291
