@@ -10,6 +10,7 @@
 
 | Опыт | Запуск в Windows | Что проверить |
 |---|---|---|
+| [Контейнеры А, Б, В](docs/network/PLANET_FABRIC_CARGO_RU.md) | [PLAY_CARGO.cmd](PLAY_CARGO.cmd) | Сравнить объём, сетку и гибрид на одном грузе |
 | Универсальный грид | [Стенд](PLAY_POWER.cmd) · [Показ](PLAY_POWER_DEMO.cmd) | [Генератор и двигатель](docs/network/PLANET_FABRIC_POWER_RU.md), четыре фонаря, две батареи, независимые половины |
 | Грид фонаря | [Стенд](PLAY_GRID.cmd) · [Показ](PLAY_GRID_DEMO.cmd) | [Питание по связям](docs/network/PLANET_FABRIC_GRID_RU.md), разрушение опор и разделение на физические тела |
 | Фонарь | [Стенд](PLAY_LAMP.cmd) · [Демонстрация](PLAY_LAMP_DEMO.cmd) | [F37–F39](docs/network/PLANET_FABRIC_LAMP_RU.md), аккумулятор, выключатель, обрыв и параллельные светодиоды |
