@@ -12,6 +12,10 @@ func step(dt: float) -> void:
 		_compact()
 
 
+func _trapped(_g: Dictionary) -> bool:
+	return false
+
+
 func _compact() -> void:
 	var count := 0
 	for i in range(debris.active.size()-1,-1,-1):
@@ -30,6 +34,7 @@ func _compact() -> void:
 			g.bounded += 1
 			g.support_ticks += int(g.touch>0)
 		var settled: bool = g.bounded>=120 and g.support_ticks*5>=4*g.bounded and g.touch>0
+		var trapped := _trapped(g)
 		if g.touch==0 or (not settled and b.linear_velocity.length_squared()>9.0):
 			g.still = 0
 			continue
@@ -56,7 +61,7 @@ func _compact() -> void:
 			continue
 		g.still += 1
 		var quiet: bool = g.still>=(24 if seat else 48) and b.linear_velocity.length_squared()<0.16 and b.angular_velocity.length_squared()<0.5
-		if quiet or settled:
+		if quiet or settled or trapped:
 			# Preserve the direct reaction computed by _transfer before
 			# removing a body from the active contact monitors. _fail clears
 			# this ledger and wakes the load if the supporting deck is lost.

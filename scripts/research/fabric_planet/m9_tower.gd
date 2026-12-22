@@ -33,18 +33,27 @@ func _isolate(node: Node) -> void:
 		node.collision_mask = layer | 1
 
 
+func _bearing(level: int) -> Wall:
+	var w := Wall.new()
+	w.strength = Wall.STRENGTH+(levels-1-level)*250000.0
+	return w
+
+
+func _stroke() -> float:
+	return CRUSH_DISTANCE
+
+
 func setup(cache: Dictionary) -> void:
 	child_entered_tree.connect(_isolate)
 	debris.child_entered_tree.connect(_isolate)
 	add_child(debris)
-	debris.color = Color("a39786")
+	debris.color = fragment_color
 	for level in levels:
 		for face in 2:
-			var w := Wall.new()
+			var w := _bearing(level)
 			var sign_z := 1-2*face
 			w.position = Vector3(-3*sign_z,level*HEIGHT,sign_z*(SPAN/2-Slab.D))
 			w.rotation.y = face*PI
-			w.strength = Wall.STRENGTH+(levels-1-level)*250000.0
 			add_child(w)
 			w.child_entered_tree.connect(_isolate)
 			w.setup(cache)
@@ -56,7 +65,7 @@ func setup(cache: Dictionary) -> void:
 		_deck(level)
 		decks[level].position = Vector3(0,(level+1)*HEIGHT-THICK/2,0)
 		decks[level].set_meta("deck_level",level)
-		stock += DECK_KG
+		stock += deck_mass()
 	_reactions()
 
 
@@ -69,7 +78,7 @@ func _reactions() -> void:
 	var above := Vector2.ZERO
 	for level in range(levels-1,-1,-1):
 		if decks.has(level):
-			above += Vector2.ONE*(DECK_KG/2)
+			above += Vector2.ONE*(deck_mass()/2)
 			if secondary:
 				above += _standing.get(level,Vector2.ZERO)
 		for face in 2:
@@ -79,7 +88,7 @@ func _reactions() -> void:
 			visits += 1
 			wall.loaded(above[face])
 			if decks.has(level) and damage.has(level) and wall.area>0:
-				wall.ratio += damage[level][face]/(CRUSH_DISTANCE*wall.strength*wall.area)
+				wall.ratio += damage[level][face]/(_stroke()*wall.strength*wall.area)
 			above[face] += wall.slab.mass
 		for face in 2:
 			var id := _end_key(level,face)
@@ -111,7 +120,7 @@ func _fail(i: int,cause: String,work: float,ratio: float) -> void:
 			if ends.has(id):
 				var end: Dictionary = ends[id]
 				var outward := Vector3.RIGHT*(2*face-1)
-				_queue(end.parts,end.body.transform,outward*1.1,Vector3(0,0,-outward.x),Color("c59e72"))
+				_queue(end.parts,end.body.transform,outward*1.1,Vector3(0,0,-outward.x),end_color)
 				end.body.free()
 				ends.erase(id)
 			if walls[2*y+face].live:

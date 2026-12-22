@@ -8,6 +8,9 @@ const SPAN := 4.8
 const THICK := 0.24
 const DECK_KG := 6.0*SPAN*THICK*2400
 const DECK_COLOR := Color("729493")
+var end_color := Color("c59e72")
+var deck_color := DECK_COLOR
+var fragment_color := Color("a39786")
 var walls: Array[Wall] = []
 var decks := {}
 var ends := {}
@@ -21,6 +24,10 @@ var last := {}
 var pending := []
 var frames := 0
 var pending_mass := 0.0
+
+
+func deck_mass() -> float:
+	return DECK_KG*(debris.density/2400.0)
 
 
 func setup(cache: Dictionary) -> void:
@@ -38,7 +45,7 @@ func setup(cache: Dictionary) -> void:
 		if i%2==0:
 			_deck(i/2)
 			_end_panel(i/2)
-			stock += DECK_KG
+			stock += deck_mass()
 	for i in 8:
 		walls[i].loaded(_load(i))
 
@@ -68,12 +75,12 @@ func _end_panel(key: int,side := 0) -> void:
 		var mesh := BoxMesh.new()
 		mesh.size = box.size
 		var mat := StandardMaterial3D.new()
-		mat.albedo_color = Color("c59e72")
+		mat.albedo_color = end_color
 		mesh.material = mat
 		view.mesh = mesh
 		view.position = col.position
 		body.add_child(view)
-		kg += box.get_volume()*2400
+		kg += box.get_volume()*debris.density
 	ends[key] = {"body":body,"kg":kg,"parts":parts}
 	stock += kg
 	add_child(body)
@@ -92,7 +99,7 @@ func _deck(key: int) -> void:
 		var mesh := BoxMesh.new()
 		mesh.size = Vector3(1.986,THICK,SPAN)
 		var mat := StandardMaterial3D.new()
-		mat.albedo_color = DECK_COLOR
+		mat.albedo_color = deck_color
 		mesh.material = mat
 		view.mesh = mesh
 		view.position.x = (strip-1)*2
@@ -105,7 +112,7 @@ func _deck(key: int) -> void:
 # Each continuous line of wall transmits the reaction from above.
 func _load(i: int) -> float:
 	var key := i/2
-	var kg := DECK_KG/2 if decks.has(key) else 0.0
+	var kg := deck_mass()/2 if decks.has(key) else 0.0
 	if key%2==0 and ends.has(key+1):
 		kg += ends[key+1].kg/2
 	if key%2==0 and walls[i+2].live:
@@ -140,10 +147,10 @@ func _release_wall(i: int,crushed := false) -> void:
 	_queue(w.slab.boxes,w.transform,w.basis.z*1.7,Vector3(w.basis.z.z*1.3,0,0))
 
 
-func _queue(parts: Array,pose: Transform3D,kick: Vector3,spin: Vector3,tint := Color("a39786")) -> void:
-	pending.append([parts,pose,kick,spin,tint])
+func _queue(parts: Array,pose: Transform3D,kick: Vector3,spin: Vector3,tint := Color.TRANSPARENT) -> void:
+	pending.append([parts,pose,kick,spin,fragment_color if tint==Color.TRANSPARENT else tint])
 	for b in parts:
-		pending_mass += b.get_volume()*2400.0
+		pending_mass += b.get_volume()*debris.density
 
 
 func _drop_strips(key: int,side: int) -> void:
@@ -153,7 +160,7 @@ func _drop_strips(key: int,side: int) -> void:
 	deck_losses += 1
 	for k in 3:
 		var shape := AABB(Vector3(k*2-3,-THICK/2,-SPAN/2),Vector3(2,THICK,SPAN))
-		_queue([shape],at,Vector3(0,0,side*0.32),Vector3(side*0.65,0,0),DECK_COLOR)
+		_queue([shape],at,Vector3(0,0,side*0.32),Vector3(side*0.65,0,0),deck_color)
 
 
 func _drop(key: int,side: int) -> void:
@@ -248,7 +255,7 @@ func step(_dt: float) -> void:
 
 
 func balance() -> float:
-	var kg := decks.size()*DECK_KG+debris.total()+pending_mass
+	var kg := decks.size()*deck_mass()+debris.total()+pending_mass
 	for g in ends.values():
 		kg += g.kg
 	for w in walls:
