@@ -189,9 +189,10 @@ def main():
     parser.add_argument("--test", action="store_true")
     parser.add_argument("--test-houses", action="store_true")
     parser.add_argument("--test-dig", action="store_true")
+    parser.add_argument("--test-support", action="store_true")
     parser.add_argument("--station", choices=("deep","far","return","boundary","slope"))
     args = parser.parse_args()
-    args.test = args.test or args.test_houses or args.test_dig or bool(args.station)
+    args.test = args.test or args.test_houses or args.test_dig or args.test_support or bool(args.station)
     os.environ.pop("DWS_EARTH_TEST_START", None)
     preflight(args.godot)
     os.environ["DWS_EARTH_MVP"] = "1"  # inherited by both simulation processes
@@ -204,7 +205,7 @@ def main():
         game.boot()
         if args.test:
             from earth_mvp_trial import run
-            run(game, args.test_houses, args.test_dig)
+            run(game, args.test_houses, args.test_dig, args.test_support)
         else:
             for client in "ab":
                 game.start(client)

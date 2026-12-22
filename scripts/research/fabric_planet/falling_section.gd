@@ -23,6 +23,10 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 					contacts.append([-1,0.5*mass*speed*speed,state.get_contact_collider_position(j)])
 					struck[-1] = true
 				continue
+			# Shared terrain and neighbouring buildings collide physically.
+			# Part and cluster indices belong only to this structure.
+			if other.get_parent() != get_parent():
+				continue
 			var owner: int = other.shape_find_owner(state.get_contact_collider_shape(j))
 			var shape: Object = other.shape_owner_get_owner(owner)
 			if shape==null:

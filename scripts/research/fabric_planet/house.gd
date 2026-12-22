@@ -291,6 +291,8 @@ func _spawn(ids: Array, loose_pose = null, kick := Vector3.ZERO) -> void:
 	if loose_pose!=null:
 		at = loose_pose
 	var body := Section.new()
+	# A brick can travel more than its own thickness per tick in a shaft.
+	body.continuous_cd = floor_body == null
 	if plan.kg[first]*ids.size()>=20:
 		body.max_contacts_reported = 12
 	body.transform = at

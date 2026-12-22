@@ -72,6 +72,25 @@ func earth_carried_ids(actor: String) -> Array:
 			ids.append(id)
 	return ids
 
+
+# Keep the vertical interval from each world release to its first support
+# resident. Each focus includes a page of lookahead in the fall direction.
+func add_earth_item_focus(points: Array) -> void:
+	var soil = Support.Movement.earth_floor
+	for item: Dictionary in _items.values():
+		var key := Grips.kind(item)
+		if key.is_empty() or item.location.kind != "WORLD":
+			continue
+		var anchor := PlayableStateCodec.transform_from_dto(item.transform)
+		var p := anchor.origin
+		var support := Support.center_y(anchor,Grips.PROFILES[key].bounds)
+		var up: Vector3 = soil.map.basis(p.x,p.z).y
+		var top: Vector3 = soil.map.point(p.x,p.y,p.z)
+		for offset in range(0,ceili(maxf(0.0,p.y-support)),soil.Field.CHUNK):
+			points.append(top-up*offset)
+		points.append(top-up*(p.y-support))
+
+
 func _hands_busy(actor: String) -> bool:
 	for id in _inventories[actor].inventory:
 		if not Grips.kind(_items[id]).is_empty():

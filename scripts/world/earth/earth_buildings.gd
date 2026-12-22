@@ -9,7 +9,12 @@ const SITES := [Vector3(-6.6, 0, -10), Vector3(6.6, 0, -12), Vector3(18, 0, -18)
 const TITLES := ["Кирпичный дом", "Бетонный дом", "Башня"]
 const REACH := 3.3
 const INTERVAL_MS := 580
-const STRIDE := 12
+const STRIDE := 18
+const Ground = preload("res://scripts/world/earth/earth_terrain_collider.gd")
+const Excavation = preload("res://scripts/world/earth/earth_excavation.gd")
+var _ground: Ground
+var _soil: Excavation
+var _undermined := [0,0,0]
 signal changed(packet: Dictionary)
 var plans := []
 var houses := []
@@ -25,6 +30,10 @@ var _active := false
 
 func setup(authority: bool) -> void:
 	set_physics_process(authority)
+	if authority:
+		_ground = Ground.new()
+		add_child(_ground)
+		_ground.setup()
 	for index in SITES.size():
 		var plan := Plan.new(index)
 		plans.append(plan)
@@ -36,10 +45,9 @@ func setup(authority: bool) -> void:
 		hp.fill(100)
 		if authority:
 			var home := Home.new()
-			# Isolated foundations prevent contacts between unrelated fragment IDs.
-			home.position = Vector3(index * 512.0, 0, 0)
+			home.position = SITES[index]
 			add_child(home)
-			home.setup(plan)
+			home.setup(plan,false)
 			houses.append(home)
 		else:
 			var model := MeshBatch.new()
@@ -55,21 +63,129 @@ func setup(authority: bool) -> void:
 	_active = true
 
 
+func bind_terrain(soil: Excavation) -> void:
+	_soil = soil
+	soil.rebuilt.connect(_rebuild_ground)
+	soil.excavated.connect(_wake_debris)
+	_rebuild_ground(soil.tiles)
+
+
+func add_focus(points: Array) -> void:
+	# Keep support data loaded even when the player leaves a falling section.
+	points.append_array(SITES)
+	var chunks := {}
+	for home: Home in houses:
+		for group in home.moving:
+			var p: Vector3 = group.body.global_position
+			chunks[Excavation.Field.chunk_of(p)] = p
+		for id in home.clusters:
+			var cluster: Dictionary = home.clusters[id]
+			if id == cluster.ids[0]:
+				var p: Vector3 = home.position + cluster.at.origin
+				chunks[Excavation.Field.chunk_of(p)] = p
+	points.append_array(chunks.values())
+
+
+func _bearing(at: Transform3D, dims: Vector3) -> bool:
+	# Require ground under at least a quarter of the footprint. A small
+	# nick at one edge should not bring down an entire concrete pier.
+	var solid := 0
+	var nx := maxi(3,ceili(dims.x/0.15))
+	var nz := maxi(3,ceili(dims.z/0.15))
+	for z in nz:
+		for x in nx:
+			var probe := Vector3(((x+0.5)/nx-0.5)*dims.x,-dims.y*0.5-0.025,
+				((z+0.5)/nz-0.5)*dims.z)
+			if _soil.distance(at*probe) <= 0:
+				solid += 1
+				if solid*4 >= nx*nz:
+					return true
+	return false
+
+
+func _rebuild_ground(updated: Dictionary) -> void:
+	_ground.rebuild(updated,_soil.tiles)
+	for i in houses.size():
+		var home: Home = houses[i]
+		var plan: Plan = plans[i]
+		var changed_base := false
+		for id in plan.count:
+			if not home.hp[id] or not plan.seats[id].is_empty():
+				continue
+			var at := home.transform*plan.pose[id]
+			var dims := plan.size[id]
+			if at.origin.y - dims.y*0.5 > 0.03 or _bearing(at,dims):
+				continue
+			home._remove(id,Vector3.ZERO,"support")
+			_undermined[i] += 1
+			changed_base = true
+		if changed_base:
+			_activate(i)
+
+
+func _activate(i: int) -> void:
+	var home: Home = houses[i]
+	home.age = 0
+	home.quiet = 0
+	home.revision += 1
+	home.phase = Home.BREAK
+	home._compile()
+	_dirty[i] = true
+
+
+func _wake_debris(center: Vector3, radius: float) -> void:
+	# Only new edits wake piles. Streaming a previously visited page is
+	# not a second impact. Recheck the load graph if a pile was a prop.
+	for i in houses.size():
+		var home: Home = houses[i]
+		var point := center - home.position
+		var disturbed := false
+		for id in home.clusters.keys():
+			if not home.clusters.has(id):
+				continue
+			var c: Dictionary = home.clusters[id]
+			if id != c.ids[0]:
+				continue
+			var bounds: AABB = c.at*AABB(-c.dims*0.5,c.dims)
+			if point.distance_to(point.clamp(bounds.position,bounds.end)) <= radius+0.08:
+				home._unpack(c,-1,Vector3.ZERO,false)
+				home._wake_above(bounds,true)
+				disturbed = true
+		for group in home.moving:
+			var body: RigidBody3D = group.body
+			var box: AABB = body.transform*AABB(-group.dims*0.5,group.dims)
+			if point.distance_to(point.clamp(box.position,box.end)) <= radius+0.08:
+				body.sleeping = false
+				body.linear_damp = 0.55
+				body.angular_damp = 1.9
+				home.quiet = 0
+				home.age = 0
+		if disturbed:
+			_activate(i)
+
+
 func _exit_tree() -> void:
 	if _active:
 		Movement.earth_walls.clear()
 		Movement.earth_floor = null
 
 
-func update_walls(index: int, hp: PackedByteArray) -> void:
+func update_walls(index: int, hp: PackedByteArray, rest := PackedVector3Array()) -> void:
 	var plan: Plan = plans[index]
 	var obstacles: Array[AABB] = []
+	var cursor := 0
 	for id in plan.count:
+		var at := plan.pose[id]
 		if not hp[id]:
-			continue
+			if rest.is_empty():
+				continue
+			# Match the decoded frame on both prediction and authority.
+			var angles := (rest[cursor+1]*10000).round()/10000
+			at = Transform3D(Basis.from_euler(angles),(rest[cursor]*100).round()/100)
+			cursor += 2
 		var dims := plan.size[id]
-		var box := plan.pose[id] * AABB(-dims * 0.5, dims)
-		if box.end.y < 0.25 or box.position.y > 4.0:
+		var box := at * AABB(-dims * 0.5, dims)
+		if box.position.y > 4.0:
 			continue
 		box.position += SITES[index]
 		obstacles.append(AABB(box.position - Vector3(0.25, 0, 0.25), box.size + Vector3(0.5, 0, 0.5)))
@@ -98,6 +214,8 @@ func strike(actor: String, row: Dictionary, pitch: float, serial: int) -> Dictio
 		var house: Home = houses[i]
 		var hit := house.plan.intersect(from, from - look.z * REACH, house.hp, 0.035, house.debris())
 		if hit.x < 0:
+			continue
+		if _soil != null and _soil.trace(eye,-look.z,REACH*hit.y).is_finite():
 			continue
 		var target := int(hit.x)
 		house.shots += 1
@@ -137,8 +255,10 @@ func _physics_process(_delta: float) -> void:
 			continue
 		_dirty.erase(i)
 		var snapshot := home.snapshot()
-		if reports[i].removed != snapshot.poses.size() / 2:
-			update_walls(i, snapshot.hp)
+		if home.phase == Home.SLEEP:
+			update_walls(i,snapshot.hp,snapshot.poses)
+		elif reports[i].phase == Home.SLEEP or reports[i].removed != snapshot.poses.size() / 2:
+			update_walls(i,snapshot.hp)
 		var packet := pack_state(i, snapshot)
 		_frames[i] = packet
 		reports[i] = packet.stats
@@ -157,20 +277,23 @@ func pack_state(index: int, state: Dictionary) -> Dictionary:
 	var poses: PackedVector3Array = state.poses
 	var removed := poses.size() / 2
 	raw.resize(n + removed * STRIDE)
+	var lowest := 0.0
 	for j in removed:
-		for k in 6:
-			var v := poses[2*j + k/3][k%3]
-			raw.encode_s16(n + j*STRIDE + k*2, clampi(roundi(v * (100 if k < 3 else 10000)), -32768, 32767))
+		lowest = minf(lowest,roundi(poses[2*j].y*100)/100.0)
+		for k in 3:
+			raw.encode_s32(n+j*STRIDE+k*4,roundi(poses[2*j][k]*100))
+			raw.encode_s16(n+j*STRIDE+12+k*2,roundi(poses[2*j+1][k]*10000))
 	var blob := Marshalls.raw_to_base64(raw.compress(FileAccess.COMPRESSION_FASTLZ))
 	var stats := {"site":index, "name":TITLES[index], "count":n, "hits":state.hits,
 		"removed":removed, "moving":state.moving, "phase":state.phase, "lost":state.lost,
 		"decks":state.decks, "roofs":state.roofs, "bakes":state.bakes, "packed":state.packed,
+		"undermined":_undermined[index],"reactivated":state.wake,"lowest_m":lowest,
 		"digest":blob.sha256_text()}
 	return {"stats":stats, "blob":blob}
 
 
 func receive(packet: Dictionary) -> void:
-	var stats: Dictionary = packet.stats
+	var stats: Dictionary = packet.stats.duplicate()
 	var index := int(stats.site)
 	if index < 0 or index >= views.size():
 		return
@@ -188,11 +311,16 @@ func receive(packet: Dictionary) -> void:
 		return
 	var poses := PackedVector3Array()
 	poses.resize(removed*2)
+	var lowest := 0.0
 	for j in removed:
-		for k in 2:
-			var p := n + j*STRIDE + k*6
-			poses[j*2+k] = Vector3(raw.decode_s16(p),raw.decode_s16(p+2),raw.decode_s16(p+4)) / (100.0 if k == 0 else 10000.0)
-	if reports[index].removed != removed:
-		update_walls(index, hp)
+		var p := n + j*STRIDE
+		poses[j*2] = Vector3(raw.decode_s32(p),raw.decode_s32(p+4),raw.decode_s32(p+8)) / 100.0
+		poses[j*2+1] = Vector3(raw.decode_s16(p+12),raw.decode_s16(p+14),raw.decode_s16(p+16)) / 10000.0
+		lowest = minf(lowest,poses[j*2].y)
+	stats["lowest_m"] = lowest
+	if stats.phase == Home.SLEEP:
+		update_walls(index,hp,poses)
+	elif reports[index].phase == Home.SLEEP or reports[index].removed != removed:
+		update_walls(index,hp)
 	views[index].draw({"hp":hp, "poses":poses, "taken":[]})
 	reports[index] = stats

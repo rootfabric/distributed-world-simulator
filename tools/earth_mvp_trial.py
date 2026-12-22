@@ -8,7 +8,7 @@ from live2.live2_automation_client import request
 SHOVEL = "item/grip/shovel/1"
 
 
-def run(game, houses=False, dig=False):
+def run(game, houses=False, dig=False, support=False):
     trace = []
     identities = {}
 
@@ -212,6 +212,11 @@ def run(game, houses=False, dig=False):
             passed = True
             return
         checkpoint("spawn","aa")
+        if support:
+            from earth_support_trial import exercise
+            exercise(game, call, command, capture, walk, look, pos, act, trace)
+            passed = True
+            return
         if dig:
             from earth_dig_trial import exercise
             exercise(game, call, command, status, capture, toggle, walk, look, pos, act, trace)

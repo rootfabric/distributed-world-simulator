@@ -157,6 +157,7 @@ func setup(config: Dictionary) -> Dictionary:
 				return _failure("EARTH_VOXEL_STORE_INVALID")
 			_earth_soil.sample_region = _sample_excavation
 			_earth_houses.Movement.earth_floor = _earth_soil
+			_earth_houses.bind_terrain(_earth_soil)
 	return result
 
 func _run_fixed_tick(server_tick: int) -> void:
@@ -195,6 +196,8 @@ func _send_spatial_frame(server_tick: int) -> void:
 			if _p1b_item_pending.is_empty() and _outpost.pending.is_empty():
 				actors[logical_id]["carried"] = _service.get_canonical_item_graph_port().earth_carried_ids(logical_id)
 	if _earth_soil != null:
+		_earth_houses.add_focus(focuses)
+		_service.get_canonical_item_graph_port().add_earth_item_focus(focuses)
 		match _earth_soil.focus(focuses):
 			"error":
 				_enter_persistence_failure("EARTH_VOXEL_PAGE_INVALID")

@@ -105,6 +105,14 @@ func _initialize() -> void:
 		_check(prop.position.y < -0.6 and not prop.terrain_status().falling, id)
 	_check(runtime.accept_snapshot(graph.create_snapshot()).success, "repeat snapshot")
 	_check(runtime.get_presentation("item/grip/crate/1").position.y < -0.6, "no rebase pop")
+	for depth in range(1, 38):
+		_cut(-depth,-1.8,-6.0)
+	var focuses := []
+	graph.add_earth_item_focus(focuses)
+	var deepest := 0.0
+	for point: Vector3 in focuses:
+		deepest = minf(deepest,point.y)
+	_check(deepest < -37.0,"keep item shaft loaded across page boundaries")
 	print("EARTH_GRIP height=", target.position.y, " failures=", failures)
 	world.free()
 	runtime.free()

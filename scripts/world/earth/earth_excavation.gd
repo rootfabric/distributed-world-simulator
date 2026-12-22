@@ -6,6 +6,7 @@ const Pages = preload("res://scripts/world/earth/earth_voxel_pages.gd")
 const INTERVAL := 650
 const REACH := 3.4
 signal rebuilt(tiles: Dictionary)
+signal excavated(center: Vector3, radius: float)
 var field := Field.new()
 var map = field.map
 var store := Pages.new()
@@ -37,7 +38,7 @@ func distance(p: Vector3) -> float:
 	return field.distance(p)
 
 
-func _trace(origin: Vector3, direction: Vector3, length_m: float) -> Vector3:
+func trace(origin: Vector3, direction: Vector3, length_m: float) -> Vector3:
 	var low := 0.0
 	for i in range(1,ceili(length_m / 0.10)+1):
 		var high := minf(i * 0.10, length_m)
@@ -61,7 +62,7 @@ func height(x: float, z: float, at_y := 0.0) -> float:
 		return 0.0
 	# A local floor probe, not a height map from sea level. The same XZ
 	# coordinate may have multiple floors separated by solid ceilings.
-	var hit := _trace(origin,-up,4.0)
+	var hit := trace(origin,-up,4.0)
 	return snappedf((hit-surface).dot(up),0.001) if hit.is_finite() else at_y
 
 
@@ -149,7 +150,7 @@ func dig(actor: String, row: Dictionary, pitch: float, serial: int) -> Dictionar
 	var forward := basis * Basis(Vector3.UP, row.orientation_yaw) * Basis(Vector3.RIGHT,pitch) * Vector3.FORWARD
 	if pitch <= -1.03:
 		forward = -basis.y
-	var hit := _trace(eye,forward,REACH)
+	var hit := trace(eye,forward,REACH)
 	if not hit.is_finite():
 		return {"reject":"AIM_DOWN"}
 	# Only remove material at the point of impact. Never reopen a column
@@ -217,4 +218,5 @@ func receive(packet: Dictionary) -> bool:
 	last = {"revision":revision,"actor":packet.actor,"removed":packet.removed,
 		"x":at.x,"z":at.z,"depth_m":packet.depth_mm * 0.001,"chunk":xyz}
 	_rebuild(dirty)
+	excavated.emit(points[0]*0.001,Field.RADIUS)
 	return true
