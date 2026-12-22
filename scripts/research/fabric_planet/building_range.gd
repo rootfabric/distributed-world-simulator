@@ -18,6 +18,9 @@ var power := 0
 var top := true
 var shots := 0
 var spacing := 13.0
+var samples_mode := false
+const SAMPLE_ROW := Vector3(6.3,0,0)
+const SAMPLE_CENTER := Vector3(0,0.125,42)
 var started := false
 
 
@@ -28,11 +31,12 @@ func _ground_size() -> Vector3:
 func _ready() -> void:
 	super._ready()
 	get_window().title = "FABRIC   /   Три материала   /   Разрушение домов"
-	bottom.text = "ЛКМ   фасады / обломок     ПКМ   поворот     F   фасад     R   повреждения     Пробел   шаг     H   сброс"
 	_camera()
 
 
 func reset(show: bool) -> void:
+	samples_mode = false
+	bottom.text = "ЛКМ   фасады / обломок     ПКМ   поворот     F   фасад     R   повреждения     Пробел   шаг     H   сброс"
 	if not started:
 		started = true
 		var third := Label.new()
@@ -69,9 +73,28 @@ func reset(show: bool) -> void:
 	_camera()
 
 
+func _samples() -> void:
+	reset(false)
+	samples_mode = true
+	power = 0
+	angle = 0
+	pitch = 0.59
+	var size := Vector3(4.8,0.24,2)
+	for i in models.size():
+		var b := models[i]
+		var at := SAMPLE_CENTER+SAMPLE_ROW*(i-1)-b.position
+		b.stock += b.deck_mass()/3
+		b._queue([AABB(-size/2,size)],Transform3D(Basis.IDENTITY,at),Vector3.ZERO,Vector3.ZERO,b.deck_color)
+		schedule.wake(b)
+	_camera()
+
+
 func _camera() -> void:
 	var center := Vector3(0,floors*Home.HEIGHT*0.5-0.44,0)
 	camera.size = 51.5 if floors==5 else 36.5
+	if samples_mode:
+		center = SAMPLE_CENTER
+		camera.size = 19.5
 	var dir := Vector3(sin(angle),0,cos(angle))*(1-2*rear)
 	dir.y = tan(pitch)
 	camera.position = center+dir*50.0
@@ -238,6 +261,7 @@ func _input(e: InputEvent) -> void:
 	if e is InputEventKey and e.pressed and not e.echo:
 		var k: int = e.physical_keycode if e.physical_keycode else e.keycode
 		match k:
+			KEY_M: _samples()
 			KEY_3,KEY_5:
 				floors = 3 if k==KEY_3 else 5
 				reset(false)
@@ -249,6 +273,8 @@ func _input(e: InputEvent) -> void:
 				reset(true)
 			KEY_H: reset(false)
 			KEY_SPACE:
+				if samples_mode:
+					return
 				auto = false
 				_guide()
 			KEY_F:
@@ -265,7 +291,7 @@ func _input(e: InputEvent) -> void:
 	if e is InputEventMouseMotion:
 		if e.button_mask & MOUSE_BUTTON_MASK_RIGHT:
 			angle = clampf(angle-e.relative.x*0.005,-0.52,0.52)
-			pitch = clampf(pitch+e.relative.y*0.005,0.03,0.47)
+			pitch = clampf(pitch+e.relative.y*0.005,0.3 if samples_mode else 0.03,1.45 if samples_mode else 0.47)
 			_camera()
 		else:
 			_pick(e.position)
@@ -275,23 +301,33 @@ func _input(e: InputEvent) -> void:
 
 func _report() -> void:
 	var mode := "ПОКАЗ" if auto else ("ДИНАМИКА" if _busy() else "ПОКОЙ")
-	header.text = "FABRIC     /     %s          %s          %.2f кДж          Залпов  %d     ·     В полёте  %d" % ["3 ЭТАЖА" if floors==3 else "5 ЭТАЖЕЙ",mode,ENERGIES[power]/1000,launched,flights.size()]
+	header.text = "FABRIC     /     %s          %s          %.2f кДж          Залпов  %d     ·     В полёте  %d" % ["ОБЛОМКИ" if samples_mode else "3 ЭТАЖА" if floors==3 else "5 ЭТАЖЕЙ",mode,ENERGIES[power]/1000,launched,flights.size()]
 	var samples := []
 	var active := 0
 	for k in 3:
 		var b := models[k]
 		var card: Label = cards[k]
 		var x := camera.unproject_position(b.position).x
+		if samples_mode:
+			x = camera.unproject_position(SAMPLE_CENTER+SAMPLE_ROW*(k-1)).x
 		card.position = Vector2(x-207,73)
 		card.size.x = 414
 		card.add_theme_color_override("font_color",Color(TINTS[k]))
 		card.text = "%s   ·   %.1f т    |    Плит %d / %d" % [b.profile.name,b.stock/1000,b.decks.size(),floors]
+		if samples_mode:
+			card.text = "%s    |    Разделений %d" % [b.profile.name,b.debris.splits]
+			if k==2:
+				card.text = "Сталь    |    Изгибов %d    Разрывов %d" % [b.bends,b.debris.splits]
 		active += b.debris.active.size()
 		samples.append({"hits":b.hits,"lost":b.deck_losses,"peak":b.peak,"contacts":b.contacts,
-			"splits":b.debris.splits,"dust":b.dust,"balance":b.balance(),"causes":b.history.map(func(entry):return entry.cause)})
+			"bends":b.bends,"splits":b.debris.splits,"dust":b.dust,"balance":b.balance(),"causes":b.history.map(func(entry):return entry.cause)})
 	var target := get_viewport().get_final_transform()*camera.unproject_position(home.walls[0].to_global(Vector3(3,0.66,Home.Slab.D)))
 	info.text = "%s      ·      Движущихся обломков  %d     ·     Вторичных контактов   %d  /  %d  /  %d" % [
 		message if message!="" else "Три независимые конструкции",active,models[0].contacts,models[1].contacts,models[2].contacts]
-	helper.text = "3 / 5   этажность      1 / 2   энергия      D   серия по верхнему этажу      B   серия по первому этажу"
-	status = JSON.stringify({"samples":samples,"local_hits":local_hits,"shots":shots,"launched":launched,"flights":flights.size(),"stage":stage,"auto":auto,"active":active,
+	helper.text = "3 / 5   этажность      1 / 2   энергия      D   серия по верхнему этажу      B   серия по первому этажу      M   обломки"
+	if samples_mode:
+		info.text = "%s      ·      Движущихся обломков  %d" % [message if message!="" else "Плиты 4,8 × 2 × 0,24 м",active]
+		helper.text = "1 / 2   энергия      ЛКМ   удар по выбранной плите      ПКМ   осмотр      M   новые плиты      H   к домам"
+		bottom.text = "Камень и бетон раскалываются. У стали накапливается остаточный изгиб до разрыва."
+	status = JSON.stringify({"samples_mode":samples_mode,"samples":samples,"local_hits":local_hits,"shots":shots,"launched":launched,"flights":flights.size(),"stage":stage,"auto":auto,"active":active,
 		"busy":_busy(),"floors":floors,"power":power,"top":top,"target":[target.x,target.y]})

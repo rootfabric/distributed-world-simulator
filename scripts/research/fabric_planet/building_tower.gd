@@ -1,4 +1,5 @@
 extends "res://scripts/research/fabric_planet/highrise.gd"
+const Bend = preload("rubble_bend.gd")
 const Cut = preload("building_cut.gd")
 const Bearing = preload("building_wall.gd")
 const Steel = preload("building_steel.gd")
@@ -7,6 +8,7 @@ const PROFILES := {
 	"concrete":{"name":"Бетон","strength":1.0,"stroke":0.0045,"end":"a7a59e","deck":"8a979a","chips":"ada79d"},
 	"steel":{"name":"Сталь","strength":1.60,"stroke":0.025,"end":"577890","deck":"aac8d7","chips":"6e8faa"}
 }
+var bends := 0
 var dust := 0.0
 var material_id: String
 var profile: Dictionary
@@ -15,6 +17,7 @@ var profile: Dictionary
 func _init(floors: int,id: String) -> void:
 	super(floors)
 	material_id = id
+	debris.material_id = id
 	profile = PROFILES[id]
 	fragment_color = Color(profile.chips)
 	deck_color = Color(profile.deck)
@@ -102,7 +105,7 @@ func _wake_overlying(box: AABB) -> void:
 	# Cache each compound bound once. Descending removals keep indices stable.
 	var bounds: Array[AABB] = []
 	for g in debris.parked:
-		bounds.append(g.body.transform*Cut.bounds(g.parts))
+		bounds.append(_world_box(g))
 	var pending_boxes: Array[AABB] = [box]
 	var wake := {}
 	while not pending_boxes.is_empty():
@@ -121,12 +124,49 @@ func _wake_overlying(box: AABB) -> void:
 			_monitor(debris.active.back())
 
 
-func _recut(hit: Dictionary,ray: Vector3,energy: float) -> void:
+func _world_box(g: Dictionary) -> AABB:
+	var box: AABB = Cut.bounds(g.parts) if g.form==null else g.form.mesh.get_aabb()
+	return g.body.transform*box
+
+
+func _recut(hit: Dictionary,ray: Vector3,energy: float) -> String:
 	var active: bool = hit.kind=="active"
 	var groups: Array = debris.active if active else debris.parked
 	var g: Dictionary = groups.pop_at(hit.key)
 	var pose: Transform3D = g.body.transform
 	var local: Vector3 = g.body.to_local(hit.at)
+	var old_box := _world_box(g)
+	var box := Cut.bounds(g.parts)
+	var pieces := [g.parts]
+	var action := "Удар"
+	var form: Bend = g.form
+	var remaining := 0.0
+	if g.material_id=="steel":
+		var metal := Steel.Catalog.get_profile(g.material_id)
+		# Local shell patch, capped for large panels. Small scraps shed
+		# most of the impulse in free flight.
+		var specific := energy*0.68/clampf(g.kg,100,200)
+		if specific>metal.dent and box.size[box.size.max_axis_index()]>=0.15:
+			var shape := Bend.new(box)
+			if form!=null:
+				local -= form.offset(local)
+				shape.copy_fold(form)
+			form = shape
+			var torn := form.bend(box,local,pose.basis.inverse()*ray,specific,metal)
+			bends += 1
+			action = "Изгиб стали"
+			if torn:
+				pieces = Cut.bisect(g.parts,local)
+				action = "Разрыв стали"
+	else:
+		var mat := int(g.material_id=="stone")
+		var limit: float = Slab.COST[mat]*minf(0.75,g.kg/Slab.RHO[mat])
+		remaining = g.damage_j+energy
+		action = "Трещина"
+		if remaining>=limit:
+			pieces = Cut.partition(g.parts,local,remaining>=5*limit,0.16 if mat else 0.09)
+			remaining = 0
+			action = "Крошка" if pieces.is_empty() else "Раскол обломка"
 	var velocity := Vector3.ZERO
 	var spin := Vector3.ZERO
 	if active:
@@ -136,23 +176,28 @@ func _recut(hit: Dictionary,ray: Vector3,energy: float) -> void:
 	else:
 		_unload(g)
 	g.body.free()
-	var pieces := Cut.partition(g.parts,local,energy>=100000)
 	if pieces.is_empty():
 		dust += g.kg
 	else:
-		debris.splits += 1
+		if pieces.size()>1:
+			debris.splits += 1
 		var kick := minf(7.0,sqrt(energy*0.24/g.kg))
 		for parts in pieces:
 			var away: Vector3 = pose.basis*(Cut.bounds(parts).get_center()-local)
-			var launch := velocity+(ray+away.normalized()*0.7+Vector3.UP*0.3)*kick
-			debris.launch(parts,pose,launch,g.color)
+			var impulse := ray+away.normalized()*0.7+Vector3.UP*0.3
+			if pieces.size()>1 and form==null:
+				impulse = ray*0.55+away.normalized()*1.15+Vector3.UP*0.55
+			var launch := velocity+impulse*kick
+			debris.launch(parts,pose,launch,g.color,form,pieces.size()>1)
 			var piece: Dictionary = debris.active.back()
+			piece.damage_j = remaining
 			piece.body.linear_velocity += spin.cross(piece.body.position-pose.origin)
 			piece.body.angular_velocity = spin+ray.cross(away.normalized())*1.3
 			_monitor(piece)
 	if not active:
-		_wake_overlying(pose*Cut.bounds(g.parts))
+		_wake_overlying(old_box)
 	_reactions()
+	return action
 
 
 func strike_visible(hit: Dictionary,ray: Vector3,energy: float) -> String:
@@ -161,9 +206,7 @@ func strike_visible(hit: Dictionary,ray: Vector3,energy: float) -> String:
 		"wall":
 			return "Стена" if impact(key,hit.point,energy) else "Пролёт"
 		"active","parked":
-			var before := dust
-			_recut(hit,ray,energy)
-			return "Крошка" if dust>before else "Раскол обломка"
+			return _recut(hit,ray,energy)
 		"end","deck":
 			var is_deck: bool = hit.kind=="deck"
 			var body: StaticBody3D = decks[key] if is_deck else ends[key].body

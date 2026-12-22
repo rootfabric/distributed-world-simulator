@@ -68,7 +68,13 @@ func cast(towers: Array,start: Vector3,stop: Vector3) -> Dictionary:
 			var groups: Array = b.debris.get(kind)
 			for i in groups.size():
 				var g: Dictionary = groups[i]
-				_boxes(b,kind,i,g.body,g.parts)
+				if g.form==null:
+					_boxes(b,kind,i,g.body,g.parts)
+				else:
+					var body: PhysicsBody3D = g.body
+					var face: Dictionary = g.form.trace.intersect_segment(body.to_local(origin),body.to_local(tip))
+					if not face.is_empty():
+						_take(b,kind,i,body.to_global(face.position))
 	if hit.get("kind")=="wall":
 		var wall = hit.tower.walls[hit.key]
 		var point: Vector3 = wall.to_local(hit.at)

@@ -6,15 +6,20 @@ var parked := []
 var splits := 0
 var baked := 0
 var color := Color("9f927d")
+var material_id := ""
 var density := 2400.0
 var quiet := 0
 var rest_distance := 0.024
 var frames := 0
 
 
-func _node(parts: Array,at: Transform3D,dynamic: bool,tint: Color) -> PhysicsBody3D:
+func _node(parts: Array,at: Transform3D,dynamic: bool,tint: Color,form = null) -> PhysicsBody3D:
 	var body: PhysicsBody3D = RigidBody3D.new() if dynamic else StaticBody3D.new()
 	body.transform = at
+	if form!=null:
+		form.attach(body)
+		add_child(body)
+		return body
 	var mesh := MultiMeshInstance3D.new()
 	var batch := MultiMesh.new()
 	batch.transform_format = MultiMesh.TRANSFORM_3D
@@ -39,7 +44,7 @@ func _node(parts: Array,at: Transform3D,dynamic: bool,tint: Color) -> PhysicsBod
 	return body
 
 
-func launch(parts: Array,at: Transform3D,kick: Vector3,tint := color) -> void:
+func launch(parts: Array,at: Transform3D,kick: Vector3,tint := color,form = null,torn := false) -> void:
 	var volume := 0.0
 	var centroid := Vector3.ZERO
 	for b in parts:
@@ -49,7 +54,9 @@ func launch(parts: Array,at: Transform3D,kick: Vector3,tint := color) -> void:
 	var local := []
 	for b in parts:
 		local.append(AABB(b.position-centroid,b.size))
-	var body: RigidBody3D = _node(local,at.translated_local(centroid),true,tint)
+	if form!=null and form.mesh==null:
+		form = form.compile_piece(local,centroid,tint,torn)
+	var body: RigidBody3D = _node(local,at.translated_local(centroid),true,tint,form)
 	body.mass = density*volume
 	body.gravity_scale = 0
 	body.constant_force = Vector3.DOWN*9.81*body.mass
@@ -58,7 +65,7 @@ func launch(parts: Array,at: Transform3D,kick: Vector3,tint := color) -> void:
 	body.linear_damp = 0.9
 	body.angular_damp = 1.7
 	body.continuous_cd = true
-	active.append({"body":body,"parts":local,"kg":density*volume,"color":tint})
+	active.append({"body":body,"parts":local,"kg":density*volume,"color":tint,"material_id":material_id,"form":form,"damage_j":0.0})
 	frames = 0
 	quiet = 0
 
@@ -96,7 +103,7 @@ func tick() -> void:
 func park(g: Dictionary) -> void:
 	var at: Transform3D = g.body.transform
 	g.body.free()
-	g.body = _node(g.parts,at,false,g.color)
+	g.body = _node(g.parts,at,false,g.color,g.form)
 	parked.append(g)
 
 
@@ -105,7 +112,8 @@ func unpark(id: int) -> void:
 	var g: Dictionary = parked.pop_at(id)
 	var pose: Transform3D = g.body.transform
 	g.body.free()
-	launch(g.parts,pose,Vector3.ZERO,g.color)
+	launch(g.parts,pose,Vector3.ZERO,g.color,g.form)
+	active.back().damage_j = g.damage_j
 	active.back().body.angular_velocity = Vector3.ZERO
 
 
