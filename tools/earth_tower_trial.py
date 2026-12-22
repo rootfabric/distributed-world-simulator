@@ -40,8 +40,36 @@ def exercise(game, call, command, capture, walk, look, pos, trace):
         print("SAME", rows[0], flush=True)
         return True
 
+    def meter(role, line="fps status"):
+        return command(role, line)["details"]
+
+    def measured(stage):
+        readings = {r: meter(r) for r in "ab"}
+        print("FPS", stage, readings, flush=True)
+        trace.append(dict(stage=stage, meters=readings))
+        return readings
+
+    def key(name):
+        for pressed in (True, False):
+            call("b", "input.key", key=name, pressed=pressed)
+
     game.wait(ready, "new houses", 30)
     assert state("a")["buildings"]==state("b")["buildings"]
+    game.wait(lambda: all(meter(r)["server"].get("fps", 0)>0 for r in "ab"), "server meter", 10)
+    for sample in measured("startup").values():
+        assert sample["enabled"] and sample["client"]["fps"]>0
+        assert sample["server"]["moving"] == sample["server"]["parked"] == 0
+    key("F1")
+    for letter in "FPS":
+        key(letter)
+    key("ENTER")
+    game.wait(lambda: not meter("b")["enabled"], "typed fps")
+    key("ESC")
+    assert meter("a")["enabled"]
+    capture("b","hidden")
+    assert meter("b","earth.fps on")["enabled"]
+    assert not meter("b","fps off")["enabled"]
+    assert meter("b","fps")["enabled"]
     for r in "ab":
         look(r,-1.41,.16)
         capture(r,"row")
@@ -64,6 +92,8 @@ def exercise(game, call, command, capture, walk, look, pos, trace):
     for r in "ab":
         capture(r,"aim")
     fire(1)
+    game.wait(lambda: all(meter(r)["server"].get("moving", 0)>0 for r in "ab"), "moving debris", 7)
+    measured("collapse")
     for r in "ab":
         capture(r,"fall")
     game.wait(lambda: same(1), "settled on both peers", 85)
@@ -82,7 +112,8 @@ def exercise(game, call, command, capture, walk, look, pos, trace):
         dx, dz = x-p["x"], z-p["z"]
         look("a",math.atan2(-dx,-dz),math.atan2(.66-p["y"]-1.65,math.hypot(dx,dz)))
 
-    walk("a",48,16)
+    walk("a",32,22)
+    walk("a",48,22)
     walk("a",48,2)
     aim(32,-4.6)
     capture("a","concrete")
@@ -105,6 +136,10 @@ def exercise(game, call, command, capture, walk, look, pos, trace):
         fire(no,5,67600)
         game.wait(lambda: state("a")["buildings"][5]["hits"]==no-3,"steel impact",20)
     game.wait(lambda: same(state("a")["buildings"][5]["hits"],5), "steel settled",85)
+    count = sum(row["packed"] for row in state("a")["buildings"][3:])
+    game.wait(lambda: all(meter(r)["server"].get("parked") == count for r in "ab"), "packed debris", 8)
+    for sample in measured("settled").values():
+        assert sample["server"]["moving"] == 0 and sample["server"]["active_bodies"] >= 0
     capture("a","steel-after")
     for r in "ab":
         capture(r,"all-after")

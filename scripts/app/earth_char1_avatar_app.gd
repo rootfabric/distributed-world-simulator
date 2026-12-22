@@ -35,6 +35,7 @@ var _last_swing := {}
 var _swing_at := 0
 var _range: RangeView
 var _range_hud: RangeHud
+var _local_motion := preload("res://scripts/world/earth/earth_local_motion.gd").new()
 var _flight: FreeCamera
 var char1_avatar_presentation
 var _char1_setup_error := ""
@@ -328,6 +329,8 @@ func _process(delta: float) -> void:
 		if is_instance_valid(_mvp_inventory_shell):
 			_mvp_inventory_shell.visible = not _mvp_spectator_enabled
 		_range_hud.visible = not _mvp_inventory_visible
+		if _m3_attached:
+			_range_hud.sample_performance(m3_multiplayer_client_runtime)
 	_refresh_playtest_peer_hint()
 	if (
 		char1_avatar_presentation == null
@@ -372,6 +375,13 @@ func _on_teleport(packet: Dictionary) -> void:
 		_set_mvp_spectator_enabled(false)
 	elif _range_hud != null and _mvp_spectator_enabled:
 		_range_hud.teleport_refused(packet.get("error", ""))
+
+
+func _command_fps(args: Array[String]) -> Dictionary:
+	if _range_hud==null or not _m3_attached:
+		return {"success":false,"error_code":"EARTH_HUD_NOT_READY","output":"Нет подключения к серверу."}
+	var mode := "toggle" if args.is_empty() else args[0].to_lower()
+	return _range_hud.meter_command(mode if args.size()<=1 else "",m3_multiplayer_client_runtime)
 
 
 func _command_reset(args: Array[String]) -> Dictionary:
@@ -674,6 +684,8 @@ func _on_mvp_prediction_updated(
 	presentation_state: Dictionary,
 	report: Dictionary
 ) -> void:
+	if _range!=null and _m3_attached and not _mvp_spectator_enabled:
+		presentation_state = _local_motion.present(presentation_state,report,Time.get_ticks_usec())
 	super._on_mvp_prediction_updated(predicted_state, presentation_state, report)
 	if char1_avatar_presentation != null and not presentation_state.is_empty():
 		char1_avatar_presentation.apply_player_record(presentation_state)
@@ -725,6 +737,11 @@ func register_runtime_commands(registry, owner_id: String) -> void:
 			"description":"Перенести своего персонажа в точку камеры спектатора и вернуться в тело.",
 			"usage":"tp"
 		}, _command_teleport)
+		_register_command(registry, owner_id, {
+			"id":"fps", "aliases":["earth.fps"], "category":"earth",
+			"description":"Панель FPS клиента и сервера, активных тел и обломков.",
+			"usage":"fps [on|off|status]"
+		}, _command_fps)
 		_register_command(registry, owner_id, {
 			"id":"reset", "category":"earth", "description":"Восстановить строения, рельеф или оба слоя. Только игрок A.",
 			"usage":"reset buildings | reset voxels | reset all"

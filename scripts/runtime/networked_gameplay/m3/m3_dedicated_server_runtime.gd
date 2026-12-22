@@ -45,6 +45,18 @@ var _earth_soil = null
 var _earth_reset := preload("res://scripts/world/earth/earth_reset.gd").new()
 
 
+var _earth_meter := preload("res://scripts/world/earth/earth_frame_meter.gd").new()
+
+
+func _process(delta: float) -> void:
+	super._process(delta)
+	if _earth_houses==null or not _earth_meter.tick(Time.get_ticks_usec()) or _peer_to_player.is_empty():
+		return
+	var sample := _earth_meter.server_sample(_earth_houses)
+	for peer in _peer_to_player:
+		_send_on_channel(peer,"EARTH_PERF",sample,RealtimeChannelPolicy.TELEMETRY,"UNRELIABLE_SEQUENCED")
+
+
 func _teleport_reply(peer: String, serial: int, result: Dictionary) -> void:
 	result["serial"] = serial
 	_send_on_channel(peer,"EARTH_TELEPORT_RESULT",result,RealtimeChannelPolicy.CONTROL,"RELIABLE_ORDERED")
