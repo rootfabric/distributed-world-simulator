@@ -13,7 +13,13 @@ const RHO := [2400.0,2680.0]
 const COST := [14100.0,26600.0]
 const MATERIAL := ["Бетон","Камень"]
 const MARGIN := 0.000001
+# Detached panels have no anchored bottom row. Keep the largest connected
+# island as the carrier and return the other islands through the usual path.
+var free_panel := false
+var rear := {} # back layer of a chip cut out of an already eroded column
+var detached_strain := {}
 var kind: int
+var density: float
 var material_kg: float
 var mass: float
 var center := Vector3(3,1.5,0.15)
@@ -39,9 +45,10 @@ var voids := {} # original openings with straight reveals
 var changed := PackedInt32Array() # last strike including detached sections
 
 
-func _init(which := 0) -> void:
+func _init(which := 0,bulk_density := 0.0) -> void:
 	kind = which
-	material_kg = RHO[kind]*VOX*N*L
+	density = RHO[kind] if bulk_density<=0 else bulk_density
+	material_kg = density*VOX*N*L
 	mass = material_kg
 	moment = mass*center
 	boxes.append(AABB(Vector3.ZERO,Vector3(6,3,D)))
@@ -131,6 +138,10 @@ func _crack(at: Vector2,r: float,energy: float) -> void:
 				here += step
 
 
+func _overlap(a: int,b: int) -> bool:
+	return maxi(rear.get(a,0),rear.get(b,0)) < L-maxi(depth.get(a,0),depth.get(b,0))
+
+
 # Compress connected runs per row before searching for islands. A complete
 # horizontal cut separates rows even if neither lost any material.
 func _components() -> Array:
@@ -148,17 +159,19 @@ func _components() -> Array:
 			var left := x
 			x += 1
 			while x<NX and depth.get(y*NX+x,0)!=L and bonds.get(edge(x,y,true),0.0)<1:
+				if not rear.is_empty() and not _overlap(y*NX+x-1,y*NX+x):
+					break
 				x += 1
 			var id := nodes.size()
 			graph.append([])
 			nodes.append(Vector3i(left,x,y))
 			row.append(id)
-			if y==0:
+			if y==0 and not free_panel:
 				rooted.append(id)
 			for lower in prior:
 				var span: Vector3i = nodes[lower]
 				for col in range(maxi(left,span.x),mini(x,span.y)):
-					if bonds.get(edge(col,y,false),0.0)<1:
+					if bonds.get(edge(col,y,false),0.0)<1 and (rear.is_empty() or _overlap(y*NX+col-NX,y*NX+col)):
 						graph[id].append(lower)
 						graph[lower].append(id)
 						break
@@ -182,6 +195,12 @@ func _components() -> Array:
 					ids.append(span.z*NX+col)
 		if source>=0:
 			islands.append(ids)
+	if free_panel and not islands.is_empty():
+		var biggest := 0
+		for i in range(1,islands.size()):
+			if islands[i].size()>islands[biggest].size():
+				biggest = i
+		islands.remove_at(biggest)
 	return islands
 
 
@@ -221,10 +240,13 @@ func _cut(i: int,amount: int) -> int:
 	var back := front-amount
 	depth[i] = L-back
 	changed.append(i)
-	var kg: float = VOX*amount*RHO[kind]
+	var kg: float = VOX*amount*density
 	mass -= kg
 	moment -= Vector3(point(i).x,point(i).y,(back+front)*DZ*0.5)*kg
-	if back==0:
+	if back==rear.get(i,0):
+		depth[i] = L
+		if strain.has(i):
+			detached_strain[i] = strain[i]
 		holes += 1
 		strain.erase(i)
 	return (back<<4)|front
@@ -233,7 +255,7 @@ func _cut(i: int,amount: int) -> int:
 func _compile() -> void:
 	var live := {}
 	for id in depth:
-		live[id] = L-depth[id]
+		live[id] = (int(rear.get(id,0))<<4)|(L-depth[id]) if depth[id]<L else 0
 	boxes = pack(live,true)
 	compiles += 1
 	mass = maxf(0,mass)
@@ -256,6 +278,18 @@ func openings(rects: Array[Rect2i]) -> void:
 	changed.clear()
 
 
+func _radius(energy: float) -> float:
+	return clampf(0.15+sqrt(energy)*0.008,0.18,1.62)
+
+
+func _damage(id: int,numerator: float,total: float) -> int:
+	var resistance: float = COST[kind]*VOX*(1-0.37*_weakness(id%NX,id/NX))
+	var work: float = strain.get(id,0.0)+numerator/(total*resistance)
+	var layers := mini(floori(work),L-depth.get(id,0))
+	strain[id] = work-layers
+	return layers
+
+
 func strike(at: Vector2,energy: float,spread := 1.0) -> bool:
 	if not at.is_finite() or not is_finite(spread) or spread<=0 or spread>1:
 		return false
@@ -268,29 +302,29 @@ func strike(at: Vector2,energy: float,spread := 1.0) -> bool:
 	var old_holes := holes
 	changed.clear()
 	fallen.clear()
+	detached_strain.clear()
 	chips.clear()
 	refined = 0
-	var radius := clampf(0.15+sqrt(energy)*0.008,0.18,1.62)*spread
+	var radius := _radius(energy)*spread
 	var total := _refine(0,0,32,at,radius)+_refine(32,0,32,at,radius)
 	var removed := {}
 	visits = _weights.size()
 	for id in _weights:
-		var resistance: float = COST[kind]*VOX*(1-0.37*_weakness(id%NX,id/NX))
-		var work: float = strain.get(id,0.0)+energy*0.68*_weights[id]/(total*resistance)
-		var layers := mini(floori(work),L-depth.get(id,0))
-		strain[id] = work-layers
+		var layers := _damage(id,energy*0.68*_weights[id],total)
+		if rear.has(id):
+			layers = mini(layers,L-depth.get(id,0)-rear[id])
 		if layers:
 			removed[id] = _cut(id,layers)
 	_weights = {}
 	_crack(at,radius,energy)
 	var bake := Time.get_ticks_usec()
-	if old_breaks!=broken or holes!=old_holes:
+	if old_breaks!=broken or holes!=old_holes or (not rear.is_empty() and mass<before):
 		for ids in _components():
 			var section := {}
 			for id in ids:
-				section[id] = _cut(id,L-depth.get(id,0))
+				section[id] = _cut(id,L-depth.get(id,0)-rear.get(id,0))
 			if ids.size()==1 and section[ids[0]]<=2:
-				dust_kg += section[ids[0]]*VOX*RHO[kind]
+				dust_kg += section[ids[0]]*VOX*density
 			else:
 				fallen.append(pack(section))
 	if mass<before:
@@ -301,7 +335,7 @@ func strike(at: Vector2,energy: float,spread := 1.0) -> bool:
 			if chips.size()<8 and group.volume>=VOX*3-MARGIN:
 				chips.append(group.boxes)
 			else:
-				dust_kg += group.volume*RHO[kind]
+				dust_kg += group.volume*density
 		_compile()
 		pieces_kg = material_kg-mass-dust_kg
 	revision += 1
@@ -335,7 +369,7 @@ func _chunks(removed: Dictionary) -> Array:
 				if other and region.has_point(Vector2i(j%NX,j/NX)) and maxi(span>>4,other>>4)<mini(span&15,other&15):
 					todo.append(j)
 		if count<3:
-			dust_kg += count*VOX*RHO[kind]
+			dust_kg += count*VOX*density
 		else:
 			result.append({"volume":count*VOX,"boxes":pack(group,false,region)})
 	return result

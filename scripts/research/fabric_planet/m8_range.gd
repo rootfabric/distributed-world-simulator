@@ -87,6 +87,7 @@ func _ready() -> void:
 	light.light_energy = 0.68
 	add_child(light)
 	var floor_body := StaticBody3D.new()
+	floor_body.set_meta("ground",true)
 	var col := CollisionShape3D.new()
 	col.shape = BoxShape3D.new()
 	col.shape.size = _ground_size()
