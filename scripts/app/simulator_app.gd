@@ -330,6 +330,11 @@ func _ready() -> void:
 		developer_console.setup(command_registry, self)
 		developer_console.set_completion_provider(Callable(self, "get_console_completions"))
 		developer_console.console_visibility_changed.connect(_on_console_visibility_changed)
+		if _earth_console_enabled():
+			developer_console.input_line.placeholder_text = "reset buildings   |   reset voxels   |   reset all"
+			developer_console.print_system(EarthReset.HELP)
+			developer_console.print_system("Сброс доступен игроку A. Инвентарь сохраняется.")
+			graphical_game_client_runtime.earth_reset_result.connect(_on_earth_reset_result)
 		system_menu = SystemMenuScript.new()
 		system_menu.name = "SystemMenu"
 		presentation_host.attach_presentation(system_menu)
@@ -409,6 +414,27 @@ func _refresh_runtime_descriptor() -> void:
 func _physics_process(delta: float) -> void:
 	if simulation_clock != null:
 		simulation_clock.advance(delta)
+
+
+const EarthReset = preload("res://scripts/world/earth/earth_reset.gd")
+
+
+func _earth_console_enabled() -> bool:
+	return _m3_mode and graphical_game_client_runtime != null and OS.get_environment("DWS_EARTH_MVP") == "1"
+
+
+func _input(event: InputEvent) -> void:
+	if not event is InputEventKey or not event.pressed or event.echo or not local_input_enabled:
+		return
+	if event.keycode != KEY_F1 and event.physical_keycode != KEY_QUOTELEFT:
+		return
+	if _earth_console_enabled() and developer_console != null and not _shutdown_in_progress:
+		developer_console.set_open(not developer_console.is_open())
+		get_viewport().set_input_as_handled()
+
+
+func _on_earth_reset_result(packet: Dictionary) -> void:
+	developer_console.print_system(EarthReset.describe(packet))
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -1609,6 +1635,8 @@ func _on_console_visibility_changed(opened: bool) -> void:
 	if current_runtime == null or not is_instance_valid(current_runtime):
 		return
 	if opened:
+		if _earth_console_enabled() and current_runtime.has_method("_submit_mvp_neutral_input"):
+			current_runtime._submit_mvp_neutral_input()
 		_runtime_process_mode_before_console = current_runtime.process_mode
 		_mouse_mode_before_console = Input.mouse_mode
 		current_runtime.process_mode = Node.PROCESS_MODE_DISABLED

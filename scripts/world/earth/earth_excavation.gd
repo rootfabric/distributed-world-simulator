@@ -50,6 +50,15 @@ func open(folder: String) -> bool:
 	return true
 
 
+func reset_terrain() -> bool:
+	if not store.reset():
+		return false
+	_pending.clear()
+	_pending_revision = -1
+	_replace({},0)
+	return true
+
+
 func near(p: Vector3) -> bool:
 	return field.near(p)
 

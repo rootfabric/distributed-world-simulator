@@ -8,7 +8,7 @@ from live2.live2_automation_client import request
 SHOVEL = "item/grip/shovel/1"
 
 
-def run(game, houses=False, dig=False, support=False, fabric=False, probe=False):
+def run(game, houses=False, dig=False, support=False, fabric=False, probe=False, reset=False):
     trace = []
     identities = {}
 
@@ -121,7 +121,7 @@ def run(game, houses=False, dig=False, support=False, fabric=False, probe=False)
         finally:
             call(role, "input.key", key="F3", pressed=False)
 
-    def orbit(role):
+    def flight(role):
         def camera():
             return command(role, "earth.spectator status")["details"]
 
@@ -148,20 +148,18 @@ def run(game, houses=False, dig=False, support=False, fabric=False, probe=False)
         for _ in range(20):
             wheel("up")
         game.wait(lambda: camera()["speed_mps"] == 7800000, "planet speed", 4)
+        start = camera()
+        step = command(role, "earth.spectator move 0 0 100")["details"]
         top = hold("SPACE", lambda c: c["clearance_m"] > 10500000, 8)
-        capture(role,"orbit")
-        print("orbit",top, flush=True)
-        # Over the antipode the camera-to-body distance grows by Earth's diameter.
-        high = top["clearance_m"]
-        opposite = hold("W", lambda c: c["distance_m"] > high+12500000, 20)
-        capture(role,"antipode")
-        back = hold("W", lambda c: c["distance_m"] < high+200000, 20)
-        capture(role,"lap")
-        for c in (opposite,back):
-            assert abs(c["clearance_m"]-high) < 15000, c
-        descent = hold("CTRL", lambda c: c["clearance_m"] < high-1000000, 6)
-        assert 1 <= descent["clearance_m"] < high-1000000, descent
-        trace.append(dict(orbit=role,top=top,opposite=opposite,back=back,descent=descent))
+        capture(role, "space")
+        high = command(role, "earth.spectator move 0 0 100")["details"]
+        # Direction stays fixed even when climbing out of the atmosphere.
+        def difference(a, b):
+            return [x-y for x,y in zip(a["camera"], b["camera"])]
+        assert math.dist(difference(step,start), difference(high,top)) < .01, high
+        descent = hold("CTRL", lambda c: c["distance_m"] < high["distance_m"]-1000000, 6)
+        assert descent["distance_m"] < high["distance_m"]-1000000, descent
+        trace.append(dict(flight=role,top=top,high=high,descent=descent))
 
     def spectator(role):
         start = status(role)
@@ -171,6 +169,11 @@ def run(game, houses=False, dig=False, support=False, fabric=False, probe=False)
         assert initial["active"] and initial["body_visible"] and initial["posts"] >= 160, initial
         assert initial["speed_mps"] == 9 and initial["clearance_m"] < 5, initial
         capture(role,"detached")
+        under = command(role, "earth.spectator move 0 0 40")["details"]
+        assert under["clearance_m"] < -5 and math.isclose(math.dist(initial["camera"], under["camera"]), 40, abs_tol=.01)
+        returned = command(role, "earth.spectator move 0 0 -40")["details"]
+        assert math.dist(returned["camera"], initial["camera"]) < .01
+        trace.append(dict(through_surface=role, under=under, returned=returned))
         moved = command(role, "earth.spectator move 0 5 -9")["details"]
         time.sleep(.4)
         capture(role,"above")
@@ -182,11 +185,11 @@ def run(game, houses=False, dig=False, support=False, fabric=False, probe=False)
             assert not rejected["ok"] and rejected["error_code"] == reason, rejected
         rejected = request(game.ports[role], game.token, "movement.set", {"move_z":1, "ttl_ms":500}, 8)
         assert rejected["error_code"] == "AUTOMATION_MOVEMENT_BLOCKED_BY_SPECTATOR", rejected
-        far = command(role, "earth.spectator move 2 65 -145")["details"]
+        far = command(role, "earth.spectator move 2 65 -190")["details"]
         assert far["active"] and far["distance_m"] > 180, far
         time.sleep(.6)
         capture(role,"range")
-        orbit(role)
+        flight(role)
         parked = status(role)
         assert parked["local_player"]["position"] == start["local_player"]["position"]
         assert parked["seam_crossings"] == start["seam_crossings"]
@@ -212,6 +215,11 @@ def run(game, houses=False, dig=False, support=False, fabric=False, probe=False)
             passed = True
             return
         checkpoint("spawn","aa")
+        if reset:
+            from earth_reset_trial import exercise
+            exercise(game, call, command, capture, walk, look, pos, act, trace)
+            passed = True
+            return
         if probe:
             from earth_probe_trial import exercise
             exercise(game, call, command, capture, walk, look, pos, trace)

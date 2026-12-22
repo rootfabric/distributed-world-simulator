@@ -186,6 +186,7 @@ func attach_m3_multiplayer_client(runtime) -> Dictionary:
 		runtime.earth_house_frame.connect(_buildings.receive)
 		runtime.earth_swing.connect(_on_earth_swing)
 		runtime.earth_probe_event.connect(_on_probe)
+		runtime.earth_reset_result.connect(_on_reset)
 	for packet in runtime.earth_frames.values():
 		_buildings.receive(packet)
 	if _user1_journey_overlay != null:
@@ -347,6 +348,35 @@ func _external_pick(presenter: Node3D) -> Pickaxe:
 		presenter.add_child(pick)
 		pick.setup(false)
 	return pick
+
+
+const Reset = preload("res://scripts/world/earth/earth_reset.gd")
+
+
+func _command_reset(args: Array[String]) -> Dictionary:
+	if args.is_empty() or args == ["help"]:
+		return {"success":true,"output":Reset.HELP}
+	if args.size() != 1 or args[0].to_lower() not in Reset.SCOPES:
+		return {"success":false,"error_code":"RESET_BAD_SCOPE","output":Reset.HELP}
+	if not _m3_attached:
+		return {"success":false,"error_code":"NOT_ATTACHED","output":"Нет подключения к серверу."}
+	if not _is_operator():
+		return {"success":false,"error_code":"RESET_DENIED","output":"Сброс доступен только игроку A."}
+	if not m3_multiplayer_client_runtime.request_earth_reset(args[0].to_lower()):
+		return {"success":false,"error_code":"RESET_SEND_FAILED","output":"Не удалось отправить запрос."}
+	return {"success":true,"output":"Запрос отправлен на сервер."}
+
+
+func _on_reset(packet: Dictionary) -> void:
+	if not packet.has("error"):
+		if packet.scope != "buildings":
+			_dig_feedback = ""
+		_last_swing.clear()
+		for shot in _rounds.flying.values():
+			shot.ball.queue_free()
+		_rounds.flying.clear()
+	_probe_notice = Reset.describe(packet)
+	_probe_until = Time.get_ticks_msec()+3500
 
 
 func _is_operator() -> bool:
@@ -512,7 +542,7 @@ func _house_status(_args: Array[String]) -> Dictionary:
 		return {"success":false, "error_code":"EARTH_HOUSES_NOT_READY"}
 	var client = m3_multiplayer_client_runtime
 	var report := {"buildings":_buildings.reports, "swing":_last_swing, "pitch":_body_pose.pitch,
-		"probe":client.probe_mode,"impact":client.probe_result,"rounds":_rounds.flying.size(),
+		"reset":client.last_reset,"probe":client.probe_mode,"impact":client.probe_result,"rounds":_rounds.flying.size(),
 		"operator":_is_operator(),"first_probe":_first_probe.visible}
 	return {"success":true, "details":report, "output":JSON.stringify(report)}
 
@@ -669,6 +699,10 @@ func _on_live2_async_command_result(result: Dictionary) -> void:
 func register_runtime_commands(registry, owner_id: String) -> void:
 	super.register_runtime_commands(registry, owner_id)
 	if _mvp_free_camera:
+		_register_command(registry, owner_id, {
+			"id":"reset", "category":"earth", "description":"Восстановить строения, рельеф или оба слоя. Только игрок A.",
+			"usage":"reset buildings | reset voxels | reset all"
+		}, _command_reset)
 		_register_command(registry, owner_id, {
 			"id": "earth.dig", "category": "character", "description": "Состояние воксельной поверхности",
 			"usage": "earth.dig"

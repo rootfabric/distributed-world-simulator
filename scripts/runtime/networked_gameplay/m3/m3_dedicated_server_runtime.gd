@@ -42,6 +42,37 @@ var _outpost = null
 var _spatial_link = null
 var _earth_houses = null
 var _earth_soil = null
+var _earth_reset := preload("res://scripts/world/earth/earth_reset.gd").new()
+
+
+func _reset_result(peer: String, packet: Dictionary) -> void:
+	_send_on_channel(peer,"EARTH_RESET_RESULT",packet,RealtimeChannelPolicy.RESYNC,"RELIABLE_ORDERED")
+
+
+func _request_reset(peer: String, session: String, payload: Dictionary) -> void:
+	if _earth_houses == null or not _is_peer_compatible(peer,session):
+		return
+	if not _peer_to_player.has(peer) or _peer_to_session.get(peer) != session:
+		return
+	var actor: String = _peer_to_player[peer]
+	var row: Dictionary = _service.get_player(actor)
+	if not row.get("connected",false) or row.get("transport_session_id") != session:
+		return
+	var error := _earth_reset.authorize(actor,session,payload)
+	if error.is_empty():
+		if _fatal_persistence_failure or not _service.product_mutation_allowed(actor) or not _p1b_item_pending.is_empty() or not _outpost.pending.is_empty():
+			error = "BUSY"
+		elif not _earth_houses.reset_range(payload.scope):
+			error = "STORE"
+	if not error.is_empty():
+		_reset_result(peer,{"error":error})
+		return
+	# Ordered after the new house frames and every previous cut. Any new
+	# dig is delivered after this barrier, starting again with revision one.
+	for other in _peer_to_player:
+		_spatial_link.reset_actors[_peer_to_player[other]] = payload.scope
+		_reset_result(other,{"scope":payload.scope,"serial":payload.serial})
+	print("[earth_reset] ",actor," ",payload.scope," ",payload.serial)
 
 
 func _sample_excavation(mm: Vector3, actor: String, version: int) -> Dictionary:
@@ -415,6 +446,9 @@ func _handle_message(peer_id: String, session_id: String, payload: Dictionary) -
 
 func _handle_v0_message(peer_id: String, session_id: String, payload: Dictionary) -> void:
 	var message_type := String(payload.get("type", ""))
+	if message_type == "EARTH_RESET":
+		_request_reset(peer_id,session_id,payload)
+		return
 	if message_type == "EARTH_STRIKE":
 		_earth_strike(peer_id, session_id, payload)
 		return

@@ -57,6 +57,31 @@ func open(folder: String) -> bool:
 	return true
 
 
+# Rotate the whole store, including pages outside both clients' streaming
+# windows. Refuse to move anything except a dedicated voxel directory.
+func reset() -> bool:
+	if not root.is_empty() and revision > 0:
+		var dir := DirAccess.open(root)
+		if dir == null or not dir.get_directories().is_empty():
+			return false
+		var page := RegEx.create_from_string("^-?[0-9]+_-?[0-9]+_-?[0-9]+[.]v1$")
+		for name in dir.get_files():
+			if page.search(name) == null:
+				return false
+		var archive := root.trim_suffix("/") + ".backup-" + Crypto.new().generate_random_bytes(8).hex_encode()
+		dir = null
+		if DirAccess.rename_absolute(root,archive) != OK:
+			return false
+		if DirAccess.make_dir_absolute(root) != OK:
+			if DirAccess.rename_absolute(archive,root) != OK:
+				push_error("EARTH_VOXEL_RECOVERY_REQUIRED " + archive)
+			return false
+		print("[earth_reset] terrain backup ",archive)
+	_interest.clear()
+	revision = 0
+	return true
+
+
 func path(key: Vector3i) -> String:
 	return root.path_join("%d_%d_%d.v1" % [key.x,key.y,key.z])
 

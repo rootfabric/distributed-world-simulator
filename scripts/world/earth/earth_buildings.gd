@@ -46,13 +46,7 @@ func setup(authority: bool) -> void:
 		hp.resize(plan.count)
 		hp.fill(100)
 		if authority:
-			var home := Home.new()
-			home.position = SITES[index]
-			add_child(home)
-			home.setup(plan,false)
-			home.shell.set_meta("earth_wall",true)
-			home.pile.set_meta("earth_pile",true)
-			houses.append(home)
+			houses.append(_new_house(index))
 		else:
 			var model := MeshBatch.new()
 			model.position = SITES[index]
@@ -65,6 +59,45 @@ func setup(authority: bool) -> void:
 			views.append(model)
 		update_walls(index, hp)
 	_active = true
+
+
+func _new_house(index: int) -> Home:
+	var home := Home.new()
+	home.position = SITES[index]
+	add_child(home)
+	home.setup(plans[index],false)
+	home.shell.set_meta("earth_wall",true)
+	home.pile.set_meta("earth_pile",true)
+	if objects != null:
+		objects.watch_supports(home.pile)
+		objects.watch_supports(home.shell)
+	return home
+
+
+func reset_range(scope: String) -> bool:
+	var ground := scope != "buildings"
+	var rebuild := scope != "voxels"
+	if ground and not _soil.reset_terrain():
+		return false
+	if probes != null:
+		probes.active.clear()
+	if rebuild:
+		for i in houses.size():
+			houses[i].free()
+			houses[i] = _new_house(i)
+			_undermined[i] = 0
+		# A rebuilt wall still needs a real bearing when the operator
+		# explicitly chose to leave the excavation in place.
+		_rebuild_ground({})
+	else:
+		for i in houses.size():
+			if houses[i].lift_buried_debris():
+				_activate(i)
+	for i in houses.size():
+		_publish(i)
+	if objects != null:
+		objects.restore_contacts(ground)
+	return true
 
 
 func bind_terrain(soil: Excavation) -> void:
@@ -275,16 +308,21 @@ func _physics_process(delta: float) -> void:
 				_dirty[i] = true
 		if not _dirty.has(i):
 			continue
-		_dirty.erase(i)
-		var snapshot := home.snapshot()
-		if home.phase == Home.SLEEP:
-			update_walls(i,snapshot.hp,snapshot.poses)
-		elif reports[i].phase == Home.SLEEP or reports[i].removed != snapshot.poses.size() / 2:
-			update_walls(i,snapshot.hp)
-		var packet := pack_state(i, snapshot)
-		_frames[i] = packet
-		reports[i] = packet.stats
-		changed.emit(packet)
+		_publish(i)
+
+
+func _publish(i: int) -> void:
+	var home: Home = houses[i]
+	_dirty.erase(i)
+	var snapshot := home.snapshot()
+	if home.phase == Home.SLEEP:
+		update_walls(i,snapshot.hp,snapshot.poses)
+	elif reports[i].phase == Home.SLEEP or reports[i].removed != snapshot.poses.size() / 2:
+		update_walls(i,snapshot.hp)
+	var packet := pack_state(i, snapshot)
+	_frames[i] = packet
+	reports[i] = packet.stats
+	changed.emit(packet)
 
 
 func join_frames() -> Array:

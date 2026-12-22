@@ -17,6 +17,8 @@ const AUTOMATION_KEYS := {
 	"N": KEY_N,
 	"Q": KEY_Q,
 	"E": KEY_E,
+	"ENTER": KEY_ENTER,
+	"BACKQUOTE": KEY_QUOTELEFT,
 	"F1": KEY_F1,
 	"F3": KEY_F3,
 	"F4": KEY_F4,
@@ -326,11 +328,15 @@ func _view_set(request_id: String, params: Dictionary) -> Dictionary:
 
 func _input_key(request_id: String, params: Dictionary) -> Dictionary:
 	var key_name := String(params.get("key", "")).strip_edges().to_upper()
-	if not AUTOMATION_KEYS.has(key_name):
+	var typing: bool = _app.get("developer_console") != null and _app.developer_console.is_open()
+	var letter := typing and key_name.length() == 1 and key_name >= "A" and key_name <= "Z"
+	if not AUTOMATION_KEYS.has(key_name) and not letter:
 		return _response(request_id, false, {}, "AUTOMATION_KEY_UNKNOWN")
 	var event := InputEventKey.new()
-	event.keycode = int(AUTOMATION_KEYS[key_name])
-	event.physical_keycode = int(AUTOMATION_KEYS[key_name])
+	event.keycode = key_name.unicode_at(0) if letter else int(AUTOMATION_KEYS[key_name])
+	event.physical_keycode = event.keycode
+	if typing and (letter or key_name == "SPACE"):
+		event.unicode = key_name.to_lower().unicode_at(0) if letter else 32
 	event.pressed = bool(params.get("pressed", true))
 	event.echo = false
 	event.shift_pressed = bool(params.get("shift", false))

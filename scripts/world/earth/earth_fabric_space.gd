@@ -43,6 +43,27 @@ func _wake(center: Vector3, radius: float) -> void:
 			entry.quiet = 0
 
 
+func restore_contacts(ground_reset: bool) -> void:
+	const Movement = preload("res://scripts/runtime/networked_gameplay/services/player_movement_service.gd")
+	for entry in bodies.values():
+		var body: RigidBody3D = entry.body
+		var p: Vector3 = soil.map.inverse(body.position)
+		var radius: float = entry.radius
+		var restored := p
+		if ground_reset and p.y < 0.0:
+			restored.y = radius + 0.05
+		var feet := restored - Vector3.UP*radius
+		var clear := Movement.clear_of_walls(feet,2*radius,maxf(0.0,radius-0.25))
+		if clear != feet:
+			restored = clear + Vector3.UP*(radius+0.05)
+		if restored != p:
+			body.position = soil.map.point(restored.x,restored.y,restored.z)
+			body.linear_velocity = Vector3.ZERO
+			body.angular_velocity = Vector3.ZERO
+		body.sleeping = false
+		entry.quiet = 0
+
+
 func reconcile(items: Dictionary) -> void:
 	# Called only with a committed M4 world set, never a pending transaction.
 	for id in bodies.keys():

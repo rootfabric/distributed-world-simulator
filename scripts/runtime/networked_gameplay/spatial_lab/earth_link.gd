@@ -35,6 +35,18 @@ class RemoteMovement extends "res://scripts/runtime/networked_gameplay/services/
 						next.velocity.z = 0.0
 				if earth_floor != null:
 					project_excavation(record, next, intent, delta)
+					if link.reset_actors.has(actor):
+						# Project once on M3, where the current terrain and walls
+						# are known, even if the underground player is stationary.
+						var scope: String = link.reset_actors[actor]
+						link.reset_actors.erase(actor)
+						var p := Vector3(next.position.x,next.position.y,next.position.z)
+						if scope != "buildings" and p.y < 0.0:
+							p.y = 0.0
+							next.velocity.y = 0.0
+						if p.y >= 0.0:
+							p = clear_of_walls(p,1.78)
+						next.position = {"x":p.x,"y":p.y,"z":p.z}
 					if next.position != record.position and not body.details.changed:
 						body.details.changed = true
 						next.state_revision = int(record.state_revision) + 1
@@ -48,6 +60,7 @@ var failed := false
 var tick := 0
 var serial := 0
 var projection_dirty := true
+var reset_actors := {}
 
 func movement(region: String):
 	var adapter := RemoteMovement.new()

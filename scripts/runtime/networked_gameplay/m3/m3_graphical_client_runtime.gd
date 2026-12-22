@@ -8,10 +8,24 @@ signal earth_probe_event(event: Dictionary)
 const Probe = preload("res://scripts/world/earth/earth_probe.gd")
 var probe_mode := -1
 var probe_result := {}
+signal earth_reset_result(packet: Dictionary)
 signal earth_dig_event(event: Dictionary)
+const Reset = preload("res://scripts/world/earth/earth_reset.gd")
+var last_reset := {}
 var earth_soil = null
 var earth_frames := {}
 var _earth_strike_serial := 0
+
+
+func request_earth_reset(scope: String) -> bool:
+	if not _joined or earth_soil == null:
+		return false
+	_earth_strike_serial += 1
+	var proof := Reset.proof(get_local_player_id(),_transport_session_id,_earth_strike_serial,scope)
+	if proof.is_empty():
+		return false
+	return _send_on_channel("EARTH_RESET",{"scope":scope,"serial":_earth_strike_serial,"proof":proof},
+		RealtimeChannelPolicy.CONTROL,"RELIABLE_ORDERED",false)
 
 
 func earth_probe(pitch: float, mode: int, fire: bool) -> bool:
@@ -60,6 +74,7 @@ var _product_seam_rejections := 0
 func _reset_extended_reconnect_replica_state() -> void:
 	probe_mode = -1
 	probe_result.clear()
+	last_reset.clear()
 	earth_frames.clear()
 	_resource_mining_snapshot.clear()
 	_resource_snapshot_updates = 0
@@ -106,6 +121,17 @@ func _accept_compact_snapshot(snapshot: Dictionary) -> void:
 func _handle_message(payload: Dictionary) -> void:
 	var message_type := String(payload.get("type", ""))
 	match message_type:
+		"EARTH_RESET_RESULT":
+			if earth_soil == null:
+				return
+			if not payload.has("error"):
+				if payload.get("scope") not in Reset.SCOPES:
+					return
+				if payload.scope != "buildings":
+					earth_soil.reset_terrain()
+				probe_result.clear()
+				last_reset = {"scope":payload.scope,"serial":payload.serial}
+			earth_reset_result.emit(payload)
 		"EARTH_DIG":
 			if earth_soil != null and earth_soil.receive(payload) and payload.mode == "cut":
 				earth_dig_event.emit(earth_soil.last)
