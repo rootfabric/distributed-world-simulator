@@ -24,6 +24,17 @@ func setup(source: Soil, collider: StaticBody3D) -> void:
 	soil.excavated.connect(_wake)
 
 
+func watch_supports(solid: StaticBody3D) -> void:
+	# A sleeping object does not necessarily receive shape-exited when the
+	# static body survives. Catch removal before Godot invalidates the RID.
+	solid.child_exiting_tree.connect(_removed_shape)
+
+
+func _removed_shape(node: Node) -> void:
+	if is_inside_tree() and node is CollisionShape3D and node.shape is BoxShape3D:
+		_wake(node.global_position,node.shape.size.length()*0.5)
+
+
 func _wake(center: Vector3, radius: float) -> void:
 	for entry in bodies.values():
 		var body: RigidBody3D = entry.body

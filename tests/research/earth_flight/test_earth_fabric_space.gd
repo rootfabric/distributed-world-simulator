@@ -68,6 +68,26 @@ func run() -> void:
 	var dropped: Dictionary = space.snapshot().objects[LAMP]
 	print("removed support ",supported.mm," -> ",dropped.mm)
 	check(dropped.rest and dropped.ground>0 and dropped.mm[1]<60,"pickup removes support")
+	# A single component can leave a sleeping pile without removing the
+	# parent. Retain all other colliders while checking this support.
+	var pile: StaticBody3D = server.houses[0].pile
+	var slab := CollisionShape3D.new()
+	slab.shape = BoxShape3D.new()
+	slab.shape.size = Vector3(1,0.32,1)
+	slab.position = pile.to_local(Vector3(-5,0.16,-1.8))
+	pile.add_child(slab)
+	space.reconcile({})
+	space.reconcile({LAMP:top})
+	for frame in 350:
+		await physics_frame
+	var on_slab: Dictionary = space.snapshot().objects[LAMP]
+	check(on_slab.rest and on_slab.debris>0 and on_slab.mm[1]>310,"rest on compacted slab")
+	slab.free()
+	for frame in 350:
+		await physics_frame
+	dropped = space.snapshot().objects[LAMP]
+	print("removed pile shape ",on_slab.mm," -> ",dropped.mm)
+	check(dropped.rest and dropped.ground>0 and dropped.mm[1]<60,"wake after partial pile removal")
 	var far := Vector3(12000000,0.6,1000)
 	space.reconcile({LAMP:{"at":Transform3D(Basis.IDENTITY,far),"key":"lamp","launch":0}})
 	for frame in 240:

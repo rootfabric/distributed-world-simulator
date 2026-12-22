@@ -78,6 +78,9 @@ func enable_objects() -> void:
 	add_child(objects)
 	objects.setup(_soil,_ground)
 	objects.support_removed.connect(_wake_debris)
+	for home: Home in houses:
+		objects.watch_supports(home.pile)
+		objects.watch_supports(home.shell)
 
 
 func add_focus(points: Array) -> void:
