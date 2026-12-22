@@ -15,6 +15,7 @@ var loose_kg := 0.0
 var delta_ids := {}
 var impact_count := 0
 var last_step_us := 0
+var crash := preload("sedan_crash.gd").new()
 var history := []
 var replaying := false
 var tick_origin := 0
@@ -197,6 +198,15 @@ func _panel_hit(id: int,h: Dictionary,ray: Vector3,joules: float,spread: float) 
 	var before := s.mass
 	var dir := pose.basis.inverse()*ray
 	s.strike(h.point,dir,joules,spread<1)
+	# Keep the largest released island on the existing body proxy. Only
+	# smaller islands need extra bodies. Never leave an empty carrier.
+	if not s.anchor_count and s.releases:
+		s.releases.sort_custom(func(a,b):return a.mass>b.mass)
+		var keep: Dictionary = s.releases.pop_front()
+		for cell in keep.cells:
+			s.live[cell] = 1
+		s.mass += keep.mass
+		s.shed -= keep.mass
 	for group in s.releases:
 		_loose(MeshTools.piece_for(s,panel.paint,group),id,pose)
 	s.releases.clear()
@@ -204,8 +214,7 @@ func _panel_hit(id: int,h: Dictionary,ray: Vector3,joules: float,spread: float) 
 	panel.flush()
 	if s.spring:
 		relaxing[id] = true
-	if not s.anchor_count:
-		forms[id].disabled = true
+	if not s.anchor_count and spec.owner[id]==0:
 		release(id)
 	last_hit = s.last
 
@@ -215,6 +224,8 @@ func impact(hit: Dictionary,ray: Vector3,joules: float,spread: float) -> bool:
 		return false
 	var start := Time.get_ticks_usec()
 	var id: int = hit.id
+	if gates.has(id) and (not hit.has("part") or gates[id].released):
+		return false
 	if not replaying:
 		var info := hinge_state(id) if gates.has(id) else {}
 		var relative: Vector3 = (gates[id].leaf.global_basis if gates.has(id) else skins[id].global_basis).inverse()*ray
@@ -262,6 +273,7 @@ func set_heat(on: bool) -> void:
 
 func _physics_process(dt: float) -> void:
 	var start := Time.get_ticks_usec()
+	crash.observe(self)
 	var powered := spec.watts>0
 	if parked and powered:
 		spec.consume(dt)
@@ -276,7 +288,7 @@ func _physics_process(dt: float) -> void:
 		p.flush()
 		if not p.sheet.spring:
 			relaxing.erase(id)
-	if relaxing:
+	if relaxing or crash.pending:
 		set_physics_process(true)
 	last_step_us = Time.get_ticks_usec()-start
 

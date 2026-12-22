@@ -55,6 +55,24 @@ func run() -> void:
 	for b in car.bodies.values():
 		mass += b.mass
 	check(is_equal_approx(initial,mass),"mass")
-	print("SEDAN_BODY errors=",errors," pieces=",car.bodies.size()," mass=",mass)
 	car.free()
+	# Equal total mass and centre of mass, different surviving pins.
+	for pin in [0,1]:
+		car = Car.new()
+		root.add_child(car)
+		door = car.gates[id]
+		var centre := car.main.position
+		var mass_before := car.main.mass
+		for index in [2,pin,0]:
+			var at := door.leaf.to_global(door.Parts.PINS[index])
+			var hit_pin := door.pick(at+Vector3.BACK,Vector3.FORWARD)
+			if index==0 and door.hinges()==1:
+				check(car.main.position==centre and car.main.mass==mass_before,"same aggregate")
+			if not hit_pin:
+				continue
+			hit_pin.id = id
+			car.impact(hit_pin,Vector3.FORWARD,274,1)
+		check(door.released==(pin==1),"history matters")
+		car.free()
+	print("SEDAN_BODY errors=",errors," mass=",mass)
 	quit(int(errors>0))

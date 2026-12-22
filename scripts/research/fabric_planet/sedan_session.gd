@@ -71,7 +71,10 @@ func save_file(path := FILE) -> bool:
 	var data := {"schema":1,"count":m.pack.recipe.n,"heavy":m.reinforced,"events":car.history,
 		"steps":Engine.get_physics_frames()-car.tick_origin,"joules":m.reserve(m.battery),
 		"isolated":m.pack.isolated_j,"failed":m.pack.failed,"wire":m.wire_ok,"lights":m.lights,
-		"parked":car.parked,"hinges":{},"bodies":{},"scrap":[],"revision":revision}
+		"parked":car.parked,"hinges":{},"bodies":{},"scrap":[],"revision":revision,
+		"crash":{"pending":car.crash.pending,"cooldown":car.crash.cooldown,"age":car.crash.age,
+			"count":car.crash.count,"joules":car.crash.joules,"assigned":car.crash.assigned,
+			"normal_speed":car.crash.normal_speed,"spent":car.crash.spent,"order":car.crash.order}}
 	for id in car.gates:
 		data.hinges[id] = car.hinge_state(id)
 	for uid in car.bodies:
@@ -145,6 +148,8 @@ func restore(data: Dictionary) -> bool:
 		_restore_pose(car.bodies[uid],data.bodies[uid])
 	for i in car.scrap.size():
 		_restore_pose(car.scrap[i],data.scrap[i])
+	for key in data.crash:
+		car.crash.set(key,data.crash[key])
 	car.parked = data.parked
 	car.main.freeze = data.parked
 	m.stores[m.battery].joules = data.joules
@@ -152,7 +157,7 @@ func restore(data: Dictionary) -> bool:
 	m.pack.failed = data.failed
 	m.circuit(data.wire)
 	m.headlamps(data.lights)
-	car.set_physics_process(not car.parked or not car.debris.is_empty() or not car.relaxing.is_empty())
+	car.set_physics_process(not car.parked or not car.debris.is_empty() or not car.relaxing.is_empty() or not car.crash.pending.is_empty())
 	car.power_changed()
 	revision = data.revision
 	return true

@@ -8,6 +8,7 @@ var count := 10000
 var heavy := false
 var last_delta := {}
 var info: Label
+var last_crash := 0
 
 
 func _ready() -> void:
@@ -40,6 +41,7 @@ func _replace(vehicle: Sedan,room: Session) -> void:
 	rig = vehicle
 	car = vehicle
 	session = room
+	last_crash = 0
 	count = rig.spec.pack.recipe.n
 	heavy = rig.spec.reinforced
 	flights.clear()
@@ -93,19 +95,22 @@ func _drive() -> void:
 
 func _readout() -> void:
 	var m := rig.spec
+	if rig.crash.count>last_crash and not rig.crash.pending:
+		message.text = "Удар %.1f км/ч    /    Потеря %.1f кДж    /    Разрывов %d    /    Пик обработки %.2f мс"%[rig.crash.normal_speed*3.6,rig.crash.joules*0.001,m.graph.broken,rig.crash.worst_us*0.001]
+		last_crash = rig.crash.count
 	var door: Sedan.Door = rig.gates[m.doors[selected]]
 	var wire := "Обрыв" if not m.wire_ok else ("Отказ" if m.pack_failed else "%.2f кВт"%(m.watts/1000))
 	gauges[0].text = "%.1f км/ч    •    %d кол."%[car.speed()*3.6,m.wheels_live.size()]
 	gauges[1].text = "%.1f %%     %s"%[m.reserve(m.battery)*100/m.PACK_J,wire]
 	gauges[2].text = "%d    %s   %d/2"%[selected+1,door.door_state(),door.hinges()]
 	gauges[3].text = "%d ячеек    •    тел %d"%[count,rig.bodies.size()+rig.scrap.size()]
-	info.text = "Tab   Выбор двери     G   Фары     U   Выгрузить ящик     X   Разрез     •     %s     •     %.0f кг     •     Последний удар %.2f мс"%["Усиленная балка" if heavy else "Штатная балка",rig.main.mass,rig.last_us/1000.0]
+	info.text = "Tab   Выбор двери     G   Фары     U   Выгрузить ящик     X   Разрез     K J I O   Удар     •     %s     •     %.0f кг     •     Последний удар %.2f мс"%["Усиленная балка" if heavy else "Штатная балка",rig.main.mass,rig.last_us/1000.0]
 	if rig.delta_ids:
 		last_delta = session.delta()
 	status = JSON.stringify({"cells":count,"parts":m.parts.size(),"door":selected,"angle":door.joint.angle,
 		"pins":door.hinges(),"holes":door.outer.sheet.lost,"wire":m.wire_ok,"watts":m.watts,"lights":m.lights,
 		"bodies":rig.bodies.size(),"parked":rig.parked,"visits":rig.visits,"speed":rig.speed(),"heat":rig.heat,
-		"hits":hits,"demo":demo,"x":rig.main.position.x,"impacts":rig.impact_count,"revision":session.revision})
+		"hits":hits,"demo":demo,"x":rig.main.position.x,"impacts":rig.impact_count,"revision":session.revision,"crashes":rig.crash.count,"pending":rig.crash.pending.size(),"broken":m.graph.broken})
 
 
 func _input(event: InputEvent) -> void:
@@ -114,6 +119,10 @@ func _input(event: InputEvent) -> void:
 		return
 	var key: int = event.physical_keycode if event.physical_keycode else event.keycode
 	match key:
+		KEY_O: launch_crash(16,true)
+		KEY_K: launch_crash(7)
+		KEY_J: launch_crash(16)
+		KEY_I: launch_crash(26)
 		KEY_E: _action("door")
 		KEY_L: _action("lock")
 		KEY_B: _action("wire")
@@ -173,8 +182,35 @@ func _show() -> void:
 			session.command("observer","wire")
 			held = {KEY_W:true}
 			message.text = "Питание восстановлено"
-		710:
+		690:
+			held.clear()
+			launch_crash(16)
+		930:
 			held.clear()
 			demo = 0
 			return
 	demo += 1
+
+func launch_crash(speed_mps: float,side := false) -> void:
+	if rig.crash.pending:
+		return
+	held.clear()
+	chase = false
+	firing = false
+	flights.clear()
+	var b := rig.main
+	rig._wake()
+	var direction := Vector3.BACK if side else Vector3.RIGHT
+	var target := Vector3(0,0,49.5) if side else Vector3(71.5,0,0)
+	var gap := (1.3 if side else 3.1)+speed_mps*(0.32 if side else 0.62)
+	b.transform = Transform3D(Basis.IDENTITY,target-direction*gap+rig.spec.groups[0].center)
+	b.angular_velocity = Vector3.ZERO
+	b.linear_velocity = direction*speed_mps
+	b.reset_physics_interpolation()
+	rig.crash.cooldown = 0
+	rig.crash.pre_ccd = Vector3.ZERO
+	rig.crash.previous = b.linear_velocity
+	yaw = 0.33 if side else -2.97
+	pitch = 0.58
+	distance = 10.2
+	message.text = "Удар о барьер    /    %.1f км/ч"%(speed_mps*3.6)
