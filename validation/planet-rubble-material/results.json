@@ -1,0 +1,227 @@
+[
+  {
+    "floors": 0,
+    "material": "stone",
+    "before": {
+      "pick": 0.031,
+      "direct": 0.358,
+      "total": 51.315,
+      "peak": 5,
+      "idle": 0.0065,
+      "slow": 1.473,
+      "worst": 0.661,
+      "parts": 6
+    },
+    "after": {
+      "pick": 0.03,
+      "direct": 0.458,
+      "total": 77.611,
+      "peak": 5,
+      "idle": 0.0101,
+      "slow": 2.634,
+      "worst": 1.113,
+      "parts": 6
+    },
+    "delta": 51.2
+  },
+  {
+    "floors": 0,
+    "material": "concrete",
+    "before": {
+      "pick": 0.038,
+      "direct": 0.457,
+      "total": 54.345,
+      "peak": 4,
+      "idle": 0.0063,
+      "slow": 1.511,
+      "worst": 0.768,
+      "parts": 6
+    },
+    "after": {
+      "pick": 0.033,
+      "direct": 0.617,
+      "total": 78.162,
+      "peak": 4,
+      "idle": 0.0092,
+      "slow": 1.788,
+      "worst": 0.921,
+      "parts": 6
+    },
+    "delta": 43.8
+  },
+  {
+    "floors": 0,
+    "material": "steel",
+    "before": {
+      "pick": 0.031,
+      "direct": 0.373,
+      "total": 54.085,
+      "peak": 4,
+      "idle": 0.0057,
+      "slow": 1.848,
+      "worst": 0.533,
+      "parts": 6
+    },
+    "after": {
+      "pick": 0.032,
+      "direct": 1.541,
+      "total": 61.396,
+      "peak": 2,
+      "idle": 0.0057,
+      "slow": 1.423,
+      "worst": 2.376,
+      "parts": 2
+    },
+    "delta": 13.5
+  },
+  {
+    "floors": 3,
+    "material": "stone",
+    "before": {
+      "pick": 0.063,
+      "direct": 1.187,
+      "total": 134.472,
+      "peak": 13,
+      "idle": 0.0057,
+      "slow": 3.896,
+      "worst": 2.409,
+      "parts": 47
+    },
+    "after": {
+      "pick": 0.055,
+      "direct": 1.181,
+      "total": 117.577,
+      "peak": 12,
+      "idle": 0.0061,
+      "slow": 3.555,
+      "worst": 2.171,
+      "parts": 47
+    },
+    "delta": -12.6
+  },
+  {
+    "floors": 3,
+    "material": "concrete",
+    "before": {
+      "pick": 0.047,
+      "direct": 0.742,
+      "total": 94.036,
+      "peak": 6,
+      "idle": 0.006,
+      "slow": 2.283,
+      "worst": 1.315,
+      "parts": 38
+    },
+    "after": {
+      "pick": 0.05,
+      "direct": 0.809,
+      "total": 100.824,
+      "peak": 4,
+      "idle": 0.0058,
+      "slow": 1.956,
+      "worst": 1.57,
+      "parts": 38
+    },
+    "delta": 7.2
+  },
+  {
+    "floors": 3,
+    "material": "steel",
+    "before": {
+      "pick": 0.05,
+      "direct": 0.906,
+      "total": 83.241,
+      "peak": 4,
+      "idle": 0.0091,
+      "slow": 2.971,
+      "worst": 1.548,
+      "parts": 48
+    },
+    "after": {
+      "pick": 0.051,
+      "direct": 2.574,
+      "total": 79.35,
+      "peak": 3,
+      "idle": 0.0063,
+      "slow": 2.984,
+      "worst": 4.907,
+      "parts": 44
+    },
+    "delta": -4.7
+  },
+  {
+    "floors": 5,
+    "material": "stone",
+    "before": {
+      "pick": 0.058,
+      "direct": 1.669,
+      "total": 119.086,
+      "peak": 21,
+      "idle": 0.0059,
+      "slow": 8.562,
+      "worst": 5.061,
+      "parts": 56
+    },
+    "after": {
+      "pick": 0.074,
+      "direct": 1.973,
+      "total": 181.208,
+      "peak": 21,
+      "idle": 0.0064,
+      "slow": 5.441,
+      "worst": 5.331,
+      "parts": 56
+    },
+    "delta": 52.2
+  },
+  {
+    "floors": 5,
+    "material": "concrete",
+    "before": {
+      "pick": 0.067,
+      "direct": 0.803,
+      "total": 74.434,
+      "peak": 5,
+      "idle": 0.0059,
+      "slow": 3.295,
+      "worst": 2.037,
+      "parts": 52
+    },
+    "after": {
+      "pick": 0.077,
+      "direct": 0.875,
+      "total": 84.949,
+      "peak": 4,
+      "idle": 0.0061,
+      "slow": 2.527,
+      "worst": 1.388,
+      "parts": 52
+    },
+    "delta": 14.1
+  },
+  {
+    "floors": 5,
+    "material": "steel",
+    "before": {
+      "pick": 0.069,
+      "direct": 1.019,
+      "total": 106.116,
+      "peak": 4,
+      "idle": 0.006,
+      "slow": 2.482,
+      "worst": 2.022,
+      "parts": 62
+    },
+    "after": {
+      "pick": 0.105,
+      "direct": 2.775,
+      "total": 82.106,
+      "peak": 2,
+      "idle": 0.0103,
+      "slow": 2.295,
+      "worst": 6.348,
+      "parts": 58
+    },
+    "delta": -22.6
+  }
+]

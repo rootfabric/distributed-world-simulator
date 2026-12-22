@@ -1,0 +1,19 @@
+{
+  version: '4.7.1.stable.double.custom_build.a13da4feb',
+  raw: {
+    code: 0,
+    stdout: '4.7.1.stable.double.custom_build.a13da4feb\r\n',
+    stderr: '',
+    timedOut: false
+  }
+}
+managed godot-1
+{"active":0,"auto":false,"busy":false,"flights":0,"floors":5,"launched":0,"local_hits":0,"power":0,"samples":[{"balance":2.91038304567337e-11,"bends":0,"causes":[],"contacts":0,"dust":0,"hits":0,"lost":0,"peak":0,"splits":0},{"balance":-8.73114913702011e-11,"bends":0,"causes":[],"contacts":0,"dust":0,"hits":0,"lost":0,"peak":0,"splits":0},{"balance":0,"bends":0,"causes":[],"contacts":0,"dust":0,"hits":0,"lost":0,"peak":0,"splits":0}],"samples_mode":false,"shots":0,"stage":0,"target":[653.017502953484,540.058876667338],"top":true}
+{"active":0,"auto":false,"busy":false,"flights":0,"floors":5,"launched":0,"local_hits":0,"power":0,"samples":[{"balance":0,"bends":0,"causes":[],"contacts":0,"dust":0,"hits":0,"lost":0,"peak":1,"splits":0},{"balance":-8.73114913702011e-11,"bends":0,"causes":[],"contacts":0,"dust":0,"hits":0,"lost":0,"peak":1,"splits":0},{"balance":0,"bends":0,"causes":[],"contacts":0,"dust":0,"hits":0,"lost":0,"peak":1,"splits":0}],"samples_mode":true,"shots":0,"stage":0,"target":[640,-1115.37721571543],"top":true}
+{"active":0,"auto":false,"busy":false,"flights":0,"floors":5,"launched":1,"local_hits":1,"power":0,"samples":[{"balance":0,"bends":0,"causes":[],"contacts":0,"dust":0,"hits":0,"lost":0,"peak":2,"splits":1},{"balance":-8.73114913702011e-11,"bends":0,"causes":[],"contacts":0,"dust":0,"hits":0,"lost":0,"peak":1,"splits":0},{"balance":0,"bends":0,"causes":[],"contacts":0,"dust":0,"hits":0,"lost":0,"peak":1,"splits":0}],"samples_mode":true,"shots":1,"stage":0,"target":[640,-1115.37721571543],"top":true}
+{"active":0,"auto":false,"busy":false,"flights":0,"floors":5,"launched":2,"local_hits":2,"power":0,"samples":[{"balance":0,"bends":0,"causes":[],"contacts":0,"dust":0,"hits":0,"lost":0,"peak":2,"splits":1},{"balance":-8.73114913702011e-11,"bends":0,"causes":[],"contacts":0,"dust":0,"hits":0,"lost":0,"peak":2,"splits":1},{"balance":0,"bends":0,"causes":[],"contacts":0,"dust":0,"hits":0,"lost":0,"peak":1,"splits":0}],"samples_mode":true,"shots":2,"stage":0,"target":[640,-1115.37721571543],"top":true}
+{"active":0,"auto":false,"busy":false,"flights":0,"floors":5,"launched":3,"local_hits":3,"power":0,"samples":[{"balance":0,"bends":0,"causes":[],"contacts":0,"dust":0,"hits":0,"lost":0,"peak":2,"splits":1},{"balance":-8.73114913702011e-11,"bends":0,"causes":[],"contacts":0,"dust":0,"hits":0,"lost":0,"peak":2,"splits":1},{"balance":0,"bends":1,"causes":[],"contacts":0,"dust":0,"hits":0,"lost":0,"peak":1,"splits":0}],"samples_mode":true,"shots":3,"stage":0,"target":[640,-1115.37721571543],"top":true}
+{"active":0,"auto":false,"busy":false,"flights":0,"floors":5,"launched":4,"local_hits":4,"power":0,"samples":[{"balance":0,"bends":0,"causes":[],"contacts":0,"dust":0,"hits":0,"lost":0,"peak":2,"splits":1},{"balance":-8.73114913702011e-11,"bends":0,"causes":[],"contacts":0,"dust":0,"hits":0,"lost":0,"peak":2,"splits":1},{"balance":0,"bends":2,"causes":[],"contacts":0,"dust":0,"hits":0,"lost":0,"peak":1,"splits":0}],"samples_mode":true,"shots":4,"stage":0,"target":[640,-1115.37721571543],"top":true}
+{"active":0,"auto":false,"busy":false,"flights":0,"floors":5,"launched":5,"local_hits":5,"power":1,"samples":[{"balance":0,"bends":0,"causes":[],"contacts":0,"dust":0,"hits":0,"lost":0,"peak":2,"splits":1},{"balance":-8.73114913702011e-11,"bends":0,"causes":[],"contacts":0,"dust":0,"hits":0,"lost":0,"peak":2,"splits":1},{"balance":0,"bends":3,"causes":[],"contacts":0,"dust":0,"hits":0,"lost":0,"peak":2,"splits":1}],"samples_mode":true,"shots":5,"stage":0,"target":[640,-1115.37721571543],"top":true}
+INPUT_DONE
+errors []
