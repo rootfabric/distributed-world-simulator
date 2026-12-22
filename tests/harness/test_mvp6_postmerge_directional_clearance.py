@@ -43,8 +43,13 @@ class MVP6PostmergeClearanceTests(unittest.TestCase):
         rows = [r for r in self.registry["clearances"] if r["clearance_id"] == CURRENT]
         self.assertEqual(1, len(rows))
         self.c = copy.deepcopy(rows[0])
-        self.p = {"program": "V0", "branch": self.c["producer_branch"], "head_sha": git("rev-parse", "origin/" + self.c["producer_branch"])}
-        self.q = {"program": "NX", "branch": self.c["consumer_branch"], "head_sha": git("rev-parse", "origin/" + self.c["consumer_branch"]), "passport_path": self.c["consumer_passport_path"], "passport_blob_sha": blob("origin/" + self.c["consumer_branch"], self.c["consumer_passport_path"])}
+        # Exercise the reviewed pair with real objects even after the remote
+        # branches have advanced. Check current dependency drift separately.
+        self.p = {"program": "V0", "branch": self.c["producer_branch"],
+                  "head_sha": self.c["reviewed_producer_head"]}
+        self.q = {"program": "NX", "branch": self.c["consumer_branch"],
+                  "head_sha": self.c["consumer_head_sha"], "passport_path": self.c["consumer_passport_path"],
+                  "passport_blob_sha": blob(self.c["consumer_head_sha"], self.c["consumer_passport_path"])}
 
     def resolve(self, record=None, producer=None, consumer=None, critical=None, watched=None, lookup=blob, ancestry=ancestor):
         return resolve_critical_clearance(
@@ -61,7 +66,16 @@ class MVP6PostmergeClearanceTests(unittest.TestCase):
         self.assertIsNone(accepted)
         self.assertEqual([expected], [r["reason"] for r in rejected])
 
-    def test_real_merged_main_and_exact_live_dependencies_pass(self):
+    def test_live_consumer_cannot_inherit_stale_clearance(self):
+        ref = "origin/" + self.q["branch"]
+        live = dict(self.q, head_sha=git("rev-parse", ref),
+                    passport_blob_sha=blob(ref, self.q["passport_path"]))
+        if live["head_sha"] != self.q["head_sha"]:
+            self.rejected("CONSUMER_HEAD_DRIFT", consumer=live)
+        else:
+            self.assertEqual(self.q, live)
+
+    def test_real_merged_main_and_reviewed_dependencies_pass(self):
         self.assertEqual(BASE, self.c["required_main_ancestor"])
         self.assertTrue(ancestor(BASE, "origin/main"))
         self.assertEqual({JOURNAL: "abdf0c0a335f4e2c968933156fb17f94a7b45bd1"}, self.c["required_main_file_blobs"])
