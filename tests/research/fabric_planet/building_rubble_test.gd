@@ -81,6 +81,26 @@ func falling(size: Vector3) -> void:
 		check(b.dust>0 and b.debris.parked.is_empty(),"small fragment accounted")
 
 
+func stack() -> void:
+	scene.reset(false)
+	var b := scene.models[1]
+	var size := Vector3(0.9,0.5,0.9)
+	for n in 3:
+		var pos := Vector3(5,0.25+n*0.5,4)
+		b.stock += size.x*size.y*size.z*b.debris.density
+		b._queue([AABB(-size/2,size)],Transform3D(Basis.IDENTITY,pos),Vector3.ZERO,Vector3.ZERO)
+	scene.schedule.wake(b)
+	await settle()
+	check(b.debris.parked.size()==3,"settled stack")
+	var p := scene.camera.unproject_position(Vector3(5,0.25,4))
+	click(p)
+	for tick in 13:
+		await physics_frame
+	print("STACK active=",b.debris.active.size()," parked=",b.debris.parked.size())
+	check(b.debris.parked.is_empty() and b.debris.active.size()==4,"indirect supports wake")
+	await settle()
+
+
 func run() -> void:
 	scene = Scene.new()
 	root.add_child(scene)
@@ -105,6 +125,8 @@ func run() -> void:
 	click(p)
 	await settle()
 	check(scene.shots==6,"burst resolved")
+	scene.power = 0
+	await stack()
 	await falling(Vector3(2,1,1))
 	await falling(Vector3(0.1,0.1,0.1))
 	scene.reset(false)

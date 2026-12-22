@@ -98,12 +98,25 @@ func _unload(group: Dictionary) -> void:
 
 
 func _wake_overlying(box: AABB) -> void:
-	# A previously compiled piece can lose its seat when the pile is cut.
-	for i in range(debris.parked.size()-1,-1,-1):
-		var g: Dictionary = debris.parked[i]
-		var other: AABB = g.body.transform*Cut.bounds(g.parts)
-		if other.get_center().y>box.get_center().y and other.intersects(box.grow(0.05)):
-			_unload(g)
+	# Walk upward through contact candidates before changing parked indices.
+	# Cache each compound bound once. Descending removals keep indices stable.
+	var bounds: Array[AABB] = []
+	for g in debris.parked:
+		bounds.append(g.body.transform*Cut.bounds(g.parts))
+	var pending_boxes: Array[AABB] = [box]
+	var wake := {}
+	while not pending_boxes.is_empty():
+		var support: AABB = pending_boxes.pop_back()
+		var reach := support.grow(0.05)
+		for i in bounds.size():
+			if wake.has(i) or bounds[i].get_center().y<=support.get_center().y:
+				continue
+			if reach.intersects(bounds[i]):
+				wake[i] = true
+				pending_boxes.append(bounds[i])
+	for i in range(bounds.size()-1,-1,-1):
+		if wake.has(i):
+			_unload(debris.parked[i])
 			debris.unpark(i)
 			_monitor(debris.active.back())
 
