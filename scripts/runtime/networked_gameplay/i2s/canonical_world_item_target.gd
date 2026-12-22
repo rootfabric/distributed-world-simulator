@@ -1,5 +1,18 @@
 extends Area3D
 
+const Grips = preload("res://scripts/characters/grip_profiles.gd")
+const Visual = preload("res://scripts/characters/providers/grip_visual.gd")
+const Support = preload("res://scripts/world/earth/earth_grip_support.gd")
+var _soil
+var _anchor := Transform3D.IDENTITY
+var _height := 0.0
+var _settled := 0.0
+var _speed := 0.0
+var _carry_visual: Node3D
+var _launch_ms := 0
+var _flight_time := 1.0
+var flight_frames := 0
+var _profile := ""
 const INTERACTABLE_GROUP: StringName = &"world_interactable"
 const INTERACTION_COLLISION_LAYER := 1 << 19
 const RESULT_SCHEMA := "planet_simulator.i2s_world_item_target_result.v1"
@@ -42,11 +55,111 @@ func apply_canonical_record(item_record: Dictionary, container_id: String = "") 
 	canonical_quantity = quantity
 	external_container_id = container_id.strip_edges().to_lower()
 	name = "CanonicalWorldItem_%s" % canonical_item_id.replace("/", "_")
-	_apply_primitive_shape()
+	var key := Grips.kind(item_record)
+	if key.is_empty():
+		_apply_primitive_shape()
+	else:
+		_apply_carry_item(key, item_record)
 	return _success({
 		"item_id": canonical_item_id,
 		"container_id": external_container_id,
 	})
+
+
+func _apply_carry_item(key: String, record: Dictionary) -> void:
+	if _carry_visual == null:
+		_profile = key
+		_carry_visual = Visual.build(key)
+		add_child(_carry_visual)
+		var shape := BoxShape3D.new()
+		shape.size = Grips.PROFILES[key].bounds.max(Vector3.ONE * 0.15)
+		_collision_shape.shape = shape
+	if key == "lamp":
+		_carry_visual.call("set_lit", record.get("lit", false))
+	var launch := int(record.get("launch_ms", 0))
+	if launch != _launch_ms:
+		_launch_ms = launch
+		# Durable publication can take longer than the ballistic interval.
+		# Render a newly observed release once, independent of clock skew.
+		if launch > 0 and _runtime.was_carried(canonical_item_id):
+			_flight_time = 0.0
+	_process(0.0)
+
+
+# Reproject the Area3D itself (including the pickup shape) when the
+# floating origin moves. The release transform remains an immutable M4 DTO.
+func supported_transform(pose: Transform3D) -> Transform3D:
+	if _profile.is_empty() or Support.Movement.earth_floor == null:
+		return pose
+	var terrain = Support.Movement.earth_floor
+	if terrain.rigid_items:
+		# Both the visual and the interaction Area use the same server pose.
+		# Avoid adding the legacy cosmetic flight on top of rigid motion.
+		_soil = terrain
+		_carry_visual.transform = Transform3D.IDENTITY
+		_flight_time = 1.0
+		set_process(false)
+		return terrain.item_poses.get(canonical_item_id,pose)
+	if _soil != Support.Movement.earth_floor or _anchor != pose:
+		if _soil != null:
+			_soil.rebuilt.disconnect(_update_support)
+		_soil = Support.Movement.earth_floor
+		_soil.rebuilt.connect(_update_support)
+		_anchor = pose
+		_settled = Support.center_y(_anchor, Grips.PROFILES[_profile].bounds)
+		_height = _settled
+		_speed = 0.0
+	pose.origin.y = _height
+	return pose
+
+
+func _update_support(_tiles: Dictionary) -> void:
+	_settled = Support.center_y(_anchor, Grips.PROFILES[_profile].bounds)
+	if _height > _settled:
+		set_process(true)
+	else:
+		_height = _settled
+		_speed = 0.0
+
+
+func terrain_status() -> Dictionary:
+	if _soil == null:
+		return {}
+	if _soil.rigid_items:
+		var report: Dictionary = _soil.item_status.get(canonical_item_id,{}).duplicate()
+		if report.is_empty():
+			return {}
+		report["height_m"] = report.mm[1]*0.001
+		report["falling"] = not report.rest
+		return report
+	return {"height_m": _height, "support_m": _settled - Grips.PROFILES[_profile].bounds.y * 0.5,
+		"falling": _height > _settled}
+
+
+func flight_fraction() -> float:
+	return clampf(_flight_time * 1000.0 / Grips.FLIGHT_MS, 0, 1)
+
+
+func _process(delta: float) -> void:
+	if _carry_visual == null or (_soil != null and _soil.rigid_items):
+		set_process(false)
+		return
+	# A slow first render after loading a mesh must not skip the entire arc.
+	_flight_time += minf(delta, 0.08)
+	var t := flight_fraction()
+	var distance: float = Grips.PROFILES[_profile].range
+	var duration := Grips.FLIGHT_MS / 1000.0
+	# This node follows the projected landing point. Local +Z points back
+	# along the server yaw, so the arc survives floating-origin rebases.
+	if delta > 0 and t > 0 and t < 1:
+		flight_frames += 1
+	_carry_visual.position = Vector3(0, (1.0 - t) * (1.2 + 4.905 * duration * duration * t),
+		(distance - 0.42) * (1.0 - t))
+	_carry_visual.rotation.x = 0.0 if t >= 1.0 else -TAU * t
+	if _height > _settled:
+		_height = maxf(_settled, _height - (_speed + 4.905 * delta) * delta)
+		_speed = _speed + 9.81 * delta if _height > _settled else 0.0
+	set_process(t < 1.0 or _height > _settled)
 
 
 func get_canonical_item_id() -> String:

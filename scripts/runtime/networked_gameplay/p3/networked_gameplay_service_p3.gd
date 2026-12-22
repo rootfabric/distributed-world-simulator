@@ -79,6 +79,46 @@ func validate_resource_mining_snapshot(snapshot: Dictionary) -> Dictionary:
 	return ResourceMiningSnapshot.validate(snapshot)
 
 
+# Keep the existing M6 replay ledger as the operation-id owner. The full
+# terminal result lives in the gateway, with the exact M0 and build snapshot.
+func is_construction_operation(operation_id: String) -> bool:
+	var receipt: Dictionary = _operation_ledger.get(operation_id, {})
+	return receipt.get("result", {}).get("details", {}).has("construction_command_id")
+
+
+func construction_replay(operation_id: String, logical_id: String, command: Dictionary) -> Dictionary:
+	var fingerprint := NetworkUtils.payload_hash(["construction", logical_id, command])
+	var existing := _replay(operation_id, fingerprint)
+	if existing.is_empty() and has_durable_replay_operation(operation_id):
+		return _failure("OPERATION_REPLAY_CONFLICT")
+	return existing
+
+
+func record_construction(operation_id: String, logical_id: String, command: Dictionary) -> void:
+	var fingerprint := NetworkUtils.payload_hash(["construction", logical_id, command])
+	_record(operation_id, fingerprint, _success({
+		"construction_command_id": command.command_id,
+		"command_checksum": command.checksum,
+	}))
+	_advance()
+
+
+func construction_ledger_matches(gateway: Dictionary) -> bool:
+	var terminals := {}
+	for row in gateway.get("terminal_commands", []):
+		if row.result.get("success", false):
+			terminals[row.command_id] = row.command_checksum
+	for entry in _operation_ledger.values():
+		var details: Dictionary = entry.result.get("details", {})
+		if not details.has("construction_command_id"):
+			continue
+		var id: String = details.construction_command_id
+		if not terminals.has(id) or terminals[id] != details.get("command_checksum"):
+			return false
+		terminals.erase(id)
+	return terminals.is_empty()
+
+
 func export_durable_state() -> Dictionary:
 	var state: Dictionary = super.export_durable_state()
 	if state.is_empty() or _resource_mining == null:
@@ -89,7 +129,9 @@ func export_durable_state() -> Dictionary:
 
 
 func validate_durable_state(value: Dictionary) -> Dictionary:
+	var r31bp20_started_us: int = _r31bp20_stage_start_us()
 	var base_validation := super.validate_durable_state(value)
+	_r31bp20_stage_end("base_layer_total_ms", r31bp20_started_us)
 	if not bool(base_validation.get("success", false)):
 		return base_validation
 	if not value.has(RESOURCE_DURABLE_FIELD):
@@ -98,17 +140,21 @@ func validate_durable_state(value: Dictionary) -> Dictionary:
 		return _success({"resource_state": "LEGACY_P2_DEFAULT"})
 	if typeof(value.get(RESOURCE_DURABLE_FIELD)) != TYPE_DICTIONARY:
 		return _failure("INVALID_RESOURCE_DURABLE_SECTION")
+	r31bp20_started_us = _r31bp20_stage_start_us()
 	var validator = ResourceMiningService.new()
 	var resource_state: Dictionary = value.get(RESOURCE_DURABLE_FIELD, {})
 	var resource_validation := validator.validate_durable_state(resource_state)
+	_r31bp20_stage_end("resource_validator_ms", r31bp20_started_us)
 	if not bool(resource_validation.get("success", false)):
 		return _failure("INVALID_GAMEPLAY_RESOURCE_STATE", {"cause": resource_validation})
+	r31bp20_started_us = _r31bp20_stage_start_us()
 	var resource_snapshot: Dictionary = resource_state.get("snapshot", {})
 	if (
 		String(resource_snapshot.get("authority_owner_id", "")) != String(value.get("authority_owner_id", ""))
 		or int(resource_snapshot.get("authority_epoch", 0)) != int(value.get("authority_epoch", 0))
 	):
 		return _failure("GAMEPLAY_RESOURCE_AUTHORITY_MISMATCH")
+	_r31bp20_stage_end("resource_authority_ms", r31bp20_started_us)
 	return _success()
 
 

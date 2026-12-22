@@ -14,6 +14,7 @@ const PLANAR_EPSILON := 0.000001
 var _delegate
 var _map_position: Callable
 var _local_planar_position := Vector2.ZERO
+var _min_earth_offset := -INF if OS.get_environment("DWS_EARTH_MVP") == "1" else 0.0
 var _local_vertical_offset_m := 0.0
 var _presented_planar_position := Vector2.ZERO
 var _presented_vertical_offset_m := 0.0
@@ -92,7 +93,7 @@ func apply_replica(record: Dictionary, snapshot: Dictionary) -> Dictionary:
 			_delegate.target_position.x,
 			_delegate.target_position.z
 		)
-		_target_vertical_offset_m = maxf(_delegate.target_position.y, 0.0)
+		_target_vertical_offset_m = maxf(_delegate.target_position.y, _min_earth_offset)
 		if bool(details.get("duplicate", false)):
 			_duplicate_presenter_samples += 1
 		if bool(details.get("accepted", false)):
@@ -153,7 +154,7 @@ func set_local_planar_position(value: Vector2) -> void:
 
 
 func set_local_vertical_offset(value: float) -> void:
-	_local_vertical_offset_m = maxf(value, 0.0)
+	_local_vertical_offset_m = maxf(value, _min_earth_offset)
 	if _delegate != null:
 		_apply_earth_position()
 
@@ -184,12 +185,12 @@ func _capture_delegate_positions() -> void:
 	# did not advance (pause, missing packet, manual projection or zero delta).
 	var sampled: Vector3 = _delegate.get_presented_position()
 	_presented_planar_position = Vector2(sampled.x, sampled.z)
-	_presented_vertical_offset_m = maxf(sampled.y, 0.0)
+	_presented_vertical_offset_m = maxf(sampled.y, _min_earth_offset)
 	_target_planar_position = Vector2(
 		_delegate.target_position.x,
 		_delegate.target_position.z
 	)
-	_target_vertical_offset_m = maxf(_delegate.target_position.y, 0.0)
+	_target_vertical_offset_m = maxf(_delegate.target_position.y, _min_earth_offset)
 
 
 func _apply_delegate_visual_offset() -> void:

@@ -1,0 +1,90 @@
+{
+  "name": "houses",
+  "head": "ea30b99c8e5cbc1dd3de3516801942269af18d29",
+  "passed": true,
+  "slot": "earth-pair-f89e25b7ac",
+  "clients": {
+    "a": "29268",
+    "b": "12632"
+  },
+  "server": {
+    "event": "ready",
+    "tick": 0,
+    "time_ms": 1797865199168,
+    "m3": 35148,
+    "items": 100,
+    "workers": {
+      "A": 29248,
+      "B": 23996
+    }
+  },
+  "workers": [],
+  "crossings": {
+    "a": 2,
+    "b": 0
+  },
+  "terrain": [],
+  "server_meshes": [],
+  "buildings": [
+    {
+      "bakes": 3.0,
+      "count": 560.0,
+      "decks": 4.0,
+      "digest": "659b88a670fec065936b565a611de12b89725acdd6704c81b5dd7b5a9df69178",
+      "hits": 1.0,
+      "lost": 25.0,
+      "moving": 0.0,
+      "name": "Кирпичный дом",
+      "packed": 1.0,
+      "phase": 0.0,
+      "removed": 43.0,
+      "roofs": 8.0,
+      "site": 0.0
+    },
+    {
+      "bakes": 5.0,
+      "count": 275.0,
+      "decks": 2.0,
+      "digest": "ef2908f2aca3b2a96e59157c584c5b8d1bed1bab5e91e492c1b3c07fd357a046",
+      "hits": 1.0,
+      "lost": 24.0,
+      "moving": 0.0,
+      "name": "Бетонный дом",
+      "packed": 1.0,
+      "phase": 0.0,
+      "removed": 28.0,
+      "roofs": 2.0,
+      "site": 1.0
+    },
+    {
+      "bakes": 4.0,
+      "count": 699.0,
+      "decks": 5.0,
+      "digest": "829cb7bf9957c64c74d47e10c260742a7fa270aebca10d34901dc5900444c14e",
+      "hits": 1.0,
+      "lost": 75.0,
+      "moving": 0.0,
+      "name": "Башня",
+      "packed": 1.0,
+      "phase": 0.0,
+      "removed": 79.0,
+      "roofs": 2.0,
+      "site": 2.0
+    },
+    {
+      "bakes": 53.0,
+      "count": 699.0,
+      "decks": 21.0,
+      "digest": "ebfa885f894ad894d1e0b0af53b05c2f4714d2004ad5a398b2efd4080adb7e9d",
+      "hits": 2.0,
+      "lost": 219.0,
+      "moving": 0.0,
+      "name": "Башня",
+      "packed": 2.0,
+      "phase": 0.0,
+      "removed": 240.0,
+      "roofs": 8.0,
+      "site": 2.0
+    }
+  ]
+}

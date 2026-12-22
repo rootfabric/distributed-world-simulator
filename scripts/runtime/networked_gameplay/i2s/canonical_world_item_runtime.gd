@@ -27,6 +27,11 @@ var _container_by_owner_item: Dictionary = {}
 var _last_sync_report: Dictionary = {}
 var _last_external_container_id: String = ""
 var _configured: bool = false
+var _previous_carriers := {}
+
+func was_carried(id: String) -> bool:
+	return _previous_carriers.has(id)
+
 
 
 func setup(
@@ -90,20 +95,10 @@ func accept_snapshot(snapshot: Dictionary) -> Dictionary:
 			unprojectable.append(item_id)
 			_remove_presentation(item_id, removed)
 			continue
-		var canonical_transform := PlayableStateCodec.transform_from_dto(Dictionary(transform_value))
-		var projected := _project_transform(canonical_transform)
-		if not bool(projected.get("success", false)):
-			unprojectable.append(item_id)
-			_remove_presentation(item_id, removed)
-			continue
-		var presentation_transform = projected.get("details", {}).get("transform")
-		if typeof(presentation_transform) != TYPE_TRANSFORM3D:
-			unprojectable.append(item_id)
-			_remove_presentation(item_id, removed)
-			continue
 		var container_id := String(_container_by_owner_item.get(item_id, ""))
 		var target = _presentations.get(item_id)
-		if target == null or not is_instance_valid(target):
+		var is_new: bool = target == null or not is_instance_valid(target)
+		if is_new:
 			target = WorldItemTarget.new()
 			_world_root.add_child(target)
 			var target_setup: Dictionary = target.setup(self, item, container_id)
@@ -113,21 +108,30 @@ func accept_snapshot(snapshot: Dictionary) -> Dictionary:
 				unprojectable.append(item_id)
 				continue
 			_presentations[item_id] = target
-			created.append(item_id)
 		else:
 			var target_update: Dictionary = target.apply_canonical_record(item, container_id)
 			if not bool(target_update.get("success", false)):
 				unprojectable.append(item_id)
 				_remove_presentation(item_id, removed)
 				continue
+		if not _place_target(target, transform_value):
+			unprojectable.append(item_id)
+			_remove_presentation(item_id, removed)
+			continue
+		if is_new:
+			created.append(item_id)
+		else:
 			updated.append(item_id)
-		target.transform = presentation_transform
 
 	for presented_id_value in _presentations.keys().duplicate():
 		var presented_id := String(presented_id_value)
 		if not wanted.has(presented_id):
 			_remove_presentation(presented_id, removed)
 
+	_previous_carriers.clear()
+	for item in canonical_snapshot.get("items", []):
+		if item.get("location", {}).get("kind") == "INVENTORY" and item.get("definition_id", "").begins_with("item/grip/"):
+			_previous_carriers[item.item_id] = true
 	created.sort()
 	updated.sort()
 	removed.sort()
@@ -183,18 +187,24 @@ func refresh_spatial_projection() -> Dictionary:
 		):
 			failures.append(item_id)
 			continue
-		var canonical_transform := PlayableStateCodec.transform_from_dto(Dictionary(transform_value))
-		var projected := _project_transform(canonical_transform)
-		var presentation_transform = projected.get("details", {}).get("transform") if bool(projected.get("success", false)) else null
-		if typeof(presentation_transform) != TYPE_TRANSFORM3D:
+		if not _place_target(target, transform_value):
 			failures.append(item_id)
 			continue
-		target.transform = presentation_transform
 		updated += 1
 	if not failures.is_empty():
 		failures.sort()
 		return _failure("I2S_SPATIAL_REFRESH_FAILED", {"item_ids": failures, "updated": updated})
 	return _success({"updated": updated})
+
+
+func _place_target(target: Area3D, value: Dictionary) -> bool:
+	var pose := PlayableStateCodec.transform_from_dto(value)
+	var projected := _project_transform(target.supported_transform(pose))
+	var result = projected.get("details", {}).get("transform")
+	if not projected.get("success", false) or typeof(result) != TYPE_TRANSFORM3D:
+		return false
+	target.transform = result
+	return true
 
 
 func interact_world_item(item_id: String, _interaction_context: Dictionary = {}) -> Dictionary:
@@ -313,6 +323,7 @@ func get_report() -> Dictionary:
 
 
 func clear_presentations() -> void:
+	_previous_carriers.clear()
 	for item_id_value in _presentations.keys().duplicate():
 		var sink: Array[String] = []
 		_remove_presentation(String(item_id_value), sink)

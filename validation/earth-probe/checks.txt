@@ -1,0 +1,20 @@
+569f79aa14050c887783b085aee07a168141bab5
+test_earth_probe exit=0 errors=0 EARTH_PROBE PASS
+test_earth_fabric_space exit=0 errors=0 EARTH_FABRIC_SPACE PASS
+house_test exit=0 errors=0 HOUSE_TEST 5678 errors 0
+volley_test exit=0 errors=0 VOLLEY_TEST checks 1274 errors 0
+test_earth_support exit=0 errors=0 EARTH_SUPPORT PASS
+test_earth_pickaxe exit=0 errors=0 EARTH_PICKAXE PASS
+test_earth_demolition exit=0 errors=0 EARTH_DEMOLITION PASS
+test_earth_backpack exit=0 errors=0 EARTH_BACKPACK failures=0
+test_earth_grip_support exit=0 errors=0 EARTH_GRIP height=-6.937 failures=0
+
+Godot Engine v4.7.1.stable.double.custom_build.a13da4feb (2026-07-13 21:00:28 UTC) - https://godotengine.org
+
+wall { "kind": "impact", "actor": "a", "id": 1, "mode": 2, "at": [-4.99999475194361, 1.64999803900975, -7.88], "target": "house", "site": 0, "part": 105, "joules": 43008.0 }
+crate { "kind": "impact", "actor": "a", "id": 2, "mode": 2, "at": [-5.9999986559331, 0.29417196509366, -1.62699324192015], "target": "item", "site": -1, "part": -1, "joules": 43008.0 }
+ground { "kind": "impact", "actor": "a", "id": 3, "mode": 2, "at": [-5.99999971639849, -0.00005371010748, -0.28459836346116], "target": "soil", "site": -1, "part": -1, "joules": 43008.0 }
+EARTH_PROBE PASS
+Godot Engine v4.7.1.stable.double.custom_build.a13da4feb (2026-07-13 21:00:28 UTC) - https://godotengine.org
+
+Probe moving { "target": "debris", "point": (-41.6, 2.0, -9.9), "site": 0, "part": 45 } compacted { "target": "debris", "point": (-41.6, 2.0, -9.9), "site": 0, "part": 45 } count 2

@@ -1,0 +1,69 @@
+
+support-units
+d4a63979d1a204426a20eabd2bf309df9c413e93
+research/earth_flight/test_earth_support 0 EARTH_SUPPORT PASS
+research/earth_flight/test_earth_demolition 0 EARTH_DEMOLITION PASS
+research/earth_flight/test_earth_building_plan 0 EARTH_BUILDING_PLAN PASS
+research/earth_flight/test_earth_world_motion 0 EARTH_WORLD_MOTION PASS
+research/earth_flight/test_earth_excavation 0 EARTH_EXCAVATION PASS
+characters/test_earth_grip_support 0 EARTH_GRIP height=-6.937 failures=0
+characters/test_avatar_grip_graph 0 GRIP_GRAPH actions=16 failures=0
+research/earth_flight/test_earth_pickaxe 0 EARTH_PICKAXE PASS
+
+support-test_earth_support
+Godot Engine v4.7.1.stable.double.custom_build.a13da4feb (2026-07-13 21:00:28 UTC) - https://godotengine.org
+
+site=0 detached=51 resting=51 lowest=-0.42561198746184 reactivated=0 phase=0
+site=0 detached=99 resting=99 lowest=-1.01450770243866 reactivated=50 phase=0
+site=1 detached=28 resting=28 lowest=-0.093549143096 reactivated=0 phase=0
+site=2 detached=79 resting=79 lowest=-0.14154736823594 reactivated=0 phase=0
+EARTH_SUPPORT PASS
+
+support-test_earth_demolition
+Godot Engine v4.7.1.stable.double.custom_build.a13da4feb (2026-07-13 21:00:28 UTC) - https://godotengine.org
+
+[earth_house] {"actor":"a","serial":1,"site":2,"target":11}
+tower hits=1 removed=88 phase=0
+[earth_house] {"actor":"b","serial":1,"site":2,"target":17}
+tower hits=2 removed=253 phase=0
+EARTH_DEMOLITION PASS
+
+support-before
+Godot Engine v4.7.1.stable.double.custom_build.a13da4feb (2026-07-13 21:00:28 UTC) - https://godotengine.org
+
+dig floor=-0.58 detached=0 resting=0
+ERROR: missing ground must break foundation
+   at: VariantUtilityFunctions::push_error (core\variant\variant_utility.cpp:1023)
+   GDScript backtrace (most recent call first):
+       [0] check (res://tests/research/earth_flight/test_earth_support.gd:16)
+       [1] _test (res://tests/research/earth_flight/test_earth_support.gd:39)
+
+support-give-before
+Godot Engine v4.7.1.stable.double.custom_build.a13da4feb (2026-07-13 21:00:28 UTC) - https://godotengine.org
+
+ERROR: no transfer through a rock pillar
+   at: VariantUtilityFunctions::push_error (core\variant\variant_utility.cpp:1023)
+   GDScript backtrace (most recent call first):
+       [0] _check (res://tests/characters/test_earth_grip_support.gd:33)
+       [1] _initialize (res://tests/characters/test_earth_grip_support.gd:99)
+ERROR: lower floor placement
+   at: VariantUtilityFunctions::push_error (core\variant\variant_utility.cpp:1023)
+   GDScript backtrace (most recent call first):
+       [0] _check (res://tests/characters/test_earth_grip_support.gd:33)
+       [1] _initialize (res://tests/characters/test_earth_grip_support.gd:102)
+EARTH_GRIP height=-6.938 failures=2
+
+support-give-after
+Godot Engine v4.7.1.stable.double.custom_build.a13da4feb (2026-07-13 21:00:28 UTC) - https://godotengine.org
+
+EARTH_GRIP height=-6.937 failures=0
+
+support-saved
+Godot Engine v4.7.1.stable.double.custom_build.a13da4feb (2026-07-13 21:00:28 UTC) - https://godotengine.org
+
+saved voxel cuts=11 focus=changed
+start { "site": 0, "name": "Кирпичный дом", "count": 560, "hits": 0, "removed": 164, "moving": 0, "phase": 0, "lost": 163, "decks": 5, "roofs": 10, "bakes": 4, "packed": 1, "undermined": 12, "reactivated": 0, "lowest_m": -1.8, "digest": "789ae5088fbfcb6e4e3bd5249a4069e8b25a90569a502096f56e774733a9d1bd" }
+[earth_house] {"actor":"b","serial":1,"site":0,"target":357}
+strike { "actor": "b", "site": 0, "serial": 1, "target": 357 }
+end { "site": 0, "name": "Кирпичный дом", "count": 560, "hits": 1, "removed": 192, "moving": 0, "phase": 0, "lost": 171, "decks": 5, "roofs": 10, "bakes": 5, "packed": 2, "undermined": 12, "reactivated": 7, "lowest_m": -1.8, "digest": "afdea76a2724b13570ebcdd94e57e6a3e33655ce47041b5f8b03ec6656957d0c" }
+new floor -1.976

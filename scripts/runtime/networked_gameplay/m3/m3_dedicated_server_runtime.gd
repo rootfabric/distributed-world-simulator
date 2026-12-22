@@ -1,5 +1,10 @@
 extends "res://scripts/runtime/networked_gameplay/m3/m3_dedicated_server_runtime_p2.gd"
 
+# P1-B R2: V0 resource resync readers also respect ITEM commit visibility.
+const P1B_MAX_RESOURCE_RESYNC_WAITERS := 32
+var _durable_construction: Dictionary = {}
+var _p1b_resource_resync_waiters: Dictionary = {}
+
 const ResourceMiningDelta = preload(
 	"res://scripts/runtime/networked_gameplay/p3/resource_mining_delta.gd"
 )
@@ -30,6 +35,328 @@ var _v0_p4_construction_snapshot_fallbacks := 0
 var _v0_p4_replay_publications_suppressed := 0
 var _live2_diagnostics = Live2Diagnostics.new()
 
+
+# Optional Earth workers own movement and the connected outpost aggregate.
+# M3 is still the only transport and M6 persistence gateway.
+var _outpost = null
+var _spatial_link = null
+var _earth_houses = null
+var _earth_soil = null
+var _earth_reset := preload("res://scripts/world/earth/earth_reset.gd").new()
+
+
+func _teleport_reply(peer: String, serial: int, result: Dictionary) -> void:
+	result["serial"] = serial
+	_send_on_channel(peer,"EARTH_TELEPORT_RESULT",result,RealtimeChannelPolicy.CONTROL,"RELIABLE_ORDERED")
+
+
+func _request_teleport(peer: String, session: String, payload: Dictionary) -> void:
+	if _earth_houses == null or not _is_peer_compatible(peer, session):
+		return
+	if not _peer_to_player.has(peer) or _peer_to_session.get(peer) != session:
+		return
+	var actor: String = _peer_to_player[peer]
+	var row: Dictionary = _service.get_player(actor)
+	if not row.get("connected",false) or row.get("transport_session_id") != session:
+		return
+	var gate = _spatial_link.teleport
+	if not gate.valid_integer(payload.get("serial"), 1, 2147483647):
+		return
+	var error: String = gate.queue(peer, session, actor, payload)
+	if not error.is_empty():
+		_teleport_reply(peer, payload.serial, {"error":error})
+
+
+func _prepare_teleports() -> void:
+	var pending: Dictionary = _spatial_link.teleport.pending
+	var focuses := []
+	for actor in pending.keys():
+		var job: Dictionary = pending[actor]
+		if _peer_to_session.get(job.peer) != job.session or _peer_to_player.get(job.peer) != actor:
+			pending.erase(actor)
+		elif not _service.product_mutation_allowed(actor) or not _p1b_item_pending.is_empty() or not _outpost.pending.is_empty():
+			_teleport_reply(job.peer, job.serial, {"error":"BUSY"})
+			pending.erase(actor)
+		else:
+			focuses.append(job.feet)
+	if focuses.is_empty():
+		return
+	for actor in _peer_to_player.values():
+		var row: Dictionary = _service.get_player(actor)
+		if not row.is_empty():
+			focuses.append(_earth_soil.map.point(row.position.x,row.position.y,row.position.z))
+	_focus_soil(focuses)
+
+
+func _finish_teleports() -> void:
+	var pending: Dictionary = _spatial_link.teleport.pending
+	for actor in pending:
+		var job: Dictionary = pending[actor]
+		var row: Dictionary = _service.get_player(actor)
+		if row.get("transport_session_id") != job.session or _peer_to_session.get(job.peer) != job.session:
+			continue
+		var result: Dictionary = job.get("result", {"error":"BUSY"})
+		if result.has("position"):
+			var distance: float = _service.range_distance(result.position.x, result.position.z)
+			var region: String = _spatial_link.teleport.confirmed_region(
+				_service.get_product_seam_state(actor), distance, _service.RANGE_MARGIN)
+			if region.is_empty() or row.get("position") != result.position:
+				result = {"error":"BUSY"}
+			else:
+				result["region_id"] = region
+		_teleport_reply(job.peer, job.serial, result)
+	pending.clear()
+
+
+func _reset_result(peer: String, packet: Dictionary) -> void:
+	_send_on_channel(peer,"EARTH_RESET_RESULT",packet,RealtimeChannelPolicy.RESYNC,"RELIABLE_ORDERED")
+
+
+func _request_reset(peer: String, session: String, payload: Dictionary) -> void:
+	if _earth_houses == null or not _is_peer_compatible(peer,session):
+		return
+	if not _peer_to_player.has(peer) or _peer_to_session.get(peer) != session:
+		return
+	var actor: String = _peer_to_player[peer]
+	var row: Dictionary = _service.get_player(actor)
+	if not row.get("connected",false) or row.get("transport_session_id") != session:
+		return
+	var error := _earth_reset.authorize(actor,session,payload)
+	if error.is_empty():
+		if _fatal_persistence_failure or not _service.product_mutation_allowed(actor) or not _p1b_item_pending.is_empty() or not _outpost.pending.is_empty():
+			error = "BUSY"
+		elif not _earth_houses.reset_range(payload.scope):
+			error = "STORE"
+	if not error.is_empty():
+		_reset_result(peer,{"error":error})
+		return
+	# Ordered after the new house frames and every previous cut. Any new
+	# dig is delivered after this barrier, starting again with revision one.
+	for other in _peer_to_player:
+		_spatial_link.reset_actors[_peer_to_player[other]] = payload.scope
+		_reset_result(other,{"scope":payload.scope,"serial":payload.serial})
+	print("[earth_reset] ",actor," ",payload.scope," ",payload.serial)
+
+
+func _sample_excavation(mm: Vector3, actor: String, version: int) -> Dictionary:
+	var center := mm * 0.001
+	var position: Vector3 = _earth_soil.map.inverse(center)
+	var boundary: float = _service.range_distance(position.x,position.z)
+	# Split the overlapping brush by sample ownership at the tape. Movement
+	# hysteresis does not move the boundary between the two owners of matter.
+	var radius: float = (center - _earth_soil.map.CENTER).length()
+	var margin: float = 1.01 * _earth_soil.map.SEA_R / maxf(1.0,radius)
+	var split := absf(boundary) <= margin
+	var sides := ["A","B"] if split else ["B" if boundary <= 0.0 else "A"]
+	var rect := Vector3(_service.RANGE_CENTRE.x,_service.RANGE_CENTRE.y,_service.RANGE_HALF_SIZE)
+	var cuts: Array = _earth_soil.field.local_cuts(center)
+	var result := {}
+	for side in sides:
+		var args := [mm,cuts,side if split else "",rect]
+		var reply: Dictionary = _spatial_link.call_worker({"op":"earth_cut","actor":actor,
+			"region":"B" if side == "A" else "A","x":position.x,"base":version,
+			"input":Marshalls.raw_to_base64(var_to_bytes(args))})
+		if not reply.get("removed") is Dictionary:
+			_enter_persistence_failure("EARTH_CUT_UNAVAILABLE")
+			return {"error":true}
+		for id in reply.removed:
+			result[id] = result.get(id,0) + int(reply.removed[id])
+	return result
+
+
+func _send_dig(peer: String, packet: Dictionary) -> void:
+	if not _send_on_channel(peer, "EARTH_DIG", packet, RealtimeChannelPolicy.RESYNC, "RELIABLE_ORDERED"):
+		push_error("EARTH_DIG_SEND_FAILED")
+
+
+func _dig(actor: String, peer: String, row: Dictionary, pitch: float, serial: int) -> void:
+	var packet: Dictionary = _earth_soil.dig(actor, row, pitch, serial)
+	if packet.is_empty():
+		return
+	if packet.has("reject"):
+		_send(peer, "EARTH_DIG_MISS", packet)
+		return
+	print("[earth_dig] ", JSON.stringify(_earth_soil.last), " mesh=", _earth_soil.checksum)
+	for other in _peer_to_player:
+		_send_dig(other, packet)
+
+
+func _send_house_frame(peer: String, packet: Dictionary) -> void:
+	_send_on_channel(peer, "EARTH_HOUSE_FRAME", packet, RealtimeChannelPolicy.RESYNC, "RELIABLE_ORDERED")
+
+
+func _send_objects(peer: String, packet: Dictionary) -> void:
+	_send_on_channel(peer, "EARTH_OBJECTS", packet, RealtimeChannelPolicy.RESYNC, "RELIABLE_ORDERED")
+
+
+func _broadcast_objects(packet: Dictionary) -> void:
+	for peer in _peer_to_player:
+		_send_objects(peer, packet)
+
+
+func _broadcast_house_frame(packet: Dictionary) -> void:
+	for peer in _peer_to_player:
+		_send_house_frame(peer, packet)
+
+
+func _broadcast_probe(packet: Dictionary) -> void:
+	for peer in _peer_to_player:
+		_send(peer, "EARTH_PROBE", packet)
+
+
+func _earth_strike(peer: String, session: String, payload: Dictionary) -> void:
+	if _earth_houses == null or not _is_peer_compatible(peer, session):
+		return
+	if not _peer_to_player.has(peer) or _peer_to_session.get(peer) != session:
+		return
+	var actor: String = _peer_to_player[peer]
+	var row: Dictionary = _service.get_player(actor)
+	if not row.get("connected", false) or row.get("transport_session_id") != session:
+		return
+	if not _service.product_mutation_allowed(actor):
+		return
+	if not _p1b_item_pending.is_empty() or not _outpost.pending.is_empty():
+		return
+	var hands: Array = _service.get_canonical_item_graph_port().earth_hand_ids(actor)
+	var pitch = payload.get("pitch")
+	var serial = payload.get("serial")
+	if typeof(pitch) not in [TYPE_FLOAT, TYPE_INT] or not is_finite(pitch) or absf(pitch) > 1.55:
+		return
+	if typeof(serial) not in [TYPE_INT, TYPE_FLOAT] or not is_finite(serial) or serial < 1 or serial > 2147483647 or serial != int(serial):
+		return
+	var tool = payload.get("tool", "")
+	if tool == "probe":
+		if hands.is_empty():
+			_earth_houses.probes.request(actor,row,pitch,int(serial),payload,_earth_soil)
+		return
+	if actor == _earth_houses.probes.ADMIN and _earth_houses.probes.mode >= 0:
+		return
+	if tool == "shovel":
+		if hands == ["item/grip/shovel/1"]:
+			_dig(actor, peer, row, pitch, int(serial))
+		return
+	if tool != "pickaxe" or not _service.get_canonical_item_graph_port().earth_pick_selected(actor) or _service.get_product_seam_state(actor).region_id != "region/user1/a":
+		return
+	var event: Dictionary = _earth_houses.strike(actor, row, pitch, int(serial))
+	if not event.is_empty():
+		for other in _peer_to_player:
+			_send(other, "EARTH_SWING", event)
+
+
+func setup(config: Dictionary) -> Dictionary:
+	var enabled := OS.has_environment("DWS_SPATIAL_PORT")
+	if OS.get_environment("DWS_EARTH_MVP") == "1" and not enabled:
+		return _failure("EARTH_MVP_TWO_WORKERS_REQUIRED")
+	if enabled and (not config.get("product_seam_enabled", false) or not config.get("persistence_root", "")):
+		return _failure("SPATIAL_PRODUCT_SEAM_REQUIRED")
+	var result := super.setup(config)
+	if enabled and result.success:
+		_spatial_link = preload("res://scripts/runtime/networked_gameplay/spatial_lab/earth_link.gd").new()
+		if not _spatial_link.open():
+			stop()
+			return _failure("SPATIAL_LINK_REQUIRED")
+		_service.bind_spatial_link(_spatial_link)
+		_outpost = preload("res://scripts/runtime/networked_gameplay/spatial_lab/earth_outpost_port.gd").new()
+		_outpost.bind(self, _spatial_link)
+		if OS.get_environment("DWS_EARTH_MVP") == "1":
+			_earth_houses = load("res://scripts/world/earth/earth_buildings.gd").new()
+			add_child(_earth_houses)
+			_earth_houses.setup(true)
+			_earth_houses.changed.connect(_broadcast_house_frame)
+			_earth_soil = preload("res://scripts/world/earth/earth_excavation.gd").new()
+			var path := OS.get_environment("DWS_EARTH_VOXEL_ROOT")
+			if path.is_empty():
+				path = String(config.persistence_root).path_join("earth-excavation")
+			if not _earth_soil.open(path):
+				stop()
+				return _failure("EARTH_VOXEL_STORE_INVALID")
+			_earth_soil.sample_region = _sample_excavation
+			_earth_houses.Movement.earth_floor = _earth_soil
+			_earth_houses.bind_terrain(_earth_soil)
+			_earth_houses.enable_objects()
+			_spatial_link.teleport.objects = _earth_houses.objects
+			_earth_houses.probes.event.connect(_broadcast_probe)
+			_earth_houses.objects.changed.connect(_broadcast_objects)
+	return result
+
+func _run_fixed_tick(server_tick: int) -> void:
+	if _spatial_link == null:
+		super._run_fixed_tick(server_tick)
+		return
+	if _fatal_persistence_failure:
+		return
+	_spatial_link.tick = server_tick
+	if not _spatial_link.teleport.pending.is_empty():
+		_prepare_teleports()
+		if _fatal_persistence_failure:
+			return
+	super._run_fixed_tick(server_tick)
+	if not _spatial_link.teleport.pending.is_empty() and not _fatal_persistence_failure and not _spatial_link.failed:
+		_finish_teleports()
+	if _earth_houses != null and _p1b_item_pending.is_empty() and _outpost.pending.is_empty():
+		var graph = _service.get_canonical_item_graph_port()
+		_earth_houses.objects.reconcile(graph.earth_world_items())
+		var probes = _earth_houses.probes
+		if probes.mode >= 0:
+			var owner: Dictionary = _service.get_player(probes.ADMIN)
+			if not owner.get("connected",false) or owner.get("transport_session_id") != probes.session or not graph.earth_hand_ids(probes.ADMIN).is_empty():
+				probes.stow()
+	if server_tick % 6 == 0 and not _spatial_link.failed:
+		_send_spatial_frame(server_tick)
+	if _spatial_link.failed:
+		# Never run an unfenced local fallback for an unavailable supervisor.
+		_enter_persistence_failure("SPATIAL_LINK_LOST")
+
+func _focus_soil(focuses: Array) -> void:
+	_earth_houses.add_focus(focuses)
+	_service.get_canonical_item_graph_port().add_earth_item_focus(focuses)
+	match _earth_soil.focus(focuses):
+		"error":
+			_enter_persistence_failure("EARTH_VOXEL_PAGE_INVALID")
+			return
+		"changed":
+			var pages: Array = _earth_soil.join_frames()
+			for peer in _peer_to_player:
+				for packet in pages:
+					_send_dig(peer,packet)
+
+
+func _send_spatial_frame(server_tick: int) -> void:
+	if _p1b_item_pending.is_empty() and _outpost.pending.is_empty() and not _outpost.sync_sessions():
+		_spatial_link.failed = true
+		return
+	var actors := {}
+	var focuses := []
+	for logical_id in _peer_to_player.values():
+		var row: Dictionary = _service.get_player(logical_id)
+		if row.is_empty():
+			continue
+		var seam: Dictionary = _service.get_product_seam_state(logical_id)
+		actors[logical_id] = {
+			"x": row.position.x, "z": row.position.z, "seq": row.last_input_sequence,
+			"region": "B" if seam.region_id == "region/user1/b" else "A",
+			"entity": row.player_entity_id, "session_epoch": row.ownership_epoch,
+		}
+		if OS.get_environment("DWS_EARTH_MVP") == "1":
+			focuses.append(_earth_soil.map.point(row.position.x,row.position.y,row.position.z))
+			actors[logical_id]["crossings"] = seam.get("crossings", 0)
+			if _p1b_item_pending.is_empty() and _outpost.pending.is_empty():
+				actors[logical_id]["carried"] = _service.get_canonical_item_graph_port().earth_carried_ids(logical_id)
+	if _earth_soil != null:
+		_focus_soil(focuses)
+		if _fatal_persistence_failure:
+			return
+	var request := {"op": "frame", "tick": server_tick, "actors": actors}
+	# Refresh only on committed command results. Do not publish the tentative
+	# item graph of an in-flight asynchronous mutation.
+	if _spatial_link.projection_dirty and _p1b_item_pending.is_empty():
+		var items: Dictionary = _service.create_canonical_item_graph_snapshot()
+		var build: Dictionary = _construction_bridge.get_snapshot_packet() if _construction_bridge != null else {}
+		request["view"] = {"items": items.get("checksum", ""),
+			"construction": build.get("state_bundle", {}).get("checksum", "")}
+		_spatial_link.projection_dirty = false
+	if not _spatial_link.call_worker(request).get("committed", false):
+		_spatial_link.failed = true
 
 func set_construction_bridge(bridge) -> Dictionary:
 	# Compatibility quarantine for the legacy SimulatorApp Earth prebind.
@@ -79,6 +406,13 @@ func _setup_v0_p4_live_composition(config: Dictionary) -> Dictionary:
 				OS.get_process_id(),
 				get_instance_id(),
 			]
+	var saved: Dictionary = {}
+	if _persistence_enabled:
+		saved = _recovery_authority.construction_checkpoint()
+		repository_root = repository_root.path_join("m6-workspace")
+		var prepared := V0P4EarthOutpostAuthority.prepare_workspace(repository_root, saved)
+		if not prepared.get("success", false):
+			return prepared
 	var authority_result: Dictionary = V0P4EarthOutpostAuthority.create_gateway(
 		canonical_item_graph,
 		_authority_owner_id,
@@ -92,6 +426,14 @@ func _setup_v0_p4_live_composition(config: Dictionary) -> Dictionary:
 		return _failure("V0_P4_CANONICAL_ITEM_GRAPH_IDENTITY_MISMATCH")
 	if bool(details.get("fixture_material_truth_present", true)):
 		return _failure("V0_P4_FIXTURE_MATERIAL_TRUTH_FORBIDDEN")
+	if _persistence_enabled:
+		if not saved.is_empty():
+			var restored := V0P4EarthOutpostAuthority.restore_checkpoint(details, saved)
+			if not restored.get("success", false):
+				return restored
+		if not _service.construction_ledger_matches(saved.get("gateway", {})):
+			return _failure("M6_CONSTRUCTION_REPLAY_MISMATCH")
+		_durable_construction = details
 	var construction_bridge = V0P4ConstructionBridge.new()
 	var bridge_setup: Dictionary = construction_bridge.setup(details.get("gateway"))
 	if not bool(bridge_setup.get("success", false)):
@@ -163,6 +505,8 @@ func _send_result(peer_id: String, operation_id: String, command_type: String, r
 		})
 		if bool(recorded.get("should_log", false)):
 			_debug_event("COMMAND_REJECTED", recorded.get("entry", {}))
+	if _spatial_link != null and result.get("success", false) and command_type != "PLAYER_INPUT":
+		_spatial_link.projection_dirty = true
 	# Diagnostics never rewrite the canonical result or suppress its delivery.
 	return super._send_result(peer_id, operation_id, command_type, result, item_graph_delta)
 
@@ -178,6 +522,15 @@ func _handle_message(peer_id: String, session_id: String, payload: Dictionary) -
 
 func _handle_v0_message(peer_id: String, session_id: String, payload: Dictionary) -> void:
 	var message_type := String(payload.get("type", ""))
+	if message_type == "EARTH_TELEPORT":
+		_request_teleport(peer_id,session_id,payload)
+		return
+	if message_type == "EARTH_RESET":
+		_request_reset(peer_id,session_id,payload)
+		return
+	if message_type == "EARTH_STRIKE":
+		_earth_strike(peer_id, session_id, payload)
+		return
 	if message_type == "RESOURCE_COMMAND" or message_type == "RESOURCE_RESYNC_REQUEST":
 		if not _is_peer_compatible(peer_id, session_id):
 			_reject_pre_handshake_message(peer_id, payload)
@@ -189,15 +542,111 @@ func _handle_v0_message(peer_id: String, session_id: String, payload: Dictionary
 		return
 
 	super._handle_message(peer_id, session_id, payload)
-	# JOIN_ACK already carries gameplay and Item Graph state. Publish the P3
-	# resource snapshot on the same reliable RESYNC stream immediately after a
-	# successful join so old P2 message ordering remains untouched.
-	if (
-		message_type == "JOIN"
-		and _peer_to_player.has(peer_id)
-		and String(_peer_to_session.get(peer_id, "")) == session_id
-	):
-		_send_resource_snapshot(peer_id, "PLAYER_JOINED")
+
+
+func _publish_join_replica_extensions(peer_id: String) -> void:
+	# Admission may complete from the deferred queue, outside this dispatcher.
+	# Keep resources on the same reliable RESYNC stream after a successful ACK.
+	_send_resource_snapshot(peer_id, "PLAYER_JOINED")
+	if _earth_houses != null:
+		_send(peer_id,"EARTH_PROBE",_earth_houses.probes.state())
+		_send_objects(peer_id,_earth_houses.objects.snapshot())
+		for frame in _earth_houses.join_frames():
+			_send_house_frame(peer_id, frame)
+		for packet in _earth_soil.join_frames():
+			_send_dig(peer_id, packet)
+
+
+func _reject_construction_id_collision(peer_id: String, operation_id: String, kind: String) -> bool:
+	if not _persistence_enabled or _service == null or not _service.has_method("is_construction_operation"):
+		return false
+	if not _service.is_construction_operation(operation_id):
+		return false
+	_reject_uncommitted_command(peer_id, operation_id, kind, "OPERATION_REPLAY_CONFLICT")
+	return true
+
+
+func _handle_item_command(peer_id: String, session_id: String, payload: Dictionary) -> void:
+	if _peer_to_player.has(peer_id) and _peer_to_session.get(peer_id) == session_id:
+		var id := String(payload.get("operation_id", "")).strip_edges()
+		if _reject_construction_id_collision(peer_id, id, "ITEM_COMMAND"):
+			return
+		if _spatial_link != null and OS.get_environment("DWS_EARTH_DISTRICTS") == "1" and payload.get("command_type") == "item.district":
+			_handle_district(peer_id, id, payload)
+			return
+	super._handle_item_command(peer_id, session_id, payload)
+
+
+# Opt-in local warehouse operations. The server supplies identity and epoch.
+# The spatial directory persists these receipts independently of M6.
+func _handle_district(peer: String, operation: String, request: Dictionary) -> void:
+	var actor: String = _peer_to_player[peer]
+	var body = request.get("payload")
+	var epoch := int(_player_ownership_epochs.get(actor, 0))
+	if not _is_canonical_operation_id(operation) or not operation.begins_with("operation/district/") or not body is Dictionary:
+		_send_result(peer, operation, "item.district", _failure("INVALID_DISTRICT_COMMAND"))
+		return
+	if epoch <= 0 or request.get("ownership_epoch") != epoch or not _service.product_mutation_allowed(actor):
+		_send_result(peer, operation, "item.district", _failure("DISTRICT_SESSION"))
+		return
+	if not _gate_can_accept() or not _p1b_item_pending.is_empty() or not _outpost.pending.is_empty():
+		_send_result(peer, operation, "item.district", _failure("P1A_WAIT_PRIOR_PERIODIC"))
+		return
+	var index = body.get("index", 0)
+	if typeof(index) not in [TYPE_INT, TYPE_FLOAT] or index < 0 or index >= 10 or int(index) != index:
+		_send_result(peer, operation, "item.district", _failure("INVALID_DISTRICT_COMMAND"))
+		return
+	var answer: Dictionary = _spatial_link.call_worker({"op": "district", "actor": actor, "operation": operation,
+		"key": str(body.get("key", "")), "page": str(body.get("page", "")), "action": str(body.get("action", "")),
+		"index": int(index)})
+	if not answer.get("success", false):
+		_send_result(peer, operation, "item.district", _failure(answer.get("reject", "DISTRICT_UNAVAILABLE")))
+		return
+	super._send_result(peer, operation, "item.district", _success(answer))
+
+
+func _replay_construction(
+	peer_id: String, session_id: String, logical_id: String, epoch: int,
+	operation_id: String, command: Dictionary
+) -> void:
+	# The transport and current owner are authenticated before this call. M6
+	# matched the entire old command plus actor. Never re-submit its stale session.
+	var saved: Dictionary = _recovery_authority.construction_checkpoint()
+	for row in saved.get("gateway", {}).get("terminal_commands", []):
+		if row.command_id != command.command_id or row.command_checksum != command.checksum:
+			continue
+		var result: Dictionary = row.result.duplicate(true)
+		result["replay"] = true
+		var receipt := _success({"result": result, "replay": true,
+			"snapshot_packet": _construction_bridge.get_snapshot_packet()})
+		if _gate_preflight_success_result(operation_id, peer_id, session_id, logical_id, epoch, receipt):
+			if _send_result(peer_id, operation_id, "CONSTRUCTION_COMMAND", receipt):
+				_mark_operation_delivered(operation_id)
+			_v0_p4_replay_publications_suppressed += 1
+		return
+	_enter_persistence_failure("M6_CONSTRUCTION_REPLAY_MISMATCH")
+
+
+func _construction_durability_allowed() -> bool:
+	return not _persistence_enabled or (
+		not _durable_construction.is_empty() and _recovery_authority != null
+		and _recovery_coordinator != null and _durable_ack_gate != null
+	)
+
+
+func _commit_construction(
+	peer_id: String, session_id: String, logical_id: String, epoch: int,
+	operation_id: String, command: Dictionary, submitted: Dictionary
+) -> bool:
+	var captured := V0P4EarthOutpostAuthority.capture_checkpoint(_durable_construction)
+	if not captured.get("success", false):
+		_enter_persistence_failure(String(captured.get("error_code", "M6_CONSTRUCTION_CAPTURE_FAILED")))
+		return false
+	_recovery_authority.stage_construction(captured.state)
+	_service.record_construction(operation_id, logical_id, command)
+	return _persist_command_result(
+		operation_id, "CONSTRUCTION_COMMAND", logical_id, submitted, peer_id, session_id, epoch
+	)
 
 
 func _handle_construction_command(peer_id: String, session_id: String, payload: Dictionary) -> void:
@@ -211,6 +660,14 @@ func _handle_construction_command(peer_id: String, session_id: String, payload: 
 	var command_value = payload.get("command", {})
 	if not command_value is Dictionary:
 		_send_result(peer_id, operation_id, "CONSTRUCTION_COMMAND", _failure("CONSTRUCTION_COMMAND_REQUIRED"))
+		return
+	if not _gate_can_accept():
+		_reject_uncommitted_command(peer_id, operation_id, "CONSTRUCTION_COMMAND",
+			_gate_reject_code())
+		return
+	if not _construction_durability_allowed():
+		_reject_uncommitted_command(peer_id, operation_id, "CONSTRUCTION_COMMAND",
+			"M3_CONSTRUCTION_DURABILITY_CONTRACT_REQUIRED")
 		return
 	var logical_id := String(_peer_to_player.get(peer_id, ""))
 	if (
@@ -226,12 +683,29 @@ func _handle_construction_command(peer_id: String, session_id: String, payload: 
 		)
 		_rejections += 1
 		return
+	var epoch := _stored_ownership_epoch(logical_id, 0)
+	if _persistence_enabled:
+		if not _is_canonical_operation_id(operation_id) or epoch <= 0:
+			_reject_uncommitted_command(peer_id, operation_id, "CONSTRUCTION_COMMAND", "INVALID_CONSTRUCTION_IDENTITY")
+			return
+		var previous: Dictionary = _service.construction_replay(operation_id, logical_id, command_value)
+		if not previous.is_empty() and not previous.get("success", false):
+			_send_result(peer_id, operation_id, "CONSTRUCTION_COMMAND", previous)
+			return
+		if not previous.is_empty():
+			_replay_construction(peer_id, session_id, logical_id, epoch, operation_id, command_value)
+			return
 	var stage_context := _stall_context(peer_id, operation_id, "CONSTRUCTION_COMMAND")
 	var before_probe := _stall_enter("CONSTRUCTION:BEFORE_ITEM_SNAPSHOT", stage_context)
 	var before_item_snapshot: Dictionary = _service.create_canonical_item_graph_snapshot()
 	_stall_exit(before_probe)
 	var submit_probe := _stall_enter("CONSTRUCTION:GATEWAY_SUBMIT", stage_context)
-	var submitted: Dictionary = _construction_bridge.submit_player_command(logical_id, Dictionary(command_value))
+	var submitted: Dictionary
+	if _outpost != null:
+		submitted = _outpost.submit({"kind": "build", "actor": logical_id,
+			"operation": operation_id, "payload": command_value})
+	else:
+		submitted = _construction_bridge.submit_player_command(logical_id, Dictionary(command_value))
 	_stall_exit(submit_probe)
 	if not bool(submitted.get("success", false)):
 		_send_result(peer_id, operation_id, "CONSTRUCTION_COMMAND", submitted)
@@ -240,10 +714,22 @@ func _handle_construction_command(peer_id: String, session_id: String, payload: 
 
 	var gateway_result: Dictionary = Dictionary(submitted.get("details", {}).get("result", {}))
 	var replay := bool(gateway_result.get("replay", false))
+	if replay and _persistence_enabled:
+		# A terminal command under another outer operation id is not a receipt.
+		_reject_uncommitted_command(peer_id, operation_id, "CONSTRUCTION_COMMAND", "OPERATION_REPLAY_CONFLICT")
+		return
 	if replay:
 		_send_result(peer_id, operation_id, "CONSTRUCTION_COMMAND", submitted)
 		_v0_p4_replay_publications_suppressed += 1
 		_write_report("READY", false)
+		return
+
+	if _persistence_enabled and not _commit_construction(
+		peer_id, session_id, logical_id, epoch, operation_id, command_value, submitted
+	):
+		_send_result(peer_id, operation_id, "CONSTRUCTION_COMMAND", _failure("M6_DURABLE_COMMIT_FAILED"))
+		return
+	if not _gate_preflight_success_result(operation_id, peer_id, session_id, logical_id, epoch, submitted):
 		return
 
 	# The cross-domain commit has succeeded at this point. From here onward all
@@ -287,6 +773,7 @@ func _handle_construction_command(peer_id: String, session_id: String, payload: 
 		{} if item_snapshot_fallback_required else item_delta
 	)
 	_stall_exit(send_probe)
+	_gate_after_result_enqueue(operation_id, peer_id, session_id, logical_id, epoch, submitted, result_sent)
 	var replication_probe := _stall_enter("CONSTRUCTION:REPLICATION", stage_context)
 	if item_snapshot_fallback_required:
 		_broadcast_item_snapshot("V0_P4_CONSTRUCTION_ITEM_DELTA_FALLBACK")
@@ -370,8 +857,17 @@ func _handle_resource_command(peer_id: String, session_id: String, payload: Dict
 		)
 		_resource_rejections += 1
 		return
+	if _reject_construction_id_collision(peer_id, operation_id, "resource.mine"):
+		return
 	if _service == null or not _service.has_method("handle_resource_mine"):
 		_send_result(peer_id, operation_id, "resource.mine", _failure("RESOURCE_MINING_NOT_READY"))
+		_resource_rejections += 1
+		return
+	# V0-P3 mining is also a canonical mutation. Never let it race an
+	# unresolved ITEM generation or steal that worker's completion.
+	if not _gate_can_accept():
+		_reject_uncommitted_command(peer_id, operation_id, "resource.mine",
+			_gate_reject_code())
 		_resource_rejections += 1
 		return
 
@@ -391,7 +887,11 @@ func _handle_resource_command(peer_id: String, session_id: String, payload: Dict
 	)
 	_stall_exit(execute_probe)
 	var persist_probe := _stall_enter("RESOURCE:PERSIST_RESULT", stage_context)
-	var persisted_result := _persist_command_result(operation_id, "resource.mine", logical_id, result)
+	var resource_epoch := int(payload.get("ownership_epoch", 0))
+	var persisted_result := _persist_command_result(
+		operation_id, "resource.mine", logical_id, result,
+		peer_id, session_id, resource_epoch
+	)
 	_stall_exit(persist_probe)
 	if not persisted_result:
 		_send_result(peer_id, operation_id, "resource.mine", _failure("M6_DURABLE_COMMIT_FAILED"))
@@ -432,9 +932,14 @@ func _handle_resource_command(peer_id: String, session_id: String, payload: Dict
 				resource_delta_result.get("details", {}).get("delta", {})
 			).duplicate(true)
 
+	if not _gate_preflight_success_result(operation_id, peer_id, session_id, logical_id, resource_epoch, result):
+		return
 	var send_probe := _stall_enter("RESOURCE:RESULT_SEND", stage_context)
 	var result_sent := _send_result(peer_id, operation_id, "resource.mine", result, item_delta)
+	_gate_after_result_enqueue(operation_id, peer_id, session_id, logical_id, resource_epoch, result, result_sent)
 	_stall_exit(send_probe)
+	if _fatal_persistence_failure:
+		return
 	if bool(result.get("success", false)):
 		if not _is_replay_result(result):
 			var replication_probe := _stall_enter("RESOURCE:REPLICATION", stage_context)
@@ -465,10 +970,21 @@ func _handle_resource_resync_request(
 	if not _peer_to_player.has(peer_id) or String(_peer_to_session.get(peer_id, "")) != session_id:
 		return
 	_resource_resync_requests += 1
+	if not _p1b_item_pending.is_empty():
+		if (
+			_p1b_resource_resync_waiters.has(peer_id)
+			or _p1b_resource_resync_waiters.size() < P1B_MAX_RESOURCE_RESYNC_WAITERS
+		):
+			_p1b_resource_resync_waiters[peer_id] = session_id
+		else:
+			_last_error_code = "P1B_RESOURCE_RESYNC_QUEUE_FULL"
+		return
 	_send_resource_snapshot(peer_id, "EXPLICIT_RESYNC")
 
 
 func _send_resource_snapshot(peer_id: String, reason: String) -> bool:
+	if not _p1b_item_pending.is_empty():
+		return false
 	if _service == null or not _service.has_method("create_resource_mining_snapshot"):
 		return false
 	var snapshot: Dictionary = _service.create_resource_mining_snapshot()
@@ -484,6 +1000,31 @@ func _send_resource_snapshot(peer_id: String, reason: String) -> bool:
 	if sent:
 		_resource_snapshots_published += 1
 	return sent
+
+
+# Drop session-scoped read-only resync waiters on an explicit shutdown.
+# Canonical replay/outbox is separate and remains durable.
+func stop() -> Dictionary:
+	_p1b_resource_resync_waiters.clear()
+	# Drain the M6 writer before closing the worker's commit channel.
+	var stopped := super.stop()
+	if _spatial_link != null:
+		_spatial_link.close()
+		_spatial_link = null
+		_outpost = null
+	return stopped
+
+
+func _p1b_flush_resource_resync_waiters() -> void:
+	if not _p1b_item_pending.is_empty() or _p1b_resource_resync_waiters.is_empty():
+		return
+	var queued: Dictionary = _p1b_resource_resync_waiters.duplicate(true)
+	_p1b_resource_resync_waiters.clear()
+	for peer_value in queued.keys():
+		var peer_id := String(peer_value)
+		if String(_peer_to_session.get(peer_id, "")) != String(queued[peer_id]):
+			continue
+		_send_resource_snapshot(peer_id, "P1B_AFTER_ITEM_COMMIT")
 
 
 func _broadcast_resource_snapshot(reason: String) -> void:
@@ -531,3 +1072,16 @@ func get_report() -> Dictionary:
 	}
 	report["live2_r3_diagnostics"] = _live2_diagnostics.get_report()
 	return report
+
+func _persist_command_result(
+	operation_id: String, command_type: String, logical_player_id: String,
+	result: Dictionary, peer_id: String = "", session_id: String = "", ownership_epoch: int = 0
+) -> bool:
+	if not super._persist_command_result(operation_id, command_type, logical_player_id,
+		result, peer_id, session_id, ownership_epoch):
+		return false
+	return _outpost == null or _outpost.confirm(operation_id)
+
+
+func _on_item_durable_commit(operation: String) -> bool:
+	return _outpost == null or _outpost.confirm(operation)

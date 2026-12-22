@@ -236,6 +236,13 @@ func maybe_cross_a() -> bool:
 		target = "authority/a"
 	if target.is_empty():
 		return true
+	# A previous command can have held the owner busy. Verify the destination
+	# actually answers before freezing the source, without replaying any MOVE.
+	var ready := _authority_tick8(target, "a")
+	if not ready.get("success", false):
+		_handoff_stage8 = "TARGET_UNAVAILABLE:%s:%s" % [target, ready.get("error_code", "")]
+		_publish_progress8()
+		return false
 	var transfer_id := "transfer/mvp8/a/%03d" % (_seam_crossings8 + 1)
 	_handoff_stage8 = "BEGIN:%s->%s:%s" % [source, target, transfer_id]
 	_publish_progress8()
@@ -925,7 +932,8 @@ func _phase_success8() -> bool:
 func _process(_delta: float) -> bool:
 	if not interactive or client_boundary == null:
 		return false
-	var polled: Dictionary = client_boundary.poll_events(128)
+	# Return to the transport and liveness pump between synchronous commands.
+	var polled: Dictionary = client_boundary.poll_events(1)
 	if not bool(polled.get("success", false)):
 		finish_interactive(false, "MVP8_CLIENT_GATEWAY_POLL_FAILED")
 		return false

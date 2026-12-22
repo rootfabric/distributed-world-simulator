@@ -1,0 +1,116 @@
+extends CanvasLayer
+
+# Keep the optical centre clear. All controls ignore the mouse so an ordinary
+# click still reaches the world, even when the viewport is resized.
+const INK := Color(0.035, 0.071, 0.09, 0.86)
+const MINT := Color("97f7d9")
+const SAND := Color("ffda93")
+var _location: Label
+var _peer: Label
+var _actions: Label
+var _reticle: Control
+var operator := false
+var _teleport_notice := ""
+var _notice_until := 0
+
+
+func _ready() -> void:
+	layer = 92
+	var panel := _panel(self)
+	panel.position = Vector2(16, 16)
+	var stack := VBoxContainer.new()
+	stack.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	stack.add_theme_constant_override("separation", 1)
+	panel.add_child(stack)
+	_location = _line(stack, 22)
+	_peer = _line(stack, 19)
+	_peer.add_theme_color_override("font_color", Color("e5f0f5"))
+	var dock := CenterContainer.new()
+	dock.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(dock)
+	dock.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	dock.offset_top = -145
+	dock.offset_bottom = -96
+	_actions = _line(_panel(dock), 19)
+	_actions.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_reticle = Panel.new()
+	_reticle.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var style := StyleBoxFlat.new()
+	style.set_corner_radius_all(4)
+	style.bg_color = Color.WHITE
+	style.set_border_width_all(1)
+	style.border_color = Color(0, 0, 0, 0.72)
+	_reticle.add_theme_stylebox_override("panel", style)
+	add_child(_reticle)
+	_reticle.set_anchors_preset(Control.PRESET_CENTER)
+	_reticle.offset_left = -3
+	_reticle.offset_right = 3
+	_reticle.offset_top = -3
+	_reticle.offset_bottom = 3
+
+
+func _panel(parent: Node) -> PanelContainer:
+	var panel := PanelContainer.new()
+	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var style := StyleBoxFlat.new()
+	style.bg_color = INK
+	style.set_corner_radius_all(7)
+	for side in [SIDE_LEFT, SIDE_RIGHT, SIDE_TOP, SIDE_BOTTOM]:
+		style.set_content_margin(side, 14 if side in [SIDE_LEFT, SIDE_RIGHT] else 8)
+	panel.add_theme_stylebox_override("panel", style)
+	parent.add_child(panel)
+	return panel
+
+
+func _line(parent: Control, font_size: int) -> Label:
+	var label := Label.new()
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	label.add_theme_font_size_override("font_size", font_size)
+	parent.add_child(label)
+	return label
+
+
+func _metres(value: float) -> String:
+	return "%.1f км" % (value / 1000.0) if absf(value) >= 1000.0 else "%.1f м" % value
+
+
+func teleport_refused(reason: String) -> void:
+	match reason:
+		"TERRAIN": _teleport_notice = "В точке камеры грунт. Выберите свободное место."
+		"WALL": _teleport_notice = "Переносу мешает строение или предмет."
+		"BUSY": _teleport_notice = "Сервер занят. Повторите F2 через секунду."
+		_: _teleport_notice = "Сервер отклонил телепортацию."
+	_notice_until = Time.get_ticks_msec() + 3000
+
+
+func refresh(identity: String, seam: Dictionary, peer: String, item: String,
+		flight: bool, distance: float, third_person: bool, speed: float, altitude: float) -> void:
+	# The inherited USER1 primary region "a" is served by the range worker B.
+	var area := "Подключение"
+	match seam.get("region_id", ""):
+		"region/user1/a": area = "ПОЛИГОН   /   Сервер B"
+		"region/user1/b": area = "ЗЕМЛЯ   /   Сервер A"
+	if not flight:
+		_notice_until = 0
+		_location.text = "%s      ·      Игрок %s" % [area, identity.to_upper()]
+		_peer.text = peer
+	_location.add_theme_color_override("font_color", SAND if flight else MINT)
+	_reticle.visible = not flight and not third_person
+	if flight:
+		_location.text = "Наблюдатель   ·   %s/с   ·   Высота %s" % [_metres(speed), _metres(altitude)]
+		_peer.text = "Тело в %s   ·   %s   ·   Игрок %s" % [_metres(distance), area, identity.to_upper()]
+		if Time.get_ticks_msec() < _notice_until:
+			_peer.text = _teleport_notice
+		_actions.text = "WASD  Полёт    Q / E  Крен    Пробел / Ctrl  ↑↓    Колесо  Скорость    Shift  ×5    F2  Перенос    F3  В тело"
+	elif item.begins_with("Проба "):
+		_actions.text = "%s     ЛКМ  Выстрел     Колесо  Шар     F4  Убрать" % item
+	elif item == "Кирка":
+		_actions.text = "ЛКМ  Удар киркой     E  Подобрать     Tab  Рюкзак     V  Камера     F3  Полёт"
+	elif item == "Лопата":
+		_actions.text = "ЛКМ  Копать     Взгляд вниз  Под себя     Y  Передать     G  Положить     Tab  Рюкзак"
+	elif not item.is_empty():
+		_actions.text = "%s     Y  Передать     G  Положить     T  Бросить     Tab  Рюкзак" % item
+	else:
+		_actions.text = "1 – 0  Выбрать     E  Подобрать     Tab  Рюкзак     V  Камера     F3  Полёт"
+	if operator and not flight and item in ["","Кирка"]:
+		_actions.text += "     F4  Пистолет"

@@ -14,6 +14,8 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 class Process:
+    worker_script = "worker.gd"
+
     def __init__(self, godot, role, folder, graphics=False, serial=0):
         self.token = instance()
         self.role = role
@@ -32,7 +34,7 @@ class Process:
                      "--position", "10,35" if role == "P1" else "770,35"]
         else:
             args += ["--headless"]
-        args += ["--script", SCRIPT + ("client.gd" if client else "worker.gd")]
+        args += ["--script", SCRIPT + ("client.gd" if client else self.worker_script)]
         env = dict(os.environ, LAB_ROLE=role, LAB_TOKEN=self.token,
                    LAB_PORT=str(self.listener.getsockname()[1]), BREAKPOINT_RUNTIME_DISABLED="1")
         with self.log.with_suffix(".stdout").open("wb") as output:
@@ -73,7 +75,10 @@ class Process:
             raise ConnectionError(f"Lost {self.role}, see {self.log}")
         size, = struct.unpack(">I", header)
         require(0 < size <= 16_777_216, "FRAME_SIZE")
-        msg = json.loads(self.read.read(size))
+        payload = self.read.read(size)
+        if len(payload) != size:
+            raise ConnectionError(f"Truncated response from {self.role}, see {self.log}")
+        msg = json.loads(payload)
         require("error" not in msg, f"{self.role} {msg.get('error')} {self.log}")
         return msg
 

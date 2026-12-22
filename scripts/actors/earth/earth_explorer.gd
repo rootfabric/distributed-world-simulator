@@ -486,7 +486,11 @@ func _update_camera_clipping() -> void:
 				nearest_surface_distance,
 				absf(celestial_system.get_surface_distance(body_id, root_position))
 			)
-	if nearest_surface_distance < 10_000.0:
+	if network_replica_mode and OS.get_environment("DWS_EARTH_MVP") == "1":
+		# Surface distance can be thousands of kilometres inside a shaft.
+		# Keep the near plane in front of the hands, as at the surface.
+		camera.near = 0.10
+	elif nearest_surface_distance < 10_000.0:
 		camera.near = 0.18
 	elif nearest_surface_distance < 1_000_000.0:
 		camera.near = clampf(nearest_surface_distance * 0.00012, 0.5, 120.0)

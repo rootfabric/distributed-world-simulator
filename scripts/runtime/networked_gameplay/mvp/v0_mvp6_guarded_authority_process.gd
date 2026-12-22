@@ -52,13 +52,27 @@ func handle_rpc(body: Dictionary) -> Dictionary:
 	var kind := String(body.get("kind", ""))
 	if not kind.begins_with("MVP6_"):
 		return super.handle_rpc(body)
+	return _guarded_authority_call6(_dispatch_mvp6.bind(body))
+
+
+func _dispatch_mvp6(body: Dictionary) -> Dictionary:
+	return super.handle_rpc(body)
+
+
+func _guarded_authority_call6(operation: Callable) -> Dictionary:
 	var guarded: Dictionary = Guard6.apply(boundary, gateway_peer)
 	if not bool(guarded.get("success", false)):
 		return Protocol6.failure(String(guarded.get("error_code", "MVP6_ENET_GUARD_FAILED")))
 	_guard6_count += 1
 	_guard6_last = Dictionary(guarded.get("details", {})).duplicate(true)
 	_guard6_active = true
-	var result: Dictionary = super.handle_rpc(body)
+	var result: Dictionary = operation.call()
+	# The synchronous build may have occupied this thread longer than the
+	# normal ENet idle window. Pump queued ACKs under the existing guard.
+	# The port retains inbound events for the next boundary validation pass.
+	var port = boundary.get("_port")
+	if port != null and port.has_method("_poll_peer"):
+		port.call("_poll_peer")
 	var restored: Dictionary = Guard6.restore(boundary, gateway_peer)
 	if not bool(restored.get("success", false)):
 		return Protocol6.failure(String(restored.get("error_code", "MVP6_ENET_GUARD_RESTORE_FAILED")))

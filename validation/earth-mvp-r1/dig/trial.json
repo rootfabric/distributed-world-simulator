@@ -1,0 +1,1217 @@
+{
+  "slot": "earth-pair-9298d2f526",
+  "head": "4edc8e80430d7afa824e1c58f281e2d1134af836",
+  "passed": true,
+  "players": {
+    "a": "36164",
+    "b": "32996"
+  },
+  "server": {
+    "event": "ready",
+    "tick": 0,
+    "time_ms": 1797860542539,
+    "m3": 4892,
+    "items": 100,
+    "workers": {
+      "A": 33044,
+      "B": 8096
+    }
+  },
+  "terrain": [
+    {
+      "terrain": "before",
+      "copies": {
+        "a": {
+          "revision": 0,
+          "geometry": "",
+          "samples": 0,
+          "tiles": 0,
+          "last": {},
+          "feedback": "",
+          "ground": 0.0,
+          "local_y": 0.0,
+          "peers": {
+            "b": 0.0
+          },
+          "pitch": -1.4099999999999995
+        },
+        "b": {
+          "revision": 0,
+          "geometry": "",
+          "samples": 0,
+          "tiles": 0,
+          "last": {},
+          "feedback": "",
+          "ground": 0.0,
+          "local_y": 0.0,
+          "peers": {
+            "a": 0.0
+          },
+          "pitch": -0.56
+        }
+      },
+      "players": {
+        "a": {
+          "x": -5.0,
+          "y": 0.0,
+          "z": 5.964285714285714
+        },
+        "b": {
+          "x": -1.9580540842398808,
+          "y": 0.0,
+          "z": 6.139459486094014
+        }
+      }
+    },
+    {
+      "terrain": "dig-1",
+      "copies": {
+        "a": {
+          "revision": 1,
+          "geometry": "fa21caa4c9b1c8aa6b6883eade61a94668da4831b210eec27dcaaa7fc42441e6",
+          "samples": 150,
+          "tiles": 6,
+          "last": {
+            "revision": 1,
+            "actor": "a",
+            "removed": {
+              "matter/soil": 58.0
+            },
+            "x": -5.0,
+            "z": 5.964,
+            "depth_m": 0.5750000000000001
+          },
+          "feedback": "Глубина 0.58 м   ·   Пробел + WASD   Выбраться",
+          "ground": -0.5750000000000001,
+          "local_y": -0.5750000000000001,
+          "peers": {
+            "b": 0.0
+          },
+          "pitch": -1.4099999999999995
+        },
+        "b": {
+          "revision": 1,
+          "geometry": "fa21caa4c9b1c8aa6b6883eade61a94668da4831b210eec27dcaaa7fc42441e6",
+          "samples": 150,
+          "tiles": 6,
+          "last": {
+            "revision": 1,
+            "actor": "a",
+            "removed": {
+              "matter/soil": 58.0
+            },
+            "x": -5.0,
+            "z": 5.964,
+            "depth_m": 0.5750000000000001
+          },
+          "feedback": "",
+          "ground": 0.0,
+          "local_y": 0.0,
+          "peers": {
+            "a": -0.5750000000000001
+          },
+          "pitch": -0.56
+        }
+      },
+      "players": {
+        "a": {
+          "x": -5.0,
+          "y": -0.5750000000000001,
+          "z": 5.964285714285714
+        },
+        "b": {
+          "x": -1.9580540842398808,
+          "y": 0.0,
+          "z": 6.139459486094014
+        }
+      }
+    },
+    {
+      "terrain": "dig-2",
+      "copies": {
+        "a": {
+          "revision": 2,
+          "geometry": "06406218be30a92be5b807e6329a0b70e8dc6109d77c953b1d7b465b44eee6a0",
+          "samples": 332,
+          "tiles": 6,
+          "last": {
+            "revision": 2,
+            "actor": "a",
+            "removed": {
+              "matter/basalt": 62.0,
+              "matter/soil": 40.0
+            },
+            "x": -5.0,
+            "z": 5.964,
+            "depth_m": 1.151
+          },
+          "feedback": "Глубина 1.15 м   ·   Пробел + WASD   Выбраться",
+          "ground": -1.151,
+          "local_y": -1.151,
+          "peers": {
+            "b": 0.0
+          },
+          "pitch": -1.4099999999999995
+        },
+        "b": {
+          "revision": 2,
+          "geometry": "06406218be30a92be5b807e6329a0b70e8dc6109d77c953b1d7b465b44eee6a0",
+          "samples": 332,
+          "tiles": 6,
+          "last": {
+            "revision": 2,
+            "actor": "a",
+            "removed": {
+              "matter/basalt": 62.0,
+              "matter/soil": 40.0
+            },
+            "x": -5.0,
+            "z": 5.964,
+            "depth_m": 1.151
+          },
+          "feedback": "",
+          "ground": 0.0,
+          "local_y": 0.0,
+          "peers": {
+            "a": -1.151
+          },
+          "pitch": -0.56
+        }
+      },
+      "players": {
+        "a": {
+          "x": -5.0,
+          "y": -1.151,
+          "z": 5.964285714285714
+        },
+        "b": {
+          "x": -1.9580540842398808,
+          "y": 0.0,
+          "z": 6.139459486094014
+        }
+      }
+    },
+    {
+      "terrain": "dig-3",
+      "copies": {
+        "a": {
+          "revision": 3,
+          "geometry": "1422d3bc75d0799ad8d15004ae131b03f0cafff0dda2def6181e7f3140f46e0b",
+          "samples": 509,
+          "tiles": 6,
+          "last": {
+            "revision": 3,
+            "actor": "a",
+            "removed": {
+              "matter/basalt": 104.0,
+              "matter/soil": 6.0
+            },
+            "x": -5.0,
+            "z": 5.964,
+            "depth_m": 1.727
+          },
+          "feedback": "Глубина 1.73 м   ·   Пробел + WASD   Выбраться",
+          "ground": -1.727,
+          "local_y": -1.727,
+          "peers": {
+            "b": 0.0
+          },
+          "pitch": -1.4099999999999995
+        },
+        "b": {
+          "revision": 3,
+          "geometry": "1422d3bc75d0799ad8d15004ae131b03f0cafff0dda2def6181e7f3140f46e0b",
+          "samples": 509,
+          "tiles": 6,
+          "last": {
+            "revision": 3,
+            "actor": "a",
+            "removed": {
+              "matter/basalt": 104.0,
+              "matter/soil": 6.0
+            },
+            "x": -5.0,
+            "z": 5.964,
+            "depth_m": 1.727
+          },
+          "feedback": "",
+          "ground": 0.0,
+          "local_y": 0.0,
+          "peers": {
+            "a": -1.727
+          },
+          "pitch": -0.56
+        }
+      },
+      "players": {
+        "a": {
+          "x": -5.0,
+          "y": -1.727,
+          "z": 5.964285714285714
+        },
+        "b": {
+          "x": -1.9580540842398808,
+          "y": 0.0,
+          "z": 6.139459486094014
+        }
+      }
+    },
+    {
+      "terrain": "empty",
+      "copies": {
+        "a": {
+          "revision": 3,
+          "geometry": "1422d3bc75d0799ad8d15004ae131b03f0cafff0dda2def6181e7f3140f46e0b",
+          "samples": 509,
+          "tiles": 6,
+          "last": {
+            "revision": 3,
+            "actor": "a",
+            "removed": {
+              "matter/basalt": 104.0,
+              "matter/soil": 6.0
+            },
+            "x": -5.0,
+            "z": 5.964,
+            "depth_m": 1.727
+          },
+          "feedback": "Глубина 1.73 м   ·   Пробел + WASD   Выбраться",
+          "ground": 0.0,
+          "local_y": 0.0,
+          "peers": {
+            "b": 0.0
+          },
+          "pitch": -0.44
+        },
+        "b": {
+          "revision": 3,
+          "geometry": "1422d3bc75d0799ad8d15004ae131b03f0cafff0dda2def6181e7f3140f46e0b",
+          "samples": 509,
+          "tiles": 6,
+          "last": {
+            "revision": 3,
+            "actor": "a",
+            "removed": {
+              "matter/basalt": 104.0,
+              "matter/soil": 6.0
+            },
+            "x": -5.0,
+            "z": 5.964,
+            "depth_m": 1.727
+          },
+          "feedback": "",
+          "ground": 0.0,
+          "local_y": 0.0,
+          "peers": {
+            "a": 0.0
+          },
+          "pitch": -0.56
+        }
+      },
+      "players": {
+        "a": {
+          "x": -5.0,
+          "y": 0.0,
+          "z": 10.878285714285733
+        },
+        "b": {
+          "x": -1.9580540842398808,
+          "y": 0.0,
+          "z": 6.139459486094014
+        }
+      }
+    },
+    {
+      "terrain": "dig-4",
+      "copies": {
+        "a": {
+          "revision": 4,
+          "geometry": "15f9b632b4e3d9e1e825f8ce312506053d71c983384ee95ce296200009905e8d",
+          "samples": 659,
+          "tiles": 12,
+          "last": {
+            "revision": 4,
+            "actor": "b",
+            "removed": {
+              "matter/soil": 52.0
+            },
+            "x": -3.0,
+            "z": 23.862000000000002,
+            "depth_m": 0.5720000000000001
+          },
+          "feedback": "Глубина 1.73 м   ·   Пробел + WASD   Выбраться",
+          "ground": 0.0,
+          "local_y": 0.0,
+          "peers": {
+            "b": -0.5720000000000001
+          },
+          "pitch": -0.5500000000000003
+        },
+        "b": {
+          "revision": 4,
+          "geometry": "15f9b632b4e3d9e1e825f8ce312506053d71c983384ee95ce296200009905e8d",
+          "samples": 659,
+          "tiles": 12,
+          "last": {
+            "revision": 4,
+            "actor": "b",
+            "removed": {
+              "matter/soil": 52.0
+            },
+            "x": -3.0,
+            "z": 23.862000000000002,
+            "depth_m": 0.5720000000000001
+          },
+          "feedback": "Глубина 0.57 м   ·   Пробел + WASD   Выбраться",
+          "ground": -0.5720000000000001,
+          "local_y": -0.5720000000000001,
+          "peers": {
+            "a": 0.0
+          },
+          "pitch": -1.4100000000000001
+        }
+      },
+      "players": {
+        "a": {
+          "x": -5.987859668519375,
+          "y": 0.0,
+          "z": 23.84069803897711
+        },
+        "b": {
+          "x": -3.00006487401924,
+          "y": -0.5720000000000001,
+          "z": 23.861720719147
+        }
+      }
+    },
+    {
+      "terrain": "dig-5",
+      "copies": {
+        "a": {
+          "revision": 5,
+          "geometry": "3ab2133c3a0961cec4346b3833d77c1ee8c37207e78150ca09cfd8a01f36a944",
+          "samples": 839,
+          "tiles": 12,
+          "last": {
+            "revision": 5,
+            "actor": "b",
+            "removed": {
+              "matter/basalt": 35.0,
+              "matter/soil": 76.0
+            },
+            "x": -3.0,
+            "z": 23.862000000000002,
+            "depth_m": 1.1440000000000001
+          },
+          "feedback": "Глубина 1.73 м   ·   Пробел + WASD   Выбраться",
+          "ground": 0.0,
+          "local_y": 0.0,
+          "peers": {
+            "b": -1.144
+          },
+          "pitch": -0.5500000000000003
+        },
+        "b": {
+          "revision": 5,
+          "geometry": "3ab2133c3a0961cec4346b3833d77c1ee8c37207e78150ca09cfd8a01f36a944",
+          "samples": 839,
+          "tiles": 12,
+          "last": {
+            "revision": 5,
+            "actor": "b",
+            "removed": {
+              "matter/basalt": 35.0,
+              "matter/soil": 76.0
+            },
+            "x": -3.0,
+            "z": 23.862000000000002,
+            "depth_m": 1.1440000000000001
+          },
+          "feedback": "Глубина 1.14 м   ·   Пробел + WASD   Выбраться",
+          "ground": -1.1440000000000001,
+          "local_y": -1.1440000000000001,
+          "peers": {
+            "a": 0.0
+          },
+          "pitch": -1.4099999999999995
+        }
+      },
+      "players": {
+        "a": {
+          "x": -5.987859668519375,
+          "y": 0.0,
+          "z": 23.84069803897711
+        },
+        "b": {
+          "x": -3.00006487401924,
+          "y": -1.144,
+          "z": 23.861720719147
+        }
+      }
+    },
+    {
+      "terrain": "dig-6",
+      "copies": {
+        "a": {
+          "revision": 6,
+          "geometry": "a2d3f73d3165be9bb9b5f44d7461dd6682dfea7288f6dcd245ac0c5cd1d10227",
+          "samples": 1022,
+          "tiles": 12,
+          "last": {
+            "revision": 6,
+            "actor": "b",
+            "removed": {
+              "matter/basalt": 102.0,
+              "matter/soil": 11.0
+            },
+            "x": -3.0,
+            "z": 23.862000000000002,
+            "depth_m": 1.716
+          },
+          "feedback": "Глубина 1.73 м   ·   Пробел + WASD   Выбраться",
+          "ground": 0.0,
+          "local_y": 0.0,
+          "peers": {
+            "b": -1.716
+          },
+          "pitch": -0.5500000000000003
+        },
+        "b": {
+          "revision": 6,
+          "geometry": "a2d3f73d3165be9bb9b5f44d7461dd6682dfea7288f6dcd245ac0c5cd1d10227",
+          "samples": 1022,
+          "tiles": 12,
+          "last": {
+            "revision": 6,
+            "actor": "b",
+            "removed": {
+              "matter/basalt": 102.0,
+              "matter/soil": 11.0
+            },
+            "x": -3.0,
+            "z": 23.862000000000002,
+            "depth_m": 1.716
+          },
+          "feedback": "Глубина 1.72 м   ·   Пробел + WASD   Выбраться",
+          "ground": -1.716,
+          "local_y": -1.716,
+          "peers": {
+            "a": 0.0
+          },
+          "pitch": -1.4100000000000001
+        }
+      },
+      "players": {
+        "a": {
+          "x": -5.987859668519375,
+          "y": 0.0,
+          "z": 23.84069803897711
+        },
+        "b": {
+          "x": -3.00006487401924,
+          "y": -1.716,
+          "z": 23.861720719147
+        }
+      }
+    },
+    {
+      "terrain": "dig-7",
+      "copies": {
+        "a": {
+          "revision": 7,
+          "geometry": "8ad66f590ff488984df328dcebe70f64d49b2e3cd74c4ada895614db13ed5d9e",
+          "samples": 1196,
+          "tiles": 12,
+          "last": {
+            "revision": 7,
+            "actor": "b",
+            "removed": {
+              "matter/basalt": 118.0
+            },
+            "x": -3.0,
+            "z": 23.862000000000002,
+            "depth_m": 2.2880000000000003
+          },
+          "feedback": "Глубина 1.73 м   ·   Пробел + WASD   Выбраться",
+          "ground": 0.0,
+          "local_y": 0.0,
+          "peers": {
+            "b": -2.2880000000000003
+          },
+          "pitch": -0.5500000000000003
+        },
+        "b": {
+          "revision": 7,
+          "geometry": "8ad66f590ff488984df328dcebe70f64d49b2e3cd74c4ada895614db13ed5d9e",
+          "samples": 1196,
+          "tiles": 12,
+          "last": {
+            "revision": 7,
+            "actor": "b",
+            "removed": {
+              "matter/basalt": 118.0
+            },
+            "x": -3.0,
+            "z": 23.862000000000002,
+            "depth_m": 2.2880000000000003
+          },
+          "feedback": "Глубина 2.29 м   ·   Пробел + WASD   Выбраться",
+          "ground": -2.2880000000000003,
+          "local_y": -2.2880000000000003,
+          "peers": {
+            "a": 0.0
+          },
+          "pitch": -1.4100000000000001
+        }
+      },
+      "players": {
+        "a": {
+          "x": -5.987859668519375,
+          "y": 0.0,
+          "z": 23.84069803897711
+        },
+        "b": {
+          "x": -3.00006487401924,
+          "y": -2.2880000000000003,
+          "z": 23.861720719147
+        }
+      }
+    },
+    {
+      "terrain": "dig-8",
+      "copies": {
+        "a": {
+          "revision": 8,
+          "geometry": "069292f9d5e6c5d73138210f2ddc8175e7cadd17a625ab7804c89deacf7e1f23",
+          "samples": 1371,
+          "tiles": 12,
+          "last": {
+            "revision": 8,
+            "actor": "b",
+            "removed": {
+              "matter/basalt": 111.0
+            },
+            "x": -3.0,
+            "z": 23.862000000000002,
+            "depth_m": 2.86
+          },
+          "feedback": "Глубина 1.73 м   ·   Пробел + WASD   Выбраться",
+          "ground": 0.0,
+          "local_y": 0.0,
+          "peers": {
+            "b": -2.86
+          },
+          "pitch": -0.5500000000000003
+        },
+        "b": {
+          "revision": 8,
+          "geometry": "069292f9d5e6c5d73138210f2ddc8175e7cadd17a625ab7804c89deacf7e1f23",
+          "samples": 1371,
+          "tiles": 12,
+          "last": {
+            "revision": 8,
+            "actor": "b",
+            "removed": {
+              "matter/basalt": 111.0
+            },
+            "x": -3.0,
+            "z": 23.862000000000002,
+            "depth_m": 2.86
+          },
+          "feedback": "Глубина 2.86 м   ·   Пробел + WASD   Выбраться",
+          "ground": -2.86,
+          "local_y": -2.86,
+          "peers": {
+            "a": 0.0
+          },
+          "pitch": -1.4100000000000001
+        }
+      },
+      "players": {
+        "a": {
+          "x": -5.987859668519375,
+          "y": 0.0,
+          "z": 23.84069803897711
+        },
+        "b": {
+          "x": -3.00006487401924,
+          "y": -2.86,
+          "z": 23.861720719147
+        }
+      }
+    },
+    {
+      "terrain": "dig-9",
+      "copies": {
+        "a": {
+          "revision": 9,
+          "geometry": "8cf067bf7a41606587081c3b818649e25095edd4e91e203fa568ee4d2a8bb9b9",
+          "samples": 1555,
+          "tiles": 12,
+          "last": {
+            "revision": 9,
+            "actor": "b",
+            "removed": {
+              "matter/basalt": 115.0
+            },
+            "x": -3.0,
+            "z": 23.862000000000002,
+            "depth_m": 3.432
+          },
+          "feedback": "Глубина 1.73 м   ·   Пробел + WASD   Выбраться",
+          "ground": 0.0,
+          "local_y": 0.0,
+          "peers": {
+            "b": -3.432
+          },
+          "pitch": -0.5500000000000003
+        },
+        "b": {
+          "revision": 9,
+          "geometry": "8cf067bf7a41606587081c3b818649e25095edd4e91e203fa568ee4d2a8bb9b9",
+          "samples": 1555,
+          "tiles": 12,
+          "last": {
+            "revision": 9,
+            "actor": "b",
+            "removed": {
+              "matter/basalt": 115.0
+            },
+            "x": -3.0,
+            "z": 23.862000000000002,
+            "depth_m": 3.432
+          },
+          "feedback": "Глубина 3.43 м   ·   Пробел + WASD   Выбраться",
+          "ground": -3.432,
+          "local_y": -3.432,
+          "peers": {
+            "a": 0.0
+          },
+          "pitch": -1.4100000000000001
+        }
+      },
+      "players": {
+        "a": {
+          "x": -5.987859668519375,
+          "y": 0.0,
+          "z": 23.84069803897711
+        },
+        "b": {
+          "x": -3.00006487401924,
+          "y": -3.432,
+          "z": 23.861720719147
+        }
+      }
+    },
+    {
+      "terrain": "dig-10",
+      "copies": {
+        "a": {
+          "revision": 10,
+          "geometry": "13ecde6f8fb4521cffa6e49920a0fc15fe9af122451131dce520c0def8cf10ec",
+          "samples": 1737,
+          "tiles": 12,
+          "last": {
+            "revision": 10,
+            "actor": "b",
+            "removed": {
+              "matter/basalt": 115.0
+            },
+            "x": -3.0,
+            "z": 23.862000000000002,
+            "depth_m": 4.0040000000000004
+          },
+          "feedback": "Глубина 1.73 м   ·   Пробел + WASD   Выбраться",
+          "ground": 0.0,
+          "local_y": 0.0,
+          "peers": {
+            "b": -4.004
+          },
+          "pitch": -0.5500000000000003
+        },
+        "b": {
+          "revision": 10,
+          "geometry": "13ecde6f8fb4521cffa6e49920a0fc15fe9af122451131dce520c0def8cf10ec",
+          "samples": 1737,
+          "tiles": 12,
+          "last": {
+            "revision": 10,
+            "actor": "b",
+            "removed": {
+              "matter/basalt": 115.0
+            },
+            "x": -3.0,
+            "z": 23.862000000000002,
+            "depth_m": 4.0040000000000004
+          },
+          "feedback": "Глубина 4.00 м   ·   Пробел + WASD   Выбраться",
+          "ground": -4.0040000000000004,
+          "local_y": -4.0040000000000004,
+          "peers": {
+            "a": 0.0
+          },
+          "pitch": -1.4100000000000001
+        }
+      },
+      "players": {
+        "a": {
+          "x": -5.987859668519375,
+          "y": 0.0,
+          "z": 23.84069803897711
+        },
+        "b": {
+          "x": -3.00006487401924,
+          "y": -4.004,
+          "z": 23.861720719147
+        }
+      }
+    },
+    {
+      "terrain": "dig-11",
+      "copies": {
+        "a": {
+          "revision": 11,
+          "geometry": "8bf68f7aec7aba7c8b037893f7ae1ac7a66bd6a2c59059d785fb4abd5cb3004c",
+          "samples": 1908,
+          "tiles": 12,
+          "last": {
+            "revision": 11,
+            "actor": "b",
+            "removed": {
+              "matter/basalt": 111.0,
+              "matter/iron-ore": 1.0
+            },
+            "x": -3.0,
+            "z": 23.862000000000002,
+            "depth_m": 4.5760000000000005
+          },
+          "feedback": "Глубина 1.73 м   ·   Пробел + WASD   Выбраться",
+          "ground": 0.0,
+          "local_y": 0.0,
+          "peers": {
+            "b": -4.5760000000000005
+          },
+          "pitch": -0.5500000000000003
+        },
+        "b": {
+          "revision": 11,
+          "geometry": "8bf68f7aec7aba7c8b037893f7ae1ac7a66bd6a2c59059d785fb4abd5cb3004c",
+          "samples": 1908,
+          "tiles": 12,
+          "last": {
+            "revision": 11,
+            "actor": "b",
+            "removed": {
+              "matter/basalt": 111.0,
+              "matter/iron-ore": 1.0
+            },
+            "x": -3.0,
+            "z": 23.862000000000002,
+            "depth_m": 4.5760000000000005
+          },
+          "feedback": "Глубина 4.58 м   ·   Пробел + WASD   Выбраться",
+          "ground": -4.5760000000000005,
+          "local_y": -4.5760000000000005,
+          "peers": {
+            "a": 0.0
+          },
+          "pitch": -1.4099999999999995
+        }
+      },
+      "players": {
+        "a": {
+          "x": -5.987859668519375,
+          "y": 0.0,
+          "z": 23.84069803897711
+        },
+        "b": {
+          "x": -3.00006487401924,
+          "y": -4.5760000000000005,
+          "z": 23.861720719147
+        }
+      }
+    },
+    {
+      "terrain": "dig-12",
+      "copies": {
+        "a": {
+          "revision": 12,
+          "geometry": "b0985926a4e56103f27f6e94b99e78f79c0d99d75bc11647716aecff1c159c59",
+          "samples": 2089,
+          "tiles": 12,
+          "last": {
+            "revision": 12,
+            "actor": "b",
+            "removed": {
+              "matter/basalt": 116.0
+            },
+            "x": -3.0,
+            "z": 23.862000000000002,
+            "depth_m": 5.148
+          },
+          "feedback": "Глубина 1.73 м   ·   Пробел + WASD   Выбраться",
+          "ground": 0.0,
+          "local_y": 0.0,
+          "peers": {
+            "b": -5.148
+          },
+          "pitch": -0.5500000000000003
+        },
+        "b": {
+          "revision": 12,
+          "geometry": "b0985926a4e56103f27f6e94b99e78f79c0d99d75bc11647716aecff1c159c59",
+          "samples": 2089,
+          "tiles": 12,
+          "last": {
+            "revision": 12,
+            "actor": "b",
+            "removed": {
+              "matter/basalt": 116.0
+            },
+            "x": -3.0,
+            "z": 23.862000000000002,
+            "depth_m": 5.148
+          },
+          "feedback": "Глубина 5.15 м   ·   Пробел + WASD   Выбраться",
+          "ground": -5.148,
+          "local_y": -5.148,
+          "peers": {
+            "a": 0.0
+          },
+          "pitch": -1.4099999999999995
+        }
+      },
+      "players": {
+        "a": {
+          "x": -5.987859668519375,
+          "y": 0.0,
+          "z": 23.84069803897711
+        },
+        "b": {
+          "x": -3.00006487401924,
+          "y": -5.148,
+          "z": 23.861720719147
+        }
+      }
+    },
+    {
+      "terrain": "dig-13",
+      "copies": {
+        "a": {
+          "revision": 13,
+          "geometry": "9a13d22bd4a9b327cbe4f2fffb123084176e0f25ee62507e0149062f6eb36212",
+          "samples": 2203,
+          "tiles": 12,
+          "last": {
+            "revision": 13,
+            "actor": "b",
+            "removed": {
+              "matter/basalt": 62.0,
+              "matter/coal": 2.0,
+              "matter/iron-ore": 7.0
+            },
+            "x": -3.0,
+            "z": 23.862000000000002,
+            "depth_m": 5.493
+          },
+          "feedback": "Глубина 1.73 м   ·   Пробел + WASD   Выбраться",
+          "ground": 0.0,
+          "local_y": 0.0,
+          "peers": {
+            "b": -5.493
+          },
+          "pitch": -0.5500000000000003
+        },
+        "b": {
+          "revision": 13,
+          "geometry": "9a13d22bd4a9b327cbe4f2fffb123084176e0f25ee62507e0149062f6eb36212",
+          "samples": 2203,
+          "tiles": 12,
+          "last": {
+            "revision": 13,
+            "actor": "b",
+            "removed": {
+              "matter/basalt": 62.0,
+              "matter/coal": 2.0,
+              "matter/iron-ore": 7.0
+            },
+            "x": -3.0,
+            "z": 23.862000000000002,
+            "depth_m": 5.493
+          },
+          "feedback": "Глубина 5.49 м   ·   Пробел + WASD   Выбраться",
+          "ground": -5.493,
+          "local_y": -5.493,
+          "peers": {
+            "a": 0.0
+          },
+          "pitch": -1.4100000000000001
+        }
+      },
+      "players": {
+        "a": {
+          "x": -5.987859668519375,
+          "y": 0.0,
+          "z": 23.84069803897711
+        },
+        "b": {
+          "x": -3.00006487401924,
+          "y": -5.493,
+          "z": 23.861720719147
+        }
+      }
+    },
+    {
+      "terrain": "limit",
+      "copies": {
+        "a": {
+          "revision": 13,
+          "geometry": "9a13d22bd4a9b327cbe4f2fffb123084176e0f25ee62507e0149062f6eb36212",
+          "samples": 2203,
+          "tiles": 12,
+          "last": {
+            "revision": 13,
+            "actor": "b",
+            "removed": {
+              "matter/basalt": 62.0,
+              "matter/coal": 2.0,
+              "matter/iron-ore": 7.0
+            },
+            "x": -3.0,
+            "z": 23.862000000000002,
+            "depth_m": 5.493
+          },
+          "feedback": "Глубина 1.73 м   ·   Пробел + WASD   Выбраться",
+          "ground": 0.0,
+          "local_y": 0.0,
+          "peers": {
+            "b": -5.493
+          },
+          "pitch": -0.5500000000000003
+        },
+        "b": {
+          "revision": 13,
+          "geometry": "9a13d22bd4a9b327cbe4f2fffb123084176e0f25ee62507e0149062f6eb36212",
+          "samples": 2203,
+          "tiles": 12,
+          "last": {
+            "revision": 13,
+            "actor": "b",
+            "removed": {
+              "matter/basalt": 62.0,
+              "matter/coal": 2.0,
+              "matter/iron-ore": 7.0
+            },
+            "x": -3.0,
+            "z": 23.862000000000002,
+            "depth_m": 5.493
+          },
+          "feedback": "Достигнуто дно участка",
+          "ground": -5.493,
+          "local_y": -5.493,
+          "peers": {
+            "a": 0.0
+          },
+          "pitch": -1.4100000000000001
+        }
+      },
+      "players": {
+        "a": {
+          "x": -5.987859668519375,
+          "y": 0.0,
+          "z": 23.84069803897711
+        },
+        "b": {
+          "x": -3.00006487401924,
+          "y": -5.493,
+          "z": 23.861720719147
+        }
+      }
+    },
+    {
+      "terrain": "return",
+      "copies": {
+        "a": {
+          "revision": 13,
+          "geometry": "9a13d22bd4a9b327cbe4f2fffb123084176e0f25ee62507e0149062f6eb36212",
+          "samples": 2203,
+          "tiles": 12,
+          "last": {
+            "revision": 13,
+            "actor": "b",
+            "removed": {
+              "matter/basalt": 62.0,
+              "matter/coal": 2.0,
+              "matter/iron-ore": 7.0
+            },
+            "x": -3.0,
+            "z": 23.862000000000002,
+            "depth_m": 5.493
+          },
+          "feedback": "Глубина 1.73 м   ·   Пробел + WASD   Выбраться",
+          "ground": 0.0,
+          "local_y": 0.0,
+          "peers": {
+            "b": 0.0
+          },
+          "pitch": -0.42000000000000015
+        },
+        "b": {
+          "revision": 13,
+          "geometry": "9a13d22bd4a9b327cbe4f2fffb123084176e0f25ee62507e0149062f6eb36212",
+          "samples": 2203,
+          "tiles": 12,
+          "last": {
+            "revision": 13,
+            "actor": "b",
+            "removed": {
+              "matter/basalt": 62.0,
+              "matter/coal": 2.0,
+              "matter/iron-ore": 7.0
+            },
+            "x": -3.0,
+            "z": 23.862000000000002,
+            "depth_m": 5.493
+          },
+          "feedback": "Достигнуто дно участка",
+          "ground": 0.0,
+          "local_y": 0.0,
+          "peers": {
+            "a": 0.0
+          },
+          "pitch": -0.32000000000000006
+        }
+      },
+      "players": {
+        "a": {
+          "x": -5.99997715729201,
+          "y": 0.0,
+          "z": 11.024160486569444
+        },
+        "b": {
+          "x": -0.00054821544848033,
+          "y": 0.0,
+          "z": 11.154511688029745
+        }
+      }
+    }
+  ],
+  "server_meshes": [
+    "fa21caa4c9b1c8aa6b6883eade61a94668da4831b210eec27dcaaa7fc42441e6",
+    "06406218be30a92be5b807e6329a0b70e8dc6109d77c953b1d7b465b44eee6a0",
+    "1422d3bc75d0799ad8d15004ae131b03f0cafff0dda2def6181e7f3140f46e0b",
+    "15f9b632b4e3d9e1e825f8ce312506053d71c983384ee95ce296200009905e8d",
+    "3ab2133c3a0961cec4346b3833d77c1ee8c37207e78150ca09cfd8a01f36a944",
+    "a2d3f73d3165be9bb9b5f44d7461dd6682dfea7288f6dcd245ac0c5cd1d10227",
+    "8ad66f590ff488984df328dcebe70f64d49b2e3cd74c4ada895614db13ed5d9e",
+    "069292f9d5e6c5d73138210f2ddc8175e7cadd17a625ab7804c89deacf7e1f23",
+    "8cf067bf7a41606587081c3b818649e25095edd4e91e203fa568ee4d2a8bb9b9",
+    "13ecde6f8fb4521cffa6e49920a0fc15fe9af122451131dce520c0def8cf10ec",
+    "8bf68f7aec7aba7c8b037893f7ae1ac7a66bd6a2c59059d785fb4abd5cb3004c",
+    "b0985926a4e56103f27f6e94b99e78f79c0d99d75bc11647716aecff1c159c59",
+    "9a13d22bd4a9b327cbe4f2fffb123084176e0f25ee62507e0149062f6eb36212"
+  ],
+  "actions": [
+    {
+      "role": "a",
+      "action": "pickup shovel",
+      "status": "SUCCEEDED"
+    },
+    {
+      "role": "a",
+      "action": "give",
+      "status": "SUCCEEDED"
+    }
+  ],
+  "regions": [
+    {
+      "tick": 165,
+      "actor": "a",
+      "role": "B",
+      "pid": 8096,
+      "crossings": 0,
+      "carried": [],
+      "session_epoch": 1
+    },
+    {
+      "tick": 354,
+      "actor": "b",
+      "role": "B",
+      "pid": 8096,
+      "crossings": 0,
+      "carried": [],
+      "session_epoch": 1
+    },
+    {
+      "tick": 417,
+      "actor": "a",
+      "role": "B",
+      "pid": 8096,
+      "crossings": 0,
+      "carried": [
+        "item/grip/shovel/1"
+      ],
+      "session_epoch": 1
+    },
+    {
+      "tick": 625,
+      "actor": "a",
+      "role": "B",
+      "pid": 8096,
+      "crossings": 0,
+      "carried": [],
+      "session_epoch": 1
+    },
+    {
+      "tick": 625,
+      "actor": "b",
+      "role": "B",
+      "pid": 8096,
+      "crossings": 0,
+      "carried": [
+        "item/grip/shovel/1"
+      ],
+      "session_epoch": 1
+    },
+    {
+      "tick": 639,
+      "actor": "b",
+      "role": "A",
+      "pid": 33044,
+      "crossings": 1,
+      "carried": [
+        "item/grip/shovel/1"
+      ],
+      "session_epoch": 1
+    },
+    {
+      "tick": 658,
+      "actor": "a",
+      "role": "A",
+      "pid": 33044,
+      "crossings": 1,
+      "carried": [],
+      "session_epoch": 1
+    },
+    {
+      "tick": 933,
+      "actor": "b",
+      "role": "B",
+      "pid": 8096,
+      "crossings": 2,
+      "carried": [
+        "item/grip/shovel/1"
+      ],
+      "session_epoch": 1
+    },
+    {
+      "tick": 952,
+      "actor": "a",
+      "role": "B",
+      "pid": 8096,
+      "crossings": 2,
+      "carried": [],
+      "session_epoch": 1
+    }
+  ]
+}

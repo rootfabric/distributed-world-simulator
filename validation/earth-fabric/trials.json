@@ -1,0 +1,3641 @@
+{
+  "current-test-dig": {
+    "passed": true,
+    "slot": "earth-pair-823fdf1004",
+    "head": "eb824625f157943e8f2306074fb382a29997b555",
+    "trial_sha256": "58194dd0b27f0cc6342c0f98996acfa2a2a0b663cce576d9d3d2c0230134f505",
+    "workers": {
+      "A": 18168,
+      "B": 29120
+    },
+    "m3": 5260,
+    "clients": [
+      "a",
+      "b"
+    ],
+    "logs_checked": 5,
+    "authority_cuts": {
+      "B": 3,
+      "A": 20
+    },
+    "shaft_depth_m": 11.6,
+    "unique_hashes": 23
+  },
+  "current-test-fabric": {
+    "passed": true,
+    "slot": "earth-pair-36b6066f81",
+    "head": "eb824625f157943e8f2306074fb382a29997b555",
+    "trial_sha256": "bfc64ddef64b15f664cd736e154c5191df69cc32c01a8a21c6aaabd4b9d29785",
+    "workers": {
+      "A": 19752,
+      "B": 30696
+    },
+    "m3": 28200,
+    "clients": [
+      "a",
+      "b"
+    ],
+    "logs_checked": 5,
+    "authority_cuts": {
+      "B": 1
+    },
+    "contacts": [
+      {
+        "stage": "initial",
+        "crate": [
+          {
+            "owner": "",
+            "lit": false,
+            "world": true,
+            "flight_frames": 0,
+            "flight": 1.0,
+            "transform": {
+              "position_m": [
+                -6.0,
+                0.16,
+                -1.8
+              ],
+              "rotation_xyzw": [
+                0.0,
+                0.0,
+                0.0,
+                1.0
+              ],
+              "schema": "planet_simulator.transform3d_dto.v1"
+            },
+            "bonds": 3.0,
+            "debris": 0.0,
+            "grams": 4000.0,
+            "ground": 1.0,
+            "mm": [
+              -6000.0,
+              152.0,
+              -1800.0
+            ],
+            "other": 0.0,
+            "parts": 4.0,
+            "q": [
+              1.0,
+              -2.0,
+              0.0,
+              100000.0
+            ],
+            "rest": true,
+            "speed_mm": 0.0,
+            "strikes": 0.0,
+            "wall": 0.0,
+            "height_m": 0.152,
+            "falling": false
+          },
+          {
+            "owner": "",
+            "lit": false,
+            "world": true,
+            "flight_frames": 0,
+            "flight": 1.0,
+            "transform": {
+              "position_m": [
+                -6.0,
+                0.16,
+                -1.8
+              ],
+              "rotation_xyzw": [
+                0.0,
+                0.0,
+                0.0,
+                1.0
+              ],
+              "schema": "planet_simulator.transform3d_dto.v1"
+            },
+            "bonds": 3.0,
+            "debris": 0.0,
+            "grams": 4000.0,
+            "ground": 1.0,
+            "mm": [
+              -6000.0,
+              152.0,
+              -1800.0
+            ],
+            "other": 0.0,
+            "parts": 4.0,
+            "q": [
+              1.0,
+              -2.0,
+              0.0,
+              100000.0
+            ],
+            "rest": true,
+            "speed_mm": 0.0,
+            "strikes": 0.0,
+            "wall": 0.0,
+            "height_m": 0.152,
+            "falling": false
+          }
+        ],
+        "lamp": [
+          {
+            "owner": "",
+            "lit": false,
+            "world": true,
+            "flight_frames": 0,
+            "flight": 1.0,
+            "transform": {
+              "position_m": [
+                -5.0,
+                0.05,
+                -1.8
+              ],
+              "rotation_xyzw": [
+                0.0,
+                0.0,
+                0.0,
+                1.0
+              ],
+              "schema": "planet_simulator.transform3d_dto.v1"
+            },
+            "bonds": 2.0,
+            "debris": 0.0,
+            "grams": 380.0,
+            "ground": 1.0,
+            "mm": [
+              -5000.0,
+              36.0,
+              -1805.0
+            ],
+            "other": 0.0,
+            "parts": 3.0,
+            "q": [
+              -5556.0,
+              2.0,
+              -5.0,
+              99846.0
+            ],
+            "rest": true,
+            "speed_mm": 0.0,
+            "strikes": 0.0,
+            "wall": 0.0,
+            "height_m": 0.036000000000000004,
+            "falling": false
+          },
+          {
+            "owner": "",
+            "lit": false,
+            "world": true,
+            "flight_frames": 0,
+            "flight": 1.0,
+            "transform": {
+              "position_m": [
+                -5.0,
+                0.05,
+                -1.8
+              ],
+              "rotation_xyzw": [
+                0.0,
+                0.0,
+                0.0,
+                1.0
+              ],
+              "schema": "planet_simulator.transform3d_dto.v1"
+            },
+            "bonds": 2.0,
+            "debris": 0.0,
+            "grams": 380.0,
+            "ground": 1.0,
+            "mm": [
+              -5000.0,
+              36.0,
+              -1805.0
+            ],
+            "other": 0.0,
+            "parts": 3.0,
+            "q": [
+              -5556.0,
+              2.0,
+              -5.0,
+              99846.0
+            ],
+            "rest": true,
+            "speed_mm": 0.0,
+            "strikes": 0.0,
+            "wall": 0.0,
+            "height_m": 0.036000000000000004,
+            "falling": false
+          }
+        ]
+      },
+      {
+        "action": "pickup lamp",
+        "owner": "a"
+      },
+      {
+        "action": "drop",
+        "owner": ""
+      },
+      {
+        "stage": "stack",
+        "crate": [
+          {
+            "owner": "",
+            "lit": false,
+            "world": true,
+            "flight_frames": 0,
+            "flight": 1.0,
+            "transform": {
+              "position_m": [
+                -6.0,
+                0.16,
+                -1.8
+              ],
+              "rotation_xyzw": [
+                0.0,
+                0.0,
+                0.0,
+                1.0
+              ],
+              "schema": "planet_simulator.transform3d_dto.v1"
+            },
+            "bonds": 3.0,
+            "debris": 0.0,
+            "grams": 4000.0,
+            "ground": 1.0,
+            "mm": [
+              -6000.0,
+              152.0,
+              -1800.0
+            ],
+            "other": 2.0,
+            "parts": 4.0,
+            "q": [
+              40.0,
+              0.0,
+              -1.0,
+              100000.0
+            ],
+            "rest": true,
+            "speed_mm": 0.0,
+            "strikes": 0.0,
+            "wall": 0.0,
+            "height_m": 0.152,
+            "falling": false
+          },
+          {
+            "owner": "",
+            "lit": false,
+            "world": true,
+            "flight_frames": 0,
+            "flight": 1.0,
+            "transform": {
+              "position_m": [
+                -6.0,
+                0.16,
+                -1.8
+              ],
+              "rotation_xyzw": [
+                0.0,
+                0.0,
+                0.0,
+                1.0
+              ],
+              "schema": "planet_simulator.transform3d_dto.v1"
+            },
+            "bonds": 3.0,
+            "debris": 0.0,
+            "grams": 4000.0,
+            "ground": 1.0,
+            "mm": [
+              -6000.0,
+              152.0,
+              -1800.0
+            ],
+            "other": 2.0,
+            "parts": 4.0,
+            "q": [
+              40.0,
+              0.0,
+              -1.0,
+              100000.0
+            ],
+            "rest": true,
+            "speed_mm": 0.0,
+            "strikes": 0.0,
+            "wall": 0.0,
+            "height_m": 0.152,
+            "falling": false
+          }
+        ],
+        "lamp": [
+          {
+            "owner": "",
+            "lit": false,
+            "world": true,
+            "flight_frames": 0,
+            "flight": 1.0,
+            "transform": {
+              "position_m": [
+                -5.999227721356769,
+                0.9,
+                -1.7777584477306958
+              ],
+              "rotation_xyzw": [
+                0.0,
+                0.01735332468203774,
+                0.0,
+                0.9998494197240302
+              ],
+              "schema": "planet_simulator.transform3d_dto.v1"
+            },
+            "bonds": 2.0,
+            "debris": 0.0,
+            "grams": 380.0,
+            "ground": 0.0,
+            "mm": [
+              -5999.0,
+              350.0,
+              -1781.0
+            ],
+            "other": 2.0,
+            "parts": 3.0,
+            "q": [
+              -3516.0,
+              1731.0,
+              89.0,
+              99923.0
+            ],
+            "rest": true,
+            "speed_mm": 0.0,
+            "strikes": 0.0,
+            "wall": 0.0,
+            "height_m": 0.35000000000000003,
+            "falling": false
+          },
+          {
+            "owner": "",
+            "lit": false,
+            "world": true,
+            "flight_frames": 0,
+            "flight": 1.0,
+            "transform": {
+              "position_m": [
+                -5.999227721356769,
+                0.9,
+                -1.7777584477306958
+              ],
+              "rotation_xyzw": [
+                0.0,
+                0.01735332468203774,
+                0.0,
+                0.9998494197240302
+              ],
+              "schema": "planet_simulator.transform3d_dto.v1"
+            },
+            "bonds": 2.0,
+            "debris": 0.0,
+            "grams": 380.0,
+            "ground": 0.0,
+            "mm": [
+              -5999.0,
+              350.0,
+              -1781.0
+            ],
+            "other": 2.0,
+            "parts": 3.0,
+            "q": [
+              -3516.0,
+              1731.0,
+              89.0,
+              99923.0
+            ],
+            "rest": true,
+            "speed_mm": 0.0,
+            "strikes": 0.0,
+            "wall": 0.0,
+            "height_m": 0.35000000000000003,
+            "falling": false
+          }
+        ]
+      },
+      {
+        "action": "pickup crate",
+        "owner": "a"
+      },
+      {
+        "stage": "unsupported",
+        "lamp": [
+          {
+            "owner": "",
+            "lit": false,
+            "world": true,
+            "flight_frames": 0,
+            "flight": 1.0,
+            "transform": {
+              "position_m": [
+                -5.999227721356769,
+                0.9,
+                -1.7777584477306958
+              ],
+              "rotation_xyzw": [
+                0.0,
+                0.01735332468203774,
+                0.0,
+                0.9998494197240302
+              ],
+              "schema": "planet_simulator.transform3d_dto.v1"
+            },
+            "bonds": 2.0,
+            "debris": 0.0,
+            "grams": 380.0,
+            "ground": 1.0,
+            "mm": [
+              -5999.0,
+              39.0,
+              -1782.0
+            ],
+            "other": 2.0,
+            "parts": 3.0,
+            "q": [
+              -4207.0,
+              1725.0,
+              143.0,
+              99896.0
+            ],
+            "rest": true,
+            "speed_mm": 0.0,
+            "strikes": 0.0,
+            "wall": 0.0,
+            "height_m": 0.039,
+            "falling": false
+          },
+          {
+            "owner": "",
+            "lit": false,
+            "world": true,
+            "flight_frames": 0,
+            "flight": 1.0,
+            "transform": {
+              "position_m": [
+                -5.999227721356769,
+                0.9,
+                -1.7777584477306958
+              ],
+              "rotation_xyzw": [
+                0.0,
+                0.01735332468203774,
+                0.0,
+                0.9998494197240302
+              ],
+              "schema": "planet_simulator.transform3d_dto.v1"
+            },
+            "bonds": 2.0,
+            "debris": 0.0,
+            "grams": 380.0,
+            "ground": 1.0,
+            "mm": [
+              -5999.0,
+              39.0,
+              -1782.0
+            ],
+            "other": 2.0,
+            "parts": 3.0,
+            "q": [
+              -4207.0,
+              1725.0,
+              143.0,
+              99896.0
+            ],
+            "rest": true,
+            "speed_mm": 0.0,
+            "strikes": 0.0,
+            "wall": 0.0,
+            "height_m": 0.039,
+            "falling": false
+          }
+        ]
+      },
+      {
+        "action": "throw",
+        "owner": ""
+      },
+      {
+        "stage": "wall",
+        "crate": [
+          {
+            "owner": "",
+            "lit": false,
+            "world": true,
+            "flight_frames": 0,
+            "flight": 1.0,
+            "transform": {
+              "position_m": [
+                -5.024546199999999,
+                0.9,
+                -6.73764232
+              ],
+              "rotation_xyzw": [
+                0.0,
+                0.0,
+                0.0,
+                1.0
+              ],
+              "schema": "planet_simulator.transform3d_dto.v1"
+            },
+            "bonds": 3.0,
+            "debris": 0.0,
+            "grams": 4000.0,
+            "ground": 1.0,
+            "mm": [
+              -5025.0,
+              188.0,
+              -7700.0
+            ],
+            "other": 0.0,
+            "parts": 4.0,
+            "q": [
+              -65107.0,
+              -2.0,
+              1.0,
+              75902.0
+            ],
+            "rest": true,
+            "speed_mm": 0.0,
+            "strikes": 0.0,
+            "wall": 2.0,
+            "height_m": 0.188,
+            "falling": false
+          },
+          {
+            "owner": "",
+            "lit": false,
+            "world": true,
+            "flight_frames": 0,
+            "flight": 1.0,
+            "transform": {
+              "position_m": [
+                -5.024546199999999,
+                0.9,
+                -6.73764232
+              ],
+              "rotation_xyzw": [
+                0.0,
+                0.0,
+                0.0,
+                1.0
+              ],
+              "schema": "planet_simulator.transform3d_dto.v1"
+            },
+            "bonds": 3.0,
+            "debris": 0.0,
+            "grams": 4000.0,
+            "ground": 1.0,
+            "mm": [
+              -5025.0,
+              188.0,
+              -7700.0
+            ],
+            "other": 0.0,
+            "parts": 4.0,
+            "q": [
+              -65107.0,
+              -2.0,
+              1.0,
+              75902.0
+            ],
+            "rest": true,
+            "speed_mm": 0.0,
+            "strikes": 0.0,
+            "wall": 2.0,
+            "height_m": 0.188,
+            "falling": false
+          }
+        ],
+        "lamp": [
+          {
+            "owner": "",
+            "lit": false,
+            "world": true,
+            "flight_frames": 0,
+            "flight": 1.0,
+            "transform": {
+              "position_m": [
+                -5.999227721356769,
+                0.9,
+                -1.7777584477306958
+              ],
+              "rotation_xyzw": [
+                0.0,
+                0.01735332468203774,
+                0.0,
+                0.9998494197240302
+              ],
+              "schema": "planet_simulator.transform3d_dto.v1"
+            },
+            "bonds": 2.0,
+            "debris": 0.0,
+            "grams": 380.0,
+            "ground": 1.0,
+            "mm": [
+              -5999.0,
+              39.0,
+              -1782.0
+            ],
+            "other": 2.0,
+            "parts": 3.0,
+            "q": [
+              -4207.0,
+              1725.0,
+              143.0,
+              99896.0
+            ],
+            "rest": true,
+            "speed_mm": 0.0,
+            "strikes": 0.0,
+            "wall": 0.0,
+            "height_m": 0.039,
+            "falling": false
+          },
+          {
+            "owner": "",
+            "lit": false,
+            "world": true,
+            "flight_frames": 0,
+            "flight": 1.0,
+            "transform": {
+              "position_m": [
+                -5.999227721356769,
+                0.9,
+                -1.7777584477306958
+              ],
+              "rotation_xyzw": [
+                0.0,
+                0.01735332468203774,
+                0.0,
+                0.9998494197240302
+              ],
+              "schema": "planet_simulator.transform3d_dto.v1"
+            },
+            "bonds": 2.0,
+            "debris": 0.0,
+            "grams": 380.0,
+            "ground": 1.0,
+            "mm": [
+              -5999.0,
+              39.0,
+              -1782.0
+            ],
+            "other": 2.0,
+            "parts": 3.0,
+            "q": [
+              -4207.0,
+              1725.0,
+              143.0,
+              99896.0
+            ],
+            "rest": true,
+            "speed_mm": 0.0,
+            "strikes": 0.0,
+            "wall": 0.0,
+            "height_m": 0.039,
+            "falling": false
+          }
+        ]
+      },
+      {
+        "stage": "debris",
+        "crate": [
+          {
+            "owner": "",
+            "lit": false,
+            "world": true,
+            "flight_frames": 0,
+            "flight": 1.0,
+            "transform": {
+              "position_m": [
+                -5.024546199999999,
+                0.9,
+                -6.73764232
+              ],
+              "rotation_xyzw": [
+                0.0,
+                0.0,
+                0.0,
+                1.0
+              ],
+              "schema": "planet_simulator.transform3d_dto.v1"
+            },
+            "bonds": 3.0,
+            "debris": 9.0,
+            "grams": 4000.0,
+            "ground": 2.0,
+            "mm": [
+              -5012.0,
+              -550.0,
+              -7556.0
+            ],
+            "other": 0.0,
+            "parts": 4.0,
+            "q": [
+              -70936.0,
+              -5666.0,
+              -2201.0,
+              70222.0
+            ],
+            "rest": true,
+            "speed_mm": 2.0,
+            "strikes": 0.0,
+            "wall": 2.0,
+            "height_m": -0.55,
+            "falling": false
+          },
+          {
+            "owner": "",
+            "lit": false,
+            "world": true,
+            "flight_frames": 0,
+            "flight": 1.0,
+            "transform": {
+              "position_m": [
+                -5.024546199999999,
+                0.9,
+                -6.73764232
+              ],
+              "rotation_xyzw": [
+                0.0,
+                0.0,
+                0.0,
+                1.0
+              ],
+              "schema": "planet_simulator.transform3d_dto.v1"
+            },
+            "bonds": 3.0,
+            "debris": 9.0,
+            "grams": 4000.0,
+            "ground": 2.0,
+            "mm": [
+              -5012.0,
+              -550.0,
+              -7556.0
+            ],
+            "other": 0.0,
+            "parts": 4.0,
+            "q": [
+              -70936.0,
+              -5666.0,
+              -2201.0,
+              70222.0
+            ],
+            "rest": true,
+            "speed_mm": 2.0,
+            "strikes": 0.0,
+            "wall": 2.0,
+            "height_m": -0.55,
+            "falling": false
+          }
+        ],
+        "lamp": [
+          {
+            "owner": "",
+            "lit": false,
+            "world": true,
+            "flight_frames": 0,
+            "flight": 1.0,
+            "transform": {
+              "position_m": [
+                -5.999227721356769,
+                0.9,
+                -1.7777584477306958
+              ],
+              "rotation_xyzw": [
+                0.0,
+                0.01735332468203774,
+                0.0,
+                0.9998494197240302
+              ],
+              "schema": "planet_simulator.transform3d_dto.v1"
+            },
+            "bonds": 2.0,
+            "debris": 0.0,
+            "grams": 380.0,
+            "ground": 2.0,
+            "mm": [
+              -5999.0,
+              39.0,
+              -1782.0
+            ],
+            "other": 2.0,
+            "parts": 3.0,
+            "q": [
+              -4207.0,
+              1725.0,
+              144.0,
+              99896.0
+            ],
+            "rest": true,
+            "speed_mm": 0.0,
+            "strikes": 0.0,
+            "wall": 0.0,
+            "height_m": 0.039,
+            "falling": false
+          },
+          {
+            "owner": "",
+            "lit": false,
+            "world": true,
+            "flight_frames": 0,
+            "flight": 1.0,
+            "transform": {
+              "position_m": [
+                -5.999227721356769,
+                0.9,
+                -1.7777584477306958
+              ],
+              "rotation_xyzw": [
+                0.0,
+                0.01735332468203774,
+                0.0,
+                0.9998494197240302
+              ],
+              "schema": "planet_simulator.transform3d_dto.v1"
+            },
+            "bonds": 2.0,
+            "debris": 0.0,
+            "grams": 380.0,
+            "ground": 2.0,
+            "mm": [
+              -5999.0,
+              39.0,
+              -1782.0
+            ],
+            "other": 2.0,
+            "parts": 3.0,
+            "q": [
+              -4207.0,
+              1725.0,
+              144.0,
+              99896.0
+            ],
+            "rest": true,
+            "speed_mm": 0.0,
+            "strikes": 0.0,
+            "wall": 0.0,
+            "height_m": 0.039,
+            "falling": false
+          }
+        ]
+      },
+      {
+        "house": [
+          {
+            "bakes": 2.0,
+            "broken_joints": 4.0,
+            "count": 560.0,
+            "decks": 5.0,
+            "digest": "a53c596c42910eff2657a35e42a9d046e40ce9c73c5a5cddb7e5369cbc0bbb66",
+            "hits": 0.0,
+            "lost": 87.0,
+            "lowest_m": -0.61,
+            "moving": 0.0,
+            "name": "Кирпичный дом",
+            "packed": 1.0,
+            "phase": 0.0,
+            "reactivated": 0.0,
+            "removed": 87.0,
+            "roofs": 10.0,
+            "site": 0.0,
+            "undermined": 6.0
+          },
+          {
+            "bakes": 2.0,
+            "broken_joints": 4.0,
+            "count": 560.0,
+            "decks": 5.0,
+            "digest": "a53c596c42910eff2657a35e42a9d046e40ce9c73c5a5cddb7e5369cbc0bbb66",
+            "hits": 0.0,
+            "lost": 87.0,
+            "lowest_m": -0.61,
+            "moving": 0.0,
+            "name": "Кирпичный дом",
+            "packed": 1.0,
+            "phase": 0.0,
+            "reactivated": 0.0,
+            "removed": 87.0,
+            "roofs": 10.0,
+            "site": 0.0,
+            "undermined": 6.0
+          }
+        ]
+      }
+    ]
+  },
+  "current-test-houses": {
+    "passed": true,
+    "slot": "earth-pair-2f6c8dbc47",
+    "head": "eb824625f157943e8f2306074fb382a29997b555",
+    "trial_sha256": "ed32bef5274249deebe15c3cc1193832a985cba1deedceca5f4e3fa578d8732e",
+    "workers": {
+      "A": 10312,
+      "B": 4816
+    },
+    "m3": 12912,
+    "clients": [
+      "a",
+      "b"
+    ],
+    "logs_checked": 5,
+    "authority_cuts": {},
+    "building_results": [
+      {
+        "bakes": 6.0,
+        "broken_joints": 2.0,
+        "count": 560.0,
+        "decks": 4.0,
+        "digest": "eecd1fdae6cb376e21e77cd2ffe98f09beaf590850308d16f62f2a05728680ac",
+        "hits": 1.0,
+        "lost": 25.0,
+        "lowest_m": 0.0,
+        "moving": 0.0,
+        "name": "Кирпичный дом",
+        "packed": 1.0,
+        "phase": 0.0,
+        "reactivated": 0.0,
+        "removed": 45.0,
+        "roofs": 8.0,
+        "site": 0.0,
+        "undermined": 0.0
+      },
+      {
+        "bakes": 6.0,
+        "broken_joints": 0.0,
+        "count": 275.0,
+        "decks": 2.0,
+        "digest": "c3e025c3cb44bca9e12ef09867a10b648cec9b7a7b5a7a0ac391d8ad48022c3f",
+        "hits": 1.0,
+        "lost": 24.0,
+        "lowest_m": 0.0,
+        "moving": 0.0,
+        "name": "Бетонный дом",
+        "packed": 1.0,
+        "phase": 0.0,
+        "reactivated": 0.0,
+        "removed": 28.0,
+        "roofs": 2.0,
+        "site": 1.0,
+        "undermined": 0.0
+      },
+      {
+        "bakes": 4.0,
+        "broken_joints": 0.0,
+        "count": 699.0,
+        "decks": 5.0,
+        "digest": "168caaf4cce19e06697881cd574b55a8a64013c8ac7fec74360661b130b952ba",
+        "hits": 1.0,
+        "lost": 75.0,
+        "lowest_m": 0.0,
+        "moving": 0.0,
+        "name": "Башня",
+        "packed": 1.0,
+        "phase": 0.0,
+        "reactivated": 0.0,
+        "removed": 79.0,
+        "roofs": 2.0,
+        "site": 2.0,
+        "undermined": 0.0
+      },
+      {
+        "bakes": 49.0,
+        "broken_joints": 0.0,
+        "count": 699.0,
+        "decks": 29.0,
+        "digest": "8b7fcfc29745da29902f9db8723d0f5a029c52e5311be5cb94e9dd50e19dad1a",
+        "hits": 2.0,
+        "lost": 409.0,
+        "lowest_m": 0.0,
+        "moving": 0.0,
+        "name": "Башня",
+        "packed": 2.0,
+        "phase": 0.0,
+        "reactivated": 76.0,
+        "removed": 431.0,
+        "roofs": 13.0,
+        "site": 2.0,
+        "undermined": 0.0
+      }
+    ]
+  },
+  "ef-test-dig": {
+    "passed": true,
+    "slot": "earth-pair-4d77d442f6",
+    "head": "97696556d129318082778449920513dd7c39b30b",
+    "trial_sha256": "f37de1f7efe33372e4bd0e2f404e56363f70f061c962bfcdbbe18c29e7da2550",
+    "workers": {
+      "A": 28300,
+      "B": 5236
+    },
+    "m3": 1028,
+    "clients": [
+      "a",
+      "b"
+    ],
+    "logs_checked": 5,
+    "authority_cuts": {
+      "B": 3,
+      "A": 20
+    },
+    "shaft_depth_m": 11.6,
+    "unique_hashes": 23
+  },
+  "ef-test-fabric": {
+    "passed": true,
+    "slot": "earth-pair-43bab6f340",
+    "head": "97696556d129318082778449920513dd7c39b30b",
+    "trial_sha256": "6a00db919332ec36b8e9a6757e5fe04e64b332731449c71ff33c4bc699bf886c",
+    "workers": {
+      "A": 1480,
+      "B": 20472
+    },
+    "m3": 12376,
+    "clients": [
+      "a",
+      "b"
+    ],
+    "logs_checked": 5,
+    "authority_cuts": {
+      "B": 1
+    },
+    "contacts": [
+      {
+        "stage": "initial",
+        "crate": [
+          {
+            "owner": "",
+            "lit": false,
+            "world": true,
+            "flight_frames": 0,
+            "flight": 1.0,
+            "transform": {
+              "position_m": [
+                -6.0,
+                0.16,
+                -1.8
+              ],
+              "rotation_xyzw": [
+                0.0,
+                0.0,
+                0.0,
+                1.0
+              ],
+              "schema": "planet_simulator.transform3d_dto.v1"
+            },
+            "bonds": 3.0,
+            "debris": 0.0,
+            "grams": 4000.0,
+            "ground": 1.0,
+            "mm": [
+              -6000.0,
+              152.0,
+              -1800.0
+            ],
+            "other": 0.0,
+            "parts": 4.0,
+            "q": [
+              1.0,
+              -2.0,
+              0.0,
+              100000.0
+            ],
+            "rest": true,
+            "speed_mm": 0.0,
+            "strikes": 0.0,
+            "wall": 0.0,
+            "height_m": 0.152,
+            "falling": false
+          },
+          {
+            "owner": "",
+            "lit": false,
+            "world": true,
+            "flight_frames": 0,
+            "flight": 1.0,
+            "transform": {
+              "position_m": [
+                -6.0,
+                0.16,
+                -1.8
+              ],
+              "rotation_xyzw": [
+                0.0,
+                0.0,
+                0.0,
+                1.0
+              ],
+              "schema": "planet_simulator.transform3d_dto.v1"
+            },
+            "bonds": 3.0,
+            "debris": 0.0,
+            "grams": 4000.0,
+            "ground": 1.0,
+            "mm": [
+              -6000.0,
+              152.0,
+              -1800.0
+            ],
+            "other": 0.0,
+            "parts": 4.0,
+            "q": [
+              1.0,
+              -2.0,
+              0.0,
+              100000.0
+            ],
+            "rest": true,
+            "speed_mm": 0.0,
+            "strikes": 0.0,
+            "wall": 0.0,
+            "height_m": 0.152,
+            "falling": false
+          }
+        ],
+        "lamp": [
+          {
+            "owner": "",
+            "lit": false,
+            "world": true,
+            "flight_frames": 0,
+            "flight": 1.0,
+            "transform": {
+              "position_m": [
+                -5.0,
+                0.05,
+                -1.8
+              ],
+              "rotation_xyzw": [
+                0.0,
+                0.0,
+                0.0,
+                1.0
+              ],
+              "schema": "planet_simulator.transform3d_dto.v1"
+            },
+            "bonds": 2.0,
+            "debris": 0.0,
+            "grams": 380.0,
+            "ground": 1.0,
+            "mm": [
+              -5000.0,
+              36.0,
+              -1805.0
+            ],
+            "other": 0.0,
+            "parts": 3.0,
+            "q": [
+              -5556.0,
+              2.0,
+              -5.0,
+              99846.0
+            ],
+            "rest": true,
+            "speed_mm": 0.0,
+            "strikes": 0.0,
+            "wall": 0.0,
+            "height_m": 0.036000000000000004,
+            "falling": false
+          },
+          {
+            "owner": "",
+            "lit": false,
+            "world": true,
+            "flight_frames": 0,
+            "flight": 1.0,
+            "transform": {
+              "position_m": [
+                -5.0,
+                0.05,
+                -1.8
+              ],
+              "rotation_xyzw": [
+                0.0,
+                0.0,
+                0.0,
+                1.0
+              ],
+              "schema": "planet_simulator.transform3d_dto.v1"
+            },
+            "bonds": 2.0,
+            "debris": 0.0,
+            "grams": 380.0,
+            "ground": 1.0,
+            "mm": [
+              -5000.0,
+              36.0,
+              -1805.0
+            ],
+            "other": 0.0,
+            "parts": 3.0,
+            "q": [
+              -5556.0,
+              2.0,
+              -5.0,
+              99846.0
+            ],
+            "rest": true,
+            "speed_mm": 0.0,
+            "strikes": 0.0,
+            "wall": 0.0,
+            "height_m": 0.036000000000000004,
+            "falling": false
+          }
+        ]
+      },
+      {
+        "action": "pickup crate",
+        "owner": "a"
+      },
+      {
+        "action": "drop",
+        "owner": ""
+      },
+      {
+        "stage": "stack",
+        "crate": [
+          {
+            "owner": "",
+            "lit": false,
+            "world": true,
+            "flight_frames": 0,
+            "flight": 1.0,
+            "transform": {
+              "position_m": [
+                -5.0,
+                0.9,
+                -1.81547632
+              ],
+              "rotation_xyzw": [
+                0.0,
+                0.0,
+                0.0,
+                1.0
+              ],
+              "schema": "planet_simulator.transform3d_dto.v1"
+            },
+            "bonds": 3.0,
+            "debris": 0.0,
+            "grams": 4000.0,
+            "ground": 2.0,
+            "mm": [
+              -5038.0,
+              215.0,
+              -1817.0
+            ],
+            "other": 1.0,
+            "parts": 4.0,
+            "q": [
+              -6604.0,
+              -66.0,
+              10465.0,
+              99231.0
+            ],
+            "rest": true,
+            "speed_mm": 5.0,
+            "strikes": 0.0,
+            "wall": 0.0,
+            "height_m": 0.215,
+            "falling": false
+          },
+          {
+            "owner": "",
+            "lit": false,
+            "world": true,
+            "flight_frames": 0,
+            "flight": 1.0,
+            "transform": {
+              "position_m": [
+                -5.0,
+                0.9,
+                -1.81547632
+              ],
+              "rotation_xyzw": [
+                0.0,
+                0.0,
+                0.0,
+                1.0
+              ],
+              "schema": "planet_simulator.transform3d_dto.v1"
+            },
+            "bonds": 3.0,
+            "debris": 0.0,
+            "grams": 4000.0,
+            "ground": 2.0,
+            "mm": [
+              -5038.0,
+              215.0,
+              -1817.0
+            ],
+            "other": 1.0,
+            "parts": 4.0,
+            "q": [
+              -6604.0,
+              -66.0,
+              10465.0,
+              99231.0
+            ],
+            "rest": true,
+            "speed_mm": 5.0,
+            "strikes": 0.0,
+            "wall": 0.0,
+            "height_m": 0.215,
+            "falling": false
+          }
+        ],
+        "lamp": [
+          {
+            "owner": "",
+            "lit": false,
+            "world": true,
+            "flight_frames": 0,
+            "flight": 1.0,
+            "transform": {
+              "position_m": [
+                -5.0,
+                0.05,
+                -1.8
+              ],
+              "rotation_xyzw": [
+                0.0,
+                0.0,
+                0.0,
+                1.0
+              ],
+              "schema": "planet_simulator.transform3d_dto.v1"
+            },
+            "bonds": 2.0,
+            "debris": 0.0,
+            "grams": 380.0,
+            "ground": 1.0,
+            "mm": [
+              -5002.0,
+              33.0,
+              -1763.0
+            ],
+            "other": 1.0,
+            "parts": 3.0,
+            "q": [
+              -3490.0,
+              -2134.0,
+              -24064.0,
+              96975.0
+            ],
+            "rest": true,
+            "speed_mm": 1.0,
+            "strikes": 0.0,
+            "wall": 0.0,
+            "height_m": 0.033,
+            "falling": false
+          },
+          {
+            "owner": "",
+            "lit": false,
+            "world": true,
+            "flight_frames": 0,
+            "flight": 1.0,
+            "transform": {
+              "position_m": [
+                -5.0,
+                0.05,
+                -1.8
+              ],
+              "rotation_xyzw": [
+                0.0,
+                0.0,
+                0.0,
+                1.0
+              ],
+              "schema": "planet_simulator.transform3d_dto.v1"
+            },
+            "bonds": 2.0,
+            "debris": 0.0,
+            "grams": 380.0,
+            "ground": 1.0,
+            "mm": [
+              -5002.0,
+              33.0,
+              -1763.0
+            ],
+            "other": 1.0,
+            "parts": 3.0,
+            "q": [
+              -3490.0,
+              -2134.0,
+              -24064.0,
+              96975.0
+            ],
+            "rest": true,
+            "speed_mm": 1.0,
+            "strikes": 0.0,
+            "wall": 0.0,
+            "height_m": 0.033,
+            "falling": false
+          }
+        ]
+      },
+      {
+        "action": "pickup crate",
+        "owner": "a"
+      },
+      {
+        "action": "throw",
+        "owner": ""
+      },
+      {
+        "stage": "wall",
+        "crate": [
+          {
+            "owner": "",
+            "lit": false,
+            "world": true,
+            "flight_frames": 0,
+            "flight": 1.0,
+            "transform": {
+              "position_m": [
+                -5.0,
+                0.9,
+                -6.8453230999999946
+              ],
+              "rotation_xyzw": [
+                0.0,
+                0.0,
+                0.0,
+                1.0
+              ],
+              "schema": "planet_simulator.transform3d_dto.v1"
+            },
+            "bonds": 3.0,
+            "debris": 0.0,
+            "grams": 4000.0,
+            "ground": 1.0,
+            "mm": [
+              -5000.0,
+              147.0,
+              -7481.0
+            ],
+            "other": 0.0,
+            "parts": 4.0,
+            "q": [
+              90.0,
+              1.0,
+              0.0,
+              100000.0
+            ],
+            "rest": true,
+            "speed_mm": 0.0,
+            "strikes": 0.0,
+            "wall": 1.0,
+            "height_m": 0.147,
+            "falling": false
+          },
+          {
+            "owner": "",
+            "lit": false,
+            "world": true,
+            "flight_frames": 0,
+            "flight": 1.0,
+            "transform": {
+              "position_m": [
+                -5.0,
+                0.9,
+                -6.8453230999999946
+              ],
+              "rotation_xyzw": [
+                0.0,
+                0.0,
+                0.0,
+                1.0
+              ],
+              "schema": "planet_simulator.transform3d_dto.v1"
+            },
+            "bonds": 3.0,
+            "debris": 0.0,
+            "grams": 4000.0,
+            "ground": 1.0,
+            "mm": [
+              -5000.0,
+              147.0,
+              -7481.0
+            ],
+            "other": 0.0,
+            "parts": 4.0,
+            "q": [
+              90.0,
+              1.0,
+              0.0,
+              100000.0
+            ],
+            "rest": true,
+            "speed_mm": 0.0,
+            "strikes": 0.0,
+            "wall": 1.0,
+            "height_m": 0.147,
+            "falling": false
+          }
+        ],
+        "lamp": [
+          {
+            "owner": "",
+            "lit": false,
+            "world": true,
+            "flight_frames": 0,
+            "flight": 1.0,
+            "transform": {
+              "position_m": [
+                -5.0,
+                0.05,
+                -1.8
+              ],
+              "rotation_xyzw": [
+                0.0,
+                0.0,
+                0.0,
+                1.0
+              ],
+              "schema": "planet_simulator.transform3d_dto.v1"
+            },
+            "bonds": 2.0,
+            "debris": 0.0,
+            "grams": 380.0,
+            "ground": 1.0,
+            "mm": [
+              -5002.0,
+              33.0,
+              -1763.0
+            ],
+            "other": 1.0,
+            "parts": 3.0,
+            "q": [
+              -3490.0,
+              -2134.0,
+              -24064.0,
+              96975.0
+            ],
+            "rest": true,
+            "speed_mm": 1.0,
+            "strikes": 0.0,
+            "wall": 0.0,
+            "height_m": 0.033,
+            "falling": false
+          },
+          {
+            "owner": "",
+            "lit": false,
+            "world": true,
+            "flight_frames": 0,
+            "flight": 1.0,
+            "transform": {
+              "position_m": [
+                -5.0,
+                0.05,
+                -1.8
+              ],
+              "rotation_xyzw": [
+                0.0,
+                0.0,
+                0.0,
+                1.0
+              ],
+              "schema": "planet_simulator.transform3d_dto.v1"
+            },
+            "bonds": 2.0,
+            "debris": 0.0,
+            "grams": 380.0,
+            "ground": 1.0,
+            "mm": [
+              -5002.0,
+              33.0,
+              -1763.0
+            ],
+            "other": 1.0,
+            "parts": 3.0,
+            "q": [
+              -3490.0,
+              -2134.0,
+              -24064.0,
+              96975.0
+            ],
+            "rest": true,
+            "speed_mm": 1.0,
+            "strikes": 0.0,
+            "wall": 0.0,
+            "height_m": 0.033,
+            "falling": false
+          }
+        ]
+      },
+      {
+        "stage": "debris",
+        "crate": [
+          {
+            "owner": "",
+            "lit": false,
+            "world": true,
+            "flight_frames": 0,
+            "flight": 1.0,
+            "transform": {
+              "position_m": [
+                -5.0,
+                0.9,
+                -6.8453230999999946
+              ],
+              "rotation_xyzw": [
+                0.0,
+                0.0,
+                0.0,
+                1.0
+              ],
+              "schema": "planet_simulator.transform3d_dto.v1"
+            },
+            "bonds": 3.0,
+            "debris": 2.0,
+            "grams": 4000.0,
+            "ground": 2.0,
+            "mm": [
+              -5000.0,
+              -539.0,
+              -7487.0
+            ],
+            "other": 0.0,
+            "parts": 4.0,
+            "q": [
+              -15445.0,
+              -576.0,
+              58.0,
+              98798.0
+            ],
+            "rest": true,
+            "speed_mm": 0.0,
+            "strikes": 0.0,
+            "wall": 1.0,
+            "height_m": -0.539,
+            "falling": false
+          },
+          {
+            "owner": "",
+            "lit": false,
+            "world": true,
+            "flight_frames": 0,
+            "flight": 1.0,
+            "transform": {
+              "position_m": [
+                -5.0,
+                0.9,
+                -6.8453230999999946
+              ],
+              "rotation_xyzw": [
+                0.0,
+                0.0,
+                0.0,
+                1.0
+              ],
+              "schema": "planet_simulator.transform3d_dto.v1"
+            },
+            "bonds": 3.0,
+            "debris": 2.0,
+            "grams": 4000.0,
+            "ground": 2.0,
+            "mm": [
+              -5000.0,
+              -539.0,
+              -7487.0
+            ],
+            "other": 0.0,
+            "parts": 4.0,
+            "q": [
+              -15445.0,
+              -576.0,
+              58.0,
+              98798.0
+            ],
+            "rest": true,
+            "speed_mm": 0.0,
+            "strikes": 0.0,
+            "wall": 1.0,
+            "height_m": -0.539,
+            "falling": false
+          }
+        ],
+        "lamp": [
+          {
+            "owner": "",
+            "lit": false,
+            "world": true,
+            "flight_frames": 0,
+            "flight": 1.0,
+            "transform": {
+              "position_m": [
+                -5.0,
+                0.05,
+                -1.8
+              ],
+              "rotation_xyzw": [
+                0.0,
+                0.0,
+                0.0,
+                1.0
+              ],
+              "schema": "planet_simulator.transform3d_dto.v1"
+            },
+            "bonds": 2.0,
+            "debris": 0.0,
+            "grams": 380.0,
+            "ground": 2.0,
+            "mm": [
+              -5002.0,
+              33.0,
+              -1763.0
+            ],
+            "other": 1.0,
+            "parts": 3.0,
+            "q": [
+              -3490.0,
+              -2134.0,
+              -24079.0,
+              96972.0
+            ],
+            "rest": true,
+            "speed_mm": 1.0,
+            "strikes": 0.0,
+            "wall": 0.0,
+            "height_m": 0.033,
+            "falling": false
+          },
+          {
+            "owner": "",
+            "lit": false,
+            "world": true,
+            "flight_frames": 0,
+            "flight": 1.0,
+            "transform": {
+              "position_m": [
+                -5.0,
+                0.05,
+                -1.8
+              ],
+              "rotation_xyzw": [
+                0.0,
+                0.0,
+                0.0,
+                1.0
+              ],
+              "schema": "planet_simulator.transform3d_dto.v1"
+            },
+            "bonds": 2.0,
+            "debris": 0.0,
+            "grams": 380.0,
+            "ground": 2.0,
+            "mm": [
+              -5002.0,
+              33.0,
+              -1763.0
+            ],
+            "other": 1.0,
+            "parts": 3.0,
+            "q": [
+              -3490.0,
+              -2134.0,
+              -24079.0,
+              96972.0
+            ],
+            "rest": true,
+            "speed_mm": 1.0,
+            "strikes": 0.0,
+            "wall": 0.0,
+            "height_m": 0.033,
+            "falling": false
+          }
+        ]
+      },
+      {
+        "house": [
+          {
+            "bakes": 2.0,
+            "broken_joints": 4.0,
+            "count": 560.0,
+            "decks": 5.0,
+            "digest": "272a14e14ab83dd46fc7cec64c8bc64c5fee30020086c8ea4aaf7da008b76efc",
+            "hits": 0.0,
+            "lost": 87.0,
+            "lowest_m": -0.58,
+            "moving": 0.0,
+            "name": "Кирпичный дом",
+            "packed": 1.0,
+            "phase": 0.0,
+            "reactivated": 0.0,
+            "removed": 87.0,
+            "roofs": 10.0,
+            "site": 0.0,
+            "undermined": 6.0
+          },
+          {
+            "bakes": 2.0,
+            "broken_joints": 4.0,
+            "count": 560.0,
+            "decks": 5.0,
+            "digest": "272a14e14ab83dd46fc7cec64c8bc64c5fee30020086c8ea4aaf7da008b76efc",
+            "hits": 0.0,
+            "lost": 87.0,
+            "lowest_m": -0.58,
+            "moving": 0.0,
+            "name": "Кирпичный дом",
+            "packed": 1.0,
+            "phase": 0.0,
+            "reactivated": 0.0,
+            "removed": 87.0,
+            "roofs": 10.0,
+            "site": 0.0,
+            "undermined": 6.0
+          }
+        ]
+      }
+    ]
+  },
+  "ef-test-houses": {
+    "passed": true,
+    "slot": "earth-pair-3e5f6ee6d4",
+    "head": "6d3041b518bad82b5a762ef830be3501c936f167",
+    "trial_sha256": "92b4358231a03a863354677e7c58dd09a6e444dd4115421e32d2a929bc334ee2",
+    "workers": {
+      "A": 26744,
+      "B": 23788
+    },
+    "m3": 3292,
+    "clients": [
+      "a",
+      "b"
+    ],
+    "logs_checked": 5,
+    "authority_cuts": {},
+    "building_results": [
+      {
+        "bakes": 4.0,
+        "broken_joints": 3.0,
+        "count": 560.0,
+        "decks": 4.0,
+        "digest": "e81a4b0cf90509e268dc926f5c9a3bfabb7c1b0aee8f415fa39c275af04c446c",
+        "hits": 1.0,
+        "lost": 25.0,
+        "lowest_m": 0.0,
+        "moving": 0.0,
+        "name": "Кирпичный дом",
+        "packed": 1.0,
+        "phase": 0.0,
+        "reactivated": 0.0,
+        "removed": 44.0,
+        "roofs": 8.0,
+        "site": 0.0,
+        "undermined": 0.0
+      },
+      {
+        "bakes": 7.0,
+        "broken_joints": 0.0,
+        "count": 275.0,
+        "decks": 2.0,
+        "digest": "83fc43cf8c4e5a0fc45cc61bf53658efb70568505d0fa936d5ee2491cf97381a",
+        "hits": 1.0,
+        "lost": 24.0,
+        "lowest_m": 0.0,
+        "moving": 0.0,
+        "name": "Бетонный дом",
+        "packed": 1.0,
+        "phase": 0.0,
+        "reactivated": 0.0,
+        "removed": 28.0,
+        "roofs": 2.0,
+        "site": 1.0,
+        "undermined": 0.0
+      },
+      {
+        "bakes": 4.0,
+        "broken_joints": 0.0,
+        "count": 699.0,
+        "decks": 5.0,
+        "digest": "20f3a0b4e4ac3af4b722da22269f78f48ac8206cf6a49e668aa204c4ab346351",
+        "hits": 1.0,
+        "lost": 75.0,
+        "lowest_m": 0.0,
+        "moving": 0.0,
+        "name": "Башня",
+        "packed": 1.0,
+        "phase": 0.0,
+        "reactivated": 0.0,
+        "removed": 79.0,
+        "roofs": 2.0,
+        "site": 2.0,
+        "undermined": 0.0
+      },
+      {
+        "bakes": 49.0,
+        "broken_joints": 0.0,
+        "count": 699.0,
+        "decks": 22.0,
+        "digest": "2a7c05305b5bf99b155aab8c1b0832362fb2d89639c3882aa5cb145ab422d5a9",
+        "hits": 2.0,
+        "lost": 226.0,
+        "lowest_m": 0.0,
+        "moving": 0.0,
+        "name": "Башня",
+        "packed": 2.0,
+        "phase": 0.0,
+        "reactivated": 75.0,
+        "removed": 252.0,
+        "roofs": 8.0,
+        "site": 2.0,
+        "undermined": 0.0
+      }
+    ]
+  },
+  "ef-test-support": {
+    "passed": true,
+    "slot": "earth-pair-eee3fd7928",
+    "head": "97696556d129318082778449920513dd7c39b30b",
+    "trial_sha256": "76ca7da0974c97491c8332703367e3925a2afb980e440bb1ed7b5f018f161a03",
+    "workers": {
+      "A": 6756,
+      "B": 12296
+    },
+    "m3": 26856,
+    "clients": [
+      "a",
+      "b"
+    ],
+    "logs_checked": 5,
+    "authority_cuts": {
+      "B": 3
+    },
+    "results": [
+      {
+        "lamp_before": [
+          {
+            "owner": "",
+            "lit": false,
+            "world": true,
+            "flight_frames": 0,
+            "flight": 1.0,
+            "transform": {
+              "position_m": [
+                -5.0,
+                0.05,
+                -1.8
+              ],
+              "rotation_xyzw": [
+                0.0,
+                0.0,
+                0.0,
+                1.0
+              ],
+              "schema": "planet_simulator.transform3d_dto.v1"
+            },
+            "bonds": 2.0,
+            "debris": 0.0,
+            "grams": 380.0,
+            "ground": 1.0,
+            "mm": [
+              -5000.0,
+              36.0,
+              -1805.0
+            ],
+            "other": 0.0,
+            "parts": 3.0,
+            "q": [
+              -5556.0,
+              2.0,
+              -5.0,
+              99846.0
+            ],
+            "rest": true,
+            "speed_mm": 0.0,
+            "strikes": 0.0,
+            "wall": 0.0,
+            "height_m": 0.036000000000000004,
+            "falling": false
+          },
+          {
+            "owner": "",
+            "lit": false,
+            "world": true,
+            "flight_frames": 0,
+            "flight": 1.0,
+            "transform": {
+              "position_m": [
+                -5.0,
+                0.05,
+                -1.8
+              ],
+              "rotation_xyzw": [
+                0.0,
+                0.0,
+                0.0,
+                1.0
+              ],
+              "schema": "planet_simulator.transform3d_dto.v1"
+            },
+            "bonds": 2.0,
+            "debris": 0.0,
+            "grams": 380.0,
+            "ground": 1.0,
+            "mm": [
+              -5000.0,
+              36.0,
+              -1805.0
+            ],
+            "other": 0.0,
+            "parts": 3.0,
+            "q": [
+              -5556.0,
+              2.0,
+              -5.0,
+              99846.0
+            ],
+            "rest": true,
+            "speed_mm": 0.0,
+            "strikes": 0.0,
+            "wall": 0.0,
+            "height_m": 0.036000000000000004,
+            "falling": false
+          }
+        ],
+        "lamp_after": [
+          {
+            "owner": "",
+            "lit": false,
+            "world": true,
+            "flight_frames": 0,
+            "flight": 1.0,
+            "transform": {
+              "position_m": [
+                -5.0,
+                0.05,
+                -1.8
+              ],
+              "rotation_xyzw": [
+                0.0,
+                0.0,
+                0.0,
+                1.0
+              ],
+              "schema": "planet_simulator.transform3d_dto.v1"
+            },
+            "bonds": 2.0,
+            "debris": 0.0,
+            "grams": 380.0,
+            "ground": 10.0,
+            "mm": [
+              -4654.0,
+              -579.0,
+              -1950.0
+            ],
+            "other": 3.0,
+            "parts": 3.0,
+            "q": [
+              -1087.0,
+              12977.0,
+              -25162.0,
+              95902.0
+            ],
+            "rest": true,
+            "speed_mm": 0.0,
+            "strikes": 0.0,
+            "wall": 0.0,
+            "height_m": -0.579,
+            "falling": false
+          },
+          {
+            "owner": "",
+            "lit": false,
+            "world": true,
+            "flight_frames": 0,
+            "flight": 1.0,
+            "transform": {
+              "position_m": [
+                -5.0,
+                0.05,
+                -1.8
+              ],
+              "rotation_xyzw": [
+                0.0,
+                0.0,
+                0.0,
+                1.0
+              ],
+              "schema": "planet_simulator.transform3d_dto.v1"
+            },
+            "bonds": 2.0,
+            "debris": 0.0,
+            "grams": 380.0,
+            "ground": 10.0,
+            "mm": [
+              -4654.0,
+              -579.0,
+              -1950.0
+            ],
+            "other": 3.0,
+            "parts": 3.0,
+            "q": [
+              -1087.0,
+              12977.0,
+              -25162.0,
+              95902.0
+            ],
+            "rest": true,
+            "speed_mm": 0.0,
+            "strikes": 0.0,
+            "wall": 0.0,
+            "height_m": -0.579,
+            "falling": false
+          }
+        ]
+      },
+      {
+        "support": "before",
+        "buildings": [
+          {
+            "site": 0,
+            "name": "Кирпичный дом",
+            "count": 560,
+            "hits": 0,
+            "removed": 0,
+            "moving": 0,
+            "lost": 0,
+            "phase": 0,
+            "digest": "intact"
+          },
+          {
+            "site": 0,
+            "name": "Кирпичный дом",
+            "count": 560,
+            "hits": 0,
+            "removed": 0,
+            "moving": 0,
+            "lost": 0,
+            "phase": 0,
+            "digest": "intact"
+          }
+        ],
+        "players": [
+          {
+            "x": -5.020233,
+            "y": 0.0,
+            "z": -5.900068
+          },
+          {
+            "x": -1.732271,
+            "y": 0.0,
+            "z": -5.972989999999999
+          }
+        ]
+      },
+      {
+        "support": "undercut",
+        "buildings": [
+          {
+            "bakes": 2.0,
+            "broken_joints": 4.0,
+            "count": 560.0,
+            "decks": 5.0,
+            "digest": "f6e900403dfcd3f7bcafa653952d921578138640b4deac144db07ab5ce1d883b",
+            "hits": 0.0,
+            "lost": 87.0,
+            "lowest_m": -0.6,
+            "moving": 0.0,
+            "name": "Кирпичный дом",
+            "packed": 1.0,
+            "phase": 0.0,
+            "reactivated": 0.0,
+            "removed": 87.0,
+            "roofs": 10.0,
+            "site": 0.0,
+            "undermined": 6.0
+          },
+          {
+            "bakes": 2.0,
+            "broken_joints": 4.0,
+            "count": 560.0,
+            "decks": 5.0,
+            "digest": "f6e900403dfcd3f7bcafa653952d921578138640b4deac144db07ab5ce1d883b",
+            "hits": 0.0,
+            "lost": 87.0,
+            "lowest_m": -0.6,
+            "moving": 0.0,
+            "name": "Кирпичный дом",
+            "packed": 1.0,
+            "phase": 0.0,
+            "reactivated": 0.0,
+            "removed": 87.0,
+            "roofs": 10.0,
+            "site": 0.0,
+            "undermined": 6.0
+          }
+        ],
+        "players": [
+          {
+            "x": -5.020233,
+            "y": 0.0,
+            "z": -5.900068
+          },
+          {
+            "x": -1.732271,
+            "y": 0.0,
+            "z": -5.972989999999999
+          }
+        ]
+      },
+      {
+        "support": "deeper",
+        "buildings": [
+          {
+            "bakes": 5.0,
+            "broken_joints": 4.0,
+            "count": 560.0,
+            "decks": 5.0,
+            "digest": "ce1c223184869a54d8730f5c8932a3f6bfe4f426de15369b4271b42a5a055544",
+            "hits": 0.0,
+            "lost": 97.0,
+            "lowest_m": -1.24,
+            "moving": 0.0,
+            "name": "Кирпичный дом",
+            "packed": 2.0,
+            "phase": 0.0,
+            "reactivated": 86.0,
+            "removed": 99.0,
+            "roofs": 10.0,
+            "site": 0.0,
+            "undermined": 6.0
+          },
+          {
+            "bakes": 5.0,
+            "broken_joints": 4.0,
+            "count": 560.0,
+            "decks": 5.0,
+            "digest": "ce1c223184869a54d8730f5c8932a3f6bfe4f426de15369b4271b42a5a055544",
+            "hits": 0.0,
+            "lost": 97.0,
+            "lowest_m": -1.24,
+            "moving": 0.0,
+            "name": "Кирпичный дом",
+            "packed": 2.0,
+            "phase": 0.0,
+            "reactivated": 86.0,
+            "removed": 99.0,
+            "roofs": 10.0,
+            "site": 0.0,
+            "undermined": 6.0
+          }
+        ],
+        "players": [
+          {
+            "x": -5.020233,
+            "y": 0.0,
+            "z": -5.900068
+          },
+          {
+            "x": -1.732271,
+            "y": 0.0,
+            "z": -5.972989999999999
+          }
+        ]
+      }
+    ]
+  },
+  "ef-test": {
+    "passed": true,
+    "slot": "earth-pair-3da30b9239",
+    "head": "97696556d129318082778449920513dd7c39b30b",
+    "trial_sha256": "8473d6a8d39462fb2a4eaec522a8172f3a5113a6f91706a103a89e2ed8222e2c",
+    "workers": {
+      "A": 26856,
+      "B": 11212
+    },
+    "m3": 26680,
+    "clients": [
+      "a",
+      "b"
+    ],
+    "logs_checked": 5,
+    "authority_cuts": {},
+    "seams": {
+      "a": 20,
+      "b": 20
+    },
+    "actions": [
+      "pickup shovel",
+      "drop",
+      "pickup shovel",
+      "give",
+      "give",
+      "give",
+      "give"
+    ]
+  },
+  "repair-test-dig": {
+    "passed": true,
+    "slot": "earth-pair-cd7c03dc8c",
+    "head": "6d3041b518bad82b5a762ef830be3501c936f167",
+    "trial_sha256": "b76e831ac75850cd1e3c92bf65a6c029d172bc7f24f697fbdf8161cc445bac65",
+    "workers": {
+      "A": 3224,
+      "B": 9848
+    },
+    "m3": 12648,
+    "clients": [
+      "a",
+      "b"
+    ],
+    "logs_checked": 5,
+    "authority_cuts": {
+      "B": 3,
+      "A": 20
+    },
+    "shaft_depth_m": 11.6,
+    "unique_hashes": 23
+  },
+  "repair-test-fabric": {
+    "passed": true,
+    "slot": "earth-pair-59a94b6b8f",
+    "head": "6d3041b518bad82b5a762ef830be3501c936f167",
+    "trial_sha256": "f15cc60974070486dd6e6025926fa2302d8da52940a80a7e65ad6b370e0f8711",
+    "workers": {
+      "A": 23476,
+      "B": 27292
+    },
+    "m3": 1732,
+    "clients": [
+      "a",
+      "b"
+    ],
+    "logs_checked": 5,
+    "authority_cuts": {
+      "B": 1
+    },
+    "contacts": [
+      {
+        "stage": "initial",
+        "crate": [
+          {
+            "owner": "",
+            "lit": false,
+            "world": true,
+            "flight_frames": 0,
+            "flight": 1.0,
+            "transform": {
+              "position_m": [
+                -6.0,
+                0.16,
+                -1.8
+              ],
+              "rotation_xyzw": [
+                0.0,
+                0.0,
+                0.0,
+                1.0
+              ],
+              "schema": "planet_simulator.transform3d_dto.v1"
+            },
+            "bonds": 3.0,
+            "debris": 0.0,
+            "grams": 4000.0,
+            "ground": 1.0,
+            "mm": [
+              -6000.0,
+              152.0,
+              -1800.0
+            ],
+            "other": 0.0,
+            "parts": 4.0,
+            "q": [
+              1.0,
+              -2.0,
+              0.0,
+              100000.0
+            ],
+            "rest": true,
+            "speed_mm": 0.0,
+            "strikes": 0.0,
+            "wall": 0.0,
+            "height_m": 0.152,
+            "falling": false
+          },
+          {
+            "owner": "",
+            "lit": false,
+            "world": true,
+            "flight_frames": 0,
+            "flight": 1.0,
+            "transform": {
+              "position_m": [
+                -6.0,
+                0.16,
+                -1.8
+              ],
+              "rotation_xyzw": [
+                0.0,
+                0.0,
+                0.0,
+                1.0
+              ],
+              "schema": "planet_simulator.transform3d_dto.v1"
+            },
+            "bonds": 3.0,
+            "debris": 0.0,
+            "grams": 4000.0,
+            "ground": 1.0,
+            "mm": [
+              -6000.0,
+              152.0,
+              -1800.0
+            ],
+            "other": 0.0,
+            "parts": 4.0,
+            "q": [
+              1.0,
+              -2.0,
+              0.0,
+              100000.0
+            ],
+            "rest": true,
+            "speed_mm": 0.0,
+            "strikes": 0.0,
+            "wall": 0.0,
+            "height_m": 0.152,
+            "falling": false
+          }
+        ],
+        "lamp": [
+          {
+            "owner": "",
+            "lit": false,
+            "world": true,
+            "flight_frames": 0,
+            "flight": 1.0,
+            "transform": {
+              "position_m": [
+                -5.0,
+                0.05,
+                -1.8
+              ],
+              "rotation_xyzw": [
+                0.0,
+                0.0,
+                0.0,
+                1.0
+              ],
+              "schema": "planet_simulator.transform3d_dto.v1"
+            },
+            "bonds": 2.0,
+            "debris": 0.0,
+            "grams": 380.0,
+            "ground": 1.0,
+            "mm": [
+              -5000.0,
+              36.0,
+              -1805.0
+            ],
+            "other": 0.0,
+            "parts": 3.0,
+            "q": [
+              -5556.0,
+              2.0,
+              -5.0,
+              99846.0
+            ],
+            "rest": true,
+            "speed_mm": 0.0,
+            "strikes": 0.0,
+            "wall": 0.0,
+            "height_m": 0.036000000000000004,
+            "falling": false
+          },
+          {
+            "owner": "",
+            "lit": false,
+            "world": true,
+            "flight_frames": 0,
+            "flight": 1.0,
+            "transform": {
+              "position_m": [
+                -5.0,
+                0.05,
+                -1.8
+              ],
+              "rotation_xyzw": [
+                0.0,
+                0.0,
+                0.0,
+                1.0
+              ],
+              "schema": "planet_simulator.transform3d_dto.v1"
+            },
+            "bonds": 2.0,
+            "debris": 0.0,
+            "grams": 380.0,
+            "ground": 1.0,
+            "mm": [
+              -5000.0,
+              36.0,
+              -1805.0
+            ],
+            "other": 0.0,
+            "parts": 3.0,
+            "q": [
+              -5556.0,
+              2.0,
+              -5.0,
+              99846.0
+            ],
+            "rest": true,
+            "speed_mm": 0.0,
+            "strikes": 0.0,
+            "wall": 0.0,
+            "height_m": 0.036000000000000004,
+            "falling": false
+          }
+        ]
+      },
+      {
+        "action": "pickup lamp",
+        "owner": "a"
+      },
+      {
+        "action": "drop",
+        "owner": ""
+      },
+      {
+        "stage": "stack",
+        "crate": [
+          {
+            "owner": "",
+            "lit": false,
+            "world": true,
+            "flight_frames": 0,
+            "flight": 1.0,
+            "transform": {
+              "position_m": [
+                -6.0,
+                0.16,
+                -1.8
+              ],
+              "rotation_xyzw": [
+                0.0,
+                0.0,
+                0.0,
+                1.0
+              ],
+              "schema": "planet_simulator.transform3d_dto.v1"
+            },
+            "bonds": 3.0,
+            "debris": 0.0,
+            "grams": 4000.0,
+            "ground": 1.0,
+            "mm": [
+              -6000.0,
+              152.0,
+              -1800.0
+            ],
+            "other": 3.0,
+            "parts": 4.0,
+            "q": [
+              24.0,
+              -3.0,
+              -2.0,
+              100000.0
+            ],
+            "rest": true,
+            "speed_mm": 0.0,
+            "strikes": 0.0,
+            "wall": 0.0,
+            "height_m": 0.152,
+            "falling": false
+          },
+          {
+            "owner": "",
+            "lit": false,
+            "world": true,
+            "flight_frames": 0,
+            "flight": 1.0,
+            "transform": {
+              "position_m": [
+                -6.0,
+                0.16,
+                -1.8
+              ],
+              "rotation_xyzw": [
+                0.0,
+                0.0,
+                0.0,
+                1.0
+              ],
+              "schema": "planet_simulator.transform3d_dto.v1"
+            },
+            "bonds": 3.0,
+            "debris": 0.0,
+            "grams": 4000.0,
+            "ground": 1.0,
+            "mm": [
+              -6000.0,
+              152.0,
+              -1800.0
+            ],
+            "other": 3.0,
+            "parts": 4.0,
+            "q": [
+              24.0,
+              -3.0,
+              -2.0,
+              100000.0
+            ],
+            "rest": true,
+            "speed_mm": 0.0,
+            "strikes": 0.0,
+            "wall": 0.0,
+            "height_m": 0.152,
+            "falling": false
+          }
+        ],
+        "lamp": [
+          {
+            "owner": "",
+            "lit": false,
+            "world": true,
+            "flight_frames": 0,
+            "flight": 1.0,
+            "transform": {
+              "position_m": [
+                -5.999953038835124,
+                0.9,
+                -1.8053043353284517
+              ],
+              "rotation_xyzw": [
+                0.0,
+                -0.00442654750295195,
+                0.0,
+                0.9999902027906096
+              ],
+              "schema": "planet_simulator.transform3d_dto.v1"
+            },
+            "bonds": 2.0,
+            "debris": 0.0,
+            "grams": 380.0,
+            "ground": 0.0,
+            "mm": [
+              -6000.0,
+              349.0,
+              -1809.0
+            ],
+            "other": 3.0,
+            "parts": 3.0,
+            "q": [
+              -3814.0,
+              -443.0,
+              -13.0,
+              99926.0
+            ],
+            "rest": true,
+            "speed_mm": 0.0,
+            "strikes": 0.0,
+            "wall": 0.0,
+            "height_m": 0.34900000000000003,
+            "falling": false
+          },
+          {
+            "owner": "",
+            "lit": false,
+            "world": true,
+            "flight_frames": 0,
+            "flight": 1.0,
+            "transform": {
+              "position_m": [
+                -5.999953038835124,
+                0.9,
+                -1.8053043353284517
+              ],
+              "rotation_xyzw": [
+                0.0,
+                -0.00442654750295195,
+                0.0,
+                0.9999902027906096
+              ],
+              "schema": "planet_simulator.transform3d_dto.v1"
+            },
+            "bonds": 2.0,
+            "debris": 0.0,
+            "grams": 380.0,
+            "ground": 0.0,
+            "mm": [
+              -6000.0,
+              349.0,
+              -1809.0
+            ],
+            "other": 3.0,
+            "parts": 3.0,
+            "q": [
+              -3814.0,
+              -443.0,
+              -13.0,
+              99926.0
+            ],
+            "rest": true,
+            "speed_mm": 0.0,
+            "strikes": 0.0,
+            "wall": 0.0,
+            "height_m": 0.34900000000000003,
+            "falling": false
+          }
+        ]
+      },
+      {
+        "action": "pickup crate",
+        "owner": "a"
+      },
+      {
+        "stage": "unsupported",
+        "lamp": [
+          {
+            "owner": "",
+            "lit": false,
+            "world": true,
+            "flight_frames": 0,
+            "flight": 1.0,
+            "transform": {
+              "position_m": [
+                -5.999953038835124,
+                0.9,
+                -1.8053043353284517
+              ],
+              "rotation_xyzw": [
+                0.0,
+                -0.00442654750295195,
+                0.0,
+                0.9999902027906096
+              ],
+              "schema": "planet_simulator.transform3d_dto.v1"
+            },
+            "bonds": 2.0,
+            "debris": 0.0,
+            "grams": 380.0,
+            "ground": 1.0,
+            "mm": [
+              -6000.0,
+              39.0,
+              -1809.0
+            ],
+            "other": 3.0,
+            "parts": 3.0,
+            "q": [
+              -4205.0,
+              -446.0,
+              -35.0,
+              99911.0
+            ],
+            "rest": true,
+            "speed_mm": 0.0,
+            "strikes": 0.0,
+            "wall": 0.0,
+            "height_m": 0.039,
+            "falling": false
+          },
+          {
+            "owner": "",
+            "lit": false,
+            "world": true,
+            "flight_frames": 0,
+            "flight": 1.0,
+            "transform": {
+              "position_m": [
+                -5.999953038835124,
+                0.9,
+                -1.8053043353284517
+              ],
+              "rotation_xyzw": [
+                0.0,
+                -0.00442654750295195,
+                0.0,
+                0.9999902027906096
+              ],
+              "schema": "planet_simulator.transform3d_dto.v1"
+            },
+            "bonds": 2.0,
+            "debris": 0.0,
+            "grams": 380.0,
+            "ground": 1.0,
+            "mm": [
+              -6000.0,
+              39.0,
+              -1809.0
+            ],
+            "other": 3.0,
+            "parts": 3.0,
+            "q": [
+              -4205.0,
+              -446.0,
+              -35.0,
+              99911.0
+            ],
+            "rest": true,
+            "speed_mm": 0.0,
+            "strikes": 0.0,
+            "wall": 0.0,
+            "height_m": 0.039,
+            "falling": false
+          }
+        ]
+      },
+      {
+        "action": "throw",
+        "owner": ""
+      },
+      {
+        "stage": "wall",
+        "crate": [
+          {
+            "owner": "",
+            "lit": false,
+            "world": true,
+            "flight_frames": 0,
+            "flight": 1.0,
+            "transform": {
+              "position_m": [
+                -5.023332400000012,
+                0.9,
+                -6.754313739999998
+              ],
+              "rotation_xyzw": [
+                0.0,
+                0.0,
+                0.0,
+                1.0
+              ],
+              "schema": "planet_simulator.transform3d_dto.v1"
+            },
+            "bonds": 3.0,
+            "debris": 0.0,
+            "grams": 4000.0,
+            "ground": 1.0,
+            "mm": [
+              -5041.0,
+              148.0,
+              -7420.0
+            ],
+            "other": 0.0,
+            "parts": 4.0,
+            "q": [
+              27.0,
+              -6951.0,
+              -179.0,
+              99758.0
+            ],
+            "rest": true,
+            "speed_mm": 0.0,
+            "strikes": 0.0,
+            "wall": 1.0,
+            "height_m": 0.148,
+            "falling": false
+          },
+          {
+            "owner": "",
+            "lit": false,
+            "world": true,
+            "flight_frames": 0,
+            "flight": 1.0,
+            "transform": {
+              "position_m": [
+                -5.023332400000012,
+                0.9,
+                -6.754313739999998
+              ],
+              "rotation_xyzw": [
+                0.0,
+                0.0,
+                0.0,
+                1.0
+              ],
+              "schema": "planet_simulator.transform3d_dto.v1"
+            },
+            "bonds": 3.0,
+            "debris": 0.0,
+            "grams": 4000.0,
+            "ground": 1.0,
+            "mm": [
+              -5041.0,
+              148.0,
+              -7420.0
+            ],
+            "other": 0.0,
+            "parts": 4.0,
+            "q": [
+              27.0,
+              -6951.0,
+              -179.0,
+              99758.0
+            ],
+            "rest": true,
+            "speed_mm": 0.0,
+            "strikes": 0.0,
+            "wall": 1.0,
+            "height_m": 0.148,
+            "falling": false
+          }
+        ],
+        "lamp": [
+          {
+            "owner": "",
+            "lit": false,
+            "world": true,
+            "flight_frames": 0,
+            "flight": 1.0,
+            "transform": {
+              "position_m": [
+                -5.999953038835124,
+                0.9,
+                -1.8053043353284517
+              ],
+              "rotation_xyzw": [
+                0.0,
+                -0.00442654750295195,
+                0.0,
+                0.9999902027906096
+              ],
+              "schema": "planet_simulator.transform3d_dto.v1"
+            },
+            "bonds": 2.0,
+            "debris": 0.0,
+            "grams": 380.0,
+            "ground": 1.0,
+            "mm": [
+              -6000.0,
+              39.0,
+              -1809.0
+            ],
+            "other": 3.0,
+            "parts": 3.0,
+            "q": [
+              -4205.0,
+              -446.0,
+              -35.0,
+              99911.0
+            ],
+            "rest": true,
+            "speed_mm": 0.0,
+            "strikes": 0.0,
+            "wall": 0.0,
+            "height_m": 0.039,
+            "falling": false
+          },
+          {
+            "owner": "",
+            "lit": false,
+            "world": true,
+            "flight_frames": 0,
+            "flight": 1.0,
+            "transform": {
+              "position_m": [
+                -5.999953038835124,
+                0.9,
+                -1.8053043353284517
+              ],
+              "rotation_xyzw": [
+                0.0,
+                -0.00442654750295195,
+                0.0,
+                0.9999902027906096
+              ],
+              "schema": "planet_simulator.transform3d_dto.v1"
+            },
+            "bonds": 2.0,
+            "debris": 0.0,
+            "grams": 380.0,
+            "ground": 1.0,
+            "mm": [
+              -6000.0,
+              39.0,
+              -1809.0
+            ],
+            "other": 3.0,
+            "parts": 3.0,
+            "q": [
+              -4205.0,
+              -446.0,
+              -35.0,
+              99911.0
+            ],
+            "rest": true,
+            "speed_mm": 0.0,
+            "strikes": 0.0,
+            "wall": 0.0,
+            "height_m": 0.039,
+            "falling": false
+          }
+        ]
+      },
+      {
+        "stage": "debris",
+        "crate": [
+          {
+            "owner": "",
+            "lit": false,
+            "world": true,
+            "flight_frames": 0,
+            "flight": 1.0,
+            "transform": {
+              "position_m": [
+                -5.023332400000012,
+                0.9,
+                -6.754313739999998
+              ],
+              "rotation_xyzw": [
+                0.0,
+                0.0,
+                0.0,
+                1.0
+              ],
+              "schema": "planet_simulator.transform3d_dto.v1"
+            },
+            "bonds": 3.0,
+            "debris": 3.0,
+            "grams": 4000.0,
+            "ground": 2.0,
+            "mm": [
+              -5033.0,
+              -522.0,
+              -7511.0
+            ],
+            "other": 0.0,
+            "parts": 4.0,
+            "q": [
+              -28716.0,
+              1105.0,
+              2386.0,
+              95752.0
+            ],
+            "rest": true,
+            "speed_mm": 28.0,
+            "strikes": 0.0,
+            "wall": 1.0,
+            "height_m": -0.522,
+            "falling": false
+          },
+          {
+            "owner": "",
+            "lit": false,
+            "world": true,
+            "flight_frames": 0,
+            "flight": 1.0,
+            "transform": {
+              "position_m": [
+                -5.023332400000012,
+                0.9,
+                -6.754313739999998
+              ],
+              "rotation_xyzw": [
+                0.0,
+                0.0,
+                0.0,
+                1.0
+              ],
+              "schema": "planet_simulator.transform3d_dto.v1"
+            },
+            "bonds": 3.0,
+            "debris": 3.0,
+            "grams": 4000.0,
+            "ground": 2.0,
+            "mm": [
+              -5033.0,
+              -522.0,
+              -7511.0
+            ],
+            "other": 0.0,
+            "parts": 4.0,
+            "q": [
+              -28716.0,
+              1105.0,
+              2386.0,
+              95752.0
+            ],
+            "rest": true,
+            "speed_mm": 28.0,
+            "strikes": 0.0,
+            "wall": 1.0,
+            "height_m": -0.522,
+            "falling": false
+          }
+        ],
+        "lamp": [
+          {
+            "owner": "",
+            "lit": false,
+            "world": true,
+            "flight_frames": 0,
+            "flight": 1.0,
+            "transform": {
+              "position_m": [
+                -5.999953038835124,
+                0.9,
+                -1.8053043353284517
+              ],
+              "rotation_xyzw": [
+                0.0,
+                -0.00442654750295195,
+                0.0,
+                0.9999902027906096
+              ],
+              "schema": "planet_simulator.transform3d_dto.v1"
+            },
+            "bonds": 2.0,
+            "debris": 0.0,
+            "grams": 380.0,
+            "ground": 2.0,
+            "mm": [
+              -6000.0,
+              39.0,
+              -1809.0
+            ],
+            "other": 3.0,
+            "parts": 3.0,
+            "q": [
+              -4205.0,
+              -446.0,
+              -36.0,
+              99911.0
+            ],
+            "rest": true,
+            "speed_mm": 0.0,
+            "strikes": 0.0,
+            "wall": 0.0,
+            "height_m": 0.039,
+            "falling": false
+          },
+          {
+            "owner": "",
+            "lit": false,
+            "world": true,
+            "flight_frames": 0,
+            "flight": 1.0,
+            "transform": {
+              "position_m": [
+                -5.999953038835124,
+                0.9,
+                -1.8053043353284517
+              ],
+              "rotation_xyzw": [
+                0.0,
+                -0.00442654750295195,
+                0.0,
+                0.9999902027906096
+              ],
+              "schema": "planet_simulator.transform3d_dto.v1"
+            },
+            "bonds": 2.0,
+            "debris": 0.0,
+            "grams": 380.0,
+            "ground": 2.0,
+            "mm": [
+              -6000.0,
+              39.0,
+              -1809.0
+            ],
+            "other": 3.0,
+            "parts": 3.0,
+            "q": [
+              -4205.0,
+              -446.0,
+              -36.0,
+              99911.0
+            ],
+            "rest": true,
+            "speed_mm": 0.0,
+            "strikes": 0.0,
+            "wall": 0.0,
+            "height_m": 0.039,
+            "falling": false
+          }
+        ]
+      },
+      {
+        "house": [
+          {
+            "bakes": 2.0,
+            "broken_joints": 4.0,
+            "count": 560.0,
+            "decks": 4.0,
+            "digest": "29fafc110dcffa56a0f9d1cbde973f02cbaec3ba577a017ae91c91739b0a3e88",
+            "hits": 0.0,
+            "lost": 72.0,
+            "lowest_m": -0.59,
+            "moving": 0.0,
+            "name": "Кирпичный дом",
+            "packed": 1.0,
+            "phase": 0.0,
+            "reactivated": 0.0,
+            "removed": 72.0,
+            "roofs": 8.0,
+            "site": 0.0,
+            "undermined": 5.0
+          },
+          {
+            "bakes": 2.0,
+            "broken_joints": 4.0,
+            "count": 560.0,
+            "decks": 4.0,
+            "digest": "29fafc110dcffa56a0f9d1cbde973f02cbaec3ba577a017ae91c91739b0a3e88",
+            "hits": 0.0,
+            "lost": 72.0,
+            "lowest_m": -0.59,
+            "moving": 0.0,
+            "name": "Кирпичный дом",
+            "packed": 1.0,
+            "phase": 0.0,
+            "reactivated": 0.0,
+            "removed": 72.0,
+            "roofs": 8.0,
+            "site": 0.0,
+            "undermined": 5.0
+          }
+        ]
+      }
+    ]
+  },
+  "repair-test-support": {
+    "passed": true,
+    "slot": "earth-pair-c301606cb6",
+    "head": "eb824625f157943e8f2306074fb382a29997b555",
+    "trial_sha256": "1313a7dc37d4b214cf7bf4c94ff483b9e0a3f531f666438f95b4e8a85bd877d4",
+    "workers": {
+      "A": 19756,
+      "B": 19988
+    },
+    "m3": 21644,
+    "clients": [
+      "a",
+      "b"
+    ],
+    "logs_checked": 5,
+    "authority_cuts": {
+      "B": 3
+    },
+    "results": [
+      {
+        "lamp_before": [
+          {
+            "owner": "",
+            "lit": false,
+            "world": true,
+            "flight_frames": 0,
+            "flight": 1.0,
+            "transform": {
+              "position_m": [
+                -5.0,
+                0.05,
+                -1.8
+              ],
+              "rotation_xyzw": [
+                0.0,
+                0.0,
+                0.0,
+                1.0
+              ],
+              "schema": "planet_simulator.transform3d_dto.v1"
+            },
+            "bonds": 2.0,
+            "debris": 0.0,
+            "grams": 380.0,
+            "ground": 1.0,
+            "mm": [
+              -5000.0,
+              36.0,
+              -1805.0
+            ],
+            "other": 0.0,
+            "parts": 3.0,
+            "q": [
+              -5556.0,
+              2.0,
+              -6.0,
+              99846.0
+            ],
+            "rest": true,
+            "speed_mm": 0.0,
+            "strikes": 0.0,
+            "wall": 0.0,
+            "height_m": 0.036000000000000004,
+            "falling": false
+          },
+          {
+            "owner": "",
+            "lit": false,
+            "world": true,
+            "flight_frames": 0,
+            "flight": 1.0,
+            "transform": {
+              "position_m": [
+                -5.0,
+                0.05,
+                -1.8
+              ],
+              "rotation_xyzw": [
+                0.0,
+                0.0,
+                0.0,
+                1.0
+              ],
+              "schema": "planet_simulator.transform3d_dto.v1"
+            },
+            "bonds": 2.0,
+            "debris": 0.0,
+            "grams": 380.0,
+            "ground": 1.0,
+            "mm": [
+              -5000.0,
+              36.0,
+              -1805.0
+            ],
+            "other": 0.0,
+            "parts": 3.0,
+            "q": [
+              -5556.0,
+              2.0,
+              -6.0,
+              99846.0
+            ],
+            "rest": true,
+            "speed_mm": 0.0,
+            "strikes": 0.0,
+            "wall": 0.0,
+            "height_m": 0.036000000000000004,
+            "falling": false
+          }
+        ],
+        "lamp_after": [
+          {
+            "owner": "",
+            "lit": false,
+            "world": true,
+            "flight_frames": 0,
+            "flight": 1.0,
+            "transform": {
+              "position_m": [
+                -5.0,
+                0.05,
+                -1.8
+              ],
+              "rotation_xyzw": [
+                0.0,
+                0.0,
+                0.0,
+                1.0
+              ],
+              "schema": "planet_simulator.transform3d_dto.v1"
+            },
+            "bonds": 2.0,
+            "debris": 0.0,
+            "grams": 380.0,
+            "ground": 3.0,
+            "mm": [
+              -4866.0,
+              -674.0,
+              -1793.0
+            ],
+            "other": 3.0,
+            "parts": 3.0,
+            "q": [
+              10441.0,
+              2764.0,
+              99399.0,
+              1782.0
+            ],
+            "rest": true,
+            "speed_mm": 1.0,
+            "strikes": 0.0,
+            "wall": 0.0,
+            "height_m": -0.674,
+            "falling": false
+          },
+          {
+            "owner": "",
+            "lit": false,
+            "world": true,
+            "flight_frames": 0,
+            "flight": 1.0,
+            "transform": {
+              "position_m": [
+                -5.0,
+                0.05,
+                -1.8
+              ],
+              "rotation_xyzw": [
+                0.0,
+                0.0,
+                0.0,
+                1.0
+              ],
+              "schema": "planet_simulator.transform3d_dto.v1"
+            },
+            "bonds": 2.0,
+            "debris": 0.0,
+            "grams": 380.0,
+            "ground": 3.0,
+            "mm": [
+              -4866.0,
+              -674.0,
+              -1793.0
+            ],
+            "other": 3.0,
+            "parts": 3.0,
+            "q": [
+              10441.0,
+              2764.0,
+              99399.0,
+              1782.0
+            ],
+            "rest": true,
+            "speed_mm": 1.0,
+            "strikes": 0.0,
+            "wall": 0.0,
+            "height_m": -0.674,
+            "falling": false
+          }
+        ]
+      },
+      {
+        "support": "before",
+        "buildings": [
+          {
+            "site": 0,
+            "name": "Кирпичный дом",
+            "count": 560,
+            "hits": 0,
+            "removed": 0,
+            "moving": 0,
+            "lost": 0,
+            "phase": 0,
+            "digest": "intact"
+          },
+          {
+            "site": 0,
+            "name": "Кирпичный дом",
+            "count": 560,
+            "hits": 0,
+            "removed": 0,
+            "moving": 0,
+            "lost": 0,
+            "phase": 0,
+            "digest": "intact"
+          }
+        ],
+        "players": [
+          {
+            "x": -4.817869,
+            "y": 0.0,
+            "z": -5.903912
+          },
+          {
+            "x": -1.671282,
+            "y": 0.0,
+            "z": -5.918881
+          }
+        ]
+      },
+      {
+        "support": "undercut",
+        "buildings": [
+          {
+            "bakes": 2.0,
+            "broken_joints": 4.0,
+            "count": 560.0,
+            "decks": 2.0,
+            "digest": "0e13a1e9a28822720998ac9b84e28140e5cae940f4ad71fb14f083bbd1878ba9",
+            "hits": 0.0,
+            "lost": 78.0,
+            "lowest_m": -0.62,
+            "moving": 0.0,
+            "name": "Кирпичный дом",
+            "packed": 1.0,
+            "phase": 0.0,
+            "reactivated": 0.0,
+            "removed": 78.0,
+            "roofs": 4.0,
+            "site": 0.0,
+            "undermined": 6.0
+          },
+          {
+            "bakes": 2.0,
+            "broken_joints": 4.0,
+            "count": 560.0,
+            "decks": 2.0,
+            "digest": "0e13a1e9a28822720998ac9b84e28140e5cae940f4ad71fb14f083bbd1878ba9",
+            "hits": 0.0,
+            "lost": 78.0,
+            "lowest_m": -0.62,
+            "moving": 0.0,
+            "name": "Кирпичный дом",
+            "packed": 1.0,
+            "phase": 0.0,
+            "reactivated": 0.0,
+            "removed": 78.0,
+            "roofs": 4.0,
+            "site": 0.0,
+            "undermined": 6.0
+          }
+        ],
+        "players": [
+          {
+            "x": -4.817869,
+            "y": 0.0,
+            "z": -5.903912
+          },
+          {
+            "x": -1.671282,
+            "y": 0.0,
+            "z": -5.918881
+          }
+        ]
+      },
+      {
+        "support": "deeper",
+        "buildings": [
+          {
+            "bakes": 3.0,
+            "broken_joints": 4.0,
+            "count": 560.0,
+            "decks": 2.0,
+            "digest": "72aca680b731a57b5173f1b35e4df1f1592495b7b18bdefe2e676960df2c4507",
+            "hits": 0.0,
+            "lost": 78.0,
+            "lowest_m": -1.22,
+            "moving": 0.0,
+            "name": "Кирпичный дом",
+            "packed": 2.0,
+            "phase": 0.0,
+            "reactivated": 77.0,
+            "removed": 78.0,
+            "roofs": 4.0,
+            "site": 0.0,
+            "undermined": 6.0
+          },
+          {
+            "bakes": 3.0,
+            "broken_joints": 4.0,
+            "count": 560.0,
+            "decks": 2.0,
+            "digest": "72aca680b731a57b5173f1b35e4df1f1592495b7b18bdefe2e676960df2c4507",
+            "hits": 0.0,
+            "lost": 78.0,
+            "lowest_m": -1.22,
+            "moving": 0.0,
+            "name": "Кирпичный дом",
+            "packed": 2.0,
+            "phase": 0.0,
+            "reactivated": 77.0,
+            "removed": 78.0,
+            "roofs": 4.0,
+            "site": 0.0,
+            "undermined": 6.0
+          }
+        ],
+        "players": [
+          {
+            "x": -4.817869,
+            "y": 0.0,
+            "z": -5.903912
+          },
+          {
+            "x": -1.671282,
+            "y": 0.0,
+            "z": -5.918881
+          }
+        ]
+      }
+    ]
+  },
+  "repair-test": {
+    "passed": true,
+    "slot": "earth-pair-9d04b0c492",
+    "head": "eb824625f157943e8f2306074fb382a29997b555",
+    "trial_sha256": "b5bc58444b2c2341c8c207a416c6badd4c3137ec504d0b91456d1331c4e17024",
+    "workers": {
+      "A": 2756,
+      "B": 25344
+    },
+    "m3": 26712,
+    "clients": [
+      "a",
+      "b"
+    ],
+    "logs_checked": 5,
+    "authority_cuts": {},
+    "seams": {
+      "a": 20,
+      "b": 20
+    },
+    "actions": [
+      "pickup shovel",
+      "drop",
+      "pickup shovel",
+      "give",
+      "give",
+      "give",
+      "give"
+    ]
+  }
+}

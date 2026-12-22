@@ -5,6 +5,7 @@ extends "res://scripts/app/earth_app.gd"
 # deterministic land patch and consumes the already accepted NX4 prediction
 # presentation instead of snapping the camera to 20 Hz authoritative updates.
 
+const EarthChart = preload("res://scripts/world/earth/earth_voxel_map.gd")
 const MVP_SURFACE_EYE_ALTITUDE_M := 1.75
 const MVP_PREFERRED_BIOMES: Array[String] = ["grassland", "forest", "desert"]
 const MVP_SPECTATOR_SPEED_MPS := 25.0
@@ -29,6 +30,9 @@ var _mvp_inventory_shell
 var _mvp_inventory_setup_error := ""
 var _mvp_input_owner := "GAMEPLAY"
 
+# MVP free camera keeps the Earth explorer as a replica of the body. The older
+# profile still uses the explorer itself for the detached observer.
+var _mvp_free_camera := false
 var _mvp_spectator_enabled := false
 var _mvp_spectator_saved_speed := 900.0
 var _mvp_spectator_saved_orientation := Basis.IDENTITY
@@ -123,7 +127,7 @@ func register_runtime_commands(registry, owner_id: String) -> void:
 	_register_command(registry, owner_id, {
 		"id": "inventory.hotbar.select",
 		"description": "Выбрать слот хотбара сетевого игрока.",
-		"usage": "inventory.hotbar.select <1-8>",
+		"usage": "inventory.hotbar.select <1-10>" if _mvp_free_camera else "inventory.hotbar.select <1-8>",
 		"category": "inventory",
 	}, Callable(self, "_command_mvp_inventory_hotbar_select"))
 	_register_command(registry, owner_id, {
@@ -274,10 +278,12 @@ func _apply_mvp_presentation_record(record: Dictionary) -> void:
 	var position: Dictionary = position_value
 	var planar_x := float(position.get("x", 0.0))
 	var planar_z := float(position.get("z", 0.0))
-	var vertical_offset := maxf(float(position.get("y", 0.0)), 0.0)
+	var vertical_offset := float(position.get("y", 0.0))
+	if not _mvp_free_camera:
+		vertical_offset = maxf(vertical_offset, 0.0)
 	_m3_local_planar_position = Vector2(planar_x, planar_z)
 	_mvp_local_vertical_offset_m = vertical_offset
-	if not _mvp_spectator_enabled:
+	if not _mvp_spectator_enabled or _mvp_free_camera:
 		var mapped_direction: Vector3 = _map_m3_position_to_earth_direction(
 			planar_x,
 			planar_z
@@ -293,7 +299,7 @@ func _apply_mvp_presentation_record(record: Dictionary) -> void:
 func _sync_remote_presenter_origins() -> void:
 	var local_planar := _m3_local_planar_position
 	var local_vertical_offset := _mvp_local_vertical_offset_m
-	if _mvp_spectator_enabled and earth_explorer != null:
+	if _mvp_spectator_enabled and not _mvp_free_camera and earth_explorer != null:
 		var observer_state := _get_mvp_observer_plane_state()
 		local_planar = observer_state.get("planar", local_planar)
 		local_vertical_offset = float(
@@ -346,6 +352,8 @@ func _get_mvp_surface_axes() -> Dictionary:
 
 
 func _map_m3_position_to_earth_direction(x: float, z: float) -> Vector3:
+	if _mvp_free_camera:
+		return EarthChart.direction(x, z)
 	if earth_world == null:
 		return Vector3.UP
 	var axes := _get_mvp_surface_axes()
@@ -364,6 +372,10 @@ func _map_m3_position_to_earth_world(x: float, z: float) -> Vector3:
 		earth_world.get_surface_point(direction)
 		+ direction * MVP_SURFACE_EYE_ALTITUDE_M
 	)
+
+
+func _shape_keyboard_intent(_intent: Dictionary, _delta: float) -> void:
+	pass
 
 
 func _apply_m3_network_input(delta: float) -> void:
@@ -391,7 +403,7 @@ func _apply_m3_network_input(delta: float) -> void:
 			return
 		intent = _automation_movement_intent.duplicate(true)
 		intent["jump_pressed"] = _automation_jump_pending
-		_automation_jump_pending = false
+		_automation_jump_pending = _automation_jump_pending and _mvp_free_camera and _mvp_local_vertical_offset_m < 0.0
 		intent["delta_seconds"] = maxf(delta, 0.000001)
 	else:
 		var input_vector: Vector2 = Input.get_vector(
@@ -405,10 +417,12 @@ func _apply_m3_network_input(delta: float) -> void:
 			"move_z": -input_vector.y,
 			"look_yaw": earth_explorer.get_surface_relative_yaw(),
 			"look_pitch": 0.0,
-			"jump_pressed": Input.is_action_just_pressed("move_up"),
+			"jump_pressed": (Input.is_action_pressed("move_up") if _mvp_free_camera and _mvp_local_vertical_offset_m < 0.0
+				else Input.is_action_just_pressed("move_up")),
 			"sprint": Input.is_action_pressed("boost"),
 			"delta_seconds": maxf(delta, 0.000001),
 		}
+		_shape_keyboard_intent(intent, delta)
 	var advanced: Dictionary = m3_multiplayer_client_runtime.advance_local_prediction(
 		intent,
 		delta
@@ -470,7 +484,7 @@ func automation_set_movement_intent(params: Dictionary) -> Dictionary:
 		"look_pitch": look_pitch,
 		"sprint": sprint,
 	}
-	_automation_jump_pending = _automation_jump_pending or jump
+	_automation_jump_pending = jump if _mvp_free_camera else (_automation_jump_pending or jump)
 	_automation_movement_enabled = true
 	_automation_movement_expires_ms = Time.get_ticks_msec() + ttl_ms
 	_automation_movement_updates += 1
@@ -478,6 +492,81 @@ func automation_set_movement_intent(params: Dictionary) -> Dictionary:
 		"success": true,
 		"error_code": "",
 		"details": automation_get_state(),
+	}
+
+
+# NET-SMOOTH1 R4.0 durable-workload diagnostics: a strict allowlist of real,
+# authoritative, reversible-free Item Graph commands submitted through the
+# ordinary blocking M4 client seam. No direct world-state writes, no local
+# coordinate substitution, and rejections are never treated as commits.
+const AUTOMATION_ITEM_COMMAND_ALLOWLIST := {
+	"inventory.select_hotbar": ["selected_hotbar_index"],
+	"inventory.permission_probe": ["target_player_id"],
+}
+
+
+func automation_submit_item_command(params: Dictionary) -> Dictionary:
+	if _mvp_free_camera and _mvp_spectator_enabled:
+		return {"success": false, "error_code": "SPECTATOR_ACTIVE"}
+	if not _m3_attached or m3_multiplayer_client_runtime == null:
+		return {"success": false, "error_code": "AUTOMATION_NETWORK_RUNTIME_NOT_READY"}
+	if not m3_multiplayer_client_runtime.has_method("execute_item_command_blocking"):
+		return {"success": false, "error_code": "AUTOMATION_ITEM_COMMAND_NOT_SUPPORTED"}
+	var command_type := String(params.get("command_type", "")).strip_edges()
+	if command_type.is_empty():
+		return {"success": false, "error_code": "AUTOMATION_ITEM_COMMAND_TYPE_REQUIRED"}
+	if not AUTOMATION_ITEM_COMMAND_ALLOWLIST.has(command_type):
+		return {"success": false, "error_code": "AUTOMATION_ITEM_COMMAND_NOT_ALLOWED"}
+	var payload_value = params.get("payload", {})
+	if not payload_value is Dictionary:
+		return {"success": false, "error_code": "AUTOMATION_ITEM_PAYLOAD_REQUIRED"}
+	var payload: Dictionary = payload_value
+	var allowed_fields: Array = AUTOMATION_ITEM_COMMAND_ALLOWLIST[command_type]
+	for field in payload.keys():
+		if field not in allowed_fields:
+			return {
+				"success": false,
+				"error_code": "AUTOMATION_ITEM_PAYLOAD_FIELD_NOT_ALLOWED",
+				"details": {"field": String(field)},
+			}
+	for field in allowed_fields:
+		if not payload.has(field):
+			return {
+				"success": false,
+				"error_code": "AUTOMATION_ITEM_PAYLOAD_FIELD_REQUIRED",
+				"details": {"field": String(field)},
+			}
+	if command_type == "inventory.select_hotbar":
+		var index_value = payload.get("selected_hotbar_index")
+		if typeof(index_value) not in [TYPE_INT, TYPE_FLOAT]:
+			return {"success": false, "error_code": "AUTOMATION_ITEM_PAYLOAD_FIELD_INVALID"}
+	var operation_id := String(params.get("operation_id", "")).strip_edges()
+	var before_revision := int(
+		m3_multiplayer_client_runtime.get_item_graph_snapshot().get("revision", -1)
+	)
+	var result: Dictionary = m3_multiplayer_client_runtime.execute_item_command_blocking(
+		command_type,
+		payload.duplicate(true),
+		operation_id
+	)
+	var details: Dictionary = Dictionary(result.get("details", {}))
+	var wire_result: Dictionary = Dictionary(details.get("result", {}))
+	var wire_details: Dictionary = Dictionary(wire_result.get("details", {}))
+	return {
+		"success": bool(result.get("success", false)),
+		"error_code": String(result.get("error_code", "")) if not bool(result.get("success", false)) else "",
+		"details": {
+			"operation_id": String(
+				details.get("operation_id", result.get("operation_id", operation_id))
+			),
+			"command_type": command_type,
+			"replay": bool(wire_result.get("replay", false))
+				or bool(wire_details.get("replay", false)),
+			"item_graph_revision_before": before_revision,
+			"item_graph_revision_after": int(
+				m3_multiplayer_client_runtime.get_item_graph_snapshot().get("revision", -1)
+			),
+		},
 	}
 
 
@@ -497,6 +586,8 @@ func automation_stop_movement() -> Dictionary:
 
 
 func automation_set_view(params: Dictionary) -> Dictionary:
+	if _mvp_free_camera and _mvp_spectator_enabled:
+		return {"success": false, "error_code": "SPECTATOR_ACTIVE"}
 	if earth_explorer == null or not earth_explorer.has_method("set_network_surface_view"):
 		return {"success": false, "error_code": "AUTOMATION_VIEW_NOT_READY"}
 	var yaw_value = params.get("yaw", earth_explorer.get_surface_relative_yaw())
@@ -520,6 +611,7 @@ func automation_get_state() -> Dictionary:
 	var construction: Dictionary = {}
 	var local_player: Dictionary = {}
 	var construction_construct_checksums: Dictionary = {}
+	var product_seam: Dictionary = {}
 	if m3_multiplayer_client_runtime != null:
 		if m3_multiplayer_client_runtime.has_method("get_snapshot"):
 			gameplay_snapshot = m3_multiplayer_client_runtime.get_snapshot()
@@ -531,6 +623,8 @@ func automation_get_state() -> Dictionary:
 			construction = m3_multiplayer_client_runtime.get_construction_bundle()
 		if m3_multiplayer_client_runtime.has_method("get_local_player_record"):
 			local_player = m3_multiplayer_client_runtime.get_local_player_record()
+		if m3_multiplayer_client_runtime.has_method("get_product_seam_state"):
+			product_seam = m3_multiplayer_client_runtime.get_product_seam_state()
 	for snapshot_value in construction.get("constructs", []):
 		if not snapshot_value is Dictionary:
 			continue
@@ -569,6 +663,14 @@ func automation_get_state() -> Dictionary:
 		"construction_generation": int(construction.get("server_generation", -1)),
 		"construction_checksum": String(construction.get("checksum", "")),
 		"construction_construct_checksums": construction_construct_checksums.duplicate(true),
+		# NET-SMOOTH1 R3.1: expose the server-pushed authoritative product seam
+		# state additively (new keys only, schema stays stable) so automation
+		# acceptance can assert real authority crossings and roundtrips.
+		"region_id": String(product_seam.get("region_id", "")),
+		"seam_active_authority_id": String(product_seam.get("active_authority_id", "")),
+		"seam_authority_epoch": int(product_seam.get("authority_epoch", 0)),
+		"seam_crossings": int(product_seam.get("crossings", 0)),
+		"seam_roundtrips": int(product_seam.get("roundtrips", -1)),
 	}
 
 
@@ -1154,6 +1256,10 @@ func _command_live2_jitter_snapshot(_arguments: Array[String]) -> Dictionary:
 			"max_render_delta_ms": float(remote.get("max_render_delta_ms", 0.0)),
 		}
 	var snapshot := {
+		"process_frames": Engine.get_process_frames(),
+		"elapsed_ms": Time.get_ticks_msec(),
+		"messages_sent": runtime_report.get("messages_sent", 0),
+		"messages_received": runtime_report.get("messages_received", 0),
 		"local": local,
 		"remotes": remotes,
 		"connection_state": _live2_connection_state,
@@ -1275,8 +1381,8 @@ func _ensure_mvp_local_body() -> void:
 func _update_mvp_local_body_visual() -> void:
 	if _mvp_local_body == null or not is_instance_valid(_mvp_local_body):
 		return
-	_mvp_local_body.visible = _mvp_spectator_enabled
-	if not _mvp_spectator_enabled or earth_world == null or earth_explorer == null:
+	_mvp_local_body.visible = _mvp_spectator_enabled and not _mvp_free_camera
+	if not _mvp_local_body.visible or earth_world == null or earth_explorer == null:
 		return
 	var direction := _map_m3_position_to_earth_direction(
 		_m3_local_planar_position.x,

@@ -2,6 +2,73 @@ extends "res://scripts/runtime/networked_gameplay/m3/m3_graphical_client_runtime
 
 signal resource_mining_updated(snapshot: Dictionary)
 signal product_seam_updated(state: Dictionary)
+signal earth_house_frame(packet: Dictionary)
+signal earth_swing(event: Dictionary)
+signal earth_probe_event(event: Dictionary)
+const Probe = preload("res://scripts/world/earth/earth_probe.gd")
+var probe_mode := -1
+var probe_result := {}
+signal earth_teleport_result(packet: Dictionary)
+var last_teleport := {}
+var _teleport_serial := 0
+var _teleport_sent_ms := 0
+signal earth_reset_result(packet: Dictionary)
+signal earth_dig_event(event: Dictionary)
+const Reset = preload("res://scripts/world/earth/earth_reset.gd")
+var last_reset := {}
+var earth_soil = null
+var earth_frames := {}
+var _earth_strike_serial := 0
+
+
+func request_earth_teleport(feet: Vector3) -> bool:
+	if not _joined or earth_soil == null or not feet.is_finite():
+		return false
+	var now := Time.get_ticks_msec()
+	if _teleport_serial != 0 and now - _teleport_sent_ms < 8000:
+		return false
+	_earth_strike_serial += 1
+	var mm := (feet * 1000.0).round()
+	if not _send_on_channel("EARTH_TELEPORT", {"serial":_earth_strike_serial, "mm":[mm.x,mm.y,mm.z]},
+			RealtimeChannelPolicy.CONTROL,"RELIABLE_ORDERED",false):
+		return false
+	_teleport_serial = _earth_strike_serial
+	_teleport_sent_ms = now
+	return true
+
+
+func request_earth_reset(scope: String) -> bool:
+	if not _joined or earth_soil == null:
+		return false
+	_earth_strike_serial += 1
+	var proof := Reset.proof(get_local_player_id(),_transport_session_id,_earth_strike_serial,scope)
+	if proof.is_empty():
+		return false
+	return _send_on_channel("EARTH_RESET",{"scope":scope,"serial":_earth_strike_serial,"proof":proof},
+		RealtimeChannelPolicy.CONTROL,"RELIABLE_ORDERED",false)
+
+
+func earth_probe(pitch: float, mode: int, fire: bool) -> bool:
+	if not _joined or OS.get_environment("DWS_EARTH_MVP") != "1":
+		return false
+	_earth_strike_serial += 1
+	var serial := _earth_strike_serial
+	pitch = snappedf(pitch,0.00001)
+	return _send_on_channel("EARTH_STRIKE", {"pitch":pitch,"serial":serial,
+		"tool":"probe","mode":mode,"fire":fire,"proof":Probe.proof(get_local_player_id(),serial,mode,fire,_transport_session_id,pitch)},
+		RealtimeChannelPolicy.CONTROL,"RELIABLE_ORDERED",false)
+
+
+func earth_strike(pitch: float, tool := "pickaxe") -> bool:
+	if not _joined or OS.get_environment("DWS_EARTH_MVP") != "1":
+		return false
+	# The dot product at the horizon may leave a sub-ulp residue. Keep
+	# the wire value stable across the frame codec's JSON round trip.
+	pitch = 0.0 if absf(pitch) < 0.000001 else pitch
+	_earth_strike_serial += 1
+	return _send_on_channel("EARTH_STRIKE", {"pitch":pitch, "serial":_earth_strike_serial, "tool":tool},
+		RealtimeChannelPolicy.CONTROL, "RELIABLE_ORDERED", false)
+
 
 const ResourceMiningSnapshot = preload(
 	"res://scripts/runtime/networked_gameplay/p3/resource_mining_snapshot.gd"
@@ -25,6 +92,12 @@ var _product_seam_rejections := 0
 
 
 func _reset_extended_reconnect_replica_state() -> void:
+	probe_mode = -1
+	probe_result.clear()
+	last_reset.clear()
+	last_teleport.clear()
+	_teleport_serial = 0
+	earth_frames.clear()
 	_resource_mining_snapshot.clear()
 	_resource_snapshot_updates = 0
 	_resource_delta_updates = 0
@@ -37,6 +110,8 @@ func _reset_extended_reconnect_replica_state() -> void:
 
 
 func setup(config: Dictionary) -> Dictionary:
+	if OS.get_environment("DWS_EARTH_MVP") == "1":
+		earth_soil = preload("res://scripts/world/earth/earth_excavation.gd").new()
 	_resource_mining_snapshot.clear()
 	_resource_snapshot_updates = 0
 	_resource_delta_updates = 0
@@ -68,6 +143,46 @@ func _accept_compact_snapshot(snapshot: Dictionary) -> void:
 func _handle_message(payload: Dictionary) -> void:
 	var message_type := String(payload.get("type", ""))
 	match message_type:
+		"EARTH_TELEPORT_RESULT":
+			if earth_soil == null or _teleport_serial == 0 or payload.get("serial") != _teleport_serial:
+				return
+			_teleport_serial = 0
+			last_teleport = payload.duplicate(true)
+			earth_teleport_result.emit(last_teleport)
+		"EARTH_RESET_RESULT":
+			if earth_soil == null:
+				return
+			if not payload.has("error"):
+				if payload.get("scope") not in Reset.SCOPES:
+					return
+				if payload.scope != "buildings":
+					earth_soil.reset_terrain()
+				probe_result.clear()
+				last_reset = {"scope":payload.scope,"serial":payload.serial}
+			earth_reset_result.emit(payload)
+		"EARTH_DIG":
+			if earth_soil != null and earth_soil.receive(payload) and payload.mode == "cut":
+				earth_dig_event.emit(earth_soil.last)
+		"EARTH_DIG_MISS":
+			if earth_soil != null:
+				earth_dig_event.emit(payload)
+		"EARTH_OBJECTS":
+			if earth_soil != null and payload.get("objects") is Dictionary:
+				earth_soil.receive_objects(payload.objects)
+		"EARTH_HOUSE_FRAME":
+			if OS.get_environment("DWS_EARTH_MVP") == "1" and payload.get("stats") is Dictionary:
+				earth_frames[int(payload.stats.site)] = payload
+				earth_house_frame.emit(payload)
+		"EARTH_PROBE":
+			if OS.get_environment("DWS_EARTH_MVP") == "1":
+				if payload.kind == "mode":
+					probe_mode = int(payload.mode)
+				elif payload.kind == "impact":
+					probe_result = payload
+				earth_probe_event.emit(payload)
+		"EARTH_SWING":
+			if OS.get_environment("DWS_EARTH_MVP") == "1":
+				earth_swing.emit(payload)
 		"PRODUCT_SEAM_STATE":
 			_accept_product_seam_state(Dictionary(payload.get("state", {})))
 			return

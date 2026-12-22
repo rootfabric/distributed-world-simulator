@@ -1,0 +1,1101 @@
+{
+  "trial": "earth-pair-bac474f83d",
+  "head": "0006aba9bfe784ff838a7712af53c6c9e007ed95",
+  "passed": true,
+  "server": {
+    "event": "ready",
+    "tick": 0,
+    "time_ms": 1797853113741,
+    "m3": 27692,
+    "items": 100,
+    "workers": {
+      "A": 36524,
+      "B": 36808
+    }
+  },
+  "clients": {
+    "a": 1764,
+    "b": 33028
+  },
+  "stages": {
+    "spawn": {
+      "a": {
+        "entity": "player/a",
+        "transport_hash": "7b30a8ee96dfbc19",
+        "epoch": 1,
+        "position": {
+          "x": -5.0,
+          "y": 0.0,
+          "z": 0.0
+        },
+        "connected": true,
+        "region": "region/user1/a",
+        "crossings": 0,
+        "roundtrips": 0,
+        "items_sha256": "f33ffd2a924e9c52516dcda182b7e275baf1da77cfcecf9a518ddd3380bc5bed"
+      },
+      "b": {
+        "entity": "player/b",
+        "transport_hash": "920ba1d1eb3b0ff5",
+        "epoch": 1,
+        "position": {
+          "x": 5.0,
+          "y": 0.0,
+          "z": 0.0
+        },
+        "connected": true,
+        "region": "region/user1/a",
+        "crossings": 0,
+        "roundtrips": 0,
+        "items_sha256": "f33ffd2a924e9c52516dcda182b7e275baf1da77cfcecf9a518ddd3380bc5bed"
+      }
+    },
+    "apart": {
+      "a": {
+        "entity": "player/a",
+        "transport_hash": "7b30a8ee96dfbc19",
+        "epoch": 1,
+        "position": {
+          "x": -5.0,
+          "y": 0.0,
+          "z": 23.833333333333364
+        },
+        "connected": true,
+        "region": "region/user1/b",
+        "crossings": 1,
+        "roundtrips": 0,
+        "items_sha256": "dc5d5dc91732514393514dc9238624e3ee991881f969318047fa3aa684383c59"
+      },
+      "b": {
+        "entity": "player/b",
+        "transport_hash": "920ba1d1eb3b0ff5",
+        "epoch": 1,
+        "position": {
+          "x": -2.996031746031746,
+          "y": 0.0,
+          "z": 0.0
+        },
+        "connected": true,
+        "region": "region/user1/a",
+        "crossings": 0,
+        "roundtrips": 0,
+        "items_sha256": "dc5d5dc91732514393514dc9238624e3ee991881f969318047fa3aa684383c59"
+      }
+    },
+    "outside": {
+      "a": {
+        "entity": "player/a",
+        "transport_hash": "7b30a8ee96dfbc19",
+        "epoch": 1,
+        "position": {
+          "x": -5.0,
+          "y": 0.0,
+          "z": 23.833333333333364
+        },
+        "connected": true,
+        "region": "region/user1/b",
+        "crossings": 1,
+        "roundtrips": 0,
+        "items_sha256": "cbcace5216c88c7ecf7449c9687512fff2e57c4771706a1749f3ceddeae51e70"
+      },
+      "b": {
+        "entity": "player/b",
+        "transport_hash": "920ba1d1eb3b0ff5",
+        "epoch": 1,
+        "position": {
+          "x": -2.9999999999457563,
+          "y": 0.0,
+          "z": 23.999999671936617
+        },
+        "connected": true,
+        "region": "region/user1/b",
+        "crossings": 1,
+        "roundtrips": 0,
+        "items_sha256": "cbcace5216c88c7ecf7449c9687512fff2e57c4771706a1749f3ceddeae51e70"
+      }
+    },
+    "return": {
+      "a": {
+        "entity": "player/a",
+        "transport_hash": "7b30a8ee96dfbc19",
+        "epoch": 1,
+        "position": {
+          "x": -5.0,
+          "y": 0.0,
+          "z": 23.833333333333364
+        },
+        "connected": true,
+        "region": "region/user1/b",
+        "crossings": 1,
+        "roundtrips": 0,
+        "items_sha256": "1177b25256e06250408d24e992322104fdf69e0ff2f5c936f853e010c86242dd"
+      },
+      "b": {
+        "entity": "player/b",
+        "transport_hash": "920ba1d1eb3b0ff5",
+        "epoch": 1,
+        "position": {
+          "x": -3.000000000000006,
+          "y": 0.0,
+          "z": 15.999999671936562
+        },
+        "connected": true,
+        "region": "region/user1/a",
+        "crossings": 2,
+        "roundtrips": 1,
+        "items_sha256": "1177b25256e06250408d24e992322104fdf69e0ff2f5c936f853e010c86242dd"
+      }
+    },
+    "inside": {
+      "a": {
+        "entity": "player/a",
+        "transport_hash": "7b30a8ee96dfbc19",
+        "epoch": 1,
+        "position": {
+          "x": -5.0,
+          "y": 0.0,
+          "z": 16.166666666666643
+        },
+        "connected": true,
+        "region": "region/user1/a",
+        "crossings": 2,
+        "roundtrips": 1,
+        "items_sha256": "1177b25256e06250408d24e992322104fdf69e0ff2f5c936f853e010c86242dd"
+      },
+      "b": {
+        "entity": "player/b",
+        "transport_hash": "920ba1d1eb3b0ff5",
+        "epoch": 1,
+        "position": {
+          "x": -3.000000000000006,
+          "y": 0.0,
+          "z": 15.999999671936562
+        },
+        "connected": true,
+        "region": "region/user1/a",
+        "crossings": 2,
+        "roundtrips": 1,
+        "items_sha256": "1177b25256e06250408d24e992322104fdf69e0ff2f5c936f853e010c86242dd"
+      }
+    },
+    "opposite": {
+      "a": {
+        "entity": "player/a",
+        "transport_hash": "7b30a8ee96dfbc19",
+        "epoch": 1,
+        "position": {
+          "x": -5.0,
+          "y": 0.0,
+          "z": 15.433333333333252
+        },
+        "connected": true,
+        "region": "region/user1/a",
+        "crossings": 4,
+        "roundtrips": 2,
+        "items_sha256": "1177b25256e06250408d24e992322104fdf69e0ff2f5c936f853e010c86242dd"
+      },
+      "b": {
+        "entity": "player/b",
+        "transport_hash": "920ba1d1eb3b0ff5",
+        "epoch": 1,
+        "position": {
+          "x": -3.000000000000006,
+          "y": 0.0,
+          "z": 24.29999967193668
+        },
+        "connected": true,
+        "region": "region/user1/b",
+        "crossings": 3,
+        "roundtrips": 1,
+        "items_sha256": "1177b25256e06250408d24e992322104fdf69e0ff2f5c936f853e010c86242dd"
+      }
+    },
+    "straddling": {
+      "a": {
+        "entity": "player/a",
+        "transport_hash": "7b30a8ee96dfbc19",
+        "epoch": 1,
+        "position": {
+          "x": -3.947530376831587,
+          "y": 0.0,
+          "z": 19.29238861828418
+        },
+        "connected": true,
+        "region": "region/user1/a",
+        "crossings": 4,
+        "roundtrips": 2,
+        "items_sha256": "1177b25256e06250408d24e992322104fdf69e0ff2f5c936f853e010c86242dd"
+      },
+      "b": {
+        "entity": "player/b",
+        "transport_hash": "920ba1d1eb3b0ff5",
+        "epoch": 1,
+        "position": {
+          "x": -4.034609946516242,
+          "y": 0.0,
+          "z": 20.782326193199072
+        },
+        "connected": true,
+        "region": "region/user1/b",
+        "crossings": 3,
+        "roundtrips": 1,
+        "items_sha256": "1177b25256e06250408d24e992322104fdf69e0ff2f5c936f853e010c86242dd"
+      }
+    },
+    "finish": {
+      "a": {
+        "entity": "player/a",
+        "transport_hash": "7b30a8ee96dfbc19",
+        "epoch": 1,
+        "position": {
+          "x": -3.947530376831587,
+          "y": 0.0,
+          "z": 19.29238861828418
+        },
+        "connected": true,
+        "region": "region/user1/a",
+        "crossings": 4,
+        "roundtrips": 2,
+        "items_sha256": "e7b68282dc0e47cc488f6ea197651cfcc3c8f011eb91501069d1b8bc0e9ff9c4"
+      },
+      "b": {
+        "entity": "player/b",
+        "transport_hash": "920ba1d1eb3b0ff5",
+        "epoch": 1,
+        "position": {
+          "x": -3.012608065454173,
+          "y": 0.0,
+          "z": 16.05827885365892
+        },
+        "connected": true,
+        "region": "region/user1/a",
+        "crossings": 4,
+        "roundtrips": 2,
+        "items_sha256": "e7b68282dc0e47cc488f6ea197651cfcc3c8f011eb91501069d1b8bc0e9ff9c4"
+      }
+    },
+    "repeated": {
+      "a": {
+        "entity": "player/a",
+        "transport_hash": "7b30a8ee96dfbc19",
+        "epoch": 1,
+        "position": {
+          "x": -3.947530376831587,
+          "y": 0.0,
+          "z": 16.999999999999922
+        },
+        "connected": true,
+        "region": "region/user1/a",
+        "crossings": 20,
+        "roundtrips": 10,
+        "items_sha256": "e7b68282dc0e47cc488f6ea197651cfcc3c8f011eb91501069d1b8bc0e9ff9c4"
+      },
+      "b": {
+        "entity": "player/b",
+        "transport_hash": "920ba1d1eb3b0ff5",
+        "epoch": 1,
+        "position": {
+          "x": -3.012608065454173,
+          "y": 0.0,
+          "z": 17.12235015836727
+        },
+        "connected": true,
+        "region": "region/user1/a",
+        "crossings": 20,
+        "roundtrips": 10,
+        "items_sha256": "e7b68282dc0e47cc488f6ea197651cfcc3c8f011eb91501069d1b8bc0e9ff9c4"
+      }
+    }
+  },
+  "actions": [
+    {
+      "role": "a",
+      "action": "pickup shovel",
+      "result": {
+        "operation_id": "operation/m4/a/item-pickup/async/1764/27119/322",
+        "status": "SUCCEEDED",
+        "error_code": ""
+      }
+    },
+    {
+      "role": "a",
+      "action": "drop",
+      "result": {
+        "operation_id": "operation/m4/a/item-drop/async/1764/37258/558",
+        "status": "SUCCEEDED",
+        "error_code": ""
+      }
+    },
+    {
+      "role": "b",
+      "action": "pickup shovel",
+      "result": {
+        "operation_id": "operation/m4/b/item-pickup/async/33028/29548/336",
+        "status": "SUCCEEDED",
+        "error_code": ""
+      }
+    },
+    {
+      "role": "b",
+      "action": "give",
+      "result": {
+        "operation_id": "operation/m4/b/grip-give/async/33028/30565/361",
+        "status": "SUCCEEDED",
+        "error_code": ""
+      }
+    },
+    {
+      "role": "a",
+      "action": "give",
+      "result": {
+        "operation_id": "operation/m4/a/grip-give/async/1764/44153/716",
+        "status": "SUCCEEDED",
+        "error_code": ""
+      }
+    },
+    {
+      "role": "b",
+      "action": "give",
+      "result": {
+        "operation_id": "operation/m4/b/grip-give/async/33028/50163/779",
+        "status": "SUCCEEDED",
+        "error_code": ""
+      }
+    },
+    {
+      "role": "a",
+      "action": "give",
+      "result": {
+        "operation_id": "operation/m4/a/grip-give/async/1764/63090/1117",
+        "status": "SUCCEEDED",
+        "error_code": ""
+      }
+    }
+  ],
+  "execution": [
+    {
+      "event": "region_item",
+      "tick": 272,
+      "time_ms": 1797853140905,
+      "role": "B",
+      "pid": 36808,
+      "operation": "operation/m4/a/item-pickup/async/1764/27119/322",
+      "actor": "a",
+      "generation": 1,
+      "success": true
+    },
+    {
+      "event": "region_item",
+      "tick": 373,
+      "time_ms": 1797853151041,
+      "role": "A",
+      "pid": 36524,
+      "operation": "operation/m4/a/item-drop/async/1764/37258/558",
+      "actor": "a",
+      "generation": 1,
+      "success": true
+    },
+    {
+      "event": "region_item",
+      "tick": 421,
+      "time_ms": 1797853155808,
+      "role": "A",
+      "pid": 36524,
+      "operation": "operation/m4/b/item-pickup/async/33028/29548/336",
+      "actor": "b",
+      "generation": 1,
+      "success": true
+    },
+    {
+      "event": "region_item",
+      "tick": 431,
+      "time_ms": 1797853156823,
+      "role": "A",
+      "pid": 36524,
+      "operation": "operation/m4/b/grip-give/async/33028/30565/361",
+      "actor": "b",
+      "generation": 1,
+      "success": true
+    },
+    {
+      "event": "region_item",
+      "tick": 442,
+      "time_ms": 1797853157945,
+      "role": "A",
+      "pid": 36524,
+      "operation": "operation/m4/a/grip-give/async/1764/44153/716",
+      "actor": "a",
+      "generation": 1,
+      "success": true
+    },
+    {
+      "event": "region_item",
+      "tick": 627,
+      "time_ms": 1797853176429,
+      "role": "A",
+      "pid": 36524,
+      "operation": "operation/m4/b/grip-give/async/33028/50163/779",
+      "actor": "b",
+      "generation": 1,
+      "success": true
+    },
+    {
+      "event": "region_item",
+      "tick": 632,
+      "time_ms": 1797853176874,
+      "role": "B",
+      "pid": 36808,
+      "operation": "operation/m4/a/grip-give/async/1764/63090/1117",
+      "actor": "a",
+      "generation": 1,
+      "success": true
+    }
+  ],
+  "observed_motion": [
+    {
+      "moving": "a",
+      "observer": "b",
+      "samples": [
+        [
+          0.22223333333333053,
+          "walk",
+          false
+        ],
+        [
+          1.6666133333334303,
+          "run",
+          false
+        ],
+        [
+          3.1666433333333535,
+          "run",
+          true
+        ],
+        [
+          4.666659999999991,
+          "walk",
+          true
+        ],
+        [
+          4.666666666666666,
+          "idle",
+          true
+        ],
+        [
+          4.666666666666666,
+          "idle",
+          true
+        ],
+        [
+          5.83331333333331,
+          "run",
+          true
+        ],
+        [
+          7.333323333333363,
+          "run",
+          true
+        ],
+        [
+          8.833333333333336,
+          "run",
+          true
+        ],
+        [
+          10.333313333333344,
+          "run",
+          true
+        ],
+        [
+          11.833313333333336,
+          "run",
+          true
+        ],
+        [
+          13.333343333333332,
+          "run",
+          true
+        ],
+        [
+          14.83330333333324,
+          "run",
+          true
+        ],
+        [
+          16.499953333333355,
+          "run",
+          true
+        ],
+        [
+          18.000003333333314,
+          "run",
+          true
+        ],
+        [
+          18.83333333333333,
+          "idle",
+          true
+        ]
+      ]
+    },
+    {
+      "moving": "b",
+      "observer": "a",
+      "samples": [
+        [
+          0.0,
+          "idle",
+          true
+        ],
+        [
+          1.9999899726614756,
+          "run",
+          true
+        ],
+        [
+          3.833389947600157,
+          "run",
+          true
+        ],
+        [
+          5.333199927098748,
+          "run",
+          true
+        ],
+        [
+          8.333319886089347,
+          "run",
+          true
+        ],
+        [
+          9.999979863307203,
+          "run",
+          true
+        ],
+        [
+          11.666619840525387,
+          "run",
+          true
+        ],
+        [
+          13.333289817743237,
+          "run",
+          true
+        ],
+        [
+          14.833449797236918,
+          "run",
+          true
+        ],
+        [
+          16.500479774449914,
+          "run",
+          true
+        ],
+        [
+          18.166629751674805,
+          "run",
+          true
+        ],
+        [
+          19.66660973117108,
+          "run",
+          true
+        ],
+        [
+          21.16665971066645,
+          "run",
+          true
+        ],
+        [
+          22.66664969016264,
+          "run",
+          false
+        ],
+        [
+          23.999999671936617,
+          "idle",
+          false
+        ]
+      ]
+    }
+  ],
+  "spectators": [
+    {
+      "spectator": "a",
+      "initial": {
+        "active": true,
+        "body": [
+          -4.999999999851286,
+          -2.2469600010177615e-05,
+          16.166666667211434
+        ],
+        "camera": [
+          -9.999999999851262,
+          3.249977530399989,
+          16.16666714636877
+        ],
+        "third_person": false,
+        "posts": 160,
+        "body_visible": true,
+        "distance_m": 5.96343022093828
+      },
+      "moved": {
+        "active": true,
+        "body": [
+          -4.999999999851286,
+          -2.2469600009733526e-05,
+          16.166666667211434
+        ],
+        "camera": [
+          -18.25408740520067,
+          11.837461482259794,
+          16.166667937370075
+        ],
+        "third_person": false,
+        "posts": 160,
+        "body_visible": true,
+        "distance_m": 17.770674136317428
+      },
+      "far": {
+        "active": true,
+        "body": [
+          -4.999999999851287,
+          -2.2469600009733526e-05,
+          16.166666667211437
+        ],
+        "camera": [
+          -151.23660652194488,
+          134.6358140400011,
+          18.16668068128
+        ],
+        "third_person": false,
+        "posts": 160,
+        "body_visible": true,
+        "distance_m": 198.7862007680466
+      },
+      "back": {
+        "active": false,
+        "body": [
+          -4.999999999851287,
+          -2.2469600009289437e-05,
+          16.166666667211437
+        ],
+        "camera": [
+          -4.707087293916769,
+          1.7499777602390154,
+          16.166671350438094
+        ],
+        "third_person": false,
+        "posts": 160,
+        "body_visible": true,
+        "distance_m": 1.7743445713154065
+      }
+    },
+    {
+      "spectator": "b",
+      "initial": {
+        "active": true,
+        "body": [
+          -3.000000000142339,
+          -2.079276661870466e-05,
+          15.999999672210555
+        ],
+        "camera": [
+          1.9999999998526565,
+          3.2499792072333817,
+          16.00000674604648
+        ],
+        "third_person": true,
+        "posts": 160,
+        "body_visible": true,
+        "distance_m": 5.963430220938282
+      },
+      "moved": {
+        "active": true,
+        "body": [
+          -3.000000000142339,
+          -2.0792766618482617e-05,
+          15.999999672210553
+        ],
+        "camera": [
+          10.254087405193843,
+          11.837463159093188,
+          16.00001842365849
+        ],
+        "third_person": true,
+        "posts": 160,
+        "body_visible": true,
+        "distance_m": 17.77067413631743
+      },
+      "far": {
+        "active": true,
+        "body": [
+          -3.000000000142339,
+          -2.0792766618482617e-05,
+          15.999999672210556
+        ],
+        "camera": [
+          143.23660954300283,
+          134.63581571683446,
+          14.000206562965033
+        ],
+        "third_person": true,
+        "posts": 160,
+        "body_visible": true,
+        "distance_m": 198.78620076804654
+      },
+      "back": {
+        "active": false,
+        "body": [
+          -3.0000000001423395,
+          -2.079276661870466e-05,
+          15.999999672210556
+        ],
+        "camera": [
+          0.2915602223691298,
+          3.3773060294108763,
+          15.550009587427278
+        ],
+        "third_person": true,
+        "posts": 160,
+        "body_visible": true,
+        "distance_m": 4.7374250641696225
+      }
+    }
+  ],
+  "presence_order": [
+    "crossings",
+    "worker",
+    "carried"
+  ],
+  "presence": {
+    "a": [
+      [
+        0,
+        "B",
+        []
+      ],
+      [
+        0,
+        "B",
+        [
+          "item/grip/shovel/1"
+        ]
+      ],
+      [
+        1,
+        "A",
+        [
+          "item/grip/shovel/1"
+        ]
+      ],
+      [
+        1,
+        "A",
+        []
+      ],
+      [
+        1,
+        "A",
+        [
+          "item/grip/shovel/1"
+        ]
+      ],
+      [
+        1,
+        "A",
+        []
+      ],
+      [
+        2,
+        "B",
+        []
+      ],
+      [
+        3,
+        "A",
+        []
+      ],
+      [
+        4,
+        "B",
+        []
+      ],
+      [
+        4,
+        "B",
+        [
+          "item/grip/shovel/1"
+        ]
+      ],
+      [
+        4,
+        "B",
+        []
+      ],
+      [
+        5,
+        "A",
+        []
+      ],
+      [
+        6,
+        "B",
+        []
+      ],
+      [
+        7,
+        "A",
+        []
+      ],
+      [
+        8,
+        "B",
+        []
+      ],
+      [
+        9,
+        "A",
+        []
+      ],
+      [
+        10,
+        "B",
+        []
+      ],
+      [
+        11,
+        "A",
+        []
+      ],
+      [
+        12,
+        "B",
+        []
+      ],
+      [
+        13,
+        "A",
+        []
+      ],
+      [
+        14,
+        "B",
+        []
+      ],
+      [
+        15,
+        "A",
+        []
+      ],
+      [
+        16,
+        "B",
+        []
+      ],
+      [
+        17,
+        "A",
+        []
+      ],
+      [
+        18,
+        "B",
+        []
+      ],
+      [
+        19,
+        "A",
+        []
+      ],
+      [
+        20,
+        "B",
+        []
+      ]
+    ],
+    "b": [
+      [
+        0,
+        "B",
+        []
+      ],
+      [
+        1,
+        "A",
+        []
+      ],
+      [
+        1,
+        "A",
+        [
+          "item/grip/shovel/1"
+        ]
+      ],
+      [
+        1,
+        "A",
+        []
+      ],
+      [
+        1,
+        "A",
+        [
+          "item/grip/shovel/1"
+        ]
+      ],
+      [
+        2,
+        "B",
+        [
+          "item/grip/shovel/1"
+        ]
+      ],
+      [
+        3,
+        "A",
+        [
+          "item/grip/shovel/1"
+        ]
+      ],
+      [
+        3,
+        "A",
+        []
+      ],
+      [
+        3,
+        "A",
+        [
+          "item/grip/shovel/1"
+        ]
+      ],
+      [
+        4,
+        "B",
+        [
+          "item/grip/shovel/1"
+        ]
+      ],
+      [
+        5,
+        "A",
+        [
+          "item/grip/shovel/1"
+        ]
+      ],
+      [
+        6,
+        "B",
+        [
+          "item/grip/shovel/1"
+        ]
+      ],
+      [
+        7,
+        "A",
+        [
+          "item/grip/shovel/1"
+        ]
+      ],
+      [
+        8,
+        "B",
+        [
+          "item/grip/shovel/1"
+        ]
+      ],
+      [
+        9,
+        "A",
+        [
+          "item/grip/shovel/1"
+        ]
+      ],
+      [
+        10,
+        "B",
+        [
+          "item/grip/shovel/1"
+        ]
+      ],
+      [
+        11,
+        "A",
+        [
+          "item/grip/shovel/1"
+        ]
+      ],
+      [
+        12,
+        "B",
+        [
+          "item/grip/shovel/1"
+        ]
+      ],
+      [
+        13,
+        "A",
+        [
+          "item/grip/shovel/1"
+        ]
+      ],
+      [
+        14,
+        "B",
+        [
+          "item/grip/shovel/1"
+        ]
+      ],
+      [
+        15,
+        "A",
+        [
+          "item/grip/shovel/1"
+        ]
+      ],
+      [
+        16,
+        "B",
+        [
+          "item/grip/shovel/1"
+        ]
+      ],
+      [
+        17,
+        "A",
+        [
+          "item/grip/shovel/1"
+        ]
+      ],
+      [
+        18,
+        "B",
+        [
+          "item/grip/shovel/1"
+        ]
+      ],
+      [
+        19,
+        "A",
+        [
+          "item/grip/shovel/1"
+        ]
+      ],
+      [
+        20,
+        "B",
+        [
+          "item/grip/shovel/1"
+        ]
+      ]
+    ]
+  },
+  "images_sha256": {
+    "a-detached.png": "17e45022a145f49276d1b2aa49fba9fe7c389f2d270258bcaabf9e55c5ae3d69",
+    "a-straddling.png": "a011e014523093a48e324b1bc3e27e504021b842f00af0017db43fde2e742f4d",
+    "b-moving.png": "5083a4b9e9b1fc6b0aa084ff779b3e3824fa26e60c80cc891bdea9dfcbe4a0fe",
+    "a-above.png": "dc939621e5b40b8f884f4c15784f33750ef7b6194f9c32eb9cd3666f1a4a04b8"
+  }
+}

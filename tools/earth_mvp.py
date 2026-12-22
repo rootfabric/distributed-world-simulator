@@ -1,0 +1,233 @@
+"""Launch one local Earth session. Only --test enables the LIVE2 control ports."""
+import argparse
+import json
+import os
+from pathlib import Path
+import secrets
+import shutil
+import socket
+import subprocess
+import time
+
+from spatial_lab.earth import Earth, EAST, cell_for
+from spatial_lab.directory import require
+from spatial_lab.world import owner
+
+ROOT = Path(__file__).resolve().parents[1]
+PROFILE = json.loads((ROOT / "config/release/playtest-r1.json").read_text())
+GODOT = "C:/Godot/godot/bin/godot.windows.editor.double.x86_64.exe"
+
+
+def preflight(exe):
+    console = Path(exe).with_suffix(".console.exe") if os.name == "nt" else Path(exe)
+    version = subprocess.check_output([str(console), "--version"], text=True).strip()
+    if version != PROFILE["engine_version"]:
+        raise RuntimeError("Godot double required: "+PROFILE["engine_version"])
+    dest = ROOT / "assets/external/quaternius"
+    copied = False
+    if not dest.is_dir():
+        candidates = [ROOT.parent/"avatar-body-r1/assets/external/quaternius",
+                      Path("C:/distributed-world-simulator/assets/external/quaternius")]
+        if os.getenv("DWS_QUATERNIUS_ASSET_ROOT"):
+            candidates.insert(0, Path(os.environ["DWS_QUATERNIUS_ASSET_ROOT"]))
+        source = next((d for d in candidates if (d/"base_characters").is_dir()
+                       and (d/"animation_library").is_dir()), None)
+        if source is None:
+            raise RuntimeError("Set DWS_QUATERNIUS_ASSET_ROOT to the prepared R3 Quaternius package")
+        shutil.copytree(source, dest)
+        copied = True
+    for asset in ("Superhero_Male_FullBody.gltf", "UAL1_Standard.glb"):
+        if not any(dest.rglob(asset)):
+            raise RuntimeError(f"Missing R3 asset {asset} under {dest}")
+    if copied or not (ROOT / ".godot/global_script_class_cache.cfg").is_file():
+        (ROOT/"artifacts").mkdir(exist_ok=True)
+        with (ROOT/"artifacts/earth-mvp-import.log").open("wb") as log:
+            subprocess.run([str(console), "--headless", "--path", str(ROOT), "--import"],
+                           cwd=ROOT, check=True, stdout=log, stderr=subprocess.STDOUT)
+
+
+def free_port(kind):
+    with socket.socket(socket.AF_INET, kind) as sock:
+        sock.bind(("127.0.0.1", 0))
+        return sock.getsockname()[1]
+
+
+class RangeEarth(Earth):
+    """Keep two fixed owners. USER1 primary is the spawn side, physically on B."""
+    def __init__(self, godot, folder):
+        super().__init__(godot, folder, 100, 1)
+        self.initial = {key: "A" if key == EAST else "B" for key in self.initial}
+        self.last_hands = {}
+
+    def rebalance(self, row):
+        # Do not allocate an automatic third simulation process in this profile.
+        self.policy.status = {"reason": "fixed_pair"}
+
+    def frame(self, msg):
+        super().frame(msg)
+        states = self.directory.snapshot()
+        routes = self.directory.routes()
+        for actor, row in msg["actors"].items():
+            if "carried" not in row:
+                continue
+            key = cell_for(row)
+            role = owner(routes[key])
+            holders = [cell for cell in states.values() if actor in cell["players"]]
+            require(len(holders) == 1 and states[key]["players"][actor]["carried"] == row["carried"],
+                    "EARTH_ACTOR_CARRY_MISMATCH")
+            stamp = (role, row["crossings"], tuple(row["carried"]), row["session_epoch"])
+            if self.last_hands.get(actor) != stamp:
+                self.event("presence", actor=actor, role=role, pid=self.workers[role].proc.pid,
+                           server_tick=msg["tick"], **row)
+                self.last_hands[actor] = stamp
+
+
+class Session:
+    def __init__(self, exe, test=False):
+        self.exe, self.test = exe, test
+        self.head = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
+        self.slot = "earth-pair-" + secrets.token_hex(5)
+        self.folder = ROOT / "artifacts" / self.slot
+        self.folder.mkdir(parents=True)
+        self.udp = free_port(socket.SOCK_DGRAM)
+        self.token = secrets.token_hex(24)
+        self.probe_key = secrets.token_hex(32)
+        self.ports = {}
+        self.processes = {}
+        self.earth = RangeEarth(exe, self.folder / "spatial")
+        print(self.folder, flush=True)
+
+    def start(self, role, *, data_name=None):
+        server = role == "server"
+        data = self.folder / (data_name or role)
+        data.mkdir()
+        env = {k:v for k,v in os.environ.items() if not k.startswith(("DWS_NET_", "DWS_SPATIAL_"))}
+        env.update({k:"0" for k in PROFILE["disabled_environment"]})
+        env.update(PROFILE["server_environment" if server else "client_environment"])
+        env.update(BREAKPOINT_RUNTIME_DISABLED="1", DWS_PLAYTEST_PROFILE=PROFILE["id"],
+                   DWS_EARTH_MVP="1", DWS_PLAYTEST_SOURCE_HEAD=self.head,
+                   DWS_PLAYTEST_DATA_ROOT=str(data), APPDATA=str(data), LOCALAPPDATA=str(data),
+                   USERPROFILE=str(data), HOME=str(data))
+        # The key is private to this session's server and the local operator.
+        env.pop("DWS_EARTH_PROBE_KEY", None)
+        if role in ("server", "a"):
+            env["DWS_EARTH_PROBE_KEY"] = self.probe_key
+        engine = [self.exe, "--path", str(ROOT), "--max-fps", "60", "--disable-vsync"]
+        args = ["--network-debug", "--network-debug-stay-open", "--network-mvp", "--world=earth",
+                "--server-address=127.0.0.1", f"--server-port={self.udp}", f"--instance-id={self.slot}",
+                f"--node-id={self.slot}-{role}", "--network-build-id=earth-mvp-r1",
+                "--network-git-commit=" + self.head]
+        if server:
+            env.update(self.earth.start())
+            root = self.folder / "excavation" if self.test else ROOT / "artifacts/earth-voxel-world-v1"
+            env["DWS_EARTH_VOXEL_ROOT"] = str(getattr(self, "ground_root", root))
+            engine.append("--headless")
+            world = getattr(self, "world_root", data / "world")
+            args += ["--role=dedicated-server", "--product-seam", f"--persistence-root={world}"]
+        else:
+            left = "8,42" if role == "a" else "960,42"
+            engine += ["--windowed", "--resolution", "944x600", "--position", left,
+                       "--rendering-driver", "opengl3"]
+            args += ["--role=game-client", "--player-identity="+role, "--connect-timeout-ms=120000"]
+            if self.test:
+                self.ports[role] = free_port(socket.SOCK_STREAM)
+                args += ["--automation-control", f"--automation-control-token={self.token}",
+                         f"--automation-control-port={self.ports[role]}", f"--automation-control-output-dir={data}"]
+        startup = None
+        if os.name == "nt" and (self.test or server):
+            startup = subprocess.STARTUPINFO()
+            startup.dwFlags |= subprocess.STARTF_USESHOWWINDOW
+            startup.wShowWindow = subprocess.SW_HIDE
+        with (data/"runtime.log").open("wb") as log:
+            proc = subprocess.Popen(engine + ["--"] + args, cwd=ROOT, env=env, stdout=log,
+                                    stderr=subprocess.STDOUT, startupinfo=startup)
+        self.processes[role] = proc
+        if server:
+            self.earth.bind(proc)
+        print(role, proc.pid, flush=True)
+
+    def check(self):
+        if self.earth.error:
+            raise RuntimeError(self.earth.error)
+        for role, proc in self.processes.items():
+            if proc.poll() is not None:
+                raise RuntimeError(f"{role}: exit {proc.returncode}")
+
+    def wait(self, fn, label, seconds=20):
+        end = time.monotonic() + seconds
+        last = None
+        while time.monotonic() < end:
+            self.check()
+            try:
+                if fn():
+                    print(label, flush=True)
+                    return
+            except (OSError, KeyError) as err:
+                last = str(err)
+            time.sleep(.12)
+        raise TimeoutError((label, last))
+
+    def boot(self):
+        self.start("server")
+        log = self.folder / "server/runtime.log"
+        self.wait(lambda: self.ready(log), "M3 ready", 120)
+
+    @staticmethod
+    def ready(log):
+        data = log.read_text(errors="replace")
+        if "SCRIPT ERROR:" in data or "ERROR:" in data:
+            raise RuntimeError(f"Godot startup failed; see {log}")
+        return '"node_ready"' in data
+
+    def close(self):
+        self.earth.expect_disconnect.set()
+        for proc in reversed(list(self.processes.values())):
+            if proc.poll() is None:
+                proc.terminate()
+            proc.wait(timeout=10)
+        if self.earth.thread.ident is not None:
+            self.earth.close()
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--godot", default=GODOT)
+    parser.add_argument("--test", action="store_true")
+    parser.add_argument("--test-houses", action="store_true")
+    parser.add_argument("--test-dig", action="store_true")
+    parser.add_argument("--test-support", action="store_true")
+    parser.add_argument("--station", choices=("deep","far","return","boundary","slope"))
+    parser.add_argument("--test-fabric", action="store_true")
+    parser.add_argument("--test-teleport", action="store_true")
+    parser.add_argument("--test-reset", action="store_true")
+    parser.add_argument("--test-probe", action="store_true")
+    args = parser.parse_args()
+    args.test = args.test or args.test_houses or args.test_dig or args.test_support or args.test_fabric or args.test_probe or args.test_reset or args.test_teleport or bool(args.station)
+    os.environ.pop("DWS_EARTH_TEST_START", None)
+    preflight(args.godot)
+    os.environ["DWS_EARTH_MVP"] = "1"  # inherited by both simulation processes
+    game = Session(args.godot, args.test)
+    try:
+        game.station = args.station
+        if game.station:
+            from earth_world_trial import prepare
+            prepare(game)
+        game.boot()
+        if args.test:
+            from earth_mvp_trial import run
+            run(game, args.test_houses, args.test_dig, args.test_support, args.test_fabric, args.test_probe, args.test_reset, args.test_teleport)
+        else:
+            for client in "ab":
+                game.start(client)
+                log = game.folder / client / "runtime.log"
+                game.wait(lambda: game.ready(log), client+" ready", 150)
+            while any(game.processes[r].poll() is None for r in "ab"):
+                if game.earth.error or game.processes["server"].poll() is not None:
+                    raise RuntimeError(game.earth.error or "Server stopped")
+                time.sleep(.5)
+    finally:
+        game.close()
+
+
+if __name__ == "__main__":
+    main()

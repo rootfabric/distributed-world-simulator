@@ -2,7 +2,9 @@ from __future__ import annotations
 
 import copy
 import json
-import os
+import subprocess
+import tempfile
+from unittest.mock import patch
 import sys
 import unittest
 from pathlib import Path
@@ -52,8 +54,27 @@ class ProposedR3OwnershipProjectionTests(unittest.TestCase):
         return value
 
     def _projection(self) -> tuple[dict, dict, dict, dict[str, dict[str, str]]]:
-        if os.environ.get("GITHUB_ACTIONS") != "true":
-            self.skipTest("live proposed-R3 projection requires GitHub Actions with all remote refs fetched")
+        # Replay the main-owned R3 transition and its first directional
+        # clearance. Live PC0 still audits today's refs in separate CI steps.
+        main = "7351b720bc9a0a6dbe2577dfb37568a853d2f266"
+        original = self._load_git_json(main, "config/control/project-program-registry.v1.json")
+        clearance = self._load_git_json(main, "config/control/directional-watch-clearances.v1.json")["clearances"][0]
+        refs = {"main": main, clearance["producer_branch"]: clearance["reviewed_producer_head"]}
+        for key in LEGACY_PROGRAMS:
+            row = original["programs"][key]["historical_passport_identities"][0]
+            refs[row["branch"]] = row["pinned_head_sha"]
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        tree = Path(directory.name)
+        subprocess.run(["git", "init", "--quiet", str(tree)], check=True)
+        objects = pc._core.git("rev-parse", "--path-format=absolute", "--git-path", "objects")
+        (tree/".git/objects/info/alternates").write_bytes((objects+"\n").encode("utf-8"))
+        for branch, sha in refs.items():
+            subprocess.run(["git","update-ref","refs/remotes/origin/"+branch,sha], cwd=tree, check=True)
+        for module in (pc._core, directional):
+            patcher = patch.object(module, "ROOT", tree)
+            patcher.start()
+            self.addCleanup(patcher.stop)
 
         registry = copy.deepcopy(self._load_main_owned_json("config/control/project-program-registry.v1.json"))
         policy = copy.deepcopy(self._load_main_owned_json("config/control/project-control-policy.v1.json"))
@@ -202,7 +223,7 @@ class ProposedR3OwnershipProjectionTests(unittest.TestCase):
         central = registry["programs"]["T"]
         return pc.audit_program("T", central, registry, policy, ownership)
 
-    def test_live_proposed_r3_standard_and_directional_are_non_red(self):
+    def test_pinned_proposed_r3_standard_and_directional_are_non_red(self):
         registry, policy, ownership, identities = self._projection()
         programs = [
             pc.audit_program(key, central, registry, policy, ownership)
@@ -280,7 +301,7 @@ class ProposedR3OwnershipProjectionTests(unittest.TestCase):
                 nx.get("architecture_compatibility", {}).get("mode"),
             )
 
-    def test_live_proposed_r3_negative_ownership_mutations_fail_closed(self):
+    def test_pinned_proposed_r3_negative_ownership_mutations_fail_closed(self):
         registry, policy, ownership, _ = self._projection()
 
         with self.subTest("remove one T transition"):

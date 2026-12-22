@@ -546,12 +546,7 @@ def evidence_checks(phase1: dict, phase2: dict, receipt: dict, head: str, tree: 
             == p2["authority/a"]["mvp6"]["construction"]["construct_id"]
             == authority["construction_id"]
         )
-        checks["current_state_after_restart"] = (
-            p2["client/a"]["collision_part_count"] == 100
-            and p2["client/b"]["collision_part_count"] == 100
-            and len(p2["client/a"]["current_world_digest"]) == 64
-            and len(p2["client/b"]["current_world_digest"]) == 64
-        )
+        checks["current_state_after_restart"] = recovered_clients_converged(p2)
         checks["initial_graphical_clients_passed"] = initial["a"]["passed"] is True and initial["b"]["passed"] is True
         checks["no_self_acceptance"] = (
             g1["mvp8"]["mvp8_predicate_verified"] is False
@@ -560,6 +555,16 @@ def evidence_checks(phase1: dict, phase2: dict, receipt: dict, head: str, tree: 
     except (KeyError, TypeError, ValueError, IndexError):
         checks["well_formed_mvp8_evidence"] = False
     return checks
+
+
+def recovered_clients_converged(reports: dict) -> bool:
+    a, b = reports["client/a"], reports["client/b"]
+    return (
+        a.get("construction_part_count") == b.get("construction_part_count") == 100
+        and a.get("collision_part_count") == b.get("collision_part_count") == 100
+        and len(a.get("current_world_digest", "")) == 64
+        and a["current_world_digest"] == b.get("current_world_digest")
+    )
 
 
 def negative_controls(phase1: dict, phase2: dict, receipt: dict, head: str, tree: str) -> list[str]:
@@ -593,6 +598,7 @@ def negative_controls(phase1: dict, phase2: dict, receipt: dict, head: str, tree
                 and set(x["receipt"]["checkpoint"]["players"][actor].get("position", {})) >= {"x", "y", "z"}
                 for actor in ("a", "b")
             ),
+            recovered_clients_converged(x["p2"]),
             g2.get("round") == 12,
             len(g2.get("round_history", [])) == 12,
             g2.get("action_counts") == EXPECTED_ACTIONS,
@@ -617,6 +623,8 @@ def negative_controls(phase1: dict, phase2: dict, receipt: dict, head: str, tree
         "duplicate_item_identity": lambda x: x["p2"]["gateway"]["mvp8"]["bounds"]["authority"].update(duplicate_item_identity=True),
         "terminal_overflow": lambda x: x["p2"]["gateway"]["mvp8"]["bounds"]["authority"].update(construction_terminal_commands=17),
         "missing_collision": lambda x: x["p2"]["client/a"].update(collision_part_count=99),
+        "different_world": lambda x: x["p2"]["client/b"].update(current_world_digest="!" * 64),
+        "missing_collider": lambda x: x["p2"]["client/b"].update(collision_part_count=99),
         "lost_build_cycle": lambda x: x["p2"]["gateway"]["mvp8"]["action_counts"].update(BUILD_ADD=1),
         "missing_dig_hit": lambda x: x["p2"]["gateway"]["mvp8"]["dig_hits"].pop(),
         "missing_matter_resync": lambda x: x["p2"]["gateway"]["mvp8"]["matter_resynced"].update(a=False),
@@ -682,7 +690,7 @@ def main() -> int:
         not error
         and checks
         and all(checks.values())
-        and len(negatives) == 14
+        and len(set(negatives)) == 16
         and not fatal_logs
         and not BASE.git("status", "--porcelain", "--untracked-files=no")
     )

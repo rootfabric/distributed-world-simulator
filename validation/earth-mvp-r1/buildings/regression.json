@@ -1,0 +1,105 @@
+{
+  "head": "87bc6d6a071d72643b41b461d0e4dcf9e1a3a054",
+  "run": "earth-pair-7e6a464130",
+  "passed": true,
+  "roles": [
+    "B",
+    "A",
+    "A",
+    "A",
+    "A",
+    "A",
+    "B"
+  ],
+  "clients": {
+    "a": {
+      "crossings": 20,
+      "roundtrips": 10,
+      "items_sha256": "f1a653e2028545f5f9af8822ec13f42536caa506c1ff7acca5cb9ea1f8a24683"
+    },
+    "b": {
+      "crossings": 20,
+      "roundtrips": 10,
+      "items_sha256": "f1a653e2028545f5f9af8822ec13f42536caa506c1ff7acca5cb9ea1f8a24683"
+    }
+  },
+  "wheel_and_orbit": {
+    "orbit": "a",
+    "top": {
+      "active": true,
+      "body": [
+        -4.9999999999185745,
+        -2.1632171773200426e-05,
+        15.83333333261175
+      ],
+      "camera": [
+        -407.32674004000006,
+        10789734.230941372,
+        48.03073657544688
+      ],
+      "third_person": false,
+      "posts": 160,
+      "body_visible": true,
+      "speed_mps": 7800000.0,
+      "clearance_m": 10789734.145503376,
+      "distance_m": 10789734.23851201
+    },
+    "opposite": {
+      "active": true,
+      "body": [
+        -4.9999999999185745,
+        -2.1632171772312248e-05,
+        15.833333332611748
+      ],
+      "camera": [
+        5089716.259116396,
+        -22761564.673923105,
+        -46.26039186913832
+      ],
+      "third_person": false,
+      "posts": 160,
+      "body_visible": true,
+      "speed_mps": 7800000.0,
+      "clearance_m": 10790703.235842671,
+      "distance_m": 23323680.86095238
+    },
+    "back": {
+      "active": true,
+      "body": [
+        -4.999999999918574,
+        -2.163217177342247e-05,
+        15.83333333261175
+      ],
+      "camera": [
+        -2396908.734598305,
+        10621526.416507676,
+        47.743883287614366
+      ],
+      "third_person": false,
+      "posts": 160,
+      "body_visible": true,
+      "speed_mps": 7800000.0,
+      "clearance_m": 10790703.235842895,
+      "distance_m": 10888616.575625185
+    },
+    "descent": {
+      "active": true,
+      "body": [
+        -4.9999999999185745,
+        -2.163217177342247e-05,
+        15.833333332611753
+      ],
+      "camera": [
+        -2215229.100796338,
+        9333462.344763225,
+        44.12501740902859
+      ],
+      "third_person": false,
+      "posts": 160,
+      "body_visible": true,
+      "speed_mps": 7800000.0,
+      "clearance_m": 9489889.435842909,
+      "distance_m": 9592743.984859923
+    }
+  }
+}

@@ -1,0 +1,565 @@
+[
+  {
+    "test": "--test-teleport",
+    "slot": "earth-pair-743d2e7af5",
+    "head": "a14221e2d6fe5662dd0a0b45fc33c421e05d158c",
+    "passed": true,
+    "raw_sha256": "f121f5c1bc9ea8c92d9757c976dee7e4fc90c81f9f99f34a1f015e329e01d442",
+    "processes": {
+      "server": 3416,
+      "a": 24672,
+      "b": 12036
+    },
+    "regions": {
+      "A": 27384,
+      "B": 11244
+    },
+    "logs_without_errors": 5,
+    "trace": [
+      {
+        "command": "tp",
+        "rejected": "TP_SPECTATOR_REQUIRED"
+      },
+      {
+        "command": "tp b",
+        "rejected": "TP_USAGE"
+      },
+      {
+        "blocked": "a",
+        "target": [
+          -4.999987364877347,
+          -3.924969865367785,
+          -11.508176886386652
+        ],
+        "reply": {
+          "error": "TERRAIN",
+          "serial": 1.0,
+          "server_sent_at_ms": 82559.0,
+          "type": "EARTH_TELEPORT_RESULT"
+        }
+      },
+      {
+        "blocked": "a",
+        "target": [
+          18.00000847176097,
+          8.250016118883208,
+          -17.9999830094286
+        ],
+        "reply": {
+          "error": "WALL",
+          "serial": 2.0,
+          "server_sent_at_ms": 83945.0,
+          "type": "EARTH_TELEPORT_RESULT"
+        }
+      },
+      {
+        "teleport": "a",
+        "index": 1,
+        "target": [
+          -5.00002830057703,
+          5.081045999444651,
+          29.282651472952548
+        ],
+        "reply": {
+          "position": {
+            "x": -4.9999716992211045,
+            "y": 5.0810692477971315,
+            "z": 29.28297872556764
+          },
+          "region_id": "region/user1/b",
+          "serial": 3.0,
+          "server_sent_at_ms": 85518.0,
+          "type": "EARTH_TELEPORT_RESULT"
+        },
+        "region": "region/user1/b",
+        "local": {
+          "x": -4.9999716992211045,
+          "y": 0.0,
+          "z": 29.28297872556764
+        },
+        "remote": [
+          -4.9999716992211045,
+          29.28297872556764
+        ],
+        "observer": {
+          "x": 5.0,
+          "y": 0.0,
+          "z": 0.0
+        }
+      },
+      {
+        "teleport": "a",
+        "index": 2,
+        "target": [
+          -4.999980133546013,
+          3.373129143815271,
+          6.970268972768018
+        ],
+        "reply": {
+          "position": {
+            "x": -4.99999156595868,
+            "y": 3.373005773872137,
+            "z": 6.969998386068195
+          },
+          "region_id": "region/user1/a",
+          "serial": 4.0,
+          "server_sent_at_ms": 88484.0,
+          "type": "EARTH_TELEPORT_RESULT"
+        },
+        "region": "region/user1/a",
+        "local": {
+          "x": -4.99999156595868,
+          "y": 0.0,
+          "z": 6.969998386068195
+        },
+        "remote": [
+          -4.99999156595868,
+          6.969998386068195
+        ],
+        "observer": {
+          "x": 5.0,
+          "y": 0.0,
+          "z": 0.0
+        }
+      },
+      {
+        "teleport": "b",
+        "index": 1,
+        "target": [
+          5.000028300478034,
+          5.081045999368642,
+          29.28265147287212
+        ],
+        "reply": {
+          "position": {
+            "x": 4.999971699342581,
+            "y": 5.0810692477971315,
+            "z": 29.28297872556764
+          },
+          "region_id": "region/user1/b",
+          "serial": 1.0,
+          "server_sent_at_ms": 94443.0,
+          "type": "EARTH_TELEPORT_RESULT"
+        },
+        "region": "region/user1/b",
+        "local": {
+          "x": 4.999971699342581,
+          "y": 0.0,
+          "z": 29.28297872556764
+        },
+        "remote": [
+          4.999971699342581,
+          29.28297872556764
+        ],
+        "observer": {
+          "x": -4.99999156595868,
+          "y": 0.0,
+          "z": 6.969998386068195
+        }
+      },
+      {
+        "teleport": "b",
+        "index": 2,
+        "target": [
+          4.999980133547224,
+          3.3731291441939244,
+          6.970268973168686
+        ],
+        "reply": {
+          "position": {
+            "x": 4.999991566080157,
+            "y": 3.373005773872137,
+            "z": 6.969998386068195
+          },
+          "region_id": "region/user1/a",
+          "serial": 2.0,
+          "server_sent_at_ms": 97509.0,
+          "type": "EARTH_TELEPORT_RESULT"
+        },
+        "region": "region/user1/a",
+        "local": {
+          "x": 4.999991566080157,
+          "y": 0.0,
+          "z": 6.969998386068195
+        },
+        "remote": [
+          4.999991566080157,
+          6.969998386068195
+        ],
+        "observer": {
+          "x": -4.99999156595868,
+          "y": 0.0,
+          "z": 6.969998386068195
+        }
+      }
+    ],
+    "presence": [
+      {
+        "role": "B",
+        "pid": 11244,
+        "actor": "a",
+        "crossings": 0,
+        "carried": [],
+        "server_tick": 1488,
+        "x": -5.0,
+        "z": 0.0
+      },
+      {
+        "role": "B",
+        "pid": 11244,
+        "actor": "b",
+        "crossings": 0,
+        "carried": [],
+        "server_tick": 3180,
+        "x": 5.0,
+        "z": 0.0
+      },
+      {
+        "role": "B",
+        "pid": 11244,
+        "actor": "a",
+        "crossings": 0,
+        "carried": [
+          "item/grip/shovel/1"
+        ],
+        "server_tick": 3654,
+        "x": -5.0,
+        "z": 0.0
+      },
+      {
+        "role": "A",
+        "pid": 27384,
+        "actor": "a",
+        "crossings": 1,
+        "carried": [
+          "item/grip/shovel/1"
+        ],
+        "server_tick": 4020,
+        "x": -4.9999716992211045,
+        "z": 29.28297872556764
+      },
+      {
+        "role": "B",
+        "pid": 11244,
+        "actor": "a",
+        "crossings": 2,
+        "carried": [
+          "item/grip/shovel/1"
+        ],
+        "server_tick": 4194,
+        "x": -4.99999156595868,
+        "z": 6.969998386068195
+      },
+      {
+        "role": "A",
+        "pid": 27384,
+        "actor": "b",
+        "crossings": 1,
+        "carried": [],
+        "server_tick": 4554,
+        "x": 4.999971699342581,
+        "z": 29.28297872556764
+      },
+      {
+        "role": "B",
+        "pid": 11244,
+        "actor": "b",
+        "crossings": 2,
+        "carried": [],
+        "server_tick": 4740,
+        "x": 4.999991566080157,
+        "z": 6.969998386068195
+      }
+    ]
+  },
+  {
+    "test": "--test-teleport",
+    "slot": "earth-pair-aa358b2e89",
+    "head": "c04d6ed2fbe65ff2f4209ebc9706ebd5944822fa",
+    "passed": true,
+    "raw_sha256": "7fbde57e1241b98267a7962f5163ae408ead1a4493742ea45a926cde9dd21d5a",
+    "processes": {
+      "server": 30256,
+      "a": 6452,
+      "b": 22456
+    },
+    "regions": {
+      "A": 29604,
+      "B": 7492
+    },
+    "logs_without_errors": 5,
+    "trace": [
+      {
+        "command": "tp",
+        "rejected": "TP_SPECTATOR_REQUIRED"
+      },
+      {
+        "command": "tp b",
+        "rejected": "TP_USAGE"
+      },
+      {
+        "blocked": "a",
+        "target": [
+          -4.999987364877344,
+          -3.9249698653677845,
+          -11.508176886386654
+        ],
+        "reply": {
+          "error": "TERRAIN",
+          "serial": 1.0,
+          "server_sent_at_ms": 74189.0,
+          "type": "EARTH_TELEPORT_RESULT"
+        }
+      },
+      {
+        "blocked": "a",
+        "target": [
+          18.00000847176097,
+          8.250016118883208,
+          -17.999983009428604
+        ],
+        "reply": {
+          "error": "WALL",
+          "serial": 2.0,
+          "server_sent_at_ms": 75539.0,
+          "type": "EARTH_TELEPORT_RESULT"
+        }
+      },
+      {
+        "teleport": "a",
+        "index": 1,
+        "target": [
+          -5.00002830057703,
+          5.081045999444649,
+          29.282651472952544
+        ],
+        "reply": {
+          "position": {
+            "x": -4.9999716992211045,
+            "y": 5.0810692477971315,
+            "z": 29.28297872556764
+          },
+          "serial": 3.0,
+          "server_sent_at_ms": 77073.0,
+          "type": "EARTH_TELEPORT_RESULT"
+        },
+        "region": "region/user1/b",
+        "local": {
+          "x": -4.9999716992211045,
+          "y": 0.0,
+          "z": 29.28297872556764
+        },
+        "remote": [
+          -4.9999716992211045,
+          29.28297872556764
+        ],
+        "observer": {
+          "x": 5.0,
+          "y": 0.0,
+          "z": 0.0
+        }
+      },
+      {
+        "teleport": "a",
+        "index": 2,
+        "target": [
+          -4.999980133546014,
+          3.3731291438152713,
+          6.970268972768018
+        ],
+        "reply": {
+          "position": {
+            "x": -4.99999156595868,
+            "y": 3.373005773872137,
+            "z": 6.969998386068195
+          },
+          "serial": 4.0,
+          "server_sent_at_ms": 79999.0,
+          "type": "EARTH_TELEPORT_RESULT"
+        },
+        "region": "region/user1/a",
+        "local": {
+          "x": -4.99999156595868,
+          "y": 0.0,
+          "z": 6.969998386068195
+        },
+        "remote": [
+          -4.99999156595868,
+          6.969998386068195
+        ],
+        "observer": {
+          "x": 5.0,
+          "y": 0.0,
+          "z": 0.0
+        }
+      },
+      {
+        "teleport": "b",
+        "index": 1,
+        "target": [
+          5.000028300478033,
+          5.081045999368641,
+          29.282651472872118
+        ],
+        "reply": {
+          "position": {
+            "x": 4.999971699342581,
+            "y": 5.0810692477971315,
+            "z": 29.28297872556764
+          },
+          "serial": 1.0,
+          "server_sent_at_ms": 85982.0,
+          "type": "EARTH_TELEPORT_RESULT"
+        },
+        "region": "region/user1/b",
+        "local": {
+          "x": 4.999971699342581,
+          "y": 0.0,
+          "z": 29.28297872556764
+        },
+        "remote": [
+          4.999971699342581,
+          29.28297872556764
+        ],
+        "observer": {
+          "x": -4.99999156595868,
+          "y": 0.0,
+          "z": 6.969998386068195
+        }
+      },
+      {
+        "teleport": "b",
+        "index": 2,
+        "target": [
+          4.999980133547222,
+          3.3731291441939244,
+          6.970268973168686
+        ],
+        "reply": {
+          "position": {
+            "x": 4.999991566080157,
+            "y": 3.373005773872137,
+            "z": 6.969998386068195
+          },
+          "serial": 2.0,
+          "server_sent_at_ms": 89083.0,
+          "type": "EARTH_TELEPORT_RESULT"
+        },
+        "region": "region/user1/a",
+        "local": {
+          "x": 4.999991566080157,
+          "y": 0.0,
+          "z": 6.969998386068195
+        },
+        "remote": [
+          4.999991566080157,
+          6.969998386068195
+        ],
+        "observer": {
+          "x": -4.99999156595868,
+          "y": 0.0,
+          "z": 6.969998386068195
+        }
+      }
+    ],
+    "presence": [
+      {
+        "role": "B",
+        "pid": 7492,
+        "actor": "a",
+        "crossings": 0,
+        "carried": [],
+        "server_tick": 1362,
+        "x": -5.0,
+        "z": 0.0
+      },
+      {
+        "role": "B",
+        "pid": 7492,
+        "actor": "b",
+        "crossings": 0,
+        "carried": [],
+        "server_tick": 3042,
+        "x": 5.0,
+        "z": 0.0
+      },
+      {
+        "role": "B",
+        "pid": 7492,
+        "actor": "a",
+        "crossings": 0,
+        "carried": [
+          "item/grip/shovel/1"
+        ],
+        "server_tick": 3474,
+        "x": -5.0,
+        "z": 0.0
+      },
+      {
+        "role": "A",
+        "pid": 29604,
+        "actor": "a",
+        "crossings": 1,
+        "carried": [
+          "item/grip/shovel/1"
+        ],
+        "server_tick": 3810,
+        "x": -4.9999716992211045,
+        "z": 29.28297872556764
+      },
+      {
+        "role": "B",
+        "pid": 7492,
+        "actor": "a",
+        "crossings": 2,
+        "carried": [
+          "item/grip/shovel/1"
+        ],
+        "server_tick": 3990,
+        "x": -4.99999156595868,
+        "z": 6.969998386068195
+      },
+      {
+        "role": "A",
+        "pid": 29604,
+        "actor": "b",
+        "crossings": 1,
+        "carried": [],
+        "server_tick": 4344,
+        "x": 4.999971699342581,
+        "z": 29.28297872556764
+      },
+      {
+        "role": "B",
+        "pid": 7492,
+        "actor": "b",
+        "crossings": 2,
+        "carried": [],
+        "server_tick": 4530,
+        "x": 4.999991566080157,
+        "z": 6.969998386068195
+      }
+    ]
+  },
+  {
+    "test": "--test",
+    "slot": "earth-pair-8787084e25",
+    "head": "c04d6ed2fbe65ff2f4209ebc9706ebd5944822fa",
+    "passed": true,
+    "raw_sha256": "24667bc9a95b9a0d7bb27f587a010c40459f5a45aac39e7a926c0a6b02cc2d0c",
+    "processes": {
+      "server": 16416,
+      "a": 992,
+      "b": 3920
+    },
+    "regions": {
+      "A": 4780,
+      "B": 25840
+    },
+    "logs_without_errors": 5,
+    "crossings": {
+      "a": 20,
+      "b": 20
+    }
+  }
+]

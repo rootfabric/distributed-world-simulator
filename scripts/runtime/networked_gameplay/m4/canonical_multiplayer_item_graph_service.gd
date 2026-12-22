@@ -1,4 +1,4 @@
-extends "res://scripts/runtime/networked_gameplay/m4/canonical_multiplayer_item_graph_service_p5.gd"
+extends "res://scripts/runtime/networked_gameplay/m4/canonical_multiplayer_grip.gd"
 
 # The ONE existing M4 owner. Legacy setup/commands remain unchanged unless
 # trusted startup explicitly opts in. SM1 gates decide authority; these tables
@@ -18,12 +18,24 @@ var _live_stages6: Dictionary = {}
 var _live_retired6: Dictionary = {}
 var _live_installed6: Dictionary = {}
 
+var spatial_executor = null
+
+func restore_spatial_containers(open: Dictionary, expected_checksum: String) -> bool:
+	for actor in open:
+		if not _inventories.has(actor) or not _containers.has(open[actor]):
+			return false
+	_open_containers = open.duplicate(true)
+	return create_snapshot().checksum == expected_checksum
+
 func configure_live_items(fixture_owner: bool, spatial_validation: bool = true) -> Dictionary:
 	if not _configured or _live_enabled6 or _sandbox_mode or not _inventories.is_empty() or not _ledger.is_empty() or _revision != 0:
 		return _failure("LIVE_ITEM_TRUSTED_BOOTSTRAP_REQUIRED")
 	_live_enabled6 = true
 	_live_spatial6 = spatial_validation
 	_live_fixture_owner6 = fixture_owner
+	# R31b P1: zero-revision native live item policy bootstrap mutates fixture
+	# items; a cached durable chunk must never alias this pre-bootstrap source.
+	_note_r31bp1_state_change()
 	if not fixture_owner:
 		_items.clear()
 		_containers.clear()
@@ -80,6 +92,9 @@ func execute(actor: String, epoch: int, operation: String, kind: String, payload
 	var admitted := _live_epoch_admission6(actor, epoch, kind)
 	if not bool(admitted.get("success", false)): return admitted
 	var existed := _ledger.has(operation)
+	context = _earth_grip_context(kind, payload, context)
+	if spatial_executor != null:
+		return spatial_executor.execute(actor, epoch, operation, kind, payload, context)
 	var result: Dictionary = super.execute(actor, epoch, operation, kind, payload, context)
 	_tag_live_replay6(actor, operation, existed)
 	return result
@@ -117,6 +132,7 @@ func _tag_live_replay6(actor: String, operation: String, existed: bool) -> void:
 	# exact replay must never rewrite another actor's pre-existing ledger row.
 	if _live_enabled6 and not existed and _ledger.has(operation):
 		_ledger[operation]["live_player_id"] = actor
+		_note_replay_projection_mutation()
 
 func _live_phase6(actor: String, gate, transfer: String, purpose: String, token: String = "") -> Dictionary:
 	if not _live_enabled6 or gate == null or _live_gates6.get(actor) != gate:
@@ -274,6 +290,7 @@ func retire_live_item_carry(actor: String, gate, transfer: String, token: String
 	for row in slice["containers"]: _containers.erase(row["container_id"])
 	for row in slice["mounts"]: _mounts.erase(row["mount_id"])
 	for operation in slice["replay"]: _ledger.erase(operation)
+	_note_replay_projection_mutation()
 	_inventories.erase(actor)
 	_open_containers.erase(actor)
 	_live_installed6.erase(actor)
@@ -309,6 +326,7 @@ func install_live_item_carry(actor: String, gate, transfer: String, token: Strin
 	for row in slice["containers"]: _containers[row["container_id"]] = Dictionary(row).duplicate(true)
 	for row in slice["mounts"]: _mounts[row["mount_id"]] = Dictionary(row).duplicate(true)
 	for operation in slice["replay"]: _ledger[operation] = Dictionary(slice["replay"][operation]).duplicate(true)
+	_note_replay_projection_mutation()
 	_open_containers.erase(actor)
 	_live_stages6.erase(actor)
 	_live_installed6[actor] = transfer
@@ -357,6 +375,16 @@ func _execute(actor: String, kind: String, payload: Dictionary, context: Diction
 	return super._execute(actor, kind, payload, context)
 
 func _validate_world_item_interaction(item: Dictionary, context: Dictionary, maximum_distance: float) -> Dictionary:
+	# Both the grip reach check and the subsequent inventory transaction
+	# must see the same settled target, without mutating M4 on rejection.
+	if context.has("physical_target") and not Grips.kind(item).is_empty():
+		item = item.duplicate()
+		item.transform = context.physical_target
+	elif context.has("terrain_y") and not Grips.kind(item).is_empty():
+		item = item.duplicate()
+		var pose := PlayableStateCodec.transform_from_dto(item.transform)
+		pose.origin.y = context.terrain_y
+		item.transform = PlayableStateCodec.create_transform_dto(pose)
 	if not _live_spatial6: return super._validate_world_item_interaction(item, context, maximum_distance)
 	var valid := _validate_authority_context(context)
 	if not bool(valid.get("success", false)): return valid

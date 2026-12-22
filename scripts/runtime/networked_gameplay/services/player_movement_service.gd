@@ -1,5 +1,157 @@
 extends RefCounted
 
+# Registered only by the Earth range in its M3 and client processes.
+static var earth_walls := {}
+static var earth_floor = null
+
+
+# Spatial workers return planar metres walked this tick. Prediction and M3
+# use the same radial frame, body clearance and sweep through the CSG field.
+const CLIMB_SPEED_MPS := 6.0
+const HEAD_M := 1.82
+const STEP_M := 0.34
+const CONTACT_M := 0.001
+
+
+func _body_fits(feet: Vector3, up: Vector3) -> bool:
+	if earth_floor.distance(feet + up * HEAD_M) < -CONTACT_M:
+		return false
+	for h in [0.25, 0.58, 0.91, 1.24, 1.57]:
+		if earth_floor.distance(feet + up * h) < 0.16:
+			return false
+	return true
+
+
+# Locate the last clear point on a bracketing segment. The sign may
+# change more than once in a column with a surface above a tunnel.
+func _contact(feet: Vector3, up: Vector3, height: float, dy: float) -> float:
+	var clear := 0.0
+	var solid := dy
+	for i in 9:
+		var mid := (clear + solid) * 0.5
+		if earth_floor.distance(feet + up * (height + mid)) < 0.0:
+			solid = mid
+		else:
+			clear = mid
+	return clear
+
+
+func _horizontal_step(feet: Vector3, up: Vector3, travel: Vector3, can_step: bool) -> Vector3:
+	var target := feet + travel
+	if earth_floor.distance(target) < -CONTACT_M:
+		if not can_step or earth_floor.distance(target + up * STEP_M) < 0.0:
+			return feet
+		var lift := STEP_M + _contact(target + up * STEP_M, up, 0.0, -STEP_M)
+		target += up * lift
+	if not _body_fits(target, up):
+		return feet
+	return target
+
+
+func project_excavation(old: Dictionary, next: Dictionary, input: Dictionary, dt: float) -> void:
+	if earth_floor == null:
+		return
+	var prev: Dictionary = old.position
+	var pos: Dictionary = next.position
+	var dx := float(pos.x) - float(prev.x)
+	var dz := float(pos.z) - float(prev.z)
+	# Geographic coordinates curve even when neither player is digging.
+	var map = earth_floor.map
+	var local: Basis = map.basis(prev.x, prev.z)
+	var feet: Vector3 = map.point(prev.x, prev.y, prev.z)
+	var up := local.y
+	var travel := local.x * dx + local.z * dz
+	var moving := travel.length_squared() > 1e-16
+	var edited: bool = earth_floor.revision > 0 and earth_floor.near(feet)
+	var vy := float(old.get("velocity", {}).get("y", 0.0))
+	if not edited:
+		if moving and (absf(prev.x) > 120.0 or absf(prev.z) > 120.0):
+			var dest: Vector3 = map.inverse(feet + travel)
+			pos.x = snappedf(dest.x, 0.000001)
+			pos.z = snappedf(dest.z, 0.000001)
+		# Never reset a falling/ascending player to the uncut plane while
+		# the client is still receiving the chunks around the player.
+		# A step off the last edited tile can leave a submillimetre
+		# penetration. Match the contact tolerance used on that tile.
+		if prev.y < -CONTACT_M:
+			next.position = prev.duplicate()
+			next.velocity = {"x":0.0, "y":0.0, "z":0.0}
+		return
+
+	var initial := feet
+	var grounded: bool = earth_floor.distance(feet) <= CONTACT_M and vy <= 0.0
+	if input.get("jump_pressed", false) and prev.y < -CONTACT_M:
+		vy = CLIMB_SPEED_MPS
+	elif grounded:
+		vy = PLAYGROUND_JUMP_SPEED_MPS if input.get("jump_pressed", false) else 0.0
+	else:
+		vy = maxf(-55.0, vy - _gravity_mps2 * dt)
+	var dy := vy * dt
+	# Bound each probe interval well below one 25 cm terrain sample.
+	var steps := maxi(1, ceili(maxf(absf(dy), travel.length()) / 0.10))
+	var step := travel / steps
+	dy /= steps
+	for i in steps:
+		if dy != 0.0:
+			var height := HEAD_M if dy > 0.0 else 0.0
+			if earth_floor.distance(feet + up * (height + dy)) < 0.0:
+				feet += up * _contact(feet, up, height, dy)
+				vy = 0.0
+				dy = 0.0
+			else:
+				feet += up * dy
+		if moving:
+			feet = _horizontal_step(feet, up, step, grounded)
+	if moving and (feet - initial).cross(up).length_squared() > 1e-16:
+		var target: Vector3 = map.inverse(feet)
+		pos.x = snappedf(target.x, 0.000001)
+		pos.z = snappedf(target.z, 0.000001)
+		pos.y = snappedf(target.y, 0.00001)
+	else:
+		pos.x = prev.x
+		pos.z = prev.z
+		pos.y = snappedf(float(prev.y) + (feet - initial).dot(up), 0.00001)
+		next.velocity.x = 0.0
+		next.velocity.z = 0.0
+	next.velocity.y = _canonical_zero(vy)
+
+
+# Only used when a reset can rebuild solid geometry around a body.
+static func clear_of_walls(p: Vector3, height: float, margin := Vector2.ZERO) -> Vector3:
+	for center: Vector2 in earth_walls:
+		if Vector2(p.x,p.z).distance_to(center) > 10.0:
+			continue
+		for box: AABB in earth_walls[center]:
+			if p.y + height <= box.position.y or p.y >= box.end.y:
+				continue
+			if p.x > box.position.x-margin.x and p.x < box.end.x+margin.x and p.z > box.position.z-margin.y and p.z < box.end.z+margin.y:
+				return Vector3(center.x,0.0,center.y+6.0)
+	return p
+
+
+static func slide_walls(before: Vector3, pos: Vector3) -> Vector3:
+	for center: Vector2 in earth_walls:
+		if absf(pos.x - center.x) > 6.0 or absf(pos.z - center.y) > 6.0:
+			continue
+		for box: AABB in earth_walls[center]:
+			# Regional workers supply planar travel before voxel projection.
+			# At depth their provisional y=0 must not collide with a wall above.
+			var feet := before.y if before.y < -CONTACT_M else pos.y
+			if feet + 1.78 <= box.position.y or feet + 0.24 >= box.end.y:
+				continue
+			if before.z > box.position.z and before.z < box.end.z:
+				if before.x <= box.position.x and pos.x > box.position.x:
+					pos.x = box.position.x
+				elif before.x >= box.end.x and pos.x < box.end.x:
+					pos.x = box.end.x
+			if pos.x > box.position.x and pos.x < box.end.x:
+				if before.z <= box.position.z and pos.z > box.position.z:
+					pos.z = box.position.z
+				elif before.z >= box.end.z and pos.z < box.end.z:
+					pos.z = box.end.z
+	return pos
+
+
 const InputSequence = preload("res://scripts/network/simulation/input_sequence.gd")
 const StateCodec = preload("res://scripts/runtime/listen_host/playable_state_codec.gd")
 const SCHEMA := "planet_simulator.player_movement_service.v1"
@@ -9,6 +161,8 @@ const MOVEMENT_DISTANCE_ALLOWANCE_M := 2.0
 const PLAYGROUND_WALK_SPEED_MPS := 6.0
 const PLAYGROUND_RUN_SPEED_MPS := 12.0
 const PLAYGROUND_GRAVITY_MPS2 := 1.62
+# Vertical displacement is relative to the local Earth surface on both prediction and authority.
+var _gravity_mps2 := 9.80665 if OS.get_environment("DWS_EARTH_MVP") == "1" else PLAYGROUND_GRAVITY_MPS2
 const PLAYGROUND_JUMP_SPEED_MPS := 3.6
 const PLAYGROUND_GROUND_HEIGHT_M := 0.0
 const PLAYGROUND_GROUND_EPSILON_M := 0.05
@@ -126,14 +280,25 @@ func _apply_movement(
 		position.y = PLAYGROUND_GROUND_HEIGHT_M
 		velocity.y = PLAYGROUND_JUMP_SPEED_MPS if bool(payload.get("jump_pressed", false)) else 0.0
 	else:
-		velocity.y -= PLAYGROUND_GRAVITY_MPS2 * delta_seconds
+		velocity.y -= _gravity_mps2 * delta_seconds
 	position += velocity * delta_seconds
+	if not earth_walls.is_empty():
+		var allowed := slide_walls(previous_position, position)
+		if position.x != allowed.x:
+			velocity.x = 0
+		if position.z != allowed.z:
+			velocity.z = 0
+		position = allowed
 	if position.y < PLAYGROUND_GROUND_HEIGHT_M:
 		position.y = PLAYGROUND_GROUND_HEIGHT_M
 		velocity.y = 0.0
 
 	next["position"] = {"x": position.x, "y": position.y, "z": position.z}
 	next["velocity"] = {"x": velocity.x, "y": velocity.y, "z": velocity.z}
+	if earth_floor != null:
+		project_excavation(record, next, payload, delta_seconds)
+		position = Vector3(next.position.x, next.position.y, next.position.z)
+		velocity = Vector3(next.velocity.x, next.velocity.y, next.velocity.z)
 	next["orientation_yaw"] = look_yaw
 	next["last_input_sequence"] = input_sequence
 	var changed: bool = (
@@ -150,7 +315,7 @@ func _apply_movement(
 		"server_simulation": {
 			"delta_seconds": delta_seconds,
 			"look_pitch": look_pitch,
-			"grounded": position.y <= PLAYGROUND_GROUND_HEIGHT_M + PLAYGROUND_GROUND_EPSILON_M,
+			"grounded": position.y <= PLAYGROUND_GROUND_HEIGHT_M + PLAYGROUND_GROUND_EPSILON_M and (earth_floor == null or is_zero_approx(velocity.y)),
 			"fixed_tick": not require_new_sequence,
 		},
 	})
@@ -183,7 +348,7 @@ func get_report() -> Dictionary:
 		"playground_authority": "SERVER_SIMULATED_INPUT_INTENT",
 		"walk_speed_mps": PLAYGROUND_WALK_SPEED_MPS,
 		"run_speed_mps": PLAYGROUND_RUN_SPEED_MPS,
-		"gravity_mps2": PLAYGROUND_GRAVITY_MPS2,
+		"gravity_mps2": _gravity_mps2,
 		"jump_speed_mps": PLAYGROUND_JUMP_SPEED_MPS,
 	}
 

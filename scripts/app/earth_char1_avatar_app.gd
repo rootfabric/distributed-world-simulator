@@ -1,0 +1,1331 @@
+extends "res://scripts/app/earth_p3_resource_mining_app.gd"
+
+const EarthLocalAvatarPresenterScript = preload(
+	"res://scripts/characters/runtime/earth_local_avatar_presenter.gd"
+)
+const EarthNetworkAvatarPresenterScript = preload(
+	"res://scripts/characters/runtime/earth_network_avatar_presenter.gd"
+)
+
+const RangeView = preload("res://scripts/world/earth/earth_mvp_range.gd")
+const FreeCamera = preload("res://scripts/world/earth/earth_mvp_free_camera.gd")
+const RangeHud = preload("res://scripts/world/earth/earth_mvp_hud.gd")
+const Buildings = preload("res://scripts/world/earth/earth_buildings.gd")
+const Pickaxe = preload("res://scripts/world/earth/earth_pickaxe.gd")
+var _buildings: Buildings
+const DigView = preload("res://scripts/world/earth/earth_dig_view.gd")
+const Excavation = preload("res://scripts/world/earth/earth_excavation.gd")
+var _dig_view: DigView
+var _dig_action := false
+var _dig_feedback := ""
+var _dig_feedback_ms := 0
+const Probe = preload("res://scripts/world/earth/earth_probe.gd")
+const Pistol = preload("res://scripts/world/earth/earth_probe_pistol.gd")
+const Rounds = preload("res://scripts/world/earth/earth_probe_view.gd")
+var _first_probe: Pistol
+var _rounds: Rounds
+var _probe_setting := 2
+var _probe_next := 0
+var _probe_notice := ""
+var _probe_until := 0
+var _first_pick: Pickaxe
+var _pick_time := -1000
+var _pick_due := 0
+var _last_swing := {}
+var _swing_at := 0
+var _range: RangeView
+var _range_hud: RangeHud
+var _flight: FreeCamera
+var char1_avatar_presentation
+var _char1_setup_error := ""
+var _char1_third_person_camera: Camera3D
+var _char1_third_person := false
+var _char1_camera_toggles := 0
+var _body_pose := {"crouch": false, "lean": 0, "held": false, "light": false, "pitch": 0.0}
+const Grips = preload("res://scripts/characters/grip_profiles.gd")
+var _carry_items := {}
+var _carriers := {}
+var _pick_users := {}
+var _last_grip_result := {}
+var _last_pose := {}
+var _last_pose_ms := -1000
+var _keyboard_velocity := Vector2.ZERO
+var _lamp_request := ""
+var _lamp_desired := false
+var _playtest_peer_layer: CanvasLayer
+var _playtest_peer_hint: Label
+var _playtest_hint_at := 0
+
+# R3C.2: visual-only cache. Untracked remote slots never become canonical
+# players, active presenter counts, ownership records or durable replay.
+const R3C2_MAX_RETAINED_REMOTE_VISUALS := 2
+var _r3c2_visual_prewarm_enabled := false
+var _r3c2_prewarmed_remote_presenter
+var _r3c2_retained_remote_presenters: Dictionary = {}
+var _r3c2_prewarm_ms := 0.0
+var _r3c2_visual_reuses := 0
+
+
+func _ready() -> void:
+	super._ready()
+	if not initialized or not presentation_enabled:
+		return
+	char1_avatar_presentation = EarthLocalAvatarPresenterScript.new()
+	char1_avatar_presentation.name = "CHAR1LocalAvatar"
+	add_child(char1_avatar_presentation)
+	var options: Dictionary = runtime_world_definition.get("options", {})
+	var setup_result: Dictionary = char1_avatar_presentation.setup(
+		earth_world,
+		earth_explorer,
+		String(options.get("avatar_character_id", ""))
+	)
+	if not bool(setup_result.get("success", false)):
+		_char1_setup_error = String(
+			setup_result.get("error_code", "CHAR1_SETUP_FAILED")
+		)
+		char1_avatar_presentation.queue_free()
+		char1_avatar_presentation = null
+	# Presentation camera is a child of the same Earth observer frame, not an
+	# alternative gameplay body. Its origin/orientation inherit the existing
+	# floating-origin and player mouse-look without altering authority.
+	if earth_explorer != null and earth_explorer.get_camera() != null:
+		_char1_third_person_camera = Camera3D.new()
+		_char1_third_person_camera.name = "CHAR1ThirdPersonCamera"
+		_char1_third_person_camera.position = Vector3(0.45, 0.40, 3.65)
+		_char1_third_person_camera.rotation.x = -0.28
+		_char1_third_person_camera.fov = 72.0
+		_char1_third_person_camera.near = 0.18
+		_char1_third_person_camera.far = earth_explorer.get_camera().far
+		earth_explorer.add_child(_char1_third_person_camera)
+		set_char1_camera_third_person(false)
+	_mvp_free_camera = runtime_role == "game-client" and OS.get_environment("DWS_EARTH_MVP") == "1"
+	if not _mvp_free_camera and OS.get_environment("DWS_PLAYTEST_PROFILE") == "PLAYTEST_R1_SAFE60":
+		_playtest_peer_layer = CanvasLayer.new()
+		_playtest_peer_layer.layer = 92
+		add_child(_playtest_peer_layer)
+		_playtest_peer_hint = Label.new()
+		_playtest_peer_hint.position = Vector2(320, 90)
+		_playtest_peer_hint.add_theme_color_override("font_color", Color(1.0, 0.92, 0.35))
+		_playtest_peer_hint.add_theme_color_override("font_outline_color", Color.BLACK)
+		_playtest_peer_hint.add_theme_constant_override("outline_size", 4)
+		_playtest_peer_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_playtest_peer_layer.add_child(_playtest_peer_hint)
+	# Heavy GLTF/PackedScene instantiation is a loading responsibility.
+	# Do it before the client can reach CONNECTING->CONNECTED. A later
+	# session_ready only rebinds the same read-only visual to a new NX5
+	# interpolator; nothing here changes the M3 replica or transport owner.
+	_r3c2_visual_prewarm_enabled = (
+		runtime_role == "game-client"
+		and OS.get_environment("DWS_NET_R3C2_AVATAR_PREWARM") == "1"
+	)
+	if _r3c2_visual_prewarm_enabled:
+		var started_us := Time.get_ticks_usec()
+		var candidate = _create_m3_remote_player_presenter()
+		candidate.name = "R3C2PrewarmedRemoteAvatar"
+		candidate.visible = false
+		add_child(candidate)
+		var warmed: Dictionary = candidate.prewarm_visual()
+		_r3c2_prewarm_ms = float(Time.get_ticks_usec() - started_us) / 1000.0
+		if bool(warmed.get("success", false)):
+			# A hidden prewarmed visual must not continue idle animation or
+			# interpolation until a canonical peer actually joins.
+			candidate.process_mode = Node.PROCESS_MODE_DISABLED
+			_r3c2_prewarmed_remote_presenter = candidate
+		else:
+			_char1_setup_error = String(warmed.get("error_code", "R3C2_REMOTE_VISUAL_PREWARM_FAILED"))
+			candidate.queue_free()
+
+
+func attach_m3_multiplayer_client(runtime) -> Dictionary:
+	if _flight != null and _mvp_spectator_enabled:
+		_set_mvp_spectator_enabled(false)
+	var result := super.attach_m3_multiplayer_client(runtime)
+	if not result.success or not _mvp_free_camera:
+		return result
+	if _range == null:
+		_range = RangeView.new()
+		_range.name = "EarthRange"
+		add_child(_range)
+		_range.setup(earth_world, _mvp_surface_anchor_direction, _map_m3_position_to_earth_direction)
+		_flight = FreeCamera.new()
+		_flight.name = "SpectatorCamera"
+		_range.add_child(_flight)
+		_buildings = Buildings.new()
+		_range.add_child(_buildings)
+		_buildings.setup(false)
+		_dig_view = DigView.new()
+		_range.add_child(_dig_view)
+		_dig_view.setup(earth_world, _range.anchor)
+		_first_pick = Pickaxe.new()
+		earth_explorer.get_camera().add_child(_first_pick)
+		_first_pick.setup(true, char1_avatar_presentation)
+		_first_probe = Pistol.new()
+		_first_probe.hide()
+		earth_explorer.get_camera().add_child(_first_probe)
+		_first_probe.setup(true,char1_avatar_presentation)
+		_rounds = Rounds.new()
+		_range.add_child(_rounds)
+		_range_hud = RangeHud.new()
+		_range_hud.name = "EarthRangeHUD"
+		add_child(_range_hud)
+		if planetary_overlay != null:
+			planetary_overlay.hide()
+			planetary_overlay.set_process_input(false)  # Hidden debug HUD otherwise captures F1.
+		_ux0_identity_label.hide()
+		_ux0_state_label.hide()
+		_ux0_hint_label.hide()
+		_live2_action_label.offset_top = -224
+		_live2_action_label.offset_bottom = -184
+		_i2s_prompt_label.add_theme_color_override("font_outline_color", Color.BLACK)
+		_i2s_prompt_label.add_theme_constant_override("outline_size", 4)
+	Buildings.Movement.earth_floor = runtime.earth_soil
+	if not runtime.earth_soil.rebuilt.is_connected(_dig_view.update_tiles):
+		runtime.earth_soil.rebuilt.connect(_dig_view.update_tiles)
+		runtime.earth_dig_event.connect(_on_dig_event)
+		_dig_view.update_tiles(runtime.earth_soil.tiles)
+	if not runtime.earth_house_frame.is_connected(_buildings.receive):
+		runtime.earth_house_frame.connect(_buildings.receive)
+		runtime.earth_swing.connect(_on_earth_swing)
+		runtime.earth_probe_event.connect(_on_probe)
+		runtime.earth_reset_result.connect(_on_reset)
+		runtime.earth_teleport_result.connect(_on_teleport)
+	for packet in runtime.earth_frames.values():
+		_buildings.receive(packet)
+	if _user1_journey_overlay != null:
+		_user1_journey_overlay.hide()
+	_refresh_ux0_product_hud()
+	return result
+
+
+func _create_m3_remote_player_presenter():
+	# CHAR2 only changes which visual gets created by Earth. The wrapper retains
+	# the exact accepted NX5 interpolation, snapshot and floating-origin logic.
+	var presenter = EarthNetworkAvatarPresenterScript.new()
+	presenter.set_visual_character_id(
+		String(runtime_world_definition.get("options", {}).get(
+			"avatar_character_id", "character/quaternius/regular"
+		))
+	)
+	return presenter
+
+
+func _create_m3_remote_player_presenter_for(logical_id: String):
+	if _r3c2_visual_prewarm_enabled:
+		var retained = _r3c2_retained_remote_presenters.get(logical_id)
+		if retained != null and is_instance_valid(retained):
+			_r3c2_retained_remote_presenters.erase(logical_id)
+			retained.process_mode = Node.PROCESS_MODE_INHERIT
+			retained.set_process(true)
+			retained.visible = true
+			_r3c2_visual_reuses += 1
+			return retained
+		if _r3c2_prewarmed_remote_presenter != null and is_instance_valid(_r3c2_prewarmed_remote_presenter):
+			var warmed = _r3c2_prewarmed_remote_presenter
+			_r3c2_prewarmed_remote_presenter = null
+			warmed.process_mode = Node.PROCESS_MODE_INHERIT
+			warmed.set_process(true)
+			warmed.visible = true
+			_r3c2_visual_reuses += 1
+			return warmed
+	return _create_m3_remote_player_presenter()
+
+
+func _retire_m3_remote_player_presenter(logical_id: String, presenter) -> void:
+	if not _r3c2_visual_prewarm_enabled:
+		super._retire_m3_remote_player_presenter(logical_id, presenter)
+		return
+	if _r3c2_retained_remote_presenters.has(logical_id):
+		var old = _r3c2_retained_remote_presenters[logical_id]
+		if old != null and old != presenter and is_instance_valid(old):
+			old.queue_free()
+	if _r3c2_retained_remote_presenters.size() >= R3C2_MAX_RETAINED_REMOTE_VISUALS:
+		var ids: Array = _r3c2_retained_remote_presenters.keys()
+		ids.sort()
+		var victim_id := String(ids[0])
+		var victim = _r3c2_retained_remote_presenters[victim_id]
+		if victim != null and is_instance_valid(victim):
+			victim.queue_free()
+		_r3c2_retained_remote_presenters.erase(victim_id)
+	# Hide a derived render subtree instead of unloading Quaternius rig and
+	# reloading its GLTF at the next network reconnect (the 3s baseline stall).
+	presenter.visible = false
+	presenter.set_process(false)
+	presenter.process_mode = Node.PROCESS_MODE_DISABLED
+	_r3c2_retained_remote_presenters[logical_id] = presenter
+
+
+func set_char1_camera_third_person(enabled: bool) -> Dictionary:
+	if earth_explorer == null or earth_explorer.get_camera() == null:
+		return {"success": false, "error_code": "CHAR2_CAMERA_NOT_READY"}
+	_char1_third_person = enabled
+	if _char1_third_person_camera != null:
+		_char1_third_person_camera.current = enabled
+	earth_explorer.get_camera().current = not enabled
+	if char1_avatar_presentation != null:
+		char1_avatar_presentation.set_first_person_mode(not enabled)
+	_char1_camera_toggles += 1
+	return {"success": true, "view": "THIRD_PERSON" if enabled else "FIRST_PERSON"}
+
+
+func _input(event: InputEvent) -> void:
+	if _buildings != null and _m3_attached and local_input_enabled and not _mvp_spectator_enabled and not _mvp_inventory_visible and not _live2_build_mode:
+		if _probe_input(event):
+			get_viewport().set_input_as_handled()
+			return
+	if _flight == null or not local_input_enabled or not _mvp_spectator_enabled:
+		return
+	if event is InputEventMouseButton and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+		if event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+			if event.pressed:
+				var amount := absf(event.factor) if event.factor != 0.0 else 1.0
+				_flight.adjust_speed(amount if event.button_index == MOUSE_BUTTON_WHEEL_UP else -amount)
+			get_viewport().set_input_as_handled()
+	elif event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+		_flight.turn(event.relative)
+		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("level_horizon"):
+		get_viewport().set_input_as_handled()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if _flight != null and _mvp_spectator_enabled:
+		if event is InputEventKey and event.keycode not in [KEY_ESCAPE, KEY_F1, KEY_F2, KEY_F3, KEY_F6]:
+			get_viewport().set_input_as_handled()
+		elif event is InputEventMouseButton and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+			get_viewport().set_input_as_handled()
+		return
+	if (runtime_role == "game-client" and local_input_enabled and not _mvp_inventory_visible
+			and not _mvp_spectator_enabled and event is InputEventKey and event.pressed and not event.echo):
+		var actions := {KEY_C: "crouch", KEY_Z: "left", KEY_X: "right", KEY_L: "draw"}
+		var key: int = event.physical_keycode if event.physical_keycode else event.keycode
+		if not _carry_items.is_empty() and key in [KEY_T, KEY_Y]:
+			_command_grip(["throw" if key == KEY_T else "give"])
+			get_viewport().set_input_as_handled()
+			return
+		if actions.has(key):
+			_command_pose([actions[key]])
+			get_viewport().set_input_as_handled()
+			return
+	# V/F7 are presentation-only camera toggles. All gameplay inputs continue
+	# through the existing client prediction -> server movement path.
+	if (
+		runtime_role == "game-client"
+		and event is InputEventKey
+		and event.pressed
+		and not event.echo
+		and event.keycode in [KEY_V, KEY_F7]
+	):
+		set_char1_camera_third_person(not _char1_third_person)
+		get_viewport().set_input_as_handled()
+
+
+func _process(delta: float) -> void:
+	if _flight != null and _mvp_spectator_enabled and local_input_enabled and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+		_flight.fly(delta)
+	super._process(delta)
+	if _range != null:
+		_range.project(earth_world)
+		if is_instance_valid(_mvp_inventory_shell):
+			_mvp_inventory_shell.visible = not _mvp_spectator_enabled
+		_range_hud.visible = not _mvp_inventory_visible
+	_refresh_playtest_peer_hint()
+	if (
+		char1_avatar_presentation == null
+		or not is_instance_valid(char1_avatar_presentation)
+	):
+		return
+	if not _m3_attached:
+		char1_avatar_presentation.apply_explorer_motion()
+	_update_body_pose()
+	char1_avatar_presentation.refresh_projection()
+	if _buildings != null and _m3_attached:
+		_update_picks()
+
+
+func _external_pick(presenter: Node3D) -> Pickaxe:
+	var pick: Pickaxe = presenter.get_node_or_null("EarthPickaxe")
+	if pick == null:
+		pick = Pickaxe.new()
+		pick.name = "EarthPickaxe"
+		presenter.add_child(pick)
+		pick.setup(false)
+	return pick
+
+
+const Reset = preload("res://scripts/world/earth/earth_reset.gd")
+
+
+func _command_teleport(args: Array[String]) -> Dictionary:
+	if not args.is_empty():
+		return {"success":false, "error_code":"TP_USAGE", "output":"Команда tp вызывается без аргументов."}
+	if not _mvp_spectator_enabled or _flight == null or get_viewport().get_camera_3d() != _flight:
+		return {"success":false, "error_code":"TP_SPECTATOR_REQUIRED", "output":"Сначала включите спектатора клавишей F3."}
+	# The camera's parent is the Earth tangent frame. Its global transform
+	# includes the floating render origin and cannot be sent over the wire.
+	if not _m3_attached or not m3_multiplayer_client_runtime.request_earth_teleport(_flight.position):
+		return {"success":false, "error_code":"TP_UNAVAILABLE", "output":"Ожидайте ответа или проверьте подключение к серверу."}
+	return {"success":true, "output":"Точка телепортации отправлена на сервер."}
+
+
+func _on_teleport(packet: Dictionary) -> void:
+	if packet.has("position") and not packet.has("error"):
+		_set_mvp_spectator_enabled(false)
+	elif _range_hud != null and _mvp_spectator_enabled:
+		_range_hud.teleport_refused(packet.get("error", ""))
+
+
+func _command_reset(args: Array[String]) -> Dictionary:
+	if args.is_empty() or args == ["help"]:
+		return {"success":true,"output":Reset.HELP}
+	if args.size() != 1 or args[0].to_lower() not in Reset.SCOPES:
+		return {"success":false,"error_code":"RESET_BAD_SCOPE","output":Reset.HELP}
+	if not _m3_attached:
+		return {"success":false,"error_code":"NOT_ATTACHED","output":"Нет подключения к серверу."}
+	if not _is_operator():
+		return {"success":false,"error_code":"RESET_DENIED","output":"Сброс доступен только игроку A."}
+	if not m3_multiplayer_client_runtime.request_earth_reset(args[0].to_lower()):
+		return {"success":false,"error_code":"RESET_SEND_FAILED","output":"Не удалось отправить запрос."}
+	return {"success":true,"output":"Запрос отправлен на сервер."}
+
+
+func _on_reset(packet: Dictionary) -> void:
+	if not packet.has("error"):
+		if packet.scope != "buildings":
+			_dig_feedback = ""
+		_last_swing.clear()
+		for shot in _rounds.flying.values():
+			shot.ball.queue_free()
+		_rounds.flying.clear()
+	_probe_notice = Reset.describe(packet)
+	_probe_until = Time.get_ticks_msec()+3500
+
+
+func _is_operator() -> bool:
+	return m3_multiplayer_client_runtime.get_local_player_id() == Probe.ADMIN and OS.get_environment(Probe.KEY).length() == 64
+
+
+func _probe_input(event: InputEvent) -> bool:
+	var client = m3_multiplayer_client_runtime
+	if event is InputEventKey and event.pressed and not event.echo and (event.keycode == KEY_F4 or event.physical_keycode == KEY_F4):
+		if not _is_operator():
+			_probe_notice = "Проверочный пистолет доступен администратору"
+			_probe_until = Time.get_ticks_msec()+1800
+			return true
+		if not _carry_for(Probe.ADMIN).grip.is_empty():
+			_probe_notice = "Сначала освободите руки"
+			_probe_until = Time.get_ticks_msec()+1800
+			return true
+		_pick_due = 0
+		client.earth_probe(0.0,-1 if client.probe_mode >= 0 else _probe_setting,false)
+		return true
+	if not _is_operator() or client.probe_mode < 0:
+		return false
+	if event is InputEventMouseButton and event.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
+		if event.pressed:
+			_probe_setting = posmod(_probe_setting+(1 if event.button_index == MOUSE_BUTTON_WHEEL_UP else -1),Probe.TestRange.WEIGHT.size())
+			client.earth_probe(0.0,_probe_setting,false)
+		return true
+	if event is InputEventKey and event.pressed and event.keycode >= KEY_0 and event.keycode <= KEY_9:
+		client.earth_probe(0.0,-1,false)
+	return false
+
+
+func _external_probe(presenter: Node3D) -> Pistol:
+	var gun: Pistol = presenter.get_node_or_null("EarthProbe")
+	if gun == null:
+		gun = Pistol.new()
+		gun.name = "EarthProbe"
+		gun.hide()
+		presenter.add_child(gun)
+		gun.setup(false)
+	return gun
+
+
+func _on_probe(packet: Dictionary) -> void:
+	if packet.kind == "mode":
+		return
+	var gun = _first_probe
+	if _is_operator():
+		if _char1_third_person:
+			gun = _external_probe(char1_avatar_presentation)
+		if packet.kind == "impact":
+			var labels := {"item":"Предмет","soil":"Грунт","miss":"Мимо","debris":"Обломок"}
+			var target := str(labels.get(packet.target,""))
+			if packet.target == "house":
+				target = Buildings.TITLES[int(packet.site)]
+			_probe_notice = "%s    ·    %d Дж" % [target,packet.joules]
+			_probe_until = Time.get_ticks_msec()+1400
+	elif is_instance_valid(_m3_remote_presenters.get(Probe.ADMIN)):
+		gun = _external_probe(_m3_remote_presenters[Probe.ADMIN])
+	_rounds.receive(packet,gun)
+
+
+func _update_picks() -> void:
+	var client = m3_multiplayer_client_runtime
+	var drawn: bool = client.probe_mode >= 0 and _is_operator()
+	var free := not drawn and _pick_users.has(client.get_local_player_id())
+	_first_probe.visible = drawn and not (_mvp_spectator_enabled or _char1_third_person or _mvp_inventory_visible or _live2_build_mode)
+	var external := _external_probe(char1_avatar_presentation)
+	external.aim_pitch = _body_pose.pitch
+	external.visible = drawn and (_mvp_spectator_enabled or _char1_third_person)
+	_first_pick.visible = free and not (_mvp_spectator_enabled or _char1_third_person or _mvp_inventory_visible or _live2_build_mode)
+	_external_pick(char1_avatar_presentation).visible = free and (_mvp_spectator_enabled or _char1_third_person)
+	for id in _m3_remote_presenters:
+		var remote = _m3_remote_presenters[id]
+		if is_instance_valid(remote):
+			var remote_drawn: bool = id == Probe.ADMIN and client.probe_mode >= 0
+			_external_pick(remote).visible = not remote_drawn and _pick_users.has(id)
+			if id == Probe.ADMIN:
+				_external_probe(remote).visible = remote_drawn
+	if _pick_due and Time.get_ticks_msec() >= _pick_due:
+		_pick_due = 0
+		if _mvp_spectator_enabled or _mvp_inventory_visible or _live2_build_mode:
+			return
+		if _dig_action and _carry_for(client.get_local_player_id()).grip == "shovel":
+			client.earth_strike(float(_body_pose.pitch), "shovel")
+		elif free and not _dig_action:
+			client.earth_strike(float(_body_pose.pitch))
+
+
+func _command_live2_primary(args: Array[String]) -> Dictionary:
+	if _buildings == null or _live2_build_mode or _mvp_inventory_visible:
+		return super._command_live2_primary(args)
+	if _mvp_spectator_enabled:
+		return _spectator_blocked()
+	if not _m3_attached:
+		return {"success":false, "error_code":"NOT_ATTACHED"}
+	if _is_operator() and m3_multiplayer_client_runtime.probe_mode >= 0:
+		var ms := Time.get_ticks_msec()
+		if ms >= _probe_next:
+			_probe_next = ms+roundi(Probe.TestRange.INTERVAL*1000)
+			m3_multiplayer_client_runtime.earth_probe(_body_pose.pitch,m3_multiplayer_client_runtime.probe_mode,true)
+		return {"success":true,"output":""}
+	var held := _carry_for(m3_multiplayer_client_runtime.get_local_player_id())
+	if held.grip != "shovel" and not _pick_users.has(m3_multiplayer_client_runtime.get_local_player_id()):
+		return {"success":false, "error_code":"PICK_HANDS_BUSY", "output":"Выберите кирку или лопату на панели"}
+	var now := Time.get_ticks_msec()
+	if now - _pick_time < (Excavation.INTERVAL if _dig_action else Buildings.INTERVAL_MS):
+		return {"success":true, "output":""}
+	_pick_time = now
+	_dig_action = held.grip == "shovel"
+	if _dig_action:
+		_pick_due = now + 240
+		char1_avatar_presentation.swing_shovel()
+	else:
+		_pick_due = now + 150
+		_first_pick.swing()
+		_external_pick(char1_avatar_presentation).swing()
+	return {"success":true, "output":""}
+
+
+func _on_dig_event(event: Dictionary) -> void:
+	if event.has("reject"):
+		_dig_feedback = {"AIM_DOWN":"Направьте лопату вниз",
+			"TOO_FAR":"Подойдите ближе", "SAVE_FAILED":"Ошибка сохранения грунта"}.get(event.reject, "Не удалось выкопать")
+	elif event.actor == m3_multiplayer_client_runtime.get_local_player_id():
+		_dig_feedback = "Глубина %.2f м   ·   Пробел + WASD   Выбраться" % event.depth_m
+	else:
+		var remote = _m3_remote_presenters.get(event.actor)
+		if is_instance_valid(remote):
+			remote.swing_shovel()
+		return
+	_dig_feedback_ms = Time.get_ticks_msec()
+
+
+func _dig_status(_args: Array[String]) -> Dictionary:
+	if _dig_view == null or not _m3_attached:
+		return {"success":false, "error_code":"NOT_ATTACHED"}
+	var soil: Excavation = m3_multiplayer_client_runtime.earth_soil
+	var peers := {}
+	for id in _m3_remote_presenters:
+		var remote = _m3_remote_presenters[id]
+		if is_instance_valid(remote):
+			peers[id] = remote._presented_vertical_offset_m
+	var pos := _m3_local_planar_position
+	var report := {"revision":soil.revision, "geometry":soil.checksum, "cuts":soil.active_cuts, "pages":soil.field.pages.size(),
+		"tiles":_dig_view.get_child_count(), "last":soil.last, "feedback":_dig_feedback,
+		"ground":soil.height(pos.x,pos.y,_mvp_local_vertical_offset_m), "local_y":_mvp_local_vertical_offset_m, "peers":peers,
+		"pitch":_body_pose.pitch}
+	return {"success":true,"details":report,"output":JSON.stringify(report)}
+
+
+func _on_earth_swing(event: Dictionary) -> void:
+	var id := String(event.actor)
+	if id == m3_multiplayer_client_runtime.get_local_player_id():
+		_last_swing = event
+		_swing_at = Time.get_ticks_msec()
+	elif is_instance_valid(_m3_remote_presenters.get(id)):
+		_external_pick(_m3_remote_presenters[id]).swing()
+
+
+func _house_status(_args: Array[String]) -> Dictionary:
+	if _buildings == null:
+		return {"success":false, "error_code":"EARTH_HOUSES_NOT_READY"}
+	var client = m3_multiplayer_client_runtime
+	var report := {"buildings":_buildings.reports, "swing":_last_swing, "pitch":_body_pose.pitch,
+		"reset":client.last_reset,"probe":client.probe_mode,"impact":client.probe_result,"rounds":_rounds.flying.size(),
+		"operator":_is_operator(),"first_probe":_first_probe.visible}
+	return {"success":true, "details":report, "output":JSON.stringify(report)}
+
+
+# Shape only the local keyboard stick. Replicated movement still comes from
+# the ordinary fixed-tick service, including airborne motion and gravity.
+func _shape_keyboard_intent(intent: Dictionary, delta: float) -> void:
+	var speed := 1.2 if _body_pose.crouch else (6.0 if intent.sprint else 2.1)
+	var desired := Vector2(intent.move_x, intent.move_z).limit_length() * speed
+	var acceleration := 32.0 if desired.is_zero_approx() else 22.0
+	_keyboard_velocity = _keyboard_velocity.move_toward(desired, acceleration * delta)
+	intent.sprint = intent.sprint and not _body_pose.crouch
+	var maximum := 12.0 if intent.sprint else 6.0
+	intent.move_x = _keyboard_velocity.x / maximum
+	intent.move_z = _keyboard_velocity.y / maximum
+
+
+func _submit_mvp_neutral_input() -> void:
+	_keyboard_velocity = Vector2.ZERO
+	super._submit_mvp_neutral_input()
+
+
+func _update_body_pose() -> void:
+	var client = m3_multiplayer_client_runtime
+	if earth_explorer == null or not _m3_attached or client == null or not client.has_method("send_avatar_pose"):
+		return
+	if not client.avatar_pose_received.is_connected(_on_remote_pose):
+		client.avatar_pose_received.connect(_on_remote_pose)
+	if not _carry_items.is_empty():
+		_body_pose.merge(_carry_for(client.get_local_player_id()), true)
+		for id in _m3_remote_presenters:
+			var remote = _m3_remote_presenters[id]
+			if is_instance_valid(remote) and remote.has_method("set_carry"):
+				remote.set_carry(_carry_for(id))
+	var forward: Vector3 = -earth_explorer.global_basis.z
+	var up: Vector3 = char1_avatar_presentation.global_basis.y
+	_body_pose.pitch = asin(clampf(forward.dot(up), -1.0, 1.0))
+	char1_avatar_presentation.set_body_pose(_body_pose)
+	var now := Time.get_ticks_msec()
+	if now - _last_pose_ms < 100:
+		return
+	var pose := {"crouch": _body_pose.crouch, "lean": _body_pose.lean, "held": _body_pose.held and _carry_items.is_empty(),
+		"pitch_deg": clampi(roundi(rad_to_deg(_body_pose.pitch)), -85, 85)}
+	if pose == _last_pose and now - _last_pose_ms < 600:
+		return
+	if client.send_avatar_pose(pose):
+		_last_pose = pose
+		_last_pose_ms = now
+
+
+func _on_remote_pose(id: String, pose: Dictionary) -> void:
+	var remote = _m3_remote_presenters.get(id)
+	if is_instance_valid(remote) and remote.has_method("set_body_pose"):
+		remote.set_body_pose(pose)
+		if id == Probe.ADMIN and _buildings != null:
+			_external_probe(remote).aim_pitch = deg_to_rad(float(pose.get("pitch_deg",0)))
+
+
+func _command_pose(args: Array[String]) -> Dictionary:
+	if _flight != null and _mvp_spectator_enabled and not args.is_empty() and args[0] != "status":
+		return _spectator_blocked()
+	match args[0] if not args.is_empty() else "status":
+		"crouch": _body_pose.crouch = not _body_pose.crouch
+		"left": _body_pose.lean = 0 if _body_pose.lean == -1 else -1
+		"right": _body_pose.lean = 0 if _body_pose.lean == 1 else 1
+		"draw":
+			if not _carry_items.is_empty():
+				if _body_pose.held:
+					return _command_grip(["drop"])
+				return _command_grip(["pickup", "lamp"])
+			if _body_pose.light:
+				return {"success": false, "error_code": "SWITCH_LAMP_OFF_FIRST"}
+			_body_pose.held = not _body_pose.held
+		"status": pass
+		_: return {"success": false, "error_code": "UNKNOWN_POSE"}
+	var pose := _body_pose.duplicate()
+	if char1_avatar_presentation != null:
+		var host: Dictionary = char1_avatar_presentation.create_report().get("host", {})
+		pose["engine"] = _pose_report(host)
+	return {"success": true, "output": JSON.stringify(pose), "details": pose}
+
+
+func _pose_report(host: Dictionary) -> Dictionary:
+	var engine: Dictionary = host.get("presenter", {}).get("engine", {})
+	return {"animation": engine.get("current_animation", ""), "semantic": engine.get("current_semantic", ""),
+		"body": engine.get("body_pose", {})}
+
+
+func _command_lamp(_args: Array[String]) -> Dictionary:
+	if not _m3_attached or m3_multiplayer_client_runtime == null or not m3_multiplayer_client_runtime.has_method("set_flashlight_async"):
+		return {"success": false, "error_code": "LAMP_CLIENT_NOT_READY"}
+	if not _carry_items.is_empty():
+		return _command_grip(["toggle"])
+	# A second press before the replica arrives reverses the requested state.
+	# Only a server snapshot may actually switch the light.
+	var desired := not _lamp_desired if not _lamp_request.is_empty() else not bool(_body_pose.light)
+	var result: Dictionary = m3_multiplayer_client_runtime.set_flashlight_async(
+		desired, earth_explorer.get_surface_relative_yaw())
+	if result.success:
+		_lamp_request = result.details.operation_id
+		_lamp_desired = desired
+	result["output"] = "Запрос фонаря отправлен" if result.success else result.get("error_code", "")
+	return result
+
+
+func _on_mvp_prediction_updated(
+	predicted_state: Dictionary,
+	presentation_state: Dictionary,
+	report: Dictionary
+) -> void:
+	super._on_mvp_prediction_updated(predicted_state, presentation_state, report)
+	if char1_avatar_presentation != null and not presentation_state.is_empty():
+		char1_avatar_presentation.apply_player_record(presentation_state)
+
+
+func _submit_i2s_command_async(kind: String, payload: Dictionary, operation_id: String = "") -> Dictionary:
+	if kind == "item.pickup" and _carry_items.has(payload.get("item_id", "")) and _i2s_world_runtime != null:
+		var target = _i2s_world_runtime.get_presentation(payload.item_id)
+		if is_instance_valid(target) and target.flight_fraction() < 1.0:
+			return _grip_error("GRIP_IN_FLIGHT", "Предмет ещё в полёте")
+	var result: Dictionary = super._submit_i2s_command_async(kind, payload, operation_id)
+	if result.success and (_carry_items.has(payload.get("item_id", "")) or (_mvp_free_camera and kind in ["inventory.move_slot", "inventory.select_hotbar", "item.drop"])):
+		var pending: Dictionary = _live2_pending_actions[result.operation_id]
+		pending["grip_command"] = kind
+		pending["payload"] = payload.duplicate()
+		pending["session"] = m3_multiplayer_client_runtime.get_local_player_record().get("transport_session_id")
+		_last_grip_result = {"operation_id": result.operation_id, "status": "PENDING"}
+	return result
+
+
+func _on_live2_async_command_result(result: Dictionary) -> void:
+	var op: String = result.get("operation_id", "")
+	var pending: Dictionary = _live2_pending_actions.get(op, {})
+	# A periodic save can reject admission before mutation. Retry that exact
+	# operation only, within this transport session, never errors after commit.
+	if (pending.has("grip_command") and result.get("status") == "REJECTED"
+			and result.get("error_code") == "P1A_WAIT_PRIOR_PERIODIC" and pending.get("attempt", 0) < 3):
+		pending["attempt"] = pending.get("attempt", 0) + 1
+		await get_tree().create_timer(0.16).timeout
+		if (_m3_attached and m3_multiplayer_client_runtime != null and pending.session != null
+				and m3_multiplayer_client_runtime.get_local_player_record().get("transport_session_id") == pending.session
+				and m4_execute_item_command_async(pending.grip_command, pending.payload, op).success):
+			return
+	super._on_live2_async_command_result(result)
+	if _mvp_inventory_shell is EarthPackShell:
+		_mvp_inventory_shell.completed(result)
+	if result.get("operation_id", "") == _last_grip_result.get("operation_id", "pending"):
+		_last_grip_result = {"operation_id": result.operation_id, "status": result.get("status"),
+			"error_code": result.get("error_code", "")}
+	if result.get("operation_id") == _lamp_request and result.get("status") != "SUCCEEDED":
+		_lamp_request = ""
+
+
+func register_runtime_commands(registry, owner_id: String) -> void:
+	super.register_runtime_commands(registry, owner_id)
+	if _mvp_free_camera:
+		_register_command(registry, owner_id, {
+			"id":"player.teleport.spectator", "aliases":["tp","teleport"], "category":"earth",
+			"description":"Перенести своего персонажа в точку камеры спектатора и вернуться в тело.",
+			"usage":"tp"
+		}, _command_teleport)
+		_register_command(registry, owner_id, {
+			"id":"reset", "category":"earth", "description":"Восстановить строения, рельеф или оба слоя. Только игрок A.",
+			"usage":"reset buildings | reset voxels | reset all"
+		}, _command_reset)
+		_register_command(registry, owner_id, {
+			"id": "earth.dig", "category": "character", "description": "Состояние воксельной поверхности",
+			"usage": "earth.dig"
+		}, _dig_status)
+		_register_command(registry, owner_id, {
+			"id": "earth.houses", "category": "character", "description": "Состояние зданий полигона",
+			"usage": "earth.houses"
+		}, _house_status)
+		_register_command(registry, owner_id, {
+			"id": "earth.spectator", "category": "character", "description": "Свободная камера над Землёй",
+			"usage": "earth.spectator [status|on|off|move <right> <up> <forward>]"
+		}, _command_free_camera)
+		_register_command(registry, owner_id, {
+			"id": "inventory.pack", "category": "inventory", "description": "Рюкзак и быстрый доступ",
+			"usage": "inventory.pack [status|move <player|hotbar> N <player|hotbar> N|drop <player|hotbar> N]"
+		}, Callable(self, "_command_pack"))
+	_register_command(registry, owner_id, {
+		"id": "character.grip", "category": "character", "description": "Предмет в руках",
+		"usage": "character.grip [status|pickup <lamp|shovel|crate>|throw|give [player]|drop|toggle]"
+	}, Callable(self, "_command_grip"))
+	_register_command(registry, owner_id, {
+		"id": "character.pose", "category": "character", "description": "Поза тела и фонарь",
+		"usage": "character.pose [status|crouch|left|right|draw]"
+	}, Callable(self, "_command_pose"))
+	_register_command(registry, owner_id, {
+		"id": "player.flashlight.toggle", "category": "character", "description": "Переключить фонарь",
+		"usage": "player.flashlight.toggle"
+	}, Callable(self, "_command_lamp"))
+	_register_command(registry, owner_id, {
+		"id": "character.camera.toggle",
+		"description": "Переключить локальную камеру первого/третьего лица.",
+		"usage": "character.camera.toggle",
+		"category": "character",
+	}, Callable(self, "_command_char1_camera_toggle"))
+	_register_command(registry, owner_id, {
+		"id": "character.camera.status",
+		"description": "Показать read-only состояние камеры и локального тела.",
+		"usage": "character.camera.status",
+		"category": "character",
+	}, Callable(self, "_command_char1_camera_status"))
+	_register_command(registry, owner_id, {
+		"id": "character.remote.status",
+		"description": "Read-only remote Quaternius avatars from canonical NX5 snapshots.",
+		"usage": "character.remote.status",
+		"category": "character",
+	}, Callable(self, "_command_char2_remote_avatar_status"))
+	_register_command(registry, owner_id, {
+		"id": "character.remote.visual",
+		"description": "Read-only viewport anchors and target skeleton animation samples.",
+		"usage": "character.remote.visual",
+		"category": "character",
+	}, Callable(self, "_command_char2_remote_visual"))
+	_register_command(registry, owner_id, {
+		"id": "character.avatar.list",
+		"description": "Показать доступные сменные CHAR1 avatar definitions.",
+		"usage": "character.avatar.list",
+		"category": "character",
+	}, Callable(self, "_command_char1_avatar_list"))
+	_register_command(registry, owner_id, {
+		"id": "character.avatar.set",
+		"description": "Сменить локальный production avatar через provider interface.",
+		"usage": "character.avatar.set <character-id>",
+		"category": "character",
+	}, Callable(self, "_command_char1_avatar_set"))
+	_register_command(registry, owner_id, {
+		"id": "character.avatar.status",
+		"description": "Показать состояние CHAR1 avatar host/provider.",
+		"usage": "character.avatar.status",
+		"category": "character",
+	}, Callable(self, "_command_char1_avatar_status"))
+
+func register_runtime_tests(registry, owner_id: String) -> void:
+	super.register_runtime_tests(registry, owner_id)
+	registry.register_test({
+		"id": "character.char1.production_avatar",
+		"description": "CHAR1 local avatar host configured through provider interfaces.",
+		"category": "character",
+	}, Callable(self, "_test_char1_avatar_ready"), owner_id)
+
+func _command_char1_camera_toggle(_arguments: Array[String]) -> Dictionary:
+	var result: Dictionary = set_char1_camera_third_person(not _char1_third_person)
+	if bool(result.get("success", false)):
+		result["output"] = "CHAR1 view: %s" % String(result.get("view", "UNKNOWN"))
+	return result
+
+
+func _command_char1_camera_status(_arguments: Array[String]) -> Dictionary:
+	var data := {
+		"view": "SPECTATOR" if _flight != null and _mvp_spectator_enabled else ("THIRD_PERSON" if _char1_third_person else "FIRST_PERSON"),
+		"local_body_visible": (
+			bool(char1_avatar_presentation.create_report().get("local_body_visible", false))
+			if char1_avatar_presentation != null else false
+		),
+		"remote_presenter_count": _m3_remote_presenters.size(),
+	}
+	return {"success": true, "output": JSON.stringify(data), "details": data}
+
+
+func _command_char2_remote_avatar_status(_arguments: Array[String]) -> Dictionary:
+	var players: Dictionary = {}
+	for player_id_value in _m3_remote_presenters.keys():
+		var player_id := String(player_id_value)
+		var presenter = _m3_remote_presenters.get(player_id)
+		if presenter == null or not is_instance_valid(presenter):
+			continue
+		var full: Dictionary = presenter.get_report()
+		var avatar: Dictionary = full.get("char2_remote_avatar", {})
+		players[player_id] = {
+			"engine": _pose_report(avatar.get("provider_state", {})),
+			"ready": bool(avatar.get("ready", false)),
+			"character_id": String(avatar.get("character_id", "")),
+			"provider_id": String(avatar.get("provider_id", "")),
+			"asset_mode": String(avatar.get("asset_mode", "")),
+			"motion_updates": int(avatar.get("motion_updates", 0)),
+			"legacy_capsule_visible": bool(avatar.get("legacy_capsule_visible", true)),
+			"interpolation_mode": String(full.get("interpolation_mode", "")),
+			"input_authority": false,
+		}
+	var result := {
+		"remote_count": players.size(),
+		"remote_players": players,
+		"protocol_changed": true,
+	}
+	return {"success": true, "output": JSON.stringify(result, "  "), "details": result}
+
+
+func _command_char2_remote_visual(_arguments: Array[String]) -> Dictionary:
+	var players: Dictionary = {}
+	var camera: Camera3D = get_viewport().get_camera_3d()
+	for player_id in _m3_remote_presenters:
+		var presenter = _m3_remote_presenters[player_id]
+		if presenter != null and is_instance_valid(presenter) and presenter.has_method("create_visual_observation"):
+			players[player_id] = presenter.create_visual_observation(camera)
+	return {"success": true, "details": {"players": players}, "output": JSON.stringify(players)}
+
+
+func _on_m3_replica_updated(snapshot: Dictionary) -> void:
+	super._on_m3_replica_updated(snapshot)
+	if (
+		char1_avatar_presentation == null
+		or m3_multiplayer_client_runtime == null
+	):
+		return
+	var local_id: String = (
+		m3_multiplayer_client_runtime.get_local_player_id()
+	)
+	for player_value in snapshot.get("players", []):
+		if not player_value is Dictionary:
+			continue
+		var record: Dictionary = player_value
+		if (
+			String(record.get("logical_player_id", "")) == local_id
+			and bool(record.get("connected", false))
+		):
+			if not _carry_items.is_empty():
+				char1_avatar_presentation.apply_player_record(record)
+				break
+			_body_pose.light = bool(record.get("flashlight_enabled", false))
+			if _body_pose.light == _lamp_desired:
+				_lamp_request = ""
+			if _body_pose.light:
+				_body_pose.held = true
+			char1_avatar_presentation.apply_player_record(record)
+			break
+
+func create_m3_graphical_client_report() -> Dictionary:
+	var report: Dictionary = super.create_m3_graphical_client_report()
+	if _flight != null and _mvp_spectator_enabled:
+		report["spectator_body_visible"] = is_instance_valid(char1_avatar_presentation) and char1_avatar_presentation.is_visible_in_tree()
+	report["char2_network_avatar"] = {
+		"schema": "dws.char2.network_avatar_product.v1",
+		"view_mode": "SPECTATOR" if _flight != null and _mvp_spectator_enabled else ("THIRD_PERSON" if _char1_third_person else "FIRST_PERSON"),
+		"camera_toggles": _char1_camera_toggles,
+		"remote_avatar_count": _m3_remote_presenters.size(),
+		"canonical_owner_created": false,
+		"protocol_changed": true,
+		"r3c2_visual_prewarm": {
+			"enabled": _r3c2_visual_prewarm_enabled,
+			"prewarm_ms": _r3c2_prewarm_ms,
+			"reuses": _r3c2_visual_reuses,
+			"retained_count": _r3c2_retained_remote_presenters.size(),
+			"prewarmed_available": _r3c2_prewarmed_remote_presenter != null,
+		},
+	}
+	report["char1_avatar"] = (
+		char1_avatar_presentation.create_report()
+		if (
+			char1_avatar_presentation != null
+			and is_instance_valid(char1_avatar_presentation)
+		)
+		else {
+			"schema": "planet_simulator.earth_local_avatar_presenter.v1",
+			"ready": false,
+			"last_error_code": _char1_setup_error,
+		}
+	)
+	return report
+
+func prepare_for_unload() -> void:
+	if _r3c2_prewarmed_remote_presenter != null and is_instance_valid(_r3c2_prewarmed_remote_presenter):
+		_r3c2_prewarmed_remote_presenter.queue_free()
+	_r3c2_prewarmed_remote_presenter = null
+	for retained in _r3c2_retained_remote_presenters.values():
+		if retained != null and is_instance_valid(retained):
+			retained.queue_free()
+	_r3c2_retained_remote_presenters.clear()
+	if _char1_third_person_camera != null and is_instance_valid(_char1_third_person_camera):
+		_char1_third_person_camera.queue_free()
+	_char1_third_person_camera = null
+	if (
+		char1_avatar_presentation != null
+		and is_instance_valid(char1_avatar_presentation)
+	):
+		char1_avatar_presentation.shutdown()
+	super.prepare_for_unload()
+
+func _command_char1_avatar_list(
+	_arguments: Array[String]
+) -> Dictionary:
+	if char1_avatar_presentation == null:
+		return {
+			"success": false,
+			"output": "CHAR1 avatar host не готов",
+		}
+	var ids: Array[String] = (
+		char1_avatar_presentation.get_character_ids()
+	)
+	return {
+		"success": true,
+		"output": "\n".join(ids),
+		"character_ids": ids,
+	}
+
+func _command_char1_avatar_set(
+	arguments: Array[String]
+) -> Dictionary:
+	if char1_avatar_presentation == null:
+		return {
+			"success": false,
+			"output": "CHAR1 avatar host не готов",
+		}
+	if arguments.is_empty():
+		return {
+			"success": false,
+			"output": "Использование: character.avatar.set <character-id>",
+		}
+	var result: Dictionary = (
+		char1_avatar_presentation.switch_avatar(arguments[0])
+	)
+	return {
+		"success": bool(result.get("success", false)),
+		"output": (
+			"Avatar: %s"
+			% char1_avatar_presentation.get_active_character_id()
+			if bool(result.get("success", false))
+			else "Avatar switch failed: %s"
+			% String(result.get("error_code", "UNKNOWN"))
+		),
+		"details": result.get("details", {}),
+	}
+
+func _command_char1_avatar_status(
+	_arguments: Array[String]
+) -> Dictionary:
+	var report: Dictionary = (
+		char1_avatar_presentation.create_report()
+		if (
+			char1_avatar_presentation != null
+			and is_instance_valid(char1_avatar_presentation)
+		)
+		else {
+			"ready": false,
+			"last_error_code": _char1_setup_error,
+		}
+	)
+	return {
+		"success": true,
+		"output": JSON.stringify(report, "  "),
+		"char1_avatar": report,
+	}
+
+func _test_char1_avatar_ready() -> Dictionary:
+	var report: Dictionary = (
+		char1_avatar_presentation.create_report()
+		if (
+			char1_avatar_presentation != null
+			and is_instance_valid(char1_avatar_presentation)
+		)
+		else {}
+	)
+	var host: Dictionary = report.get("host", {})
+	var presenter: Dictionary = host.get("presenter", {})
+	var passed := (
+		not report.is_empty()
+		and not String(
+			report.get("active_character_id", "")
+		).is_empty()
+		and bool(presenter.get("configured", false))
+		and int(
+			host.get("catalog", {}).get("character_count", 0)
+		) >= 2
+		and int(
+			host.get("providers", {}).get("provider_count", 0)
+		) >= 2
+	)
+	return {
+		"success": passed,
+		"passed": passed,
+		"output": (
+			"PASS: CHAR1 production avatar"
+			if passed
+			else "FAIL: CHAR1 production avatar"
+		),
+		"char1_avatar": report,
+	}
+
+
+func _refresh_playtest_peer_hint() -> void:
+	if _playtest_peer_hint == null or Time.get_ticks_msec() < _playtest_hint_at:
+		return
+	_playtest_hint_at = Time.get_ticks_msec() + 250
+	var camera := get_viewport().get_camera_3d()
+	if camera == null: return
+	var rows: Array[String] = []
+	for player_id in _m3_remote_presenters:
+		var presenter = _m3_remote_presenters[player_id]
+		if not is_instance_valid(presenter): continue
+		var offset: Vector3 = presenter.global_position - camera.global_position
+		var local: Vector3 = camera.global_transform.basis.inverse() * offset
+		var bearing := rad_to_deg(atan2(local.x, -local.z))
+		var where := "впереди" if absf(bearing) < 25.0 else ("справа" if bearing > 0 else "слева")
+		if absf(bearing) > 135.0: where = "сзади · поверните камеру"
+		rows.append("%s · %.1f м · %s" % [str(player_id), offset.length(), where])
+	_playtest_peer_hint.text = "DWS Playtest R1 · " + ("ожидание второго игрока" if rows.is_empty() else " | ".join(rows))
+
+
+func _on_m4_item_graph_updated(snapshot: Dictionary) -> void:
+	super._on_m4_item_graph_updated(snapshot)
+	if snapshot.is_empty():
+		return
+	_carry_items.clear()
+	_carriers.clear()
+	_pick_users.clear()
+	var active := {}
+	if _mvp_free_camera:
+		for actor in snapshot.inventories:
+			var inv: Dictionary = snapshot.inventories[actor]
+			var keys: Array = inv.get("hotbar", [])
+			var index := int(inv.get("selected_hotbar_index", -1))
+			if index >= 0 and index < keys.size():
+				active[actor] = keys[index]
+	for item in snapshot.get("items", []):
+		var owner: String = item.location.get("player_id", "")
+		if item.definition_id == "item/tool/mining" and active.get(owner) == item.item_id:
+			_pick_users[owner] = true
+		var key := Grips.kind(item)
+		if key.is_empty():
+			continue
+		_carry_items[item.item_id] = item
+		if item.location.kind == "INVENTORY":
+			if _mvp_free_camera and active.get(owner) != item.item_id:
+				continue
+			_carriers[item.location.player_id] = {"grip": key, "held": true,
+				"light": item.get("lit", false), "carry_id": item.item_id}
+
+
+func _carry_for(id: String) -> Dictionary:
+	return _carriers.get(id, {"grip": "", "held": false, "light": false, "carry_id": ""})
+
+
+func _command_pack(args: Array[String]) -> Dictionary:
+	if not _mvp_inventory_shell is EarthPackShell:
+		return {"success": false, "error_code": "BACKPACK_NOT_READY"}
+	return _mvp_inventory_shell.command(args)
+
+
+func _command_mvp_inventory_hotbar_select(args: Array[String]) -> Dictionary:
+	if not _mvp_inventory_shell is EarthPackShell:
+		return super._command_mvp_inventory_hotbar_select(args)
+	if args.size() != 1 or not args[0].is_valid_int() or int(args[0]) < 1 or int(args[0]) > 10:
+		return {"success": false, "error_code": "INVALID_HOTBAR_INDEX"}
+	return _mvp_inventory_shell.select_hotbar(int(args[0]) - 1)
+
+
+func _command_mvp_inventory_drop(args: Array[String]) -> Dictionary:
+	if not _carry_items.is_empty() and _body_pose.held and not _mvp_inventory_visible:
+		return _command_grip(["drop"])
+	return super._command_mvp_inventory_drop(args)
+
+
+func _grip_error(code: String, message: String) -> Dictionary:
+	_show_live2_action_feedback(message, false)
+	return {"success": false, "output": message, "error_code": code}
+
+
+func _facing_recipient() -> String:
+	var best := 0.5
+	var recipient := ""
+	for id in _m3_remote_presenters:
+		var peer = _m3_remote_presenters[id]
+		if not is_instance_valid(peer):
+			continue
+		var delta: Vector3 = peer.global_position - earth_explorer.global_position
+		var cosine := delta.normalized().dot(-earth_explorer.global_basis.z)
+		if cosine > best and delta.length() <= Grips.PASS_RANGE + 0.15:
+			best = cosine
+			recipient = id
+	return recipient
+
+
+func _command_grip(args: Array[String]) -> Dictionary:
+	var action := args[0] if not args.is_empty() else "status"
+	if action == "status":
+		var items := {}
+		for id in _carry_items:
+			var record: Dictionary = _carry_items[id]
+			var target = _i2s_world_runtime.get_presentation(id) if _i2s_world_runtime != null else null
+			items[id] = {"owner": record.location.get("player_id", ""), "lit": record.get("lit", false),
+				"world": is_instance_valid(target) and target.is_visible_in_tree(),
+				"flight_frames": target.flight_frames if is_instance_valid(target) else 0,
+				"flight": target.flight_fraction() if is_instance_valid(target) else 1.0, "transform": record.get("transform", {})}
+			if is_instance_valid(target):
+				items[id].merge(target.terrain_status())
+		var details := {"items": items, "last": _last_grip_result, "carriers": _carriers,
+			"revision": _m4_item_graph_snapshot.get("revision", -1)}
+		return {"success": true, "details": details, "output": JSON.stringify(details)}
+	if _carry_items.is_empty() or not _m3_attached or _mvp_spectator_enabled:
+		return _grip_error("GRIP_NOT_READY", "Предметы недоступны")
+	var held := _carry_for(m3_multiplayer_client_runtime.get_local_player_id())
+	var payload := {"item_id": held.carry_id}
+	var command := "grip." + action
+	match action:
+		"pickup":
+			command = "item.pickup"
+			var requested := args[1] if args.size() > 1 else ""
+			payload.item_id = ""
+			for id in _carry_items:
+				if id == requested or Grips.kind(_carry_items[id]) == requested:
+					payload.item_id = id
+					break
+			if payload.item_id.is_empty():
+				return _grip_error("GRIP_UNKNOWN", "Неизвестный предмет")
+		"drop": command = "item.drop"
+		"give":
+			payload["recipient"] = args[1] if args.size() > 1 else _facing_recipient()
+			if payload.recipient.is_empty():
+				return _grip_error("GRIP_NO_RECIPIENT", "Посмотрите на игрока рядом")
+		"throw", "toggle": pass
+		_: return _grip_error("GRIP_UNKNOWN_ACTION", "Неизвестное действие")
+	if payload.item_id.is_empty():
+		return _grip_error("GRIP_EMPTY", "Сначала подберите предмет")
+	return _submit_i2s_command_async(command, payload)
+
+
+func _display_name_for_definition(definition_id: String) -> String:
+	var key := Grips.kind({"definition_id": definition_id})
+	return Grips.PROFILES[key].title if not key.is_empty() else super._display_name_for_definition(definition_id)
+
+
+func _update_i2s_prompt(target) -> void:
+	super._update_i2s_prompt(target)
+	if _i2s_prompt_label != null and not _carry_items.is_empty():
+		_i2s_prompt_label.offset_top = -184 if _range_hud != null else -209
+		_i2s_prompt_label.offset_bottom = -139 if _range_hud != null else -161
+		if not _mvp_free_camera and _body_pose.held and is_instance_valid(target) and target.has_method("get_canonical_item_id") and _carry_items.has(target.get_canonical_item_id()):
+			_i2s_prompt_label.visible = false
+
+
+func _refresh_ux0_product_hud() -> void:
+	if _range_hud != null:
+		_refresh_range_hud()
+		return
+	super._refresh_ux0_product_hud()
+	if _ux0_hint_label == null or _mvp_inventory_visible or _live2_build_mode or _carry_items.is_empty():
+		return
+	var key: String = _body_pose.get("grip", "")
+	if Grips.PROFILES.has(key):
+		_ux0_hint_label.text = Grips.PROFILES[key].title + "    [T] Бросить    [Y] Передать    [G] Положить"
+		if key == "lamp":
+			_ux0_hint_label.text += "    [F] Свет"
+
+
+func _refresh_range_hud() -> void:
+	var client = m3_multiplayer_client_runtime
+	if client == null:
+		return
+	var camera := get_viewport().get_camera_3d()
+	if camera == null:
+		return
+	var peer_text := "Ожидание второго игрока"
+	for id in _m3_remote_presenters:
+		var remote = _m3_remote_presenters[id]
+		if not is_instance_valid(remote):
+			continue
+		var offset: Vector3 = camera.to_local(remote.global_position)
+		var angle := rad_to_deg(atan2(offset.x, -offset.z))
+		var bearing := "впереди" if absf(angle) < 25 else ("справа" if angle > 0 else "слева")
+		if absf(angle) > 135:
+			bearing = "позади"
+		peer_text = "Игрок %s    ·    %.1f м    ·    %s" % [str(id).to_upper(), offset.length(), bearing]
+		break
+	var key := String(_carry_for(client.get_local_player_id()).grip)
+	var item := String(Grips.PROFILES.get(key, {}).get("title", ""))
+	if _pick_users.has(client.get_local_player_id()):
+		item = "Кирка"
+	elif key == "lamp":
+		item += "     F  Свет"
+	_live2_connection_label.visible = _live2_connection_state != "CONNECTED"
+	var seam: Dictionary = client.get_product_seam_state() if client.has_method("get_product_seam_state") else {}
+	if not _last_swing.is_empty() and Time.get_ticks_msec() - _swing_at < 1450:
+		var site := int(_last_swing.site)
+		peer_text = "Вне досягаемости   ·   Подойдите к стене" if site < 0 else "%s   ·   Отделено частей %d" % [
+			Buildings.TITLES[site], _buildings.reports[site].removed]
+	if _dig_feedback != "" and Time.get_ticks_msec() - _dig_feedback_ms < 2400:
+		peer_text = _dig_feedback
+	if _is_operator() and client.probe_mode >= 0:
+		var n: int = client.probe_mode
+		item = "Проба    %d кг   ·   %d м/с   ·   %d Дж" % [Probe.TestRange.WEIGHT[n],Probe.TestRange.SPEED[n],Probe.energy(n)]
+	if Time.get_ticks_msec() < _probe_until:
+		peer_text = _probe_notice
+	_range_hud.operator = _is_operator()
+	_range_hud.refresh(client.get_local_player_id(), seam, peer_text, item,
+		_mvp_spectator_enabled, camera.global_position.distance_to(earth_explorer.global_position),
+		_char1_third_person, _flight.speed_mps(), _flight.clearance_m)
+
+
+func _set_mvp_spectator_enabled(enabled: bool) -> void:
+	if not _mvp_free_camera:
+		super._set_mvp_spectator_enabled(enabled)
+		return
+	if _flight == null or enabled == _mvp_spectator_enabled or char1_avatar_presentation == null:
+		return
+	if enabled:
+		_set_mvp_inventory_visible(false)
+		_automation_movement_enabled = false
+		_automation_movement_intent.clear()
+		_automation_jump_pending = false
+		_submit_mvp_neutral_input()
+		_clear_i2s_focus()
+		char1_avatar_presentation.set_first_person_mode(false)
+		_pick_due = 0
+		_flight.enter(char1_avatar_presentation, earth_explorer.get_camera(), _range.anchor, earth_world)
+	else:
+		set_char1_camera_third_person(_char1_third_person)
+	_mvp_spectator_enabled = enabled
+	_sync_mvp_input_ownership()
+	_refresh_range_hud()
+
+
+func _command_free_camera(args: Array[String]) -> Dictionary:
+	if _flight == null or char1_avatar_presentation == null or not _m3_attached:
+		return {"success": false, "error_code": "SPECTATOR_NOT_READY"}
+	var op := "status" if args.is_empty() else args[0]
+	match op:
+		"on", "off":
+			_set_mvp_spectator_enabled(op == "on")
+		"move":
+			if not _mvp_spectator_enabled or args.size() != 4:
+				return {"success": false, "error_code": "SPECTATOR_MOVE_REQUIRES_ACTIVE_CAMERA_AND_XYZ"}
+			for axis in args.slice(1):
+				if not axis.is_valid_float() or not is_finite(axis.to_float()) or absf(axis.to_float()) > 1000:
+					return {"success": false, "error_code": "SPECTATOR_BAD_DISTANCE"}
+			_flight.travel(Vector3(args[1].to_float(), args[2].to_float(), args[3].to_float()))
+		"status": pass
+		_: return {"success": false, "error_code": "SPECTATOR_UNKNOWN_ACTION"}
+	var active := get_viewport().get_camera_3d()
+	# Report the same coordinates as tp. A render-origin shift during a terrain
+	# reset can perturb a world-to-local round trip even for a parked camera.
+	var camera := _flight.position if active == _flight else _range.to_local(active.global_position)
+	var body := _range.to_local(char1_avatar_presentation.global_position)
+	var details := {"active": _mvp_spectator_enabled and active == _flight,
+		"teleport": m3_multiplayer_client_runtime.last_teleport,
+		"forward": _vector_to_array(-_flight.basis.z), "up": _vector_to_array(_flight.basis.y),
+		"body": _vector_to_array(body), "camera": _vector_to_array(camera),
+		"third_person": _char1_third_person, "posts": _range.post_count,
+		"body_visible": char1_avatar_presentation.is_visible_in_tree(),
+		"speed_mps": _flight.speed_mps(), "clearance_m": _flight.clearance_m,
+		"distance_m": camera.distance_to(body)}
+	return {"success": true, "details": details, "output": JSON.stringify(details)}
+
+
+# Pointer capture alone cannot protect the body. Block command palette and
+# automation actions too, while retaining read-only avatar and network reports.
+func _register_command(registry, owner_id: String, definition: Dictionary, callback: Callable) -> void:
+	if _mvp_free_camera and (definition.get("category") in ["inventory", "construction", "gameplay"]
+			or definition.id in ["player.interact", "player.flashlight.toggle", "character.avatar.set",
+				"character.camera.toggle", "earth.teleport.biome", "space.teleport.body", "space.frame.set"]):
+		super._register_command(registry, owner_id, definition, _command_body_action.bind(callback))
+	else:
+		super._register_command(registry, owner_id, definition, callback)
+
+
+func _command_body_action(args: Array[String], callback: Callable) -> Dictionary:
+	if _mvp_spectator_enabled:
+		return _spectator_blocked()
+	return callback.call(args)
+
+
+func _spectator_blocked() -> Dictionary:
+	return {"success": false, "error_code": "SPECTATOR_ACTIVE", "output": "F3 — вернуться в тело"}

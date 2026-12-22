@@ -1,0 +1,294 @@
+extends "res://scripts/runtime/networked_gameplay/m4/earth_backpack.gd"
+
+const Grips = preload("res://scripts/characters/grip_profiles.gd")
+const Support = preload("res://scripts/world/earth/earth_grip_support.gd")
+
+
+# M3 has the current voxel window. Its trusted spatial context travels to
+# the M4 owner with the command, separately from all client payload fields.
+func _earth_grip_context(command: String, payload: Dictionary, context: Dictionary) -> Dictionary:
+	if Support.Movement.earth_floor == null or command not in ["item.pickup", "item.drop", "grip.throw", "grip.give"]:
+		return context
+	var item: Dictionary = _items.get(str(payload.get("item_id", "")), {})
+	var key := Grips.kind(item)
+	if key.is_empty() or not _validate_authority_context(context).success:
+		return context
+	var bounds: Vector3 = Grips.PROFILES[key].bounds
+	var origin := _context_vector(context, "interaction_origin")
+	var resolved := context.duplicate()
+	if command == "grip.give":
+		if context.has("recipient_position"):
+			var delta := _context_vector(context,"recipient_position") - _context_vector(context,"player_position")
+			if delta.is_finite() and delta.length() <= Grips.PASS_RANGE:
+				resolved["terrain_blocked"] = not Support.clear_segment(origin,origin+delta)
+		return resolved
+	var pose: Transform3D
+	if command == "item.pickup":
+		if item.location.kind != "WORLD":
+			return context
+		pose = PlayableStateCodec.transform_from_dto(item.transform)
+		var soil = Support.Movement.earth_floor
+		if soil.rigid_items:
+			var id := str(payload.item_id)
+			if not soil.item_poses.has(id):
+				resolved["terrain_blocked"] = true
+				return resolved
+			pose = soil.item_poses[id]
+			resolved["physical_target"] = PlayableStateCodec.create_transform_dto(pose)
+		else:
+			pose.origin.y = Support.center_y(pose, bounds)
+		if origin.distance_to(pose.origin) <= 3.7:
+			resolved["terrain_blocked"] = not Support.clear_segment(origin, pose.origin, str(payload.item_id))
+	else:
+		var reach: float = Grips.PROFILES[key].range if command == "grip.throw" else SANDBOX_DROP_DISTANCE_M
+		var dynamic: bool = Support.Movement.earth_floor.rigid_items
+		if dynamic and command == "grip.throw":
+			reach = 0.55
+		var landing := _server_world_transform(context, reach, bounds.y * 0.5)
+		if not landing.success:
+			return context
+		pose = PlayableStateCodec.transform_from_dto(landing.details.transform)
+		pose.origin.y = origin.y
+		resolved["terrain_blocked"] = not Support.clear_segment(origin, pose.origin)
+		if dynamic:
+			resolved["physical_release"] = PlayableStateCodec.create_transform_dto(pose)
+			return resolved
+		pose.origin.y = Support.center_y(pose, bounds, true)
+		if not is_finite(pose.origin.y):
+			resolved["terrain_blocked"] = true
+			return resolved
+	resolved["terrain_y"] = pose.origin.y
+	return resolved
+
+
+func setup(owner: String, epoch: int, options: Dictionary = {}) -> Dictionary:
+	var result := super.setup(owner, epoch, options)
+	if not result.success or not _sandbox_mode or not options.get("grip_fixtures", false):
+		return result
+	# A fresh range has only the portable R3 props. Remove the old sandbox
+	# crate, test mount and links together, before any player is admitted.
+	if OS.get_environment("DWS_EARTH_MVP") == "1":
+		_items.clear()
+		_containers.clear()
+		_mounts.clear()
+	var fixture_x := {"lamp": -5.0, "shovel": -4.0, "crate": -6.0}
+	var offset := Vector3.ZERO
+	var station := OS.get_environment("DWS_EARTH_TEST_START").split(",")
+	if OS.get_environment("DWS_EARTH_MVP") == "1" and station.size() == 3:
+		offset = Vector3(float(station[0])+5.0, float(station[1]), float(station[2]))
+	for key in fixture_x:
+		var profile: Dictionary = Grips.PROFILES[key]
+		var id: String = profile.definition + "/1"
+		_items[id] = _world_item(id, profile.definition, 1, offset + Vector3(fixture_x[key], profile.bounds.y / 2.0, -1.8))
+	_note_r31bp1_state_change()
+	return _success({"snapshot": create_snapshot()})
+
+# The region receives all portable identities, including stowed ones.
+func earth_carried_ids(actor: String) -> Array:
+	# Derived directly from M4. The target receives references, never a second inventory.
+	var ids: Array = []
+	for id in _inventories.get(actor, {}).get("inventory", []):
+		if not Grips.kind(_items.get(id, {})).is_empty():
+			ids.append(id)
+	return ids
+
+
+# M4 alone adds/removes world bodies. The transform is a release point,
+# not the moving target used to judge pickup distance.
+func earth_world_items() -> Dictionary:
+	var items := {}
+	for id in _items:
+		var item: Dictionary = _items[id]
+		var key := Grips.kind(item)
+		if not key.is_empty() and item.location.kind == "WORLD":
+			items[id] = {"key":key, "at":PlayableStateCodec.transform_from_dto(item.transform),
+				"launch":int(item.get("launch_ms",0))}
+	return items
+
+
+# Keep the vertical interval from each world release to its first support
+# resident. Each focus includes a page of lookahead in the fall direction.
+func add_earth_item_focus(points: Array) -> void:
+	var soil = Support.Movement.earth_floor
+	for id in _items:
+		var item: Dictionary = _items[id]
+		var key := Grips.kind(item)
+		if key.is_empty() or item.location.kind != "WORLD":
+			continue
+		var anchor := PlayableStateCodec.transform_from_dto(item.transform)
+		var p := anchor.origin
+		if soil.rigid_items:
+			if soil.item_poses.has(id):
+				p = soil.item_poses[id].origin
+			points.append(soil.map.point(p.x,p.y,p.z))
+			continue
+		var support := Support.center_y(anchor,Grips.PROFILES[key].bounds)
+		var up: Vector3 = soil.map.basis(p.x,p.z).y
+		var top: Vector3 = soil.map.point(p.x,p.y,p.z)
+		for offset in range(0,ceili(maxf(0.0,p.y-support)),soil.Field.CHUNK):
+			points.append(top-up*offset)
+		points.append(top-up*(p.y-support))
+
+
+func earth_hand_ids(actor: String) -> Array:
+	if not _earth_pack():
+		return earth_carried_ids(actor)
+	var id := _selected_id(actor)
+	return [] if Grips.kind(_items.get(id, {})).is_empty() else [id]
+
+func _hands_busy(actor: String) -> bool:
+	if _earth_pack():
+		return not earth_hand_ids(actor).is_empty()
+	for id in _inventories[actor].inventory:
+		if not Grips.kind(_items[id]).is_empty():
+			return true
+	return false
+
+func _execute(actor: String, command: String, payload: Dictionary, context: Dictionary) -> Dictionary:
+	if _earth_pack():
+		# Mining tools are individual P5 instances even after pickup by a peer.
+		if command in ["item.stack", "item.transfer"]:
+			var target := str(payload.get("target_item_id", "")).strip_edges()
+			if _items.get(target, {}).get("definition_id") == MINING_TOOL_DEFINITION_ID:
+				var source := str(payload.get("source_item_id" if command == "item.stack" else "item_id", ""))
+				if _items.get(source, {}).get("definition_id") == MINING_TOOL_DEFINITION_ID:
+					return _failure("EQUIPMENT_ITEM_MUST_BE_SINGLETON")
+		if command == "item.drop" and (payload.has("source") or payload.has("from_index")):
+			if (typeof(payload.get("source")) != TYPE_STRING
+					or not _valid_slot(payload.source, payload.get("from_index"))
+					or _occupant(actor, payload.source, int(payload.from_index)) != payload.get("item_id")):
+				return _failure("INVENTORY_SLOT_CHANGED")
+		if command == "inventory.move_slot":
+			return _move_slot(actor, payload)
+		if command == "inventory.select_hotbar" and not _valid_slot("hotbar", payload.get("selected_hotbar_index")):
+			return _failure("INVALID_HOTBAR_INDEX")
+	for field in ["source_item_id", "target_item_id"]:
+		var other := str(payload.get(field, "")).strip_edges().to_lower()
+		if not Grips.kind(_items.get(other, {})).is_empty():
+			return _failure("GRIP_SINGLETON_REQUIRED")
+	var id := str(payload.get("item_id", ""))
+	var item: Dictionary = _items.get(id, {})
+	var key := Grips.kind(item)
+	if key.is_empty():
+		return super._execute(actor, command, payload, context)
+	if not _sandbox_mode or not _validate_authority_context(context).success:
+		return _failure("GRIP_AUTHORITY_REQUIRED")
+	if command == "item.pickup":
+		if item.location.kind != "WORLD":
+			return _failure("ITEM_ALREADY_CLAIMED")
+		if not _earth_pack() and _hands_busy(actor):
+			return _failure("GRIP_HANDS_BUSY")
+		if Grips.flight_fraction(item) < 1.0:
+			return _failure("GRIP_IN_FLIGHT")
+		if context.get("terrain_blocked", false):
+			return _failure("ITEM_INTERACTION_OCCLUDED")
+		var spatial := _validate_world_item_interaction(item, context, 3.7)
+		if not spatial.success:
+			return spatial
+		# Only spatially validated pickups can leave WORLD. Prefer a free
+		# shortcut, then fall back to storage without displacing any item.
+		var slot := _free_key(actor) if _earth_pack() else -1
+		var picked := _transfer_to_hotbar_slot(actor, id, 1, slot) if slot >= 0 else _pickup(actor, id, context)
+		if picked.success and slot >= 0:
+			_select_hotbar(actor, slot)
+		if picked.success:
+			item.erase("launch_ms")
+		return picked
+	var access := _owned_item(actor, id)
+	if not access.success:
+		return access
+	if _earth_pack() and command in ["grip.give", "grip.toggle", "grip.throw"] and id != _selected_id(actor):
+		return _failure("GRIP_NOT_SELECTED")
+	match command:
+		"grip.give":
+			return _give(actor, item, payload, context)
+		"grip.toggle":
+			if key != "lamp":
+				return _failure("GRIP_NOT_A_LAMP")
+			item["lit"] = not item.get("lit", false)
+		"item.drop", "grip.throw":
+			if command == "item.drop" and payload.get("quantity", -1) != -1 and payload.quantity != 1:
+				return _failure("INVALID_SPLIT_QUANTITY")
+			var profile: Dictionary = Grips.PROFILES[key]
+			var distance: float = profile.range if command == "grip.throw" else SANDBOX_DROP_DISTANCE_M
+			var landing := _server_world_transform(context, distance, profile.bounds.y / 2.0)
+			if not landing.success:
+				return landing
+			if context.get("terrain_blocked", false):
+				return _failure("ITEM_INTERACTION_OCCLUDED")
+			if context.has("physical_release"):
+				landing.details.transform = context.physical_release
+			elif context.has("terrain_y"):
+				var pose := PlayableStateCodec.transform_from_dto(landing.details.transform)
+				pose.origin.y = context.terrain_y
+				landing.details.transform = PlayableStateCodec.create_transform_dto(pose)
+			_remove_from_inventory(actor, id)
+			item.location = {"kind": "WORLD"}
+			item.transform = landing.details.transform
+			if command == "grip.throw":
+				item["launch_ms"] = Grips.now_ms()
+		_:
+			return _failure("GRIP_SINGLETON_REQUIRED")
+	return _success({"item_id": id, "action": command})
+
+func _give(actor: String, item: Dictionary, payload: Dictionary, context: Dictionary) -> Dictionary:
+	var recipient: String = context.get("recipient", "")
+	if (recipient.is_empty() or recipient == actor or recipient != payload.get("recipient")
+			or not _inventories.has(recipient) or not context.has("recipient_position")):
+		return _failure("GRIP_RECIPIENT_UNAVAILABLE")
+	var origin := _context_vector(context, "player_position")
+	var target := _context_vector(context, "recipient_position")
+	var delta := target - origin
+	if not delta.is_finite() or delta.length() > Grips.PASS_RANGE:
+		return _failure("GRIP_RECIPIENT_TOO_FAR")
+	if delta.length() > 0.25 and delta.normalized().dot(_context_vector(context, "view_direction")) < 0.5:
+		return _failure("GRIP_RECIPIENT_NOT_FACING")
+	var eye := _context_vector(context, "interaction_origin")
+	if context.get("terrain_blocked", false) or _has_world_item_occluder("", eye, eye + delta):
+		return _failure("ITEM_INTERACTION_OCCLUDED")
+	if _hands_busy(recipient):
+		return _failure("GRIP_HANDS_BUSY")
+	if _earth_pack():
+		var key := _free_key(recipient)
+		if key < 0:
+			return _failure("HOTBAR_FULL")
+		_remove_from_inventory(actor, item.item_id)
+		item.location = {"kind": "INVENTORY", "player_id": recipient}
+		_add_to_inventory(recipient, item.item_id)
+		_write_slot(recipient, "hotbar", key, item.item_id)
+		_select_hotbar(recipient, key)
+		return _success({"item_id": item.item_id, "recipient": recipient})
+	var slot := _first_free_inventory_slot(recipient)
+	if slot < 0:
+		return _failure("CONTAINER_FULL")
+	_remove_from_inventory(actor, item.item_id)
+	item.location = {"kind": "INVENTORY", "player_id": recipient, "slot_index": slot}
+	_add_to_inventory(recipient, item.item_id)
+	return _success({"item_id": item.item_id, "recipient": recipient})
+
+func validate_durable_state(value: Dictionary) -> Dictionary:
+	var result := super.validate_durable_state(value)
+	if not result.success:
+		return result
+	var pack: bool = value.snapshot.get("playable_sandbox", false) and OS.get_environment("DWS_EARTH_MVP") == "1"
+	if pack:
+		var valid := _validate_pack_slots(value.snapshot)
+		if not valid.success:
+			return valid
+	var hands := {}
+	for item in value.snapshot.items:
+		var key := Grips.kind(item)
+		if key.is_empty():
+			continue
+		if (item.quantity != 1 or item.location.kind not in ["WORLD", "INVENTORY"]
+				or typeof(item.get("lit", false)) != TYPE_BOOL or (key != "lamp" and item.has("lit"))):
+			return _failure("INVALID_GRIP_ITEM")
+		if item.location.kind == "INVENTORY":
+			var owner: String = item.location.player_id
+			if (not pack and hands.has(owner)) or item.has("launch_ms"):
+				return _failure("INVALID_GRIP_MEMBERSHIP")
+			hands[owner] = true
+		elif (typeof(item.get("launch_ms", 0)) not in [TYPE_FLOAT, TYPE_INT]
+				or not PlayableStateCodec.validate_transform_dto(item.get("transform", {})).success):
+			return _failure("INVALID_GRIP_WORLD")
+	return result

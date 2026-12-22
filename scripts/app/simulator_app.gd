@@ -1,5 +1,6 @@
 extends Node3D
 
+const SmoothTrace = preload("res://scripts/network/smoothness/net_smooth_trace.gd")
 const CommandRegistryScript = preload("res://scripts/core/command_registry.gd")
 const RuntimeTestRegistryScript = preload("res://scripts/core/runtime_test_registry.gd")
 const WorldCatalogScript = preload("res://scripts/core/world_catalog.gd")
@@ -9,6 +10,7 @@ const SimulationClockScript = preload(
 	"res://scripts/simulation/time/simulation_clock.gd"
 )
 const LaunchOptionsScript = preload("res://scripts/runtime/launch_options.gd")
+const ServerFramePacingPolicy = preload("res://scripts/network/smoothness/server_frame_pacing_policy.gd")
 const RuntimeDescriptorScript = preload("res://scripts/runtime/runtime_descriptor.gd")
 const RuntimeRoleScript = preload("res://scripts/runtime/runtime_role.gd")
 const NetworkRuntimeIdentityScript = preload("res://scripts/network/observability/network_runtime_identity.gd")
@@ -108,6 +110,10 @@ var _m7_mode: bool = false
 
 
 func _ready() -> void:
+	var smooth_trace = preload("res://scripts/network/smoothness/net_smooth_trace.gd")
+	smooth_trace.start()
+	if smooth_trace.enabled():
+		add_child(preload("res://scripts/network/smoothness/net_smooth_probe.gd").new())
 	name = "SimulatorApp"
 	get_tree().auto_accept_quit = false
 	launch_options = _parse_launch_options()
@@ -119,6 +125,15 @@ func _ready() -> void:
 	var runtime_role: String = String(
 		launch_options.get("role", RuntimeRoleScript.OFFLINE)
 	)
+	var server_cap: Dictionary = ServerFramePacingPolicy.apply(launch_options)
+	if not bool(server_cap.get("success", false)):
+		push_error("NET_SMOOTH_SERVER_CAP_REJECTED:%s" % String(
+			server_cap.get("error_code", "R31_SERVER_FRAME_CAP_ENGINE_REJECTED")))
+		get_tree().quit(2)
+		return
+	if bool(server_cap.get("details", {}).get("enabled", false)):
+		print("NET_SMOOTH_SERVER_FRAME_CAP_APPLIED cap=%d fixed_tick_hz=60 compact_hz=20" %
+			int(server_cap["details"]["effective"]))
 	presentation_enabled = RuntimeRoleScript.presentation_enabled(runtime_role)
 	local_input_enabled = RuntimeRoleScript.accepts_local_input(runtime_role)
 	set_process_unhandled_input(local_input_enabled)
@@ -315,6 +330,13 @@ func _ready() -> void:
 		developer_console.setup(command_registry, self)
 		developer_console.set_completion_provider(Callable(self, "get_console_completions"))
 		developer_console.console_visibility_changed.connect(_on_console_visibility_changed)
+		if _earth_console_enabled():
+			developer_console.input_line.placeholder_text = "reset buildings   |   reset voxels   |   reset all"
+			developer_console.print_system(EarthReset.HELP)
+			developer_console.print_system("Сброс доступен игроку A. Инвентарь сохраняется.")
+			developer_console.print_system("tp   —   перенестись к камере спектатора (F3) и вернуться в тело.")
+			graphical_game_client_runtime.earth_teleport_result.connect(_on_earth_teleport_result)
+			graphical_game_client_runtime.earth_reset_result.connect(_on_earth_reset_result)
 		system_menu = SystemMenuScript.new()
 		system_menu.name = "SystemMenu"
 		presentation_host.attach_presentation(system_menu)
@@ -394,6 +416,39 @@ func _refresh_runtime_descriptor() -> void:
 func _physics_process(delta: float) -> void:
 	if simulation_clock != null:
 		simulation_clock.advance(delta)
+
+
+const EarthReset = preload("res://scripts/world/earth/earth_reset.gd")
+
+
+func _earth_console_enabled() -> bool:
+	return _m3_mode and graphical_game_client_runtime != null and OS.get_environment("DWS_EARTH_MVP") == "1"
+
+
+func _input(event: InputEvent) -> void:
+	if not event is InputEventKey or not event.pressed or event.echo or not local_input_enabled:
+		return
+	if event.keycode != KEY_F1 and event.physical_keycode != KEY_QUOTELEFT:
+		return
+	if _earth_console_enabled() and developer_console != null and not _shutdown_in_progress:
+		developer_console.set_open(not developer_console.is_open())
+		get_viewport().set_input_as_handled()
+
+
+func _on_earth_teleport_result(packet: Dictionary) -> void:
+	match packet.get("error", ""):
+		"TERRAIN": developer_console.print_system("В этой точке мешает грунт. Переместите камеру в свободное место.")
+		"WALL": developer_console.print_system("В этой точке мешает строение или предмет. Переместите камеру в свободное место.")
+		"BUSY": developer_console.print_system("Сервер занят. Повторите tp через секунду.")
+		"":
+			if packet.has("position"):
+				developer_console.print_system("Персонаж перенесён к камере.")
+				developer_console.set_open(false)
+		_: developer_console.print_system("Сервер отклонил телепортацию.")
+
+
+func _on_earth_reset_result(packet: Dictionary) -> void:
+	developer_console.print_system(EarthReset.describe(packet))
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -1543,9 +1598,45 @@ func get_console_completions(command_line: String, caret_column: int = -1) -> Ar
 	if tokens.size() == 1 and not trailing_space:
 		return command_registry.find_completions(tokens[0])
 	var command_id := String(tokens[0]).to_lower()
+	if not command_registry.has_command(command_id):
+		return []
 	var argument_prefix := "" if trailing_space else String(tokens[-1])
+	var argument_index := tokens.size() - (1 if trailing_space else 2)
+	var candidates: Array[String] = []
+	if argument_index > 0:
+		if command_id == "character.grip" and argument_index == 1 and tokens[1] == "pickup":
+			candidates = ["crate", "lamp", "shovel"]
+		elif command_id == "inventory.pack" and ((argument_index == 1 and tokens[1] in ["move", "drop"])
+				or (argument_index == 3 and tokens[1] == "move")):
+			candidates = ["hotbar", "player"]
+		else:
+			return []
+	elif command_id in ["help", "?"]:
+		return command_registry.find_completions(argument_prefix)
+	else:
+		candidates = _first_argument_choices(command_id)
+	var results: Array[String] = []
+	var prefix := argument_prefix.to_lower()
+	for candidate in candidates:
+		if candidate.to_lower().begins_with(prefix) and not results.has(candidate):
+			results.append(candidate)
+	results.sort()
+	return results
+
+
+func _first_argument_choices(command_id: String) -> Array[String]:
 	var candidates: Array[String] = []
 	match command_id:
+		"reset":
+			candidates.assign(EarthReset.SCOPES)
+		"earth.spectator":
+			candidates = ["status", "on", "off", "move"]
+		"character.grip":
+			candidates = ["status", "pickup", "throw", "give", "drop", "toggle"]
+		"character.pose":
+			candidates = ["status", "crouch", "left", "right", "draw"]
+		"inventory.pack":
+			candidates = ["status", "move", "drop"]
 		"world.load":
 			for world in world_catalog.list_worlds():
 				candidates.append(String(world.get("id", "")))
@@ -1563,16 +1654,7 @@ func get_console_completions(command_line: String, caret_column: int = -1) -> Ar
 		"inventory.debug.grant":
 			for row in get_debug_item_catalog():
 				candidates.append(String(row.get("definition_id", "")))
-		_:
-			var command: Dictionary = command_registry.get_command(command_id)
-			if not command.is_empty() and String(command.get("usage", "")).contains("<"):
-				candidates = []
-	var results: Array[String] = []
-	for candidate in candidates:
-		if argument_prefix.is_empty() or candidate.begins_with(argument_prefix.to_lower()):
-			results.append(candidate)
-	results.sort()
-	return results
+	return candidates
 
 
 func _on_system_menu_visibility_changed(opened: bool) -> void:
@@ -1594,6 +1676,8 @@ func _on_console_visibility_changed(opened: bool) -> void:
 	if current_runtime == null or not is_instance_valid(current_runtime):
 		return
 	if opened:
+		if _earth_console_enabled() and current_runtime.has_method("_submit_mvp_neutral_input"):
+			current_runtime._submit_mvp_neutral_input()
 		_runtime_process_mode_before_console = current_runtime.process_mode
 		_mouse_mode_before_console = Input.mouse_mode
 		current_runtime.process_mode = Node.PROCESS_MODE_DISABLED
@@ -1953,11 +2037,13 @@ func _setup_m5_graphical_acceptance_driver() -> void:
 func _on_graphical_game_client_session_ready(session) -> void:
 	if current_runtime == null or not is_instance_valid(current_runtime):
 		return
+	var started_us := Time.get_ticks_usec()
 	var attached: Dictionary = (
 		_attach_m3_graphical_game_client(current_runtime, session)
 		if _m3_mode
 		else _attach_graphical_game_client(current_runtime, session)
 	)
+	var attached_us := Time.get_ticks_usec()
 	if not bool(attached.get("success", false)):
 		push_error("Graphical game client attach failed: %s" % attached)
 		if _network_debug_stay_open:
@@ -1966,6 +2052,14 @@ func _on_graphical_game_client_session_ready(session) -> void:
 			return
 		request_graceful_shutdown("graphical_game_client_attach_failed", 7)
 	_refresh_runtime_descriptor()
+	if SmoothTrace.enabled():
+		SmoothTrace.emit("r3c2_client_connect_attach", {
+			"attach_ms": float(attached_us - started_us) / 1000.0,
+			"descriptor_ms": float(Time.get_ticks_usec() - attached_us) / 1000.0,
+			"total_ms": float(Time.get_ticks_usec() - started_us) / 1000.0,
+			"world": current_world_id, "m3": _m3_mode,
+			"success": bool(attached.get("success", false)),
+		})
 
 
 func _on_graphical_game_client_connection_state_changed(
@@ -2197,6 +2291,7 @@ func _failure(code: String, message: String) -> Dictionary:
 
 func _exit_tree() -> void:
 	_stop_networked_gameplay_runtimes()
+	preload("res://scripts/network/smoothness/net_smooth_trace.gd").finish()
 	if _runtime_release_blocked:
 		return
 	if current_runtime != null and is_instance_valid(current_runtime):

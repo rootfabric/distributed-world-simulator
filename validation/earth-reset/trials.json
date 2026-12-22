@@ -1,0 +1,617 @@
+{
+  "trial3": {
+    "slot": "earth-pair-79afa49ba2",
+    "head": "1d6c05d505b43202de99515e48ab3ffd760c6aa9",
+    "source_sha256": "5687f4048e5943f18de689b5f6cee5c990c5e06996c951cef4ddc962cbae68a5",
+    "clients": [
+      "a",
+      "b"
+    ],
+    "workers": {
+      "A": 27368,
+      "B": 27280
+    },
+    "m3": 7444,
+    "passed": true,
+    "logs_checked": 5,
+    "states": [
+      {
+        "reset": {
+          "scope": "buildings",
+          "serial": 2.0
+        },
+        "buildings": [
+          {
+            "bakes": 1.0,
+            "broken_joints": 0.0,
+            "count": 560.0,
+            "decks": 0.0,
+            "digest": "836bcb2dcad2dea91ee0b8b7a16e50ac24ed0890014e1a2cbb215af61b029150",
+            "hits": 0.0,
+            "lost": 0.0,
+            "lowest_m": 0.0,
+            "moving": 0.0,
+            "name": "Кирпичный дом",
+            "packed": 0.0,
+            "phase": 0.0,
+            "reactivated": 0.0,
+            "removed": 0.0,
+            "roofs": 0.0,
+            "site": 0.0,
+            "undermined": 0.0
+          },
+          {
+            "bakes": 1.0,
+            "broken_joints": 0.0,
+            "count": 275.0,
+            "decks": 0.0,
+            "digest": "f67014738b529a57a5561088f9a2e79d9a555795c5fd25f119b6decc2126a3cc",
+            "hits": 0.0,
+            "lost": 0.0,
+            "lowest_m": 0.0,
+            "moving": 0.0,
+            "name": "Бетонный дом",
+            "packed": 0.0,
+            "phase": 0.0,
+            "reactivated": 0.0,
+            "removed": 0.0,
+            "roofs": 0.0,
+            "site": 1.0,
+            "undermined": 0.0
+          },
+          {
+            "bakes": 1.0,
+            "broken_joints": 0.0,
+            "count": 699.0,
+            "decks": 0.0,
+            "digest": "74782fed68cd02c325b196dab73abde70d9127efbde840eba75cec46a4aa3dc4",
+            "hits": 0.0,
+            "lost": 0.0,
+            "lowest_m": 0.0,
+            "moving": 0.0,
+            "name": "Башня",
+            "packed": 0.0,
+            "phase": 0.0,
+            "reactivated": 0.0,
+            "removed": 0.0,
+            "roofs": 0.0,
+            "site": 2.0,
+            "undermined": 0.0
+          }
+        ],
+        "soil": {
+          "revision": 1,
+          "geometry": "112eb5e061c30d0b4054a397635615a116318aa05bb94ecf70cc8ce0776858a7",
+          "cuts": 1,
+          "pages": 1,
+          "tiles": 14,
+          "last": {
+            "revision": 1,
+            "actor": "a",
+            "removed": {
+              "matter/soil": 34.0
+            },
+            "x": -4.999994688509734,
+            "z": 6.000001680332,
+            "depth_m": 0.58,
+            "chunk": [
+              -1.0,
+              0.0,
+              0.0
+            ]
+          },
+          "feedback": "Глубина 0.58 м   ·   Пробел + WASD   Выбраться",
+          "ground": -0.58,
+          "local_y": -0.57998,
+          "peers": {
+            "b": 0.0
+          },
+          "pitch": -1.410000000000001
+        },
+        "player": {
+          "x": -5.0,
+          "y": -0.57998,
+          "z": 5.999999759999999
+        }
+      },
+      {
+        "reset": {
+          "scope": "voxels",
+          "serial": 3.0
+        },
+        "buildings": [
+          {
+            "bakes": 3.0,
+            "broken_joints": 3.0,
+            "count": 560.0,
+            "decks": 1.0,
+            "digest": "2eeefdd4106cb4a19d5d4331feda6a960e86a1b266d11e241a35acccd22e2989",
+            "hits": 1.0,
+            "lost": 11.0,
+            "lowest_m": 0.0,
+            "moving": 0.0,
+            "name": "Кирпичный дом",
+            "packed": 1.0,
+            "phase": 0.0,
+            "reactivated": 0.0,
+            "removed": 29.0,
+            "roofs": 2.0,
+            "site": 0.0,
+            "undermined": 0.0
+          },
+          {
+            "bakes": 1.0,
+            "broken_joints": 0.0,
+            "count": 275.0,
+            "decks": 0.0,
+            "digest": "f67014738b529a57a5561088f9a2e79d9a555795c5fd25f119b6decc2126a3cc",
+            "hits": 0.0,
+            "lost": 0.0,
+            "lowest_m": 0.0,
+            "moving": 0.0,
+            "name": "Бетонный дом",
+            "packed": 0.0,
+            "phase": 0.0,
+            "reactivated": 0.0,
+            "removed": 0.0,
+            "roofs": 0.0,
+            "site": 1.0,
+            "undermined": 0.0
+          },
+          {
+            "bakes": 1.0,
+            "broken_joints": 0.0,
+            "count": 699.0,
+            "decks": 0.0,
+            "digest": "74782fed68cd02c325b196dab73abde70d9127efbde840eba75cec46a4aa3dc4",
+            "hits": 0.0,
+            "lost": 0.0,
+            "lowest_m": 0.0,
+            "moving": 0.0,
+            "name": "Башня",
+            "packed": 0.0,
+            "phase": 0.0,
+            "reactivated": 0.0,
+            "removed": 0.0,
+            "roofs": 0.0,
+            "site": 2.0,
+            "undermined": 0.0
+          }
+        ],
+        "soil": {
+          "revision": 0,
+          "geometry": "",
+          "cuts": 0,
+          "pages": 0,
+          "tiles": 0,
+          "last": {},
+          "feedback": "",
+          "ground": 0.0,
+          "local_y": 0.0,
+          "peers": {
+            "b": 0.0
+          },
+          "pitch": -1.4100000000000001
+        },
+        "player": {
+          "x": -5.0,
+          "y": 0.0,
+          "z": 5.999999759999999
+        }
+      },
+      {
+        "reset": {
+          "scope": "all",
+          "serial": 5.0
+        },
+        "buildings": [
+          {
+            "bakes": 1.0,
+            "broken_joints": 0.0,
+            "count": 560.0,
+            "decks": 0.0,
+            "digest": "836bcb2dcad2dea91ee0b8b7a16e50ac24ed0890014e1a2cbb215af61b029150",
+            "hits": 0.0,
+            "lost": 0.0,
+            "lowest_m": 0.0,
+            "moving": 0.0,
+            "name": "Кирпичный дом",
+            "packed": 0.0,
+            "phase": 0.0,
+            "reactivated": 0.0,
+            "removed": 0.0,
+            "roofs": 0.0,
+            "site": 0.0,
+            "undermined": 0.0
+          },
+          {
+            "bakes": 1.0,
+            "broken_joints": 0.0,
+            "count": 275.0,
+            "decks": 0.0,
+            "digest": "f67014738b529a57a5561088f9a2e79d9a555795c5fd25f119b6decc2126a3cc",
+            "hits": 0.0,
+            "lost": 0.0,
+            "lowest_m": 0.0,
+            "moving": 0.0,
+            "name": "Бетонный дом",
+            "packed": 0.0,
+            "phase": 0.0,
+            "reactivated": 0.0,
+            "removed": 0.0,
+            "roofs": 0.0,
+            "site": 1.0,
+            "undermined": 0.0
+          },
+          {
+            "bakes": 1.0,
+            "broken_joints": 0.0,
+            "count": 699.0,
+            "decks": 0.0,
+            "digest": "74782fed68cd02c325b196dab73abde70d9127efbde840eba75cec46a4aa3dc4",
+            "hits": 0.0,
+            "lost": 0.0,
+            "lowest_m": 0.0,
+            "moving": 0.0,
+            "name": "Башня",
+            "packed": 0.0,
+            "phase": 0.0,
+            "reactivated": 0.0,
+            "removed": 0.0,
+            "roofs": 0.0,
+            "site": 2.0,
+            "undermined": 0.0
+          }
+        ],
+        "soil": {
+          "revision": 0,
+          "geometry": "",
+          "cuts": 0,
+          "pages": 0,
+          "tiles": 0,
+          "last": {},
+          "feedback": "",
+          "ground": 0.0,
+          "local_y": 0.0,
+          "peers": {
+            "b": 0.0
+          },
+          "pitch": -1.4100000000000001
+        },
+        "player": {
+          "x": -5.0,
+          "y": 0.0,
+          "z": 5.999999759999999
+        }
+      }
+    ],
+    "cuts": [
+      "B",
+      "B",
+      "B"
+    ],
+    "backups": 2
+  },
+  "final-flight": {
+    "slot": "earth-pair-c9f65c4573",
+    "head": "1d6c05d505b43202de99515e48ab3ffd760c6aa9",
+    "source_sha256": "34f6f4c368acdde8487a8b2a8574a6da26eaab6fe470586a7cac450737b0d2b0",
+    "clients": [
+      "a",
+      "b"
+    ],
+    "workers": {
+      "A": 10272,
+      "B": 20108
+    },
+    "m3": 13000,
+    "passed": true,
+    "logs_checked": 5,
+    "cameras": [
+      {
+        "through_surface": "a",
+        "under": {
+          "active": true,
+          "body": [
+            -5.00001314658486,
+            -2.1632553643513575e-05,
+            15.833330624447806
+          ],
+          "camera": [
+            26.684829727191953,
+            -12.694369889217132,
+            15.833325388998578
+          ],
+          "third_person": false,
+          "posts": 160,
+          "body_visible": true,
+          "speed_mps": 9.0,
+          "clearance_m": -12.69429434183985,
+          "distance_m": 34.133205908578354
+        },
+        "returned": {
+          "active": true,
+          "body": [
+            -5.00001314658486,
+            -2.1632553642181307e-05,
+            15.83333062444781
+          ],
+          "camera": [
+            -10.00001569682042,
+            3.2499744440012974,
+            15.833334548660257
+          ],
+          "third_person": false,
+          "posts": 160,
+          "body_visible": true,
+          "speed_mps": 9.0,
+          "clearance_m": 3.2500019622966647,
+          "distance_m": 5.963430220938282
+        }
+      },
+      {
+        "flight": "a",
+        "top": {
+          "active": true,
+          "body": [
+            -5.000013146584859,
+            -2.1632553642181307e-05,
+            15.83333062444781
+          ],
+          "camera": [
+            4663442.621338275,
+            10729952.06322516,
+            48.3676350295207
+          ],
+          "third_person": false,
+          "posts": 160,
+          "body_visible": true,
+          "speed_mps": 7800000.0,
+          "clearance_m": 11355347.65363802,
+          "distance_m": 11699556.188066315
+        },
+        "high": {
+          "active": true,
+          "body": [
+            -5.000013146584859,
+            -2.163255364329153e-05,
+            15.83333062444781
+          ],
+          "camera": [
+            4663534.333451836,
+            10729912.202364324,
+            48.36761212925204
+          ],
+          "third_person": false,
+          "posts": 160,
+          "body_visible": true,
+          "speed_mps": 7800000.0,
+          "clearance_m": 11355333.324785639,
+          "distance_m": 11699556.187597226
+        },
+        "descent": {
+          "active": true,
+          "body": [
+            -5.000013146584859,
+            -2.1632553642181307e-05,
+            15.833330624447804
+          ],
+          "camera": [
+            4145357.6519766194,
+            9537688.1092976,
+            44.97488060945803
+          ],
+          "third_person": false,
+          "posts": 160,
+          "body_visible": true,
+          "speed_mps": 7800000.0,
+          "clearance_m": 10069838.76814828,
+          "distance_m": 10399592.587597378
+        }
+      },
+      {
+        "spectator": "a",
+        "initial": {
+          "active": true,
+          "body": [
+            -5.00001314658486,
+            -2.163255364129313e-05,
+            15.833330624447807
+          ],
+          "camera": [
+            -10.00001569682042,
+            3.249974444001298,
+            15.833334548660256
+          ],
+          "third_person": false,
+          "posts": 160,
+          "body_visible": true,
+          "speed_mps": 9.0,
+          "clearance_m": 3.2500019622966647,
+          "distance_m": 5.963430220938281
+        },
+        "moved": {
+          "active": true,
+          "body": [
+            -5.00001314658486,
+            -2.1632553642181307e-05,
+            15.833330624447806
+          ],
+          "camera": [
+            -16.261062875574893,
+            11.423057596960303,
+            15.833349658916902
+          ],
+          "third_person": false,
+          "posts": 160,
+          "body_visible": true,
+          "speed_mps": 9.0,
+          "clearance_m": 11.423098016530275,
+          "distance_m": 16.04051059296124
+        },
+        "far": {
+          "active": true,
+          "body": [
+            -5.000013146584859,
+            -2.1632553641959262e-05,
+            15.833330624447806
+          ],
+          "camera": [
+            -164.60452075881022,
+            146.77156202386743,
+            17.833562808628983
+          ],
+          "third_person": false,
+          "posts": 160,
+          "body_visible": true,
+          "speed_mps": 9.0,
+          "clearance_m": 146.54800156889746,
+          "distance_m": 216.83979696528345
+        },
+        "back": {
+          "active": false,
+          "body": [
+            -5.00001314658486,
+            -2.1632553643069485e-05,
+            15.83333062444781
+          ],
+          "camera": [
+            -4.741933231003904,
+            1.7499785699533974,
+            15.833335187205769
+          ],
+          "third_person": false,
+          "posts": 160,
+          "body_visible": true,
+          "speed_mps": 7800000.0,
+          "clearance_m": 10069838.76814828,
+          "distance_m": 1.7689279102387905
+        }
+      },
+      {
+        "through_surface": "b",
+        "under": {
+          "active": true,
+          "body": [
+            -3.0000075679427973,
+            -2.0377184010822447e-05,
+            15.833331952797822
+          ],
+          "camera": [
+            -34.68483450392023,
+            -12.694408414120927,
+            15.833284624465739
+          ],
+          "third_person": true,
+          "posts": 160,
+          "body_visible": true,
+          "speed_mps": 9.0,
+          "clearance_m": -12.69429434183985,
+          "distance_m": 34.13320590857835
+        },
+        "returned": {
+          "active": true,
+          "body": [
+            -3.0000075679427973,
+            -2.037718401104449e-05,
+            15.833331952797824
+          ],
+          "camera": [
+            1.999990901912895,
+            3.2499819768657607,
+            15.833342519444622
+          ],
+          "third_person": true,
+          "posts": 160,
+          "body_visible": true,
+          "speed_mps": 9.0,
+          "clearance_m": 3.250001961365342,
+          "distance_m": 5.963430220938279
+        }
+      },
+      {
+        "spectator": "b",
+        "initial": {
+          "active": true,
+          "body": [
+            -3.0000075679427978,
+            -2.0377184010600402e-05,
+            15.833331952797822
+          ],
+          "camera": [
+            1.9999909019128967,
+            3.2499819768657625,
+            15.833342519444622
+          ],
+          "third_person": true,
+          "posts": 160,
+          "body_visible": true,
+          "speed_mps": 9.0,
+          "clearance_m": 3.250001961365342,
+          "distance_m": 5.963430220938282
+        },
+        "moved": {
+          "active": true,
+          "body": [
+            -3.0000075679427973,
+            -2.0377184010822447e-05,
+            15.833331952797822
+          ],
+          "camera": [
+            8.261027819340429,
+            11.423072990555786,
+            15.833365947412574
+          ],
+          "third_person": true,
+          "posts": 160,
+          "body_visible": true,
+          "speed_mps": 9.0,
+          "clearance_m": 11.423098017461598,
+          "distance_m": 16.040510592961237
+        },
+        "far": {
+          "active": true,
+          "body": [
+            -3.0000075679427978,
+            -2.037718401193267e-05,
+            15.83333195279782
+          ],
+          "camera": [
+            156.60431510790647,
+            146.77177360175995,
+            13.83377616933882
+          ],
+          "third_person": true,
+          "posts": 160,
+          "body_visible": true,
+          "speed_mps": 9.0,
+          "clearance_m": 146.5939907788495,
+          "distance_m": 216.83979696528345
+        },
+        "back": {
+          "active": false,
+          "body": [
+            -3.0000075679427973,
+            -2.037718401148858e-05,
+            15.833331952797824
+          ],
+          "camera": [
+            0.29154366735297543,
+            3.3773111994377527,
+            15.383343289133494
+          ],
+          "third_person": true,
+          "posts": 160,
+          "body_visible": true,
+          "speed_mps": 9.0,
+          "clearance_m": 146.5939907788495,
+          "distance_m": 4.737422074340642
+        }
+      }
+    ],
+    "crossings": {
+      "a": 20,
+      "b": 20
+    }
+  }
+}
