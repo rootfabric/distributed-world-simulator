@@ -45,6 +45,63 @@ var _earth_soil = null
 var _earth_reset := preload("res://scripts/world/earth/earth_reset.gd").new()
 
 
+func _teleport_reply(peer: String, serial: int, result: Dictionary) -> void:
+	result["serial"] = serial
+	_send_on_channel(peer,"EARTH_TELEPORT_RESULT",result,RealtimeChannelPolicy.CONTROL,"RELIABLE_ORDERED")
+
+
+func _request_teleport(peer: String, session: String, payload: Dictionary) -> void:
+	if _earth_houses == null or not _is_peer_compatible(peer, session):
+		return
+	if not _peer_to_player.has(peer) or _peer_to_session.get(peer) != session:
+		return
+	var actor: String = _peer_to_player[peer]
+	var row: Dictionary = _service.get_player(actor)
+	if not row.get("connected",false) or row.get("transport_session_id") != session:
+		return
+	var gate = _spatial_link.teleport
+	if not gate.valid_integer(payload.get("serial"), 1, 2147483647):
+		return
+	var error: String = gate.queue(peer, session, actor, payload)
+	if not error.is_empty():
+		_teleport_reply(peer, payload.serial, {"error":error})
+
+
+func _prepare_teleports() -> void:
+	var pending: Dictionary = _spatial_link.teleport.pending
+	var focuses := []
+	for actor in pending.keys():
+		var job: Dictionary = pending[actor]
+		if _peer_to_session.get(job.peer) != job.session or _peer_to_player.get(job.peer) != actor:
+			pending.erase(actor)
+		elif not _service.product_mutation_allowed(actor) or not _p1b_item_pending.is_empty() or not _outpost.pending.is_empty():
+			_teleport_reply(job.peer, job.serial, {"error":"BUSY"})
+			pending.erase(actor)
+		else:
+			focuses.append(job.feet)
+	if focuses.is_empty():
+		return
+	for actor in _peer_to_player.values():
+		var row: Dictionary = _service.get_player(actor)
+		if not row.is_empty():
+			focuses.append(_earth_soil.map.point(row.position.x,row.position.y,row.position.z))
+	_focus_soil(focuses)
+
+
+func _finish_teleports() -> void:
+	var pending: Dictionary = _spatial_link.teleport.pending
+	for actor in pending:
+		var job: Dictionary = pending[actor]
+		var row: Dictionary = _service.get_player(actor)
+		if row.get("transport_session_id") != job.session or _peer_to_session.get(job.peer) != job.session:
+			continue
+		var result: Dictionary = job.get("result", {"error":"BUSY"})
+		if result.has("position") and row.get("position") != result.position:
+			result = {"error":"BUSY"}
+		_teleport_reply(job.peer, job.serial, result)
+	pending.clear()
+
+
 func _reset_result(peer: String, packet: Dictionary) -> void:
 	_send_on_channel(peer,"EARTH_RESET_RESULT",packet,RealtimeChannelPolicy.RESYNC,"RELIABLE_ORDERED")
 
@@ -211,6 +268,7 @@ func setup(config: Dictionary) -> Dictionary:
 			_earth_houses.Movement.earth_floor = _earth_soil
 			_earth_houses.bind_terrain(_earth_soil)
 			_earth_houses.enable_objects()
+			_spatial_link.teleport.objects = _earth_houses.objects
 			_earth_houses.probes.event.connect(_broadcast_probe)
 			_earth_houses.objects.changed.connect(_broadcast_objects)
 	return result
@@ -222,7 +280,13 @@ func _run_fixed_tick(server_tick: int) -> void:
 	if _fatal_persistence_failure:
 		return
 	_spatial_link.tick = server_tick
+	if not _spatial_link.teleport.pending.is_empty():
+		_prepare_teleports()
+		if _fatal_persistence_failure:
+			return
 	super._run_fixed_tick(server_tick)
+	if not _spatial_link.teleport.pending.is_empty() and not _fatal_persistence_failure and not _spatial_link.failed:
+		_finish_teleports()
 	if _earth_houses != null and _p1b_item_pending.is_empty() and _outpost.pending.is_empty():
 		var graph = _service.get_canonical_item_graph_port()
 		_earth_houses.objects.reconcile(graph.earth_world_items())
@@ -236,6 +300,20 @@ func _run_fixed_tick(server_tick: int) -> void:
 	if _spatial_link.failed:
 		# Never run an unfenced local fallback for an unavailable supervisor.
 		_enter_persistence_failure("SPATIAL_LINK_LOST")
+
+func _focus_soil(focuses: Array) -> void:
+	_earth_houses.add_focus(focuses)
+	_service.get_canonical_item_graph_port().add_earth_item_focus(focuses)
+	match _earth_soil.focus(focuses):
+		"error":
+			_enter_persistence_failure("EARTH_VOXEL_PAGE_INVALID")
+			return
+		"changed":
+			var pages: Array = _earth_soil.join_frames()
+			for peer in _peer_to_player:
+				for packet in pages:
+					_send_dig(peer,packet)
+
 
 func _send_spatial_frame(server_tick: int) -> void:
 	if _p1b_item_pending.is_empty() and _outpost.pending.is_empty() and not _outpost.sync_sessions():
@@ -259,17 +337,9 @@ func _send_spatial_frame(server_tick: int) -> void:
 			if _p1b_item_pending.is_empty() and _outpost.pending.is_empty():
 				actors[logical_id]["carried"] = _service.get_canonical_item_graph_port().earth_carried_ids(logical_id)
 	if _earth_soil != null:
-		_earth_houses.add_focus(focuses)
-		_service.get_canonical_item_graph_port().add_earth_item_focus(focuses)
-		match _earth_soil.focus(focuses):
-			"error":
-				_enter_persistence_failure("EARTH_VOXEL_PAGE_INVALID")
-				return
-			"changed":
-				var pages: Array = _earth_soil.join_frames()
-				for peer in _peer_to_player:
-					for packet in pages:
-						_send_dig(peer,packet)
+		_focus_soil(focuses)
+		if _fatal_persistence_failure:
+			return
 	var request := {"op": "frame", "tick": server_tick, "actors": actors}
 	# Refresh only on committed command results. Do not publish the tentative
 	# item graph of an in-flight asynchronous mutation.
@@ -446,6 +516,9 @@ func _handle_message(peer_id: String, session_id: String, payload: Dictionary) -
 
 func _handle_v0_message(peer_id: String, session_id: String, payload: Dictionary) -> void:
 	var message_type := String(payload.get("type", ""))
+	if message_type == "EARTH_TELEPORT":
+		_request_teleport(peer_id,session_id,payload)
+		return
 	if message_type == "EARTH_RESET":
 		_request_reset(peer_id,session_id,payload)
 		return

@@ -8,6 +8,10 @@ signal earth_probe_event(event: Dictionary)
 const Probe = preload("res://scripts/world/earth/earth_probe.gd")
 var probe_mode := -1
 var probe_result := {}
+signal earth_teleport_result(packet: Dictionary)
+var last_teleport := {}
+var _teleport_serial := 0
+var _teleport_sent_ms := 0
 signal earth_reset_result(packet: Dictionary)
 signal earth_dig_event(event: Dictionary)
 const Reset = preload("res://scripts/world/earth/earth_reset.gd")
@@ -15,6 +19,22 @@ var last_reset := {}
 var earth_soil = null
 var earth_frames := {}
 var _earth_strike_serial := 0
+
+
+func request_earth_teleport(feet: Vector3) -> bool:
+	if not _joined or earth_soil == null or not feet.is_finite():
+		return false
+	var now := Time.get_ticks_msec()
+	if _teleport_serial != 0 and now - _teleport_sent_ms < 8000:
+		return false
+	_earth_strike_serial += 1
+	var mm := (feet * 1000.0).round()
+	if not _send_on_channel("EARTH_TELEPORT", {"serial":_earth_strike_serial, "mm":[mm.x,mm.y,mm.z]},
+			RealtimeChannelPolicy.CONTROL,"RELIABLE_ORDERED",false):
+		return false
+	_teleport_serial = _earth_strike_serial
+	_teleport_sent_ms = now
+	return true
 
 
 func request_earth_reset(scope: String) -> bool:
@@ -75,6 +95,8 @@ func _reset_extended_reconnect_replica_state() -> void:
 	probe_mode = -1
 	probe_result.clear()
 	last_reset.clear()
+	last_teleport.clear()
+	_teleport_serial = 0
 	earth_frames.clear()
 	_resource_mining_snapshot.clear()
 	_resource_snapshot_updates = 0
@@ -121,6 +143,12 @@ func _accept_compact_snapshot(snapshot: Dictionary) -> void:
 func _handle_message(payload: Dictionary) -> void:
 	var message_type := String(payload.get("type", ""))
 	match message_type:
+		"EARTH_TELEPORT_RESULT":
+			if earth_soil == null or _teleport_serial == 0 or payload.get("serial") != _teleport_serial:
+				return
+			_teleport_serial = 0
+			last_teleport = payload.duplicate(true)
+			earth_teleport_result.emit(last_teleport)
 		"EARTH_RESET_RESULT":
 			if earth_soil == null:
 				return

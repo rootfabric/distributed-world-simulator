@@ -47,7 +47,9 @@ class RemoteMovement extends "res://scripts/runtime/networked_gameplay/services/
 						if p.y >= 0.0 and (scope != "voxels" or record.position.y < 0.0):
 							p = clear_of_walls(p,1.78)
 						next.position = {"x":p.x,"y":p.y,"z":p.z}
-					if next.position != record.position and not body.details.changed:
+					if link.teleport.pending.has(actor):
+						link.teleport.apply(actor, record, next)
+					if (next.position != record.position or next.velocity != record.velocity) and not body.details.changed:
 						body.details.changed = true
 						next.state_revision = int(record.state_revision) + 1
 					body.details.server_simulation.grounded = is_zero_approx(next.velocity.y) and next.position.y <= 0.0
@@ -61,6 +63,7 @@ var tick := 0
 var serial := 0
 var projection_dirty := true
 var reset_actors := {}
+var teleport := preload("res://scripts/world/earth/earth_teleport.gd").new()
 
 func movement(region: String):
 	var adapter := RemoteMovement.new()

@@ -87,7 +87,7 @@ func refresh(identity: String, seam: Dictionary, peer: String, item: String,
 	if flight:
 		_location.text = "Наблюдатель   ·   %s/с   ·   Высота %s" % [_metres(speed), _metres(altitude)]
 		_peer.text = "Тело в %s   ·   %s   ·   Игрок %s" % [_metres(distance), area, identity.to_upper()]
-		_actions.text = "WASD  Полёт    Колесо  Скорость    Пробел / Ctrl  Вверх / вниз    Shift  ×5    F3  В тело"
+		_actions.text = "WASD  Полёт    Колесо  Скорость    Пробел / Ctrl  ↑↓    Shift  ×5    F3  В тело    F1 → tp  Перенос"
 	elif item.begins_with("Проба "):
 		_actions.text = "%s     ЛКМ  Выстрел     Колесо  Шар     F4  Убрать" % item
 	elif item == "Кирка":

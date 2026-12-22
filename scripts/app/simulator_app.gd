@@ -334,6 +334,8 @@ func _ready() -> void:
 			developer_console.input_line.placeholder_text = "reset buildings   |   reset voxels   |   reset all"
 			developer_console.print_system(EarthReset.HELP)
 			developer_console.print_system("Сброс доступен игроку A. Инвентарь сохраняется.")
+			developer_console.print_system("tp   —   перенестись к камере спектатора (F3) и вернуться в тело.")
+			graphical_game_client_runtime.earth_teleport_result.connect(_on_earth_teleport_result)
 			graphical_game_client_runtime.earth_reset_result.connect(_on_earth_reset_result)
 		system_menu = SystemMenuScript.new()
 		system_menu.name = "SystemMenu"
@@ -431,6 +433,18 @@ func _input(event: InputEvent) -> void:
 	if _earth_console_enabled() and developer_console != null and not _shutdown_in_progress:
 		developer_console.set_open(not developer_console.is_open())
 		get_viewport().set_input_as_handled()
+
+
+func _on_earth_teleport_result(packet: Dictionary) -> void:
+	match packet.get("error", ""):
+		"TERRAIN": developer_console.print_system("В этой точке мешает грунт. Переместите камеру в свободное место.")
+		"WALL": developer_console.print_system("В этой точке мешает строение или предмет. Переместите камеру в свободное место.")
+		"BUSY": developer_console.print_system("Сервер занят. Повторите tp через секунду.")
+		"":
+			if packet.has("position"):
+				developer_console.print_system("Персонаж перенесён к камере.")
+				developer_console.set_open(false)
+		_: developer_console.print_system("Сервер отклонил телепортацию.")
 
 
 func _on_earth_reset_result(packet: Dictionary) -> void:

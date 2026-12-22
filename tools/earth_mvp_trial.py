@@ -8,7 +8,7 @@ from live2.live2_automation_client import request
 SHOVEL = "item/grip/shovel/1"
 
 
-def run(game, houses=False, dig=False, support=False, fabric=False, probe=False, reset=False):
+def run(game, houses=False, dig=False, support=False, fabric=False, probe=False, reset=False, teleport=False):
     trace = []
     identities = {}
 
@@ -215,6 +215,11 @@ def run(game, houses=False, dig=False, support=False, fabric=False, probe=False,
             passed = True
             return
         checkpoint("spawn","aa")
+        if teleport:
+            from earth_teleport_trial import exercise
+            exercise(game, call, command, status, capture, look, pos, act, check_grip, trace)
+            passed = True
+            return
         if reset:
             from earth_reset_trial import exercise
             exercise(game, call, command, capture, walk, look, pos, act, trace)

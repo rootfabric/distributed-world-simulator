@@ -1,0 +1,71 @@
+extends RefCounted
+## Earth playtest only. Each authenticated player controls their own camera.
+const Movement = preload("res://scripts/runtime/networked_gameplay/services/player_movement_service.gd")
+const LIMIT_MM := 100000000000
+var objects = null
+var pending := {}
+var _last := {}
+
+
+static func valid_integer(value, low: int, high: int) -> bool:
+	return typeof(value) in [TYPE_INT, TYPE_FLOAT] and is_finite(value) and value >= low and value <= high and value == int(value)
+
+
+func queue(peer: String, session: String, actor: String, packet: Dictionary) -> String:
+	var serial = packet.get("serial")
+	var mm = packet.get("mm")
+	if not valid_integer(serial, 1, 2147483647) or not mm is Array or mm.size() != 3:
+		return "INVALID"
+	for component in mm:
+		if not valid_integer(component, -LIMIT_MM, LIMIT_MM):
+			return "INVALID"
+	var now := Time.get_ticks_msec()
+	var previous: Dictionary = _last.get(actor, {})
+	if previous.get("session") == session and serial <= previous.serial:
+		return "STALE"
+	if pending.has(actor) or now - previous.get("time", -500) < 500:
+		return "BUSY"
+	_last[actor] = {"session":session, "serial":serial, "time":now}
+	pending[actor] = {"peer":peer, "session":session, "serial":serial,
+		"feet":Vector3(mm[0], mm[1], mm[2]) * 0.001}
+	return ""
+
+
+# Called after the server has paged in both the old and new voxel windows.
+func destination(feet: Vector3) -> Dictionary:
+	var soil = Movement.earth_floor
+	if soil.distance(feet) < -Movement.CONTACT_M:
+		return {"error":"TERRAIN"}
+	var p: Vector3 = soil.map.inverse(feet)
+	var up: Vector3 = soil.map.basis(p.x, p.z).y
+	if not Movement.new()._body_fits(feet, up):
+		return {"error":"TERRAIN"}
+	# Movement boxes already include the player's radius. Above the lower
+	# storeys only the FABRIC physics space has the full building geometry.
+	if Movement.clear_of_walls(p, Movement.HEAD_M) != p or _overlaps_solid(feet, up):
+		return {"error":"WALL"}
+	return {"position":{"x":p.x, "y":p.y, "z":p.z}}
+
+
+func _overlaps_solid(feet: Vector3, up: Vector3) -> bool:
+	if objects == null:
+		return false
+	var capsule := CapsuleShape3D.new()
+	capsule.radius = 0.24
+	capsule.height = Movement.HEAD_M
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.shape = capsule
+	query.transform = Transform3D(Basis(Quaternion(Vector3.UP, up)), feet + up * capsule.height * 0.5)
+	# Terrain was tested against authoritative voxels, including unloaded mesh tiles.
+	query.exclude = [objects.ground.get_rid()]
+	return not objects.get_world_3d().direct_space_state.intersect_shape(query, 1).is_empty()
+
+
+func apply(actor: String, record: Dictionary, next: Dictionary) -> void:
+	var job: Dictionary = pending.get(actor, {})
+	if job.get("session") != record.get("transport_session_id") or job.is_empty() or job.has("result"):
+		return
+	job.result = destination(job.feet)
+	if job.result.has("position"):
+		next.position = job.result.position.duplicate()
+		next.velocity = {"x":0.0, "y":0.0, "z":0.0}

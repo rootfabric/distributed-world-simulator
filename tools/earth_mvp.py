@@ -197,10 +197,11 @@ def main():
     parser.add_argument("--test-support", action="store_true")
     parser.add_argument("--station", choices=("deep","far","return","boundary","slope"))
     parser.add_argument("--test-fabric", action="store_true")
+    parser.add_argument("--test-teleport", action="store_true")
     parser.add_argument("--test-reset", action="store_true")
     parser.add_argument("--test-probe", action="store_true")
     args = parser.parse_args()
-    args.test = args.test or args.test_houses or args.test_dig or args.test_support or args.test_fabric or args.test_probe or args.test_reset or bool(args.station)
+    args.test = args.test or args.test_houses or args.test_dig or args.test_support or args.test_fabric or args.test_probe or args.test_reset or args.test_teleport or bool(args.station)
     os.environ.pop("DWS_EARTH_TEST_START", None)
     preflight(args.godot)
     os.environ["DWS_EARTH_MVP"] = "1"  # inherited by both simulation processes
@@ -213,7 +214,7 @@ def main():
         game.boot()
         if args.test:
             from earth_mvp_trial import run
-            run(game, args.test_houses, args.test_dig, args.test_support, args.test_fabric, args.test_probe, args.test_reset)
+            run(game, args.test_houses, args.test_dig, args.test_support, args.test_fabric, args.test_probe, args.test_reset, args.test_teleport)
         else:
             for client in "ab":
                 game.start(client)

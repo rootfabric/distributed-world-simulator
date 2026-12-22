@@ -188,6 +188,7 @@ func attach_m3_multiplayer_client(runtime) -> Dictionary:
 		runtime.earth_swing.connect(_on_earth_swing)
 		runtime.earth_probe_event.connect(_on_probe)
 		runtime.earth_reset_result.connect(_on_reset)
+		runtime.earth_teleport_result.connect(_on_teleport)
 	for packet in runtime.earth_frames.values():
 		_buildings.receive(packet)
 	if _user1_journey_overlay != null:
@@ -352,6 +353,23 @@ func _external_pick(presenter: Node3D) -> Pickaxe:
 
 
 const Reset = preload("res://scripts/world/earth/earth_reset.gd")
+
+
+func _command_teleport(args: Array[String]) -> Dictionary:
+	if not args.is_empty():
+		return {"success":false, "error_code":"TP_USAGE", "output":"Команда tp вызывается без аргументов."}
+	if not _mvp_spectator_enabled or _flight == null or get_viewport().get_camera_3d() != _flight:
+		return {"success":false, "error_code":"TP_SPECTATOR_REQUIRED", "output":"Сначала включите спектатора клавишей F3."}
+	# The camera's parent is the Earth tangent frame. Its global transform
+	# includes the floating render origin and cannot be sent over the wire.
+	if not _m3_attached or not m3_multiplayer_client_runtime.request_earth_teleport(_flight.position):
+		return {"success":false, "error_code":"TP_UNAVAILABLE", "output":"Ожидайте ответа или проверьте подключение к серверу."}
+	return {"success":true, "output":"Точка телепортации отправлена на сервер."}
+
+
+func _on_teleport(packet: Dictionary) -> void:
+	if packet.has("position") and not packet.has("error"):
+		_set_mvp_spectator_enabled(false)
 
 
 func _command_reset(args: Array[String]) -> Dictionary:
@@ -700,6 +718,11 @@ func _on_live2_async_command_result(result: Dictionary) -> void:
 func register_runtime_commands(registry, owner_id: String) -> void:
 	super.register_runtime_commands(registry, owner_id)
 	if _mvp_free_camera:
+		_register_command(registry, owner_id, {
+			"id":"player.teleport.spectator", "aliases":["tp","teleport"], "category":"earth",
+			"description":"Перенести своего персонажа в точку камеры спектатора и вернуться в тело.",
+			"usage":"tp"
+		}, _command_teleport)
 		_register_command(registry, owner_id, {
 			"id":"reset", "category":"earth", "description":"Восстановить строения, рельеф или оба слоя. Только игрок A.",
 			"usage":"reset buildings | reset voxels | reset all"
@@ -1273,6 +1296,7 @@ func _command_free_camera(args: Array[String]) -> Dictionary:
 	var camera := _range.to_local(active.global_position)
 	var body := _range.to_local(char1_avatar_presentation.global_position)
 	var details := {"active": _mvp_spectator_enabled and active == _flight,
+		"teleport": m3_multiplayer_client_runtime.last_teleport,
 		"body": _vector_to_array(body), "camera": _vector_to_array(camera),
 		"third_person": _char1_third_person, "posts": _range.post_count,
 		"body_visible": char1_avatar_presentation.is_visible_in_tree(),
