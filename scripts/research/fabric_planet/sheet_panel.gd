@@ -38,6 +38,9 @@ var rebuilt := 0
 var last_rebuilt := 0
 var chipped := 0.0
 var pending := false
+var batching := false
+var staged := {}
+var project_on_flush := false
 var profile: Spec
 var steel: bool
 var density: float
@@ -247,23 +250,86 @@ func _compile() -> void:
 			if not dirty.has(id) and _support_changed(patches[id]):
 				dirty[id] = true
 		support_dirty.clear()
-	last_rebuilt = dirty.size()
+	if batching:
+		# Work, tears and support advance in launch order. Only publication
+		# of meshes, crack lines and collision shapes waits for end of tick.
+		if support:
+			project_on_flush = true
+		else:
+			for id in dirty:
+				_measure(patches[id])
+			_totals()
+		staged.merge(dirty)
+		dirty.clear()
+	else:
+		_publish(dirty,false)
+
+
+func hold_facing() -> void:
+	# A direct hit through a hole must not pull the steel after the stone.
+	if project_on_flush:
+		for id in staged:
+			_project(patches[id])
+		project_on_flush = false
+
+
+func flush() -> void:
+	batching = false
+	if staged:
+		_publish(staged,not project_on_flush)
+		project_on_flush = false
+
+
+func _publish(regions: Dictionary,projected: bool) -> void:
+	last_rebuilt = regions.size()
 	rebuilt += last_rebuilt
-	for id in dirty:
+	for id in regions:
 		var patch := patches[id]
+		if support and not projected:
+			_project(patch)
 		_rebuild(patch)
 		if patch.segments or patch.lines.mesh:
 			line_dirty[id] = true
 	for id in line_dirty:
 		_draw_cracks(patches[id])
-	dirty.clear()
+	regions.clear()
 	line_dirty.clear()
+	_totals()
+	bakes += 1
+
+
+func _totals() -> void:
 	peak = 0.0
 	chipped = 0.0
 	for patch in patches:
 		peak = maxf(peak,patch.peak)
 		chipped += patch.chipped
-	bakes += 1
+
+
+# A shot can eject its own debris before the frame ends. Measure the
+# changed cells without generating any temporary surfaces or colliders.
+func _measure(patch: Patch) -> void:
+	var high := 0.0
+	var mass_loss := 0.0
+	var stone := response=="stone"
+	var scale := P*P*density*0.25
+	if response!="glass":
+		for y in SIDE:
+			var base := (patch.origin.y+y)*NX+patch.origin.x
+			var vertex := base+patch.origin.y+y
+			for x in SIDE:
+				if torn[base+x]:
+					continue
+				var j := vertex+x
+				var a := depth[j]
+				var b := depth[j+1]
+				var c := depth[j+STRIDE]
+				var d := depth[j+STRIDE+1]
+				high = maxf(high,maxf(maxf(a,b),maxf(c,d)))
+				if stone:
+					mass_loss += scale*(a+b+c+d)
+	patch.peak = high
+	patch.chipped = mass_loss
 
 
 func _support_changed(patch: Patch) -> bool:
@@ -283,14 +349,35 @@ func _limited(i: int) -> float:
 	return depth[i]
 
 
+func _project(patch: Patch) -> void:
+	var x0 := patch.origin.x
+	var y0 := patch.origin.y
+	for y in range(maxi(0,y0-1),mini(NY,y0+SIDE+1)+1):
+		for x in range(maxi(0,x0-1),mini(NX,x0+SIDE+1)+1):
+			var i := x+y*STRIDE
+			supported[i] = _limited(i)
+
+
+# XY stores the edge offset, Z marks an exposed lip for shading.
+func _edge(x: int,y: int) -> Vector3:
+	if lost and x>0 and x<NX and y>0 and y<NY:
+		var j := x+y*NX
+		var a := torn[j-NX-1]
+		var b := torn[j-NX]
+		var c := torn[j-1]
+		var d := torn[j]
+		var degree := a+b+c+d
+		if degree>0 and degree<4:
+			var direction := 1.0 if degree==1 else -1.0
+			var shift := Vector3(b+d-a-c,c+d-a-b,0)*P*0.22*direction
+			shift.z = 1
+			return shift
+	return Vector3.ZERO
+
+
 func _rebuild(patch: Patch) -> void:
 	var x0 := patch.origin.x
 	var y0 := patch.origin.y
-	if support:
-		for y in range(maxi(0,y0-1),mini(NY,y0+SIDE+1)+1):
-			for x in range(maxi(0,x0-1),mini(NX,x0+SIDE+1)+1):
-				var i := x+y*STRIDE
-				supported[i] = _limited(i)
 	var surface := supported if support else depth
 	var points := PackedVector3Array()
 	var normals := PackedVector3Array()
@@ -303,23 +390,13 @@ func _rebuild(patch: Patch) -> void:
 		var y := y0+local/STEP
 		var i := y*STRIDE+x
 		points[local] = Vector3(x*P,y*P,-surface[i])
-		# Inset sharp corners at the tear only. The collider and mesh
-		# share these edge vertices, including the exposed metal lip.
-		var edge := 0.0
-		if lost and x>0 and x<NX and y>0 and y<NY:
-			var j := x+y*NX
-			var a := torn[j-NX-1]
-			var b := torn[j-NX]
-			var c := torn[j-1]
-			var d := torn[j]
-			if a+b+c+d in [1,2,3]:
-				edge = 1.0
-				var direction := 1.0 if a+b+c+d==1 else -1.0
-				points[local] += Vector3(b+d-a-c,c+d-a-b,0)*P*0.22*direction
+		var edge := _edge(x,y) if lost else Vector3.ZERO
+		if edge.z>0:
+			points[local] += Vector3(edge.x,edge.y,0)
 		var dx := surface[i+int(x<NX)]-surface[i-int(x>0)]
 		var dy := surface[i+STRIDE*int(y<NY)]-surface[i-STRIDE*int(y>0)]
 		normals[local] = Vector3(dx,dy,2*P).normalized()
-		colors[local] = Color(minf(work[i]/profile.tear,1.0),surface[i],edge)
+		colors[local] = Color(minf(work[i]/profile.tear,1.0),surface[i],edge.z)
 	patch.chipped = 0
 	var indices := PackedInt32Array()
 	for y in SIDE:
@@ -336,6 +413,8 @@ func _rebuild(patch: Patch) -> void:
 
 
 func contact(origin: Vector3,ray: Vector3,reach: float) -> Vector3:
+	if staged:
+		return _live_contact(origin,ray,reach)
 	var box := AABB(Vector3(0,0,-peak-0.0001),Vector3(W,H,peak+0.0002))
 	var end := origin+ray*reach if is_finite(reach) else origin
 	if is_finite(reach) and box.intersects_segment(origin,end)==null:
@@ -418,3 +497,49 @@ func _draw_cracks(patch: Patch) -> void:
 		vertices.append(Vector3(a.x,a.y,0.002-depth[u.x+u.y*STRIDE]))
 		vertices.append(Vector3(b.x,b.y,0.002-depth[v.x+v.y*STRIDE]))
 	patch.publish_lines(vertices,ink)
+
+# A later round in this tick must see the current surface, including
+# freshly opened holes. Clip the ray to the depth range and inspect only
+# crossed cells, padded by one for displaced tear edges.
+func _vertex(x: int,y: int) -> Vector3:
+	var i := y*STRIDE+x
+	var z := depth[i]
+	if support:
+		z = _limited(i) if project_on_flush else supported[i]
+	var edge := _edge(x,y)
+	return Vector3(x*P+edge.x,y*P+edge.y,-z)
+
+
+func _live_contact(origin: Vector3,ray: Vector3,reach: float) -> Vector3:
+	var low := Vector2i.ZERO
+	var high := Vector2i(NX-1,NY-1)
+	if absf(ray.z)>0.0000001:
+		var bound := profile.crush+0.096 if support else peak+0.0001
+		var t0 := (0.0001-origin.z)/ray.z
+		var t1 := (-bound-origin.z)/ray.z
+		var enter := maxf(0.0,minf(t0,t1))
+		var leave := minf(reach,maxf(t0,t1))
+		if leave<enter:
+			return Vector3.INF
+		var a := origin+ray*enter
+		var b := origin+ray*leave
+		var u := sample_cell(Vector2(a.x,a.y))
+		var v := sample_cell(Vector2(b.x,b.y))
+		low = low.max(u.min(v)-Vector2i.ONE)
+		high = high.min(u.max(v)+Vector2i.ONE)
+	var best := (reach+0.000001)**2
+	var nearest := Vector3.INF
+	for y in range(low.y,high.y+1):
+		for x in range(low.x,high.x+1):
+			if torn[x+y*NX]:
+				continue
+			var a := _vertex(x,y)
+			var b := _vertex(x,y+1)
+			var c := _vertex(x+1,y)
+			var d := _vertex(x+1,y+1)
+			for p in [Geometry3D.ray_intersects_triangle(origin,ray,a,b,c),
+					Geometry3D.ray_intersects_triangle(origin,ray,c,b,d)]:
+				if p!=null and origin.distance_squared_to(p)<best:
+					best = origin.distance_squared_to(p)
+					nearest = p
+	return nearest

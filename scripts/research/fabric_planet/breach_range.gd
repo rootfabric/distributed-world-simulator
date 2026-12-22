@@ -347,7 +347,8 @@ func _physics_process(dt: float) -> void:
 	if held or burst:
 		_repeat_fire(dt)
 	if flights.active:
-		flights.step(world,dt,_result)
+		if flights.step(world,dt,_result):
+			_refresh()
 	if schedule.active:
 		schedule.step(dt)
 		if not schedule.active:

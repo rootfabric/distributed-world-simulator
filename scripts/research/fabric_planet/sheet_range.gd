@@ -91,7 +91,6 @@ func _result(hit: Dictionary) -> void:
 			player.stream = sounds[2 if world.last_breaks else 1]
 			player.play()
 		schedule.wake(world)
-	_refresh()
 
 
 func _demo_step() -> void:

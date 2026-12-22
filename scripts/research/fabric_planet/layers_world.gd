@@ -85,6 +85,7 @@ func impact(hit: Dictionary,ray: Vector3,energy: float,spread: float) -> bool:
 			steel._compile()
 	else:
 		if stacked:
+			panels[0].hold_facing()
 			path = "В камень через проём"
 		_damage(uid,at,energy,spread)
 	shots += 1

@@ -1,6 +1,10 @@
 extends "sheet_range.gd"
 const Layers = preload("layers_world.gd")
 const Catalog = preload("sheet_catalog.gd")
+const Pattern = preload("volley_pattern.gd")
+var players := 8
+var aim_mode := 1
+var team_shot := false
 var stacked := true
 var choices := ["glass","card"]
 var inspect := true
@@ -12,6 +16,8 @@ var view: Button
 func _ready() -> void:
 	super._ready()
 	get_window().title = "FABRIC    /    Материалы и слои"
+	if "--volley" in OS.get_cmdline_user_args():
+		call_deferred("_volley")
 
 
 func _new_world() -> World:
@@ -39,6 +45,7 @@ func _hud() -> void:
 
 func _reset(play := false) -> void:
 	inspect = true
+	team_shot = false
 	super._reset(play)
 	note.text = "Слева — сталь вплотную к камню. Справа показан камень под ней." if stacked else "Пробел — парный удар. Q и E меняют материалы и сбрасывают образцы."
 	_refresh()
@@ -90,7 +97,18 @@ func _refresh() -> void:
 		gauges[i].text = "%s   ·   %.0f мм   ·   −%.2f кг   ·   %d Дж   ·   Участки  %d/%d"%[p.last,p.peak*1000,loss,rig.received[i],p.last_rebuilt,p.patches.size()]
 	controls.text = "ЛКМ   удар / удерживать      Пробел   %s      Колесо   скорость      ПКМ   камера      H   сброс      В полёте  %d      Мимо  %d      Удар  %.2f мс"%[
 		"центр" if stacked else "пара",flights.active.size(),flights.misses,rig.elapsed/1000.0]
+	if stacked:
+		controls.text = "F   залп ×%d      N   игроки      C   %s      ЛКМ   удар      Пробел   центр      Колесо   скорость      ПКМ   камера      В полёте %d      Мимо %d"%[
+			players,["в центр","рядом","вразброс"][aim_mode],flights.active.size(),flights.misses]
+		if team_shot and rig.frame_hits:
+			note.text = "Последний шаг    •    Попадания  %d    •    Слои  %d    •    Участки  %d    •    %.2f мс"%[
+				rig.frame_hits,rig.frame_bakes,rig.frame_tiles,rig.frame_us/1000.0]
 	var info: Dictionary = JSON.parse_string(status)
+	info.players = players
+	info.aim_mode = aim_mode
+	info.frame_hits = rig.frame_hits
+	info.frame_bakes = rig.frame_bakes
+	info.frame_tiles = rig.frame_tiles
 	info.stacked = stacked
 	info.ids = rig.ids
 	info.inspect = inspect
@@ -102,8 +120,27 @@ func _refresh() -> void:
 func _result(hit: Dictionary) -> void:
 	super._result(hit)
 	var rig := world as Layers
-	if not auto and hit and stacked:
+	if not auto and hit and stacked and not team_shot:
 		note.text = "%s     ·     Сталь  %.0f Дж     ·     Камень  %.0f Дж"%[rig.path,rig.received[0],rig.received[1]]
+
+
+func _volley() -> void:
+	if not stacked or flights.active.size()+players>Salvo.MAX_ACTIVE:
+		return
+	auto = false
+	_stop_fire()
+	team_shot = true
+	(world as Layers).frame_hits = 0
+	note.text = "Залп в полёте."
+	var pattern: String = ["center","near","spread"][aim_mode]
+	for i in players:
+		flights.launch(Pattern.aim(i,players,pattern),Vector3.FORWARD,WEIGHT[_ammo()],speed,tool==CALIBER)
+	_refresh()
+
+
+func _act(hit: Dictionary) -> void:
+	team_shot = false
+	super._act(hit)
 
 
 func _manual_pair() -> void:
@@ -170,6 +207,13 @@ func _demo_step() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
 		match event.keycode:
+			KEY_F: _volley()
+			KEY_N:
+				players = players*2 if players<16 else 2
+				_refresh()
+			KEY_C:
+				aim_mode = (aim_mode+1)%3
+				_refresh()
 			KEY_Q: _cycle(0)
 			KEY_E: _cycle(1)
 			KEY_M: _toggle()

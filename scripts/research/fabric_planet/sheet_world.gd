@@ -3,6 +3,35 @@ const Sheet = preload("sheet_panel.gd")
 const Frame = preload("mono_walker.gd")
 var panels: Array[Sheet] = []
 var last_panel := 0
+var batching := false
+var frame_hits := 0
+var frame_bakes := 0
+var frame_tiles := 0
+var frame_us := 0
+var _start_hits := 0
+var _start_bakes := 0
+var _start_tiles := 0
+
+
+func begin_step(multiple: bool) -> void:
+	batching = multiple
+	_start_hits = shots
+	_start_bakes = panels[0].bakes+panels[1].bakes
+	_start_tiles = panels[0].rebuilt+panels[1].rebuilt
+	for panel in panels:
+		panel.batching = multiple
+
+
+func end_step(start: int) -> void:
+	if batching:
+		for panel in panels:
+			panel.flush()
+		batching = false
+	if shots!=_start_hits:
+		frame_hits = shots-_start_hits
+		frame_bakes = panels[0].bakes+panels[1].bakes-_start_bakes
+		frame_tiles = panels[0].rebuilt+panels[1].rebuilt-_start_tiles
+		frame_us = Time.get_ticks_usec()-start
 
 
 func _ready() -> void:
