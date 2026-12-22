@@ -1,0 +1,61 @@
+{
+  "base": "e9687bad6804acb21b68407136887bfa3cf393fc",
+  "implementation": "cce8fe87a763edbdc377cde8fe3e11912127255a",
+  "godot": "4.7.1.stable.double.custom_build.a13da4feb",
+  "system": "Windows, Intel Core i9-13900H",
+  "renderer": "OpenGL compatibility (MCP)",
+  "headless": "--headless --fixed-fps 60 --path . --quit-after 80000 --script res://tests/research/fabric_planet/{suite}_test.gd",
+  "suites": {
+    "trial1": {
+      "suite": "cargo_spill",
+      "exit": 0
+    },
+    "trial2": {
+      "suite": "cargo_spill",
+      "exit": 0
+    },
+    "trial3": {
+      "suite": "cargo_spill",
+      "exit": 0
+    },
+    "cargo": {
+      "suite": "cargo",
+      "exit": 0
+    },
+    "menu": {
+      "suite": "menu",
+      "exit": 0
+    },
+    "toolbox": {
+      "suite": "toolbox",
+      "exit": 0
+    },
+    "chest": {
+      "suite": "chest",
+      "exit": 0
+    },
+    "mcp": {
+      "suite": "mcp",
+      "exit": 0
+    }
+  },
+  "sha256": {
+    "backpack.png": "4939d158f4c88f38c8324da797675d05a7978c29b780c1d8dc38f4fe565715ee",
+    "burst.png": "e42206fbaf55556b284b031e68eb8aec2a3c236c50401a7643dc1aae6ba540fc",
+    "cargo.txt": "6850e85df9105ed029dd6a6e3dfa0b448314a92a5cf2eee66635b7c07ec9c388",
+    "chest.txt": "caf489a6b969c31df7e5dbb677194f6849cc1cd58577969622426c6ef40ede77",
+    "control.json": "b55e21d17a520f9abecbbad11f94b53f1d51ad307822a8a8be243a3b01ec2fc1",
+    "fall.png": "b26a6a49d1e96c7c9dbad6ae4c2bbb406a039682cd03fa50bfdf7dacd9c41740",
+    "floor.png": "e8f97805ced49163ff7ca7e130f6a4b525a637e576b438691e56f51c8a6cd78a",
+    "mcp.cjs": "92ccfaf03d763ecc760ac7635809d927622063bf8e429c3bb9988d65987a737f",
+    "mcp.txt": "727acbf88ed982a620b70f565fa11a7d6fab785ba6ed3740a4ca987dc62fee64",
+    "menu.txt": "e5f1027779ea807e20efdc6958464521494dd25f14df9c6698ed522d8cf593f9",
+    "picked.png": "c27ad794e4c9db20785ee0e2e28701ede1291f05f2a2b9b8c1113db3e4fb266b",
+    "README.md": "1e72c0c37af79408fb65f40b7865a3dca54b8b85fd0b59831e613e8a701eea8d",
+    "ready.png": "d819005fed2690dc436e439122f96c37ec4e5da1602238b325700f6e9cfbc766",
+    "toolbox.txt": "3aaea63b277a23baff624032a670b54465398d3341abdd93c180b3bbe2ac397a",
+    "trial1.txt": "5ce650823e501c035386520740301d4f7539836ede3394b026c4b1ef048af198",
+    "trial2.txt": "52547e713f33c1535b83d01ee7e4d142675555a93568efffd458f55f2de6770c",
+    "trial3.txt": "a1812fbcd6842d2cc3f9c8acbb1c1dbeee582478054734cf720c463a2a29e312"
+  }
+}
