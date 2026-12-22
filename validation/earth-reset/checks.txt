@@ -1,0 +1,38 @@
+1d6c05d505b43202de99515e48ab3ffd760c6aa9
+reset return=0 errors=0 EARTH_RESET PASS
+mvp_camera return=0 errors=0 EARTH_MVP_CAMERA PASS
+excavation return=0 errors=0 EARTH_EXCAVATION PASS
+support return=0 errors=0 EARTH_SUPPORT PASS
+fabric_space return=0 errors=0 EARTH_FABRIC_SPACE PASS
+probe return=0 errors=0 EARTH_PROBE PASS
+demolition return=0 errors=0 EARTH_DEMOLITION PASS
+world_motion return=0 errors=0 EARTH_WORLD_MOTION PASS
+building_plan return=0 errors=0 EARTH_BUILDING_PLAN PASS
+pickaxe return=0 errors=0 EARTH_PICKAXE PASS
+fabric_compiler return=0 errors=0 EARTH_FABRIC_COMPILER PASS
+
+reset-review-probe
+Godot Engine v4.7.1.stable.double.custom_build.a13da4feb (2026-07-13 21:00:28 UTC) - https://godotengine.org
+
+before 16 low=-0.2177209780882 top=(1.60198454357056, 2.79148294178064, -1.19376800835964)
+after 16 top=(1.60198454357056, 3.22209710141808, -1.19376800835964) delta=(0.0, 0.43061415963745, 0.0)
+
+reset-review-crate
+Godot Engine v4.7.1.stable.double.custom_build.a13da4feb (2026-07-13 21:00:28 UTC) - https://godotengine.org
+
+thrown { "mm": [-5000, 148, -7526], "q": [-247, -8, -1, 100000], "rest": true, "speed_mm": 0, "ground": 1, "wall": 1, "debris": 0, "other": 0, "strikes": 0, "parts": 4, "bonds": 3, "grams": 4000 }
+immediate (-6.59999605837165, 0.42695686314255, -4.0000038845482)
+after { "mm": [-6600, 148, -4000], "q": [-49, -8, 1, 100000], "rest": true, "speed_mm": 0, "ground": 2, "wall": 1, "debris": 0, "other": 0, "strikes": 0, "parts": 4, "bonds": 3, "grams": 4000 }
+
+reset-review-recheck-probe
+Godot Engine v4.7.1.stable.double.custom_build.a13da4feb (2026-07-13 21:00:28 UTC) - https://godotengine.org
+
+before 16 low=-0.2177209780882 top=(1.60198454357056, 2.79148294178064, -1.19376800835964)
+after 16 top=(1.60198454357056, 2.79148294178064, -1.19376800835964) delta=(0.0, 0.0, 0.0)
+
+reset-review-recheck-crate
+Godot Engine v4.7.1.stable.double.custom_build.a13da4feb (2026-07-13 21:00:28 UTC) - https://godotengine.org
+
+thrown { "mm": [-5000, 148, -7526], "q": [-247, -8, -1, 100000], "rest": true, "speed_mm": 0, "ground": 1, "wall": 1, "debris": 0, "other": 0, "strikes": 0, "parts": 4, "bonds": 3, "grams": 4000 }
+immediate (-5.00006995634062, 0.14786875641141, -7.5258602181182)
+after { "mm": [-5000, 148, -7526], "q": [-247, -8, -1, 100000], "rest": true, "speed_mm": 0, "ground": 1, "wall": 1, "debris": 0, "other": 0, "strikes": 0, "parts": 4, "bonds": 3, "grams": 4000 }
