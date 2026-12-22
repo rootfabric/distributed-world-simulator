@@ -528,14 +528,26 @@ class ProjectControlArchitectureCompatibilityTests(unittest.TestCase):
         for result in results:
             if not result.get("blocks_global_progress", True) or result["health"] != "RED":
                 continue
-            self.assertIn(result["program"], {"G", "ECO", "V0"}, result)
+            self.assertEqual("V0", result["program"], result)
             errors = [f["code"] for f in result["findings"] if f["level"] == "RED"]
             self.assertEqual(["CRITICAL_DEPENDENCY_DRIFT"], errors, result)
             paths = set(result["critical_dependency_drift"])
             self.assertTrue(paths)
+            reviewed = {
+                "scripts/runtime/networked_gameplay/m4/" + name for name in (
+                    "canonical_multiplayer_grip.gd",
+                    "canonical_multiplayer_item_graph_service.gd",
+                    "canonical_multiplayer_item_graph_service_base.gd",
+                    "canonical_multiplayer_item_graph_service_p3.gd",
+                    "canonical_multiplayer_item_graph_service_p4.gd",
+                    "canonical_multiplayer_item_graph_service_p5.gd",
+                    "earth_backpack.gd",
+                )
+            }
+            self.assertLessEqual(paths, reviewed)
             changed = pc._core.git("diff", "--name-only", self.PRE_EARTH_MAIN, self.EARTH_MAIN)
-            subsequent = pc._core.git("diff", "--name-only", self.EARTH_MAIN, "origin/main")
-            self.assertLessEqual(paths, set(changed.splitlines()))
+            self.assertLessEqual(reviewed, set(changed.splitlines()))
+            subsequent = pc._core.git("diff", "--no-renames", "--name-only", self.EARTH_MAIN, "origin/main")
             self.assertEqual(set(), paths.intersection(subsequent.splitlines()))
 
     def test_x_pre_earth_r2_projection_has_no_blocking_red(self):
