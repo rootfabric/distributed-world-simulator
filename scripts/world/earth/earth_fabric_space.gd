@@ -43,6 +43,9 @@ func reconcile(items: Dictionary) -> void:
 		body.free()
 		bodies.erase(id)
 		soil.item_poses.erase(id)
+		# Godot can keep neighbours asleep after a static or sleeping
+		# support is freed. Wake the stack explicitly, including upper tiers.
+		_wake(center,entry.radius)
 		support_removed.emit(center,entry.radius)
 	for id in items:
 		if not bodies.has(id):
@@ -77,7 +80,15 @@ func _spawn(id: String, item: Dictionary) -> void:
 		"terrain":0,"wall":0,"debris":0,"other":0,"strikes":0,"model":model,
 		"anchor":body.position,"stack":false}
 	body.body_entered.connect(_contact.bind(id))
+	body.body_shape_exited.connect(_lost_contact.bind(id))
 	add_child(body)
+
+
+func _lost_contact(_rid: RID, _other: Node, _index: int, _local: int, id: String) -> void:
+	# A compacted pile can lose one shape while retaining its StaticBody.
+	# Never mutate the solver while it is flushing its contact callbacks.
+	if bodies.has(id):
+		bodies[id].lost_contact = true
 
 
 func _contact(other: Node, id: String) -> void:
@@ -140,6 +151,9 @@ func _physics_process(_delta: float) -> void:
 		var entry: Dictionary = bodies[id]
 		var body: RigidBody3D = entry.body
 		var p := body.position
+		if entry.erase("lost_contact"):
+			body.sleeping = false
+			entry.quiet = 0
 		points.append(p)
 		if entry.stack and p.distance_to(entry.anchor) > 0.10:
 			support_removed.emit(entry.anchor,entry.radius)

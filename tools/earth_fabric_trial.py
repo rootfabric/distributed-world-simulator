@@ -1,4 +1,4 @@
-"""Two real avatars. Drop a crate onto a lamp, throw it at the wall, undermine it."""
+"""Two real avatars. Remove a crate under a lamp, throw it at a wall, undermine it."""
 import math
 
 
@@ -9,7 +9,7 @@ def exercise(game, call, command, capture, walk, look, pos, act, trace):
     def house(r):
         return command(r, "earth.houses")["details"]["buildings"][0]
 
-    def handle(action, owner):
+    def handle(action, owner, key="crate"):
         result = command("a", "character.grip " + action)
         assert result["success"], result
 
@@ -18,7 +18,7 @@ def exercise(game, call, command, capture, walk, look, pos, act, trace):
             if last.get("operation_id") != result["operation_id"] or last["status"] == "PENDING":
                 return False
             assert last["status"] == "SUCCEEDED", last
-            return all(body(r)["owner"] == owner and body(r)["world"] == (not owner) for r in "ab")
+            return all(body(r,key)["owner"] == owner and body(r,key)["world"] == (not owner) for r in "ab")
 
         game.wait(done, action)
         trace.append(dict(action=action, owner=owner))
@@ -42,18 +42,27 @@ def exercise(game, call, command, capture, walk, look, pos, act, trace):
 
     game.wait(lambda: all(resting(r) for r in "ab"), "initial poses")
     record("initial")
-    look("a", .52, -.54)
-    handle("pickup crate", "a")
-    walk("a", -5, -.46)
-    look("a", 0, -.65)
-    handle("drop", "")
+    look("a", 0, -.54)
+    handle("pickup lamp", "a", "lamp")
+    walk("a", -6, -.45)
+    look("a", math.atan2(pos("a")["x"]+6, pos("a")["z"]+1.8), -.72)
+    handle("drop", "", "lamp")
     wait_contact("other")
+    game.wait(lambda: all(body(r, "lamp").get("rest") for r in "ab"), "stationary lamp", 18)
     first = record("stack")
-    assert all(body(r, "lamp")["other"] > 0 for r in "ab")
+    top = [body(r, "lamp") for r in "ab"]
+    print("supported", top[0], flush=True)
+    assert top[0] == top[1] and top[0]["other"] > 0 and top[0]["height_m"] > .30
     dx = first["mm"][0]*.001 - pos("a")["x"]
     dz = first["mm"][2]*.001 - pos("a")["z"]
     look("a", math.atan2(-dx, -dz), -.55)
     handle("pickup crate", "a")
+    game.wait(lambda: all(body(r, "lamp")["height_m"] < .06 and body(r, "lamp")["rest"]
+                          for r in "ab"), "removing support wakes lamp", 18)
+    fallen = [body(r, "lamp") for r in "ab"]
+    assert fallen[0] == fallen[1] and fallen[0]["ground"] > 0
+    trace.append(dict(stage="unsupported", lamp=fallen))
+    capture("a", "unsupported")
     walk("b", -4, 0)
     look("b", 0, -.64)
     walk("a", -5, -6.34)

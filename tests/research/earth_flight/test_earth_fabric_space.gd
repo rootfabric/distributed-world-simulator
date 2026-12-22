@@ -55,6 +55,19 @@ func run() -> void:
 	for frame in 600:
 		await physics_frame
 	check(server.houses[0].phase==0,"stack recomputed after pickup")
+	var bottom := {"at":Transform3D(Basis.IDENTITY,Vector3(-5,0.16,-1.8)), "key":"crate","launch":0}
+	var top := {"at":Transform3D(Basis.IDENTITY,Vector3(-5,0.45,-1.8)), "key":"lamp","launch":0}
+	space.reconcile({CRATE:bottom,LAMP:top})
+	for frame in 350:
+		await physics_frame
+	var supported: Dictionary = space.snapshot().objects[LAMP]
+	check(supported.rest and supported.other>0 and supported.mm[1]>300,"lamp rests on box")
+	space.reconcile({LAMP:top})
+	for frame in 350:
+		await physics_frame
+	var dropped: Dictionary = space.snapshot().objects[LAMP]
+	print("removed support ",supported.mm," -> ",dropped.mm)
+	check(dropped.rest and dropped.ground>0 and dropped.mm[1]<60,"pickup removes support")
 	var far := Vector3(12000000,0.6,1000)
 	space.reconcile({LAMP:{"at":Transform3D(Basis.IDENTITY,far),"key":"lamp","launch":0}})
 	for frame in 240:
