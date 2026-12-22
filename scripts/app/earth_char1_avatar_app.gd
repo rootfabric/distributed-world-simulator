@@ -956,6 +956,8 @@ func _command_grip(args: Array[String]) -> Dictionary:
 				"world": is_instance_valid(target) and target.is_visible_in_tree(),
 				"flight_frames": target.flight_frames if is_instance_valid(target) else 0,
 				"flight": target.flight_fraction() if is_instance_valid(target) else 1.0, "transform": record.get("transform", {})}
+			if is_instance_valid(target):
+				items[id].merge(target.terrain_status())
 		var details := {"items": items, "last": _last_grip_result, "carriers": _carriers,
 			"revision": _m4_item_graph_snapshot.get("revision", -1)}
 		return {"success": true, "details": details, "output": JSON.stringify(details)}

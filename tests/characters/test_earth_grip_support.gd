@@ -1,0 +1,112 @@
+extends SceneTree
+
+const Graph = preload("res://scripts/runtime/networked_gameplay/m4/canonical_multiplayer_item_graph_service.gd")
+const Runtime = preload("res://scripts/runtime/networked_gameplay/i2s/canonical_world_item_runtime.gd")
+const Soil = preload("res://scripts/world/earth/earth_excavation.gd")
+const Movement = preload("res://scripts/runtime/networked_gameplay/services/player_movement_service.gd")
+const LAMP := "item/grip/lamp/1"
+const CONTEXT := {
+	"player_position": {"x": -5, "y": 0, "z": 0},
+	"interaction_origin": {"x": -5, "y": 0.9, "z": 0},
+	"view_direction": {"x": 0, "y": 0, "z": -1},
+	"orientation_yaw": 0,
+}
+
+# Run a second M4 graph without the server terrain, like the outpost worker.
+class Worker:
+	var owner := Graph.new()
+
+	func execute(actor, epoch, operation, kind, payload, context) -> Dictionary:
+		var terrain = Movement.earth_floor
+		Movement.earth_floor = null
+		var result := owner.execute(actor, epoch, operation, kind, payload, context)
+		Movement.earth_floor = terrain
+		return result
+
+
+var soil := Soil.new()
+var failures := 0
+
+
+func _check(ok: bool, label: String) -> void:
+	if not ok:
+		push_error(label)
+		failures += 1
+
+
+func _cut(y: float, z := -1.8, x := -5.0) -> void:
+	var cell: Vector3 = (soil.map.point(x, y, z) * 1000).round()
+	var dirty := {}
+	soil.field.add_cut(cell, dirty)
+	soil.revision += 1
+	soil.rebuilt.emit(dirty)
+
+
+func _initialize() -> void:
+	OS.set_environment("DWS_EARTH_MVP", "1")
+	OS.unset_environment("DWS_EARTH_TEST_START")
+	Movement.earth_floor = soil
+	var graph := Graph.new()
+	var runtime := Runtime.new()
+	var world := Node3D.new()
+	_check(graph.setup("authority/test", 1, {"playable_sandbox": true, "grip_fixtures": true}).success, "graph")
+	graph.ensure_player("a")
+	var snapshot := graph.create_snapshot()
+	_check(runtime.setup(world, "a", _check).success, "runtime")
+	_check(runtime.accept_snapshot(snapshot).success, "snapshot")
+	var target = runtime.get_presentation(LAMP)
+	_check(runtime.refresh_spatial_projection().success, "initial projection")
+	_check(is_equal_approx(target.position.y, 0.05), "lamp starts on surface")
+	_cut(0)
+	for frame in 4:
+		target._process(0.05)
+	runtime.refresh_spatial_projection()
+	_check(target.position.y < 0.0 and target.terrain_status().falling, "pickup Area3D follows gravity")
+	target._process(0.5)
+	runtime.refresh_spatial_projection()
+	_check(absf(target.position.y + 0.938) < 0.005 and not target.terrain_status().falling, "footprint contact")
+	for depth in range(1, 7):
+		_cut(-depth)
+	target._process(2.0)
+	runtime.refresh_spatial_projection()
+	_check(target.position.y < -6.9, "repeated undercut")
+	var payload := {"item_id": LAMP, "terrain_y": 0}
+	var worker := Worker.new()
+	worker.owner.setup("authority/test", 1)
+	_check(worker.owner.restore_durable_state(graph.export_durable_state()).success, "worker graph")
+	var worker_before := worker.owner.create_snapshot()
+	_check(worker_before.checksum == snapshot.checksum, "worker restored the authority state")
+	graph.spatial_executor = worker
+	var denied := graph.execute("a", 1, "op/1", "item.pickup", payload, CONTEXT)
+	_check(worker.owner.create_snapshot() == worker_before, "worker rejection preserves graph")
+	graph.spatial_executor = null
+	_check(denied.error_code == "ITEM_INTERACTION_OUT_OF_RANGE" and graph.create_snapshot() == snapshot, "no stale pickup")
+	var underground := CONTEXT.duplicate(true)
+	underground.player_position.y = -7.0
+	underground.interaction_origin.y = -6.1
+	underground.player_position.z = -1.4
+	underground.interaction_origin.z = -1.4
+	_check(graph.execute("a", 1, "op/2", "item.pickup", payload, underground).success, "reachable underground")
+	var blocked := graph.execute("a", 1, "op/3", "grip.throw", payload, underground)
+	_check(blocked.error_code == "ITEM_INTERACTION_OCCLUDED", "cannot throw through rock")
+	_cut(-6.0, -2.75)
+	var dropped := graph.execute("a", 1, "op/4", "item.drop", payload, underground)
+	_check(dropped.success, "lower floor placement")
+	_check(runtime.accept_snapshot(graph.create_snapshot()).success, "drop snapshot")
+	runtime.refresh_spatial_projection()
+	_check(absf(target.position.y + 6.938) < 0.005, "canonical placement in tunnel")
+	_check(graph.validate_durable_state(graph.export_durable_state()).success, "durable graph")
+	_cut(0.0, -1.8, -4.0)
+	_cut(0.0, -1.8, -6.0)
+	for id in ["item/grip/crate/1", "item/grip/shovel/1"]:
+		var prop = runtime.get_presentation(id)
+		prop._process(1.0)
+		runtime.refresh_spatial_projection()
+		_check(prop.position.y < -0.6 and not prop.terrain_status().falling, id)
+	_check(runtime.accept_snapshot(graph.create_snapshot()).success, "repeat snapshot")
+	_check(runtime.get_presentation("item/grip/crate/1").position.y < -0.6, "no rebase pop")
+	print("EARTH_GRIP height=", target.position.y, " failures=", failures)
+	world.free()
+	runtime.free()
+	Movement.earth_floor = null
+	quit(int(failures > 0))

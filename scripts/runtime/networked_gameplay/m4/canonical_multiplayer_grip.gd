@@ -1,6 +1,44 @@
 extends "res://scripts/runtime/networked_gameplay/m4/canonical_multiplayer_item_graph_service_p5.gd"
 
 const Grips = preload("res://scripts/characters/grip_profiles.gd")
+const Support = preload("res://scripts/world/earth/earth_grip_support.gd")
+
+
+# M3 has the current voxel window. Its trusted spatial context travels to
+# the M4 owner with the command, separately from all client payload fields.
+func _earth_grip_context(command: String, payload: Dictionary, context: Dictionary) -> Dictionary:
+	if Support.Movement.earth_floor == null or command not in ["item.pickup", "item.drop", "grip.throw"]:
+		return context
+	var item: Dictionary = _items.get(str(payload.get("item_id", "")), {})
+	var key := Grips.kind(item)
+	if key.is_empty() or not _validate_authority_context(context).success:
+		return context
+	var bounds: Vector3 = Grips.PROFILES[key].bounds
+	var origin := _context_vector(context, "interaction_origin")
+	var resolved := context.duplicate()
+	var pose: Transform3D
+	if command == "item.pickup":
+		if item.location.kind != "WORLD":
+			return context
+		pose = PlayableStateCodec.transform_from_dto(item.transform)
+		pose.origin.y = Support.center_y(pose, bounds)
+		if origin.distance_to(pose.origin) <= 3.7:
+			resolved["terrain_blocked"] = not Support.clear_segment(origin, pose.origin)
+	else:
+		var reach: float = Grips.PROFILES[key].range if command == "grip.throw" else SANDBOX_DROP_DISTANCE_M
+		var landing := _server_world_transform(context, reach, bounds.y * 0.5)
+		if not landing.success:
+			return context
+		pose = PlayableStateCodec.transform_from_dto(landing.details.transform)
+		pose.origin.y = origin.y
+		resolved["terrain_blocked"] = not Support.clear_segment(origin, pose.origin)
+		pose.origin.y = Support.center_y(pose, bounds, true)
+		if not is_finite(pose.origin.y):
+			resolved["terrain_blocked"] = true
+			return resolved
+	resolved["terrain_y"] = pose.origin.y
+	return resolved
+
 
 func setup(owner: String, epoch: int, options: Dictionary = {}) -> Dictionary:
 	var result := super.setup(owner, epoch, options)
@@ -59,6 +97,8 @@ func _execute(actor: String, command: String, payload: Dictionary, context: Dict
 			return _failure("GRIP_HANDS_BUSY")
 		if Grips.flight_fraction(item) < 1.0:
 			return _failure("GRIP_IN_FLIGHT")
+		if context.get("terrain_blocked", false):
+			return _failure("ITEM_INTERACTION_OCCLUDED")
 		var spatial := _validate_world_item_interaction(item, context, 3.7)
 		if not spatial.success:
 			return spatial
@@ -84,6 +124,12 @@ func _execute(actor: String, command: String, payload: Dictionary, context: Dict
 			var landing := _server_world_transform(context, distance, profile.bounds.y / 2.0)
 			if not landing.success:
 				return landing
+			if context.get("terrain_blocked", false):
+				return _failure("ITEM_INTERACTION_OCCLUDED")
+			if context.has("terrain_y"):
+				var pose := PlayableStateCodec.transform_from_dto(landing.details.transform)
+				pose.origin.y = context.terrain_y
+				landing.details.transform = PlayableStateCodec.create_transform_dto(pose)
 			_remove_from_inventory(actor, id)
 			item.location = {"kind": "WORLD"}
 			item.transform = landing.details.transform

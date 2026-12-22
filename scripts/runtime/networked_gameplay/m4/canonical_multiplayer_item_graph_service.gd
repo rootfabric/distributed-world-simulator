@@ -92,6 +92,7 @@ func execute(actor: String, epoch: int, operation: String, kind: String, payload
 	var admitted := _live_epoch_admission6(actor, epoch, kind)
 	if not bool(admitted.get("success", false)): return admitted
 	var existed := _ledger.has(operation)
+	context = _earth_grip_context(kind, payload, context)
 	if spatial_executor != null:
 		return spatial_executor.execute(actor, epoch, operation, kind, payload, context)
 	var result: Dictionary = super.execute(actor, epoch, operation, kind, payload, context)
@@ -374,6 +375,13 @@ func _execute(actor: String, kind: String, payload: Dictionary, context: Diction
 	return super._execute(actor, kind, payload, context)
 
 func _validate_world_item_interaction(item: Dictionary, context: Dictionary, maximum_distance: float) -> Dictionary:
+	# Both the grip reach check and the subsequent inventory transaction
+	# must see the same settled target, without mutating M4 on rejection.
+	if context.has("terrain_y") and not Grips.kind(item).is_empty():
+		item = item.duplicate()
+		var pose := PlayableStateCodec.transform_from_dto(item.transform)
+		pose.origin.y = context.terrain_y
+		item.transform = PlayableStateCodec.create_transform_dto(pose)
 	if not _live_spatial6: return super._validate_world_item_interaction(item, context, maximum_distance)
 	var valid := _validate_authority_context(context)
 	if not bool(valid.get("success", false)): return valid
