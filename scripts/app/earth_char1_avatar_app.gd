@@ -440,6 +440,7 @@ func _command_teleport(args: Array[String]) -> Dictionary:
 
 func _on_teleport(packet: Dictionary) -> void:
 	if packet.has("position") and not packet.has("error"):
+		_pick_due = 0
 		_set_mvp_spectator_enabled(false)
 	elif _range_hud != null:
 		_dig_feedback = "Перенос отклонён · " + str(packet.get("error",""))
@@ -481,6 +482,8 @@ func _is_operator() -> bool:
 
 
 func _probe_input(event: InputEvent) -> bool:
+	if _on_moon():
+		return false
 	var client = m3_multiplayer_client_runtime
 	if event is InputEventKey and event.pressed and not event.echo and (event.keycode == KEY_F4 or event.physical_keycode == KEY_F4):
 		if not _is_operator():
@@ -538,7 +541,7 @@ func _on_probe(packet: Dictionary) -> void:
 
 func _update_picks() -> void:
 	var client = m3_multiplayer_client_runtime
-	var drawn: bool = client.probe_mode >= 0 and _is_operator()
+	var drawn: bool = not _on_moon() and client.probe_mode >= 0 and _is_operator()
 	var free := not drawn and _pick_users.has(client.get_local_player_id())
 	_first_probe.visible = drawn and not (_mvp_spectator_enabled or _char1_third_person or _mvp_inventory_visible or _live2_build_mode)
 	var external := _external_probe(char1_avatar_presentation)
@@ -829,6 +832,8 @@ func _on_live2_async_command_result(result: Dictionary) -> void:
 				and m4_execute_item_command_async(pending.grip_command, pending.payload, op).success):
 			return
 	super._on_live2_async_command_result(result)
+	if result.get("error_code") == "MOON_WORLD_ITEM_UNAVAILABLE":
+		_show_live2_action_feedback("Положить или подобрать предмет можно на Земле",false)
 	if _mvp_inventory_shell is EarthPackShell:
 		_mvp_inventory_shell.completed(result)
 	if result.get("operation_id", "") == _last_grip_result.get("operation_id", "pending"):
@@ -1256,6 +1261,8 @@ func _facing_recipient() -> String:
 		var peer = _m3_remote_presenters[id]
 		if not is_instance_valid(peer):
 			continue
+		if not peer.visible:
+			continue
 		var delta: Vector3 = peer.global_position - earth_explorer.global_position
 		var cosine := delta.normalized().dot(-earth_explorer.global_basis.z)
 		if cosine > best and delta.length() <= Grips.PASS_RANGE + 0.15:
@@ -1372,7 +1379,7 @@ func _refresh_range_hud() -> void:
 			Buildings.TITLES[site], _buildings.reports[site].removed]
 	if _dig_feedback != "" and Time.get_ticks_msec() - _dig_feedback_ms < 2400:
 		peer_text = _dig_feedback
-	if _is_operator() and client.probe_mode >= 0:
+	if not _on_moon() and _is_operator() and client.probe_mode >= 0:
 		var n: int = client.probe_mode
 		item = "Проба    %d кг   ·   %d м/с   ·   %d Дж" % [Probe.TestRange.WEIGHT[n],Probe.TestRange.SPEED[n],Probe.energy(n)]
 	if Time.get_ticks_msec() < _probe_until:

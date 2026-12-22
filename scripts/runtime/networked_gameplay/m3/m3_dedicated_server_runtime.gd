@@ -200,7 +200,9 @@ func _request_reset(peer: String, session: String, payload: Dictionary) -> void:
 	# dig is delivered after this barrier, starting again with revision one.
 	for other in _peer_to_player:
 		if not String(payload.scope).begins_with("hill"):
-			_spatial_link.reset_actors[_peer_to_player[other]] = payload.scope
+			var target: Dictionary = _service.get_player(_peer_to_player[other])
+			if target.has("position") and not MoonSite.contains(target.position.x):
+				_spatial_link.reset_actors[_peer_to_player[other]] = payload.scope
 		_reset_result(other,{"scope":payload.scope,"serial":payload.serial})
 	print("[earth_reset] ",actor," ",payload.scope," ",payload.serial)
 
@@ -380,7 +382,7 @@ func _run_fixed_tick(server_tick: int) -> void:
 		var probes = _earth_houses.probes
 		if probes.mode >= 0:
 			var owner: Dictionary = _service.get_player(probes.ADMIN)
-			if not owner.get("connected",false) or owner.get("transport_session_id") != probes.session or not graph.earth_hand_ids(probes.ADMIN).is_empty():
+			if not owner.get("connected",false) or MoonSite.contains(owner.position.x) or owner.get("transport_session_id") != probes.session or not graph.earth_hand_ids(probes.ADMIN).is_empty():
 				probes.stow()
 	if server_tick % 4 == 0 and _earth_houses != null:
 		_hill_broadcast(_hill.motion())
@@ -664,6 +666,14 @@ func _handle_item_command(peer_id: String, session_id: String, payload: Dictiona
 		var id := String(payload.get("operation_id", "")).strip_edges()
 		if _reject_construction_id_collision(peer_id, id, "ITEM_COMMAND"):
 			return
+		# WORLD item poses belong to Earth. A lunar site has only the per-room
+		# voxel stock. Never turn a tagged position into an Earth drop.
+		var kind := String(payload.get("command_type","")).strip_edges()
+		if _moon_soil != null and kind in ["item.drop","grip.throw","item.pickup"]:
+			var row: Dictionary = _service.get_player(_peer_to_player[peer_id])
+			if row.has("position") and MoonSite.contains(row.position.x):
+				_reject_uncommitted_command(peer_id,id,"ITEM_COMMAND","MOON_WORLD_ITEM_UNAVAILABLE")
+				return
 		if _spatial_link != null and OS.get_environment("DWS_EARTH_DISTRICTS") == "1" and payload.get("command_type") == "item.district":
 			_handle_district(peer_id, id, payload)
 			return

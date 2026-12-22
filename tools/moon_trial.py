@@ -2,7 +2,7 @@
 import time
 
 
-def exercise(game, command, capture, walk, look, pos, trace):
+def exercise(game, command, capture, walk, look, pos, trace, act, grip, shovel):
     def info(r):
         return command(r, "hill info")["details"]
 
@@ -36,7 +36,21 @@ def exercise(game, command, capture, walk, look, pos, trace):
     command("a", "spec move 0 -210000000 0")
     assert camera("a")["view_world"] == "earth"
     command("a", "spec off")
-    transfer("a", "moon 1", "C")
+    act("a", "pickup shovel", "a")
+    transfer("a", "moon", "C")
+    for action in ("drop", "throw"):
+        sent = command("a", "character.grip " + action)
+        def blocked():
+            status = grip("a")
+            last = status["last"]
+            if last.get("operation_id") != sent["operation_id"] or last["status"] == "PENDING":
+                return False
+            assert last["error_code"] == "MOON_WORLD_ITEM_UNAVAILABLE", last
+            assert status["items"][shovel]["owner"] == "a"
+            trace.append(dict(blocked=action, result=last))
+            return True
+        game.wait(blocked, "protected shovel " + action, 8)
+    capture("a", "moon-pad")
     assert info("a")["gravity"] == 1.62 and info("b")["body"] == "earth"
     walk("a", 23999984, -14.6)
     assert any(e.get("event") == "movement" and e.get("role") == "C"
@@ -57,6 +71,7 @@ def exercise(game, command, capture, walk, look, pos, trace):
     trace.append(dict(lunar=changed))
     transfer("a", "earth", "B")
     assert info("a") == earth and info("b") == changed
+    assert grip("a")["items"][shovel]["owner"] == "a"
     capture("a", "earth-return")
     for log in game.folder.glob("*/runtime.log"):
         assert "ERROR:" not in log.read_text(encoding="utf-8", errors="replace"), log

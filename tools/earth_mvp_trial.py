@@ -217,7 +217,7 @@ def run(game, houses=False, dig=False, support=False, fabric=False, probe=False,
         checkpoint("spawn","aa")
         if getattr(game, "moon", False):
             from moon_trial import exercise
-            exercise(game, command, capture, walk, look, pos, trace)
+            exercise(game, command, capture, walk, look, pos, trace, act, grip, SHOVEL)
             passed = True
             return
         if getattr(game, "hill", False):
