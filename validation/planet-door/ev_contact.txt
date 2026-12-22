@@ -1,0 +1,8 @@
+Godot Engine v4.7.1.stable.double.custom_build.a13da4feb (2026-07-13 21:00:28 UTC) - https://godotengine.org
+
+roof owner=26 bodies=6 y0=1.82
+roof y=1.33338317985181 drop=0.48661682014819
+drive away roof_y=0.00198194750662 contacts=2 car_x=16.3020805522819
+cab drop=0.02382721395526 groups=5
+deformed seams=1 work=1553.758270064 tear=2524.3812
+EV_CONTACT_TEST checks=56 errors=0

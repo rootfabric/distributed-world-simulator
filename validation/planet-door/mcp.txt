@@ -1,0 +1,28 @@
+{
+  version: '4.7.1.stable.double.custom_build.a13da4feb',
+  raw: {
+    code: 0,
+    stdout: '4.7.1.stable.double.custom_build.a13da4feb\r\n',
+    stderr: '',
+    timedOut: false
+  }
+}
+managed godot-1
+{"angle":0,"beam":true,"bend":0,"crack":0,"demo":0,"detached":false,"fired":0,"glass":true,"heat":false,"hinges":2,"hits":0,"idle":true,"inner":0,"inside":false,"jam":false,"latch":true,"lock_ok":true,"locked":false,"outer":0,"part":"","sag":0,"salvo":0,"y":0}
+{"angle":0,"beam":true,"bend":0,"crack":0,"demo":0,"detached":false,"fired":0,"glass":true,"heat":false,"hinges":2,"hits":0,"idle":true,"inner":0,"inside":false,"jam":false,"latch":true,"lock_ok":true,"locked":true,"outer":0,"part":"","sag":0,"salvo":0,"y":0}
+{"angle":1.12,"beam":true,"bend":0,"crack":0,"demo":0,"detached":false,"fired":0,"glass":true,"heat":false,"hinges":2,"hits":0,"idle":true,"inner":0,"inside":false,"jam":false,"latch":false,"lock_ok":true,"locked":false,"outer":0,"part":"","sag":0,"salvo":0,"y":0}
+{"angle":0,"beam":true,"bend":0,"crack":0,"demo":0,"detached":false,"fired":1,"glass":true,"heat":false,"hinges":2,"hits":1,"idle":true,"inner":39,"inside":false,"jam":false,"latch":true,"lock_ok":true,"locked":false,"outer":48,"part":"outer","sag":0,"salvo":1,"y":0}
+{"angle":0,"beam":true,"bend":0,"crack":0,"demo":0,"detached":false,"fired":2,"glass":true,"heat":false,"hinges":2,"hits":1,"idle":true,"inner":39,"inside":false,"jam":false,"latch":true,"lock_ok":true,"locked":false,"outer":48,"part":"outer","sag":0,"salvo":1,"y":0}
+{"angle":0,"beam":true,"bend":0,"crack":0,"demo":0,"detached":false,"fired":2,"glass":true,"heat":true,"hinges":2,"hits":1,"idle":true,"inner":39,"inside":false,"jam":false,"latch":true,"lock_ok":true,"locked":false,"outer":48,"part":"outer","sag":0,"salvo":1,"y":0}
+{"angle":0,"beam":true,"bend":0,"crack":0,"demo":0,"detached":false,"fired":2,"glass":true,"heat":true,"hinges":2,"hits":1,"idle":true,"inner":39,"inside":true,"jam":false,"latch":true,"lock_ok":true,"locked":false,"outer":48,"part":"outer","sag":0,"salvo":1,"y":0}
+{"angle":1.12,"beam":true,"bend":0,"crack":0,"demo":102,"detached":false,"fired":0,"glass":true,"heat":false,"hinges":2,"hits":0,"idle":true,"inner":0,"inside":false,"jam":false,"latch":false,"lock_ok":true,"locked":false,"outer":0,"part":"","sag":0,"salvo":0,"y":0}
+{"angle":0,"beam":true,"bend":0,"crack":1,"demo":270,"detached":false,"fired":1,"glass":true,"heat":false,"hinges":2,"hits":1,"idle":true,"inner":0,"inside":false,"jam":false,"latch":true,"lock_ok":true,"locked":false,"outer":0,"part":"glass","sag":0,"salvo":1,"y":0}
+{"angle":0,"beam":true,"bend":-0.0120687492547146,"crack":1,"demo":386,"detached":false,"fired":3,"glass":false,"heat":false,"hinges":2,"hits":3,"idle":true,"inner":0,"inside":false,"jam":false,"latch":true,"lock_ok":true,"locked":false,"outer":0,"part":"outer","sag":0,"salvo":1,"y":0}
+{"angle":0,"beam":true,"bend":-0.0120687492547146,"crack":1,"demo":489,"detached":false,"fired":4,"glass":false,"heat":false,"hinges":2,"hits":4,"idle":true,"inner":40,"inside":true,"jam":false,"latch":true,"lock_ok":true,"locked":false,"outer":48,"part":"outer","sag":0,"salvo":1,"y":0}
+{"angle":0.440497572846447,"beam":true,"bend":-0.0120687492547146,"crack":1,"demo":596,"detached":false,"fired":5,"glass":false,"heat":false,"hinges":2,"hits":5,"idle":false,"inner":40,"inside":false,"jam":false,"latch":false,"lock_ok":false,"locked":false,"outer":48,"part":"lock","sag":0,"salvo":1,"y":0}
+{"angle":0.611496716731441,"beam":true,"bend":-0.0120687492547146,"crack":1,"demo":673,"detached":false,"fired":6,"glass":false,"heat":false,"hinges":1,"hits":6,"idle":true,"inner":40,"inside":false,"jam":false,"latch":false,"lock_ok":false,"locked":false,"outer":48,"part":"hinge","sag":-0.105,"salvo":1,"y":0}
+{"angle":0.611496716731441,"beam":true,"bend":-0.0120687492547146,"crack":1,"demo":849,"detached":true,"fired":7,"glass":false,"heat":false,"hinges":0,"hits":7,"idle":true,"inner":40,"inside":false,"jam":false,"latch":false,"lock_ok":false,"locked":false,"outer":48,"part":"hinge","sag":-0.105,"salvo":1,"y":0.56023671464928}
+{"angle":0.611496716731441,"beam":true,"bend":-0.0120687492547146,"crack":1,"demo":0,"detached":true,"fired":7,"glass":false,"heat":false,"hinges":0,"hits":7,"idle":true,"inner":40,"inside":false,"jam":false,"latch":false,"lock_ok":false,"locked":false,"outer":48,"part":"hinge","sag":-0.105,"salvo":1,"y":0.56023671464928}
+{"angle":0,"beam":true,"bend":0,"crack":0,"demo":0,"detached":false,"fired":0,"glass":true,"heat":false,"hinges":2,"hits":0,"idle":true,"inner":0,"inside":false,"jam":false,"latch":true,"lock_ok":true,"locked":false,"outer":0,"part":"","sag":0,"salvo":0,"y":0}
+INPUT_DONE
+errors []
