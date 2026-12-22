@@ -1256,6 +1256,10 @@ func _command_live2_jitter_snapshot(_arguments: Array[String]) -> Dictionary:
 			"max_render_delta_ms": float(remote.get("max_render_delta_ms", 0.0)),
 		}
 	var snapshot := {
+		"process_frames": Engine.get_process_frames(),
+		"elapsed_ms": Time.get_ticks_msec(),
+		"messages_sent": runtime_report.get("messages_sent", 0),
+		"messages_received": runtime_report.get("messages_received", 0),
 		"local": local,
 		"remotes": remotes,
 		"connection_state": _live2_connection_state,

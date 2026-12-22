@@ -97,9 +97,9 @@ class Session:
         self.earth = RangeEarth(exe, self.folder / "spatial")
         print(self.folder, flush=True)
 
-    def start(self, role):
+    def start(self, role, *, data_name=None):
         server = role == "server"
-        data = self.folder / role
+        data = self.folder / (data_name or role)
         data.mkdir()
         env = {k:v for k,v in os.environ.items() if not k.startswith(("DWS_NET_", "DWS_SPATIAL_"))}
         env.update({k:"0" for k in PROFILE["disabled_environment"]})
@@ -122,7 +122,8 @@ class Session:
             root = self.folder / "excavation" if self.test else ROOT / "artifacts/earth-voxel-world-v1"
             env["DWS_EARTH_VOXEL_ROOT"] = str(getattr(self, "ground_root", root))
             engine.append("--headless")
-            args += ["--role=dedicated-server", "--product-seam", f"--persistence-root={data / 'world'}"]
+            world = getattr(self, "world_root", data / "world")
+            args += ["--role=dedicated-server", "--product-seam", f"--persistence-root={world}"]
         else:
             left = "8,42" if role == "a" else "960,42"
             engine += ["--windowed", "--resolution", "944x600", "--position", left,
