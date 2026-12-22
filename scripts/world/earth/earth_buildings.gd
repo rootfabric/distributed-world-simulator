@@ -15,6 +15,7 @@ const Excavation = preload("res://scripts/world/earth/earth_excavation.gd")
 var _ground: Ground
 var _soil: Excavation
 var objects = null
+var probes = null
 var _undermined := [0,0,0]
 signal changed(packet: Dictionary)
 var plans := []
@@ -74,6 +75,7 @@ func bind_terrain(soil: Excavation) -> void:
 
 
 func enable_objects() -> void:
+	probes = preload("res://scripts/world/earth/earth_probe.gd").new()
 	objects = preload("res://scripts/world/earth/earth_fabric_space.gd").new()
 	add_child(objects)
 	objects.setup(_soil,_ground)
@@ -254,7 +256,9 @@ func strike(actor: String, row: Dictionary, pitch: float, serial: int) -> Dictio
 	return swing
 
 
-func _physics_process(_delta: float) -> void:
+func _physics_process(delta: float) -> void:
+	if probes != null:
+		probes.step(self,delta)
 	_clock += 1
 	for i in houses.size():
 		var home: Home = houses[i]

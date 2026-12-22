@@ -4,10 +4,25 @@ signal resource_mining_updated(snapshot: Dictionary)
 signal product_seam_updated(state: Dictionary)
 signal earth_house_frame(packet: Dictionary)
 signal earth_swing(event: Dictionary)
+signal earth_probe_event(event: Dictionary)
+const Probe = preload("res://scripts/world/earth/earth_probe.gd")
+var probe_mode := -1
+var probe_result := {}
 signal earth_dig_event(event: Dictionary)
 var earth_soil = null
 var earth_frames := {}
 var _earth_strike_serial := 0
+
+
+func earth_probe(pitch: float, mode: int, fire: bool) -> bool:
+	if not _joined or OS.get_environment("DWS_EARTH_MVP") != "1":
+		return false
+	_earth_strike_serial += 1
+	var serial := _earth_strike_serial
+	pitch = snappedf(pitch,0.00001)
+	return _send_on_channel("EARTH_STRIKE", {"pitch":pitch,"serial":serial,
+		"tool":"probe","mode":mode,"fire":fire,"proof":Probe.proof(get_local_player_id(),serial,mode,fire,_transport_session_id,pitch)},
+		RealtimeChannelPolicy.CONTROL,"RELIABLE_ORDERED",false)
 
 
 func earth_strike(pitch: float, tool := "pickaxe") -> bool:
@@ -43,6 +58,8 @@ var _product_seam_rejections := 0
 
 
 func _reset_extended_reconnect_replica_state() -> void:
+	probe_mode = -1
+	probe_result.clear()
 	earth_frames.clear()
 	_resource_mining_snapshot.clear()
 	_resource_snapshot_updates = 0
@@ -102,6 +119,13 @@ func _handle_message(payload: Dictionary) -> void:
 			if OS.get_environment("DWS_EARTH_MVP") == "1" and payload.get("stats") is Dictionary:
 				earth_frames[int(payload.stats.site)] = payload
 				earth_house_frame.emit(payload)
+		"EARTH_PROBE":
+			if OS.get_environment("DWS_EARTH_MVP") == "1":
+				if payload.kind == "mode":
+					probe_mode = int(payload.mode)
+				elif payload.kind == "impact":
+					probe_result = payload
+				earth_probe_event.emit(payload)
 		"EARTH_SWING":
 			if OS.get_environment("DWS_EARTH_MVP") == "1":
 				earth_swing.emit(payload)

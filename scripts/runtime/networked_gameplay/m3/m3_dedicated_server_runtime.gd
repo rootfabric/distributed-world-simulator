@@ -105,6 +105,11 @@ func _broadcast_house_frame(packet: Dictionary) -> void:
 		_send_house_frame(peer, packet)
 
 
+func _broadcast_probe(packet: Dictionary) -> void:
+	for peer in _peer_to_player:
+		_send(peer, "EARTH_PROBE", packet)
+
+
 func _earth_strike(peer: String, session: String, payload: Dictionary) -> void:
 	if _earth_houses == null or not _is_peer_compatible(peer, session):
 		return
@@ -125,11 +130,18 @@ func _earth_strike(peer: String, session: String, payload: Dictionary) -> void:
 		return
 	if typeof(serial) not in [TYPE_INT, TYPE_FLOAT] or not is_finite(serial) or serial < 1 or serial > 2147483647 or serial != int(serial):
 		return
-	if payload.get("tool", "") == "shovel":
+	var tool = payload.get("tool", "")
+	if tool == "probe":
+		if hands.is_empty():
+			_earth_houses.probes.request(actor,row,pitch,int(serial),payload,_earth_soil)
+		return
+	if actor == _earth_houses.probes.ADMIN and _earth_houses.probes.mode >= 0:
+		return
+	if tool == "shovel":
 		if hands == ["item/grip/shovel/1"]:
 			_dig(actor, peer, row, pitch, int(serial))
 		return
-	if not _service.get_canonical_item_graph_port().earth_pick_selected(actor) or _service.get_product_seam_state(actor).region_id != "region/user1/a":
+	if tool != "pickaxe" or not _service.get_canonical_item_graph_port().earth_pick_selected(actor) or _service.get_product_seam_state(actor).region_id != "region/user1/a":
 		return
 	var event: Dictionary = _earth_houses.strike(actor, row, pitch, int(serial))
 	if not event.is_empty():
@@ -168,6 +180,7 @@ func setup(config: Dictionary) -> Dictionary:
 			_earth_houses.Movement.earth_floor = _earth_soil
 			_earth_houses.bind_terrain(_earth_soil)
 			_earth_houses.enable_objects()
+			_earth_houses.probes.event.connect(_broadcast_probe)
 			_earth_houses.objects.changed.connect(_broadcast_objects)
 	return result
 
@@ -182,6 +195,11 @@ func _run_fixed_tick(server_tick: int) -> void:
 	if _earth_houses != null and _p1b_item_pending.is_empty() and _outpost.pending.is_empty():
 		var graph = _service.get_canonical_item_graph_port()
 		_earth_houses.objects.reconcile(graph.earth_world_items())
+		var probes = _earth_houses.probes
+		if probes.mode >= 0:
+			var owner: Dictionary = _service.get_player(probes.ADMIN)
+			if not owner.get("connected",false) or owner.get("transport_session_id") != probes.session or not graph.earth_hand_ids(probes.ADMIN).is_empty():
+				probes.stow()
 	if server_tick % 6 == 0 and not _spatial_link.failed:
 		_send_spatial_frame(server_tick)
 	if _spatial_link.failed:
@@ -418,6 +436,7 @@ func _publish_join_replica_extensions(peer_id: String) -> void:
 	# Keep resources on the same reliable RESYNC stream after a successful ACK.
 	_send_resource_snapshot(peer_id, "PLAYER_JOINED")
 	if _earth_houses != null:
+		_send(peer_id,"EARTH_PROBE",_earth_houses.probes.state())
 		_send_objects(peer_id,_earth_houses.objects.snapshot())
 		for frame in _earth_houses.join_frames():
 			_send_house_frame(peer_id, frame)

@@ -359,12 +359,15 @@ func fire(from: Vector3, target: int, kind: int) -> bool:
 
 
 func _impact(id: int) -> void:
+	_impact_round(id,Plan.MASS[preset],Plan.RADII[preset]+0.11)
+
+
+func _impact_round(id: int, mass: float, radius: float) -> void:
 	# Count successful shots, even if one ball reaches several targets.
 	if last_hit<0:
 		hits += 1
 	last_hit = id
 	if not hp[id]:
-		var mass: float = Plan.MASS[preset]
 		var transfer := mass/(mass+plan.kg[id])
 		_scatter(id,(velocity*transfer).limit_length(6.0))
 		crossed[id] = true
@@ -375,7 +378,6 @@ func _impact(id: int) -> void:
 			phase = BREAK
 		return
 	phase = BREAK
-	var radius: float = Plan.RADII[preset]+0.11
 	var weights := {}
 	var total := 0.0
 	for i in plan.count:
@@ -387,7 +389,7 @@ func _impact(id: int) -> void:
 		var w := exp(-0.5*d2/(radius*radius))
 		total += w
 		weights[i] = w
-	var energy: float = 0.5*Plan.MASS[preset]*velocity.length_squared()
+	var energy: float = 0.5*mass*velocity.length_squared()
 	for i in weights:
 		var share: float = energy*weights[i]/total
 		var cost: float = [68,570,1400,320,105][plan.kind[i]]

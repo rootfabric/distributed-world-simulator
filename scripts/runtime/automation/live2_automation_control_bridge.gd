@@ -19,6 +19,7 @@ const AUTOMATION_KEYS := {
 	"E": KEY_E,
 	"F1": KEY_F1,
 	"F3": KEY_F3,
+	"F4": KEY_F4,
 	"F6": KEY_F6,
 	"SPACE": KEY_SPACE,
 	"CTRL": KEY_CTRL,

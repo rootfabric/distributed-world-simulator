@@ -8,7 +8,7 @@ from live2.live2_automation_client import request
 SHOVEL = "item/grip/shovel/1"
 
 
-def run(game, houses=False, dig=False, support=False, fabric=False):
+def run(game, houses=False, dig=False, support=False, fabric=False, probe=False):
     trace = []
     identities = {}
 
@@ -212,6 +212,11 @@ def run(game, houses=False, dig=False, support=False, fabric=False):
             passed = True
             return
         checkpoint("spawn","aa")
+        if probe:
+            from earth_probe_trial import exercise
+            exercise(game, call, command, capture, walk, look, pos, trace)
+            passed = True
+            return
         if fabric:
             from earth_fabric_trial import exercise
             exercise(game, call, command, capture, walk, look, pos, act, trace)

@@ -9,6 +9,7 @@ var _location: Label
 var _peer: Label
 var _actions: Label
 var _reticle: Control
+var operator := false
 
 
 func _ready() -> void:
@@ -87,6 +88,8 @@ func refresh(identity: String, seam: Dictionary, peer: String, item: String,
 		_location.text = "Наблюдатель   ·   %s/с   ·   Высота %s" % [_metres(speed), _metres(altitude)]
 		_peer.text = "Тело в %s   ·   %s   ·   Игрок %s" % [_metres(distance), area, identity.to_upper()]
 		_actions.text = "WASD  Полёт    Колесо  Скорость    Пробел / Ctrl  Высота    Shift  ×5    F3  В тело"
+	elif item.begins_with("Проба "):
+		_actions.text = "%s     ЛКМ  Выстрел     Колесо  Шар     F4  Убрать" % item
 	elif item == "Кирка":
 		_actions.text = "ЛКМ  Удар киркой     E  Подобрать     Tab  Рюкзак     V  Камера     F3  Полёт"
 	elif item == "Лопата":
@@ -95,3 +98,5 @@ func refresh(identity: String, seam: Dictionary, peer: String, item: String,
 		_actions.text = "%s     Y  Передать     G  Положить     T  Бросить     Tab  Рюкзак" % item
 	else:
 		_actions.text = "1 – 0  Выбрать     E  Подобрать     Tab  Рюкзак     V  Камера     F3  Полёт"
+	if operator and not flight and item in ["","Кирка"]:
+		_actions.text += "     F4  Пистолет"

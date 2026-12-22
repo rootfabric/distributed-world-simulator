@@ -19,6 +19,15 @@ var _dig_view: DigView
 var _dig_action := false
 var _dig_feedback := ""
 var _dig_feedback_ms := 0
+const Probe = preload("res://scripts/world/earth/earth_probe.gd")
+const Pistol = preload("res://scripts/world/earth/earth_probe_pistol.gd")
+const Rounds = preload("res://scripts/world/earth/earth_probe_view.gd")
+var _first_probe: Pistol
+var _rounds: Rounds
+var _probe_setting := 2
+var _probe_next := 0
+var _probe_notice := ""
+var _probe_until := 0
 var _first_pick: Pickaxe
 var _pick_time := -1000
 var _pick_due := 0
@@ -150,6 +159,12 @@ func attach_m3_multiplayer_client(runtime) -> Dictionary:
 		_first_pick = Pickaxe.new()
 		earth_explorer.get_camera().add_child(_first_pick)
 		_first_pick.setup(true, char1_avatar_presentation)
+		_first_probe = Pistol.new()
+		_first_probe.hide()
+		earth_explorer.get_camera().add_child(_first_probe)
+		_first_probe.setup(true,char1_avatar_presentation)
+		_rounds = Rounds.new()
+		_range.add_child(_rounds)
 		_range_hud = RangeHud.new()
 		_range_hud.name = "EarthRangeHUD"
 		add_child(_range_hud)
@@ -170,6 +185,7 @@ func attach_m3_multiplayer_client(runtime) -> Dictionary:
 	if not runtime.earth_house_frame.is_connected(_buildings.receive):
 		runtime.earth_house_frame.connect(_buildings.receive)
 		runtime.earth_swing.connect(_on_earth_swing)
+		runtime.earth_probe_event.connect(_on_probe)
 	for packet in runtime.earth_frames.values():
 		_buildings.receive(packet)
 	if _user1_journey_overlay != null:
@@ -249,6 +265,10 @@ func set_char1_camera_third_person(enabled: bool) -> Dictionary:
 
 
 func _input(event: InputEvent) -> void:
+	if _buildings != null and _m3_attached and local_input_enabled and not _mvp_spectator_enabled and not _mvp_inventory_visible and not _live2_build_mode:
+		if _probe_input(event):
+			get_viewport().set_input_as_handled()
+			return
 	if _flight == null or not local_input_enabled or not _mvp_spectator_enabled:
 		return
 	if event is InputEventMouseButton and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
@@ -329,15 +349,83 @@ func _external_pick(presenter: Node3D) -> Pickaxe:
 	return pick
 
 
+func _is_operator() -> bool:
+	return m3_multiplayer_client_runtime.get_local_player_id() == Probe.ADMIN and OS.get_environment(Probe.KEY).length() == 64
+
+
+func _probe_input(event: InputEvent) -> bool:
+	var client = m3_multiplayer_client_runtime
+	if event is InputEventKey and event.pressed and not event.echo and (event.keycode == KEY_F4 or event.physical_keycode == KEY_F4):
+		if not _is_operator():
+			_probe_notice = "Проверочный пистолет доступен администратору"
+			_probe_until = Time.get_ticks_msec()+1800
+			return true
+		if not _carry_for(Probe.ADMIN).grip.is_empty():
+			_probe_notice = "Сначала освободите руки"
+			_probe_until = Time.get_ticks_msec()+1800
+			return true
+		_pick_due = 0
+		client.earth_probe(0.0,-1 if client.probe_mode >= 0 else _probe_setting,false)
+		return true
+	if not _is_operator() or client.probe_mode < 0:
+		return false
+	if event is InputEventMouseButton and event.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
+		if event.pressed:
+			_probe_setting = posmod(_probe_setting+(1 if event.button_index == MOUSE_BUTTON_WHEEL_UP else -1),Probe.TestRange.WEIGHT.size())
+			client.earth_probe(0.0,_probe_setting,false)
+		return true
+	if event is InputEventKey and event.pressed and event.keycode >= KEY_0 and event.keycode <= KEY_9:
+		client.earth_probe(0.0,-1,false)
+	return false
+
+
+func _external_probe(presenter: Node3D) -> Pistol:
+	var gun: Pistol = presenter.get_node_or_null("EarthProbe")
+	if gun == null:
+		gun = Pistol.new()
+		gun.name = "EarthProbe"
+		gun.hide()
+		presenter.add_child(gun)
+		gun.setup(false)
+	return gun
+
+
+func _on_probe(packet: Dictionary) -> void:
+	if packet.kind == "mode":
+		return
+	var gun = _first_probe
+	if _is_operator():
+		if _char1_third_person:
+			gun = _external_probe(char1_avatar_presentation)
+		if packet.kind == "impact":
+			var labels := {"item":"Предмет","soil":"Грунт","miss":"Мимо","debris":"Обломок"}
+			var target := str(labels.get(packet.target,""))
+			if packet.target == "house":
+				target = Buildings.TITLES[int(packet.site)]
+			_probe_notice = "%s    ·    %d Дж" % [target,packet.joules]
+			_probe_until = Time.get_ticks_msec()+1400
+	elif is_instance_valid(_m3_remote_presenters.get(Probe.ADMIN)):
+		gun = _external_probe(_m3_remote_presenters[Probe.ADMIN])
+	_rounds.receive(packet,gun)
+
+
 func _update_picks() -> void:
 	var client = m3_multiplayer_client_runtime
-	var free := _pick_users.has(client.get_local_player_id())
+	var drawn: bool = client.probe_mode >= 0 and _is_operator()
+	var free := not drawn and _pick_users.has(client.get_local_player_id())
+	_first_probe.visible = drawn and not (_mvp_spectator_enabled or _char1_third_person or _mvp_inventory_visible or _live2_build_mode)
+	var external := _external_probe(char1_avatar_presentation)
+	external.aim_pitch = _body_pose.pitch
+	external.visible = drawn and (_mvp_spectator_enabled or _char1_third_person)
 	_first_pick.visible = free and not (_mvp_spectator_enabled or _char1_third_person or _mvp_inventory_visible or _live2_build_mode)
 	_external_pick(char1_avatar_presentation).visible = free and (_mvp_spectator_enabled or _char1_third_person)
 	for id in _m3_remote_presenters:
 		var remote = _m3_remote_presenters[id]
 		if is_instance_valid(remote):
-			_external_pick(remote).visible = _pick_users.has(id)
+			var remote_drawn: bool = id == Probe.ADMIN and client.probe_mode >= 0
+			_external_pick(remote).visible = not remote_drawn and _pick_users.has(id)
+			if id == Probe.ADMIN:
+				_external_probe(remote).visible = remote_drawn
 	if _pick_due and Time.get_ticks_msec() >= _pick_due:
 		_pick_due = 0
 		if _mvp_spectator_enabled or _mvp_inventory_visible or _live2_build_mode:
@@ -355,6 +443,12 @@ func _command_live2_primary(args: Array[String]) -> Dictionary:
 		return _spectator_blocked()
 	if not _m3_attached:
 		return {"success":false, "error_code":"NOT_ATTACHED"}
+	if _is_operator() and m3_multiplayer_client_runtime.probe_mode >= 0:
+		var ms := Time.get_ticks_msec()
+		if ms >= _probe_next:
+			_probe_next = ms+roundi(Probe.TestRange.INTERVAL*1000)
+			m3_multiplayer_client_runtime.earth_probe(_body_pose.pitch,m3_multiplayer_client_runtime.probe_mode,true)
+		return {"success":true,"output":""}
 	var held := _carry_for(m3_multiplayer_client_runtime.get_local_player_id())
 	if held.grip != "shovel" and not _pick_users.has(m3_multiplayer_client_runtime.get_local_player_id()):
 		return {"success":false, "error_code":"PICK_HANDS_BUSY", "output":"Выберите кирку или лопату на панели"}
@@ -416,7 +510,10 @@ func _on_earth_swing(event: Dictionary) -> void:
 func _house_status(_args: Array[String]) -> Dictionary:
 	if _buildings == null:
 		return {"success":false, "error_code":"EARTH_HOUSES_NOT_READY"}
-	var report := {"buildings":_buildings.reports, "swing":_last_swing, "pitch":_body_pose.pitch}
+	var client = m3_multiplayer_client_runtime
+	var report := {"buildings":_buildings.reports, "swing":_last_swing, "pitch":_body_pose.pitch,
+		"probe":client.probe_mode,"impact":client.probe_result,"rounds":_rounds.flying.size(),
+		"operator":_is_operator(),"first_probe":_first_probe.visible}
 	return {"success":true, "details":report, "output":JSON.stringify(report)}
 
 
@@ -470,6 +567,8 @@ func _on_remote_pose(id: String, pose: Dictionary) -> void:
 	var remote = _m3_remote_presenters.get(id)
 	if is_instance_valid(remote) and remote.has_method("set_body_pose"):
 		remote.set_body_pose(pose)
+		if id == Probe.ADMIN and _buildings != null:
+			_external_probe(remote).aim_pitch = deg_to_rad(float(pose.get("pitch_deg",0)))
 
 
 func _command_pose(args: Array[String]) -> Dictionary:
@@ -1085,6 +1184,12 @@ func _refresh_range_hud() -> void:
 			Buildings.TITLES[site], _buildings.reports[site].removed]
 	if _dig_feedback != "" and Time.get_ticks_msec() - _dig_feedback_ms < 2400:
 		peer_text = _dig_feedback
+	if _is_operator() and client.probe_mode >= 0:
+		var n: int = client.probe_mode
+		item = "Проба    %d кг   ·   %d м/с   ·   %d Дж" % [Probe.TestRange.WEIGHT[n],Probe.TestRange.SPEED[n],Probe.energy(n)]
+	if Time.get_ticks_msec() < _probe_until:
+		peer_text = _probe_notice
+	_range_hud.operator = _is_operator()
 	_range_hud.refresh(client.get_local_player_id(), seam, peer_text, item,
 		_mvp_spectator_enabled, camera.global_position.distance_to(earth_explorer.global_position),
 		_char1_third_person, _flight.speed_mps(), _flight.clearance_m)

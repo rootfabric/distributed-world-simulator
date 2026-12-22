@@ -91,6 +91,7 @@ class Session:
         self.folder.mkdir(parents=True)
         self.udp = free_port(socket.SOCK_DGRAM)
         self.token = secrets.token_hex(24)
+        self.probe_key = secrets.token_hex(32)
         self.ports = {}
         self.processes = {}
         self.earth = RangeEarth(exe, self.folder / "spatial")
@@ -107,6 +108,10 @@ class Session:
                    DWS_EARTH_MVP="1", DWS_PLAYTEST_SOURCE_HEAD=self.head,
                    DWS_PLAYTEST_DATA_ROOT=str(data), APPDATA=str(data), LOCALAPPDATA=str(data),
                    USERPROFILE=str(data), HOME=str(data))
+        # The key is private to this session's server and the local operator.
+        env.pop("DWS_EARTH_PROBE_KEY", None)
+        if role in ("server", "a"):
+            env["DWS_EARTH_PROBE_KEY"] = self.probe_key
         engine = [self.exe, "--path", str(ROOT), "--max-fps", "60", "--disable-vsync"]
         args = ["--network-debug", "--network-debug-stay-open", "--network-mvp", "--world=earth",
                 "--server-address=127.0.0.1", f"--server-port={self.udp}", f"--instance-id={self.slot}",
@@ -192,8 +197,9 @@ def main():
     parser.add_argument("--test-support", action="store_true")
     parser.add_argument("--station", choices=("deep","far","return","boundary","slope"))
     parser.add_argument("--test-fabric", action="store_true")
+    parser.add_argument("--test-probe", action="store_true")
     args = parser.parse_args()
-    args.test = args.test or args.test_houses or args.test_dig or args.test_support or args.test_fabric or bool(args.station)
+    args.test = args.test or args.test_houses or args.test_dig or args.test_support or args.test_fabric or args.test_probe or bool(args.station)
     os.environ.pop("DWS_EARTH_TEST_START", None)
     preflight(args.godot)
     os.environ["DWS_EARTH_MVP"] = "1"  # inherited by both simulation processes
@@ -206,7 +212,7 @@ def main():
         game.boot()
         if args.test:
             from earth_mvp_trial import run
-            run(game, args.test_houses, args.test_dig, args.test_support, args.test_fabric)
+            run(game, args.test_houses, args.test_dig, args.test_support, args.test_fabric, args.test_probe)
         else:
             for client in "ab":
                 game.start(client)
