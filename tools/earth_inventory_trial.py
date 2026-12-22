@@ -89,7 +89,7 @@ def run(game):
     act("inventory.pack move hotbar 3 player 11", "")
     act("inventory.pack move hotbar 1 hotbar 2", "")
     act("inventory.pack move player 11 hotbar 10", "")
-    assert pack()["hotbar"] == [ids["shovel"], ids["lamp"]] + [""] * 7 + [ids["crate"]]
+    assert pack()["hotbar"] == [ids["shovel"], ids["lamp"]] + [""] * 6 + ["item/player/a/p5-mining-tool", ids["crate"]]
     act("inventory.hotbar.select 10", "crate")
     call("a", "screenshot.capture", filename="pack.png")
     owners["lamp"] = ""

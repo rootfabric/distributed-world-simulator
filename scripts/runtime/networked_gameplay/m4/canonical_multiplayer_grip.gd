@@ -146,6 +146,11 @@ func _hands_busy(actor: String) -> bool:
 
 func _execute(actor: String, command: String, payload: Dictionary, context: Dictionary) -> Dictionary:
 	if _earth_pack():
+		if command == "item.drop" and (payload.has("source") or payload.has("from_index")):
+			if (typeof(payload.get("source")) != TYPE_STRING
+					or not _valid_slot(payload.source, payload.get("from_index"))
+					or _occupant(actor, payload.source, int(payload.from_index)) != payload.get("item_id")):
+				return _failure("INVENTORY_SLOT_CHANGED")
 		if command == "inventory.move_slot":
 			return _move_slot(actor, payload)
 		if command == "inventory.select_hotbar" and not _valid_slot("hotbar", payload.get("selected_hotbar_index")):

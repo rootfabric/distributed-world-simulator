@@ -7,11 +7,14 @@ func _initialize() -> void:
 	_check(graph.setup("authority/test", 1, {"playable_sandbox": true, "grip_fixtures": true}).success, "setup")
 	for player in ["a", "b"]:
 		graph.ensure_player(player)
+	_check(graph.earth_pick_selected("a"), "start with pick")
 	var lamp := {"item_id": LAMP}
 	for id in [LAMP, SHOVEL, CRATE]:
 		_act("a", "item.pickup", {"item_id": id})
 		_check(graph.earth_hand_ids("a") == [id], "picked to hand")
 	_check(graph.earth_carried_ids("a").size() == 3, "handoff carries all items")
+	_check(not graph.earth_pick_selected("a"), "pick put away")
+	_act("a", "item.drop", {"item_id": LAMP, "source": "hotbar", "from_index": 2}, "INVENTORY_SLOT_CHANGED")
 	var swap := {"item_id": LAMP, "source": "hotbar", "target": "hotbar",
 		"from_index": 0, "to_index": 1, "expected": SHOVEL}
 	_act("b", "inventory.move_slot", swap, "PLAYER_PERMISSION_DENIED")
@@ -41,5 +44,26 @@ func _initialize() -> void:
 	_act("b", "grip.throw", lamp)
 	_act("a", "item.drop", {"item_id": CRATE})
 	_check(graph.earth_carried_ids("a") == [SHOVEL], "release from storage")
+	# Fill both storage areas with distinct legal identities, leaving only
+	# the last bag slot free. Pickup must never evict a bound item.
+	for index in 10:
+		if graph._occupant("a", "hotbar", index) == "":
+			_fixture("hotbar", index)
+	for index in 31:
+		if graph._occupant("a", "player", index) == "":
+			_fixture("player", index)
+	var keys: Array = graph._inventories.a.hotbar.duplicate()
+	_act("a", "item.pickup", {"item_id": CRATE})
+	_check(graph._occupant("a", "player", 31) == CRATE and graph._inventories.a.hotbar == keys, "full hotbar")
+	_act("a", "inventory.move_slot", {"item_id": CRATE, "source": "player", "target": "hotbar",
+		"from_index": 31, "to_index": 0, "expected": SHOVEL})
+	_check(graph.earth_carried_ids("a").size() == 2 and graph._occupant("a","player",31) == SHOVEL, "full swap")
 	print("EARTH_BACKPACK failures=", failures)
 	quit(int(failures > 0))
+
+func _fixture(area: String, index: int) -> void:
+	var id := "item/fixture/%s/%d" % [area, index]
+	graph._items[id] = {"item_id": id, "definition_id": "item/battery", "quantity": 1,
+		"location": {"kind": "INVENTORY", "player_id": "a"}, "mounted": false}
+	graph._add_to_inventory("a", id)
+	graph._write_slot("a", area, index, id)

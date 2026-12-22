@@ -21,6 +21,7 @@ var dispatch: Callable
 var _open := false
 var _pending := ""
 var _last := {}
+var _next_key := -1
 
 func setup(runtime, actor: String) -> Dictionary:
 	_actor = actor
@@ -61,6 +62,7 @@ func is_inventory_visible() -> bool:
 
 func _submit(kind: String, payload: Dictionary) -> Dictionary:
 	if not _pending.is_empty():
+		board.notify_user("Дождитесь подтверждения переноса", true)
 		return {"success": false, "error_code": "INVENTORY_PENDING"}
 	var result: Dictionary = dispatch.call(kind, payload)
 	if result.get("pending", false):
@@ -77,6 +79,10 @@ func completed(result: Dictionary) -> void:
 	_pending = ""
 	var failed: bool = result.status != "SUCCEEDED"
 	board.notify_user("Предмет не перемещён" if failed else "", failed)
+	if _next_key >= 0:
+		var index := _next_key
+		_next_key = -1
+		select_hotbar(index)
 
 func move_item(source: Dictionary, target: Dictionary) -> Dictionary:
 	return _submit("inventory.move_slot", {"item_id": source.item_id, "expected": target.item_id,
@@ -84,9 +90,13 @@ func move_item(source: Dictionary, target: Dictionary) -> Dictionary:
 		"target": target.area, "to_index": target.source_slot_index})
 
 func drop_item(source: Dictionary) -> Dictionary:
-	return _submit("item.drop", {"item_id": source.item_id, "quantity": -1})
+	return _submit("item.drop", {"item_id": source.item_id, "quantity": -1,
+		"source": source.area, "from_index": source.source_slot_index})
 
 func select_hotbar(index: int) -> Dictionary:
+	if not _pending.is_empty():
+		_next_key = index
+		return {"success": true, "queued": true}
 	return _submit("inventory.select_hotbar", {"selected_hotbar_index": index})
 
 func get_report() -> Dictionary:
@@ -112,4 +122,3 @@ func command(args: Array[String]) -> Dictionary:
 				if not target.is_empty():
 					return move_item(source, target)
 	return {"success": false, "error_code": "INVALID_BACKPACK_ACTION"}
-

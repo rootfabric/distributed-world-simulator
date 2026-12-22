@@ -1,6 +1,6 @@
 # Земля · рюкзак и быстрый доступ
 
-Поручение владельца. Локальный кандидат EARTH-INVENTORY-R1 в codex/earth-inventory-r1 от 796a5244c54bb7e8fbf3d5cfe842ec9195a76dc3, текущая сборка codex/earth-voxel-world-r1 с интеграцией FABRIC. Срез main 2f24e415d955eb1cccf8b64cc5bfb2395a2112a1, реестр 82, Playtest R1, E2026-09-09-V0-MVP-R1. Уровень HIGH. Возобновление по Git и C:/distributed-world-simulator/artifacts/inventory-r1. Не менять статус MVP, исходную ветку или контрольные записи.
+Поручение владельца. Локальный кандидат EARTH-INVENTORY-R1 в codex/earth-backpack-r1 от eb824625f157943e8f2306074fb382a29997b555, текущая сборка codex/earth-voxel-world-r1 с интеграцией FABRIC. Срез main 2f24e415d955eb1cccf8b64cc5bfb2395a2112a1, реестр 82, Playtest R1, E2026-09-09-V0-MVP-R1. Уровень HIGH. Возобновление по Git и C:/distributed-world-simulator/artifacts/inventory-r1. Не менять статус MVP, исходную ветку или контрольные записи.
 
 1. Предметы и сервер. В scripts/runtime/networked_gameplay и scripts/characters разделить хранение, быстрые слоты и занятые руки. Сохранить единственного владельца M4, проверки подбора, передачи, выброса и игрового инструмента, повтор команды и восстановление.
 2. Сцена и клиент. В scripts/app, scripts/ui/inventory, scripts/world/earth, scenes и tools использовать прежние интерфейсы для игрового рюкзака, переноса между ячейками, выбора предмета, выкладки и обновления рук у наблюдателя. Проверить в сцене с разложенными предметами. Сохранить режим полёта и захват ввода.

@@ -11,6 +11,19 @@ func _seed_sandbox_player(actor: String) -> void:
 		# Let P1 assign starter materials ordinary backpack slots on join.
 		_inventories[actor].hotbar.fill("")
 
+func ensure_player(logical_player_id: String) -> void:
+	var actor := logical_player_id.strip_edges().to_lower()
+	var first := not _inventories.has(actor)
+	super.ensure_player(logical_player_id)
+	if first and _earth_pack() and _inventories.has(actor):
+		# P5 owns tool creation. Make its existing identity the initial pick.
+		var key := 8
+		_write_slot(actor, "hotbar", key, "item/player/%s/p5-mining-tool" % actor)
+		_select_hotbar(actor, key)
+
+func earth_pick_selected(actor: String) -> bool:
+	return _items.get(_selected_id(actor), {}).get("definition_id") == MINING_TOOL_DEFINITION_ID
+
 func _selected_id(actor: String) -> String:
 	var inventory: Dictionary = _inventories.get(actor, {})
 	var bar: Array = inventory.get("hotbar", [])
@@ -21,7 +34,7 @@ func _free_key(actor: String) -> int:
 	var inv: Dictionary = _inventories[actor]
 	var bar: Array = inv.hotbar
 	var index := int(inv.selected_hotbar_index)
-	if index < bar.size() and bar[index] == "":
+	if index >= 0 and index < bar.size() and bar[index] == "":
 		return index
 	if bar.size() < _hotbar_size():
 		# Missing trailing keys from a previous UI version are available too.
@@ -38,7 +51,7 @@ func _occupant(actor: String, kind: String, index: int) -> String:
 	if kind == "player":
 		return _inventory_slot_occupant(actor, index)
 	var bar: Array = _inventories[actor].hotbar
-	return bar[index] if index < bar.size() else ""
+	return bar[index] if index >= 0 and index < bar.size() else ""
 
 func _write_slot(actor: String, kind: String, index: int, id: String) -> void:
 	if kind == "hotbar":

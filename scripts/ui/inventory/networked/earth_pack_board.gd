@@ -41,7 +41,9 @@ func apply_view(player_cells: Array, hotbar_cells: Array) -> void:
 			if not key.is_empty():
 				cell.display_name = Grips.PROFILES[key].title
 			elif cell.definition_id == "item/tool/mining":
-				cell.display_name = "Горный инструмент"
+				cell.display_name = "Кирка"
+			elif cell.definition_id == "item/beacon":
+				cell.display_name = "Маяк"
 			elif cell.definition_id == "item/mount-base":
 				cell.display_name = "Основание"
 			elif cell.definition_id == "item/battery":
@@ -229,7 +231,7 @@ func _draw() -> void:
 			var hint := "Снаряжение"
 			if not kind.is_empty():
 				hint = "Двуручный хват" if Grips.PROFILES[kind].hands.size() == 2 else "Одноручный хват"
-			_text("В РУКАХ" if info.selected and not kind.is_empty() else "ПРЕДМЕТ",Vector2(1071,228),19,MINT)
+			_text("В РУКАХ" if info.selected and (not kind.is_empty() or info.definition_id == "item/tool/mining") else "ПРЕДМЕТ",Vector2(1071,228),19,MINT)
 			Icons.paint(self,info.definition_id,Vector2(1215,330),1.8)
 			_text(info.display_name,Vector2(1071,441),26,TEXT,300)
 			_text(hint + "   ·   " + str(info.quantity) + " шт.",Vector2(1071,478),20,SUB)
@@ -248,4 +250,3 @@ func _draw() -> void:
 		_cell(cell)
 	if _open and not cursor.is_empty():
 		Icons.paint(self,cursor.definition_id,_pointer + Vector2(20,24),0.72)
-

@@ -72,4 +72,3 @@ static func paint(canvas: Control, id: String, point: Vector2, factor: float) ->
 			canvas.draw_rect(Rect2(-17,-12,34,40), DARK)
 			canvas.draw_colored_polygon(PackedVector2Array([Vector2(7,-10),Vector2(-10,10),Vector2(-2,10),Vector2(-6,23),Vector2(11,4),Vector2(2,4)]),LIGHT)
 	canvas.draw_set_transform(Vector2.ZERO)
-
