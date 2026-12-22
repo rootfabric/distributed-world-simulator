@@ -124,7 +124,9 @@ func _sheet(key: String,at: Vector3,size: Vector3,parent: int) -> int:
 	return _piece(key,at,size,kg,"sheet",parent,0.045)
 
 
-func _init() -> void:
+func _init(empty := false) -> void:
+	if empty:
+		return
 	var middle := _piece("core",Vector3(0,0.55,0),Vector3(1.48,0.22,1.55),120,"frame",-1,0)
 	battery = _piece("battery",Vector3(0,0.81,0),Vector3(1.32,0.30,1.58),145,"battery",middle,1.7)
 	storage(battery,PACK_J,PACK_J)
