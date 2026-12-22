@@ -188,7 +188,7 @@ func _recut(hit: Dictionary,ray: Vector3,energy: float) -> String:
 			if pieces.size()>1 and form==null:
 				impulse = ray*0.55+away.normalized()*1.15+Vector3.UP*0.55
 			var launch := velocity+impulse*kick
-			debris.launch(parts,pose,launch,g.color,form,pieces.size()>1)
+			debris.launch_piece(parts,pose,launch,g.color,form,pieces.size()>1)
 			var piece: Dictionary = debris.active.back()
 			piece.damage_j = remaining
 			piece.body.linear_velocity += spin.cross(piece.body.position-pose.origin)
