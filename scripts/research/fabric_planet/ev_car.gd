@@ -3,7 +3,7 @@ const Model = preload("ev_model.gd")
 const CarSkin = preload("ev_skin.gd")
 const GRAVITY := 9.81
 const REST := 0.052
-var model := Model.new()
+var model: Model
 var forms := {}
 var skins := {}
 var bodies := {}
@@ -23,6 +23,14 @@ var contacts := 0
 var main: RigidBody3D
 
 
+func _init(spec: Model = null) -> void:
+	model = spec if spec else Model.new()
+
+
+func _skin(id: int,p: Dictionary) -> Node3D:
+	return CarSkin.make(p,model.cells[id])
+
+
 func _ready() -> void:
 	for id in model.ids.values():
 		var p: Dictionary = model.parts[id]
@@ -30,7 +38,7 @@ func _ready() -> void:
 		col.set_meta("part_id",id)
 		col.shape = model.cells[id].surface
 		forms[id] = col
-		skins[id] = CarSkin.make(p,model.cells[id])
+		skins[id] = _skin(id,p)
 		col.add_child(skins[id])
 		spins[id] = 0.0
 	_install(0,Transform3D.IDENTITY,Vector3.ZERO,Vector3.ZERO)
@@ -160,7 +168,7 @@ func _physics_process(dt: float) -> void:
 		for id in model.wheels_live:
 			_wheel(id,dt)
 		model.consume(dt)
-		if model.watts==0 and main.linear_velocity.length()<0.075 and main.angular_velocity.length()<0.055 and (contacts>=3 or main.get_contact_count()>0):
+		if _traction_idle() and main.linear_velocity.length()<0.075 and main.angular_velocity.length()<0.055 and (contacts>=3 or main.get_contact_count()>0):
 			quiet += 1
 			if quiet>=45:
 				main.linear_velocity = Vector3.ZERO
@@ -210,15 +218,21 @@ func set_heat(on: bool) -> void:
 		skins[id].apply_cage(model.cells[id],heat)
 
 
+func _use_box(_id: int) -> bool:
+	return true
+
+
 func pick(origin: Vector3,ray: Vector3,reach := INF) -> Dictionary:
 	var best := reach+0.00001
 	var result := {}
 	for id in forms:
+		if not _use_box(id):
+			continue
 		var p: Dictionary = model.parts[id]
 		var inv: Transform3D = skins[id].global_transform.affine_inverse()
 		var local := inv*origin
 		var direction := inv.basis*ray
-		var hit = AABB(-p.size*0.5,p.size).intersects_ray(local,direction)
+		var hit = _box_hit(id,p,local,direction)
 		if hit==null:
 			continue
 		var rubber := false
@@ -269,21 +283,7 @@ func impact(hit: Dictionary,ray: Vector3,joules: float,_spread: float) -> bool:
 		forms[id].shape = cell.surface
 		forms[id].position += cell.shift-forms[id].get_meta("shift",Vector3.ZERO)
 		forms[id].set_meta("shift",cell.shift)
-	var split: bool = not model.groups.has(uid) or model.groups[uid].ids.size()!=old.get_child_count()
-	if split:
-		if old==main:
-			parked = false
-			quiet = 0
-		debris.erase(uid)
-		bodies.erase(uid)
-		var children := {}
-		for col in old.get_children():
-			children[model.owner[col.get_meta("part_id")]] = true
-		for child in children:
-			var g: Dictionary = model.groups[child]
-			var offset: Vector3 = pose*g.center-origin
-			_install(child,pose,v+w.cross(offset),w)
-		old.free()
+	_repartition(uid,old,pose,origin,v,w)
 	var target: RigidBody3D = bodies[model.owner[id]]
 	if target==main:
 		_wake()
@@ -306,3 +306,29 @@ func impact(hit: Dictionary,ray: Vector3,joules: float,_spread: float) -> bool:
 	last_hit = "%s   /   %.0f Дж   /   %.0f мм   /   разрывов %d"%[result.material,joules,1000*result.depth,result.severed]
 	last_us = Time.get_ticks_usec()-start
 	return true
+
+
+func _repartition(uid: int,old: RigidBody3D,pose: Transform3D,origin: Vector3,v: Vector3,w: Vector3) -> void:
+	var split: bool = not model.groups.has(uid) or model.groups[uid].ids.size()!=old.get_child_count()
+	if split:
+		if old==main:
+			parked = false
+			quiet = 0
+		debris.erase(uid)
+		bodies.erase(uid)
+		var children := {}
+		for col in old.get_children():
+			children[model.owner[col.get_meta("part_id")]] = true
+		for child in children:
+			var g: Dictionary = model.groups[child]
+			var offset: Vector3 = pose*g.center-origin
+			_install(child,pose,v+w.cross(offset),w)
+		old.free()
+
+
+func _traction_idle() -> bool:
+	return model.watts==0
+
+
+func _box_hit(_id: int,p: Dictionary,local: Vector3,direction: Vector3):
+	return AABB(-p.size*0.5,p.size).intersects_ray(local,direction)

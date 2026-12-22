@@ -12,7 +12,8 @@ const METAL := "334657"
 const EDGE := "202e39"
 const PIN := "5ee5cc"
 const LOCK := "ffbe43"
-var body: StaticBody3D
+var window := WINDOW
+var body: Node3D
 var glass: MeshInstance3D
 var glass_col: CollisionShape3D
 var beam := []
@@ -40,16 +41,21 @@ func _rail(a: Vector3,b: Vector3,height: float,depth: float,hex: String) -> void
 	part.model.rotation.z = part.col.rotation.z
 
 
-func _init(parent: StaticBody3D) -> void:
+func _init(parent: Node3D,reverse_window := false) -> void:
 	body = parent
+	if reverse_window:
+		window = []
+		for i in range(WINDOW.size()-1,-1,-1):
+			var p: Vector3 = WINDOW[i]
+			window.append(Vector3(WIDTH-p.x,p.y,0))
 	for x in [0.03,WIDTH-0.03]:
 		_block(Vector3(x,0.70,0),Vector3(0.054,0.89,0.16),METAL,"frame")
 	_block(Vector3(WIDTH/2,0.269,0),Vector3(1.61,0.05,0.18),EDGE,"frame")
 	_rail(Vector3(0.025,1.128,0),Vector3(WIDTH-0.025,1.163,0),0.052,0.183,EDGE)
-	for i in WINDOW.size()-1:
-		_rail(WINDOW[i],WINDOW[i+1],0.051,0.075,METAL)
-		var a: Vector3 = WINDOW[i]
-		var b: Vector3 = WINDOW[i+1]
+	for i in window.size()-1:
+		_rail(window[i],window[i+1],0.051,0.075,METAL)
+		var a: Vector3 = window[i]
+		var b: Vector3 = window[i+1]
 		var trim := Paint.box(body,(a+b)*0.5+Vector3.BACK*0.04,Vector3(a.distance_to(b),0.012,0.009),"aabfc7")
 		trim.rotation.z = atan2(b.y-a.y,b.x-a.x)
 	_window()
@@ -72,8 +78,8 @@ func _init(parent: StaticBody3D) -> void:
 
 func _window() -> void:
 	var vertices := PackedVector3Array()
-	for i in range(1,WINDOW.size()-1):
-		vertices.append_array(PackedVector3Array([WINDOW[0],WINDOW[i],WINDOW[i+1]]))
+	for i in range(1,window.size()-1):
+		vertices.append_array(PackedVector3Array([window[0],window[i],window[i+1]]))
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = vertices
@@ -97,9 +103,9 @@ func crack(point: Vector3) -> void:
 	for j in 11:
 		var dir := Vector2.RIGHT.rotated(j*TAU/11+0.14)
 		var length := 0.27+0.13*sin(j*3.8)
-		for i in WINDOW.size():
-			var a: Vector3 = WINDOW[i]
-			var b: Vector3 = WINDOW[i-1]
+		for i in window.size():
+			var a: Vector3 = window[i]
+			var b: Vector3 = window[i-1]
 			var edge = Geometry2D.segment_intersects_segment(start,start+dir*length,Vector2(a.x,a.y),Vector2(b.x,b.y))
 			if edge!=null:
 				length = start.distance_to(edge)
@@ -145,8 +151,8 @@ func pass_through(origin: Vector3,dir: Vector3,limit: float,only_beam := false) 
 			best = d
 			result = {"part":part.kind,"point":at,"distance":d,"index":part.get("index",-1)}
 	if glass.visible and not only_beam:
-		for i in range(1,WINDOW.size()-1):
-			var p = Geometry3D.ray_intersects_triangle(origin,dir,WINDOW[0],WINDOW[i],WINDOW[i+1])
+		for i in range(1,window.size()-1):
+			var p = Geometry3D.ray_intersects_triangle(origin,dir,window[0],window[i],window[i+1])
 			if p!=null and origin.distance_to(p)<best:
 				best = origin.distance_to(p)
 				result = {"part":"glass","point":p,"distance":best}

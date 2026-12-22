@@ -8,6 +8,7 @@ var patches: Array[Patch] = []
 var paint := ShaderMaterial.new()
 var outer: bool
 var bakes := 0
+static var templates := {}
 
 
 static func sample(u: float,v: float,exterior: bool) -> Vector3:
@@ -21,15 +22,30 @@ static func sample(u: float,v: float,exterior: bool) -> Vector3:
 	return Vector3(x,y,z)
 
 
-func _init(body: StaticBody3D,exterior: bool) -> void:
+func _init(body: Node3D,exterior: bool,sampler := Callable(),gauge := 0.0,key := "") -> void:
 	outer = exterior
-	sheet = Surface.new(sample.bind(outer),"steel",0.0009 if outer else 0.0008)
+	sheet = Surface.new(sampler if sampler.is_valid() else sample.bind(outer),"steel",gauge if gauge>0 else (0.0009 if outer else 0.0008))
 	paint.shader = Finish
 	paint.set_shader_parameter("tint",Color("f87526" if outer else "56798a"))
 	for id in Surface.COUNT:
 		var at := Vector2i(id%Surface.COLS,id/Surface.COLS)*Surface.SIDE
 		patches.append(Patch.new(body,at,paint))
-	flush()
+	# Mesh resources and packed faces are immutable until a patch is
+	# replaced. Damage, paint, attachments and transforms are per instance.
+	if key!="" and templates.has(key):
+		for id in patches.size():
+			var patch := patches[id]
+			var template: Dictionary = templates[key][id]
+			patch.model.mesh = template.mesh
+			patch.faces = template.faces
+			patch.bounds = template.bounds
+		sheet.dirty.clear()
+	else:
+		flush()
+		if key!="":
+			templates[key] = []
+			for patch in patches:
+				templates[key].append({"mesh":patch.model.mesh,"faces":patch.faces,"bounds":patch.bounds})
 	bakes = 0
 
 

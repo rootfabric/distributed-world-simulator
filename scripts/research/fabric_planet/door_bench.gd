@@ -7,7 +7,12 @@ const Graph = preload("fracture_graph.gd")
 const Layers = preload("crash_layers.gd")
 const ShellMesh = preload("shell_mesh.gd")
 const OPEN := 1.12
-var leaf := AnimatableBody3D.new()
+signal pose_changed
+var mounted := false
+var released := false
+var reverse_window := false
+var reinforced := false
+var leaf: Node3D
 var outer: PanelLayer
 var inner: PanelLayer
 var parts: Parts
@@ -33,14 +38,18 @@ var initial_kg := 0.0
 
 
 func _ready() -> void:
-	_stand()
-	leaf.sync_to_physics = false
-	leaf.collision_layer = 4
-	leaf.collision_mask = 0
+	if mounted:
+		leaf = Node3D.new()
+	else:
+		_stand()
+		leaf = AnimatableBody3D.new()
+		leaf.sync_to_physics = false
+		leaf.collision_layer = 4
+		leaf.collision_mask = 0
 	add_child(leaf)
-	outer = PanelLayer.new(leaf,true)
-	inner = PanelLayer.new(leaf,false)
-	parts = Parts.new(leaf)
+	outer = PanelLayer.new(leaf,true,Callable(),0.0,"outer" if mounted else "")
+	inner = PanelLayer.new(leaf,false,Callable(),0.0,"inner" if mounted else "")
+	parts = Parts.new(leaf,reverse_window)
 	glazing.records.append({"glass":0.0,"gone":false,"seal_limit":Layers.COEFFICIENTS.seal.seal_limit,
 		"fracture":Layers.GLASS_LIMIT})
 	initial_kg = mass()
@@ -66,8 +75,12 @@ func _stand() -> void:
 	Paint.box(self,Vector3(0.82,0.099,-0.015),Vector3(1.82,0.11,0.103),"2d3f54")
 
 
+func _rib_mass() -> float:
+	return Parts.RIB_KG+(3.0 if reinforced else 0.0)
+
+
 func mass() -> float:
-	return Parts.FRAME_KG+outer.sheet.mass+inner.sheet.mass+(Parts.RIB_KG if beam_live else 0.0)+Parts.GLASS_KG-shards_kg
+	return Parts.FRAME_KG+outer.sheet.mass+inner.sheet.mass+(_rib_mass() if beam_live else 0.0)+Parts.GLASS_KG-shards_kg
 
 
 func alive(i: int) -> bool:
@@ -79,7 +92,7 @@ func hinges() -> int:
 
 
 func door_state() -> String:
-	if free_body:
+	if free_body or released:
 		return "Отделена"
 	if hinges()==0:
 		return "На защёлке"
@@ -93,7 +106,7 @@ func door_state() -> String:
 
 
 func toggle_lock() -> void:
-	if free_body or not latched or not alive(2):
+	if free_body or released or not latched or not alive(2):
 		last = "Замок можно запереть только при закрытой защёлке."
 		return
 	joint.locked = not joint.locked
@@ -101,7 +114,7 @@ func toggle_lock() -> void:
 
 
 func toggle_door() -> void:
-	if free_body:
+	if free_body or released:
 		last = "Дверь отделена. H — новая дверь."
 		return
 	if joint.locked or jammed:
@@ -123,7 +136,7 @@ func toggle_door() -> void:
 
 func show_inside(on: bool) -> void:
 	cutaway = on and not free_body
-	if not free_body:
+	if not free_body and not released:
 		outer.set_visible(not cutaway)
 
 
@@ -190,17 +203,17 @@ func _velocity(at: Vector3) -> Vector3:
 
 func _beam_hit(dir: Vector3,energy: float) -> void:
 	beam_work += energy
-	bend = clampf(bend+dir.z*energy*0.00012,-0.084,0.084)
+	bend = clampf(bend+dir.z*energy*0.00012*Parts.RIB_KG/_rib_mass(),-0.084,0.084)
 	parts.bend(bend)
 	for panel in [outer,inner]:
 		panel.constrain(bend,true,true)
 		panel.flush()
 	last = "Усилитель  /  прогиб %.0f мм"%(1000*absf(bend))
-	if beam_work<1850:
+	if beam_work<1850*_rib_mass()/Parts.RIB_KG:
 		return
 	beam_live = false
 	var piece := RigidBody3D.new()
-	piece.mass = Parts.RIB_KG
+	piece.mass = _rib_mass()
 	piece.transform = leaf.transform
 	piece.center_of_mass_mode = RigidBody3D.CENTER_OF_MASS_MODE_CUSTOM
 	piece.center_of_mass = Vector3(0.82,Parts.RIB_Y,0.012+bend*0.6)
@@ -212,7 +225,7 @@ func _beam_hit(dir: Vector3,energy: float) -> void:
 	for bar in parts.beam:
 		bar.col.reparent(piece,false)
 		bar.model.reparent(piece,false)
-	piece.linear_velocity = _velocity(piece.global_transform*piece.center_of_mass)+leaf.basis*dir*0.6
+	piece.linear_velocity = _velocity(piece.transform*piece.center_of_mass)+leaf.basis*dir*0.6
 	fragments.append(piece)
 	last = "Сорваны опоры усилителя"
 
@@ -264,6 +277,11 @@ func _detach(dir: Vector3) -> void:
 	for panel in [outer,inner]:
 		panel.sheet.relax(1.0)
 		panel.flush()
+	if mounted:
+		released = true
+		set_physics_process(false)
+		last = "Дверь отделена от кузова"
+		return
 	free_body = RigidBody3D.new()
 	free_body.transform = leaf.transform
 	free_body.mass = mass()
@@ -295,7 +313,7 @@ func _detach(dir: Vector3) -> void:
 
 
 func pick(origin: Vector3,ray: Vector3,reach := INF) -> Dictionary:
-	if free_body:
+	if free_body or released:
 		return {}
 	var inv := leaf.global_transform.affine_inverse()
 	var local := inv*origin
@@ -311,7 +329,7 @@ func pick(origin: Vector3,ray: Vector3,reach := INF) -> Dictionary:
 
 
 func impact(hit: Dictionary,ray: Vector3,joules: float,spread: float) -> bool:
-	if free_body or not hit or joules<=0 or not is_finite(joules):
+	if free_body or released or not hit or joules<=0 or not is_finite(joules):
 		return false
 	var start := Time.get_ticks_usec()
 	var d := leaf.global_basis.inverse()*ray
@@ -322,11 +340,11 @@ func impact(hit: Dictionary,ray: Vector3,joules: float,spread: float) -> bool:
 		"beam": _beam_hit(d,joules)
 		"outer","inner": _sheet_hit(outer if hit.part=="outer" else inner,hit.point,d,joules,spread<1)
 		_: last = "Удар в стальную рамку"
-	if not free_body:
+	if not free_body and not released:
 		joint.inertia = mass()*Parts.WIDTH*Parts.WIDTH/3.0
 		if not latched and hinges() and hit.part!="glass":
 			var momentum: float = hit.get("momentum",sqrt(2*joules))
-			joint.speed = clampf(joint.speed+hit.point.cross(d*momentum).y/joint.inertia,-2.0,2.0)
+			joint.speed = clampf(joint.speed+hit.point.cross(d*momentum).y*(-1.0 if mounted else 1.0)/joint.inertia,-2.0,2.0)
 		set_physics_process(true)
 	last_us = Time.get_ticks_usec()-start
 	return true
@@ -362,7 +380,9 @@ func _physics_process(dt: float) -> void:
 		anchor = Parts.PINS[0 if alive(0) else 1]
 	sag = move_toward(sag,tilt,dt*0.38)
 	var lean := Basis(Vector3.BACK,sag)
-	var turn := Basis(Vector3.UP,joint.angle)
+	var turn := Basis(Vector3.UP,-joint.angle if mounted else joint.angle)
 	leaf.transform = Transform3D(turn*lean,turn*(anchor-lean*anchor))
+	if mounted:
+		pose_changed.emit()
 	if not moving and sag==tilt:
 		set_physics_process(false)
