@@ -10,11 +10,11 @@ def exercise(game, call, command, capture, walk, look, pos, act, trace):
     def soil(role):
         return command(role, "earth.dig")["details"]
 
-    def key(role, name):
+    def key(role, name, shift=False):
         try:
-            call(role, "input.key", key=name, pressed=True)
+            call(role, "input.key", key=name, pressed=True, shift=shift)
         finally:
-            call(role, "input.key", key=name, pressed=False)
+            call(role, "input.key", key=name, pressed=False, shift=shift)
 
     def click(role):
         for pressed in (True, False):
@@ -43,8 +43,17 @@ def exercise(game, call, command, capture, walk, look, pos, act, trace):
         previous = houses("a")["reset"]
         key("a", opener)
         time.sleep(.25)
-        for letter in "reset "+scope:
+        # Use the real LineEdit. No command should run before Enter.
+        prefix, directions = {
+            "buildings": ("rese", [False, False, False]),
+            "voxels": ("reset v", [False]),
+            "all": ("reset ", [True, False]),
+        }[scope]
+        for letter in prefix:
             key("a", "SPACE" if letter == " " else letter.upper())
+        for reverse in directions:
+            key("a", "TAB", shift=reverse)
+        assert all(houses(r)["reset"] == previous for r in "ab")
         capture("a", scope+"-input")
         key("a", "ENTER")
         game.wait(lambda: all(houses(r)["reset"].get("scope") == scope and
@@ -71,6 +80,15 @@ def exercise(game, call, command, capture, walk, look, pos, act, trace):
     for r, line, error in (("b","reset all","RESET_DENIED"),("a","reset invalid","RESET_BAD_SCOPE")):
         reply = request(game.ports[r], game.token, "command.execute", {"line":line}, 8)
         assert not reply["ok"] and reply["error_code"] == error, reply
+    key("b", "F1")
+    for letter in "RESE":
+        key("b", letter)
+    key("b", "TAB")
+    key("b", "TAB", shift=True)
+    capture("b", "reverse-choice")
+    key("b", "ENTER")
+    capture("b", "denied")
+    key("b", "ESC")
     assert not houses("a")["reset"] and not houses("b")["reset"]
     act("a", "pickup shovel", "a")
     walk("a", -5, 6)

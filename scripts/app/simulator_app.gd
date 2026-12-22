@@ -1584,9 +1584,45 @@ func get_console_completions(command_line: String, caret_column: int = -1) -> Ar
 	if tokens.size() == 1 and not trailing_space:
 		return command_registry.find_completions(tokens[0])
 	var command_id := String(tokens[0]).to_lower()
+	if not command_registry.has_command(command_id):
+		return []
 	var argument_prefix := "" if trailing_space else String(tokens[-1])
+	var argument_index := tokens.size() - (1 if trailing_space else 2)
+	var candidates: Array[String] = []
+	if argument_index > 0:
+		if command_id == "character.grip" and argument_index == 1 and tokens[1] == "pickup":
+			candidates = ["crate", "lamp", "shovel"]
+		elif command_id == "inventory.pack" and ((argument_index == 1 and tokens[1] in ["move", "drop"])
+				or (argument_index == 3 and tokens[1] == "move")):
+			candidates = ["hotbar", "player"]
+		else:
+			return []
+	elif command_id in ["help", "?"]:
+		return command_registry.find_completions(argument_prefix)
+	else:
+		candidates = _first_argument_choices(command_id)
+	var results: Array[String] = []
+	var prefix := argument_prefix.to_lower()
+	for candidate in candidates:
+		if candidate.to_lower().begins_with(prefix) and not results.has(candidate):
+			results.append(candidate)
+	results.sort()
+	return results
+
+
+func _first_argument_choices(command_id: String) -> Array[String]:
 	var candidates: Array[String] = []
 	match command_id:
+		"reset":
+			candidates.assign(EarthReset.SCOPES)
+		"earth.spectator":
+			candidates = ["status", "on", "off", "move"]
+		"character.grip":
+			candidates = ["status", "pickup", "throw", "give", "drop", "toggle"]
+		"character.pose":
+			candidates = ["status", "crouch", "left", "right", "draw"]
+		"inventory.pack":
+			candidates = ["status", "move", "drop"]
 		"world.load":
 			for world in world_catalog.list_worlds():
 				candidates.append(String(world.get("id", "")))
@@ -1604,16 +1640,7 @@ func get_console_completions(command_line: String, caret_column: int = -1) -> Ar
 		"inventory.debug.grant":
 			for row in get_debug_item_catalog():
 				candidates.append(String(row.get("definition_id", "")))
-		_:
-			var command: Dictionary = command_registry.get_command(command_id)
-			if not command.is_empty() and String(command.get("usage", "")).contains("<"):
-				candidates = []
-	var results: Array[String] = []
-	for candidate in candidates:
-		if argument_prefix.is_empty() or candidate.begins_with(argument_prefix.to_lower()):
-			results.append(candidate)
-	results.sort()
-	return results
+	return candidates
 
 
 func _on_system_menu_visibility_changed(opened: bool) -> void:
