@@ -1,15 +1,16 @@
 extends Node3D
-## A projector owns no rigid bodies. Each complete frame is also a join
-## snapshot. Only immutable geometry gets cached, never a scene transform.
+## Project the latest confirmed tower state without advancing the solver.
 const Tower = preload("res://scripts/research/fabric_planet/building_tower.gd")
 const Piece = Tower.FragmentPanel
 const Movement = preload("res://scripts/runtime/networked_gameplay/services/player_movement_service.gd")
-const LIMIT := 16 * 1024 * 1024
+const Stream = preload("earth_tower_stream.gd")
 # slide_walls culls at six metres. Half a cell plus the largest rotated
 # slab half-diagonal and player margin must fit inside that distance.
 const CELLS := 3.0
 var material_id: String
-var last := {}
+var stream := Stream.new()
+var pending := []
+var full := true
 var visuals := {}
 var _geometry := {}
 var _cells := {}
@@ -75,18 +76,18 @@ func _decode(data: Array) -> Piece:
 	return p
 
 
-func _append(rows: Array,keep: Dictionary,key: String,pose: Transform3D,panel: Piece,still: bool) -> void:
+func _append(rows: Dictionary,keep: Dictionary,key: String,pose: Transform3D,panel: Piece,still: bool) -> void:
 	if not _geometry.has(key):
 		if panel.trace==null:
 			panel.compile_piece([],Vector3.ZERO,Color.WHITE,false)
-		_geometry[key] = [_encode(panel),panel.shapes]
+		_geometry[key] = [_encode(panel).duplicate(true),panel.shapes]
 	keep[key] = _geometry[key]
-	rows.append([key,pose,keep[key][0],still])
+	rows[key] = [pose,still,keep[key]]
 	if still:
 		_collide(pose,keep[key][1])
 
 
-func _attached(rows: Array,keep: Dictionary,body: StaticBody3D,parts: Array) -> void:
+func _attached(rows: Dictionary,keep: Dictionary,body: StaticBody3D,parts: Array) -> void:
 	var p: Piece = body.get_meta("fold") if body.has_meta("fold") else null
 	var key := "a"+str(body.get_instance_id())+"_"+str(p.get_instance_id() if p else 0)
 	if p==null and not _geometry.has(key):
@@ -96,7 +97,7 @@ func _attached(rows: Array,keep: Dictionary,body: StaticBody3D,parts: Array) -> 
 
 func publish(tower: Tower,site: int,title: String,hits: int) -> Dictionary:
 	_clear_cells()
-	var rows := []
+	var rows := {}
 	var keep := {}
 	for wall in tower.walls:
 		if not wall.live:
@@ -111,50 +112,54 @@ func publish(tower: Tower,site: int,title: String,hits: int) -> Dictionary:
 	for g in tower.debris.parked+tower.debris.active:
 		_append(rows,keep,"p"+str(g.panel.get_instance_id()),g.body.transform,g.panel,not g.body is RigidBody3D)
 	_geometry = keep
-	var raw := var_to_bytes(rows)
-	var blob := Marshalls.raw_to_base64(raw.compress(FileAccess.COMPRESSION_ZSTD))
 	var stats := {"site":site,"name":title,"hits":hits,"material":material_id,
 		"count":rows.size(),"moving":tower.debris.active.size(),"phase":int(tower.busy()),
 		"removed":tower.broken_walls,"lost":tower.deck_losses,"bends":tower.bends,
 		"broken_joints":tower.debris.splits,"packed":tower.debris.parked.size(),
-		"reactivated":tower.pile.wakes,"digest":blob.sha256_text()}
-	last = {"stats":stats,"blob":blob,"size":raw.size()}
-	return last
+		"reactivated":tower.pile.wakes}
+	var packet := stream.publish(rows,stats,full)
+	full = false
+	return packet
 
 
 func receive(packet: Dictionary) -> bool:
-	var n := int(packet.get("size",0))
-	var blob := String(packet.get("blob",""))
-	if n<=0 or n>LIMIT or packet.stats.material!=material_id or blob.sha256_text()!=packet.stats.digest:
+	if packet.stats.material!=material_id:
 		return false
-	var raw := Marshalls.base64_to_raw(blob).decompress(n,FileAccess.COMPRESSION_ZSTD)
-	if raw.size()!=n:
+	# M3 caches the decoded stream so a late presenter needs no delta replay.
+	if packet.get("projection") is Stream:
+		stream = packet.projection
+	elif not stream.accept(packet):
 		return false
-	var rows = bytes_to_var(raw)
-	if not rows is Array or rows.size()!=int(packet.stats.count):
-		return false
-	var keep := {}
 	_clear_cells()
-	for row in rows:
-		var key: String = row[0]
-		if not visuals.has(key):
-			var panel := _decode(row[2])
-			var node := Node3D.new()
-			add_child(node)
-			panel.trace.attach(node)
-			if panel.lines!=null:
-				var cracks := MeshInstance3D.new()
-				cracks.transform = panel.trace.transform
-				cracks.mesh = panel.lines
-				node.add_child(cracks)
-			visuals[key] = [node,panel.shapes]
-		keep[key] = visuals[key]
-		keep[key][0].transform = row[1]
-		if row[3]:
-			_collide(row[1],keep[key][1])
-	for key in visuals:
-		if not keep.has(key):
-			visuals[key][0].free()
-	visuals = keep
-	last = packet
+	pending.clear()
+	for key in visuals.keys():
+		if not stream.rows.has(key):
+			visuals[key][0].queue_free()
+			visuals.erase(key)
+	for key in stream.rows:
+		var row: Array = stream.rows[key]
+		if row[1]:
+			_collide(row[0],row[2][1])
+		if visuals.has(key):
+			visuals[key][0].transform = row[0]
+		else:
+			pending.append(key)
 	return true
+
+
+func build_one() -> void:
+	# The key always resolves to the newest pose. A replacement, reset or
+	# subsequent fracture drops obsolete work before it can allocate a mesh.
+	var key: String = pending.pop_back()
+	var row: Array = stream.rows[key]
+	var panel := _decode(row[2][0])
+	var node := Node3D.new()
+	node.transform = row[0]
+	add_child(node)
+	panel.trace.attach(node)
+	if panel.lines!=null:
+		var cracks := MeshInstance3D.new()
+		cracks.transform = panel.trace.transform
+		cracks.mesh = panel.lines
+		node.add_child(cracks)
+	visuals[key] = [node,panel.shapes]

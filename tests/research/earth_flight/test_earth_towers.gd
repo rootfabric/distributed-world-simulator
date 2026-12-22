@@ -27,6 +27,14 @@ func apply(packet: Dictionary) -> void:
 	check(client.reports[packet.stats.site]==packet.stats,"identical projection")
 
 
+func drain(peer: Buildings) -> void:
+	for i in 600:
+		if peer.towers.pending_count()==0:
+			return
+		await process_frame
+	check(false,"bounded mesh queue")
+
+
 func verify(peer: Buildings) -> void:
 	for i in 3:
 		var frame := peer.towers.frames[i]
@@ -54,6 +62,7 @@ func wait_pile() -> void:
 		if server.towers.schedule.active.is_empty() and server.towers.dirty.is_empty():
 			break
 	check(server.towers.schedule.active.is_empty(),"settle")
+	await drain(client)
 	verify(client)
 
 
@@ -105,6 +114,60 @@ func test_foundation() -> void:
 	print("FOUNDATION lost=",b.deck_losses)
 
 
+func test_stream() -> void:
+	const Stream = Buildings.Row.Frame.Stream
+	const Wire = preload("res://scripts/network/contracts/network_contract_utils.gd")
+	var src := Stream.new()
+	var dst := Stream.new()
+	var other := Stream.new()
+	var rows := server.towers.frames[0].stream.rows.duplicate()
+	var key: String = rows.keys()[0]
+	var full := src.publish(rows,{"count":rows.size()},true)
+	check(Wire.canonicalize(full).success,"M3 snapshot JSON")
+	check(dst.accept(full) and other.accept(full),"initial snapshots")
+	var moved := rows.duplicate()
+	var pose: Transform3D = rows[key][0].translated(Vector3.UP)
+	moved[key] = [pose,false,rows[key][2]]
+	var delta := src.publish(moved,{"count":moved.size()},false)
+	check(Wire.canonicalize(delta).success,"M3 delta JSON")
+	var changes = bytes_to_var(Marshalls.base64_to_raw(delta.blob).decompress(delta.size,FileAccess.COMPRESSION_ZSTD))
+	check(changes[0].is_empty() and changes[1].keys()==[key] and changes[2].is_empty(),"one pose without forms")
+	var bad := delta.duplicate()
+	bad.blob += "AAAA"
+	check(not dst.accept(bad) and dst.revision==1,"corrupt update")
+	check(dst.accept(delta) and dst.rows[key][0]==pose,"ordered update")
+	check(not dst.accept(delta),"duplicate")
+	check(not dst.accept(full) and dst.revision==2,"stale snapshot")
+	var smaller := moved.duplicate()
+	smaller.erase(key)
+	var drop := src.publish(smaller,{"count":smaller.size()},false)
+	check(dst.accept(drop) and not dst.rows.has(key),"retire key")
+	check(not other.accept(drop) and other.rows.has(key),"gap is atomic")
+	check(other.accept(src.snapshot()) and other.rows==dst.rows and other.stats==dst.stats,"resync")
+	print("STREAM full=",full.blob.length()," pose=",delta.blob.length()," gap recovered")
+
+
+func test_missing_contacts() -> void:
+	var b := Tower.new(5,"stone")
+	server.add_child(b)
+	b.position = Vector3(0,0,12)
+	b.layer = 1
+	b.setup({})
+	# Same stationary poses, only the lower sample has real terrain support.
+	b.sample_box("stone",Vector3.ONE,b.position+Vector3(7,0.51,0),false)
+	b.sample_box("stone",Vector3.ONE,b.position+Vector3(7,4,0),false)
+	b.debris.frames = 300
+	b.frames = 300
+	server.towers._settle_supported(b)
+	check(b.debris.active.size()==2,"no instant sleep")
+	b.frames += 120
+	server.towers._settle_supported(b)
+	check(b.debris.parked.size()==1 and b.debris.active.size()==1,"missing contact recovery")
+	if not b.debris.active.is_empty():
+		check(b.debris.active.back().body.position.y>3,"no support in mid-air")
+	b.free()
+
+
 func run() -> void:
 	root.add_child(server)
 	server.setup(true)
@@ -116,6 +179,8 @@ func run() -> void:
 		apply(packet)
 	check(frames==3,"three intact houses")
 	await physics_frame
+	test_stream()
+	test_missing_contacts()
 	var start := frames
 	for i in 3:
 		var b := server.towers.models[i]
@@ -159,6 +224,7 @@ func run() -> void:
 	late.setup(false)
 	for packet in server.join_frames():
 		late.receive(packet)
+	await drain(late)
 	verify(late)
 	check(late.reports.slice(3)==client.reports.slice(3),"late join")
 	late.free()

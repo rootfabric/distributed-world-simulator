@@ -353,8 +353,8 @@ func _publish(i: int) -> void:
 func join_frames() -> Array:
 	var result := _frames.filter(func(packet): return not packet.is_empty())
 	for frame in towers.frames:
-		if not frame.last.is_empty():
-			result.append(frame.last)
+		if frame.stream.revision>0:
+			result.append(frame.stream.snapshot())
 	return result
 
 

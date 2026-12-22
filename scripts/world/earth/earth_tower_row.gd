@@ -1,6 +1,6 @@
 extends Node3D
 ## Three FABRIC buildings in the positive-X half of the Earth test range.
-## Only M3 advances the solver. Clients project complete, ordered frames.
+## Only M3 advances the solver. Clients consume a reliable stream of changes.
 const Frame = preload("earth_tower_frame.gd")
 const Tower = Frame.Tower
 const Trace = preload("res://scripts/research/fabric_planet/building_trace.gd")
@@ -21,6 +21,8 @@ var dirty := {}
 var cache := {}
 var tick := 0
 var objects
+var cursor := 0
+var budget_frame := -1
 
 
 func setup(authority: bool) -> void:
@@ -29,8 +31,11 @@ func setup(authority: bool) -> void:
 		frame.position = SITES[i]
 		add_child(frame)
 		frames.append(frame)
+	set_process(not authority)
 	if authority:
 		rebuild()
+	elif DisplayServer.get_name()!="headless":
+		add_child(preload("earth_tower_warmup.gd").new())
 
 
 func rebuild() -> void:
@@ -38,10 +43,12 @@ func rebuild() -> void:
 		b.free()
 	models.clear()
 	schedule.active.clear()
-	budget.begin()
+	budget_frame = -1
+	budget.limit_us = 4500
 	dirty.clear()
 	hits.fill(0)
 	for i in SITES.size():
+		frames[i].full = true
 		var b := Tower.new(FLOORS,IDS[i])
 		b.position = SITES[i]
 		b.layer = 1
@@ -96,7 +103,12 @@ func step(delta: float) -> void:
 	if schedule.active.is_empty() and dirty.is_empty():
 		return
 	tick += 1
-	budget.begin()
+	# Catch-up may execute multiple physics steps in a single main loop.
+	# Share the contact budget across them, without delaying direct hits.
+	var current := Engine.get_process_frames()
+	if current!=budget_frame:
+		budget_frame = current
+		budget.begin()
 	for b in schedule.active:
 		b.clashes.budget = budget
 		dirty[models.find(b)] = true
@@ -110,12 +122,13 @@ func step(delta: float) -> void:
 		# A hole may shed many small pieces while every floor remains.
 		# The lab compacts these only following an energetic debris pair.
 		# Ground-only contacts in Earth also need individual rest windows.
+		_settle_supported(b)
 		if b.deck_losses==0 and not b.debris.active.is_empty():
 			b.pile.rest.collect(b)
 			if b.clashes.pairs==0 and b.debris.frames>150:
 				b._compact()
-			if not b.busy():
-				schedule.active.erase(b)
+		if not b.busy():
+			schedule.active.erase(b)
 		if b.busy() and tick%PERIOD!=0:
 			dirty.erase(i)
 	flush()
@@ -210,3 +223,68 @@ func lift_buried(previous: Dictionary) -> void:
 		b.pile.wake(b)
 		dirty[i] = true
 		schedule.wake(b)
+
+
+func _process(_delta: float) -> void:
+	# A single soft budget for all sites, including a late join. One panel
+	# is atomic, and physics runs are available before the mesh is drawn.
+	var end := Time.get_ticks_usec()+3000
+	var empty := 0
+	while empty<frames.size():
+		var frame := frames[cursor]
+		cursor = (cursor+1)%frames.size()
+		if frame.pending.is_empty():
+			empty += 1
+			continue
+		empty = 0
+		frame.build_one()
+		if Time.get_ticks_usec()>=end:
+			break
+
+
+func pending_count() -> int:
+	var count := 0
+	for frame in frames:
+		count += frame.pending.size()
+	return count
+
+
+func _settle_supported(b: Tower) -> void:
+	# Contact notifications can disappear when another group gets packed.
+	# Recover a resting support with a short physics sweep, never by timeout.
+	if b.debris.frames<180 or b.frames%6!=0 or not b.clashes.queue.is_empty():
+		return
+	for i in range(b.debris.active.size()-1,-1,-1):
+		var g: Dictionary = b.debris.active[i]
+		var body: RigidBody3D = g.body
+		var start: Transform3D = g.get("earth_rest",body.transform)
+		var moving := body.linear_velocity.length_squared()>0.16 or body.angular_velocity.length_squared()>0.25
+		var drift := body.position.distance_to(start.origin)>0.035
+		var turned := body.quaternion.angle_to(start.basis.get_rotation_quaternion())>0.12
+		if g.has("job") or moving or drift or turned:
+			g.erase("earth_rest")
+			continue
+		if not g.has("earth_rest") or g.earth_since>b.frames:
+			g.earth_rest = body.transform
+			g.earth_since = b.frames
+			continue
+		if b.frames-g.earth_since<120:
+			continue
+		b.pile._supports(g)
+		var supported: bool = not g.anchors.is_empty()
+		for tag in g.supports:
+			if b.pile._rooted(tag):
+				supported = true
+				break
+		if not supported:
+			continue
+		if b.decks.has(g.seat):
+			b._parked[g.seat] = b._parked.get(g.seat,Vector2.ZERO)+b._shares(body.position.z)*g.kg
+		g.prepared = true
+		g.erase("earth_rest")
+		b.debris.active.remove_at(i)
+		b._watch.remove_at(i)
+		b.debris.park(g)
+		b.compacted += 1
+		if b.debris.active.is_empty():
+			b.debris.baked += 1

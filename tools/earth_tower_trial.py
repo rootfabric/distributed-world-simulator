@@ -9,7 +9,10 @@ def exercise(game, call, command, capture, walk, look, pos, trace):
 
     def ready():
         for role in "ab":
-            row = state(role)["buildings"][3:]
+            view = state(role)
+            if view["pending_meshes"]:
+                return False
+            row = view["buildings"][3:]
             if [s.get("material") for s in row] != ["stone", "concrete", "steel"]:
                 return False
         return True
@@ -26,7 +29,10 @@ def exercise(game, call, command, capture, walk, look, pos, trace):
         assert all(i["site"]==site and i["joules"]==joules for i in impacts)
 
     def same(n,site=3):
-        rows = [state(r)["buildings"][site] for r in "ab"]
+        views = [state(r) for r in "ab"]
+        if any(v["pending_meshes"] for v in views):
+            return False
+        rows = [v["buildings"][site] for v in views]
         if rows[0]!=rows[1] or rows[0]["hits"]!=n or rows[0]["phase"]:
             return False
         assert rows[0]["packed"]>0 and rows[0]["lost"]==5

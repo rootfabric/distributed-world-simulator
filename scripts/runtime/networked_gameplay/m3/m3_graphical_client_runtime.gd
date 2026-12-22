@@ -18,6 +18,8 @@ const Reset = preload("res://scripts/world/earth/earth_reset.gd")
 var last_reset := {}
 var earth_soil = null
 var earth_frames := {}
+const TowerStream = preload("res://scripts/world/earth/earth_tower_stream.gd")
+var _tower_retry := {}
 var _earth_strike_serial := 0
 
 
@@ -98,6 +100,7 @@ func _reset_extended_reconnect_replica_state() -> void:
 	last_teleport.clear()
 	_teleport_serial = 0
 	earth_frames.clear()
+	_tower_retry.clear()
 	_resource_mining_snapshot.clear()
 	_resource_snapshot_updates = 0
 	_resource_delta_updates = 0
@@ -171,8 +174,7 @@ func _handle_message(payload: Dictionary) -> void:
 				earth_soil.receive_objects(payload.objects)
 		"EARTH_HOUSE_FRAME":
 			if OS.get_environment("DWS_EARTH_MVP") == "1" and payload.get("stats") is Dictionary:
-				earth_frames[int(payload.stats.site)] = payload
-				earth_house_frame.emit(payload)
+				_accept_house_frame(payload)
 		"EARTH_PROBE":
 			if OS.get_environment("DWS_EARTH_MVP") == "1":
 				if payload.kind == "mode":
@@ -422,3 +424,22 @@ func get_report() -> Dictionary:
 		"checksum": String(_resource_mining_snapshot.get("checksum", "")),
 	}
 	return report
+
+
+func _accept_house_frame(payload: Dictionary) -> void:
+	var site := int(payload.stats.site)
+	if payload.has("base"):
+		# Keep a bounded complete state even before the renderer connects.
+		var stream: TowerStream = earth_frames.get(site,{}).get("projection")
+		if stream==null:
+			stream = TowerStream.new()
+		if not stream.accept(payload):
+			var now := Time.get_ticks_msec()
+			if now>=_tower_retry.get(site,0):
+				_tower_retry[site] = now+1000
+				_send_on_channel("EARTH_HOUSE_RESYNC",{"site":site},
+					RealtimeChannelPolicy.RESYNC,"RELIABLE_ORDERED",false)
+			return
+		payload = {"stats":stream.stats,"projection":stream}
+	earth_frames[site] = payload
+	earth_house_frame.emit(payload)
