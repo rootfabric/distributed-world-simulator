@@ -1,0 +1,17 @@
+Godot Engine v4.7.1.stable.double.custom_build.a13da4feb (2026-07-13 21:00:28 UTC) - https://godotengine.org
+
+FACADE depth_mm=180.10828640658 jump_mm=0.00460129580482 material=steel folded=true
+STEEL 0 Разрыв стали missing cells=425
+STEEL 1 Разрыв стали missing cells=454
+DECK stone free=1
+REHIT stone Раскол обломка holes=0 cracks=1 kg=17603.0775
+DECK concrete free=1
+REHIT concrete Раскол обломка holes=73 cracks=22 kg=15039.675
+DECK steel free=1
+REHIT steel Изгиб стали holes=0 cracks=0 kg=5425.92
+PANEL deck jump_mm=0.0
+PANEL end jump_mm=0.00720004855381
+M stone Раскол обломка pieces=5
+M concrete Раскол обломка pieces=4
+M steel Изгиб стали pieces=1
+RELEASE failures=0

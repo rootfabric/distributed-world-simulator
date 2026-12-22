@@ -1,0 +1,12 @@
+Godot Engine v4.7.1.stable.double.custom_build.a13da4feb (2026-07-13 21:00:28 UTC) - https://godotengine.org
+
+res://scripts/research/fabric_planet/building_range.tscn script=res://scripts/research/fabric_planet/building_range.gd
+auto end power=241920.0 shots=3 lost=5
+REHIT 241920.0 { "pixel": (431.627807139293, 641.4154893364), "mat": "stone", "kg": 16740.03375, "form": true, "size": (6.0, 0.24, 4.8) } -> Раскол обломка splits+ 1 mass=0.00000000001455
+REHIT 241920.0 { "pixel": (709.879328306303, 590.902111667536), "mat": "concrete", "kg": 15232.05, "form": true, "size": (6.0, 0.24, 4.8) } -> Раскол обломка splits+ 1 mass=0.0
+REHIT 241920.0 { "pixel": (1240.21942516304, 576.328951181775), "mat": "steel", "kg": 5372.9325, "form": true, "size": (6.0, 0.24, 4.8) } -> Разрыв стали splits+ 1 mass=-0.00000000002001
+auto end power=241920.0 shots=3 lost=5
+REHIT 24192.0 { "pixel": (285.945702843393, 596.303624414371), "mat": "stone", "kg": 15700.6125, "form": true, "size": (6.0, 0.24, 4.8) } -> Раскол обломка splits+ 1 mass=0.0000000001819
+REHIT 24192.0 { "pixel": (748.802917494294, 584.345207626063), "mat": "concrete", "kg": 16100.775, "form": true, "size": (6.0, 0.24, 4.8) } -> Раскол обломка splits+ 1 mass=-0.0000000000291
+REHIT 24192.0 { "pixel": (1252.13766955482, 561.522143082775), "mat": "steel", "kg": 5425.92, "form": true, "size": (6.0, 0.24, 4.8) } -> Разрыв стали splits+ 1 mass=-0.00000000000682
+DEMO shots=6 failures=0
