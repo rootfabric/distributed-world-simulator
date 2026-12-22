@@ -15,6 +15,9 @@ var loose_kg := 0.0
 var delta_ids := {}
 var impact_count := 0
 var last_step_us := 0
+var history := []
+var replaying := false
+var tick_origin := 0
 
 
 func _init(count := 10000,heavy := false) -> void:
@@ -51,6 +54,7 @@ func _skin(id: int,p: Dictionary) -> Node3D:
 
 func _ready() -> void:
 	super._ready()
+	tick_origin = Engine.get_physics_frames()
 	_lighting()
 
 
@@ -207,10 +211,14 @@ func _panel_hit(id: int,h: Dictionary,ray: Vector3,joules: float,spread: float) 
 
 
 func impact(hit: Dictionary,ray: Vector3,joules: float,spread: float) -> bool:
-	if not hit or not is_finite(joules) or joules<=0:
+	if not hit or not is_finite(joules) or joules<=0 or ray.is_zero_approx() or not ray.is_finite():
 		return false
 	var start := Time.get_ticks_usec()
 	var id: int = hit.id
+	if not replaying:
+		var info := hinge_state(id) if gates.has(id) else {}
+		var relative: Vector3 = (gates[id].leaf.global_basis if gates.has(id) else skins[id].global_basis).inverse()*ray
+		history.append([Engine.get_physics_frames()-tick_origin,hit.duplicate(),relative,joules,spread,info,spec.reserve(spec.battery)])
 	if gates.has(id):
 		var d: Door = gates[id]
 		var before := d.mass()
@@ -254,7 +262,14 @@ func set_heat(on: bool) -> void:
 
 func _physics_process(dt: float) -> void:
 	var start := Time.get_ticks_usec()
+	var powered := spec.watts>0
+	if parked and powered:
+		spec.consume(dt)
 	super._physics_process(dt)
+	if powered and spec.watts==0:
+		_lighting()
+	if parked and spec.watts>0:
+		set_physics_process(true)
 	for id in relaxing.keys():
 		var p: BodySheet = panels[id]
 		p.sheet.relax(dt)
@@ -264,3 +279,70 @@ func _physics_process(dt: float) -> void:
 	if relaxing:
 		set_physics_process(true)
 	last_step_us = Time.get_ticks_usec()-start
+
+func _traction_idle() -> bool:
+	return spec.watts<spec.MOTOR_W
+
+
+func controls(demand: float,turn: float,stop: bool) -> void:
+	if demand==throttle and turn==steering and stop==brake:
+		return
+	super.controls(demand,turn,stop)
+
+
+func power_changed() -> void:
+	_lighting()
+	if spec.watts>0:
+		set_physics_process(true)
+		if spec.watts>=spec.MOTOR_W and parked:
+			_wake()
+
+
+func service(command: String) -> bool:
+	match command:
+		"wire":
+			spec.circuit(not spec.wire_ok)
+			delta_ids[spec.cable] = true
+			last_hit = "Кабель восстановлен" if spec.wire_ok else "Кабель разомкнут"
+		"lights":
+			spec.headlamps(not spec.lights)
+			for id in spec.lamps:
+				delta_ids[id] = true
+			last_hit = "Свет включён" if spec.lights else "Свет выключен"
+		"unload":
+			if not parked or spec.owner[spec.cargo]!=spec.owner[0]:
+				last_hit = "Остановитесь и проверьте наличие груза"
+				return false
+			var axes := main.basis
+			var pos := main.position
+			release(spec.cargo)
+			var crate: RigidBody3D = bodies[spec.owner[spec.cargo]]
+			crate.position = pos-axes.x*4
+			crate.position.y = 0.33
+			last_hit = "Ящик выгружен за машиной"
+		_:
+			return false
+	power_changed()
+	return true
+
+
+func hinge_state(id: int) -> Dictionary:
+	var d: Door = gates[id]
+	return {"angle":d.joint.angle,"speed":d.joint.speed,"locked":d.joint.locked,
+		"latched":d.latched,"target":d.target,"sag":d.sag,"released":d.released,"pose":d.leaf.transform}
+
+
+func set_hinge(id: int,state: Dictionary) -> void:
+	var d: Door = gates[id]
+	d.joint.angle = state.angle
+	d.joint.speed = state.speed
+	d.joint.locked = state.locked
+	d.latched = state.latched
+	d.target = state.target
+	d.sag = state.sag
+	d.leaf.transform = state.pose
+	if state.released and not d.released:
+		d.released = true
+		release(id)
+	_pose(id)
+	d.set_physics_process(not d.released and (d.target>=0 or d.joint.speed!=0 or not d.latched))

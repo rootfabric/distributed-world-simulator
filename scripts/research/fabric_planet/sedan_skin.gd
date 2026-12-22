@@ -17,7 +17,7 @@ static func sample(u: float,v: float,p: Dictionary,kind: String) -> Vector3:
 		return Vector3(x,lerpf(low,top,v)-p.center.y,side*bulge)
 	var crown := (1.0-pow(v*2-1,4))
 	if kind=="roof":
-		return Vector3(x,0.092*crown-0.06*pow(u*2-1,4),z)
+		return Vector3(x,0.072*crown*(1.0-pow(u*2-1,6))-0.046*pow(u*2-1,4),z)
 	var run := u if p.center.x>0 else 1-u
 	return Vector3(x,0.089*crown-0.13*pow(run,3)+0.017*exp(-pow((absf(z)-0.68)*19,2)),z)
 

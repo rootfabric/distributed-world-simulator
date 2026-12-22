@@ -251,8 +251,9 @@ func _result(hit: Dictionary) -> void:
 	hits += 1
 	message.text = car.last_hit
 	_dust({"point":hit.world,"normal":(camera.position-hit.world).normalized()},ammo>=3)
-	player.stream = sounds[mini(ammo,2)]
-	player.play()
+	if DisplayServer.get_name()!="headless":
+		player.stream = sounds[mini(ammo,2)]
+		player.play()
 	refresh = 0
 
 
@@ -288,10 +289,14 @@ func _show() -> void:
 	demo += 1
 
 
+func _drive() -> void:
+	car.controls(int(held.has(KEY_W))-int(held.has(KEY_S)),int(held.has(KEY_A))-int(held.has(KEY_D)),held.has(KEY_SPACE))
+
+
 func _physics_process(dt: float) -> void:
 	if demo:
 		_show()
-	car.controls(int(held.has(KEY_W))-int(held.has(KEY_S)),int(held.has(KEY_A))-int(held.has(KEY_D)),held.has(KEY_SPACE))
+	_drive()
 	if firing:
 		timer -= dt
 		if timer<=0:
