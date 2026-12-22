@@ -1,0 +1,11 @@
+fd222477d8f3877ad0f030b489ed381e373d07d9
+characters/test_earth_backpack exit=0 errors=0
+characters/test_avatar_grip_graph exit=0 errors=0
+characters/test_earth_grip_support exit=0 errors=0
+characters/test_avatar_pose_relay exit=0 errors=0
+runtime/test_v0_p1_inventory_r5_parity exit=0 errors=0
+runtime/test_v0_p1_modern_network_inventory exit=0 errors=0
+runtime/test_v0_p1_world_items_containers exit=0 errors=0
+runtime/test_v0_p2_item_graph_restore_purity exit=0 errors=0
+runtime/test_v0_p5_canonical_equipment_relation exit=0 errors=0
+research/earth_flight/test_earth_fabric_space exit=0 errors=0
