@@ -1,0 +1,1023 @@
+{
+  "collapse": {
+    "3": {
+      "before": {
+        "total": 398.033,
+        "steps": 459,
+        "peak": 49,
+        "slow": 31.916,
+        "worst": 32.769,
+        "counts": [
+          {
+            "bends": 0,
+            "id": "stone",
+            "pairs": 0,
+            "parked": 42,
+            "splits": 0
+          },
+          {
+            "bends": 0,
+            "id": "concrete",
+            "pairs": 0,
+            "parked": 33,
+            "splits": 0
+          },
+          {
+            "bends": 0,
+            "id": "steel",
+            "pairs": 0,
+            "parked": 43,
+            "splits": 0
+          }
+        ]
+      },
+      "after": {
+        "total": 999.955,
+        "steps": 736,
+        "peak": 60,
+        "slow": 30.966,
+        "worst": 33.082,
+        "counts": [
+          {
+            "bends": 0,
+            "id": "stone",
+            "pairs": 18,
+            "parked": 51,
+            "splits": 9
+          },
+          {
+            "bends": 0,
+            "id": "concrete",
+            "pairs": 26,
+            "parked": 47,
+            "splits": 14
+          },
+          {
+            "bends": 12,
+            "id": "steel",
+            "pairs": 12,
+            "parked": 43,
+            "splits": 0
+          }
+        ]
+      }
+    },
+    "5": {
+      "before": {
+        "total": 610.134,
+        "steps": 646,
+        "peak": 106,
+        "slow": 27.228,
+        "worst": 42.739,
+        "counts": [
+          {
+            "bends": 0,
+            "id": "stone",
+            "pairs": 0,
+            "parked": 51,
+            "splits": 0
+          },
+          {
+            "bends": 0,
+            "id": "concrete",
+            "pairs": 0,
+            "parked": 47,
+            "splits": 0
+          },
+          {
+            "bends": 0,
+            "id": "steel",
+            "pairs": 0,
+            "parked": 57,
+            "splits": 0
+          }
+        ]
+      },
+      "after": {
+        "total": 2318.759,
+        "steps": 1004,
+        "peak": 192,
+        "slow": 27.902,
+        "worst": 29.044,
+        "counts": [
+          {
+            "bends": 0,
+            "id": "stone",
+            "pairs": 59,
+            "parked": 89,
+            "splits": 38
+          },
+          {
+            "bends": 0,
+            "id": "concrete",
+            "pairs": 58,
+            "parked": 95,
+            "splits": 48
+          },
+          {
+            "bends": 56,
+            "id": "steel",
+            "pairs": 38,
+            "parked": 57,
+            "splits": 0
+          }
+        ]
+      }
+    }
+  },
+  "series": [
+    {
+      "floors": 0,
+      "material": "stone",
+      "before": {
+        "pick": 0.023,
+        "direct": 0.351,
+        "total": 53.731,
+        "peak": 5,
+        "idle": 0.0051,
+        "slow": 1.176,
+        "worst": 0.642,
+        "parts": 6
+      },
+      "after": {
+        "pick": 0.022,
+        "direct": 0.369,
+        "total": 67.397,
+        "peak": 5,
+        "idle": 0.0051,
+        "slow": 1.459,
+        "worst": 0.813,
+        "parts": 6
+      },
+      "delta": 25.4
+    },
+    {
+      "floors": 0,
+      "material": "concrete",
+      "before": {
+        "pick": 0.022,
+        "direct": 0.377,
+        "total": 53.334,
+        "peak": 4,
+        "idle": 0.0051,
+        "slow": 1.227,
+        "worst": 0.663,
+        "parts": 6
+      },
+      "after": {
+        "pick": 0.021,
+        "direct": 0.397,
+        "total": 66.402,
+        "peak": 4,
+        "idle": 0.0052,
+        "slow": 1.393,
+        "worst": 0.709,
+        "parts": 6
+      },
+      "delta": 24.5
+    },
+    {
+      "floors": 0,
+      "material": "steel",
+      "before": {
+        "pick": 0.028,
+        "direct": 1.047,
+        "total": 46.487,
+        "peak": 2,
+        "idle": 0.0052,
+        "slow": 1.083,
+        "worst": 1.43,
+        "parts": 2
+      },
+      "after": {
+        "pick": 0.023,
+        "direct": 1.007,
+        "total": 55.566,
+        "peak": 2,
+        "idle": 0.0052,
+        "slow": 0.961,
+        "worst": 1.438,
+        "parts": 2
+      },
+      "delta": 19.5
+    },
+    {
+      "floors": 3,
+      "material": "stone",
+      "before": {
+        "pick": 0.052,
+        "direct": 0.95,
+        "total": 89.962,
+        "peak": 12,
+        "idle": 0.0054,
+        "slow": 2.527,
+        "worst": 1.49,
+        "parts": 47
+      },
+      "after": {
+        "pick": 0.077,
+        "direct": 1.24,
+        "total": 101.998,
+        "peak": 14,
+        "idle": 0.0055,
+        "slow": 2.313,
+        "worst": 3.495,
+        "parts": 56
+      },
+      "delta": 13.4
+    },
+    {
+      "floors": 3,
+      "material": "concrete",
+      "before": {
+        "pick": 0.046,
+        "direct": 0.64,
+        "total": 76.881,
+        "peak": 4,
+        "idle": 0.0051,
+        "slow": 1.484,
+        "worst": 0.843,
+        "parts": 38
+      },
+      "after": {
+        "pick": 0.059,
+        "direct": 1.147,
+        "total": 124.08,
+        "peak": 14,
+        "idle": 0.0053,
+        "slow": 2.834,
+        "worst": 3.008,
+        "parts": 52
+      },
+      "delta": 61.4
+    },
+    {
+      "floors": 3,
+      "material": "steel",
+      "before": {
+        "pick": 0.048,
+        "direct": 2.112,
+        "total": 60.496,
+        "peak": 3,
+        "idle": 0.0058,
+        "slow": 1.19,
+        "worst": 2.946,
+        "parts": 44
+      },
+      "after": {
+        "pick": 0.046,
+        "direct": 2.193,
+        "total": 82.671,
+        "peak": 3,
+        "idle": 0.0054,
+        "slow": 1.826,
+        "worst": 3.546,
+        "parts": 44
+      },
+      "delta": 36.7
+    },
+    {
+      "floors": 5,
+      "material": "stone",
+      "before": {
+        "pick": 0.056,
+        "direct": 1.268,
+        "total": 134.538,
+        "peak": 21,
+        "idle": 0.0057,
+        "slow": 3.2,
+        "worst": 2.374,
+        "parts": 56
+      },
+      "after": {
+        "pick": 0.143,
+        "direct": 3.395,
+        "total": 233.648,
+        "peak": 20,
+        "idle": 0.0055,
+        "slow": 3.487,
+        "worst": 5.184,
+        "parts": 94
+      },
+      "delta": 73.7
+    },
+    {
+      "floors": 5,
+      "material": "concrete",
+      "before": {
+        "pick": 0.055,
+        "direct": 0.664,
+        "total": 64.711,
+        "peak": 4,
+        "idle": 0.0055,
+        "slow": 1.575,
+        "worst": 0.918,
+        "parts": 52
+      },
+      "after": {
+        "pick": 0.11,
+        "direct": 3.209,
+        "total": 136.366,
+        "peak": 22,
+        "idle": 0.0057,
+        "slow": 4.723,
+        "worst": 5.403,
+        "parts": 100
+      },
+      "delta": 110.7
+    },
+    {
+      "floors": 5,
+      "material": "steel",
+      "before": {
+        "pick": 0.063,
+        "direct": 2.121,
+        "total": 59.523,
+        "peak": 2,
+        "idle": 0.0053,
+        "slow": 1.612,
+        "worst": 4.54,
+        "parts": 58
+      },
+      "after": {
+        "pick": 0.057,
+        "direct": 3.717,
+        "total": 255.939,
+        "peak": 13,
+        "idle": 0.0058,
+        "slow": 7.231,
+        "worst": 8.096,
+        "parts": 58
+      },
+      "delta": 330.0
+    }
+  ],
+  "drops": [
+    {
+      "height": 0.5,
+      "shift": 0,
+      "before": {
+        "total": 69.477,
+        "steps": 54,
+        "peak": 3,
+        "slow": 6.144,
+        "lanes": [
+          {
+            "count": 2,
+            "folds": 0,
+            "moving": false,
+            "pairs": 0,
+            "speed": 0,
+            "splits": 0,
+            "work": 0
+          },
+          {
+            "count": 2,
+            "folds": 0,
+            "moving": false,
+            "pairs": 0,
+            "speed": 0,
+            "splits": 0,
+            "work": 0
+          },
+          {
+            "count": 2,
+            "folds": 0,
+            "moving": false,
+            "pairs": 0,
+            "speed": 0,
+            "splits": 0,
+            "work": 0
+          }
+        ]
+      },
+      "after": {
+        "total": 67.477,
+        "steps": 54,
+        "peak": 3,
+        "slow": 2.126,
+        "lanes": [
+          {
+            "count": 2,
+            "folds": 0,
+            "moving": false,
+            "pairs": 0,
+            "speed": 0,
+            "splits": 0,
+            "work": 0
+          },
+          {
+            "count": 2,
+            "folds": 0,
+            "moving": false,
+            "pairs": 0,
+            "speed": 0,
+            "splits": 0,
+            "work": 0
+          },
+          {
+            "count": 2,
+            "folds": 0,
+            "moving": false,
+            "pairs": 0,
+            "speed": 0,
+            "splits": 0,
+            "work": 0
+          }
+        ]
+      }
+    },
+    {
+      "height": 0.5,
+      "shift": 1,
+      "before": {
+        "total": 69.978,
+        "steps": 54,
+        "peak": 3,
+        "slow": 2.595,
+        "lanes": [
+          {
+            "count": 2,
+            "folds": 0,
+            "moving": false,
+            "pairs": 0,
+            "speed": 0,
+            "splits": 0,
+            "work": 0
+          },
+          {
+            "count": 2,
+            "folds": 0,
+            "moving": false,
+            "pairs": 0,
+            "speed": 0,
+            "splits": 0,
+            "work": 0
+          },
+          {
+            "count": 2,
+            "folds": 0,
+            "moving": false,
+            "pairs": 0,
+            "speed": 0,
+            "splits": 0,
+            "work": 0
+          }
+        ]
+      },
+      "after": {
+        "total": 73.243,
+        "steps": 54,
+        "peak": 3,
+        "slow": 2.441,
+        "lanes": [
+          {
+            "count": 2,
+            "folds": 0,
+            "moving": false,
+            "pairs": 0,
+            "speed": 0,
+            "splits": 0,
+            "work": 0
+          },
+          {
+            "count": 2,
+            "folds": 0,
+            "moving": false,
+            "pairs": 0,
+            "speed": 0,
+            "splits": 0,
+            "work": 0
+          },
+          {
+            "count": 2,
+            "folds": 0,
+            "moving": false,
+            "pairs": 0,
+            "speed": 0,
+            "splits": 0,
+            "work": 0
+          }
+        ]
+      }
+    },
+    {
+      "height": 0.5,
+      "shift": 2,
+      "before": {
+        "total": 67.074,
+        "steps": 54,
+        "peak": 3,
+        "slow": 2.406,
+        "lanes": [
+          {
+            "count": 2,
+            "folds": 0,
+            "moving": false,
+            "pairs": 0,
+            "speed": 0,
+            "splits": 0,
+            "work": 0
+          },
+          {
+            "count": 2,
+            "folds": 0,
+            "moving": false,
+            "pairs": 0,
+            "speed": 0,
+            "splits": 0,
+            "work": 0
+          },
+          {
+            "count": 2,
+            "folds": 0,
+            "moving": false,
+            "pairs": 0,
+            "speed": 0,
+            "splits": 0,
+            "work": 0
+          }
+        ]
+      },
+      "after": {
+        "total": 66.965,
+        "steps": 54,
+        "peak": 3,
+        "slow": 2.133,
+        "lanes": [
+          {
+            "count": 2,
+            "folds": 0,
+            "moving": false,
+            "pairs": 0,
+            "speed": 0,
+            "splits": 0,
+            "work": 0
+          },
+          {
+            "count": 2,
+            "folds": 0,
+            "moving": false,
+            "pairs": 0,
+            "speed": 0,
+            "splits": 0,
+            "work": 0
+          },
+          {
+            "count": 2,
+            "folds": 0,
+            "moving": false,
+            "pairs": 0,
+            "speed": 0,
+            "splits": 0,
+            "work": 0
+          }
+        ]
+      }
+    },
+    {
+      "height": 5,
+      "shift": 0,
+      "before": {
+        "total": 113.397,
+        "steps": 94,
+        "peak": 3,
+        "slow": 2.279,
+        "lanes": [
+          {
+            "count": 2,
+            "folds": 0,
+            "moving": false,
+            "pairs": 0,
+            "speed": 0,
+            "splits": 0,
+            "work": 0
+          },
+          {
+            "count": 2,
+            "folds": 0,
+            "moving": false,
+            "pairs": 0,
+            "speed": 0,
+            "splits": 0,
+            "work": 0
+          },
+          {
+            "count": 2,
+            "folds": 0,
+            "moving": false,
+            "pairs": 0,
+            "speed": 0,
+            "splits": 0,
+            "work": 0
+          }
+        ]
+      },
+      "after": {
+        "total": 125.234,
+        "steps": 98,
+        "peak": 7,
+        "slow": 4.064,
+        "lanes": [
+          {
+            "count": 2,
+            "folds": 0,
+            "moving": false,
+            "pairs": 1,
+            "speed": 9.26273733697946,
+            "splits": 0,
+            "work": 39733.5373004127
+          },
+          {
+            "count": 4,
+            "folds": 0,
+            "moving": false,
+            "pairs": 1,
+            "speed": 9.26273733697946,
+            "splits": 2,
+            "work": 35582.2722093248
+          },
+          {
+            "count": 2,
+            "folds": 2,
+            "moving": false,
+            "pairs": 1,
+            "speed": 9.26273733697946,
+            "splits": 0,
+            "work": 11638.3682018
+          }
+        ]
+      }
+    },
+    {
+      "height": 5,
+      "shift": 1,
+      "before": {
+        "total": 110.9,
+        "steps": 94,
+        "peak": 3,
+        "slow": 2.387,
+        "lanes": [
+          {
+            "count": 2,
+            "folds": 0,
+            "moving": false,
+            "pairs": 0,
+            "speed": 0,
+            "splits": 0,
+            "work": 0
+          },
+          {
+            "count": 2,
+            "folds": 0,
+            "moving": false,
+            "pairs": 0,
+            "speed": 0,
+            "splits": 0,
+            "work": 0
+          },
+          {
+            "count": 2,
+            "folds": 0,
+            "moving": false,
+            "pairs": 0,
+            "speed": 0,
+            "splits": 0,
+            "work": 0
+          }
+        ]
+      },
+      "after": {
+        "total": 111.339,
+        "steps": 95,
+        "peak": 5,
+        "slow": 3.597,
+        "lanes": [
+          {
+            "count": 3,
+            "folds": 0,
+            "moving": false,
+            "pairs": 1,
+            "speed": 9.26273733697946,
+            "splits": 1,
+            "work": 38068.0596890181
+          },
+          {
+            "count": 2,
+            "folds": 1,
+            "moving": false,
+            "pairs": 1,
+            "speed": 9.26273733697946,
+            "splits": 0,
+            "work": 20085.9927617582
+          },
+          {
+            "count": 2,
+            "folds": 1,
+            "moving": false,
+            "pairs": 1,
+            "speed": 9.26273733697946,
+            "splits": 0,
+            "work": 15837.9317198725
+          }
+        ]
+      }
+    },
+    {
+      "height": 5,
+      "shift": 2,
+      "before": {
+        "total": 108.489,
+        "steps": 94,
+        "peak": 3,
+        "slow": 2.094,
+        "lanes": [
+          {
+            "count": 2,
+            "folds": 0,
+            "moving": false,
+            "pairs": 0,
+            "speed": 0,
+            "splits": 0,
+            "work": 0
+          },
+          {
+            "count": 2,
+            "folds": 0,
+            "moving": false,
+            "pairs": 0,
+            "speed": 0,
+            "splits": 0,
+            "work": 0
+          },
+          {
+            "count": 2,
+            "folds": 0,
+            "moving": false,
+            "pairs": 0,
+            "speed": 0,
+            "splits": 0,
+            "work": 0
+          }
+        ]
+      },
+      "after": {
+        "total": 120.667,
+        "steps": 98,
+        "peak": 6,
+        "slow": 3.389,
+        "lanes": [
+          {
+            "count": 2,
+            "folds": 1,
+            "moving": false,
+            "pairs": 1,
+            "speed": 9.26273733697946,
+            "splits": 0,
+            "work": 20854.7107602667
+          },
+          {
+            "count": 3,
+            "folds": 0,
+            "moving": false,
+            "pairs": 1,
+            "speed": 9.26273733697946,
+            "splits": 1,
+            "work": 37033.1998139769
+          },
+          {
+            "count": 2,
+            "folds": 1,
+            "moving": false,
+            "pairs": 1,
+            "speed": 9.26273733697946,
+            "splits": 0,
+            "work": 15566.469486211
+          }
+        ]
+      }
+    },
+    {
+      "height": 12,
+      "shift": 0,
+      "before": {
+        "total": 153.573,
+        "steps": 130,
+        "peak": 3,
+        "slow": 2.2,
+        "lanes": [
+          {
+            "count": 2,
+            "folds": 0,
+            "moving": false,
+            "pairs": 0,
+            "speed": 0,
+            "splits": 0,
+            "work": 0
+          },
+          {
+            "count": 2,
+            "folds": 0,
+            "moving": false,
+            "pairs": 0,
+            "speed": 0,
+            "splits": 0,
+            "work": 0
+          },
+          {
+            "count": 2,
+            "folds": 0,
+            "moving": false,
+            "pairs": 0,
+            "speed": 0,
+            "splits": 0,
+            "work": 0
+          }
+        ]
+      },
+      "after": {
+        "total": 163.566,
+        "steps": 134,
+        "peak": 10,
+        "slow": 3.92,
+        "lanes": [
+          {
+            "count": 4,
+            "folds": 0,
+            "moving": false,
+            "pairs": 1,
+            "speed": 13.9003755047307,
+            "splits": 2,
+            "work": 89481.1582625496
+          },
+          {
+            "count": 4,
+            "folds": 0,
+            "moving": false,
+            "pairs": 1,
+            "speed": 13.9003755047307,
+            "splits": 2,
+            "work": 80132.3805336265
+          },
+          {
+            "count": 2,
+            "folds": 2,
+            "moving": false,
+            "pairs": 1,
+            "speed": 13.9003755047307,
+            "splits": 0,
+            "work": 26209.9661328737
+          }
+        ]
+      }
+    },
+    {
+      "height": 12,
+      "shift": 1,
+      "before": {
+        "total": 151.63,
+        "steps": 130,
+        "peak": 3,
+        "slow": 2.135,
+        "lanes": [
+          {
+            "count": 2,
+            "folds": 0,
+            "moving": false,
+            "pairs": 0,
+            "speed": 0,
+            "splits": 0,
+            "work": 0
+          },
+          {
+            "count": 2,
+            "folds": 0,
+            "moving": false,
+            "pairs": 0,
+            "speed": 0,
+            "splits": 0,
+            "work": 0
+          },
+          {
+            "count": 2,
+            "folds": 0,
+            "moving": false,
+            "pairs": 0,
+            "speed": 0,
+            "splits": 0,
+            "work": 0
+          }
+        ]
+      },
+      "after": {
+        "total": 164.908,
+        "steps": 139,
+        "peak": 9,
+        "slow": 3.963,
+        "lanes": [
+          {
+            "count": 4,
+            "folds": 0,
+            "moving": false,
+            "pairs": 1,
+            "speed": 13.9003755047307,
+            "splits": 2,
+            "work": 85730.4510299876
+          },
+          {
+            "count": 3,
+            "folds": 1,
+            "moving": false,
+            "pairs": 1,
+            "speed": 13.9003755047307,
+            "splits": 1,
+            "work": 45234.278629319
+          },
+          {
+            "count": 2,
+            "folds": 1,
+            "moving": false,
+            "pairs": 1,
+            "speed": 13.9003755047307,
+            "splits": 0,
+            "work": 35667.5134172524
+          }
+        ]
+      }
+    },
+    {
+      "height": 12,
+      "shift": 2,
+      "before": {
+        "total": 152.614,
+        "steps": 130,
+        "peak": 3,
+        "slow": 2.131,
+        "lanes": [
+          {
+            "count": 2,
+            "folds": 0,
+            "moving": false,
+            "pairs": 0,
+            "speed": 0,
+            "splits": 0,
+            "work": 0
+          },
+          {
+            "count": 2,
+            "folds": 0,
+            "moving": false,
+            "pairs": 0,
+            "speed": 0,
+            "splits": 0,
+            "work": 0
+          },
+          {
+            "count": 2,
+            "folds": 0,
+            "moving": false,
+            "pairs": 0,
+            "speed": 0,
+            "splits": 0,
+            "work": 0
+          }
+        ]
+      },
+      "after": {
+        "total": 173.288,
+        "steps": 142,
+        "peak": 8,
+        "slow": 3.804,
+        "lanes": [
+          {
+            "count": 2,
+            "folds": 1,
+            "moving": false,
+            "pairs": 1,
+            "speed": 13.9003755047307,
+            "splits": 0,
+            "work": 46965.4554023244
+          },
+          {
+            "count": 4,
+            "folds": 0,
+            "moving": false,
+            "pairs": 1,
+            "speed": 13.9003755047307,
+            "splits": 2,
+            "work": 83399.9144971336
+          },
+          {
+            "count": 3,
+            "folds": 1,
+            "moving": false,
+            "pairs": 1,
+            "speed": 13.9003755047307,
+            "splits": 1,
+            "work": 35056.1720481487
+          }
+        ]
+      }
+    }
+  ]
+}

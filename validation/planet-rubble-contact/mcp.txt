@@ -1,0 +1,16 @@
+{
+  version: '4.7.1.stable.double.custom_build.a13da4feb',
+  raw: {
+    code: 0,
+    stdout: '4.7.1.stable.double.custom_build.a13da4feb\r\n',
+    stderr: '',
+    timedOut: false
+  }
+}
+managed godot-1
+{"active":0,"auto":false,"busy":false,"drop_height":0,"flights":0,"floors":5,"launched":0,"local_hits":0,"power":0,"samples":[{"balance":2.91038304567337e-11,"bends":0,"causes":[],"contact_splits":0,"contacts":0,"dust":0,"folds":0,"hits":0,"lost":0,"pairs":0,"peak":0,"splits":0},{"balance":-8.73114913702011e-11,"bends":0,"causes":[],"contact_splits":0,"contacts":0,"dust":0,"folds":0,"hits":0,"lost":0,"pairs":0,"peak":0,"splits":0},{"balance":0,"bends":0,"causes":[],"contact_splits":0,"contacts":0,"dust":0,"folds":0,"hits":0,"lost":0,"pairs":0,"peak":0,"splits":0}],"samples_mode":false,"shots":0,"stage":0,"target":[653.017502953484,540.058876667338],"top":true}
+{"active":0,"auto":false,"busy":false,"drop_height":5,"flights":0,"floors":5,"launched":0,"local_hits":0,"power":0,"samples":[{"balance":0,"bends":0,"causes":[],"contact_splits":0,"contacts":0,"dust":0,"folds":0,"hits":0,"lost":0,"pairs":1,"peak":1,"splits":0},{"balance":-5.82076609134674e-11,"bends":0,"causes":[],"contact_splits":2,"contacts":0,"dust":0,"folds":0,"hits":0,"lost":0,"pairs":1,"peak":4,"splits":2},{"balance":-1.45519152283669e-11,"bends":2,"causes":[],"contact_splits":0,"contacts":0,"dust":0,"folds":2,"hits":0,"lost":0,"pairs":1,"peak":2,"splits":0}],"samples_mode":true,"shots":0,"stage":0,"target":[640,-894.32341339466],"top":true}
+{"active":0,"auto":false,"busy":false,"drop_height":12,"flights":0,"floors":5,"launched":0,"local_hits":0,"power":1,"samples":[{"balance":0,"bends":0,"causes":[],"contact_splits":2,"contacts":0,"dust":0,"folds":0,"hits":0,"lost":0,"pairs":1,"peak":4,"splits":2},{"balance":-5.82076609134674e-11,"bends":1,"causes":[],"contact_splits":1,"contacts":0,"dust":0,"folds":1,"hits":0,"lost":0,"pairs":1,"peak":3,"splits":1},{"balance":0,"bends":1,"causes":[],"contact_splits":0,"contacts":0,"dust":0,"folds":1,"hits":0,"lost":0,"pairs":1,"peak":2,"splits":0}],"samples_mode":true,"shots":0,"stage":0,"target":[640,-894.32341339466],"top":true}
+{"active":0,"auto":false,"busy":false,"drop_height":12,"flights":0,"floors":5,"launched":0,"local_hits":0,"power":1,"samples":[{"balance":0,"bends":0,"causes":[],"contact_splits":2,"contacts":0,"dust":0,"folds":0,"hits":0,"lost":0,"pairs":1,"peak":4,"splits":2},{"balance":-5.82076609134674e-11,"bends":0,"causes":[],"contact_splits":2,"contacts":0,"dust":0,"folds":0,"hits":0,"lost":0,"pairs":1,"peak":4,"splits":2},{"balance":-1.45519152283669e-11,"bends":2,"causes":[],"contact_splits":0,"contacts":0,"dust":0,"folds":2,"hits":0,"lost":0,"pairs":1,"peak":2,"splits":0}],"samples_mode":true,"shots":0,"stage":0,"target":[640,-894.32341339466],"top":true}
+INPUT_DONE
+errors []
