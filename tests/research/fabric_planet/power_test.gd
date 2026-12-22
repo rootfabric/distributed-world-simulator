@@ -101,6 +101,35 @@ func model_test() -> void:
 	check(other.watts==0,"unrelated layout depleted")
 
 
+func isolation() -> void:
+	# Island 1 starts with insufficient generation. A new dispatch would
+	# immediately spend the small amount just accumulated during shedding.
+	var net := Net.new()
+	for i in 6:
+		net.device(str(i),Vector3.RIGHT*i,Vector3.ONE,1,Net.Stock.STEEL,"device")
+		if i>0 and i!=4:
+			net.join_parts(i-1,i,Net.Stock.STEEL,0.01)
+	net.generator(0,12,1000)
+	net.storage(1,16,0)
+	net.load_device(2,10,2)
+	net.load_device(3,10,1)
+	net.storage(4,2,2)
+	net.load_device(5,1)
+	net.compile()
+	net.consume(1)
+	check(net.reserve(1)==2 and not net.lit.has(3),"priority while charging")
+	var dispatch_before := net.dispatches
+	net.switch_device(5)
+	check(net.dispatches==dispatch_before+1,"only affected island recompiled")
+	check(not net.lit.has(3) and net.rates[1]==2,"unrelated switch during recovery")
+	net.switch_device(5)
+	net.consume(1)
+	check(not net.lit.has(3) and net.reserve(1)==4,"unrelated depletion during recovery")
+	net.consume(6)
+	check(net.lit.has(3) and net.reserve(1)==16,"restart on full")
+	conserved(net,1002)
+
+
 func stats(label: String,times: Array) -> void:
 	times.sort()
 	print(label," n=",times.size()," median_us=",times[times.size()/2]," p95_us=",times[ceili(times.size()*0.95)-1]," max_us=",times.back())
@@ -152,6 +181,7 @@ func settle() -> void:
 
 func run() -> void:
 	model_test()
+	isolation()
 	benchmark()
 	scene = Demo.instantiate()
 	root.add_child(scene)

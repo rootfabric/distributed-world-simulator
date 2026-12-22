@@ -52,20 +52,34 @@ func shaft_j(id: int) -> float:
 func switch_device(id: int) -> void:
 	if enabled.has(id):
 		enabled[id] = not enabled[id]
+		groups[owner[id]].erase("plan")
 		_power()
 
 
 func _power() -> void:
-	dispatches += 1
 	deadline = INF
 	watts = 0.0
 	lit.clear()
 	rates.clear()
-	for uid in groups:
-		_dispatch(groups[uid])
+	# Keep the admission decision on each island until its own supply,
+	# wiring or enabled devices change. A remote event may only move the
+	# global wake-up time; it must not restart a shed load on this island.
+	for g in groups.values():
+		if not g.has("plan"):
+			_dispatch(g)
+		watts += g.draw
+		lit.append_array(g.running)
+		for id in g.plan:
+			var rate: float = g.plan[id]
+			rates[id] = rate
+			var remaining: float = stores[id].capacity-reserve(id) if rate>0 else reserve(id)
+			deadline = minf(deadline,remaining/absf(rate))
 
 
 func _dispatch(g: Dictionary) -> void:
+	dispatches += 1
+	g.running = []
+	g.plan = {}
 	var available := 0.0
 	var sources := []
 	var charging := []
@@ -92,26 +106,21 @@ func _dispatch(g: Dictionary) -> void:
 		var demand: float = graph.parts[id].load
 		g.demand += demand
 		if discharging or g.draw+demand<=available:
-			lit.append(id)
+			g.running.append(id)
 			g.draw += demand
-	watts += g.draw
 	# Throttle generation when no store has headroom.
 	g.generation = available if charging else minf(available,g.draw)
 	g.balance = g.generation-g.draw
 	for id in sources:
 		var use: float = g.generation*generators[id].limit/available
 		if use>0:
-			rates[id] = -use
-			deadline = minf(deadline,generators[id].joules/use)
+			g.plan[id] = -use
 	var bank: Array = charging if g.balance>0 else discharging
 	if not bank or g.balance==0:
 		return
 	var rate: float = g.balance/bank.size()
 	for id in bank:
-		var s: Dictionary = stores[id]
-		rates[id] = rate
-		var remaining: float = s.capacity-s.joules if rate>0 else s.joules
-		deadline = minf(deadline,remaining/absf(rate))
+		g.plan[id] = rate
 
 
 func supplied(id: int) -> bool:
@@ -130,18 +139,22 @@ func consume(seconds: float) -> void:
 	if not is_finite(seconds) or seconds<=0:
 		return
 	while seconds>0 and is_finite(deadline):
-		var dt := minf(seconds,deadline)
+		var dt := deadline if seconds+1.0e-12>=deadline else seconds
 		for id in rates:
 			var s: Dictionary = stores[id] if stores.has(id) else generators[id]
 			var next: float = s.joules+rates[id]*dt
-			if stores.has(id) and next>=s.capacity-EPS:
+			if dt==deadline and rates[id]>0 and next>=s.capacity-EPS:
 				next = s.capacity
-			s.joules = 0.0 if next<EPS else next
+				groups[owner[id]].erase("plan")
+			elif dt==deadline and rates[id]<0 and next<=EPS:
+				next = 0.0
+				groups[owner[id]].erase("plan")
+			s.joules = next
 		for id in lit:
 			work_j[id] += graph.parts[id].load*dt
 		seconds -= dt
 		deadline -= dt
-		if deadline<=EPS:
+		if deadline<=0:
 			_power()
 
 
