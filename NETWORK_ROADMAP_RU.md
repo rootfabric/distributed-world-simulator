@@ -1,5 +1,10 @@
 # PlanetSimulator — current network and multiplayer roadmap
 
+Новые сетевые задачи ведутся через `feature/network` по
+[правилам интеграции](docs/agent/AGENT_BRANCH_AND_DELIVERY_RULES_RU.md).
+Актуальная [основная сборка](docs/testing/EARTH_MVP_R2_RU.md) находится в `main`.
+Ниже приведена история сетевых этапов.
+
 Принятая architecture-база: `v16.9.4-architecture-a2-networked-gameplay`.
 Принятый roadmap checkpoint: `v16.9.5-roadmap-single-server-multiplayer-first`.
 Принятый runtime checkpoint: `v16.10.5-persistence-m6-dedicated-recovery` (`ACCEPTED`, delivery `fix1`).

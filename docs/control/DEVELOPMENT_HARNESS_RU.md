@@ -80,6 +80,10 @@ main
 
 `main` владеет целями, политиками и глобальным project state. Feature/control branches сообщают факты исполнения.
 
+При подготовке нового игрового поручения выберите [постоянную ветку](../../config/control/development-branches.v1.json)
+по [правилам разработки](../agent/AGENT_BRANCH_AND_DELIVERY_RULES_RU.md).
+Запишите конкретную ветку задачи и SHA. Действующие поручения сохраняют свои исходные привязки.
+
 ---
 
 ## 2. Durable memory

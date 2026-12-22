@@ -1,3 +1,9 @@
+## Начало работы
+
+- [Основная сборка Earth MVP R2](testing/EARTH_MVP_R2_RU.md) и запуск двух клиентов.
+- [Девять направлений, выбор ветки и интеграция](agent/AGENT_BRANCH_AND_DELIVERY_RULES_RU.md).
+- [Реестр веток](../config/control/development-branches.v1.json) и [инструкции новой сессии](../AGENTS.md).
+
 ## MW10 cross-region Matter transactions
 
 - [`architecture/MW10_CROSS_REGION_MATTER_TRANSACTIONS_RU.md`](architecture/MW10_CROSS_REGION_MATTER_TRANSACTIONS_RU.md) — atomic reservations, distributed mass ledger, durable decision/recovery и global invalidation outbox.
