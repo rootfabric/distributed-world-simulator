@@ -100,6 +100,9 @@ func run() -> void:
 		scene.top = false
 		scene.power = 1
 		scene.reset(false)
+		if OS.has_environment("FABRIC_GROUND") and "ground_id" in scene.models[0].clashes:
+			for b in scene.models:
+				b.clashes.ground_id = OS.get_environment("FABRIC_GROUND")
 		await physics_frame
 		if levels==0:
 			for b in scene.models:
@@ -118,6 +121,8 @@ func run() -> void:
 				counts.append({"id":b.material_id,"parked":b.debris.parked.size(),
 					"pairs":b.clashes.pairs if "clashes" in b else 0,
 					"bends":b.bends,"splits":b.debris.splits})
+				if b.has_method("pile_stats"):
+					counts.back().merge(b.pile_stats())
 			print("COLLAPSE ",JSON.stringify({"floors":levels,"shots":collapse,"counts":counts}))
 			for b in scene.models:
 				check(b.deck_losses==levels,"base collapse")
