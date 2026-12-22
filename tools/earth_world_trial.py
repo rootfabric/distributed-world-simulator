@@ -30,6 +30,12 @@ def prepare(game):
                 f.write(struct.pack("<HHH", *(c%16000 for c in xyz)))
         for y in range(420,-999000,-580):
             add(-4999,y,0)
+        # M4 starts the crate, lamp and shovel at z=-1.8 m. Cut an alcove
+        # around their full bodies and a clear approach from the crosscut.
+        for x in range(-6500, -3499, 500):
+            for z in (-900, -1800, -2300):
+                add(x, -999050, z)
+                add(x, -998500, z)
         for x in range(-4999,-2198,400):
             for y in (-999000,-998500):
                 add(x,y,0)
@@ -76,6 +82,21 @@ def exercise(game, call, command, status, capture, walk, look, pos, act, trace):
         assert abs(pos("a")["x"]-12000000)<.1
     if game.station=="deep":
         assert abs(pos("a")["y"]+1000)<.02
+
+        def tools_supported():
+            heights = {}
+            for r in "ab":
+                items = command(r, "character.grip")["details"]["items"]
+                heights[r] = {}
+                for key in ("crate", "lamp", "shovel"):
+                    row = items.get(f"item/grip/{key}/1")
+                    if not row or row["ground"] <= 0 or abs(row["height_m"] + 1000) >= 1:
+                        return False
+                    heights[r][key] = row["height_m"]
+            trace.append(dict(mine_tools=heights))
+            return True
+
+        game.wait(tools_supported, "tools on the mine floor on both clients")
     act("a","pickup shovel","a")
     look("b",math.pi/2,-.58)
     capture("b","before")
