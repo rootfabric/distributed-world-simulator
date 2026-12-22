@@ -262,12 +262,11 @@ func _unload(group: Dictionary) -> void:
 
 
 func _wake_released(_level: int) -> void:
-	pile.check_anchors()
 	pile.wake(self)
 
 
 func busy() -> bool:
-	return super.busy() or not clashes.queue.is_empty()
+	return super.busy() or not clashes.queue.is_empty() or not pile.lost.is_empty()
 
 
 func pile_stats() -> Dictionary:
@@ -313,9 +312,12 @@ func _enter(other: Node,g: Dictionary) -> void:
 
 
 func step(dt: float) -> void:
+	pile.wake(self)
 	clashes.resolve(self)
 	super.step(dt)
 	# A pile can form on the sample stand or outside a surviving house.
+	if deck_losses>0 and not debris.active.is_empty():
+		pile.rest.collect(self)
 	if not debris.active.is_empty():
 		if deck_losses==0 and clashes.pairs>0 and debris.frames>150:
 			_compact()

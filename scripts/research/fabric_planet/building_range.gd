@@ -5,6 +5,8 @@ const Tower = preload("building_tower.gd")
 const IDS := ["stone","concrete","steel"]
 const TINTS := ["ffbd78","e2e4e4","82d9fa"]
 const ENERGIES := [24192.0,241920.0]
+const Budget = preload("rubble_contacts.gd").StepBudget
+var budget := Budget.new()
 var models: Array[Tower] = []
 const MAX_FLIGHTS := 32
 const DISTANCE := 4.5
@@ -58,6 +60,7 @@ func reset(show: bool) -> void:
 	launched = 0
 	local_hits = 0
 	schedule.active.clear()
+	budget = Budget.new()
 	for model in models:
 		model.free()
 	models.clear()
@@ -260,7 +263,17 @@ func _physics_process(dt: float) -> void:
 	# Step existing debris even when rounds are in flight. New impacts enqueue
 	# fragments for the next tick, preserving the M9 contact ordering.
 	if _busy():
+		budget.begin()
+		for b in models:
+			b.clashes.budget = budget
 		schedule.step(dt)
+		for b in models:
+			b.clashes.budget = null
+		# The scheduler iterates backwards. Let the first waiting tower
+		# go first, including when every single impact exceeds the limit.
+		if budget.first!=null and schedule.active.has(budget.first):
+			while schedule.active.back()!=budget.first:
+				schedule.active.push_front(schedule.active.pop_back())
 		# Flights have the same speed and distance, so arrivals are FIFO.
 		var finished := 0
 		for flight in flights:
@@ -381,7 +394,8 @@ func _report() -> void:
 		elif not samples_mode and b.debris.parked.size()>0:
 			card.text = "%s    |    Обломков %d    Тел %d" % [b.profile.name,b.debris.parked.size(),b.pile.body_count()]
 		active += b.debris.active.size()
-		samples.append({"hits":b.hits,"lost":b.deck_losses,"peak":b.peak,"contacts":b.contacts,
+		samples.append({"group_rest":b.pile.rest.retired,"jitter":b.pile.rest.jitter_retired,
+			"linked":b.pile.rest.linked,"wake_checks":b.pile.checked,"hits":b.hits,"lost":b.deck_losses,"peak":b.peak,"contacts":b.contacts,
 			"ground":b.clashes.landings,"bodies":b.pile.body_count(),"parked":b.debris.parked.size(),"pairs":b.clashes.pairs,"contact_splits":b.clashes.splits,"folds":b.clashes.folds,"bends":b.bends,"splits":b.debris.splits,"dust":b.dust,"balance":b.balance(),"causes":b.history.map(func(entry):return entry.cause)})
 	var target := get_viewport().get_final_transform()*camera.unproject_position(home.walls[0].to_global(Vector3(3,0.66,Home.Slab.D)))
 	info.text = "%s      ·      Движущихся обломков  %d     ·     Ударов обломков   %d  /  %d  /  %d" % [
@@ -403,5 +417,5 @@ func _report() -> void:
 			models[0].clashes.landings,models[1].clashes.landings,models[2].clashes.landings,message]
 		helper.text = "T   сменить грунт      1 / 2   высота      G   сбросить      ЛКМ   выстрел      H   дома"
 		bottom.text = "Следующий сброс    %s   ·   %d м      |      Выбранный грунт действует и для домов" % [NAMES[soil],5 if power==0 else 12]
-	status = JSON.stringify({"soil":SOILS[soil],"ground_mode":ground_mode,"drop_height":drop_height,"samples_mode":samples_mode,"samples":samples,"local_hits":local_hits,"shots":shots,"launched":launched,"flights":flights.size(),"stage":stage,"auto":auto,"active":active,
+	status = JSON.stringify({"deferred":budget.deferred,"overruns":budget.overrun_steps,"soil":SOILS[soil],"ground_mode":ground_mode,"drop_height":drop_height,"samples_mode":samples_mode,"samples":samples,"local_hits":local_hits,"shots":shots,"launched":launched,"flights":flights.size(),"stage":stage,"auto":auto,"active":active,
 		"busy":_busy(),"floors":floors,"power":power,"top":top,"target":[target.x,target.y]})

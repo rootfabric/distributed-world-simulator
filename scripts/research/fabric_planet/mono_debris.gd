@@ -109,6 +109,12 @@ func tick() -> void:
 	quiet = quiet+1 if stable else 0
 	if quiet<32:
 		return
+	# Snapshot all contacts before replacing the first rigid body. Its
+	# neighbours still need the original shape indices and support links.
+	if pile!=null:
+		for g in active:
+			pile._supports(g)
+			g.prepared = true
 	for g in active:
 		park(g)
 	active.clear()

@@ -23,6 +23,38 @@ var max_panels := 0
 var pending := {}
 var last := {}
 
+# One soft time budget shared by all lanes. Finish an atomic fracture
+# even if it overruns. Rotate the first deferred lane to the front next tick.
+class StepBudget:
+	var limit_us := 14000
+	var spent_us := 0
+	var deferred := 0
+	var overrun_steps := 0
+	var max_us := 0
+	var first: Node3D
+
+	func begin() -> void:
+		spent_us = 0
+		first = null
+
+	func allow(tower: Node3D) -> bool:
+		if spent_us<limit_us or spent_us==0:
+			return true
+		if first==null:
+			first = tower
+		deferred += 1
+		return false
+
+	func charge(us: int) -> void:
+		if spent_us<=limit_us and spent_us+us>limit_us:
+			overrun_steps += 1
+		spent_us += us
+		max_us = maxi(max_us,spent_us)
+
+
+var budget: StepBudget
+
+
 
 func observe(a: RigidBody3D,b: PhysicsBody3D,index := -1) -> void:
 	var target: Node3D = b
@@ -164,11 +196,12 @@ func resolve(tower: Node3D) -> void:
 		# A compound panel can publish up to eight detailed patches.
 		# Preserve FIFO and the local contact until its turn comes. Manual
 		# impacts can still consume queued work without waiting for the pile.
-		if g.has("panel"):
-			if panels>=1:
-				delayed_panels += 1
-				break
-			panels += 1
+		if g.has("panel") and panels>=1:
+			delayed_panels += 1
+			break
+		if budget!=null and not budget.allow(tower):
+			break
+		panels += int(g.has("panel"))
 		queue.pop_front()
 		g.erase("job")
 		var active := body is RigidBody3D
@@ -178,7 +211,10 @@ func resolve(tower: Node3D) -> void:
 		hit.at = body.to_global(hit.local)
 		var before: int = tower.debris.splits
 		var bends: int = tower.bends
+		var start := Time.get_ticks_usec()
 		tower._recut(hit,body.global_basis*hit.normal,hit.work,true)
+		if budget!=null:
+			budget.charge(Time.get_ticks_usec()-start)
 		splits += tower.debris.splits-before
 		folds += tower.bends-bends
 		changed = changed or not is_instance_valid(body)

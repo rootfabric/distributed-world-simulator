@@ -8,6 +8,9 @@ var members := {}
 var above := {}
 var lost := {}
 var wakes := 0
+var checked := 0
+var anchored_by := {}
+var rest := preload("rubble_rest.gd").new()
 var compact_shapes := 0
 
 
@@ -30,14 +33,42 @@ func _edge(g: Dictionary,other: Object,shape: int,normal: Vector3) -> void:
 		var id: int = lower.tag
 		if id!=g.tag:
 			g.supports[id] = true
-			if not above.has(id):
-				above[id] = {}
-			above[id][g.tag] = true
 	elif other is StaticBody3D and not other.has_meta("pile"):
 		g.anchors[other.get_instance_id()] = true
 
 
-func _supports(g: Dictionary) -> void:
+# When the manifold has already been retired by the solver, sweeping a
+# whole compound against the dense static soup scales poorly. Probe the
+# underside of each collision run, preserving distinct supporting owners.
+func _probe(g: Dictionary,body: RigidBody3D) -> void:
+	var state := body.get_world_3d().direct_space_state
+	var query := PhysicsRayQueryParameters3D.new()
+	query.exclude = [body.get_rid()]
+	query.collision_mask = body.collision_mask
+	var pose := body.global_transform
+	var down := pose.basis.inverse()*Vector3.DOWN
+	var axis := down.abs().max_axis_index()
+	var face := Vector3.ZERO
+	face[axis] = signf(down[axis])
+	var u := (axis+1)%3
+	var v := (axis+2)%3
+	for box: AABB in g.panel.shapes:
+		var half := box.size*0.4925
+		var center := box.get_center()+face*half
+		for k in 5:
+			var point := center
+			if k!=0:
+				point[u] += half[u]*(0.97 if k&1 else -0.97)
+				point[v] += half[v]*(0.97 if k>2 else -0.97)
+			var at := pose*point
+			query.from = at+Vector3.UP*0.025
+			query.to = at+Vector3.DOWN*0.035
+			var hit := state.intersect_ray(query)
+			if not hit.is_empty():
+				_edge(g,hit.collider,hit.shape,hit.normal)
+
+
+func _supports(g: Dictionary,sweep := true) -> void:
 	var body: RigidBody3D = g.body
 	g.supports = {}
 	g.anchors = {}
@@ -48,7 +79,10 @@ func _supports(g: Dictionary) -> void:
 				state.get_contact_local_normal(i))
 	# Early members of the same settling batch may have retired already.
 	# A short shape sweep recovers those contacts and small solver gaps.
-	if g.supports.is_empty() and g.anchors.is_empty():
+	if sweep and g.supports.is_empty() and g.anchors.is_empty():
+		if g.has("panel") and g.panel.shapes.size()>4:
+			_probe(g,body)
+			return
 		var query := PhysicsTestMotionParameters3D.new()
 		query.from = body.global_transform
 		query.motion = Vector3.DOWN*0.035
@@ -77,8 +111,35 @@ func _batch(parent: Node3D,pos: Vector3,shapes: int) -> StaticBody3D:
 	return batch
 
 
+# A removed wall tile or deck invalidates only its direct dependents.
+# The signal only records loss. Structural mutations run at a safe step.
+func _anchor_lost(id: int) -> void:
+	for tag in anchored_by.get(id,{}):
+		if members.has(tag):
+			members[tag].anchors.erase(id)
+			lost[tag] = true
+	anchored_by.erase(id)
+
+
+func register_links(g: Dictionary) -> void:
+	for id in g.supports:
+		if not above.has(id):
+			above[id] = {}
+		above[id][g.tag] = true
+	for id in g.anchors:
+		if not anchored_by.has(id):
+			anchored_by[id] = {}
+			var node := instance_from_id(id) as Node
+			var callback := _anchor_lost.bind(id)
+			if not node.tree_exiting.is_connected(callback):
+				node.tree_exiting.connect(callback,CONNECT_ONE_SHOT)
+		anchored_by[id][g.tag] = true
+
+
 func park(parent: Node3D,g: Dictionary) -> void:
-	_supports(g)
+	if not g.erase("prepared"):
+		_supports(g)
+	register_links(g)
 	var old: RigidBody3D = g.body
 	# A parked complex member needs only one owner. Concave collision is
 	# static-only. Keep the original convex runs cached for waking.
@@ -125,6 +186,11 @@ func remove(g: Dictionary) -> void:
 	if not members.has(tag):
 		return
 	members.erase(tag)
+	for id in g.anchors:
+		if anchored_by.has(id):
+			anchored_by[id].erase(tag)
+			if anchored_by[id].is_empty():
+				anchored_by.erase(id)
 	lost.erase(tag)
 	for id in g.supports:
 		if above.has(id):
@@ -161,19 +227,12 @@ func _rooted(tag: int) -> bool:
 	return false
 
 
-func check_anchors() -> void:
-	for tag in members:
-		for anchor in members[tag].anchors:
-			if not is_instance_id_valid(anchor):
-				lost[tag] = true
-				break
-
-
 func wake(tower: Node3D) -> void:
 	while not lost.is_empty():
 		var tags := lost.keys()
 		lost.clear()
 		for tag in tags:
+			checked += 1
 			if not members.has(tag) or _rooted(tag):
 				continue
 			var g: Dictionary = members[tag]
