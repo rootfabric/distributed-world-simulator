@@ -22,14 +22,21 @@
       "tests/runtime/monitor_tour.gd",
       "tests/runtime/signal_bots.gd",
       "tests/runtime/builder_walk.gd",
-      "tests/runtime/planet_duo*.gd"
+      "tests/runtime/planet_duo_bots.gd",
+      "tests/runtime/planet_duo_boundary.gd",
+      "tests/runtime/planet_duo_build.gd",
+      "tests/runtime/planet_duo_soak.gd",
+      "tests/runtime/planet_duo_stress.gd"
     ]
   },
   "lamp": {
     "ref": "codex/fabric-lamp-r1",
     "commit": "8a2fd7445acc694c0b1932a24c22d8fa4df78049",
     "paths": [
-      "scripts/research/fabric_planet/lamp*",
+      "scripts/research/fabric_planet/lamp_range.gd",
+      "scripts/research/fabric_planet/lamp_range.tscn",
+      "scripts/research/fabric_planet/lamp_circuit.gd",
+      "scripts/research/fabric_planet/lamp_body.gd",
       "tests/research/fabric_planet/lamp_test.gd"
     ]
   }

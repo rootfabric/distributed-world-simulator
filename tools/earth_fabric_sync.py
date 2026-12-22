@@ -38,7 +38,7 @@ def main():
     drift = sorted(k for k in expected.keys() | actual.keys() if expected.get(k) != actual.get(k))
     if set(drift) - LOCAL or not LOCAL <= actual.keys() or not LOCAL <= expected.keys():
         raise SystemExit(f"Unreviewed differences: {drift}")
-    if git("status", "--porcelain", "--", *paths, LOCK.relative_to(ROOT).as_posix()):
+    if git("status", "--porcelain", "-uno", "--", *paths, LOCK.relative_to(ROOT).as_posix()):
         raise SystemExit("Local changes to imported files or lock")
     print(f"{len(expected)} source files, Earth overrides: {drift}")
     if not args.to:
