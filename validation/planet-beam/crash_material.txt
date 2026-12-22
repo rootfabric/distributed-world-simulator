@@ -1,0 +1,14 @@
+Godot Engine v4.7.1.stable.double.custom_build.a13da4feb (2026-07-13 21:00:28 UTC) - https://godotengine.org
+
+PANEL {"bend_mm":0.0,"dent_mm":54.27675,"elastic_mm":21.6,"lost":0,"mps":9.0,"profile":"Листовая обшивка","stage":2,"work":22675.95}
+PANEL {"bend_mm":0.0,"dent_mm":0.0,"elastic_mm":6.3,"lost":0,"mps":9.0,"profile":"Силовая сталь","stage":1,"work":22675.95}
+PANEL {"bend_mm":114.277656700797,"dent_mm":77.22,"elastic_mm":21.6,"lost":0,"mps":15.0,"profile":"Листовая обшивка","stage":3,"work":62988.75}
+PANEL {"bend_mm":0.0,"dent_mm":9.78705,"elastic_mm":6.3,"lost":0,"mps":15.0,"profile":"Силовая сталь","stage":2,"work":62988.75}
+PANEL {"bend_mm":156.787651500704,"dent_mm":77.22,"elastic_mm":21.6,"lost":1,"mps":23.0,"profile":"Листовая обшивка","stage":4,"work":148093.55}
+PANEL {"bend_mm":112.426989590194,"dent_mm":19.656,"elastic_mm":6.3,"lost":0,"mps":23.0,"profile":"Силовая сталь","stage":3,"work":148093.55}
+TYRE {"contour_mm":0.0,"height":0.35,"impact_mps":2.616,"lost":0,"mode":"штатная","peak_mm":20.928,"rim_mm":0.0,"stage":1,"ticks":53}
+TYRE {"contour_mm":2.13832891256887,"height":6.0,"impact_mps":10.791,"lost":0,"mode":"штатная","peak_mm":86.3279999999999,"rim_mm":9.71967687531305,"stage":2,"ticks":110}
+TYRE {"contour_mm":0.0,"height":6.0,"impact_mps":10.791,"lost":0,"mode":"мягкая","peak_mm":107.639988012934,"rim_mm":0.0,"stage":1,"ticks":111}
+TYRE {"contour_mm":6.34505931708445,"height":6.0,"impact_mps":10.791,"lost":0,"mode":"жёсткая","peak_mm":53.9549999999999,"rim_mm":28.8411787140202,"stage":2,"ticks":110}
+TYRE {"contour_mm":16.5626061945445,"height":35.0,"impact_mps":25.9964999999999,"lost":4,"mode":"штатная","peak_mm":88.92,"rim_mm":75.2845736115659,"stage":4,"ticks":478}
+MATERIAL_TEST 884 errors 0
