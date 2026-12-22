@@ -26,8 +26,8 @@ func _ready() -> void:
 	dock.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(dock)
 	dock.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
-	dock.offset_top = -68
-	dock.offset_bottom = -12
+	dock.offset_top = -145
+	dock.offset_bottom = -96
 	_actions = _line(_panel(dock), 19)
 	_actions.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_reticle = Panel.new()
@@ -87,9 +87,11 @@ func refresh(identity: String, seam: Dictionary, peer: String, item: String,
 		_location.text = "Наблюдатель   ·   %s/с   ·   Высота %s" % [_metres(speed), _metres(altitude)]
 		_peer.text = "Тело в %s   ·   %s   ·   Игрок %s" % [_metres(distance), area, identity.to_upper()]
 		_actions.text = "WASD  Полёт    Колесо  Скорость    Пробел / Ctrl  Высота    Shift  ×5    F3  В тело"
+	elif item == "Кирка":
+		_actions.text = "ЛКМ  Удар киркой     E  Подобрать     Tab  Рюкзак     V  Камера     F3  Полёт"
 	elif item == "Лопата":
-		_actions.text = "ЛКМ  Копать     Взгляд вниз  Под себя     Y  Передать     G  Положить     F3  Полёт"
+		_actions.text = "ЛКМ  Копать     Взгляд вниз  Под себя     Y  Передать     G  Положить     Tab  Рюкзак"
 	elif not item.is_empty():
-		_actions.text = "%s     Y  Передать     G  Положить     T  Бросить     F3  Полёт" % item
+		_actions.text = "%s     Y  Передать     G  Положить     T  Бросить     Tab  Рюкзак" % item
 	else:
-		_actions.text = "ЛКМ  Удар киркой     E  Подобрать     V  Камера     F3  Полёт"
+		_actions.text = "1 – 0  Выбрать     E  Подобрать     Tab  Рюкзак     V  Камера     F3  Полёт"

@@ -118,7 +118,7 @@ func _earth_strike(peer: String, session: String, payload: Dictionary) -> void:
 		return
 	if not _p1b_item_pending.is_empty() or not _outpost.pending.is_empty():
 		return
-	var hands: Array = _service.get_canonical_item_graph_port().earth_carried_ids(actor)
+	var hands: Array = _service.get_canonical_item_graph_port().earth_hand_ids(actor)
 	var pitch = payload.get("pitch")
 	var serial = payload.get("serial")
 	if typeof(pitch) not in [TYPE_FLOAT, TYPE_INT] or not is_finite(pitch) or absf(pitch) > 1.55:
@@ -129,7 +129,7 @@ func _earth_strike(peer: String, session: String, payload: Dictionary) -> void:
 		if hands == ["item/grip/shovel/1"]:
 			_dig(actor, peer, row, pitch, int(serial))
 		return
-	if not hands.is_empty() or _service.get_product_seam_state(actor).region_id != "region/user1/a":
+	if not _service.get_canonical_item_graph_port().earth_pick_selected(actor) or _service.get_product_seam_state(actor).region_id != "region/user1/a":
 		return
 	var event: Dictionary = _earth_houses.strike(actor, row, pitch, int(serial))
 	if not event.is_empty():

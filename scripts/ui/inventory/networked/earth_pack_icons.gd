@@ -1,0 +1,74 @@
+extends RefCounted
+
+const INK := Color("101a21")
+const EDGE := Color("bfd3df")
+const STEEL := Color("708b9b")
+const DARK := Color("344954")
+const GOLD := Color("ffbc56")
+const COPPER := Color("b66c31")
+const LIGHT := Color("adf5eb")
+
+# Local coordinates use a 100 x 100 square around the icon centre.
+static func paint(canvas: Control, id: String, point: Vector2, factor: float) -> void:
+	if id.is_empty():
+		return
+	var tilted := id in ["item/grip/shovel", "item/grip/lamp", "item/tool/mining"]
+	canvas.draw_set_transform(point, -0.76 if tilted else 0.0, Vector2.ONE * factor)
+	match id:
+		"item/grip/lamp":
+			canvas.draw_rect(Rect2(-43,-12,65,24), INK)
+			canvas.draw_rect(Rect2(-40,-10,57,18), DARK)
+			for i in 7:
+				canvas.draw_rect(Rect2(-37+i*7,-10,3,19), STEEL)
+			canvas.draw_rect(Rect2(-41,-12,5,24), GOLD)
+			canvas.draw_rect(Rect2(9,-14,15,28), COPPER)
+			canvas.draw_rect(Rect2(13,-14,6,28), GOLD)
+			canvas.draw_rect(Rect2(21,-18,19,36), STEEL)
+			canvas.draw_rect(Rect2(21,-17,18,7), EDGE)
+			canvas.draw_rect(Rect2(37,-18,7,36), DARK)
+			canvas.draw_rect(Rect2(42,-15,4,30), LIGHT)
+		"item/grip/shovel", "item/tool/mining":
+			canvas.draw_rect(Rect2(-42,-4,73,8), COPPER)
+			canvas.draw_rect(Rect2(-42,-4,73,3), GOLD)
+			canvas.draw_rect(Rect2(-43,-5,22,10), STEEL)
+			if id == "item/grip/shovel":
+				canvas.draw_polyline(PackedVector2Array([Vector2(-35,0),Vector2(-47,-10),Vector2(-47,10),Vector2(-35,0)]), GOLD, 4, true)
+				canvas.draw_colored_polygon(PackedVector2Array([Vector2(16,-16),Vector2(40,-16),Vector2(50,0),Vector2(40,16),Vector2(16,16)]), EDGE)
+				canvas.draw_colored_polygon(PackedVector2Array([Vector2(16,0),Vector2(48,0),Vector2(40,16),Vector2(16,16)]), STEEL)
+				canvas.draw_line(Vector2(10,0),Vector2(34,0),DARK,5)
+			else:
+				canvas.draw_colored_polygon(PackedVector2Array([Vector2(16,-37), Vector2(36,-12),Vector2(36,12),Vector2(15,37), Vector2(23,9),Vector2(23,-9)]),EDGE)
+				canvas.draw_rect(Rect2(22,-9,15,18), STEEL)
+		"item/grip/crate":
+			canvas.draw_rect(Rect2(-43,-11,86,12), GOLD)
+			canvas.draw_rect(Rect2(-36,-26,72,56), INK)
+			canvas.draw_rect(Rect2(-33,-20,66,46), Color("39837f"))
+			canvas.draw_rect(Rect2(-36,-28,72,10), Color("7fc1bb"))
+			for x in [-25,16]:
+				canvas.draw_rect(Rect2(x,-27,9,56), DARK)
+				canvas.draw_rect(Rect2(x,-17,9,10), GOLD)
+			for y in [1,10,19]:
+				canvas.draw_rect(Rect2(-13,y,26,3), Color("22605e"))
+		"item/beacon":
+			canvas.draw_rect(Rect2(-12,-24,24,47), STEEL)
+			canvas.draw_rect(Rect2(-9,-31,18,26), LIGHT)
+			canvas.draw_rect(Rect2(-18,14,36,10), GOLD)
+			canvas.draw_rect(Rect2(-24,24,48,9), DARK)
+			for radius in [19,29]:
+				for angle in [0.0,PI]:
+					canvas.draw_arc(Vector2(0,-16),radius,angle-0.62,angle+0.62,16,LIGHT,3,true)
+		"item/mount-base":
+			canvas.draw_rect(Rect2(-38,5,76,22), STEEL)
+			canvas.draw_rect(Rect2(-38,5,76,6), EDGE)
+			canvas.draw_rect(Rect2(-23,-11,46,16), GOLD)
+			canvas.draw_rect(Rect2(-16,-23,32,20), DARK)
+			canvas.draw_rect(Rect2(-16,-23,32,6), EDGE)
+			for x in [-28,28]:
+				canvas.draw_circle(Vector2(x,19),4,INK)
+		_:
+			canvas.draw_rect(Rect2(-20,-28,40,60), STEEL)
+			canvas.draw_rect(Rect2(-10,-35,20,7), EDGE)
+			canvas.draw_rect(Rect2(-20,-28,40,12), GOLD)
+			canvas.draw_rect(Rect2(-17,-12,34,40), DARK)
+			canvas.draw_colored_polygon(PackedVector2Array([Vector2(7,-10),Vector2(-10,10),Vector2(-2,10),Vector2(-6,23),Vector2(11,4),Vector2(2,4)]),LIGHT)
+	canvas.draw_set_transform(Vector2.ZERO)

@@ -36,6 +36,7 @@ var _body_pose := {"crouch": false, "lean": 0, "held": false, "light": false, "p
 const Grips = preload("res://scripts/characters/grip_profiles.gd")
 var _carry_items := {}
 var _carriers := {}
+var _pick_users := {}
 var _last_grip_result := {}
 var _last_pose := {}
 var _last_pose_ms := -1000
@@ -157,8 +158,8 @@ func attach_m3_multiplayer_client(runtime) -> Dictionary:
 		_ux0_identity_label.hide()
 		_ux0_state_label.hide()
 		_ux0_hint_label.hide()
-		_live2_action_label.offset_top = -140
-		_live2_action_label.offset_bottom = -100
+		_live2_action_label.offset_top = -224
+		_live2_action_label.offset_bottom = -184
 		_i2s_prompt_label.add_theme_color_override("font_outline_color", Color.BLACK)
 		_i2s_prompt_label.add_theme_constant_override("outline_size", 4)
 	Buildings.Movement.earth_floor = runtime.earth_soil
@@ -302,7 +303,7 @@ func _process(delta: float) -> void:
 	if _range != null:
 		_range.project(earth_world)
 		if is_instance_valid(_mvp_inventory_shell):
-			_mvp_inventory_shell.visible = _mvp_inventory_visible
+			_mvp_inventory_shell.visible = not _mvp_spectator_enabled
 		_range_hud.visible = not _mvp_inventory_visible
 	_refresh_playtest_peer_hint()
 	if (
@@ -330,13 +331,13 @@ func _external_pick(presenter: Node3D) -> Pickaxe:
 
 func _update_picks() -> void:
 	var client = m3_multiplayer_client_runtime
-	var free := not bool(_carry_for(client.get_local_player_id()).held)
+	var free := _pick_users.has(client.get_local_player_id())
 	_first_pick.visible = free and not (_mvp_spectator_enabled or _char1_third_person or _mvp_inventory_visible or _live2_build_mode)
 	_external_pick(char1_avatar_presentation).visible = free and (_mvp_spectator_enabled or _char1_third_person)
 	for id in _m3_remote_presenters:
 		var remote = _m3_remote_presenters[id]
 		if is_instance_valid(remote):
-			_external_pick(remote).visible = not _carry_for(id).held
+			_external_pick(remote).visible = _pick_users.has(id)
 	if _pick_due and Time.get_ticks_msec() >= _pick_due:
 		_pick_due = 0
 		if _mvp_spectator_enabled or _mvp_inventory_visible or _live2_build_mode:
@@ -355,8 +356,8 @@ func _command_live2_primary(args: Array[String]) -> Dictionary:
 	if not _m3_attached:
 		return {"success":false, "error_code":"NOT_ATTACHED"}
 	var held := _carry_for(m3_multiplayer_client_runtime.get_local_player_id())
-	if held.held and held.grip != "shovel":
-		return {"success":false, "error_code":"PICK_HANDS_BUSY", "output":"G — освободить руки"}
+	if held.grip != "shovel" and not _pick_users.has(m3_multiplayer_client_runtime.get_local_player_id()):
+		return {"success":false, "error_code":"PICK_HANDS_BUSY", "output":"Выберите кирку или лопату на панели"}
 	var now := Time.get_ticks_msec()
 	if now - _pick_time < (Excavation.INTERVAL if _dig_action else Buildings.INTERVAL_MS):
 		return {"success":true, "output":""}
@@ -534,7 +535,7 @@ func _submit_i2s_command_async(kind: String, payload: Dictionary, operation_id: 
 		if is_instance_valid(target) and target.flight_fraction() < 1.0:
 			return _grip_error("GRIP_IN_FLIGHT", "Предмет ещё в полёте")
 	var result: Dictionary = super._submit_i2s_command_async(kind, payload, operation_id)
-	if result.success and _carry_items.has(payload.get("item_id", "")):
+	if result.success and (_carry_items.has(payload.get("item_id", "")) or (_mvp_free_camera and kind in ["inventory.move_slot", "inventory.select_hotbar", "item.drop"])):
 		var pending: Dictionary = _live2_pending_actions[result.operation_id]
 		pending["grip_command"] = kind
 		pending["payload"] = payload.duplicate()
@@ -557,6 +558,8 @@ func _on_live2_async_command_result(result: Dictionary) -> void:
 				and m4_execute_item_command_async(pending.grip_command, pending.payload, op).success):
 			return
 	super._on_live2_async_command_result(result)
+	if _mvp_inventory_shell is EarthPackShell:
+		_mvp_inventory_shell.completed(result)
 	if result.get("operation_id", "") == _last_grip_result.get("operation_id", "pending"):
 		_last_grip_result = {"operation_id": result.operation_id, "status": result.get("status"),
 			"error_code": result.get("error_code", "")}
@@ -579,6 +582,10 @@ func register_runtime_commands(registry, owner_id: String) -> void:
 			"id": "earth.spectator", "category": "character", "description": "Свободная камера над Землёй",
 			"usage": "earth.spectator [status|on|off|move <right> <up> <forward>]"
 		}, _command_free_camera)
+		_register_command(registry, owner_id, {
+			"id": "inventory.pack", "category": "inventory", "description": "Рюкзак и быстрый доступ",
+			"usage": "inventory.pack [status|move <player|hotbar> N <player|hotbar> N|drop <player|hotbar> N]"
+		}, Callable(self, "_command_pack"))
 	_register_command(registry, owner_id, {
 		"id": "character.grip", "category": "character", "description": "Предмет в руках",
 		"usage": "character.grip [status|pickup <lamp|shovel|crate>|throw|give [player]|drop|toggle]"
@@ -905,18 +912,46 @@ func _on_m4_item_graph_updated(snapshot: Dictionary) -> void:
 		return
 	_carry_items.clear()
 	_carriers.clear()
+	_pick_users.clear()
+	var active := {}
+	if _mvp_free_camera:
+		for actor in snapshot.inventories:
+			var inv: Dictionary = snapshot.inventories[actor]
+			var keys: Array = inv.get("hotbar", [])
+			var index := int(inv.get("selected_hotbar_index", -1))
+			if index >= 0 and index < keys.size():
+				active[actor] = keys[index]
 	for item in snapshot.get("items", []):
+		var owner: String = item.location.get("player_id", "")
+		if item.definition_id == "item/tool/mining" and active.get(owner) == item.item_id:
+			_pick_users[owner] = true
 		var key := Grips.kind(item)
 		if key.is_empty():
 			continue
 		_carry_items[item.item_id] = item
 		if item.location.kind == "INVENTORY":
+			if _mvp_free_camera and active.get(owner) != item.item_id:
+				continue
 			_carriers[item.location.player_id] = {"grip": key, "held": true,
 				"light": item.get("lit", false), "carry_id": item.item_id}
 
 
 func _carry_for(id: String) -> Dictionary:
 	return _carriers.get(id, {"grip": "", "held": false, "light": false, "carry_id": ""})
+
+
+func _command_pack(args: Array[String]) -> Dictionary:
+	if not _mvp_inventory_shell is EarthPackShell:
+		return {"success": false, "error_code": "BACKPACK_NOT_READY"}
+	return _mvp_inventory_shell.command(args)
+
+
+func _command_mvp_inventory_hotbar_select(args: Array[String]) -> Dictionary:
+	if not _mvp_inventory_shell is EarthPackShell:
+		return super._command_mvp_inventory_hotbar_select(args)
+	if args.size() != 1 or not args[0].is_valid_int() or int(args[0]) < 1 or int(args[0]) > 10:
+		return {"success": false, "error_code": "INVALID_HOTBAR_INDEX"}
+	return _mvp_inventory_shell.select_hotbar(int(args[0]) - 1)
 
 
 func _command_mvp_inventory_drop(args: Array[String]) -> Dictionary:
@@ -997,9 +1032,9 @@ func _display_name_for_definition(definition_id: String) -> String:
 func _update_i2s_prompt(target) -> void:
 	super._update_i2s_prompt(target)
 	if _i2s_prompt_label != null and not _carry_items.is_empty():
-		_i2s_prompt_label.offset_top = -101 if _range_hud != null else -209
-		_i2s_prompt_label.offset_bottom = -56 if _range_hud != null else -161
-		if _body_pose.held and is_instance_valid(target) and target.has_method("get_canonical_item_id") and _carry_items.has(target.get_canonical_item_id()):
+		_i2s_prompt_label.offset_top = -184 if _range_hud != null else -209
+		_i2s_prompt_label.offset_bottom = -139 if _range_hud != null else -161
+		if not _mvp_free_camera and _body_pose.held and is_instance_valid(target) and target.has_method("get_canonical_item_id") and _carry_items.has(target.get_canonical_item_id()):
 			_i2s_prompt_label.visible = false
 
 
@@ -1038,7 +1073,9 @@ func _refresh_range_hud() -> void:
 		break
 	var key := String(_carry_for(client.get_local_player_id()).grip)
 	var item := String(Grips.PROFILES.get(key, {}).get("title", ""))
-	if key == "lamp":
+	if _pick_users.has(client.get_local_player_id()):
+		item = "Кирка"
+	elif key == "lamp":
 		item += "     F  Свет"
 	_live2_connection_label.visible = _live2_connection_state != "CONNECTED"
 	var seam: Dictionary = client.get_product_seam_state() if client.has_method("get_product_seam_state") else {}

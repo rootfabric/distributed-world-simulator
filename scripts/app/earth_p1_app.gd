@@ -185,6 +185,13 @@ func _submit_i2s_command_async(
 				"success_text": "Предмет выброшен",
 				"error_prefix": "Выброс предмета",
 			}
+		"inventory.select_hotbar", "inventory.move_slot":
+			context = {
+				"kind": "i2s_item_command",
+				"pending_text": "",
+				"success_text": "",
+				"error_prefix": "Инвентарь",
+			}
 		_:
 			context = {
 				"kind": "i2s_item_command",

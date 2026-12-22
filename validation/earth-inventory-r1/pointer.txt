@@ -1,0 +1,13 @@
+server 2608
+M3 ready
+a 23184
+joined
+ready
+after E {'visible': False, 'pending': '', 'last': {}, 'player': ['item/player/a/beacons', 'item/player/a/mount-bases', 'item/player/a/battery', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', ''], 'hotbar': ['item/grip/lamp/1', '', '', '', '', '', '', '', 'item/player/a/p5-mining-tool', ''], 'selected': 1}
+TAB open
+drag 0.59 34 {'visible': True, 'pending': '', 'last': {'operation_id': 'operation/m4/a/inventory-move_slot/async/23184/35677/36', 'status': 'SUCCEEDED', 'error': ''}, 'player': ['item/player/a/beacons', 'item/player/a/mount-bases', 'item/player/a/battery', '', '', '', '', '', '', '', 'item/grip/lamp/1', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', ''], 'hotbar': ['', '', '', '', '', '', '', '', 'item/player/a/p5-mining-tool', ''], 'selected': 1}
+assigned key 0
+TAB close
+selected key 0
+G release
+POINTER PASS fd222477d8f3877ad0f030b489ed381e373d07d9

@@ -127,7 +127,7 @@ func register_runtime_commands(registry, owner_id: String) -> void:
 	_register_command(registry, owner_id, {
 		"id": "inventory.hotbar.select",
 		"description": "Выбрать слот хотбара сетевого игрока.",
-		"usage": "inventory.hotbar.select <1-8>",
+		"usage": "inventory.hotbar.select <1-10>" if _mvp_free_camera else "inventory.hotbar.select <1-8>",
 		"category": "inventory",
 	}, Callable(self, "_command_mvp_inventory_hotbar_select"))
 	_register_command(registry, owner_id, {
