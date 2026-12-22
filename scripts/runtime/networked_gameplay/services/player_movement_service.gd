@@ -3,6 +3,11 @@ extends RefCounted
 # Registered only by the Earth range in its M3 and client processes.
 static var earth_walls := {}
 static var earth_floor = null
+static var moon_floor = null
+const MoonSite = preload("res://scripts/world/moon_range/site.gd")
+var _floor_override = null
+var _floor:
+	get: return _floor_override if _floor_override != null else earth_floor
 
 
 # Spatial workers return planar metres walked this tick. Prediction and M3
@@ -14,10 +19,10 @@ const CONTACT_M := 0.001
 
 
 func _body_fits(feet: Vector3, up: Vector3) -> bool:
-	if earth_floor.distance(feet + up * HEAD_M) < -CONTACT_M:
+	if _floor.distance(feet + up * HEAD_M) < -CONTACT_M:
 		return false
 	for h in [0.25, 0.58, 0.91, 1.24, 1.57]:
-		if earth_floor.distance(feet + up * h) < 0.16:
+		if _floor.distance(feet + up * h) < 0.16:
 			return false
 	return true
 
@@ -29,7 +34,7 @@ func _contact(feet: Vector3, up: Vector3, height: float, dy: float) -> float:
 	var solid := dy
 	for i in 9:
 		var mid := (clear + solid) * 0.5
-		if earth_floor.distance(feet + up * (height + mid)) < 0.0:
+		if _floor.distance(feet + up * (height + mid)) < 0.0:
 			solid = mid
 		else:
 			clear = mid
@@ -38,35 +43,49 @@ func _contact(feet: Vector3, up: Vector3, height: float, dy: float) -> float:
 
 func _horizontal_step(feet: Vector3, up: Vector3, travel: Vector3, can_step: bool) -> Vector3:
 	var target := feet + travel
-	if earth_floor.distance(target) < -CONTACT_M:
-		if not can_step or earth_floor.distance(target + up * STEP_M) < 0.0:
+	if _floor.distance(target) < -CONTACT_M:
+		if not can_step or _floor.distance(target + up * STEP_M) < 0.0:
 			return feet
 		var lift := STEP_M + _contact(target + up * STEP_M, up, 0.0, -STEP_M)
 		target += up * lift
 	if not _body_fits(target, up):
 		return feet
-	if earth_floor.hill != null and not earth_floor.hill.blocks.is_empty():
-		var gap: float = earth_floor.hill.clearance(target)
-		if gap < 0.32 and gap < earth_floor.hill.clearance(feet):
+	if _floor.hill != null and not _floor.hill.blocks.is_empty():
+		var gap: float = _floor.hill.clearance(target)
+		if gap < 0.32 and gap < _floor.hill.clearance(feet):
 			return feet
 	return target
 
 
 func project_excavation(old: Dictionary, next: Dictionary, input: Dictionary, dt: float) -> void:
-	if earth_floor == null:
+	if moon_floor != null and MoonSite.contains(old.position.x):
+		_floor_override = moon_floor
+		_project_ground(old,next,input,dt,MoonSite.G)
+		_floor_override = null
+		if not MoonSite.BOUNDS.has_point(Vector2(next.position.x-MoonSite.X,next.position.z)):
+			next.position.x = old.position.x
+			next.position.z = old.position.z
+			next.velocity.x = 0.
+			next.velocity.z = 0.
+		return
+	_project_ground(old,next,input,dt,_gravity_mps2)
+
+
+func _project_ground(old: Dictionary, next: Dictionary, input: Dictionary, dt: float, gravity: float) -> void:
+	if _floor == null:
 		return
 	var prev: Dictionary = old.position
 	var pos: Dictionary = next.position
 	var dx := float(pos.x) - float(prev.x)
 	var dz := float(pos.z) - float(prev.z)
 	# Geographic coordinates curve even when neither player is digging.
-	var map = earth_floor.map
+	var map = _floor.map
 	var local: Basis = map.basis(prev.x, prev.z)
 	var feet: Vector3 = map.point(prev.x, prev.y, prev.z)
 	var up := local.y
 	var travel := local.x * dx + local.z * dz
 	var moving := travel.length_squared() > 1e-16
-	var edited: bool = earth_floor.near(feet)
+	var edited: bool = _floor.near(feet)
 	var vy := float(old.get("velocity", {}).get("y", 0.0))
 	if not edited:
 		if moving and (absf(prev.x) > 120.0 or absf(prev.z) > 120.0):
@@ -83,13 +102,13 @@ func project_excavation(old: Dictionary, next: Dictionary, input: Dictionary, dt
 		return
 
 	var initial := feet
-	var grounded: bool = earth_floor.distance(feet) <= CONTACT_M and vy <= 0.0
-	if input.get("jump_pressed", false) and prev.y < -CONTACT_M:
+	var grounded: bool = _floor.distance(feet) <= CONTACT_M and vy <= 0.0
+	if input.get("jump_pressed", false) and prev.y < -CONTACT_M and _floor_override == null:
 		vy = CLIMB_SPEED_MPS
 	elif grounded:
 		vy = PLAYGROUND_JUMP_SPEED_MPS if input.get("jump_pressed", false) else 0.0
 	else:
-		vy = maxf(-55.0, vy - _gravity_mps2 * dt)
+		vy = maxf(-55.0, vy - gravity * dt)
 	var dy := vy * dt
 	# Bound each probe interval well below one 25 cm terrain sample.
 	var steps := maxi(1, ceili(maxf(absf(dy), travel.length()) / 0.10))
@@ -98,7 +117,7 @@ func project_excavation(old: Dictionary, next: Dictionary, input: Dictionary, dt
 	for i in steps:
 		if dy != 0.0:
 			var height := HEAD_M if dy > 0.0 else 0.0
-			if earth_floor.distance(feet + up * (height + dy)) < 0.0:
+			if _floor.distance(feet + up * (height + dy)) < 0.0:
 				feet += up * _contact(feet, up, height, dy)
 				vy = 0.0
 				dy = 0.0

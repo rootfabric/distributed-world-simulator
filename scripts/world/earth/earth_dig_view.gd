@@ -15,6 +15,13 @@ func setup(world, anchor: Transform3D) -> void:
 	_material = world.bind_dig_surface(anchor, _texture)
 
 
+func setup_moon(bed: Texture2D, grit: Texture2D) -> void:
+	_material = ShaderMaterial.new()
+	_material.shader = preload("../moon_range/regolith.gdshader")
+	_material.set_shader_parameter("bed",bed)
+	_material.set_shader_parameter("grit",grit)
+
+
 func update_tiles(tiles: Dictionary) -> void:
 	if tiles.is_empty() or _material == null:
 		return
@@ -43,7 +50,8 @@ func update_tiles(tiles: Dictionary) -> void:
 			add_child(model)
 			_models[key] = model
 		_models[key].mesh = _make_mesh(key, data)
-	_upload_cuts()
+	if _texture != null:
+		_upload_cuts()
 
 
 # Sparse 3D lookup for both shaders. Header, linear-probed hash slots, then

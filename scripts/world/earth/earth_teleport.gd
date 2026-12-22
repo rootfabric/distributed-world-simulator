@@ -1,6 +1,7 @@
 extends RefCounted
 ## Earth playtest only. Each authenticated player controls their own camera.
 const Movement = preload("res://scripts/runtime/networked_gameplay/services/player_movement_service.gd")
+const MoonSite = preload("res://scripts/world/moon_range/site.gd")
 const LIMIT_MM := 100000000000
 var objects = null
 var pending := {}
@@ -19,6 +20,9 @@ func queue(peer: String, session: String, actor: String, packet: Dictionary) -> 
 	for component in mm:
 		if not valid_integer(component, -LIMIT_MM, LIMIT_MM):
 			return "INVALID"
+	var body = packet.get("body","earth")
+	if body not in ["earth","moon"] or (body == "moon" and Movement.moon_floor == null):
+		return "INVALID"
 	var now := Time.get_ticks_msec()
 	var previous: Dictionary = _last.get(actor, {})
 	if previous.get("session") == session and serial <= previous.serial:
@@ -27,7 +31,7 @@ func queue(peer: String, session: String, actor: String, packet: Dictionary) -> 
 		return "BUSY"
 	_last[actor] = {"session":session, "serial":serial, "time":now}
 	pending[actor] = {"peer":peer, "session":session, "serial":serial,
-		"feet":Vector3(mm[0], mm[1], mm[2]) * 0.001}
+		"body":body,"feet":Vector3(mm[0], mm[1], mm[2]) * 0.001}
 	return ""
 
 
@@ -78,7 +82,19 @@ func apply(actor: String, record: Dictionary, next: Dictionary) -> void:
 	var job: Dictionary = pending.get(actor, {})
 	if job.get("session") != record.get("transport_session_id") or job.is_empty() or job.has("result"):
 		return
-	job.result = destination(job.feet)
+	if job.body == "moon":
+		var p: Vector3 = job.feet
+		var check := Movement.new()
+		check._floor_override = Movement.moon_floor
+		if not MoonSite.BOUNDS.has_point(Vector2(p.x,p.z)) or p.y < -7. or p.y > 100. \
+				or Movement.moon_floor.distance(p) < -Movement.CONTACT_M or not check._body_fits(p,Vector3.UP) \
+				or Movement.moon_floor.hill.clearance(p) < .32:
+			job.result = {"error":"TERRAIN"}
+		else:
+			job.result = {"position":{"x":MoonSite.X+p.x,"y":p.y,"z":p.z}}
+	else:
+		job.result = destination(job.feet)
+	job.result["body"] = job.body
 	if job.result.has("position"):
 		next.position = job.result.position.duplicate()
 		next.velocity = {"x":0.0, "y":0.0, "z":0.0}

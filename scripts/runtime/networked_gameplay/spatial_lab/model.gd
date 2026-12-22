@@ -3,14 +3,14 @@ extends RefCounted
 const Address = preload("res://scripts/simulation/spatial/simulation_cell_address.gd")
 const SIDE := 100
 
-static func seed(key: String, count: int, players: Dictionary) -> Dictionary:
+static func seed(key: String, count: int, players: Dictionary, planet := "earth") -> Dictionary:
 	var xy := key.split("-")
 	var x := int(xy[0])
 	var y := int(xy[1])
 	var path := []
 	for bit in [2, 1, 0]:
 		path.append(((x >> bit) & 1) + 2 * ((y >> bit) & 1))
-	var address := Address.create("main", "mine", "earth", "surface", 1, "face-0", path)
+	var address := Address.create("main", "mine", planet, "surface", 1, "face-0", path)
 	if not Address.validate(address).success:
 		return {}
 	# Identity = stable cell address + slot. Two signed lanes per body encode

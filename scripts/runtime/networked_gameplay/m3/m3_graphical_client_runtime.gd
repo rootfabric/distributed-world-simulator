@@ -17,12 +17,15 @@ signal earth_dig_event(event: Dictionary)
 const Reset = preload("res://scripts/world/earth/earth_reset.gd")
 var last_reset := {}
 var earth_soil = null
+const MoonSite = preload("res://scripts/world/moon_range/site.gd")
+var moon_soil = null
+var moon_hill := preload("res://scripts/world/earth/hill/hill_session.gd").new()
 var hill := preload("res://scripts/world/earth/hill/hill_session.gd").new()
 var earth_frames := {}
 var _earth_strike_serial := 0
 
 
-func request_earth_teleport(feet: Vector3) -> bool:
+func request_earth_teleport(feet: Vector3, body := "earth") -> bool:
 	if not _joined or earth_soil == null or not feet.is_finite():
 		return false
 	var now := Time.get_ticks_msec()
@@ -30,7 +33,7 @@ func request_earth_teleport(feet: Vector3) -> bool:
 		return false
 	_earth_strike_serial += 1
 	var mm := (feet * 1000.0).round()
-	if not _send_on_channel("EARTH_TELEPORT", {"serial":_earth_strike_serial, "mm":[mm.x,mm.y,mm.z]},
+	if not _send_on_channel("EARTH_TELEPORT", {"serial":_earth_strike_serial, "body":body,"mm":[mm.x,mm.y,mm.z]},
 			RealtimeChannelPolicy.CONTROL,"RELIABLE_ORDERED",false):
 		return false
 	_teleport_serial = _earth_strike_serial
@@ -114,6 +117,8 @@ func setup(config: Dictionary) -> Dictionary:
 	if OS.get_environment("DWS_EARTH_MVP") == "1":
 		earth_soil = preload("res://scripts/world/earth/earth_excavation.gd").new()
 		hill.setup(earth_soil)
+		moon_soil = preload("res://scripts/world/earth/earth_excavation.gd").new()
+		MoonSite.configure(moon_hill,moon_soil)
 	_resource_mining_snapshot.clear()
 	_resource_snapshot_updates = 0
 	_resource_delta_updates = 0
@@ -165,8 +170,10 @@ func _handle_message(payload: Dictionary) -> void:
 			earth_reset_result.emit(payload)
 		"EARTH_DIG":
 			if earth_soil != null and payload.get("mode") in ["hill","hill_motion"]:
-				if hill.receive(payload,earth_soil):
-					earth_dig_event.emit(hill.h.receipt)
+				var lunar: bool = payload.get("body","earth") == "moon"
+				var site = moon_hill if lunar else hill
+				if site.receive(payload,moon_soil if lunar else earth_soil):
+					earth_dig_event.emit(site.h.receipt)
 			elif earth_soil != null and earth_soil.receive(payload) and payload.mode == "cut":
 				earth_dig_event.emit(earth_soil.last)
 		"EARTH_DIG_MISS":

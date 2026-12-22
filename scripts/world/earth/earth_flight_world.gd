@@ -64,6 +64,8 @@ func _setup_renderer() -> void:
 	_sky_environment.ambient_light_energy = 0.54
 	_sky_environment.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
 	_surface.setup(_sky_environment, false)
+	if OS.get_environment("DWS_EARTH_MVP") == "1":
+		_sky_environment.sky.sky_material.set_shader_parameter("moon_map",load("res://assets/lunar_flight/moon.jpg"))
 	earth_light = _surface.sun
 	earth_light.light_energy = 1.35
 
@@ -133,6 +135,11 @@ func _process(_delta: float) -> void:
 	_sky_environment.sky.sky_material.set_shader_parameter(
 		"render_to_tangent", _surface.global_basis.transposed()
 	)
+	if OS.get_environment("DWS_EARTH_MVP") == "1":
+		const Site = preload("res://scripts/world/moon_range/site.gd")
+		var offset: Vector3 = surface_center_direction * (Site.SEPARATION-Site.EARTH_SITE_RADIUS) - absolute_eye
+		var disc := frame.transposed()*offset.normalized()
+		_sky_environment.sky.sky_material.set_shader_parameter("moon_disc",Vector4(disc.x,disc.y,disc.z,Site.MOON_RADIUS/offset.length()))
 	_surface.update_surface(frame, eye, ground, _solar_direction, phase)
 	if _dig_material != null:
 		_project_dig_surface(absolute_eye, frame)

@@ -77,6 +77,8 @@ func near(point: Vector3) -> bool:
 
 
 func natural(point: Vector3) -> float:
+	if hill != null and hill.lunar:
+		return point.y
 	var radial := point - CENTER
 	var radius := radial.length()
 	var level := radius - SEA

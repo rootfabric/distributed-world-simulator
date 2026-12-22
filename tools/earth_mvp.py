@@ -9,7 +9,7 @@ import socket
 import subprocess
 import time
 
-from spatial_lab.earth import Earth, EAST, cell_for
+from spatial_lab.earth import Earth, EAST, MOON, cell_for
 from spatial_lab.directory import require
 from spatial_lab.world import owner
 
@@ -53,14 +53,15 @@ def free_port(kind):
 
 
 class RangeEarth(Earth):
-    """Keep two fixed owners. USER1 primary is the spawn side, physically on B."""
+    """Keep fixed Earth A/B and lunar C owners. USER1 primary is the spawn side, physically on B."""
     def __init__(self, godot, folder):
         super().__init__(godot, folder, 100, 1)
         self.initial = {key: "A" if key == EAST else "B" for key in self.initial}
+        self.initial[MOON] = "C"
         self.last_hands = {}
 
     def rebalance(self, row):
-        # Do not allocate an automatic third simulation process in this profile.
+        # The Moon lease cannot be repurposed for Earth balancing.
         self.policy.status = {"reason": "fixed_pair"}
 
     def frame(self, msg):
@@ -195,6 +196,7 @@ def main():
     parser.add_argument("--test", action="store_true")
     parser.add_argument("--test-houses", action="store_true")
     parser.add_argument("--test-dig", action="store_true")
+    parser.add_argument("--test-moon", action="store_true")
     parser.add_argument("--test-hill", action="store_true")
     parser.add_argument("--test-support", action="store_true")
     parser.add_argument("--station", choices=("deep","far","return","boundary","slope"))
@@ -203,12 +205,13 @@ def main():
     parser.add_argument("--test-reset", action="store_true")
     parser.add_argument("--test-probe", action="store_true")
     args = parser.parse_args()
-    args.test = args.test or args.test_hill or args.test_houses or args.test_dig or args.test_support or args.test_fabric or args.test_probe or args.test_reset or args.test_teleport or bool(args.station)
+    args.test = args.test or args.test_moon or args.test_hill or args.test_houses or args.test_dig or args.test_support or args.test_fabric or args.test_probe or args.test_reset or args.test_teleport or bool(args.station)
     os.environ.pop("DWS_EARTH_TEST_START", None)
     preflight(args.godot)
     os.environ["DWS_EARTH_MVP"] = "1"  # inherited by both simulation processes
     game = Session(args.godot, args.test)
     try:
+        game.moon = args.test_moon
         game.hill = args.test_hill
         game.station = args.station
         if game.station:

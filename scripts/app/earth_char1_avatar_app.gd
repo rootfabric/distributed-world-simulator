@@ -33,6 +33,9 @@ var _pick_time := -1000
 var _pick_due := 0
 var _last_swing := {}
 var _swing_at := 0
+const MoonView = preload("res://scripts/world/moon_range/view.gd")
+var _moon_view: MoonView
+var _camera_moon := false
 var _range: RangeView
 var _range_hud: RangeHud
 var _flight: FreeCamera
@@ -179,6 +182,7 @@ func attach_m3_multiplayer_client(runtime) -> Dictionary:
 		_i2s_prompt_label.add_theme_color_override("font_outline_color", Color.BLACK)
 		_i2s_prompt_label.add_theme_constant_override("outline_size", 4)
 	Buildings.Movement.earth_floor = runtime.earth_soil
+	Buildings.Movement.moon_floor = runtime.moon_soil
 	runtime.hill.root = _range
 	runtime.hill._sync()
 	if not runtime.earth_soil.rebuilt.is_connected(_dig_view.update_tiles):
@@ -300,7 +304,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			and not _mvp_spectator_enabled and event is InputEventKey and event.pressed and not event.echo):
 		var actions := {KEY_C: "crouch", KEY_Z: "left", KEY_X: "right", KEY_L: "draw"}
 		var key: int = event.physical_keycode if event.physical_keycode else event.keycode
-		if _m3_attached and key in [KEY_J,KEY_K] and not _live2_build_mode and _carry_for(m3_multiplayer_client_runtime.get_local_player_id()).grip == "shovel":
+		if _m3_attached and key in [KEY_J,KEY_K] and not _live2_build_mode and (_on_moon() or _carry_for(m3_multiplayer_client_runtime.get_local_player_id()).grip == "shovel"):
 			m3_multiplayer_client_runtime.earth_strike(_body_pose.pitch,"fill" if key == KEY_J else "ram")
 			get_viewport().set_input_as_handled()
 			return
@@ -325,12 +329,62 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
+func _on_moon() -> bool:
+	return MoonSite.contains(_m3_local_planar_position.x)
+
+
+func _seeing_moon() -> bool:
+	return _camera_moon if _mvp_spectator_enabled else _on_moon()
+
+
+func _cross_space() -> void:
+	if not _mvp_spectator_enabled or _flight == null:
+		return
+	# Compare altitudes in the same metric. The mid-plane is shared by both charts.
+	if _flight.position.y > MoonSite.GAP * .5:
+		_flight.position = MoonSite.opposite(_flight.position)
+		_flight.basis = MoonSite.TURN * _flight.basis
+		_camera_moon = not _camera_moon
+		if not _camera_moon:
+			_flight._update_clearance()
+
+
+func _project_body(delta: float) -> void:
+	var lunar := _seeing_moon()
+	if lunar and _moon_view == null:
+		_moon_view = MoonView.new()
+		add_child(_moon_view)
+		_moon_view.setup(m3_multiplayer_client_runtime)
+	_range.visible = not lunar
+	earth_world._surface.visible = not lunar
+	if atmosphere_manager != null:
+		for layer in atmosphere_manager.atmospheres.values():
+			layer.visible = not lunar
+	earth_world.set_process(not lunar)
+	if _moon_view != null:
+		_moon_view.visible = lunar
+	for peer in _m3_remote_presenters.values():
+		if is_instance_valid(peer):
+			peer.visible = MoonSite.contains(peer._presented_planar_position.x) == lunar
+	if _mvp_spectator_enabled:
+		char1_avatar_presentation.visible = _on_moon() == lunar
+	var camera := get_viewport().get_camera_3d()
+	if lunar and camera != null:
+		_moon_view.global_transform = _range.global_transform
+		var altitude := _moon_view.render(camera,delta)
+		if camera == _flight:
+			_flight.clearance_m = altitude
+			_flight.near = clampf(.1 + altitude*.008,.1,24000.)
+
+
 func _process(delta: float) -> void:
 	if _flight != null and _mvp_spectator_enabled and local_input_enabled and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		_flight.fly(delta)
+		_cross_space()
 	super._process(delta)
 	if _range != null:
 		_range.project(earth_world)
+		_project_body(delta)
 		if is_instance_valid(_mvp_inventory_shell):
 			_mvp_inventory_shell.visible = not _mvp_spectator_enabled
 		_range_hud.visible = not _mvp_inventory_visible
@@ -362,13 +416,24 @@ const Reset = preload("res://scripts/world/earth/earth_reset.gd")
 
 
 func _command_teleport(args: Array[String]) -> Dictionary:
-	if not args.is_empty():
-		return {"success":false, "error_code":"TP_USAGE", "output":"Команда tp вызывается без аргументов."}
-	if not _mvp_spectator_enabled or _flight == null or get_viewport().get_camera_3d() != _flight:
-		return {"success":false, "error_code":"TP_SPECTATOR_REQUIRED", "output":"Сначала включите спектатора клавишей F3."}
-	# The camera's parent is the Earth tangent frame. Its global transform
-	# includes the floating render origin and cannot be sent over the wire.
-	if not _m3_attached or not m3_multiplayer_client_runtime.request_earth_teleport(_flight.position):
+	var body := "moon" if _seeing_moon() else "earth"
+	var feet: Vector3
+	if args.is_empty():
+		if not _mvp_spectator_enabled or _flight == null or get_viewport().get_camera_3d() != _flight:
+			return {"success":false,"error_code":"TP_SPECTATOR_REQUIRED","output":"Включите F3 или введите tp moon / tp earth."}
+		feet = _flight.position
+	elif args == ["earth"]:
+		body = "earth"
+		feet = MoonView.Hill.SPAWN
+	elif args == ["moon"]:
+		body = "moon"
+		feet = MoonSite.PAD
+	elif args.size() == 2 and args[0] == "moon" and args[1] in ["1","2","3","4","5","6"]:
+		body = "moon"
+		feet = Vector3(MoonView.Hill.CENTERS[int(args[1])-1],.04,-13.5)
+	else:
+		return {"success":false,"error_code":"TP_USAGE","output":"tp | tp moon [1–6] | tp earth"}
+	if not _m3_attached or not m3_multiplayer_client_runtime.request_earth_teleport(feet,body):
 		return {"success":false, "error_code":"TP_UNAVAILABLE", "output":"Ожидайте ответа или проверьте подключение к серверу."}
 	return {"success":true, "output":"Точка телепортации отправлена на сервер."}
 
@@ -376,7 +441,9 @@ func _command_teleport(args: Array[String]) -> Dictionary:
 func _on_teleport(packet: Dictionary) -> void:
 	if packet.has("position") and not packet.has("error"):
 		_set_mvp_spectator_enabled(false)
-	elif _range_hud != null and _mvp_spectator_enabled:
+	elif _range_hud != null:
+		_dig_feedback = "Перенос отклонён · " + str(packet.get("error",""))
+		_dig_feedback_ms = Time.get_ticks_msec()
 		_range_hud.teleport_refused(packet.get("error", ""))
 
 
@@ -388,6 +455,8 @@ func _command_reset(args: Array[String]) -> Dictionary:
 		return {"success":false,"error_code":"RESET_BAD_SCOPE","output":Reset.HELP}
 	if not _m3_attached:
 		return {"success":false,"error_code":"NOT_ATTACHED","output":"Нет подключения к серверу."}
+	if _seeing_moon() != _on_moon():
+		return _spectator_blocked()
 	if not _is_operator():
 		return {"success":false,"error_code":"RESET_DENIED","output":"Сброс доступен только игроку A."}
 	if not m3_multiplayer_client_runtime.request_earth_reset(scope):
@@ -488,7 +557,7 @@ func _update_picks() -> void:
 		_pick_due = 0
 		if _mvp_spectator_enabled or _mvp_inventory_visible or _live2_build_mode:
 			return
-		if _dig_action and _carry_for(client.get_local_player_id()).grip == "shovel":
+		if _dig_action and (_on_moon() or _carry_for(client.get_local_player_id()).grip == "shovel"):
 			client.earth_strike(float(_body_pose.pitch), "shovel")
 		elif free and not _dig_action:
 			client.earth_strike(float(_body_pose.pitch))
@@ -501,20 +570,20 @@ func _command_live2_primary(args: Array[String]) -> Dictionary:
 		return _spectator_blocked()
 	if not _m3_attached:
 		return {"success":false, "error_code":"NOT_ATTACHED"}
-	if _is_operator() and m3_multiplayer_client_runtime.probe_mode >= 0:
+	if not _on_moon() and _is_operator() and m3_multiplayer_client_runtime.probe_mode >= 0:
 		var ms := Time.get_ticks_msec()
 		if ms >= _probe_next:
 			_probe_next = ms+roundi(Probe.TestRange.INTERVAL*1000)
 			m3_multiplayer_client_runtime.earth_probe(_body_pose.pitch,m3_multiplayer_client_runtime.probe_mode,true)
 		return {"success":true,"output":""}
 	var held := _carry_for(m3_multiplayer_client_runtime.get_local_player_id())
-	if held.grip != "shovel" and not _pick_users.has(m3_multiplayer_client_runtime.get_local_player_id()):
+	if not _on_moon() and held.grip != "shovel" and not _pick_users.has(m3_multiplayer_client_runtime.get_local_player_id()):
 		return {"success":false, "error_code":"PICK_HANDS_BUSY", "output":"Выберите кирку или лопату на панели"}
 	var now := Time.get_ticks_msec()
 	if now - _pick_time < (Excavation.INTERVAL if _dig_action else Buildings.INTERVAL_MS):
 		return {"success":true, "output":""}
 	_pick_time = now
-	_dig_action = held.grip == "shovel"
+	_dig_action = held.grip == "shovel" or (_on_moon() and not _pick_users.has(m3_multiplayer_client_runtime.get_local_player_id()))
 	if _dig_action:
 		_pick_due = now + 240
 		char1_avatar_presentation.swing_shovel()
@@ -544,13 +613,15 @@ func _on_dig_event(event: Dictionary) -> void:
 func _hill_status(args: Array[String]) -> Dictionary:
 	if not _m3_attached:
 		return {"success":false,"error_code":"NOT_ATTACHED"}
-	var state = m3_multiplayer_client_runtime.hill
+	var runtime = m3_multiplayer_client_runtime
+	var state = runtime.moon_hill if _seeing_moon() else runtime.hill
+	var soil = runtime.moon_soil if _seeing_moon() else runtime.earth_soil
 	var h = state.h
 	var mass := 0.0
 	for b in h.blocks.values():
 		mass += b.mass
 	var report := {"revision":h.revision,"bodies":h.blocks.size(),"mass":mass,"cracks":h.cracks.size(),
-		"packed":h.packing.size(),"geometry":m3_multiplayer_client_runtime.earth_soil.hill_hash,
+		"packed":h.packing.size(),"geometry":soil.hill_hash,"body":"moon" if h.lunar else "earth",
 		"last":h.receipt,"accounts":h.accounts,"gravity":h.gravity}
 	var mode := args[0] if args.size() else "info"
 	var output := "Холм · g %.3f м/с² · глыб %d (%.1f кг) · трещин %d · уплотнено ячеек %d" % [
@@ -561,10 +632,10 @@ func _hill_status(args: Array[String]) -> Dictionary:
 				return {"success":false,"output":"hill gravity earth | moon | asteroid | zero"}
 			var selection: Array[String] = ["hill",args[1]]
 			return _command_reset(selection)
-		"fill","ram":
+		"fill","ram","dig","pick":
 			if _mvp_spectator_enabled or _mvp_inventory_visible or _live2_build_mode:
 				return _spectator_blocked()
-			m3_multiplayer_client_runtime.earth_strike(_body_pose.pitch,mode)
+			m3_multiplayer_client_runtime.earth_strike(_body_pose.pitch,{"dig":"shovel","pick":"pickaxe"}.get(mode,mode))
 		"stress":
 			var peak := 0.0
 			for mm in h.flex.values():
@@ -585,14 +656,14 @@ func _hill_status(args: Array[String]) -> Dictionary:
 func _dig_status(_args: Array[String]) -> Dictionary:
 	if _dig_view == null or not _m3_attached:
 		return {"success":false, "error_code":"NOT_ATTACHED"}
-	var soil: Excavation = m3_multiplayer_client_runtime.earth_soil
+	var soil: Excavation = m3_multiplayer_client_runtime.moon_soil if _on_moon() else m3_multiplayer_client_runtime.earth_soil
 	var peers := {}
 	for id in _m3_remote_presenters:
 		var remote = _m3_remote_presenters[id]
 		if is_instance_valid(remote):
 			peers[id] = remote._presented_vertical_offset_m
 	var pos := _m3_local_planar_position
-	var report := {"revision":soil.revision, "geometry":soil.checksum, "cuts":soil.active_cuts, "pages":soil.field.pages.size(),
+	var report := {"revision":soil.hill.revision if _on_moon() else soil.revision, "geometry":soil.hill_hash if _on_moon() else soil.checksum, "cuts":soil.active_cuts, "pages":soil.field.pages.size(),
 		"tiles":soil.field.cuts.size(), "last":soil.last, "feedback":_dig_feedback,
 		"ground":soil.height(pos.x,pos.y,_mvp_local_vertical_offset_m), "local_y":_mvp_local_vertical_offset_m, "peers":peers,
 		"pitch":_body_pose.pitch}
@@ -773,7 +844,7 @@ func register_runtime_commands(registry, owner_id: String) -> void:
 		_register_command(registry, owner_id, {
 			"id":"player.teleport.spectator", "aliases":["tp","teleport"], "category":"earth",
 			"description":"Перенести своего персонажа в точку камеры спектатора и вернуться в тело.",
-			"usage":"tp"
+			"usage":"tp | tp moon [1–6] | tp earth"
 		}, _command_teleport)
 		_register_command(registry, owner_id, {
 			"id":"reset", "category":"earth", "description":"Восстановить строения, рельеф или оба слоя. Только игрок A.",
@@ -781,7 +852,7 @@ func register_runtime_commands(registry, owner_id: String) -> void:
 		}, _command_reset)
 		_register_command(registry, owner_id, {
 			"id":"hill", "category":"earth","description":"Испытательный холм",
-			"usage":"hill info | stress | cracks | bodies | fill | ram | gravity earth/moon/asteroid/zero"
+			"usage":"hill info | stress | cracks | bodies | dig | pick | fill | ram | gravity earth/moon/asteroid/zero"
 		}, _hill_status)
 		_register_command(registry, owner_id, {
 			"id": "earth.dig", "category": "character", "description": "Состояние воксельной поверхности",
@@ -792,8 +863,8 @@ func register_runtime_commands(registry, owner_id: String) -> void:
 			"usage": "earth.houses"
 		}, _house_status)
 		_register_command(registry, owner_id, {
-			"id": "earth.spectator", "category": "character", "description": "Свободная камера над Землёй",
-			"usage": "earth.spectator [status|on|off|move <right> <up> <forward>]"
+			"id": "earth.spectator", "aliases":["spec"], "category": "character", "description": "Свободная камера над Землёй и Луной",
+			"usage": "earth.spectator [status|on|off|moon|earth|move <right> <up> <forward>]"
 		}, _command_free_camera)
 		_register_command(registry, owner_id, {
 			"id": "inventory.pack", "category": "inventory", "description": "Рюкзак и быстрый доступ",
@@ -1277,6 +1348,9 @@ func _refresh_range_hud() -> void:
 		var remote = _m3_remote_presenters[id]
 		if not is_instance_valid(remote):
 			continue
+		if not remote.visible:
+			peer_text = "Второй игрок на Земле" if _seeing_moon() else "Второй игрок на Луне"
+			continue
 		var offset: Vector3 = camera.to_local(remote.global_position)
 		var angle := rad_to_deg(atan2(offset.x, -offset.z))
 		var bearing := "впереди" if absf(angle) < 25 else ("справа" if angle > 0 else "слева")
@@ -1303,6 +1377,8 @@ func _refresh_range_hud() -> void:
 		item = "Проба    %d кг   ·   %d м/с   ·   %d Дж" % [Probe.TestRange.WEIGHT[n],Probe.TestRange.SPEED[n],Probe.energy(n)]
 	if Time.get_ticks_msec() < _probe_until:
 		peer_text = _probe_notice
+	_range_hud.lunar = _seeing_moon()
+	_range_hud.player_moon = _on_moon()
 	_range_hud.operator = _is_operator()
 	_range_hud.refresh(client.get_local_player_id(), seam, peer_text, item,
 		_mvp_spectator_enabled, camera.global_position.distance_to(earth_explorer.global_position),
@@ -1324,8 +1400,10 @@ func _set_mvp_spectator_enabled(enabled: bool) -> void:
 		_clear_i2s_focus()
 		char1_avatar_presentation.set_first_person_mode(false)
 		_pick_due = 0
+		_camera_moon = _on_moon()
 		_flight.enter(char1_avatar_presentation, earth_explorer.get_camera(), _range.anchor, earth_world)
 	else:
+		char1_avatar_presentation.visible = true
 		set_char1_camera_third_person(_char1_third_person)
 	_mvp_spectator_enabled = enabled
 	_sync_mvp_input_ownership()
@@ -1337,15 +1415,22 @@ func _command_free_camera(args: Array[String]) -> Dictionary:
 		return {"success": false, "error_code": "SPECTATOR_NOT_READY"}
 	var op := "status" if args.is_empty() else args[0]
 	match op:
+		"moon","earth":
+			_set_mvp_spectator_enabled(true)
+			_camera_moon = op == "moon"
+			_flight.position = Vector3(-30,8,6) if _camera_moon else Vector3(-5,7,5)
+			_flight.basis = Basis(Vector3.RIGHT,-.33)
+			_flight._update_clearance()
 		"on", "off":
 			_set_mvp_spectator_enabled(op == "on")
 		"move":
 			if not _mvp_spectator_enabled or args.size() != 4:
 				return {"success": false, "error_code": "SPECTATOR_MOVE_REQUIRES_ACTIVE_CAMERA_AND_XYZ"}
 			for axis in args.slice(1):
-				if not axis.is_valid_float() or not is_finite(axis.to_float()) or absf(axis.to_float()) > 1000:
+				if not axis.is_valid_float() or not is_finite(axis.to_float()) or absf(axis.to_float()) > MoonSite.SEPARATION:
 					return {"success": false, "error_code": "SPECTATOR_BAD_DISTANCE"}
 			_flight.travel(Vector3(args[1].to_float(), args[2].to_float(), args[3].to_float()))
+			_cross_space()
 		"status": pass
 		_: return {"success": false, "error_code": "SPECTATOR_UNKNOWN_ACTION"}
 	var active := get_viewport().get_camera_3d()
@@ -1354,13 +1439,14 @@ func _command_free_camera(args: Array[String]) -> Dictionary:
 	var camera := _flight.position if active == _flight else _range.to_local(active.global_position)
 	var body := _range.to_local(char1_avatar_presentation.global_position)
 	var details := {"active": _mvp_spectator_enabled and active == _flight,
+		"view_world":"moon" if _seeing_moon() else "earth","player_world":"moon" if _on_moon() else "earth",
 		"teleport": m3_multiplayer_client_runtime.last_teleport,
 		"forward": _vector_to_array(-_flight.basis.z), "up": _vector_to_array(_flight.basis.y),
 		"body": _vector_to_array(body), "camera": _vector_to_array(camera),
 		"third_person": _char1_third_person, "posts": _range.post_count,
 		"body_visible": char1_avatar_presentation.is_visible_in_tree(),
 		"speed_mps": _flight.speed_mps(), "clearance_m": _flight.clearance_m,
-		"distance_m": camera.distance_to(body)}
+		"distance_m": camera.distance_to(MoonSite.opposite(body) if _seeing_moon() != _on_moon() else body)}
 	return {"success": true, "details": details, "output": JSON.stringify(details)}
 
 

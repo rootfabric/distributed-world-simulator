@@ -10,6 +10,7 @@ class RemoteMovement extends "res://scripts/runtime/networked_gameplay/services/
 		var actor := String(record.logical_player_id)
 		var reply: Dictionary = link.call_worker({
 			"op": "move", "player": actor, "region": region, "x": record.position.x,
+			"body":"moon" if moon_floor != null and MoonSite.contains(record.position.x) else "earth",
 			"seq": sequence, "tick": link.tick,
 			"input": Marshalls.raw_to_base64(var_to_bytes([record, sequence, intent, delta]))
 		})
@@ -35,7 +36,7 @@ class RemoteMovement extends "res://scripts/runtime/networked_gameplay/services/
 						next.velocity.z = 0.0
 				if earth_floor != null:
 					project_excavation(record, next, intent, delta)
-					if link.reset_actors.has(actor):
+					if link.reset_actors.has(actor) and not MoonSite.contains(record.position.x):
 						# Project once on M3, where the current terrain and walls
 						# are known, even if the underground player is stationary.
 						var scope: String = link.reset_actors[actor]

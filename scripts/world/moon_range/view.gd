@@ -1,0 +1,68 @@
+extends Node3D
+
+const Surface = preload("res://scripts/research/lunar_flight/surface.gd")
+const Hill = preload("res://scripts/world/earth/hill/hill_field.gd")
+const SITE := Basis(Vector3.FORWARD,Vector3.RIGHT,Vector3.DOWN)
+var surface := Surface.new()
+var sky := preload("res://scripts/research/lunar_flight/sky.gd").new()
+var env := Environment.new()
+var origin: Vector3
+
+
+func setup(runtime) -> void:
+	add_child(surface)
+	surface.setup()
+	origin = SITE.y * (Surface.MOON_RADIUS + surface.get_surface_height(SITE.y))
+	var patch := Hill.PATCH.grow(-0.25)
+	surface.materials[0].set_shader_parameter("patch_min",patch.position)
+	surface.materials[0].set_shader_parameter("patch_max",patch.end)
+	sky.setup(env)
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color(.84,.87,.94)
+	env.ambient_light_energy = .26
+	env.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
+	var mesh := preload("res://scripts/world/earth/earth_dig_view.gd").new()
+	add_child(mesh)
+	mesh.setup_moon(surface.regolith,surface.grit)
+	runtime.moon_soil.rebuilt.connect(mesh.update_tiles)
+	mesh.update_tiles(runtime.moon_soil.tiles)
+	runtime.moon_hill.root = self
+	runtime.moon_hill._sync()
+	for i in Hill.CENTERS.size():
+		var label := Label3D.new()
+		label.position = Vector3(Hill.CENTERS[i],3.55,-9.8)
+		label.text = "%d   %s" % [i+1,Hill.TITLES[i]]
+		label.font_size = 86
+		label.pixel_size = .005
+		label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		label.modulate = Color("ffe1a3")
+		label.visibility_range_end = 65.
+		add_child(label)
+
+
+func render(camera: Camera3D, dt: float) -> float:
+	var eye := to_local(camera.global_position)
+	var radial := origin + SITE * eye
+	var up := radial.normalized() if radial.length_squared() > .01 else SITE.y
+	var frame := Basis(Quaternion(SITE.y,up)) * SITE
+	var base := surface.get_surface_height(up)
+	var height := radial.length() - Surface.MOON_RADIUS - base
+	var sun := SITE * Vector3(-.55,.64,.47).normalized()
+	surface.transform = Transform3D(SITE.transposed()*frame,eye)
+	var nearby := eye.length() < 3000.
+	for i in range(1,surface.materials.size()):
+		var rocks := surface.materials[i]
+		rocks.set_shader_parameter("render_to_tangent",surface.global_basis.transposed())
+		rocks.set_shader_parameter("pad_active",nearby)
+		rocks.set_shader_parameter("pad_eye",eye)
+		rocks.set_shader_parameter("pad_frame",surface.basis)
+	var ground := surface.materials[0]
+	ground.set_shader_parameter("pad_active",nearby)
+	ground.set_shader_parameter("pad_eye",eye)
+	ground.set_shader_parameter("pad_frame",surface.basis)
+	surface.update_surface(frame,height,base,sun,Vector2(eye.x,eye.z))
+	sky.update(frame,radial.length(),sun,deg_to_rad(camera.fov)/get_viewport().size.y,dt)
+	sky.shader.set_shader_parameter("render_to_tangent",surface.global_basis.transposed())
+	camera.environment = env
+	camera.far = maxf(height,0.) + Surface.MOON_RADIUS * 2.6
+	return eye.y if Vector2(eye.x,eye.z).length() < 77. else height
