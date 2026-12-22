@@ -8,6 +8,7 @@ const PROFILES := {
 	"concrete":{"name":"Бетон","strength":1.0,"stroke":0.0045,"end":"a7a59e","deck":"8a979a","chips":"ada79d"},
 	"steel":{"name":"Сталь","strength":1.60,"stroke":0.025,"end":"577890","deck":"aac8d7","chips":"6e8faa"}
 }
+var clashes := preload("rubble_contacts.gd").new()
 var bends := 0
 var dust := 0.0
 var material_id: String
@@ -70,14 +71,18 @@ func _trapped(g: Dictionary) -> bool:
 	if debris.frames<240 or g.touch<2 or body.linear_velocity.length_squared()>0.09:
 		g.trapped = 0
 		return false
+	# Small chips can roll in place between two larger static surfaces.
+	# Constrain the centre drift more strictly but allow their rotation.
+	var chip: bool = g.kg<8 and Cut.bounds(g.parts).size.length()<0.4
 	if not g.get("trapped",0):
 		g.anchor_pose = body.transform
 	var origin: Transform3D = g.anchor_pose
-	if body.position.distance_to(origin.origin)>0.24 or body.quaternion.angle_to(origin.basis.get_rotation_quaternion())>0.72:
+	if body.position.distance_to(origin.origin)>(0.06 if chip else 0.24) or (
+			not chip and body.quaternion.angle_to(origin.basis.get_rotation_quaternion())>0.72):
 		g.trapped = 0
 		return false
 	g.trapped += 1
-	if g.trapped<120 or body.angular_velocity.length_squared()>0.25:
+	if g.trapped<(60 if chip else 120) or body.angular_velocity.length_squared()>0.25:
 		return false
 	var supports := 0
 	for other in body.get_colliding_bodies():
@@ -101,12 +106,15 @@ func _unload(group: Dictionary) -> void:
 
 
 func _wake_overlying(box: AABB) -> void:
+	_wake_stack([box])
+
+
+func _wake_stack(pending_boxes: Array) -> void:
 	# Walk upward through contact candidates before changing parked indices.
 	# Cache each compound bound once. Descending removals keep indices stable.
 	var bounds: Array[AABB] = []
 	for g in debris.parked:
 		bounds.append(_world_box(g))
-	var pending_boxes: Array[AABB] = [box]
 	var wake := {}
 	while not pending_boxes.is_empty():
 		var support: AABB = pending_boxes.pop_back()
@@ -129,10 +137,48 @@ func _world_box(g: Dictionary) -> AABB:
 	return g.body.transform*box
 
 
-func _recut(hit: Dictionary,ray: Vector3,energy: float) -> String:
+func _monitor(g: Dictionary) -> void:
+	super._monitor(g)
+	if secondary and clashes.enabled:
+		clashes.snapshot(g,frames)
+
+
+func sample_box(id: String,size: Vector3,at: Vector3,parked: bool) -> void:
+	var rho: float = Steel.Catalog.get_profile("steel").density*Steel.FILL if id=="steel" else Slab.RHO[int(id=="stone")]
+	debris.launch_piece([AABB(-size/2,size)],Transform3D(Basis.IDENTITY,to_local(at)),Vector3.ZERO,
+		Color(PROFILES[id].deck),null,false,id,rho)
+	var g: Dictionary = debris.active.back()
+	stock += g.kg
+	g.body.angular_velocity = Vector3.ZERO
+	if parked:
+		g.seat = -1
+		g.age = 0
+		debris.park(debris.active.pop_back())
+	else:
+		_monitor(g)
+
+
+func _enter(other: Node,g: Dictionary) -> void:
+	super._enter(other,g)
+	if secondary and clashes.enabled and other.has_meta("fragment") and other.get_parent()==debris:
+		clashes.observe(g.body,other)
+
+
+func step(dt: float) -> void:
+	clashes.resolve(self)
+	super.step(dt)
+	# A pile can form on the sample stand or outside a surviving house.
+	if deck_losses==0 and clashes.pairs>0 and debris.frames>150 and not debris.active.is_empty():
+		_compact()
+	if secondary and clashes.enabled:
+		for g in debris.active:
+			clashes.snapshot(g,frames)
+
+
+func _recut(hit: Dictionary,ray: Vector3,energy: float,contact := false) -> String:
 	var active: bool = hit.kind=="active"
 	var groups: Array = debris.active if active else debris.parked
-	var g: Dictionary = groups.pop_at(hit.key)
+	var g: Dictionary = groups[hit.key]
 	var pose: Transform3D = g.body.transform
 	var local: Vector3 = g.body.to_local(hit.at)
 	var old_box := _world_box(g)
@@ -164,9 +210,13 @@ func _recut(hit: Dictionary,ray: Vector3,energy: float) -> String:
 		remaining = g.damage_j+energy
 		action = "Трещина"
 		if remaining>=limit:
-			pieces = Cut.partition(g.parts,local,remaining>=5*limit,0.16 if mat else 0.09)
+			pieces = Cut.partition(g.parts,local,not contact and remaining>=5*limit,0.16 if mat else 0.09)
 			remaining = 0
 			action = "Крошка" if pieces.is_empty() else "Раскол обломка"
+	if contact and action in ["Трещина","Удар"]:
+		g.damage_j = remaining
+		return action
+	groups.remove_at(hit.key)
 	var velocity := Vector3.ZERO
 	var spin := Vector3.ZERO
 	if active:
@@ -182,21 +232,31 @@ func _recut(hit: Dictionary,ray: Vector3,energy: float) -> String:
 		if pieces.size()>1:
 			debris.splits += 1
 		var kick := minf(7.0,sqrt(energy*0.24/g.kg))
+		var first_index := debris.active.size()
 		for parts in pieces:
 			var away: Vector3 = pose.basis*(Cut.bounds(parts).get_center()-local)
 			var impulse := ray+away.normalized()*0.7+Vector3.UP*0.3
 			if pieces.size()>1 and form==null:
 				impulse = ray*0.55+away.normalized()*1.15+Vector3.UP*0.55
-			var launch := velocity+impulse*kick
-			debris.launch_piece(parts,pose,launch,g.color,form,pieces.size()>1)
+			# The solver already exchanged momentum for a body contact.
+			var launch := velocity if contact else velocity+impulse*kick
+			debris.launch_piece(parts,pose,launch,g.color,form,pieces.size()>1,g.material_id,g.rho)
 			var piece: Dictionary = debris.active.back()
 			piece.damage_j = remaining
 			piece.body.linear_velocity += spin.cross(piece.body.position-pose.origin)
-			piece.body.angular_velocity = spin+ray.cross(away.normalized())*1.3
+			piece.body.angular_velocity = spin if contact else spin+ray.cross(away.normalized())*1.3
+			if contact:
+				piece.ready_tick = frames+5
 			_monitor(piece)
+		if contact and pieces.size()==2:
+			clashes.separate(debris.active[first_index],debris.active[first_index+1],energy)
 	if not active:
-		_wake_overlying(old_box)
-	_reactions()
+		if contact:
+			clashes.supports.append(old_box)
+		else:
+			_wake_overlying(old_box)
+	if not contact:
+		_reactions()
 	return action
 
 

@@ -52,7 +52,7 @@ func launch(parts: Array,at: Transform3D,kick: Vector3,tint := color) -> void:
 	launch_piece(parts,at,kick,tint,null)
 
 
-func launch_piece(parts: Array,at: Transform3D,kick: Vector3,tint: Color,form,torn := false) -> void:
+func launch_piece(parts: Array,at: Transform3D,kick: Vector3,tint: Color,form,torn := false,id := material_id,rho := density) -> void:
 	var volume := 0.0
 	var centroid := Vector3.ZERO
 	for b in parts:
@@ -66,7 +66,7 @@ func launch_piece(parts: Array,at: Transform3D,kick: Vector3,tint: Color,form,to
 		form = form.compile_piece(local,centroid,tint,torn)
 	var pose := at.translated_local(centroid)
 	var body: RigidBody3D = _node(local,pose,true,tint) if form==null else _formed_body(form,pose,true)
-	body.mass = density*volume
+	body.mass = rho*volume
 	body.gravity_scale = 0
 	body.constant_force = Vector3.DOWN*9.81*body.mass
 	body.linear_velocity = kick
@@ -74,7 +74,10 @@ func launch_piece(parts: Array,at: Transform3D,kick: Vector3,tint: Color,form,to
 	body.linear_damp = 0.9
 	body.angular_damp = 1.7
 	body.continuous_cd = true
-	active.append({"body":body,"parts":local,"kg":density*volume,"color":tint,"material_id":material_id,"form":form,"damage_j":0.0})
+	active.append({"body":body,"parts":local,"kg":rho*volume,"color":tint,"material_id":id,
+		"rho":rho,"form":form,"damage_j":0.0})
+	if not id.is_empty():
+		body.set_meta("fragment",active.back())
 	frames = 0
 	quiet = 0
 
@@ -113,6 +116,8 @@ func park(g: Dictionary) -> void:
 	var at: Transform3D = g.body.transform
 	g.body.free()
 	g.body = _formed_body(g.form,at,false) if g.get("form")!=null else _node(g.parts,at,false,g.color)
+	if not g.get("material_id","").is_empty():
+		g.body.set_meta("fragment",g)
 	parked.append(g)
 
 
@@ -121,8 +126,8 @@ func unpark(id: int) -> void:
 	var g: Dictionary = parked.pop_at(id)
 	var pose: Transform3D = g.body.transform
 	g.body.free()
-	if g.get("form")!=null:
-		launch_piece(g.parts,pose,Vector3.ZERO,g.color,g.form)
+	if not g.get("material_id","").is_empty():
+		launch_piece(g.parts,pose,Vector3.ZERO,g.color,g.form,false,g.material_id,g.rho)
 	else:
 		launch(g.parts,pose,Vector3.ZERO,g.color)
 	if g.has("damage_j"):

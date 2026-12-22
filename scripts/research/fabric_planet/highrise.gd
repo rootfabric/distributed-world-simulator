@@ -56,7 +56,7 @@ func _compact() -> void:
 			g.origin = b.position
 			g.rotation = b.quaternion
 			g.still = 0
-		if not settled and (b.position.distance_to(g.origin)>0.085 or b.quaternion.angle_to(g.rotation)>0.19):
+		if not settled and not trapped and (b.position.distance_to(g.origin)>0.085 or b.quaternion.angle_to(g.rotation)>0.19):
 			g.still = 0
 			continue
 		g.still += 1

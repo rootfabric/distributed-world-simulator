@@ -1,0 +1,135 @@
+extends RefCounted
+## New contact pairs only. Observe during the solver callback and apply
+## irreversible changes at the next safe fixed step, before M9 settlement.
+const MIN_CLOSING := 4.0
+const MIN_WORK := 3000.0
+const ABSORBED := 0.24
+const COMPLIANCE := {"stone":0.85,"concrete":1.0,"steel":1.25}
+var enabled := true
+var pairs := 0
+var splits := 0
+var folds := 0
+var supports := []
+var pending := {}
+var hits := {}
+var last := {}
+
+
+func observe(a: RigidBody3D,b: PhysicsBody3D) -> void:
+	var x := a.get_instance_id()
+	var y := b.get_instance_id()
+	var key := [mini(x,y),maxi(x,y)]
+	if not pending.has(key):
+		pending[key] = [a,b]
+
+
+func snapshot(g: Dictionary,tick: int) -> void:
+	var body: RigidBody3D = g.body
+	g.incoming = body.linear_velocity
+	g.rotation_rate = body.angular_velocity
+	g.budget = 0.5*g.kg*g.incoming.length_squared()
+	g.ready_tick = g.get("ready_tick",tick)
+
+
+func _velocity(body: PhysicsBody3D,g: Dictionary,point: Vector3) -> Vector3:
+	if body is StaticBody3D:
+		return Vector3.ZERO
+	return g.incoming+g.rotation_rate.cross(point-body.global_position)
+
+
+func _add(body: PhysicsBody3D,point: Vector3,normal: Vector3,work: float) -> void:
+	# Recompile a recipient once, at its strongest hit in this step.
+	if not hits.has(body):
+		hits[body] = {"work":0.0,"largest":0.0}
+	var hit: Dictionary = hits[body]
+	hit.work += work
+	if work>hit.largest:
+		hit.largest = work
+		hit.at = point
+		hit.ray = normal
+
+
+func _pair(a: RigidBody3D,b: PhysicsBody3D,tick: int) -> void:
+	var first: Dictionary = a.get_meta("fragment")
+	var second: Dictionary = b.get_meta("fragment")
+	if tick<first.get("ready_tick",0) or tick<second.get("ready_tick",0):
+		return
+	var state := PhysicsServer3D.body_get_direct_state(a.get_rid())
+	if state==null or not first.has("incoming") or (b is RigidBody3D and not second.has("incoming")):
+		return
+	var point := Vector3.ZERO
+	var normal := Vector3.ZERO
+	var n := 0
+	for k in state.get_contact_count():
+		if state.get_contact_collider(k)!=b.get_rid():
+			continue
+		var axis := state.get_contact_local_normal(k)
+		if n and normal.dot(axis)<0.9:
+			continue
+		normal = axis
+		point += state.get_contact_local_position(k)
+		n += 1
+	if n==0:
+		return
+	point /= n
+	var closing := (_velocity(b,second,point)-_velocity(a,first,point)).dot(normal)
+	if closing<MIN_CLOSING:
+		return
+	var reduced: float = first.kg*second.kg/(first.kg+second.kg)
+	var other_budget: float = second.budget if b is RigidBody3D else 0.0
+	var available: float = first.budget+other_budget
+	var energy := minf(0.5*reduced*closing*closing,available)
+	var work := energy*ABSORBED
+	if work<MIN_WORK:
+		return
+	# A single falling plate may touch several neighbours on this tick.
+	var left := 1.0-energy/available
+	first.budget *= left
+	if b is RigidBody3D:
+		second.budget *= left
+	var compliance: float = COMPLIANCE[first.material_id]
+	var share: float = compliance/(compliance+COMPLIANCE[second.material_id])
+	_add(a,point,normal,work*share)
+	_add(b,point,-normal,work*(1.0-share))
+	pairs += 1
+	last = {"tick":tick,"speed":closing,"energy":energy,"work":work,"point":point,
+		"a":first.material_id,"b":second.material_id,"moving_pair":b is RigidBody3D}
+
+
+# Opposite impulses conserve the parent momentum. Reserve up to 8% of
+# the absorbed work for opening the crack, with a relative speed cap.
+func separate(a: Dictionary,b: Dictionary,work: float) -> void:
+	var delta: Vector3 = b.body.position-a.body.position
+	var reduced: float = a.kg*b.kg/(a.kg+b.kg)
+	var impulse := delta.normalized()*minf(2.5*reduced,sqrt(2.0*reduced*work*0.08))
+	a.body.linear_velocity -= impulse/a.kg
+	b.body.linear_velocity += impulse/b.kg
+
+
+func resolve(tower: Node3D) -> void:
+	if pending.is_empty():
+		return
+	if enabled and tower.secondary:
+		for pair in pending.values():
+			if is_instance_valid(pair[0]) and is_instance_valid(pair[1]):
+				_pair(pair[0],pair[1],tower.frames)
+	pending.clear()
+	var changed := false
+	for body in hits:
+		var g: Dictionary = body.get_meta("fragment")
+		var active := body is RigidBody3D
+		var groups: Array = tower.debris.active if active else tower.debris.parked
+		var hit: Dictionary = hits[body]
+		hit.key = groups.find(g)
+		hit.kind = "active" if active else "parked"
+		var before: int = tower.debris.splits
+		var bends: int = tower.bends
+		tower._recut(hit,hit.ray,hit.work,true)
+		splits += tower.debris.splits-before
+		folds += tower.bends-bends
+		changed = changed or not is_instance_valid(body)
+	hits.clear()
+	if not supports.is_empty():
+		tower._wake_stack(supports)
+	if changed:
+		tower._reactions()

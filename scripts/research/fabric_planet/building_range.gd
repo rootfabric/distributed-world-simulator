@@ -19,6 +19,8 @@ var top := true
 var shots := 0
 var spacing := 13.0
 var samples_mode := false
+var drop_height := 0.0
+var offset_material := 0
 const SAMPLE_ROW := Vector3(6.3,0,0)
 const SAMPLE_CENTER := Vector3(0,0.125,42)
 var started := false
@@ -35,6 +37,7 @@ func _ready() -> void:
 
 
 func reset(show: bool) -> void:
+	drop_height = 0
 	samples_mode = false
 	bottom.text = "ЛКМ   фасады / обломок     ПКМ   поворот     F   фасад     R   повреждения     Пробел   шаг     H   сброс"
 	if not started:
@@ -85,6 +88,23 @@ func _samples() -> void:
 		var at := SAMPLE_CENTER+SAMPLE_ROW*(i-1)-b.position
 		b.stock += b.deck_mass()/3
 		b._queue([AABB(-size/2,size)],Transform3D(Basis.IDENTITY,at),Vector3.ZERO,Vector3.ZERO,b.deck_color)
+		schedule.wake(b)
+	_camera()
+
+
+func drop_test(height: float,shift: int,damage := true,both_moving := false) -> void:
+	reset(false)
+	samples_mode = true
+	drop_height = height
+	offset_material = shift
+	angle = 0
+	pitch = 0.49
+	for i in models.size():
+		var b := models[i]
+		b.clashes.enabled = damage
+		var center := SAMPLE_CENTER+SAMPLE_ROW*(i-1)
+		b.sample_box(IDS[i],Vector3(4.8,0.24,2),center,not both_moving)
+		b.sample_box(IDS[(i+shift)%3],Vector3(2,0.96,2),center+Vector3.UP*(height+0.60),false)
 		schedule.wake(b)
 	_camera()
 
@@ -262,6 +282,7 @@ func _input(e: InputEvent) -> void:
 		var k: int = e.physical_keycode if e.physical_keycode else e.keycode
 		match k:
 			KEY_M: _samples()
+			KEY_C,KEY_V: drop_test(5.0 if power==0 else 12.0,0 if k==KEY_C else 1)
 			KEY_3,KEY_5:
 				floors = 3 if k==KEY_3 else 5
 				reset(false)
@@ -318,16 +339,28 @@ func _report() -> void:
 			card.text = "%s    |    Разделений %d" % [b.profile.name,b.debris.splits]
 			if k==2:
 				card.text = "Сталь    |    Изгибов %d    Разрывов %d" % [b.bends,b.debris.splits]
+		if drop_height>0:
+			card.text = "%s ↓ %s   |   Расколы %d   Изгибы %d" % [models[(k+offset_material)%3].profile.name,
+				b.profile.name,b.clashes.splits,b.clashes.folds]
+			card.add_theme_font_size_override("font_size",17)
+		else:
+			card.add_theme_font_size_override("font_size",20)
 		active += b.debris.active.size()
 		samples.append({"hits":b.hits,"lost":b.deck_losses,"peak":b.peak,"contacts":b.contacts,
-			"bends":b.bends,"splits":b.debris.splits,"dust":b.dust,"balance":b.balance(),"causes":b.history.map(func(entry):return entry.cause)})
+			"pairs":b.clashes.pairs,"contact_splits":b.clashes.splits,"folds":b.clashes.folds,"bends":b.bends,"splits":b.debris.splits,"dust":b.dust,"balance":b.balance(),"causes":b.history.map(func(entry):return entry.cause)})
 	var target := get_viewport().get_final_transform()*camera.unproject_position(home.walls[0].to_global(Vector3(3,0.66,Home.Slab.D)))
-	info.text = "%s      ·      Движущихся обломков  %d     ·     Вторичных контактов   %d  /  %d  /  %d" % [
-		message if message!="" else "Три независимые конструкции",active,models[0].contacts,models[1].contacts,models[2].contacts]
-	helper.text = "3 / 5   этажность      1 / 2   энергия      D   серия по верхнему этажу      B   серия по первому этажу      M   обломки"
+	info.text = "%s      ·      Движущихся обломков  %d     ·     Ударов обломков   %d  /  %d  /  %d" % [
+		message if message!="" else "Три независимые конструкции",active,models[0].clashes.pairs,models[1].clashes.pairs,models[2].clashes.pairs]
+	helper.text = "3 / 5   этажность      1 / 2   энергия      D   серия по верхнему этажу      B   серия по первому этажу      M   плиты    C / V   падение"
 	if samples_mode:
 		info.text = "%s      ·      Движущихся обломков  %d" % [message if message!="" else "Плиты 4,8 × 2 × 0,24 м",active]
 		helper.text = "1 / 2   энергия      ЛКМ   удар по выбранной плите      ПКМ   осмотр      M   новые плиты      H   к домам"
 		bottom.text = "Камень и бетон раскалываются. У стали накапливается остаточный изгиб до разрыва."
-	status = JSON.stringify({"samples_mode":samples_mode,"samples":samples,"local_hits":local_hits,"shots":shots,"launched":launched,"flights":flights.size(),"stage":stage,"auto":auto,"active":active,
+	if drop_height>0:
+		header.text = "FABRIC     /     ПАДЕНИЕ С %.0f М          %s          В движении  %d" % [drop_height,mode,active]
+		info.text = "Удары между обломками     %d   /   %d   /   %d       ·       %s" % [
+			models[0].clashes.pairs,models[1].clashes.pairs,models[2].clashes.pairs,message if message!="" else "ЛКМ   повторное попадание"]
+		helper.text = "1 / 2   сброс с 5 / 12 м      C   один материал      V   разные материалы      M   плиты      H   дома"
+		bottom.text = "Выбрано для следующего сброса    %d м     ·     Слева от стрелки указан материал падающего блока" % (5 if power==0 else 12)
+	status = JSON.stringify({"drop_height":drop_height,"samples_mode":samples_mode,"samples":samples,"local_hits":local_hits,"shots":shots,"launched":launched,"flights":flights.size(),"stage":stage,"auto":auto,"active":active,
 		"busy":_busy(),"floors":floors,"power":power,"top":top,"target":[target.x,target.y]})
