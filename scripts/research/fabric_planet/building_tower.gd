@@ -42,6 +42,13 @@ func _bearing(level: int) -> Wall:
 	return w
 
 
+# This range accepts another shot while older fragments are still moving.
+# The slab and bearing are updated synchronously. Pending fragments are
+# appended to the existing batch and the scheduler retains its clock.
+func impact(i: int,p: Vector2,joules: float) -> bool:
+	return _strike_wall(i,p,joules)
+
+
 func _release_wall(i: int,crushed := false) -> void:
 	# A torn steel panel drops as a shell, not a grid of crushed blocks.
 	super._release_wall(i,crushed and material_id!="steel")

@@ -209,7 +209,11 @@ func busy() -> bool:
 
 
 func impact(i: int,p: Vector2,joules: float) -> bool:
-	if busy() or i<0 or i>=walls.size() or not walls[i].live:
+	return not busy() and _strike_wall(i,p,joules)
+
+
+func _strike_wall(i: int,p: Vector2,joules: float) -> bool:
+	if i<0 or i>=walls.size() or not walls[i].live:
 		return false
 	var w := walls[i]
 	var s := w.slab
@@ -218,7 +222,8 @@ func impact(i: int,p: Vector2,joules: float) -> bool:
 		return false
 	var model := Time.get_ticks_usec()
 	hits += 1
-	frames = 0
+	if not busy():
+		frames = 0
 	var old := visits
 	w.measure()
 	_resolve(i)

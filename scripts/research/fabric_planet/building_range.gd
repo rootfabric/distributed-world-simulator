@@ -5,7 +5,12 @@ const IDS := ["stone","concrete","steel"]
 const TINTS := ["ffbd78","e2e4e4","82d9fa"]
 const ENERGIES := [24192.0,241920.0]
 var models: Array[Tower] = []
-var rounds: Array[MeshInstance3D] = []
+const MAX_FLIGHTS := 32
+const DISTANCE := 4.5
+const SPEED := 24.0
+var flights: Array[Dictionary] = []
+var available := []
+var launched := 0
 var floors := 5
 var power := 0
 var top := true
@@ -31,13 +36,11 @@ func reset(show: bool) -> void:
 		var third := Label.new()
 		_label(third,Vector2.ZERO,480,20,TINTS[2])
 		cards.append(third)
-		rounds.append(shot)
-		for j in 2:
-			var model := MeshInstance3D.new()
-			model.mesh = shot.mesh
-			model.material_override = shot.material_override
-			add_child(model)
-			rounds.append(model)
+		shot.visible = false
+	for flight in flights:
+		_recycle(flight)
+	flights.clear()
+	launched = 0
 	schedule.active.clear()
 	for model in models:
 		model.free()
@@ -50,9 +53,7 @@ func reset(show: bool) -> void:
 		add_child(b)
 		b.setup(cache)
 		models.append(b)
-		rounds[k].visible = false
 	home = models[1]
-	firing = -1
 	shots = 0
 	stage = 0
 	pause = 0
@@ -77,7 +78,7 @@ func _camera() -> void:
 
 
 func _busy() -> bool:
-	return firing>=0 or not schedule.active.is_empty()
+	return not flights.is_empty() or not schedule.active.is_empty()
 
 
 func _pick(pixel: Vector2) -> bool:
@@ -99,48 +100,95 @@ func _pick(pixel: Vector2) -> bool:
 	return false
 
 
+func _rounds() -> Array:
+	if not available.is_empty():
+		return available.pop_back()
+	var group := []
+	for k in models.size():
+		var ball := MeshInstance3D.new()
+		ball.mesh = shot.mesh
+		ball.material_override = shot.material_override
+		add_child(ball)
+		group.append(ball)
+	return group
+
+
+func _recycle(flight: Dictionary) -> void:
+	for ball in flight.rounds:
+		ball.visible = false
+	available.append(flight.rounds)
+
+
 func _fire(i: int,p: Vector2) -> void:
-	if _busy():
-		return
-	selected = i
-	firing = i
-	contact = p
-	velocity = 24.0
-	energy = ENERGIES[power]
-	message = ""
-	cursor.visible = false
-	for k in 3:
-		var w := models[k].walls[i]
-		rounds[k].position = w.to_global(Vector3(p.x,p.y,4.8))
-		rounds[k].scale = Vector3.ONE*(0.32+0.13*power)
-		rounds[k].visible = w.live
 	dirty = true
+	if flights.size()>=MAX_FLIGHTS:
+		message = "Достигнут предел залпов в полёте (%d)" % MAX_FLIGHTS
+		return
+	var group := _rounds()
+	for k in models.size():
+		var w := models[k].walls[i]
+		var ball: MeshInstance3D = group[k]
+		ball.position = w.to_global(Vector3(p.x,p.y,Home.Slab.D+DISTANCE))
+		ball.scale = Vector3.ONE*(0.32+0.13*power)
+		ball.visible = w.live
+	flights.append({"wall":i,"point":p,"energy":ENERGIES[power],"left":DISTANCE,"rounds":group})
+	launched += 1
+	message = "Залп %d   ·   этаж %d" % [launched,i/2+1]
 
 
-func _contact() -> void:
+func _resolve_flight(flight: Dictionary) -> void:
 	shots += 1
 	var hits := 0
-	for k in 3:
-		var b := models[k]
-		if b.impact(firing,contact,energy):
+	for b in models:
+		if b.impact(flight.wall,flight.point,flight.energy):
 			hits += 1
 			schedule.wake(b)
-		rounds[k].visible = false
-	message = "Этаж %d     ·     попаданий %d / 3"%[firing/2+1,hits]
+	message = "Этаж %d     ·     попаданий %d / 3"%[flight.wall/2+1,hits]
+	_recycle(flight)
 
 
 func _physics_process(dt: float) -> void:
-	super._physics_process(dt)
-	if firing>=0:
-		rounds[1].position = shot.position+Vector3.RIGHT*spacing
-		rounds[2].position = shot.position+Vector3.RIGHT*spacing*2
+	# Step existing debris even when rounds are in flight. New impacts enqueue
+	# fragments for the next tick, preserving the M9 contact ordering.
+	if _busy():
+		schedule.step(dt)
+		# Flights have the same speed and distance, so arrivals are FIFO.
+		var finished := 0
+		for flight in flights:
+			var travel := minf(flight.left,SPEED*dt)
+			flight.left -= travel
+			if flight.left<=0:
+				finished += 1
+				_resolve_flight(flight)
+			else:
+				var motion := home.walls[flight.wall].basis.z*travel
+				for ball in flight.rounds:
+					ball.position -= motion
+		for i in finished:
+			flights.pop_front()
+		dirty = true
+	elif auto:
+		pause += 1
+		if pause>=80:
+			pause = 0
+			if stage<Tower.GUIDED.size():
+				_guide()
+			else:
+				auto = false
+				message = "Управление передано"
+				dirty = true
+	if dirty:
+		_report()
+		dirty = false
 
 
 func _guide() -> void:
-	if _busy() or stage>=Tower.GUIDED.size():
-		return
+	if stage>=Tower.GUIDED.size():
+		stage = 0
+	var count := launched
 	_fire((floors-1)*2+rear if top else rear,Tower.GUIDED[stage])
-	stage += 1
+	if launched>count:
+		stage += 1
 
 
 func _input(e: InputEvent) -> void:
@@ -153,17 +201,17 @@ func _input(e: InputEvent) -> void:
 				floors = 3 if k==KEY_3 else 5
 				reset(false)
 			KEY_1,KEY_2:
-				if not auto and not _busy():
+				if not auto:
 					power = k-KEY_1
 			KEY_D,KEY_B:
 				top = k==KEY_D
 				reset(true)
 			KEY_H: reset(false)
 			KEY_SPACE:
-				if not auto:
-					_guide()
+				auto = false
+				_guide()
 			KEY_F:
-				if not _busy() and not auto:
+				if not auto:
 					rear = 1-rear
 					_camera()
 			KEY_R:
@@ -173,23 +221,25 @@ func _input(e: InputEvent) -> void:
 						if w.live:
 							w.overlay(debug)
 		dirty = true
-	if auto:
-		return
 	if e is InputEventMouseMotion:
 		if e.button_mask & MOUSE_BUTTON_MASK_RIGHT:
 			angle = clampf(angle-e.relative.x*0.005,-0.52,0.52)
 			pitch = clampf(pitch+e.relative.y*0.005,0.03,0.47)
 			_camera()
-		elif not _busy():
+		else:
 			_pick(e.position)
 	if e is InputEventMouseButton and e.pressed and e.button_index==MOUSE_BUTTON_LEFT:
-		if not _busy() and _pick(e.position):
+		if _pick(e.position):
+			auto = false
 			_fire(selected,aim)
+		else:
+			message = "Выберите целый участок фасада   ·   F — другая сторона"
+			dirty = true
 
 
 func _report() -> void:
 	var mode := "ПОКАЗ" if auto else ("ДИНАМИКА" if _busy() else "ПОКОЙ")
-	header.text = "FABRIC     /     %s          %s          %.2f кДж          Залпов  %d" % ["3 ЭТАЖА" if floors==3 else "5 ЭТАЖЕЙ",mode,ENERGIES[power]/1000,shots]
+	header.text = "FABRIC     /     %s          %s          %.2f кДж          Залпов  %d     ·     В полёте  %d" % ["3 ЭТАЖА" if floors==3 else "5 ЭТАЖЕЙ",mode,ENERGIES[power]/1000,launched,flights.size()]
 	var samples := []
 	var active := 0
 	for k in 3:
@@ -207,5 +257,5 @@ func _report() -> void:
 	info.text = "%s      ·      Движущихся обломков  %d     ·     Вторичных контактов   %d  /  %d  /  %d" % [
 		message if message!="" else "Три независимые конструкции",active,models[0].contacts,models[1].contacts,models[2].contacts]
 	helper.text = "3 / 5   этажность      1 / 2   энергия      D   серия по верхнему этажу      B   серия по первому этажу"
-	status = JSON.stringify({"samples":samples,"shots":shots,"stage":stage,"auto":auto,"active":active,
+	status = JSON.stringify({"samples":samples,"shots":shots,"launched":launched,"flights":flights.size(),"stage":stage,"auto":auto,"active":active,
 		"busy":_busy(),"floors":floors,"power":power,"top":top,"target":[target.x,target.y]})
