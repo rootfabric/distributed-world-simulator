@@ -1,0 +1,213 @@
+{
+  "head": "0dedd7060837ef77b82c6766f97771e5eb602a03",
+  "engine": "Godot Engine v4.7.1.stable.double.custom_build.a13da4feb (2026-07-13 21:00:28 UTC)",
+  "commands": [
+    {
+      "log": "before1.txt",
+      "head": "0a7ebfdb3845a845a663afdd292a6c8d373b4616",
+      "exit": 0,
+      "command": "GODOT_BIN --headless --fixed-fps 60 --path . --quit-after 30000 --log-file artifacts/volley/before1.log --script res://tests/research/fabric_planet/volley_bench_test.gd",
+      "env": {
+        "BREAKPOINT_RUNTIME_DISABLED": "1"
+      }
+    },
+    {
+      "log": "before2.txt",
+      "head": "0a7ebfdb3845a845a663afdd292a6c8d373b4616",
+      "exit": 0,
+      "command": "GODOT_BIN --headless --fixed-fps 60 --path . --quit-after 30000 --log-file artifacts/volley/before2.log --script res://tests/research/fabric_planet/volley_bench_test.gd",
+      "env": {
+        "BREAKPOINT_RUNTIME_DISABLED": "1"
+      }
+    },
+    {
+      "log": "before3.txt",
+      "head": "0a7ebfdb3845a845a663afdd292a6c8d373b4616",
+      "exit": 0,
+      "command": "GODOT_BIN --headless --fixed-fps 60 --path . --quit-after 30000 --log-file artifacts/volley/before3.log --script res://tests/research/fabric_planet/volley_bench_test.gd",
+      "env": {
+        "BREAKPOINT_RUNTIME_DISABLED": "1"
+      }
+    },
+    {
+      "log": "before4.txt",
+      "head": "0a7ebfdb3845a845a663afdd292a6c8d373b4616",
+      "exit": 0,
+      "command": "GODOT_BIN --headless --fixed-fps 60 --path . --quit-after 30000 --log-file artifacts/volley/before4.log --script res://tests/research/fabric_planet/volley_bench_test.gd",
+      "env": {
+        "BREAKPOINT_RUNTIME_DISABLED": "1"
+      }
+    },
+    {
+      "log": "before5.txt",
+      "head": "0a7ebfdb3845a845a663afdd292a6c8d373b4616",
+      "exit": 0,
+      "command": "GODOT_BIN --headless --fixed-fps 60 --path . --quit-after 30000 --log-file artifacts/volley/before5.log --script res://tests/research/fabric_planet/volley_bench_test.gd",
+      "env": {
+        "BREAKPOINT_RUNTIME_DISABLED": "1"
+      }
+    },
+    {
+      "log": "after1.txt",
+      "head": "0dedd7060837ef77b82c6766f97771e5eb602a03",
+      "exit": 0,
+      "command": "GODOT_BIN --headless --fixed-fps 60 --path . --quit-after 30000 --log-file artifacts/volley/after1.log --script res://tests/research/fabric_planet/volley_bench_test.gd",
+      "env": {
+        "BREAKPOINT_RUNTIME_DISABLED": "1"
+      }
+    },
+    {
+      "log": "after2.txt",
+      "head": "0dedd7060837ef77b82c6766f97771e5eb602a03",
+      "exit": 0,
+      "command": "GODOT_BIN --headless --fixed-fps 60 --path . --quit-after 30000 --log-file artifacts/volley/after2.log --script res://tests/research/fabric_planet/volley_bench_test.gd",
+      "env": {
+        "BREAKPOINT_RUNTIME_DISABLED": "1"
+      }
+    },
+    {
+      "log": "after3.txt",
+      "head": "0dedd7060837ef77b82c6766f97771e5eb602a03",
+      "exit": 0,
+      "command": "GODOT_BIN --headless --fixed-fps 60 --path . --quit-after 30000 --log-file artifacts/volley/after3.log --script res://tests/research/fabric_planet/volley_bench_test.gd",
+      "env": {
+        "BREAKPOINT_RUNTIME_DISABLED": "1"
+      }
+    },
+    {
+      "log": "after4.txt",
+      "head": "0dedd7060837ef77b82c6766f97771e5eb602a03",
+      "exit": 0,
+      "command": "GODOT_BIN --headless --fixed-fps 60 --path . --quit-after 30000 --log-file artifacts/volley/after4.log --script res://tests/research/fabric_planet/volley_bench_test.gd",
+      "env": {
+        "BREAKPOINT_RUNTIME_DISABLED": "1"
+      }
+    },
+    {
+      "log": "after5.txt",
+      "head": "0dedd7060837ef77b82c6766f97771e5eb602a03",
+      "exit": 0,
+      "command": "GODOT_BIN --headless --fixed-fps 60 --path . --quit-after 30000 --log-file artifacts/volley/after5.log --script res://tests/research/fabric_planet/volley_bench_test.gd",
+      "env": {
+        "BREAKPOINT_RUNTIME_DISABLED": "1"
+      }
+    },
+    {
+      "log": "volley.txt",
+      "head": "0dedd7060837ef77b82c6766f97771e5eb602a03",
+      "exit": 0,
+      "command": "GODOT_BIN --headless --fixed-fps 60 --path . --quit-after 30000 --log-file artifacts/volley/volley.log --script res://tests/research/fabric_planet/volley_test.gd",
+      "env": {
+        "BREAKPOINT_RUNTIME_DISABLED": "1"
+      }
+    },
+    {
+      "log": "patch.txt",
+      "head": "0dedd7060837ef77b82c6766f97771e5eb602a03",
+      "exit": 0,
+      "command": "GODOT_BIN --headless --fixed-fps 60 --path . --quit-after 30000 --log-file artifacts/volley/patch.log --script res://tests/research/fabric_planet/patch_test.gd",
+      "env": {
+        "BREAKPOINT_RUNTIME_DISABLED": "1"
+      }
+    },
+    {
+      "log": "sheet.txt",
+      "head": "0dedd7060837ef77b82c6766f97771e5eb602a03",
+      "exit": 0,
+      "command": "GODOT_BIN --headless --fixed-fps 60 --path . --quit-after 30000 --log-file artifacts/volley/sheet.log --script res://tests/research/fabric_planet/sheet_test.gd",
+      "env": {
+        "BREAKPOINT_RUNTIME_DISABLED": "1"
+      }
+    },
+    {
+      "log": "layers.txt",
+      "head": "0dedd7060837ef77b82c6766f97771e5eb602a03",
+      "exit": 0,
+      "command": "GODOT_BIN --headless --fixed-fps 60 --path . --quit-after 30000 --log-file artifacts/volley/layers.log --script res://tests/research/fabric_planet/layers_test.gd",
+      "env": {
+        "BREAKPOINT_RUNTIME_DISABLED": "1"
+      }
+    },
+    {
+      "log": "salvo.txt",
+      "head": "0dedd7060837ef77b82c6766f97771e5eb602a03",
+      "exit": 0,
+      "command": "GODOT_BIN --headless --fixed-fps 60 --path . --quit-after 30000 --log-file artifacts/volley/salvo.log --script res://tests/research/fabric_planet/salvo_test.gd",
+      "env": {
+        "BREAKPOINT_RUNTIME_DISABLED": "1"
+      }
+    },
+    {
+      "log": "breach.txt",
+      "head": "0dedd7060837ef77b82c6766f97771e5eb602a03",
+      "exit": 0,
+      "command": "GODOT_BIN --headless --fixed-fps 60 --path . --quit-after 30000 --log-file artifacts/volley/breach.log --script res://tests/research/fabric_planet/breach_test.gd",
+      "env": {
+        "BREAKPOINT_RUNTIME_DISABLED": "1"
+      }
+    },
+    {
+      "log": "masonry.txt",
+      "head": "0dedd7060837ef77b82c6766f97771e5eb602a03",
+      "exit": 0,
+      "command": "GODOT_BIN --headless --fixed-fps 60 --path . --quit-after 30000 --log-file artifacts/volley/masonry.log --script res://tests/research/fabric_planet/masonry_test.gd",
+      "env": {
+        "BREAKPOINT_RUNTIME_DISABLED": "1"
+      }
+    },
+    {
+      "log": "mono.txt",
+      "head": "0dedd7060837ef77b82c6766f97771e5eb602a03",
+      "exit": 0,
+      "command": "GODOT_BIN --headless --fixed-fps 60 --path . --quit-after 30000 --log-file artifacts/volley/mono.log --script res://tests/research/fabric_planet/mono_test.gd",
+      "env": {
+        "BREAKPOINT_RUNTIME_DISABLED": "1"
+      }
+    },
+    {
+      "log": "rock.txt",
+      "head": "0dedd7060837ef77b82c6766f97771e5eb602a03",
+      "exit": 0,
+      "command": "GODOT_BIN --headless --fixed-fps 60 --path . --quit-after 30000 --log-file artifacts/volley/rock.log --script res://tests/research/fabric_planet/rock_test.gd",
+      "env": {
+        "BREAKPOINT_RUNTIME_DISABLED": "1"
+      }
+    },
+    {
+      "log": "mcp.txt",
+      "head": "0dedd7060837ef77b82c6766f97771e5eb602a03",
+      "exit": 0,
+      "command": "node artifacts/volley/mcp.cjs",
+      "env": {
+        "BREAKPOINT_RUNTIME_PORT": "9516"
+      }
+    }
+  ],
+  "sha256": {
+    "comparison.json": "dbb6c819335f9ee7795405b9c6c98ab54556eea0e5e5c3800c51343a8301b2ae",
+    "before1.txt": "90601eacdcfcce24c506ef27de2ec7f9c137bd3c2d2131b1ef4c451176369014",
+    "before2.txt": "ae25eec13004da606f37e5ed72855ebedc1419bf38ccb02c077b0261ab835529",
+    "before3.txt": "7aa887f74054040083157a6bfa1b41dbd35e3991b9645d840cbac64f56fce6d9",
+    "before4.txt": "ec9b41aef5253f28068ecdca51a2f95d578adf04a7e7d81984100d0221f9d68f",
+    "before5.txt": "e7dcb3871ef47bbcd949f8195eea2c9273da0599cf945a7a8b21173ebc32be31",
+    "after1.txt": "eff54fe08f2a1c2191c8b7b0fe71ce72ccd9e92caf586d17c9e930e1cb6a4f85",
+    "after2.txt": "a55bbd38480bcbb71bcde95f76068ef316630cd551d30b9bf332633548ea5ba3",
+    "after3.txt": "7ea76fe18509eded0a6e3deb1f9afc03f6c07e14cf857d5a8fd8ea3acafd974a",
+    "after4.txt": "ee2c3b47464aaa13c07a551902baaa8d9633bfa519ce53f697d31b197802ad53",
+    "after5.txt": "5c45872e86bfb97c2f3ac0f5c76e03a207737a85b766a04043072c40890497a5",
+    "volley.txt": "933bc275e895161cb229d6e81404250ee41108845c5e149926fec9e736c7afb2",
+    "patch.txt": "70c7ff67fdd5a579d799fd5637feb41f57d854b56f9db7c228fbe91ba6bc6502",
+    "sheet.txt": "6de97bbf1979a3f4cdfcd6d85c2c5a633897f8a0f28f6c698d626a077ba50167",
+    "layers.txt": "d21e88406451bb8f44b2171db04849655e2812557d5db86d3ae1b05d0b8fae08",
+    "salvo.txt": "1eaf2e812d7a4682cb6983c65f50696a0a4aada4cb2ca68e15acb2dbe91bf118",
+    "breach.txt": "bc908aa43d226da331abf7ed094540ec885e77097748ac8e3fb3731762873fb1",
+    "masonry.txt": "760bae4d3f5501a8365bbf3c7d81505588ce22523af1384afde05ffd591f272e",
+    "mono.txt": "227c31d981adda81d02fc7c5e931f11f3683dba2363bfb5134bf2755cd9c0dd5",
+    "rock.txt": "137e674e6c2d842f5b95b8dec4ad60ec1af0dfde9dc6112f1d7cbc74681165e9",
+    "mcp.txt": "183d7114bf4ee511a1f4286dba61dad32663fe4c1008e65e73dcd14643e8701c",
+    "near.png": "429ac6b62a23430c215b7c1b8f6ef365fa84d9f868a3fe2eb35646ab2c2ea124",
+    "spread.png": "c8bae54ecaf81cb4dc064136343af6e7a7e562c69dcaa091502368f05836526e",
+    "bore.png": "bd4f47f5c12d46433c5f12a7ce4b6c9ad401dcd85e6862f0c5684ea98b1b000f",
+    "mcp.cjs": "a74ac4a56c78bc9067f5f5af75d18fc8bae03e3dc3a17d8556887357ad076513"
+  }
+}
