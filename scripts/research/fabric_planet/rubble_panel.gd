@@ -231,7 +231,7 @@ func compile_piece(_parts: Array,centroid: Vector3,tint: Color,_torn: bool):
 			# The signed high bits encode a bin, including reverse dents.
 			ranges[i] = Slab.L+16*roundi(s.offset.get(i,0.0)/0.05)
 		else:
-			ranges[i] = clampi(roundi((Slab.L-s.depth[i])/4.0)*4,1,Slab.L)
+			ranges[i] = maxi(1,floori((Slab.L-s.depth[i])/3.0)*3)
 	for box in Slab.pack(ranges,true):
 		if s is Steel:
 			box.position.z = -roundi(box.position.z/Slab.DZ)*0.05

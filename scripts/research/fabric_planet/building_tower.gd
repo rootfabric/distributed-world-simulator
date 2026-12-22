@@ -196,7 +196,10 @@ func _stroke() -> float:
 # and forth by penetration correction even with negligible velocity.
 func _trapped(g: Dictionary) -> bool:
 	var body: RigidBody3D = g.body
-	if debris.frames<240 or g.touch<2 or body.linear_velocity.length_squared()>0.09:
+	# Many support shapes now share one StaticBody3D. Require a tighter
+	# positional bound and a real upward contact for a single static body.
+	var single: bool = g.touch==1 and g.has("panel")
+	if debris.frames<240 or (g.touch<2 and not single) or body.linear_velocity.length_squared()>0.09:
 		g.trapped = 0
 		return false
 	# Small chips can roll in place between two larger static surfaces.
@@ -205,12 +208,19 @@ func _trapped(g: Dictionary) -> bool:
 	if not g.get("trapped",0):
 		g.anchor_pose = body.transform
 	var origin: Transform3D = g.anchor_pose
-	if body.position.distance_to(origin.origin)>(0.06 if chip else 0.24) or (
+	if body.position.distance_to(origin.origin)>(0.06 if chip or single else 0.24) or (
 			not chip and body.quaternion.angle_to(origin.basis.get_rotation_quaternion())>0.72):
 		g.trapped = 0
 		return false
 	g.trapped += 1
 	if g.trapped<(60 if chip else 120) or body.angular_velocity.length_squared()>0.25:
+		return false
+	if single:
+		var state := PhysicsServer3D.body_get_direct_state(body.get_rid())
+		if state!=null:
+			for i in state.get_contact_count():
+				if state.get_contact_local_normal(i).y>0.7 and state.get_contact_collider_object(i) is StaticBody3D:
+					return true
 		return false
 	var supports := 0
 	for other in body.get_colliding_bodies():
