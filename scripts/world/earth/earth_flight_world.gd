@@ -137,9 +137,15 @@ func _process(_delta: float) -> void:
 	)
 	if OS.get_environment("DWS_EARTH_MVP") == "1":
 		const Site = preload("res://scripts/world/moon_range/site.gd")
-		var offset: Vector3 = surface_center_direction * (Site.SEPARATION-Site.EARTH_SITE_RADIUS) - absolute_eye
+		var offset: Vector3 = surface_center_direction * Site.SEPARATION - absolute_eye
 		var disc := frame.transposed()*offset.normalized()
-		_sky_environment.sky.sky_material.set_shader_parameter("moon_disc",Vector4(disc.x,disc.y,disc.z,Site.MOON_RADIUS/offset.length()))
+		var sky := _sky_environment.sky.sky_material as ShaderMaterial
+		var anchor := Basis(surface_east,surface_center_direction,-surface_north)
+		var to_site := Site.TURN * anchor.transposed() * frame
+		sky.set_shader_parameter("moon_disc",Vector4(disc.x,disc.y,disc.z,Site.MOON_RADIUS/offset.length()))
+		sky.set_shader_parameter("moon_frame",Site.Chart.SITE * to_site)
+		sky.set_shader_parameter("moon_light",to_site.transposed()*Site.SUN.normalized())
+		sky.set_shader_parameter("pixel_angle",2.*tan(deg_to_rad(camera.fov)*.5)/get_viewport().get_visible_rect().size.y)
 	_surface.update_surface(frame, eye, ground, _solar_direction, phase)
 	if _dig_material != null:
 		_project_dig_surface(absolute_eye, frame)

@@ -10,12 +10,17 @@ const G := 1.62
 const SEPARATION := 384400000.
 const EARTH_SITE_RADIUS := 6371969.
 const MOON_RADIUS := Chart.MOON_RADIUS
-const GAP := SEPARATION - EARTH_SITE_RADIUS - MOON_RADIUS
+const SUN := Vector3(-.55,.64,.47)
 const TURN := Basis(Vector3.RIGHT,Vector3.DOWN,Vector3.FORWARD)
 
 
-static func opposite(pos: Vector3) -> Vector3:
-	return TURN*pos + Vector3.UP*GAP
+static func gap(datum: float) -> float:
+	# The landing apron is on the DEM, not on the mean-radius sphere.
+	return SEPARATION - EARTH_SITE_RADIUS - datum
+
+
+static func opposite(pos: Vector3, datum: float) -> Vector3:
+	return TURN*pos + Vector3.UP*gap(datum)
 
 const PAD := Vector3(-16,0,-6)
 

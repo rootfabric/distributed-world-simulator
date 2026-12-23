@@ -64,7 +64,7 @@ func render(camera: Camera3D, dt: float) -> float:
 	var frame := Basis(east,up,east.cross(up))
 	var base := surface.get_surface_height(up)
 	var height := radial.length() - Surface.MOON_RADIUS - base
-	var sun := SITE * Vector3(-.55,.64,.47).normalized()
+	var sun := SITE * preload("site.gd").SUN.normalized()
 	surface.transform = Transform3D(SITE.transposed()*frame,eye)
 	var nearby := eye.length() < 3000.
 	for i in range(1,surface.materials.size()):

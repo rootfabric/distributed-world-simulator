@@ -36,6 +36,11 @@ var _swing_at := 0
 const MoonView = preload("res://scripts/world/moon_range/view.gd")
 var _moon_view: MoonView
 var _camera_moon := false
+var _cruising := false
+var _cruise_speed := 0.
+var _base_fov := 70.
+var _zoom := 1.
+const MOON_ARRIVAL := MoonSite.PAD + Vector3.UP*2.5
 var _frame_start := 0
 var _peak_interval := 0
 var _peak_altitude := 0.
@@ -295,14 +300,27 @@ func _input(event: InputEvent) -> void:
 			return
 	if _flight == null or not local_input_enabled or not _mvp_spectator_enabled:
 		return
+	if event is InputEventKey and event.pressed and not event.echo and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+		if event.physical_keycode == KEY_M and not _camera_moon:
+			_aim_moon(false)
+			get_viewport().set_input_as_handled()
+			return
+		if event.physical_keycode == KEY_Z:
+			_set_zoom(1. if _zoom > 1. else 12.)
+			get_viewport().set_input_as_handled()
+			return
+		if event.physical_keycode in [KEY_W,KEY_A,KEY_S,KEY_D,KEY_Q,KEY_E,KEY_SPACE,KEY_CTRL]:
+			_cruising = false
 	if event is InputEventMouseButton and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		if event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
 			if event.pressed:
 				var amount := absf(event.factor) if event.factor != 0.0 else 1.0
+				_cruising = false
 				_flight.adjust_speed(amount if event.button_index == MOUSE_BUTTON_WHEEL_UP else -amount)
 			get_viewport().set_input_as_handled()
 	elif event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
-		_flight.turn(event.relative)
+		if not _cruising:
+			_flight.turn(event.relative/_zoom)
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("level_horizon"):
 		get_viewport().set_input_as_handled()
@@ -352,13 +370,65 @@ func _seeing_moon() -> bool:
 	return _camera_moon if _mvp_spectator_enabled else _on_moon()
 
 
+func _moon_datum() -> float:
+	return m3_multiplayer_client_runtime.moon_soil.map.datum
+
+
+func _set_zoom(factor: float) -> void:
+	_zoom = factor
+	_flight.fov = rad_to_deg(2.*atan(tan(deg_to_rad(_base_fov)*.5)/factor))
+
+
+func _aim_moon(launch: bool) -> void:
+	var target := MoonSite.opposite(MOON_ARRIVAL,_moon_datum())
+	var direction := _flight.position.direction_to(target)
+	_flight.basis = Basis.looking_at(direction,Vector3.BACK)
+	_cruising = launch
+	_cruise_speed = 0.
+	if launch:
+		_set_zoom(1.)
+
+
+func _advance_cruise(delta: float) -> void:
+	var target := _lunar_anchor().affine_inverse()*MOON_ARRIVAL if _camera_moon else MoonSite.opposite(MOON_ARRIVAL,_moon_datum())
+	var remaining := target-_flight.position
+	var distance := remaining.length()
+	var dt := minf(delta,.1)
+	# Ramp up, then brake continuously down to walking speed. Use the same
+	# camera travel and frame crossing as manual flight, including the last metre.
+	_cruise_speed = minf(minf(_cruise_speed+dt*1500000.,FreeCamera.MAX_SPEED),maxf(1.,distance*.85))
+	var stride := remaining.limit_length(_cruise_speed*dt)
+	var local := _flight.basis.transposed()*stride
+	_flight.travel(Vector3(local.x,local.y,-local.z))
+	_cross_space()
+	if _camera_moon and distance < 85.:
+		var pitch := lerpf(-.22,-PI*.5,smoothstep(3.,85.,distance))
+		_flight.basis = _lunar_anchor().basis.transposed()*Basis(Vector3.RIGHT,pitch)
+	if distance <= _cruise_speed*dt:
+		_cruising = false
+		_cruise_speed = 0.
+
+
+func _moon_vector(camera: Camera3D) -> Vector3:
+	if _seeing_moon():
+		return _moon_view.to_global(m3_multiplayer_client_runtime.moon_soil.map.center)-camera.global_position
+	return _range.to_global(Vector3.UP*(MoonSite.SEPARATION-MoonSite.EARTH_SITE_RADIUS))-camera.global_position
+
+
+func _moon_distance(camera: Camera3D) -> float:
+	if _seeing_moon():
+		return m3_multiplayer_client_runtime.moon_soil.map.distance(_moon_view.to_local(camera.global_position))
+	var p := _range.to_local(camera.global_position)
+	return m3_multiplayer_client_runtime.moon_soil.map.distance(MoonSite.opposite(p,_moon_datum()))
+
+
 func _cross_space() -> void:
 	if not _mvp_spectator_enabled or _flight == null:
 		return
 	var anchor := _lunar_anchor()
 	var world := anchor*_flight.transform if _camera_moon else _flight.transform
-	if world.origin.y > MoonSite.GAP*.5:
-		world.origin = MoonSite.opposite(world.origin)
+	if world.origin.y > MoonSite.gap(_moon_datum())*.5:
+		world.origin = MoonSite.opposite(world.origin,_moon_datum())
 		world.basis = MoonSite.TURN*world.basis
 		_camera_moon = not _camera_moon
 		_flight.transform = anchor.affine_inverse()*world if _camera_moon else world
@@ -408,7 +478,9 @@ func _process(delta: float) -> void:
 			_peak_altitude = _rendered_altitude
 		_intervals.append(now-_frame_start)
 		_frame_start = now
-	if _flight != null and _mvp_spectator_enabled and local_input_enabled and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+	if _cruising and _mvp_spectator_enabled:
+		_advance_cruise(delta)
+	elif _flight != null and _mvp_spectator_enabled and local_input_enabled and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		_flight.fly(delta)
 		_cross_space()
 	super._process(delta)
@@ -926,7 +998,7 @@ func register_runtime_commands(registry, owner_id: String) -> void:
 		}, _house_status)
 		_register_command(registry, owner_id, {
 			"id": "earth.spectator", "aliases":["spec"], "category": "character", "description": "Свободная камера над Землёй и Луной",
-			"usage": "earth.spectator [status|on|off|moon|earth|move <right> <up> <forward>]"
+			"usage": "earth.spectator [status|on|off|aim moon|fly moon|stop|zoom 1/12|moon|earth|move <right> <up> <forward>]"
 		}, _command_free_camera)
 		_register_command(registry, owner_id, {
 			"id": "inventory.pack", "category": "inventory", "description": "Рюкзак и быстрый доступ",
@@ -1408,7 +1480,7 @@ func _observer_positions(camera: Camera3D) -> PackedVector3Array:
 		eye = _lunar_anchor()*eye
 	if _on_moon():
 		body = _lunar_anchor()*body
-	var target := MoonSite.opposite(body) if _seeing_moon() != _on_moon() else body
+	var target := MoonSite.opposite(body,_moon_datum()) if _seeing_moon() != _on_moon() else body
 	return PackedVector3Array([eye,body,target])
 
 
@@ -1458,6 +1530,11 @@ func _refresh_range_hud() -> void:
 		item = "Проба    %d кг   ·   %d м/с   ·   %d Дж" % [Probe.TestRange.WEIGHT[n],Probe.TestRange.SPEED[n],Probe.energy(n)]
 	if Time.get_ticks_msec() < _probe_until:
 		peer_text = _probe_notice
+	if _moon_view != null:
+		_range_hud.navigation(camera,_moon_vector(camera),_moon_distance(camera),_mvp_spectator_enabled)
+	_range_hud.cruising = _cruising
+	_range_hud.cruise_speed = _cruise_speed
+	_range_hud.magnification = _zoom
 	_range_hud.lunar = _seeing_moon()
 	_range_hud.player_moon = _on_moon()
 	_range_hud.operator = _is_operator()
@@ -1484,7 +1561,10 @@ func _set_mvp_spectator_enabled(enabled: bool) -> void:
 		_camera_moon = _on_moon()
 		_flight_frame.position = Vector3.ZERO
 		_flight.enter(char1_avatar_presentation, earth_explorer.get_camera(), _range.anchor, earth_world)
+		_base_fov = _flight.fov
+		_zoom = 1.
 	else:
+		_cruising = false
 		char1_avatar_presentation.visible = true
 		set_char1_camera_third_person(_char1_third_person)
 	_mvp_spectator_enabled = enabled
@@ -1517,11 +1597,24 @@ func _command_free_camera(args: Array[String]) -> Dictionary:
 	var op := "status" if args.is_empty() else args[0]
 	match op:
 		"timing": return _time_frames(args)
+		"aim","fly":
+			if args.size() != 2 or args[1] != "moon" or _seeing_moon():
+				return {"success":false,"output":"С Земли используйте spec aim moon или spec fly moon"}
+			_set_mvp_spectator_enabled(true)
+			_aim_moon(op == "fly")
+		"zoom":
+			if not _mvp_spectator_enabled or args.size() != 2 or args[1] not in ["1","12"]:
+				return {"success":false,"output":"spec zoom 1 | spec zoom 12"}
+			_set_zoom(args[1].to_float())
+		"stop":
+			_cruising = false
 		"moon","earth":
 			if args.size() > 1 and (op != "moon" or args.size() not in [3,4] or not _valid_lunar_coordinates(args)
 					or (args.size() == 4 and absf(args[3].to_float()) > 150000000.)):
 				return {"success":false,"error_code":"SPECTATOR_BAD_DESTINATION","output":"spec moon <lat> <lon> [height]"}
 			_set_mvp_spectator_enabled(true)
+			_cruising = false
+			_set_zoom(1.)
 			_camera_moon = op == "moon"
 			_flight.position = Vector3(-30,8,6) if _camera_moon else Vector3(-5,7,5)
 			_flight.basis = Basis(Vector3.RIGHT,-.33)
@@ -1544,6 +1637,7 @@ func _command_free_camera(args: Array[String]) -> Dictionary:
 			for axis in args.slice(1):
 				if not axis.is_valid_float() or not is_finite(axis.to_float()) or absf(axis.to_float()) > MoonSite.SEPARATION:
 					return {"success": false, "error_code": "SPECTATOR_BAD_DISTANCE"}
+			_cruising = false
 			_flight.travel(Vector3(args[1].to_float(), args[2].to_float(), args[3].to_float()))
 			_cross_space()
 		"status": pass
@@ -1555,13 +1649,15 @@ func _command_free_camera(args: Array[String]) -> Dictionary:
 	var camera := points[0]
 	var body := points[1]
 	var details := {"active": _mvp_spectator_enabled and active == _flight,
+		"cruising":_cruising,"zoom":_zoom,"fov":_flight.fov,
+		"moon_distance_m":_moon_distance(active),"moon_center_m":_moon_vector(active).length(),
 		"view_world":"moon" if _seeing_moon() else "earth","player_world":"moon" if _on_moon() else "earth",
 		"teleport": m3_multiplayer_client_runtime.last_teleport,
 		"forward": _vector_to_array(-_flight.basis.z), "up": _vector_to_array(_flight.basis.y),
 		"body": _vector_to_array(body), "camera": _vector_to_array(camera),
 		"third_person": _char1_third_person, "posts": _range.post_count,
 		"body_visible": char1_avatar_presentation.is_visible_in_tree(),
-		"speed_mps": _flight.speed_mps(), "clearance_m": _flight.clearance_m,
+		"speed_mps": _cruise_speed if _cruising else _flight.speed_mps(), "clearance_m": _flight.clearance_m,
 		"distance_m": camera.distance_to(points[2])}
 	return {"success": true, "details": details, "output": JSON.stringify(details)}
 
