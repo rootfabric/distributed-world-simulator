@@ -1,0 +1,73 @@
+extends "res://tests/characters/test_avatar_grip_graph.gd"
+
+const Buildings = preload("res://scripts/world/earth/earth_buildings.gd")
+const Car = preload("res://scripts/research/vehicles/earth_kart.gd")
+const SHOVEL := "item/grip/shovel/1"
+
+
+func _initialize() -> void:
+	OS.set_environment("DWS_EARTH_MVP","1")
+	OS.unset_environment("DWS_EARTH_TEST_START")
+	OS.unset_environment("DWS_DUEL")
+	_run.call_deferred()
+
+
+func _run() -> void:
+	_check(graph.setup("authority/border",1,{"playable_sandbox":true,"grip_fixtures":true}).success,"setup")
+	for player in ["a","b"]:
+		graph.ensure_player(player)
+	_act("a","item.pickup",{"item_id":SHOVEL})
+	var server := Buildings.new()
+	root.add_child(server)
+	server.setup(true)
+	var soil := Buildings.Excavation.new()
+	server.bind_terrain(soil)
+	server.enable_objects()
+	Buildings.Movement.earth_floor = soil
+	await physics_frame
+	await physics_frame
+	for x in [-5.0,-6.0]:
+		var car := Car.new()
+		root.add_child(car)
+		car.state.x = x
+		for i in 300:
+			car.step(5)
+			if car.state.z > 23.0:
+				break
+		print("x=",x," z=",car.state.z," stops=",car.stops)
+		if x==-5:
+			_check(car.stops>0 and car.state.z>18.45 and car.state.z<18.8,"old lane blocked")
+		else:
+			_check(car.stops==0 and car.state.z>23.0,"new lane open")
+			for i in 240:
+				car.step(Car.STOP)
+				if absf(car.state.s)<0.001:
+					break
+			for i in 300:
+				car.step(3)
+				if car.state.z<17:
+					break
+			print("return z=",car.state.z," stops=",car.stops)
+			_check(car.stops==0 and car.state.z<17,"return")
+		car.free()
+	for x in [-7.6,-4.4]:
+		var p := Vector3(x,0,4)
+		for i in 200:
+			p=Buildings.Movement.slide_walls(p,p+Vector3.BACK*.1)
+		_check(p.z>23.9,"walk on both sides")
+		print("walk x=",x," z=",p.z)
+	OS.set_environment("DWS_DUEL","1")
+	OS.unset_environment("DWS_KART_START")
+	var fleet := preload("res://scripts/research/vehicles/earth_fleet.gd").new()
+	root.add_child(fleet)
+	fleet.start(null)
+	for i in 2:
+		var s := fleet.cars[i].rig.state
+		print("duel ",i," x=",s.x," z=",s.z," yaw=",s.h)
+		_check(abs(s.x-(-5.0 if i==0 else 5.0))<.0001 and abs(s.z-1.85)<.0001,"duel position")
+		_check(abs(abs(s.h)-(0.0 if i==0 else PI))<.0001,"duel heading")
+	fleet.free()
+	Buildings.Movement.earth_floor = null
+	server.free()
+	print("ROUTES failures=",failures)
+	quit(int(failures>0))

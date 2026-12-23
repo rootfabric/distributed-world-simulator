@@ -1,0 +1,4 @@
+7617eeb5c91df13fe88a4ec0fe4f2e286ac6d319
+straddling
+[('region/user1/a', 4, {'x': -3.9763499599999985, 'y': 0.0, 'z': 19.186576399999925}), ('region/user1/b', 3, {'x': -3.996402480000008, 'y': 0.0, 'z': 20.91178617999996})]
+AssertionError: {'operation_id': 'operation/m4/b/grip-give/async/33720/83931/1054', 'status': 'REJECTED', 'error_code': 'ITEM_INTERACTION_OCCLUDED'}

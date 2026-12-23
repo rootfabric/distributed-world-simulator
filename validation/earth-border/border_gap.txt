@@ -1,0 +1,32 @@
+Godot Engine v4.7.1.stable.double.custom_build.a13da4feb (2026-07-13 21:00:28 UTC) - https://godotengine.org
+
+ERROR: grip.give ITEM_INTERACTION_OCCLUDED
+   at: VariantUtilityFunctions::push_error (core\variant\variant_utility.cpp:1023)
+   GDScript backtrace (most recent call first):
+       [0] _check (res://tests/characters/test_avatar_grip_graph.gd:22)
+       [1] _act (res://tests/characters/test_avatar_grip_graph.gd:28)
+       [2] _run (res://artifacts/verify-border-66cea713f/border_gap.gd:38)
+ERROR: single revision
+   at: VariantUtilityFunctions::push_error (core\variant\variant_utility.cpp:1023)
+   GDScript backtrace (most recent call first):
+       [0] _check (res://tests/characters/test_avatar_grip_graph.gd:22)
+       [1] _act (res://tests/characters/test_avatar_grip_graph.gd:33)
+       [2] _run (res://artifacts/verify-border-66cea713f/border_gap.gd:38)
+ERROR: pass
+   at: VariantUtilityFunctions::push_error (core\variant\variant_utility.cpp:1023)
+   GDScript backtrace (most recent call first):
+       [0] _check (res://tests/characters/test_avatar_grip_graph.gd:22)
+       [1] _run (res://artifacts/verify-border-66cea713f/border_gap.gd:39)
+ERROR: grip.give PLAYER_PERMISSION_DENIED
+   at: VariantUtilityFunctions::push_error (core\variant\variant_utility.cpp:1023)
+   GDScript backtrace (most recent call first):
+       [0] _check (res://tests/characters/test_avatar_grip_graph.gd:22)
+       [1] _act (res://tests/characters/test_avatar_grip_graph.gd:28)
+       [2] _run (res://artifacts/verify-border-66cea713f/border_gap.gd:47)
+ERROR: single revision
+   at: VariantUtilityFunctions::push_error (core\variant\variant_utility.cpp:1023)
+   GDScript backtrace (most recent call first):
+       [0] _check (res://tests/characters/test_avatar_grip_graph.gd:22)
+       [1] _act (res://tests/characters/test_avatar_grip_graph.gd:33)
+       [2] _run (res://artifacts/verify-border-66cea713f/border_gap.gd:47)
+BORDER_GAP actions=5 failures=5

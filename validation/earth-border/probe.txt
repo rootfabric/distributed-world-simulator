@@ -1,0 +1,7 @@
+Godot Engine v4.7.1.stable.double.custom_build.a13da4feb (2026-07-13 21:00:28 UTC) - https://godotengine.org
+
+wall { "kind": "impact", "actor": "a", "id": 1, "mode": 2, "at": [-4.99999475194361, 1.64999803863672, -7.88], "target": "house", "site": 0, "part": 105, "object_id": "", "joules": 43008.0 }
+crate { "kind": "impact", "actor": "a", "id": 2, "mode": 2, "at": [-5.9999986559331, 0.2941719647204, -1.62699324192016], "target": "item", "site": -1, "part": -1, "object_id": "crate", "joules": 43008.0 }
+ground { "kind": "impact", "actor": "a", "id": 3, "mode": 2, "at": [-5.99999971639849, -0.00005371048074, -0.28459836346116], "target": "soil", "site": -1, "part": -1, "object_id": "", "joules": 43008.0 }
+KART_PROBE kart/item reach=0.84099867450435
+EARTH_PROBE PASS

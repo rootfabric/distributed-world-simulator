@@ -1,0 +1,12 @@
+Godot Engine v4.7.1.stable.double.custom_build.a13da4feb (2026-07-13 21:00:28 UTC) - https://godotengine.org
+
+hit who= ids=1 hits=1 checksum=48b628078b72303def4cd31cd8485b31e9271da61d485a88566639b431d981df
+pickup who=a ids=1 hits=1 checksum=944dd18dc8a0905d642e34d383b3bf84c612d410b37e747fd6015e30f2dadbec
+give who=b ids=1 hits=1 checksum=de39c3b928afc022cc5858afcdbe9cdc4abe05148ff99f387a72bc619221eec5
+restored who=b ids=1 hits=1.0 checksum=de39c3b928afc022cc5858afcdbe9cdc4abe05148ff99f387a72bc619221eec5
+replay who=b ids=1 hits=1.0 checksum=de39c3b928afc022cc5858afcdbe9cdc4abe05148ff99f387a72bc619221eec5
+drop who= ids=1 hits=1.0 checksum=09f96646e965f5575d142f78ad2d5d0502f80179019807754a32ceb2b7758b4b
+restored who= ids=1 hits=1.0 checksum=09f96646e965f5575d142f78ad2d5d0502f80179019807754a32ceb2b7758b4b
+second hit who=destroyed ids=0 hits=-1 checksum=83e175d8341fe7bbdf2151ac23a791b5363b3ed8774f36c27bb2b1dcae32ef53
+restored who=destroyed ids=0 hits=-1 checksum=83e175d8341fe7bbdf2151ac23a791b5363b3ed8774f36c27bb2b1dcae32ef53
+BORDER_M4 actions=8 failures=0
