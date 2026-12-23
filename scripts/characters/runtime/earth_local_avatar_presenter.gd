@@ -12,6 +12,7 @@ const Projector = preload(
 	"res://scripts/app/earth_surface_render_projector.gd"
 )
 
+var range_clearance: Callable
 var _earth_world
 var _earth_explorer
 var _host
@@ -71,7 +72,7 @@ func apply_player_record(record: Dictionary) -> Dictionary:
 			"y": float(velocity.get("y", 0.0)),
 			"z": float(velocity.get("z", 0.0)),
 		},
-		"grounded": float(record.get("position", {}).get("y", 0.0)) <= 0.01 and absf(float(velocity.get("y", 0.0))) < 0.05,
+		"grounded": absf(float(velocity.get("y", 0.0))) < 0.05,
 		"facing_yaw": 0.0,
 		"state_revision": maxi(0, int(record.get("state_revision", 0))),
 	}
@@ -152,25 +153,37 @@ func refresh_projection() -> void:
 		if _first_person_mode:
 			var offset: Vector3 = _host.view_offset() + Vector3.BACK * _forward_m
 			var desired: Vector3 = _host.to_global(Vector3.UP * _eye_height_m + offset)
-			var origin: Vector3 = _host.to_global(Vector3.UP * (_eye_height_m + offset.y))
-			camera.global_position = _limit_eye(origin, desired, camera.near)
+			# Sweep the complete pose from inside the torso, including crouch
+			# and landing. Enclose every near-plane corner at any yaw/pitch.
+			var origin: Vector3 = _host.to_global(Vector3.UP * 1.60)
+			var half_size := camera.get_camera_projection().get_viewport_half_extents()
+			var radius := Vector3(half_size.x, half_size.y, camera.near).length()
+			if range_clearance.is_valid():
+				# Leave the near plane inside the 16 cm head clearance,
+				# even in ultrawide windows.
+				if radius > 0.145:
+					camera.near *= 0.145 / radius
+					radius = 0.145
+				desired = range_clearance.call(origin, desired, radius)
+			camera.global_position = _limit_eye(origin, desired, radius)
 		else:
 			camera.position = Vector3.ZERO
 	_projection_updates += 1
 
-# Limit forward and lateral eye travel against collision geometry. Keep
-# this query independent of render-only objects and of the movement owner.
-func _limit_eye(origin: Vector3, desired: Vector3, near_m: float) -> Vector3:
-	var distance := desired.distance_to(origin)
-	if distance < 0.0001 or not is_inside_tree():
+var _eye_sphere := SphereShape3D.new()
+
+
+func _limit_eye(origin: Vector3, desired: Vector3, radius: float) -> Vector3:
+	if origin.is_equal_approx(desired) or not is_inside_tree():
 		return origin
-	var axis := (desired - origin) / distance
-	var query := PhysicsRayQueryParameters3D.create(origin, desired + axis * near_m)
-	query.hit_from_inside = true
-	var hit := get_world_3d().direct_space_state.intersect_ray(query)
-	if hit.is_empty():
-		return desired
-	return origin + axis * clampf(origin.distance_to(hit.position) - near_m, 0.0, distance)
+	_eye_sphere.radius = radius
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.shape = _eye_sphere
+	query.transform.origin = origin
+	query.motion = desired - origin
+	var space := get_world_3d().direct_space_state
+	var fraction := space.cast_motion(query)[0]
+	return origin.lerp(desired, fraction)
 
 
 func swing_shovel(elapsed_ms: int = 0) -> void:

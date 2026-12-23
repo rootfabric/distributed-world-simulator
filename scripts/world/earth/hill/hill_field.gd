@@ -68,6 +68,21 @@ func clearance(feet: Vector3) -> float:
 	return closest
 
 
+# Project each occupied cell separately so openings in a fractured assembly
+# stay open. Use the same horizontal player padding as the building frames.
+func append_obstacles(bounds: AABB, boxes: Array[AABB]) -> void:
+	var half := Vector3.ONE * (FINE * 0.5)
+	var padding := Vector3(0.25, 0, 0.25)
+	for b in blocks.values():
+		var pose: Transform3D = b.pose
+		var extent := (pose * AABB(-half, half * 2)).size * 0.5 + padding
+		for cell in b.cells:
+			var center: Vector3 = pose * (Vector3(cell) * FINE - b.center)
+			var box := AABB(center - extent, extent * 2)
+			if bounds.intersects(box):
+				boxes.append(box)
+
+
 func _inside(q: Vector3i, margin: float) -> bool:
 	var p := ORIGIN + Vector3(q)*FINE
 	return p.x >= PATCH.position.x+margin and p.x <= PATCH.end.x-margin \
