@@ -70,8 +70,9 @@ def exercise(game, call, command, status, capture, walk, look, pos, trace):
 
     game.wait(lambda: all(v["serial"]>0 for v in pair().values()),"kart ready")
     mark("initial")
-    walk("a",-3.4,4)
-    walk("b",-6.6,4)
+    start = view("a")["shown"]
+    walk("a",start["x"]+1.6,start["z"])
+    walk("b",start["x"]-1.6,start["z"])
     look("b",-1.5708,-.35)
     mark("near")
     seat("a",True)
@@ -92,13 +93,15 @@ def exercise(game, call, command, status, capture, walk, look, pos, trace):
     assert status("a")["region_id"]=="region/user1/b"
     seat("a",False)
     z = view("b")["shown"]["z"]
-    walk("b",-6.6,z)
+    walk("b",view("b")["shown"]["x"]-1.6,z)
     seat("b",True)
     drive("b","S",17)
     assert status("b")["region_id"]=="region/user1/a"
     seat("b",False)
     z = view("b")["shown"]["z"]
-    walk("a",-.6,z+.87)
+    x = view("b")["shown"]["x"]
+    wheel_x = x+.88
+    walk("a",x+4.4,z+.87)
     tap("a","F4")
     def probe():
         return command("a","earth.houses")["details"]
@@ -111,7 +114,7 @@ def exercise(game, call, command, status, capture, walk, look, pos, trace):
     click("wheel_up")
     game.wait(lambda: probe()["probe"]==3,"heavy")
     p = pos("a")
-    look("a",math.atan2(p["x"]+4.12,p["z"]-z-.87),-math.atan2(1.65-.435,p["x"]+4.12))
+    look("a",math.atan2(p["x"]-wheel_x,p["z"]-z-.87),-math.atan2(1.65-.435,p["x"]-wheel_x))
     capture("a","aim")
     click("left")
     time.sleep(1.3)
@@ -124,7 +127,7 @@ def exercise(game, call, command, status, capture, walk, look, pos, trace):
     assert a["builds"]==b["builds"]==3 and a["bodies"]==b["bodies"]==2
     tap("b","E")
     game.wait(lambda: all(v["driver"]=="b" for v in pair().values()),"drive with three wheels")
-    look("a",math.atan2(p["x"]+4.12,p["z"]-z+.87),-math.atan2(1.65-.435,math.hypot(p["x"]+4.12,p["z"]-z+.87)))
+    look("a",math.atan2(p["x"]-wheel_x,p["z"]-z+.87),-math.atan2(1.65-.435,math.hypot(p["x"]-wheel_x,p["z"]-z+.87)))
     click("left")
     game.wait(lambda: all(v["damage"]==2 and not v["driver"] for v in pair().values()),"disabled by rear wheel hit",8)
     time.sleep(.7)

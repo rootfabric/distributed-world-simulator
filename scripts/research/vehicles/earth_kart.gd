@@ -4,7 +4,7 @@ extends "kart.gd"
 const Movement = preload("res://scripts/runtime/networked_gameplay/services/player_movement_service.gd")
 const Road = preload("earth_road.gd")
 const DT := 1.0/60
-const START := {"x":-5.0,"z":4.0,"h":-PI/2,"s":0.0,"r":0.0,"spin":0.0,"q":1440000.0,"w":0.0,"side":0.0,"lock":0}
+const START := {"x":Road.SOLO_X,"z":4.0,"h":-PI/2,"s":0.0,"r":0.0,"spin":0.0,"q":1440000.0,"w":0.0,"side":0.0,"lock":0}
 const STOP := 9
 const ID := "earth/buggy/1"
 var vehicle := ID

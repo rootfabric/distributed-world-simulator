@@ -2,6 +2,8 @@ extends RefCounted
 ## Records use metres on the spawn parallel. Drive distances and impulses are
 ## in the tangent plane of the chassis, even across the longitude cut.
 const Map = preload("res://scripts/world/earth/earth_voxel_map.gd")
+# Aim the solo lane between the solid posts at X = -8 and -4.
+const SOLO_X := -6.0
 
 
 static func frame(s: Dictionary) -> Basis:
@@ -67,7 +69,7 @@ static func surface(map,s: Dictionary) -> Transform3D:
 
 static func spawn(slot: int) -> Dictionary:
 	if OS.get_environment("DWS_DUEL")!="1":
-		return {"x":-5.0,"z":4.0,"h":-PI/2}
+		return {"x":SOLO_X,"z":4.0,"h":-PI/2}
 	var station := OS.get_environment("DWS_KART_START").split(",")
 	var home := {"x":0.0,"z":1.85,"h":0.0}
 	if station.size()==2:

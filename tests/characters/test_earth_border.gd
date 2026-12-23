@@ -1,12 +1,14 @@
 extends "res://tests/characters/test_avatar_grip_graph.gd"
 
 const Buildings = preload("res://scripts/world/earth/earth_buildings.gd")
+const Car = preload("res://scripts/research/vehicles/earth_kart.gd")
 const SHOVEL := "item/grip/shovel/1"
 
 
 func _initialize() -> void:
 	OS.set_environment("DWS_EARTH_MVP","1")
 	OS.unset_environment("DWS_EARTH_TEST_START")
+	OS.unset_environment("DWS_DUEL")
 	_run.call_deferred()
 
 
@@ -24,6 +26,19 @@ func _run() -> void:
 	Buildings.Movement.earth_floor = soil
 	await physics_frame
 	await physics_frame
+	# The standard route runs straight out of the range. The car must
+	# fit between the two intact posts without ignoring their colliders.
+	var car := Car.new()
+	car.configure(0)
+	root.add_child(car)
+	_check(car.state == Car.START,"matching solo spawn")
+	for step in 240:
+		car.step(5)
+		if car.state.z > 21:
+			break
+	print("solo crossing x=",car.state.x," z=",car.state.z," stops=",car.stops)
+	_check(car.state.z > 21 and car.stops == 0,"clear solo route")
+	car.free()
 	# The item sweep at hand height touches the flexible ribbon.
 	# Verify an actual opening before testing the post next to it.
 	var give := {"item_id":SHOVEL,"recipient":"b"}
