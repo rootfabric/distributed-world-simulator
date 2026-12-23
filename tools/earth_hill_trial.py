@@ -35,7 +35,10 @@ def exercise(game, call, command, capture, walk, look, pos, act, trace):
     look("a", .6, .12)
     capture("a", "doors")
     walk("a", -16, -14.4)
-    walk("b", -17.3, 0)
+    # The room sign at (-18, -9.55) reaches into the old approach at
+    # head height. Enter through the centre, then turn to the firing spot.
+    walk("b", -16, 0)
+    walk("b", -16, -11.5)
     walk("b", -17.3, -13.8)
     look("b", -.35, .05)
     look("a", 0, -.12)

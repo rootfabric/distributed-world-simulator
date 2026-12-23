@@ -14,16 +14,53 @@ var _floor:
 # use the same radial frame, body clearance and sweep through the CSG field.
 const CLIMB_SPEED_MPS := 6.0
 const HEAD_M := 1.82
-const STEP_M := 0.34
+const STEP_M := 0.52
+const MOON_STEP_M := 0.34
+const SNAP_M := STEP_M + 0.002
 const CONTACT_M := 0.001
+const BODY_RADIUS_M := 0.16
+
+
+# Adjacent scoops can leave a small positive value in the middle of
+# empty space. Only the sign is meaningful there. A trilinear cell
+# attains its extrema at corners, including after clipping to the body.
+static func _knots(lo: float, hi: float, pitch: float) -> PackedFloat64Array:
+	var points := PackedFloat64Array([lo])
+	for i in range(floori(lo / pitch) + 1, ceili(hi / pitch)):
+		points.append(i * pitch)
+	points.append(hi)
+	return points
+
+
+func _hill_fits(feet: Vector3) -> bool:
+	var pitch: float = earth_floor.hill.FINE
+	# Leave room for the existing step probes below the shins. The
+	# upper section includes the entire starting sphere of the eye.
+	var xs := _knots(feet.x - BODY_RADIUS_M, feet.x + BODY_RADIUS_M, pitch)
+	var ys := _knots(feet.y + 0.20, feet.y + 1.65 + BODY_RADIUS_M, pitch)
+	var zs := _knots(feet.z - BODY_RADIUS_M, feet.z + BODY_RADIUS_M, pitch)
+	for x in xs:
+		for z in zs:
+			for y in ys:
+				if earth_floor.distance(Vector3(x, y, z)) < 0.0:
+					return false
+	return true
 
 
 func _body_fits(feet: Vector3, up: Vector3) -> bool:
 	if _floor.distance(feet + up * HEAD_M) < -CONTACT_M:
 		return false
-	for h in [0.25, 0.58, 0.91, 1.24, 1.57]:
-		if _floor.distance(feet + up * h) < 0.16:
-			return false
+	if _floor_override != null:
+		for h in [0.25, 0.58, 0.91, 1.24, 1.57]:
+			if _floor.distance(feet + up * h) < BODY_RADIUS_M:
+				return false
+		return true
+	for h in [0.25, 0.58, 0.91, 1.24, 1.57, 1.65]:
+		var gap: float = earth_floor.distance(feet + up * h)
+		if gap < BODY_RADIUS_M:
+			if gap <= 0.0 or earth_floor.hill == null or not earth_floor.hill.contains(feet):
+				return false
+			return _hill_fits(feet)
 	return true
 
 
@@ -32,7 +69,7 @@ func _body_fits(feet: Vector3, up: Vector3) -> bool:
 func _contact(feet: Vector3, up: Vector3, height: float, dy: float) -> float:
 	var clear := 0.0
 	var solid := dy
-	for i in 9:
+	for i in 12:
 		var mid := (clear + solid) * 0.5
 		if _floor.distance(feet + up * (height + mid)) < 0.0:
 			solid = mid
@@ -41,16 +78,63 @@ func _contact(feet: Vector3, up: Vector3, height: float, dy: float) -> float:
 	return clear
 
 
-func _horizontal_step(feet: Vector3, up: Vector3, travel: Vector3, can_step: bool) -> Vector3:
+# Boxes on the range already include 25 cm of horizontal body clearance.
+# Gather once per tick, including for vertical-only motion after a collapse.
+static func nearby_solids(bounds: AABB) -> Array[AABB]:
+	var boxes: Array[AABB] = []
+	var center := bounds.get_center()
+	for key: Vector2 in earth_walls:
+		if absf(center.x - key.x) > 6 + bounds.size.x or absf(center.z - key.y) > 6 + bounds.size.z:
+			continue
+		for box: AABB in earth_walls[key]:
+			if bounds.intersects(box):
+				boxes.append(box)
+	if earth_floor != null and earth_floor.hill != null and not earth_floor.hill.blocks.is_empty():
+		earth_floor.hill.append_obstacles(bounds, boxes)
+	return boxes
+
+
+static func _over(p: Vector3, box: AABB) -> bool:
+	return p.x > box.position.x and p.x < box.end.x and p.z > box.position.z and p.z < box.end.z
+
+
+static func _depth(p: Vector3, box: AABB) -> float:
+	return minf(minf(p.x - box.position.x, box.end.x - p.x),
+		minf(p.z - box.position.z, box.end.z - p.z))
+
+
+# Use the exact longitude/latitude and rounding that will be published.
+# Away from spawn, one tangent metre need not be one chart metre.
+static func _chart(feet: Vector3) -> Vector3:
+	var p: Vector3 = earth_floor.map.inverse(feet)
+	return p.snapped(Vector3(0.000001, 0.00001, 0.000001))
+
+
+# Limit the vertical sweep to the first support or ceiling, independent
+# of fragment order. The chart and the range differ by <1 mm locally.
+static func _vertical(p: Vector3, dy: float, boxes: Array[AABB]) -> float:
+	for box in boxes:
+		# The last horizontal substep is rounded to micrometres in the record.
+		var at_edge := dy < 0 and absf(p.y - box.end.y) < CONTACT_M and _over(p, box.grow(CONTACT_M))
+		if not at_edge and not _over(p, box):
+			continue
+		if dy < 0 and box.end.y <= p.y + CONTACT_M:
+			dy = maxf(dy, box.end.y - p.y)
+		elif dy > 0 and box.position.y >= p.y + HEAD_M - CONTACT_M:
+			dy = minf(dy, box.position.y - p.y - HEAD_M)
+	return dy
+
+
+func _moon_step(feet: Vector3, up: Vector3, travel: Vector3, can_step: bool) -> Vector3:
 	var target := feet + travel
 	if _floor.distance(target) < -CONTACT_M:
-		if not can_step or _floor.distance(target + up * STEP_M) < 0.0:
+		if not can_step or _floor.distance(target + up * MOON_STEP_M) < 0.0:
 			return feet
-		var lift := STEP_M + _contact(target + up * STEP_M, up, 0.0, -STEP_M)
+		var lift := MOON_STEP_M + _contact(target + up * MOON_STEP_M, up, 0.0, -MOON_STEP_M)
 		target += up * lift
 	# Follow shallow downhill slopes at walking speed. Otherwise lunar
 	# gravity keeps the walker airborne and prevents the next uphill step.
-	elif _floor_override != null and can_step and _floor.distance(target-up*.10) < 0.:
+	elif can_step and _floor.distance(target-up*.10) < 0.:
 		target += up * _contact(target,up,0.,-.10)
 	if not _body_fits(target, up):
 		return feet
@@ -58,6 +142,51 @@ func _horizontal_step(feet: Vector3, up: Vector3, travel: Vector3, can_step: boo
 		var gap: float = _floor.hill.clearance(target)
 		if gap < 0.32 and gap < _floor.hill.clearance(feet):
 			return feet
+	return target
+
+
+func _horizontal_step(feet: Vector3, up: Vector3, travel: Vector3, chart: Vector3,
+		boxes: Array[AABB], edited: bool, can_step: bool) -> Vector3:
+	var target := feet + travel
+	var goal := _chart(target) if not boxes.is_empty() else chart
+	var lift := 0.0
+	for box in boxes:
+		if not _over(goal, box) or box.position.y >= chart.y + HEAD_M - CONTACT_M:
+			continue
+		var rise := box.end.y - chart.y
+		if rise <= CONTACT_M:
+			continue
+		if not can_step or rise > STEP_M + CONTACT_M:
+			# A newly fallen fragment may already cover the player. Permit escape.
+			if _depth(goal, box) < _depth(chart, box):
+				continue
+			return feet
+		lift = maxf(lift, rise)
+	if edited:
+		# Test the leading edge of the foot as well as its centre. Otherwise
+		# the shin meets a vertical fold before the centre can step onto it.
+		for probe: Vector3 in [target, target + travel.normalized() * 0.19]:
+			if earth_floor.distance(probe + up * lift) >= -CONTACT_M:
+				continue
+			if not can_step or earth_floor.distance(probe + up * STEP_M) < 0.0:
+				return feet
+			lift = STEP_M + _contact(probe + up * STEP_M, up, 0.0, lift - STEP_M)
+	if lift > 0:
+		if _vertical(chart, lift, boxes) < lift or _vertical(goal, lift, boxes) < lift:
+			return feet
+		if edited and not _body_fits(feet + up * lift, up):
+			return feet
+	target += up * lift
+	if edited and not _body_fits(target, up):
+		return feet
+	if can_step and lift == 0.0:
+		var drop := _vertical(goal, -SNAP_M, boxes)
+		if not edited:
+			drop = maxf(drop, -chart.y)
+		elif earth_floor.distance(target + up * drop) <= 0.0:
+			drop = _contact(target, up, 0.0, drop)
+		if drop > -SNAP_M and (not edited or _body_fits(target + up * drop, up)):
+			target += up * drop
 	return target
 
 
@@ -86,7 +215,13 @@ func _project_ground(old: Dictionary, next: Dictionary, input: Dictionary, dt: f
 	var moving := travel.length_squared() > 1e-16
 	var edited: bool = _floor.near(feet)
 	var vy := float(old.get("velocity", {}).get("y", 0.0))
-	if not edited:
+	var start := Vector3(prev.x, prev.y, prev.z)
+	var bounds := AABB(start, Vector3.UP * HEAD_M).expand(start + Vector3(dx, 0, dz))
+	var lunar := _floor_override != null
+	var boxes: Array[AABB] = []
+	if not lunar:
+		boxes = nearby_solids(bounds.grow(maxf(STEP_M, absf(vy) * dt) + 0.1))
+	if not edited and (boxes.is_empty() or prev.y < -CONTACT_M):
 		if moving and (absf(prev.x) > 120.0 or absf(prev.z) > 120.0):
 			var dest: Vector3 = map.inverse(feet + travel)
 			pos.x = snappedf(dest.x, 0.000001)
@@ -101,8 +236,13 @@ func _project_ground(old: Dictionary, next: Dictionary, input: Dictionary, dt: f
 		return
 
 	var initial := feet
-	var grounded: bool = _floor.distance(feet) <= CONTACT_M and vy <= 0.0
-	if input.get("jump_pressed", false) and prev.y < -CONTACT_M and _floor_override == null:
+	var floor_gap: float = _floor.distance(feet) if edited else prev.y
+	if not lunar and edited and moving and floor_gap > CONTACT_M:
+		var toe: float = earth_floor.distance(feet + travel.normalized() * 0.19)
+		if absf(toe) <= CONTACT_M:
+			floor_gap = toe
+	var grounded := vy <= 0.0 and (floor_gap <= CONTACT_M or _vertical(start, -0.002, boxes) >= -CONTACT_M)
+	if not lunar and input.get("jump_pressed", false) and prev.y < -CONTACT_M:
 		vy = CLIMB_SPEED_MPS
 	elif grounded:
 		vy = PLAYGROUND_JUMP_SPEED_MPS if input.get("jump_pressed", false) else 0.0
@@ -114,21 +254,41 @@ func _project_ground(old: Dictionary, next: Dictionary, input: Dictionary, dt: f
 	var step := travel / steps
 	dy /= steps
 	for i in steps:
+		var chart := _chart(feet) if not boxes.is_empty() else start + local.transposed() * (feet - initial)
 		if dy != 0.0:
 			var height := HEAD_M if dy > 0.0 else 0.0
-			if _floor.distance(feet + up * (height + dy)) < 0.0:
-				feet += up * _contact(feet, up, height, dy)
+			var allowed := _vertical(chart, dy, boxes)
+			if edited and _floor.distance(feet + up * (height + allowed)) < 0.0:
+				allowed = _contact(feet, up, height, allowed)
+			elif not edited:
+				allowed = maxf(allowed, -chart.y)
+			feet += up * allowed
+			chart.y += allowed
+			if allowed != dy:
 				vy = 0.0
 				dy = 0.0
-			else:
-				feet += up * dy
-		if moving:
-			feet = _horizontal_step(feet, up, step, grounded and (_floor_override == null or vy <= 0.))
+		if moving and lunar:
+			feet = _moon_step(feet, up, step, grounded and vy <= 0.0)
+		elif moving:
+			var can_step: bool = grounded and vy == 0.0 and not input.get("jump_pressed", false)
+			var moved := _horizontal_step(feet, up, step, chart, boxes, edited, can_step)
+			if moved == feet and dx != 0 and dz != 0:
+				# Keep the tangential component when walking into a wall.
+				var along_x := local.x * (dx / steps)
+				moved = _horizontal_step(feet, up, along_x, chart, boxes, edited, can_step)
+				if moved == feet:
+					moved = _horizontal_step(feet, up, step - along_x, chart, boxes, edited, can_step)
+					next.velocity.x = 0.0
+				else:
+					next.velocity.z = 0.0
+			feet = moved
 	if moving and (feet - initial).cross(up).length_squared() > 1e-16:
-		var target: Vector3 = map.inverse_step(feet,local) if _floor_override != null else map.inverse(feet)
-		pos.x = snappedf(target.x, 0.000001)
-		pos.z = snappedf(target.z, 0.000001)
-		pos.y = snappedf(target.y, 0.00001)
+		var target: Vector3 = map.inverse_step(feet, local) if lunar else _chart(feet)
+		if lunar:
+			target = target.snapped(Vector3(0.000001, 0.00001, 0.000001))
+		pos.x = target.x
+		pos.z = target.z
+		pos.y = target.y
 	else:
 		pos.x = prev.x
 		pos.z = prev.z
@@ -156,6 +316,10 @@ static func slide_walls(before: Vector3, pos: Vector3) -> Vector3:
 		if absf(pos.x - center.x) > 6.0 or absf(pos.z - center.y) > 6.0:
 			continue
 		pos = _slide_boxes(before,pos,earth_walls[center])
+	return slide_items(before, pos)
+
+
+static func slide_items(before: Vector3, pos: Vector3) -> Vector3:
 	if earth_floor != null and "item_obstacles" in earth_floor:
 		pos = _slide_boxes(before,pos,earth_floor.item_obstacles)
 	return pos
@@ -311,8 +475,8 @@ func _apply_movement(
 	else:
 		velocity.y -= _gravity_mps2 * delta_seconds
 	position += velocity * delta_seconds
-	if not earth_walls.is_empty():
-		var allowed := slide_walls(previous_position, position)
+	if not earth_walls.is_empty() or earth_floor != null:
+		var allowed := slide_items(previous_position, position) if earth_floor != null else slide_walls(previous_position, position)
 		if position.x != allowed.x:
 			velocity.x = 0
 		if position.z != allowed.z:
@@ -344,7 +508,7 @@ func _apply_movement(
 		"server_simulation": {
 			"delta_seconds": delta_seconds,
 			"look_pitch": look_pitch,
-			"grounded": position.y <= PLAYGROUND_GROUND_HEIGHT_M + PLAYGROUND_GROUND_EPSILON_M and (earth_floor == null or is_zero_approx(velocity.y)),
+			"grounded": is_zero_approx(velocity.y) if earth_floor != null else position.y <= PLAYGROUND_GROUND_HEIGHT_M + PLAYGROUND_GROUND_EPSILON_M,
 			"fixed_tick": not require_new_sequence,
 		},
 	})
