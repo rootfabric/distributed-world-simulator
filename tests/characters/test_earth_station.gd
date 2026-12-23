@@ -33,6 +33,8 @@ func _initialize() -> void:
 	_act("a", "inventory.move_slot", take, "EXTERNAL_CONTAINER_NOT_OPEN", near)
 	for actor in ["a", "b"]:
 		_act(actor, "container.open", first, "", near)
+	_act("a", "item.move_to_container", {"container_id": " " + C1, "item_id": "item/player/a/battery"},
+		"STATION_SLOT_REQUIRED", near)
 	_act("a", "inventory.move_slot", take, "", near)
 	_act("b", "inventory.move_slot", take, "INVENTORY_SLOT_CHANGED", near)
 	var deposit := {"container_id": C1, "item_id": LIGHT, "source": "hotbar", "target": "external",

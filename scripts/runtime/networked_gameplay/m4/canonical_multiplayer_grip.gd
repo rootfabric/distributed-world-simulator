@@ -164,7 +164,7 @@ func _hands_busy(actor: String) -> bool:
 
 func _execute(actor: String, command: String, payload: Dictionary, context: Dictionary) -> Dictionary:
 	if _earth_pack():
-		var station_id := str(payload.get("container_id", "")).begins_with(Station.PREFIX)
+		var station_id := str(payload.get("container_id", "")).strip_edges().begins_with(Station.PREFIX)
 		if command == "container.strike" or (command == "container.open" and station_id) or (command == "inventory.move_slot" and
 				(payload.get("source") == "external" or payload.get("target") == "external")):
 			return _chest_action(actor, command, payload, context)
