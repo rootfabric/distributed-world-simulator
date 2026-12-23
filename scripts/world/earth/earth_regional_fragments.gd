@@ -118,8 +118,9 @@ func publish(owner,rows: Array,reliable: bool,peer := "") -> void:
 		return
 	var channel = host.RealtimeChannelPolicy.RESYNC if reliable else host.RealtimeChannelPolicy.SNAPSHOT
 	var delivery := "RELIABLE_ORDERED" if reliable else "UNRELIABLE_SEQUENCED"
-	for first in range(0,maxi(rows.size(),1),32):
-		var blob := Marshalls.raw_to_base64(var_to_bytes(rows.slice(first,first+32)))
+	var batch := 32 if reliable else 3
+	for first in range(0,maxi(rows.size(),1),batch):
+		var blob := Marshalls.raw_to_base64(var_to_bytes(rows.slice(first,first+batch)))
 		for target in host._peer_to_player:
 			if peer.is_empty() or peer == target:
 				host._send_on_channel(target,"EARTH_FRAGMENTS",{"generation":generation,"blob":blob},channel,delivery)

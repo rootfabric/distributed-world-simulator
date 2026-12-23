@@ -108,23 +108,56 @@ func step(owner,points: Array) -> void:
 		_publish(owner)
 
 
+# Fixed slots keep each datagram below the transport MTU, including the
+# JSON envelope. Quantization applies only to drawing. Transfers stay exact.
+const PER_PAGE := 20
+const STRIDE := 18
+
+
+static func encode_pose(data: PackedByteArray,i: int,id: int,epoch: int,at: Transform3D) -> void:
+	var base := i*STRIDE
+	data.encode_u16(base,id)
+	data.encode_u16(base+2,epoch)
+	for axis in 3:
+		data.encode_s16(base+4+axis*2,clampi(roundi(at.origin[axis]*100.),-32768,32767))
+	var rotation := at.basis.get_rotation_quaternion()
+	var q := Vector4(rotation.x,rotation.y,rotation.z,rotation.w)
+	for axis in 4:
+		data.encode_s16(base+10+axis*2,roundi(q[axis]*32767.))
+
+
+static func decode_pose(data: PackedByteArray,base: int) -> Transform3D:
+	var p := Vector3.ZERO
+	var q := Vector4.ZERO
+	for axis in 3:
+		p[axis] = data.decode_s16(base+4+axis*2)*.01
+	for axis in 4:
+		q[axis] = data.decode_s16(base+10+axis*2)/32767.
+	return Transform3D(Basis(Quaternion(q.x,q.y,q.z,q.w).normalized()),p)
+
+
 func _publish(owner) -> void:
 	var host = owner.regions.host
-	var data := PackedFloat32Array()
+	var data := PackedByteArray()
+	data.resize(bodies.size()*STRIDE)
 	var moving := 0
 	var total := Vector3.ZERO
+	var i := 0
 	for id in bodies:
 		var entry: Dictionary = bodies[id]
 		var body: RigidBody3D = entry.body
-		var p := body.position
-		var q := body.basis.get_rotation_quaternion()
-		total += p
+		total += body.position
 		if not body.sleeping:
 			moving += 1
-		data.append_array(PackedFloat32Array([id,entry.epoch,p.x,p.y,p.z,q.x,q.y,q.z,q.w]))
+		encode_pose(data,i,id,entry.epoch,body.transform)
+		i += 1
 	serial += 1
-	var packet := {"generation":generation,"seq":serial,"count":bodies.size(),"moving":moving,
-		"sent":sent,"received":received,"y":total.y/maxi(bodies.size(),1),"z":total.z/maxi(bodies.size(),1),
-		"poses":"" if data.is_empty() else Marshalls.raw_to_base64(data.to_byte_array())}
-	for peer in host._peer_to_player:
-		host._send_on_channel(peer,"EARTH_LOOSE",packet,host.RealtimeChannelPolicy.SNAPSHOT,"UNRELIABLE_SEQUENCED")
+	var pages := maxi(1,ceili(float(i)/PER_PAGE))
+	var packet := {"generation":generation,"seq":serial,"count":i,"moving":moving,"pages":pages,
+		"sent":sent,"received":received,"y":total.y/maxi(i,1),"z":total.z/maxi(i,1)}
+	for page in pages:
+		var chunk := data.slice(page*PER_PAGE*STRIDE,(page+1)*PER_PAGE*STRIDE)
+		packet["page"] = page
+		packet["poses"] = "" if chunk.is_empty() else Marshalls.raw_to_base64(chunk)
+		for peer in host._peer_to_player:
+			host._send_on_channel(peer,"EARTH_LOOSE",packet,host.RealtimeChannelPolicy.SNAPSHOT,"UNRELIABLE_SEQUENCED")

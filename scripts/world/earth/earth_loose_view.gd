@@ -27,18 +27,16 @@ func receive(role: String,packet: Dictionary) -> void:
 		generation = packet.generation
 		poses.clear()
 		leases.clear()
-	var data := PackedFloat32Array() if packet.poses.is_empty() else Marshalls.base64_to_raw(packet.poses).to_float32_array()
-	if data.size()!=9*int(packet.count) or packet.count>Blocks.COUNT:
+	var data := PackedByteArray() if packet.poses.is_empty() else Marshalls.base64_to_raw(packet.poses)
+	if data.size()!=Blocks.STRIDE*int(packet.count) or packet.count>Blocks.COUNT:
 		return
 	var now := Time.get_ticks_msec()
-	for i in range(0,data.size(),9):
-		var id := int(data[i])
-		var epoch := int(data[i+1])
+	for i in range(0,data.size(),Blocks.STRIDE):
+		var id := data.decode_u16(i)
+		var epoch := data.decode_u16(i+2)
 		if epoch < leases.get(id,0):
 			continue
-		var p := Vector3(data[i+2],data[i+3],data[i+4])
-		var q := Quaternion(data[i+5],data[i+6],data[i+7],data[i+8]).normalized()
-		var at := Transform3D(Basis(q),p)
+		var at := Blocks.decode_pose(data,i)
 		var previous := at
 		if poses.has(id):
 			var old: Dictionary = poses[id]

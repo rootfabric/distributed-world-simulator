@@ -56,4 +56,9 @@ def exercise(game, command, capture, walk, look, trace):
     time.sleep(1)
     issue("clear")
     game.wait(lambda: all(blocks(r).get("count") == 0 for r in "AB"), "clear")
+    for path in game.folder.glob("*/runtime.log"):
+        log = path.read_text(errors="replace")
+        for issue in ("ERROR:", "REMOTE_SESSION_CHANGED_WITHOUT_EPOCH", "above the MTU"):
+            assert issue not in log, (path, issue)
     trace.append({"drop": first, "before": before, "after": after})
+    print("EARTH_REGIONAL_ITEMS PASS", flush=True)

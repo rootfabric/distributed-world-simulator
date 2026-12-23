@@ -6,6 +6,7 @@ signal earth_house_frame(packet: Dictionary)
 signal fragment_frame(packet: Dictionary)
 signal loose_frame(role: String, packet: Dictionary)
 var loose_stats := {}
+var _loose_pending := {}
 var loose_generation := 0
 
 
@@ -42,8 +43,28 @@ func _loose_frame(role: String, packet: Dictionary) -> void:
 	if packet.generation > loose_generation:
 		loose_generation = packet.generation
 		loose_stats.clear()
+		_loose_pending.clear()
 	if packet.seq <= loose_stats.get(role,{}).get("seq",0):
 		return
+	# Keep only the most recent in-flight sample from either process.
+	var pages := int(packet.pages)
+	var index := int(packet.page)
+	if pages<1 or pages>10 or index<0 or index>=pages or packet.poses.length()>480:
+		return
+	if not _loose_pending.has(role) or packet.seq > _loose_pending[role].seq:
+		_loose_pending[role] = {"seq":packet.seq,"chunks":{}}
+	var current: Dictionary = _loose_pending[role]
+	if current.seq != packet.seq:
+		return
+	current.chunks[index] = packet.poses
+	if current.chunks.size()!=pages:
+		return
+	var joined := ""
+	for page in pages:
+		joined += current.chunks[page]
+	_loose_pending.erase(role)
+	packet = packet.duplicate()
+	packet.poses = joined
 	var stats := packet.duplicate()
 	stats.erase("poses")
 	loose_stats[role] = stats
@@ -321,6 +342,7 @@ func _reset_extended_reconnect_replica_state() -> void:
 	_teleport_serial = 0
 	earth_frames.clear()
 	_a_items.clear()
+	_loose_pending.clear()
 	loose_generation = 0
 	loose_stats.clear()
 	_earth_sample.clear()

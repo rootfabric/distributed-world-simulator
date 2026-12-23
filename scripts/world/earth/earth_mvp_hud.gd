@@ -215,6 +215,9 @@ func _draw_meter(server: Dictionary) -> void:
 		var outside: Dictionary = server.get("outside",{})
 		_physics.text = "Активные тела    A  %s     ·     B  %s" % [
 			outside.get("active_bodies","—"),server.get("local_active","—")]
+		if a+b > 0:
+			_physics.text = "В движении    A  %d     ·     B  %d" % [
+				blocks.get("A",{}).get("moving",0),blocks.get("B",{}).get("moving",0)]
 		var parts := int(outside.get("items",{}).get("rubble",0))
 		if parts>0:
 			_pieces.text += "   ·   A  %d" % parts
