@@ -25,6 +25,7 @@
 
 ## Документы ветки
 
+- [Климат планеты и эволюция растений](PLANT_CLIMATE_EVOLUTION_RU.md) — данные Земли и Луны, перевод градусов в сигнал температуры и опыт по отбору холодостойких линий.
 - `ECOLOGY_EVOLUTION_PROGRAM_RU.md` — полная концепция программы ECO, модели данных, runtime/bake архитектура и долгосрочные этапы ECO0–ECO10.
 - `VEGETATION_EXPERIMENT_PLAN_RU.md` — конкретная последовательность экспериментов с растительностью от простого environmental field до эволюции, сукцессии, биогеографии и воспроизводимого bake.
 - `PLANT_DEVELOPMENT_PHENOTYPE_TRACK_RU.md` — сквозной ECO.PH track: genome → DevelopmentState → ShootGraph/RootGraph → phenotype → seed lifecycle → visual materialization без hardcoded Tree/Bush generators.
