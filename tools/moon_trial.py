@@ -26,11 +26,22 @@ def exercise(game, command, capture, walk, look, pos, trace, act, grip, shovel):
         trace.append(dict(player=r, target=destination, worker=worker, pose=pos(r)))
         time.sleep(.7)
 
+    def check_items(earth_viewers):
+        views = {r: grip(r)["items"] for r in "ab"}
+        assert views["a"].keys() == views["b"].keys() and shovel in views["a"]
+        for item, row in views["a"].items():
+            assert row["owner"] == views["b"][item]["owner"]
+            for r in "ab":
+                assert views[r][item]["world"] == (r in earth_viewers and not row["owner"]), (r, item, views)
+        trace.append(dict(earth_viewers=earth_viewers, items=views))
+
+    check_items("ab")
     earth = info("b")
     start = pos("a")
     command("a", "spec moon")
     time.sleep(1.5)
     assert camera("a")["view_world"] == "moon" and pos("a") == start
+    check_items("b")
     capture("a", "moon-overview")
     command("a", "spec earth")
     # In the pitched Earth preset a local up step crosses the mid-plane.
@@ -41,6 +52,7 @@ def exercise(game, command, capture, walk, look, pos, trace, act, grip, shovel):
     command("a", "spec off")
     act("a", "pickup shovel", "a")
     transfer("a", "moon", "C")
+    check_items("b")
     for action in ("drop", "throw"):
         sent = command("a", "character.grip " + action)
         def blocked():
@@ -79,11 +91,13 @@ def exercise(game, command, capture, walk, look, pos, trace, act, grip, shovel):
     assert info("b") == earth
     capture("a", "moon-dig")
     transfer("b", "moon 2", "C")
+    check_items("")
     assert info("b") == changed
     trace.append(dict(lunar=changed))
     transfer("a", "earth", "B")
     assert info("a") == earth and info("b") == changed
     assert grip("a")["items"][shovel]["owner"] == "a"
+    check_items("a")
     capture("a", "earth-return")
     def soil(r):
         return command(r, "earth.dig")["details"]

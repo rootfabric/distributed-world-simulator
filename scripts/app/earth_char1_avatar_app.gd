@@ -436,11 +436,28 @@ func _cross_space() -> void:
 			_flight._update_clearance()
 
 
+func _update_i2s_projection() -> void:
+	var show_earth := not _mvp_free_camera or not _seeing_moon()
+	if _i2s_world_runtime.visible != show_earth:
+		_i2s_world_runtime.visible = show_earth
+		# Hiding a Node3D alone leaves its Area3D children in physics queries.
+		_i2s_world_runtime.process_mode = Node.PROCESS_MODE_INHERIT if show_earth else Node.PROCESS_MODE_DISABLED
+	if not show_earth:
+		_clear_i2s_focus()
+		return
+	super._update_i2s_projection()
+
+
+func _resolve_i2s_focus_target():
+	# The aim-cone fallback can select a target even without a physics hit.
+	if _mvp_free_camera and (_mvp_spectator_enabled or _on_moon()):
+		return null
+	return super._resolve_i2s_focus_target()
+
+
 func _project_body(delta: float) -> void:
 	var lunar := _seeing_moon()
 	_range.visible = not lunar
-	if is_instance_valid(_i2s_world_runtime):
-		_i2s_world_runtime.visible = not lunar
 	earth_world._surface.visible = not lunar
 	if atmosphere_manager != null:
 		for layer in atmosphere_manager.atmospheres.values():
@@ -933,6 +950,8 @@ func _on_mvp_prediction_updated(
 
 
 func _submit_i2s_command_async(kind: String, payload: Dictionary, operation_id: String = "") -> Dictionary:
+	if _mvp_free_camera and kind in ["item.pickup", "container.open"] and _on_moon():
+		return _grip_error("MOON_WORLD_ITEM_UNAVAILABLE", "Этот предмет находится на Земле")
 	if kind == "item.pickup" and _carry_items.has(payload.get("item_id", "")) and _i2s_world_runtime != null:
 		var target = _i2s_world_runtime.get_presentation(payload.item_id)
 		if is_instance_valid(target) and target.flight_fraction() < 1.0:
