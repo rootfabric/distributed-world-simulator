@@ -7,6 +7,7 @@ const EarthNetworkAvatarPresenterScript = preload(
 	"res://scripts/characters/runtime/earth_network_avatar_presenter.gd"
 )
 
+const Grove = preload("res://scripts/world/earth/earth_grove.gd")
 const RangeView = preload("res://scripts/world/earth/earth_mvp_range.gd")
 const FreeCamera = preload("res://scripts/world/earth/earth_mvp_free_camera.gd")
 const RangeHud = preload("res://scripts/world/earth/earth_mvp_hud.gd")
@@ -46,6 +47,7 @@ var _peak_interval := 0
 var _peak_altitude := 0.
 var _rendered_altitude := 0.
 var _intervals := PackedInt64Array()
+var _grove: Grove
 var _range: RangeView
 var _range_hud: RangeHud
 var _local_motion := preload("res://scripts/world/earth/earth_local_motion.gd").new()
@@ -177,6 +179,8 @@ func attach_m3_multiplayer_client(runtime) -> Dictionary:
 		_buildings = Buildings.new()
 		_range.add_child(_buildings)
 		_buildings.setup(false)
+		_grove = Grove.new()
+		_range.add_child(_grove)
 		_dig_view = DigView.new()
 		_range.add_child(_dig_view)
 		_dig_view.setup(earth_world, _range.anchor)
@@ -207,6 +211,7 @@ func attach_m3_multiplayer_client(runtime) -> Dictionary:
 		_live2_action_label.offset_bottom = -184
 		_i2s_prompt_label.add_theme_color_override("font_outline_color", Color.BLACK)
 		_i2s_prompt_label.add_theme_constant_override("outline_size", 4)
+	_grove.bind(runtime.earth_soil)
 	_sync_chests(runtime.get_item_graph_snapshot())
 	Buildings.Movement.earth_floor = runtime.earth_soil
 	Buildings.Movement.moon_floor = runtime.moon_soil
