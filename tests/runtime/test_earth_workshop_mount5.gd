@@ -108,6 +108,17 @@ func run() -> void:
 		var placement := aim(eye,Vector3.FORWARD,kind,-2)
 		submit(placement,feet)
 		submit(["undo"],feet)
+	# A platform on a wall is a new bearing, not the ground plane.
+	var platform := aim(eye,Vector3.FORWARD,"floor",-2)
+	submit(platform,feet)
+	var deck_eye := Vector3(5,3,-6)
+	var deck_feet := deck_eye-Vector3.UP*1.65
+	var deck_id: int = server.rows.back().id
+	var on_deck := aim(deck_eye,Vector3(0,-1.3,-2).normalized(),"cube",deck_id)
+	check(on_deck[3]==platform[3] and int(on_deck[6])==deck_id,"raised floor supports cube")
+	submit(on_deck,deck_feet)
+	submit(["remove",str(server.rows.back().id)],deck_feet)
+	submit(["remove",str(deck_id)],feet)
 	var above := Vector3(6.6,4.6,-12)
 	var tile := aim(above,Vector3(.65,-1,0).normalized(),"cube",-2)
 	check(int(tile[3])==296,"physical slab height")

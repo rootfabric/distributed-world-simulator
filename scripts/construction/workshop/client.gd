@@ -410,7 +410,7 @@ func aim(camera: Camera3D, feet: Vector3) -> void:
 		point = Snap.join(base,template[0],at,angle)
 		parent = base.parent
 		snap_label = "Стык" if angle%2==base.t%2 else "Угол"
-	elif target!=0 and not ground_tile and (target<0 or normal.y<=0 or kind in ["floor","roof"]):
+	elif target!=0 and not ground_tile and (target<0 or normal.y<=0 or base.k=="floor" or kind in ["floor","roof"]):
 		var supports: Array = model.surfaces.sites[target].boxes if target<0 else model.shapes[target]
 		step = 1 if fine else 5
 		if normal.y==0:
@@ -429,7 +429,7 @@ func aim(camera: Camera3D, feet: Vector3) -> void:
 			if row.k in ["wall","window","door","pillar","section"] and absf(row.x-point.x)<=100 and absf(row.z-point.z)<=100:
 				parent = row.id
 				break
-	elif normal.y>0 and not base.is_empty() and base.k!="floor":
+	elif normal.y>0 and not base.is_empty() and not ground_tile:
 		point.y = roundi(at.y*100)
 		if kind=="section" and seam:
 			var sample: Dictionary = template[0].duplicate()

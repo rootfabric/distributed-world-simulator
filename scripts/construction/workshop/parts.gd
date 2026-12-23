@@ -13,7 +13,6 @@ const LABELS := {
 	"switch":"Выключатель", "lamp":"Фонарь", "light":"Световой модуль"
 }
 const PANELS := ["wall","door","window","half"]
-const MOUNT := ["shelf","bracket","switch","lamp","board","battery","light"]
 const PALETTE := {
 	"frame":"244456", "zinc":"8198a2", "paint":"dde4dd", "timber":"ba7946",
 	"oak":"e6ac68", "deck":"75848a", "trim":"3da49c", "safety":"ffac36",
