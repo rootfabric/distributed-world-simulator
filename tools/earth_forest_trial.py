@@ -1,8 +1,8 @@
 """Repeatable two-client Earth forest load route using the LIVE2 adapter."""
+import argparse
 import json
 import math
 import os
-import sys
 import time
 
 import psutil
@@ -11,7 +11,7 @@ from earth_mvp import GODOT, Session, preflight
 from live2.live2_automation_client import request
 
 
-def run(game):
+def run(game, stream_m=None):
     def call(role, method, **args):
         reply = request(game.ports[role], game.token, method, args, 45)
         if not reply.get("ok"):
@@ -41,7 +41,7 @@ def run(game):
     for role in "ab":
         game.start(role)
         game.wait(lambda: connected(role), role+" joined", 150)
-    if "--stream" in sys.argv:
+    if stream_m is not None:
         def settle(role, label):
             start = time.perf_counter()
             samples = []
@@ -49,7 +49,8 @@ def run(game):
                 state = camera(role, "forest")
                 elapsed = round(time.perf_counter() - start, 3)
                 samples.append(dict(t=elapsed, **state))
-                if len(samples) > 1 and not state["pending"] and state["loaded"]:
+                if (len(samples) > 1 and state["frame"] > samples[0]["frame"]
+                        and not state["pending"] and state["loaded"]):
                     break
                 assert elapsed < 60, (label, state)
                 time.sleep(.06)
@@ -59,6 +60,8 @@ def run(game):
             return samples
 
         role = "a"
+        setting = call(role, "command.execute", line=f"render.distance {stream_m}")["result"]
+        assert setting["success"] and setting["details"]["meters"] == stream_m
         position(role, 0, 35, 150)
         data = {"head":game.head, "start":settle(role, "start")}
         camera(role, "timing start")
@@ -75,9 +78,12 @@ def run(game):
         print("flight", round(route[-1]["t"], 2), "s, detail pending",
               sum(bool(s["detail"]) for s in route), "/ 40", data["timing"], flush=True)
         for label, dx, dz, height in [("descent", 0, -95, 18), ("return", -2335, 103, 12)]:
+            camera(role, "timing start")
             at = move(role, dx, 0, dz)
-            move(role, 0, height-at["clearance_m"], 0)
+            target = move(role, 0, height-at["clearance_m"], 0)
+            assert abs(target["clearance_m"]-height) < 1
             data[label] = settle(role, label)
+            data[label+"_timing"] = camera(role, "timing stop")
             call(role, "screenshot.capture", filename=label+".png")
         assert all(connected(r) for r in "ab")
         (game.folder / "stream.json").write_text(json.dumps(data, indent=2))
@@ -138,12 +144,16 @@ def run(game):
 
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--stream", nargs="?", type=int, const=1000, metavar="METERS",
+                        help="measure spectator LOD backlog during flight and after stopping")
+    args = parser.parse_args()
     os.environ.update(DWS_EARTH_MVP="1", DWS_DUEL="1", DWS_EARTH_KART="1")
     os.environ.pop("DWS_EARTH_TEST_START", None)
     preflight(GODOT)
     session = Session(GODOT, True)
     try:
         session.boot()
-        run(session)
+        run(session, args.stream)
     finally:
         session.close()

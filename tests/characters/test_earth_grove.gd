@@ -23,15 +23,22 @@ func _visit(grove: Grove, x: float, z: float) -> Dictionary:
 	grove._plan(point + Vector3.UP * 2)
 	var peak_us := 0
 	var steps := 0
-	while not grove._queue.is_empty() or not grove._job.is_empty():
+	while grove.is_streaming():
+		if Time.get_ticks_usec() - start > 30000000:
+			_check(false, "stream stalled")
+			break
 		var tick := Time.get_ticks_usec()
 		grove._advance(Grove.BUDGET_US)
 		peak_us = maxi(peak_us, Time.get_ticks_usec() - tick)
 		steps += 1
+		OS.delay_usec(300)
 	var plants := [0, 0, 0]
 	var poses := {}
 	var layers := 0
-	for patch in grove._patches.values():
+	_check(grove._patches.size() == grove._wanted.size(), "incomplete stream")
+	for key in grove._patches:
+		var patch: Dictionary = grove._patches[key]
+		_check(grove._wanted.get(key, -1) == patch.lod, "stale LOD published")
 		layers += patch.layers.size()
 		for entry in patch.entries:
 			var pose: Transform3D = entry.pose
@@ -138,7 +145,22 @@ func _run() -> void:
 	_check(b._roots[tile].any(func(e): return e.hidden and e.pose == first.pose), "late join")
 	if rendered:
 		_check(first.batch.get_instance_transform(first.index).basis.y.is_zero_approx(), "visible in hole")
+	# Exit during a task, then re-enter without losing the last complete patch.
+	b._plan(b._ground(Vector2(2400, -60)))
+	b._advance(Grove.BUDGET_US)
+	_check(not b._scheduled.is_empty(), "missing background jobs")
+	root.remove_child(b)
+	_check(not b.is_streaming(), "tasks survived exit")
+	root.add_child(b)
+	_check(_visit(b, 65, 43) == original, "changed layout after re-entry")
 	b.free()
+	# Reverse a fast flight and change the horizon with old tasks outstanding.
+	for x in [600, 1200, 1800, 2400, 1200, 600]:
+		a.set_distance(1600 if x == 1200 else 1000)
+		a._plan(a._ground(Vector2(x, -60)) + Vector3.UP * 150)
+		a._advance(Grove.BUDGET_US)
+		_check(a._scheduled.size() <= 2 * Grove.BUILDERS * Grove.PATCHES_PER_TASK, "unbounded jobs")
+	_check(_visit(a, 65, 43) == original, "obsolete jobs after fast flight")
 	var remote := _visit(a, 2400, -60)
 	_check(remote.size() > 2000 and not a._patches.has(Vector3i(1, 1, 1)), "remote forest")
 	var near := [0, 0, 0]
