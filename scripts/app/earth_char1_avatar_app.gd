@@ -1346,10 +1346,10 @@ func _refresh_range_hud() -> void:
 	if not _last_swing.is_empty() and Time.get_ticks_msec() - _swing_at < 1450:
 		var site := int(_last_swing.site)
 		if _last_swing.has("item"):
-			var key: String = _last_swing.item
+			var hit_key: String = _last_swing.item
 			var names := {"table":"Стол","sign":"Табличка","tape":"Лента","post":"Столбик","container":"Сундук"}
-			var title: String = names.get(key.get_slice("/",0),"Предмет")
-			var broken: bool = _range.station.fixtures.has(key) and not _range.station.fixtures[key].node.visible
+			var title: String = names.get(hit_key.get_slice("/",0),"Предмет")
+			var broken: bool = _range.station.fixtures.has(hit_key) and not _range.station.fixtures[hit_key].node.visible
 			peer_text = title + ("   ·   Разрушено" if broken else "   ·   Попадание")
 		elif site >= 0:
 			var stats: Dictionary = _buildings.reports[site]
