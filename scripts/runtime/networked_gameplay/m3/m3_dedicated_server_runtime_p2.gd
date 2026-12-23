@@ -3769,8 +3769,10 @@ func _setup_network_condition_simulator(config: Dictionary) -> Dictionary:
 		return loaded
 	_network_condition_profile = Dictionary(loaded.get("details", {}).get("profile", {})).duplicate(true)
 	_network_condition_simulator = ConditionSimulatorPort.new()
+	var transport := Port.new()
+	transport.isolate_invalid_peer_packets = OS.get_environment("DWS_EARTH_MVP") == "1"
 	return _network_condition_simulator.setup(
-		Port.new(), _network_condition_profile, _telemetry
+		transport, _network_condition_profile, _telemetry
 	)
 
 
