@@ -191,7 +191,10 @@ func attach_m3_multiplayer_client(runtime) -> Dictionary:
 		_dig_view.update_tiles(runtime.earth_soil.tiles)
 	if OS.get_environment("DWS_EARTH_KART")=="1":
 		if _kart_view==null:
-			_kart_view = preload("res://scripts/research/vehicles/earth_kart_client.gd").new()
+			if OS.get_environment("DWS_DUEL")=="1":
+				_kart_view = preload("res://scripts/research/vehicles/earth_fleet_view.gd").new()
+			else:
+				_kart_view = preload("res://scripts/research/vehicles/earth_kart_client.gd").new()
 			_range.add_child(_kart_view)
 			_kart_view.start(self,runtime)
 		else:
@@ -507,7 +510,7 @@ func _update_picks() -> void:
 	for id in _m3_remote_presenters:
 		var remote = _m3_remote_presenters[id]
 		if is_instance_valid(remote):
-			var seated: bool = _kart_view!=null and _kart_view.driver==id
+			var seated: bool = _kart_view!=null and _kart_view.has_driver(id)
 			var remote_drawn: bool = not seated and id == Probe.ADMIN and client.probe_mode >= 0
 			_external_pick(remote).visible = not seated and not remote_drawn and _pick_users.has(id)
 			if id == Probe.ADMIN:

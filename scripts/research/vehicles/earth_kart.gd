@@ -2,15 +2,26 @@ extends "kart.gd"
 ## Tangent-plane drive at 60 Hz. The owner and the M3 validator run identical
 ## steps on the compiled power graph. No client integrates remote chassis forces.
 const Movement = preload("res://scripts/runtime/networked_gameplay/services/player_movement_service.gd")
+const Road = preload("earth_road.gd")
 const DT := 1.0/60
-const START := {"x":-5.0,"z":4.0,"h":-PI/2,"s":0.0,"r":0.0,"spin":0.0,"q":1440000.0,"w":0.0}
+const START := {"x":-5.0,"z":4.0,"h":-PI/2,"s":0.0,"r":0.0,"spin":0.0,"q":1440000.0,"w":0.0,"side":0.0,"lock":0}
 const STOP := 9
 const ID := "earth/buggy/1"
+var vehicle := ID
 var state := START.duplicate()
 var impacts := []
+var origins := {}
+var settled := {}
+var anchors := {}
 var steps := 0
 var stops := 0
 var drawn := {}
+
+
+func configure(slot: int) -> void:
+	vehicle = "earth/buggy/%d"%(slot+1)
+	state.merge(Road.spawn(slot),true)
+	paint = "11bde1" if slot==1 else SUN
 
 
 func _ready() -> void:
@@ -42,13 +53,16 @@ func usable() -> bool:
 
 
 func step(code: int) -> void:
+	if state.lock>0:
+		state.lock -= 1
+		code = 4
 	var gas := code%3-1 if code!=STOP else 0
 	var turn := code/3-1 if code!=STOP else 0
 	var s := state
 	var enabled: bool = gas!=0 and s.q>0.01 and usable()
 	model.stores[model.battery].joules = s.q
 	model.throttle(enabled)
-	if not enabled and s.s==0 and turn==0 and s.r==0:
+	if not enabled and s.s==0 and s.side==0 and turn==0 and s.r==0:
 		s.w = 0.0
 		return
 	steps += 1
@@ -77,17 +91,23 @@ func step(code: int) -> void:
 	var angle: float = s.r*.48/(1+absf(s.s)*.065) if steering_axle else 0.0
 	s.h = wrapf(s.h+s.s*tan(angle)*DT*grip/1.74,-PI,PI)
 	var d: float = s.s*DT
-	var x: float = s.x+cos(s.h)*d
-	var z: float = s.z-sin(s.h)*d
-	# Keep the flat-road experiment on the unobstructed Earth strip.
-	var pt := Vector3(x,0,z)
-	if x < -25 or x > 10 or z < -3 or z > 60 or Movement.clear_of_walls(pt,1.65,Vector2.ONE)!=pt:
+	s.side = move_toward(s.side,0,DT*6.5*grip)
+	var next := s.duplicate()
+	Road.move(next,velocity(s)*DT)
+	var pt := Vector3(next.x,0,next.z)
+	if Movement.clear_of_walls(pt,1.65,Vector2.ONE)!=pt:
 		s.s = 0.0
+		s.side = 0.0
 		stops += 1
 		return
-	s.x = x
-	s.z = z
+	s.x = next.x
+	s.z = next.z
+	s.h = next.h
 	s.spin = wrapf(s.spin-d/Model.RADIUS,-PI,PI)
+
+
+static func velocity(s: Dictionary) -> Vector2:
+	return Vector2(s.s,s.side).rotated(-s.h)
 
 
 func show_state(s: Dictionary) -> void:
@@ -112,11 +132,15 @@ static func pack(v: Vector3) -> Array:
 
 func fracture(hit: Dictionary) -> void:
 	var prior := model.owner.duplicate()
+	var previous := bodies.keys()
 	var id: int = hit.i
 	var point := unpack(hit.p)
 	var h := {"id":id,"point":point,"normal":unpack(hit.n),"rubber":hit.t,
 		"world":pose(state)*point}
 	impact(h,pose(state).basis*h.normal,hit.j,1.0)
+	for uid in bodies:
+		if uid!=0 and uid not in previous:
+			origins[uid] = origins.get(prior[id],hit.get("origin",[state.x,state.z]))
 	impacts.append(hit)
 	drawn.clear()
 	_pin()
@@ -142,3 +166,21 @@ func show_loose(rows: Array) -> void:
 			var b: RigidBody3D = bodies[int(row[0])]
 			b.position = unpack(row[1])
 			b.rotation = unpack(row[2])
+			settled[int(row[0])] = b.transform
+
+
+# Each detached group stays in its original surface frame. Moving the main
+# chassis up a slope or over the longitude cut must not drag these fragments.
+func locate_loose(map,plane: Transform3D,temporary := false) -> Dictionary:
+	var restore := {}
+	for uid in bodies:
+		if uid==0 or not origins.has(uid):
+			continue
+		if not anchors.has(uid):
+			var site := {"x":origins[uid][0],"z":origins[uid][1]}
+			anchors[uid] = Road.surface(map,site).translated_local(-Vector3(site.x,0,site.z))
+		var b: RigidBody3D = bodies[uid]
+		if temporary:
+			restore[uid] = b.transform
+		b.transform = plane.affine_inverse()*anchors[uid]*settled.get(uid,b.transform)
+	return restore

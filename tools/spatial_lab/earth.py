@@ -287,15 +287,17 @@ class Earth:
                     players[key][actor].update(carried=row["carried"], crossings=row["crossings"])
         batch = dict(generations=epochs, players=players, steps=steps, tick=self.tick + 1,
                      view=msg.get("view", self.view))
-        if "vehicle" in msg:
-            vehicle = msg["vehicle"]
+        if "vehicle" in msg or "vehicles" in msg:
+            batch["vehicles"] = {}
+        for vehicle in msg.get("vehicles", [msg["vehicle"]] if "vehicle" in msg else []):
             key = cell_for(vehicle)
             # Quantise before the worker JSON round trip, as for player coordinates.
             pose = {k: v for k, v in vehicle.items() if k not in ("x","z","speed","charge","heading")}
             pose.update(x_mm=round(vehicle["x"]*1000), z_mm=round(vehicle["z"]*1000),
                         speed_mm_s=round(vehicle["speed"]*1000), charge_mj=round(vehicle["charge"]*1000),
                         heading_urad=round(vehicle["heading"]*1e6))
-            batch["vehicles"] = {key: {vehicle["id"]: pose}} if key in epochs else {}
+            if key in epochs:
+                batch["vehicles"].setdefault(key, {})[vehicle["id"]] = pose
         return batch
 
     def frame(self, msg):

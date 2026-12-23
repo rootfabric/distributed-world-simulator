@@ -5,6 +5,9 @@ const Rig = preload("earth_kart.gd")
 const Check = preload("res://scripts/world/earth/earth_teleport.gd")
 var rig := Rig.new()
 var host
+var pool
+var queue := []
+var crash := {}
 var driver := ""
 var session := ""
 var epoch := 1
@@ -30,10 +33,14 @@ func start(server) -> void:
 	rig.name = "EarthBuggy"
 
 
+func driving(sid: String) -> bool:
+	return session==sid and sid!=""
+
+
 func _note(peer: String,reason: String) -> void:
 	rejects += 1
 	if tick>=last_note.get(peer,0):
-		host._send(peer,"KART_NOTE",{"reason":reason})
+		host._send(peer,"KART_NOTE",{"reason":reason,"vehicle":rig.vehicle})
 		last_note[peer] = tick+12
 
 
@@ -45,6 +52,9 @@ func _release(reason: String,place: Variant=null) -> void:
 	session = ""
 	epoch += 1
 	seq = 0
+	queue.clear()
+	rig.state.side = 0.0
+	rig.state.lock = 0
 	rig.state.s = 0.0
 	rig.state.r = 0.0
 	rig.state.w = 0.0
@@ -55,18 +65,20 @@ func _release(reason: String,place: Variant=null) -> void:
 
 func _exit_point() -> Variant:
 	for side in [1,-1]:
-		var at := Rig.pose(rig.state)*Vector3(-.13,0,side*1.64)
 		var allowed := true
-		for other in host._peer_to_player.values():
-			if other==driver:
-				continue
-			var p: Dictionary = host._service.get_player(other).position
-			if Vector2(p.x-at.x,p.z-at.z).length()<.74:
-				allowed = false
+		var at := Vector3.ZERO
 		for z in [.94,1.30,1.64]:
-			var q := Rig.pose(rig.state)*Vector3(-.13,0,side*z)
+			var q := rig.state.duplicate()
+			Rig.Road.move(q,Vector2(-.13,side*z).rotated(-q.h))
+			at = Vector3(q.x,0,q.z)
 			var feet: Vector3 = host._earth_soil.map.point(q.x,.02,q.z)
-			if not host._spatial_link.teleport.destination(feet).has("position"):
+			var place: Dictionary = host._spatial_link.teleport.destination(feet)
+			if not place.has("position") or (pool!=null and pool.occupied(self,q)):
+				allowed = false
+			else:
+				at.y = place.position.y
+		for other in host._peer_to_player.values():
+			if other!=driver and Rig.Road.distance({"x":at.x,"z":at.z},host._service.get_player(other).position)<.74:
 				allowed = false
 		if allowed:
 			return at
@@ -83,14 +95,17 @@ func receive(peer: String,sid: String,p: Dictionary) -> void:
 	if p.type=="KART_SYNC":
 		if tick>=last_note.get(peer,0):
 			last_note[peer] = tick+30
-			send(peer,true)
+			if pool!=null:
+				pool.send(peer,true)
+			else:
+				send(peer,true)
 		return
 	if p.get("epoch")!=epoch:
 		if p.type!="KART_DRIVE":
 			_note(peer,"stale")
 		return
 	if p.type=="KART_ENTER":
-		if driver!="" or exits.has(who):
+		if driver!="" or exits.has(who) or (pool!=null and pool.busy(who)):
 			_note(peer,"taken")
 			return
 		if not rig.usable() or not host._service.product_mutation_allowed(who) or host._spatial_link.teleport.pending.has(who):
@@ -100,8 +115,7 @@ func receive(peer: String,sid: String,p: Dictionary) -> void:
 			_note(peer,"hands")
 			return
 		var pos: Dictionary = row.position
-		var offset := Rig.pose(rig.state).affine_inverse()*Vector3(pos.x,pos.y,pos.z)
-		if absf(offset.y)>.45 or Vector2(offset.x,offset.z).length()>2.35:
+		if absf(pos.y)>.45 or Rig.Road.distance(pos,rig.state)>2.35:
 			_note(peer,"far")
 			return
 		driver = who
@@ -109,7 +123,9 @@ func receive(peer: String,sid: String,p: Dictionary) -> void:
 		session = sid
 		last_drive = tick
 		credit = 12
-		expires = tick+150
+		# A cold camera can stall while Earth streams the first view. This
+		# grace applies only to an immobile seat with no input yet.
+		expires = tick+480
 		seq = 0
 		dirty = true
 		print("[kart] grant ",who," epoch=",epoch)
@@ -123,7 +139,7 @@ func receive(peer: String,sid: String,p: Dictionary) -> void:
 			_note(peer,"unavailable")
 		return
 	if p.type=="KART_LEAVE":
-		if absf(rig.state.s)>.45:
+		if Rig.velocity(rig.state).length()>.45:
 			_note(peer,"speed")
 			return
 		var at = _exit_point()
@@ -141,10 +157,11 @@ func _drive(p: Dictionary) -> void:
 	if not codes is Array or codes.size()>48 or not Check.valid_integer(p.get("seq"),1,2147483647):
 		return
 	var end := int(p.seq)
-	if end<=seq:
+	var accepted := seq+queue.size()
+	if end<=accepted or end-seq>48:
 		return
 	var available := mini(48,credit+tick-last_drive)
-	if end-seq>available or end-seq>codes.size():
+	if end-accepted>available or end-accepted>codes.size():
 		# Never skip missing controls or grant an unbounded catch-up burst.
 		return
 	for code in codes:
@@ -153,10 +170,33 @@ func _drive(p: Dictionary) -> void:
 	for key in ["x","z","h","s"]:
 		if typeof(p.get(key)) not in [TYPE_INT,TYPE_FLOAT] or not is_finite(p[key]):
 			return
-	for i in range(codes.size()-(end-seq),codes.size()):
-		rig.step(int(codes[i]))
-	credit = available-(end-seq)
+	credit = available-(end-accepted)
 	last_drive = tick
+	for i in range(codes.size()-(end-accepted),codes.size()):
+		if pool!=null:
+			queue.append({"code":int(codes[i]),"pose":p if i==codes.size()-1 else {}})
+		else:
+			rig.step(int(codes[i]))
+	if pool!=null:
+		return
+	seq = end
+	expires = tick+150
+	check_pose(p)
+	rig.show_state(rig.state)
+
+
+func consume() -> void:
+	if not queue or not host._service.product_mutation_allowed(driver):
+		return
+	var command: Dictionary = queue.pop_front()
+	rig.step(command.code)
+	seq += 1
+	expires = tick+150
+	if command.pose:
+		check_pose(command.pose)
+
+
+func check_pose(p: Dictionary) -> void:
 	var s := rig.state
 	var delta := Vector2(p.x-s.x,p.z-s.z).length()
 	if delta<.0000001 and absf(p.s-s.s)<.0001 and absf(p.h-s.h)<.0000001:
@@ -165,9 +205,6 @@ func _drive(p: Dictionary) -> void:
 		s.h = float(p.h)
 	else:
 		corrections += 1
-	seq = end
-	expires = tick+150
-	rig.show_state(s)
 
 
 # Called after the regional movement worker, before the ordinary SM1
@@ -188,18 +225,24 @@ func project(who: String,record: Dictionary,next: Dictionary) -> void:
 
 func regional_row() -> Dictionary:
 	var s := rig.state
-	return {"id":Rig.ID,"region":region,"driver":driver,"epoch":epoch,"seq":seq,
+	return {"id":rig.vehicle,"region":region,"driver":driver,"epoch":epoch,"seq":seq,
 		"x":s.x,"z":s.z,"heading":s.h,"speed":s.s,"charge":s.q,
-		"revision":rig.impacts.size(),"groups":rig.bodies.size(),"crossings":crossings}
+		"revision":rig.impacts.size(),"groups":rig.bodies.size(),"crossings":crossings,"collision":crash.get("id",0)}
 
 
-func send(peer: String,base: bool) -> void:
+func snapshot(base: bool) -> Dictionary:
 	serial += 1
-	var frame := {"vehicle":Rig.ID,"serial":serial,"tick":tick,"epoch":epoch,"seq":seq,
-		"driver":driver,"region":region,"crossings":crossings,"motion":rig.state,
+	var frame := {"vehicle":rig.vehicle,"serial":serial,"tick":tick,"epoch":epoch,"seq":seq,
+		"driver":driver,"region":region,"crossings":crossings,"motion":rig.state,"crash":crash,
 		"damage":rig.impacts.size(),"loose":rig.loose(),"corrections":corrections,"rejects":rejects}
 	if base:
 		frame["journal"] = rig.impacts
+	return frame
+
+
+func send(peer: String,base: bool) -> void:
+	var frame := snapshot(base)
+	if base:
 		if not host._send_on_channel(peer,"KART_BASE",frame,host.RealtimeChannelPolicy.RESYNC,"RELIABLE_ORDERED"):
 			print("[kart] base not sent ",host._last_error_code)
 		elif rig.impacts:
@@ -241,27 +284,50 @@ func advance(now: int) -> void:
 			part.position.y = job.floor
 			flying.erase(uid)
 			dirty = true
+	if pool!=null:
+		return
 	if dirty or tick%30==0 or ((driver!="" or flying) and tick%3==0):
 		for peer in host._peer_to_player:
 			send(peer,dirty)
 		dirty = false
 
 
-func hit(start: Vector3,ray: Vector3,reach: float,joules: float) -> Dictionary:
+func trace(start: Vector3,ray: Vector3,reach: float) -> Dictionary:
 	if rig.impacts.size()>=64:
 		return {}
-	var map = host._earth_soil.map
-	var a: Vector3 = map.inverse(start)
-	var b: Vector3 = map.inverse(start+ray*reach)
-	var h := rig.pick(a,a.direction_to(b),a.distance_to(b))
-	if not h:
-		return {}
-	var hit := {"i":h.id,"p":Rig.pack(h.point),"n":Rig.pack(h.normal),"j":joules,"t":h.rubber}
+	var at := Rig.Road.surface(host._earth_soil.map,rig.state)
+	var local := at.affine_inverse()*start+Rig.pose(rig.state).origin
+	var aim := at.basis.inverse()*ray
+	var plane := at.translated_local(-Rig.pose(rig.state).origin)
+	var restore := rig.locate_loose(host._earth_soil.map,plane,true)
+	var h := rig.pick(local,aim,reach)
+	for uid in restore:
+		rig.bodies[uid].transform = restore[uid]
+	if h:
+		h["distance"] = local.distance_to(h.world)
+		h["aim"] = aim
+	return h
+
+
+func hit(start: Vector3,ray: Vector3,reach: float,joules: float) -> Dictionary:
+	var h := trace(start,ray,reach)
+	return apply_shot(h,start,ray,joules) if h else {}
+
+
+func apply_shot(h: Dictionary,start: Vector3,ray: Vector3,joules: float) -> Dictionary:
+	break_part(h.id,h.point,h.normal,h.rubber,joules,h.aim)
+	return {"target":"kart","part":h.id,"point":start+ray*h.distance}
+
+
+func break_part(id: int,point: Vector3,normal: Vector3,rubber: bool,joules: float,aim: Vector3) -> void:
+	if rig.impacts.size()>=64:
+		return
+	var hit := {"i":id,"origin":[rig.state.x,rig.state.z],"p":Rig.pack(point),"n":Rig.pack(normal),"j":joules,"t":rubber}
 	var old := rig.bodies.keys()
 	rig.fracture(hit)
 	for uid in rig.bodies:
 		if uid!=0 and uid not in old:
-			var v := a.direction_to(b)*minf(6,sqrt(joules)/40)+Vector3.UP*2
+			var v := aim*minf(6,sqrt(joules)/40)+Vector3.UP*2
 			flying[uid] = {"v":v,"floor":.17 if rig.model.groups[uid].ids.size()==1 else .36}
 	for uid in flying.keys():
 		if not rig.bodies.has(uid):
@@ -269,4 +335,3 @@ func hit(start: Vector3,ray: Vector3,reach: float,joules: float) -> Dictionary:
 	if driver!="" and not rig.usable():
 		_release("broken",_exit_point())
 	dirty = true
-	return {"target":"kart","part":h.id,"point":start+ray*a.distance_to(h.world)}

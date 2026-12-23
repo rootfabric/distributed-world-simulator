@@ -214,6 +214,11 @@ def run(game, houses=False, dig=False, support=False, fabric=False, probe=False,
             exercise(game, call, command, status, capture, walk, look, pos, act, trace)
             passed = True
             return
+        if getattr(game, "duel", False):
+            from earth_duel_trial import exercise
+            exercise(game, call, command, status, capture, walk, look, pos, trace)
+            passed = True
+            return
         checkpoint("spawn","aa")
         if getattr(game, "kart", False):
             from earth_kart_trial import exercise

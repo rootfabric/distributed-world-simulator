@@ -6,6 +6,12 @@ const BUFFER_MS := 100
 const NOTES := {"owner":"Управляет другой игрок","taken":"Кресло занято","hands":"Освободите руки",
 	"speed":"Сначала остановитесь","blocked":"Нет места для выхода","unavailable":"Багги недоступен",
 	"far":"Подойдите к багги","stale":"Управление уже передано"}
+var pool
+var impact_id := 0
+var impact_wall_us := 0
+var replay_us := 0
+var collision_us := 0
+var prior := {}
 var app
 var net
 var rig := Rig.new()
@@ -42,7 +48,6 @@ var first_local := -1
 var first_ack := -1
 var first_visual := -1
 var max_step := 0.0
-var last_shown := Vector3.ZERO
 var last_frame_time := 0
 var max_gap := 0
 var inputs_at_start := 0
@@ -84,12 +89,16 @@ func bind(client) -> void:
 	net = client
 	if not net.vehicle_packet.is_connected(_receive):
 		net.vehicle_packet.connect(_receive)
-	net.send_vehicle("KART_SYNC",{})
+	net.send_vehicle("KART_SYNC",{"vehicle":rig.vehicle})
+
+
+func has_driver(id: String) -> bool:
+	return driver==id
 
 
 func _near() -> bool:
 	var p: Dictionary = net.get_local_player_record().get("position",{})
-	return p and absf(p.y)<.45 and Vector2(p.x-shown.x,p.z-shown.z).length()<=2.35
+	return p and absf(p.y)<.45 and Rig.Road.distance(p,shown)<=2.35
 
 
 func _tell(text: String) -> void:
@@ -108,10 +117,10 @@ func key(event: InputEvent) -> bool:
 		if not event.echo:
 			if driver!="" and not mine:
 				_tell(NOTES.taken)
-			if mine and absf(rig.state.s)>.42:
+			if mine and Rig.velocity(rig.state).length()>.42:
 				_tell(NOTES.speed)
 			else:
-				net.send_vehicle("KART_LEAVE" if mine else "KART_ENTER",{"epoch":epoch})
+				net.send_vehicle("KART_LEAVE" if mine else "KART_ENTER",{"epoch":epoch,"vehicle":rig.vehicle})
 		return true
 	if not mine:
 		return false
@@ -134,6 +143,15 @@ func _notification(what: int) -> void:
 
 
 func _receive(p: Dictionary) -> void:
+	if p.has("fleet"):
+		for row in p.fleet:
+			if row.vehicle==rig.vehicle:
+				row["type"] = p.type
+				row["contact_us"] = p.contact_us
+				_receive(row)
+		return
+	if p.get("vehicle")!=rig.vehicle:
+		return
 	if p.type=="KART_BASE" and p.damage>0:
 		print("[kart] damage received ",p.serial," ",p.damage)
 	if p.type=="KART_NOTE":
@@ -180,13 +198,17 @@ func _change(who: String,generation: int) -> void:
 
 
 func _apply(p: Dictionary,now: int) -> void:
-	if p.serial<=serial or p.epoch<epoch or p.vehicle!=Rig.ID:
+	if p.serial<=serial or p.epoch<epoch or p.vehicle!=rig.vehicle:
 		return
 	if p.damage>rig.impacts.size() and not p.has("journal"):
 		if now>retry:
-			net.send_vehicle("KART_SYNC",{})
+			net.send_vehicle("KART_SYNC",{"vehicle":rig.vehicle})
 			retry = now+600
 		return
+	var begin := Time.get_ticks_usec()
+	var incoming := int(p.crash.get("id",0))
+	var collision := incoming>impact_id
+	var damaged: bool = p.damage>rig.impacts.size()
 	while rig.impacts.size()<p.damage:
 		var h: Dictionary = p.journal[rig.impacts.size()].duplicate()
 		h.i = int(h.i)
@@ -201,6 +223,24 @@ func _apply(p: Dictionary,now: int) -> void:
 		seq = int(p.seq)
 	ack = int(p.seq)
 	confirmed = p
+	if collision or damaged:
+		frames.clear()
+		impact_id = incoming
+		collision_us = int(p.get("contact_us",0))
+		shown = p.motion.duplicate()
+		rig.state = p.motion.duplicate()
+		if mine:
+			while history and history.front().seq<=ack:
+				history.pop_front()
+			for item in history:
+				rig.step(item.code)
+				item.motion = rig.state.duplicate()
+				item.rev = p.damage
+			rebases += 1
+		if collision:
+			impact_wall_us = roundi(Time.get_unix_time_from_system()*1e6)
+			_tell("Удар   %.1f кДж   •   %.1f м/с"%[p.crash.energy*.001,p.crash.closing])
+		replay_us = Time.get_ticks_usec()-begin
 	if mine:
 		if key_time>=0 and first_ack<0 and ack>inputs_at_start and absf(p.motion.s)>.001:
 			first_ack = Time.get_ticks_usec()-key_time
@@ -257,7 +297,7 @@ func _physics_process(_dt: float) -> void:
 			var codes := []
 			for item in history:
 				codes.append(item.code)
-			outbox.append([now+delay,{"epoch":epoch,"seq":seq,"keys":codes,"x":s.x,"z":s.z,"h":s.h,"s":s.s}])
+			outbox.append([now+delay,{"vehicle":rig.vehicle,"epoch":epoch,"seq":seq,"keys":codes,"x":s.x,"z":s.z,"h":s.h,"s":s.s}])
 	while outbox and outbox[0][0]<=now:
 		net.send_vehicle("KART_DRIVE",outbox.pop_front()[1])
 
@@ -276,14 +316,13 @@ func _sample(now: int) -> void:
 	if frames.size()>1:
 		var b: Dictionary = frames[1]
 		var weight := clampf(float(t-a.time)/maxi(1,b.time-a.time),0,1)
-		for field in ["x","z","s","r"]:
+		Rig.Road.interpolate(shown,a.s,b.s,weight)
+		for field in ["s","r","side"]:
 			shown[field] = lerpf(a.s[field],b.s[field],weight)
 		for field in ["spin","h"]:
 			shown[field] = lerp_angle(a.s[field],b.s[field],weight)
 	elif driver!="":
-		var ds: float = shown.s*clampi(t-a.time,0,80)*.001
-		shown.x += cos(shown.h)*ds
-		shown.z -= sin(shown.h)*ds
+		Rig.Road.move(shown,Rig.velocity(shown)*clampi(t-a.time,0,80)*.001)
 
 
 func _process(_dt: float) -> void:
@@ -291,15 +330,19 @@ func _process(_dt: float) -> void:
 		return
 	var now := Time.get_ticks_msec()
 	_sample(now)
+	if mine and pool!=null:
+		pool.limit_view(self,now)
 	var at := Rig.pose(shown)
 	if last_frame_time>0 and driver!="":
-		max_step = maxf(max_step,at.origin.distance_to(last_shown))
+		max_step = maxf(max_step,Rig.Road.distance(shown,prior))
 		max_gap = maxi(max_gap,now-last_frame_time)
 	last_frame_time = now
-	last_shown = at.origin
+	prior = shown.duplicate()
 	var map = net.earth_soil.map
-	transform = Transform3D(map.basis(shown.x,shown.z),map.point(shown.x,0,shown.z)).translated_local(-at.origin)
+	transform = Rig.Road.surface(map,shown).translated_local(-at.origin)
 	rig.show_state(shown)
+	if rig.bodies.size()>1:
+		rig.locate_loose(map,transform)
 	if mine and key_time>=0 and first_visual<0 and absf(shown.s)>.001:
 		first_visual = Time.get_ticks_usec()-key_time
 	if driver!="":
@@ -335,12 +378,14 @@ func _process(_dt: float) -> void:
 				var side := "впереди" if absf(angle)<25 else ("слева" if angle<0 else "справа")
 				who = "%.1f м   •   %s"%[local.length(),"позади" if absf(angle)>135 else side]
 				hud.visible = true
-	hud.visible = hud.visible and not app._mvp_inventory_visible
-	hud.text = "БАГГИ   •   %d км/ч   •   %.1f %%   •   %d кол.\n%s"%[roundi(absf(shown.s)*3.6),shown.q/14400.0,rig.model.wheels_live.size(),notice if now<until else who]
+	hud.visible = hud.visible and not app._mvp_inventory_visible and (pool==null or pool.selected()==self)
+	var title := ("ОХРА" if rig.vehicle==Rig.ID else "ЛАЗУРЬ") if pool!=null else "БАГГИ"
+	hud.text = title+"   •   %d км/ч   •   %.1f %%   •   %d кол.\n%s"%[roundi(absf(shown.s)*3.6),shown.q/14400.0,rig.model.wheels_live.size(),notice if now<until else who]
 
 
 func report() -> Dictionary:
-	var details := {"driver":driver,"mine":mine,"epoch":epoch,"seq":seq,"ack":ack,"serial":serial,
+	var details := {"vehicle":rig.vehicle,"crash":confirmed.get("crash",{}),"replay_us":replay_us,
+		"impact_wall_us":impact_wall_us,"contact_us":collision_us,"groups":rig.model.owner.values(),"driver":driver,"mine":mine,"epoch":epoch,"seq":seq,"ack":ack,"serial":serial,
 		"shown":shown,"server":confirmed.get("motion",{}),"region":confirmed.get("region",""),
 		"crossings":confirmed.get("crossings",0),"damage":rig.impacts.size(),"bodies":rig.bodies.size(),
 		"wheels":rig.model.wheels_live.size(),"broken":rig.model.graph.broken,"usable":rig.usable(),

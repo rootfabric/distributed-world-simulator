@@ -331,7 +331,10 @@ func setup(config: Dictionary) -> Dictionary:
 				return _failure("EARTH_HILL_STORE_INVALID")
 			_spatial_link.teleport.objects = _earth_houses.objects
 			if OS.get_environment("DWS_EARTH_KART")=="1":
-				_kart_server = preload("res://scripts/research/vehicles/earth_kart_server.gd").new()
+				if OS.get_environment("DWS_DUEL")=="1":
+					_kart_server = preload("res://scripts/research/vehicles/earth_fleet.gd").new()
+				else:
+					_kart_server = preload("res://scripts/research/vehicles/earth_kart_server.gd").new()
 				add_child(_kart_server)
 				_kart_server.start(self)
 				_spatial_link.kart = _kart_server
@@ -413,7 +416,10 @@ func _send_spatial_frame(server_tick: int) -> void:
 			return
 	var request := {"op": "frame", "tick": server_tick, "actors": actors}
 	if _kart_server!=null:
-		request.vehicle = _kart_server.regional_row()
+		if _kart_server.has_method("regional_rows"):
+			request.vehicles = _kart_server.regional_rows()
+		else:
+			request.vehicle = _kart_server.regional_row()
 	# Refresh only on committed command results. Do not publish the tentative
 	# item graph of an in-flight asynchronous mutation.
 	if _spatial_link.projection_dirty and _p1b_item_pending.is_empty():
@@ -596,7 +602,7 @@ func _handle_v0_message(peer_id: String, session_id: String, payload: Dictionary
 		if message_type in ["KART_ENTER","KART_LEAVE","KART_SYNC","KART_DRIVE"]:
 			_kart_server.receive(peer_id,session_id,payload)
 			return
-		if _kart_server.session==session_id and message_type in ["EARTH_STRIKE","EARTH_TELEPORT"]:
+		if _kart_server.driving(session_id) and message_type in ["EARTH_STRIKE","EARTH_TELEPORT"]:
 			return
 	if message_type == "EARTH_HOUSE_RESYNC":
 		if _earth_houses==null or not _peer_to_player.has(peer_id) or not _is_peer_compatible(peer_id,session_id):

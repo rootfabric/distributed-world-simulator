@@ -5,6 +5,7 @@ const HUB := Vector3(.35,1.06,0)
 const P = preload("kart_shapes.gd")
 const DARK := "192937"
 const SUN := "ff8124"
+var paint := SUN
 var helm: Node3D
 var grips := []
 
@@ -42,7 +43,7 @@ func _skin(id: int,p: Dictionary) -> Node3D:
 	if p.style in ["motor","wheel"]:
 		return super._skin(id,p)
 	var n := CarSkin.SkinPanel.new()
-	var ink := SUN if p.key in ["core","nose","battery"] else DARK
+	var ink := paint if p.key in ["core","nose","battery"] else DARK
 	P.box(n,Vector3.ZERO,p.size,ink)
 	for z in [-1,1]:
 		match p.key:
@@ -97,8 +98,8 @@ func _steering(n: Node3D,h: Vector3) -> void:
 	for i in 3:
 		var spoke := Vector3.UP.rotated(Vector3.RIGHT,PI+i*TAU/3)
 		P.rod(helm,Vector3.ZERO,spoke*.18,.018,"a8b6b9")
-	P.rod(helm,Vector3.LEFT*.04,Vector3.RIGHT*.04,.055,SUN)
-	P.box(helm,Vector3.UP*.187,Vector3(.048,.048,.035),SUN)
+	P.rod(helm,Vector3.LEFT*.04,Vector3.RIGHT*.04,.055,paint)
+	P.box(helm,Vector3.UP*.187,Vector3(.048,.048,.035),paint)
 	for side in [-1,1]:
 		var grip := Marker3D.new()
 		helm.add_child(grip)
