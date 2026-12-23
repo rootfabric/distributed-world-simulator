@@ -755,8 +755,16 @@ func _submit_i2s_command_async(kind: String, payload: Dictionary, operation_id: 
 		var target = _i2s_world_runtime.get_presentation(payload.item_id)
 		if is_instance_valid(target) and target.flight_fraction() < 1.0:
 			return _grip_error("GRIP_IN_FLIGHT", "Предмет ещё в полёте")
-	var result: Dictionary = super._submit_i2s_command_async(kind, payload, operation_id)
-	if result.success and (_carry_items.has(payload.get("item_id", "")) or (_mvp_free_camera and kind in ["inventory.move_slot", "inventory.select_hotbar", "item.drop", "container.open", "container.close", "container.strike"])):
+	return super._submit_i2s_command_async(kind, payload, operation_id)
+
+
+# P5 equip bypasses I2S but shares the same periodic-save admission fence.
+func _submit_live2_item_action_async(kind: String, payload: Dictionary, context: Dictionary) -> Dictionary:
+	var result := super._submit_live2_item_action_async(kind, payload, context)
+	var backpack_action := _mvp_free_camera and kind in [
+		"inventory.move_slot", "inventory.select_hotbar", "item.drop", "item.equip",
+		"container.open", "container.close", "container.strike"]
+	if result.success and (backpack_action or _carry_items.has(payload.get("item_id", ""))):
 		var pending: Dictionary = _live2_pending_actions[result.operation_id]
 		pending["grip_command"] = kind
 		pending["payload"] = payload.duplicate()
