@@ -13,6 +13,14 @@ class Session:
 	const RealtimeChannelPolicy = preload("res://scripts/network/realtime/realtime_channel_policy.gd")
 	const Frame = preload("res://scripts/network/transports/v2/protocol_frame_v2.gd")
 	var _last_error_code := ""
+	var active := true
+
+	func product_mutation_allowed(_p):
+		return active
+
+	func get_product_seam_state(_p):
+		return {"region_id":"region/user1/b","transfer_state":"ACTIVE" if active else "TRANSFERRING"}
+
 	func _send_on_channel(_peer,_kind,data,channel,delivery):
 		var frame := Frame.create("frame/test/1","transport-session/test/1",1,channel,delivery,"planet_simulator.kart",data)
 		var valid := Frame.validate(frame)
@@ -66,6 +74,15 @@ func run() -> void:
 	auth.receive("p","aa",payload)
 	check(auth.seq==0,"previous epoch")
 	payload.epoch = 12
+	auth.expires = 150
+	host.active = false
+	auth.receive("p","aa",payload)
+	auth.receive("p","aa",{"type":"KART_LEAVE","epoch":12})
+	auth.advance(61)
+	check(auth.seq==0 and auth.driver=="a" and auth.expires==150 and auth.region=="A","seam suspended")
+	host.active = true
+	auth.advance(62)
+	check(auth.region=="B" and auth.epoch==12,"seam activated")
 	auth.receive("p","aa",payload)
 	check(auth.seq==3 and auth.corrections==1 and absf(car.state.z-4)<.1,"forged position")
 	auth.receive("p","aa",payload)

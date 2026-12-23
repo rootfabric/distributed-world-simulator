@@ -117,6 +117,11 @@ func receive(peer: String,sid: String,p: Dictionary) -> void:
 	if who!=driver or sid!=session:
 		_note(peer,"owner")
 		return
+	# A handoff can be delayed after commit but before activation.
+	if not host._service.product_mutation_allowed(who):
+		if p.type=="KART_LEAVE":
+			_note(peer,"unavailable")
+		return
 	if p.type=="KART_LEAVE":
 		if absf(rig.state.s)>.45:
 			_note(peer,"speed")
@@ -216,7 +221,11 @@ func advance(now: int) -> void:
 			_release("timeout",_exit_point())
 		else:
 			var seam: Dictionary = host._service.get_product_seam_state(driver)
-			var dest := "B" if seam.get("region_id")=="region/user1/b" else "A"
+			var dest := region
+			if seam.get("transfer_state")=="ACTIVE":
+				match seam.get("region_id"):
+					"region/user1/a": dest = "A"
+					"region/user1/b": dest = "B"
 			if dest!=region:
 				region = dest
 				crossings += 1

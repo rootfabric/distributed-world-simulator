@@ -84,6 +84,10 @@ def exercise(game, call, command, status, capture, walk, look, pos, trace):
     game.wait(lambda: view("a")["cabin"], "cabin")
     capture("a","cabin")
     tap("a","C")
+    key("a","A",True)
+    game.wait(lambda: view("b")["shown"]["r"]>.9, "steering")
+    key("a","A",False)
+    game.wait(lambda: abs(view("a")["shown"]["r"])<.001, "steering release")
     drive("a","W",21)
     assert status("a")["region_id"]=="region/user1/b"
     seat("a",False)
