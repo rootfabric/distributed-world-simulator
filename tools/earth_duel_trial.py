@@ -23,7 +23,7 @@ def exercise(game, call, command, status, capture, walk, look, pos, trace):
 
     def equal(rows):
         for a,b in zip(rows["a"],rows["b"]):
-            for k in ("vehicle","driver","epoch","broken","groups","damage","wheels","bodies","builds","crash"):
+            for k in ("vehicle","driver","epoch","broken","groups","damage","wheels","bodies","builds","crash","landed"):
                 assert a[k]==b[k],(k,a[k],b[k])
             for k in ("s","x","z","q","h","side"):
                 assert abs(a["shown"][k]-b["shown"][k])<.001,k
@@ -65,7 +65,7 @@ def exercise(game, call, command, status, capture, walk, look, pos, trace):
         assert any(abs(row[r][1-i]["shown"]["s"])>1 for row in samples)
     key("S",True)
     try:
-        game.wait(lambda: all(abs(read(r)[i]["shown"]["x"]-initial[r][i]["shown"]["x"])>35 for i,r in enumerate("ab")), "outside strip",18)
+        game.wait(lambda: all(read(r)[i]["travel_m"]>35 for i,r in enumerate("ab")), "outside strip",18)
     finally:
         key("S",False)
         key("SPACE",True)
@@ -77,6 +77,7 @@ def exercise(game, call, command, status, capture, walk, look, pos, trace):
     for i,r in enumerate("ab"):
         v = end[r][i]
         assert v["crash"]["id"]==1 and v["damage"]==after[r][i]["damage"]
+        assert v["landed"]==v["bodies"]-1 and v["travel_m"]>=35
         assert abs(pos(r)["x"]-v["shown"]["x"])<.1
     key("E",True)
     key("E",False)

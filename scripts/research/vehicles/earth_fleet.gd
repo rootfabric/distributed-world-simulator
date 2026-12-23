@@ -81,7 +81,7 @@ func send(peer: String,base: bool) -> void:
 						part.append(roundi(value*1000))
 					flying.append(part)
 			rows.append([shot.serial,shot.tick,shot.epoch,shot.seq,shot.driver,shot.region,
-				shot.crossings,shot.motion,shot.damage,shot.crash.get("id",0),flying,shot.rejects])
+				shot.crossings,shot.motion,shot.damage,shot.crash.get("id",0),flying,shot.rejects,shot.landed])
 	var frame := {"fleet":rows,"contact_us":last_collision_us}
 	if base:
 		if not host._send_on_channel(peer,"KART_BASE",frame,host.RealtimeChannelPolicy.RESYNC,"RELIABLE_ORDERED"):

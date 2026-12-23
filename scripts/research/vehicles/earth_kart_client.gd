@@ -144,15 +144,19 @@ func _notification(what: int) -> void:
 
 func _receive(p: Dictionary) -> void:
 	if p.has("fleet"):
+		if p.fleet.size()!=2:
+			return
 		if p.type=="KART_FRAME":
 			var x: Array = p.fleet[0 if rig.vehicle==Rig.ID else 1]
+			if x.size()!=13:
+				return
 			var loose := []
 			for part in x[10]:
 				loose.append([part[0],[part[1]*.001,part[2]*.001,part[3]*.001],
 					[part[4]*.001,part[5]*.001,part[6]*.001]])
 			_receive({"type":p.type,"vehicle":rig.vehicle,"serial":x[0],"tick":x[1],"epoch":x[2],
 				"seq":x[3],"driver":x[4],"region":x[5],"crossings":x[6],"motion":x[7],
-				"damage":x[8],"impact":x[9],"loose":loose,"rejects":x[11]})
+				"damage":x[8],"impact":x[9],"loose":loose,"rejects":x[11],"landed":x[12]})
 			return
 		for row in p.fleet:
 			if row.vehicle==rig.vehicle:
@@ -210,7 +214,10 @@ func _change(who: String,generation: int) -> void:
 func _apply(p: Dictionary,now: int) -> void:
 	if p.serial<=serial or p.epoch<epoch or p.vehicle!=rig.vehicle:
 		return
-	if (p.damage>rig.impacts.size() or p.get("impact",0)>impact_id) and not p.has("journal"):
+	# SNAPSHOT and RESYNC have independent delivery order. A frame
+	# omitting a newly parked part cannot supersede its landing pose.
+	var missed_landing: bool = p.has("impact") and p.landed>confirmed.get("landed",0)
+	if (missed_landing or p.damage>rig.impacts.size() or p.get("impact",0)>impact_id) and not p.has("journal"):
 		if now>retry:
 			net.send_vehicle("KART_SYNC",{"vehicle":rig.vehicle})
 			retry = now+600
@@ -397,7 +404,8 @@ func _process(_dt: float) -> void:
 
 func report() -> Dictionary:
 	var details := {"vehicle":rig.vehicle,"crash":confirmed.get("crash",{}),"replay_us":replay_us,
-		"impact_wall_us":impact_wall_us,"contact_us":collision_us,"groups":rig.model.owner.values(),"driver":driver,"mine":mine,"epoch":epoch,"seq":seq,"ack":ack,"serial":serial,
+		"travel_m":Rig.Road.distance(Rig.Road.spawn(0 if rig.vehicle==Rig.ID else 1),shown),
+		"landed":confirmed.get("landed",0),"impact_wall_us":impact_wall_us,"contact_us":collision_us,"groups":rig.model.owner.values(),"driver":driver,"mine":mine,"epoch":epoch,"seq":seq,"ack":ack,"serial":serial,
 		"shown":shown,"server":confirmed.get("motion",{}),"region":confirmed.get("region",""),
 		"crossings":confirmed.get("crossings",0),"damage":rig.impacts.size(),"bodies":rig.bodies.size(),
 		"wheels":rig.model.wheels_live.size(),"broken":rig.model.graph.broken,"usable":rig.usable(),

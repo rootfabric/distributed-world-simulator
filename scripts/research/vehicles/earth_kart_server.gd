@@ -23,6 +23,7 @@ var rejects := 0
 var corrections := 0
 var exits := {}
 var flying := {}
+var landed := 0
 var dirty := false
 var last_note := {}
 
@@ -234,7 +235,7 @@ func snapshot(base: bool) -> Dictionary:
 	serial += 1
 	var frame := {"vehicle":rig.vehicle,"serial":serial,"tick":tick,"epoch":epoch,"seq":seq,
 		"driver":driver,"region":region,"crossings":crossings,"motion":rig.state,"crash":crash,
-		"damage":rig.impacts.size(),"loose":rig.loose(),"corrections":corrections,"rejects":rejects}
+		"damage":rig.impacts.size(),"landed":landed,"loose":rig.loose(),"corrections":corrections,"rejects":rejects}
 	if base:
 		frame["journal"] = rig.impacts
 	return frame
@@ -283,6 +284,7 @@ func advance(now: int) -> void:
 		if part.position.y<=job.floor and job.v.y<0:
 			part.position.y = job.floor
 			flying.erase(uid)
+			landed += 1
 			dirty = true
 	if pool!=null:
 		return

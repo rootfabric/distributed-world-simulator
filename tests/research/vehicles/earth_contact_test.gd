@@ -111,7 +111,34 @@ func polar() -> void:
 	b.free()
 
 
+func reorder() -> void:
+	var view := preload("res://scripts/research/vehicles/earth_kart_client.gd").new()
+	var server := Server.new()
+	root.add_child(server)
+	server.start(null)
+	view.add_child(view.rig)
+	root.add_child(view)
+	view.retry = 10000
+	view._apply(server.snapshot(true),0)
+	server.landed = 1
+	var landing := server.snapshot(true)
+	var next := server.snapshot(false)
+	next["impact"] = 0
+	view._apply(next,10)
+	check(view.serial==1,"hold compact frame before landing")
+	view._apply(landing,12)
+	view._apply(next,15)
+	check(view.serial==3 and view.confirmed.landed==1,"landing base then resume")
+	view.remove_child(view.rig)
+	view.rig.free()
+	view.camera.free()
+	view.hud.free()
+	view.free()
+	server.free()
+
+
 func run() -> void:
+	reorder()
 	polar()
 	transfer()
 	for scenario in [[1,false],[5,false],[8,false],[11,false],[14,false],[14,true]]:
