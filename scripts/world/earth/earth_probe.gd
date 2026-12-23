@@ -13,6 +13,7 @@ var active := []
 # Only M3 binds these callbacks. Standalone physics labs have no M4 owner.
 var authorize: Callable
 var commit_hit: Callable
+var kart = null
 var _serial := 0
 var _last := -1000
 var _next := 0
@@ -139,6 +140,11 @@ func _contact(buildings, shot: Dictionary, length: float) -> Dictionary:
 			"point":start+ray*best,"site":i,"part":int(hit.x)}
 	var index: int = shot.mode
 	var panel: Dictionary = buildings.towers.intersect(start,end)
+	if kart!=null:
+		var reach := minf(best,start.distance_to(panel.at)) if not panel.is_empty() else best
+		var impact: Dictionary = kart.hit(start,ray,reach,energy(index))
+		if impact:
+			return impact
 	if not panel.is_empty() and start.distance_to(panel.at)<best:
 		var site: int = buildings.towers.impact(panel,ray,energy(index))
 		return {"target":"debris" if panel.kind in ["active","parked"] else "house",

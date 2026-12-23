@@ -42,6 +42,7 @@ var _outpost = null
 var _spatial_link = null
 var _earth_houses = null
 var _earth_soil = null
+var _kart_server = null
 var _hill := preload("res://scripts/world/earth/hill/hill_session.gd").new()
 
 
@@ -403,6 +404,15 @@ func setup(config: Dictionary) -> Dictionary:
 			_spatial_link.teleport.objects = _earth_houses.objects
 			_earth_houses.probes.authorize = _authorize_round
 			_earth_houses.probes.commit_hit = _probe_contact
+			if OS.get_environment("DWS_EARTH_KART")=="1":
+				if OS.get_environment("DWS_DUEL")=="1":
+					_kart_server = preload("res://scripts/research/vehicles/earth_fleet.gd").new()
+				else:
+					_kart_server = preload("res://scripts/research/vehicles/earth_kart_server.gd").new()
+				add_child(_kart_server)
+				_kart_server.start(self)
+				_spatial_link.kart = _kart_server
+				_earth_houses.probes.kart = _kart_server
 			_earth_houses.probes.event.connect(_broadcast_probe)
 			_earth_houses.objects.changed.connect(_broadcast_objects)
 	return result
@@ -434,6 +444,8 @@ func _run_fixed_tick(server_tick: int) -> void:
 		_resume_picks()
 	if server_tick % 4 == 0 and _earth_houses != null:
 		_hill_broadcast(_hill.motion())
+	if _kart_server!=null:
+		_kart_server.advance(server_tick)
 	if server_tick % 6 == 0 and not _spatial_link.failed:
 		_send_spatial_frame(server_tick)
 	if _spatial_link.failed:
@@ -480,6 +492,11 @@ func _send_spatial_frame(server_tick: int) -> void:
 		if _fatal_persistence_failure:
 			return
 	var request := {"op": "frame", "tick": server_tick, "actors": actors}
+	if _kart_server!=null:
+		if _kart_server.has_method("regional_rows"):
+			request.vehicles = _kart_server.regional_rows()
+		else:
+			request.vehicle = _kart_server.regional_row()
 	# Refresh only on committed command results. Do not publish the tentative
 	# item graph of an in-flight asynchronous mutation.
 	if _spatial_link.projection_dirty and _p1b_item_pending.is_empty():
@@ -658,6 +675,12 @@ var _tower_retry := {}
 
 func _handle_v0_message(peer_id: String, session_id: String, payload: Dictionary) -> void:
 	var message_type := String(payload.get("type", ""))
+	if _kart_server!=null:
+		if message_type in ["KART_ENTER","KART_LEAVE","KART_SYNC","KART_DRIVE"]:
+			_kart_server.receive(peer_id,session_id,payload)
+			return
+		if _kart_server.driving(session_id) and message_type in ["EARTH_STRIKE","EARTH_TELEPORT"]:
+			return
 	if message_type == "EARTH_HOUSE_RESYNC":
 		if _earth_houses==null or not _peer_to_player.has(peer_id) or not _is_peer_compatible(peer_id,session_id):
 			return
@@ -697,6 +720,8 @@ func _publish_join_replica_extensions(peer_id: String) -> void:
 	# Admission may complete from the deferred queue, outside this dispatcher.
 	# Keep resources on the same reliable RESYNC stream after a successful ACK.
 	_send_resource_snapshot(peer_id, "PLAYER_JOINED")
+	if _kart_server!=null:
+		_kart_server.send(peer_id,true)
 	if _earth_houses != null:
 		_send(peer_id,"EARTH_PROBE",_earth_houses.probes.state())
 		_send_objects(peer_id,_earth_houses.objects.snapshot())

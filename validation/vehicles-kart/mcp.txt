@@ -1,0 +1,63 @@
+{
+  version: '4.7.1.stable.double.custom_build.a13da4feb',
+  raw: {
+    code: 0,
+    stdout: '4.7.1.stable.double.custom_build.a13da4feb\r\n',
+    stderr: '',
+    timedOut: false
+  }
+}
+managed godot-1
+{"bodies":1,"braking":false,"charge":100,"demand":0,"driver":"(0.16, 0.00010416666667, 2.1)","inside":false,"locked":false,"near":false,"orbit":false,"parked":true,"seated":false,"speed":0,"steer":0,"visits":0,"watts":0,"x":-0.189994462375918,"yaw":0.7,"z":0}
+{"bodies":1,"braking":false,"charge":100,"demand":0,"driver":"(-0.36611111124411, 0.00084246435056, 1.47537888038433)","inside":false,"locked":false,"near":true,"orbit":false,"parked":true,"seated":false,"speed":0,"steer":0,"visits":0,"watts":0,"x":-0.189994462375918,"yaw":0.7,"z":0}
+{"bodies":1,"braking":false,"charge":100,"demand":0,"driver":"(-0.19, 0.77, 0.0)","inside":false,"locked":false,"near":false,"orbit":false,"parked":true,"seated":true,"speed":0,"steer":0,"visits":0,"watts":0,"x":-0.189994462375918,"yaw":-1.14185898419586,"z":0}
+{
+  bodies: 1,
+  braking: false,
+  charge: 100,
+  demand: 0,
+  driver: '(-0.19, 0.77, 0.0)',
+  inside: false,
+  locked: false,
+  near: false,
+  orbit: false,
+  parked: true,
+  seated: true,
+  speed: 0,
+  steer: 0,
+  visits: 0,
+  watts: 0,
+  x: -0.189994462375918,
+  yaw: -1.57040496942475,
+  z: 0
+}
+{"bodies":1,"braking":false,"charge":100,"demand":0,"driver":"(-0.19, 0.77, 0.0)","inside":true,"locked":false,"near":false,"orbit":false,"parked":true,"seated":true,"speed":0,"steer":0,"visits":0,"watts":0,"x":-0.189994462375918,"yaw":0.213688519486647,"z":0}
+{"bodies":1,"braking":false,"charge":100,"demand":0,"driver":"(-0.19, 0.77, 0.0)","inside":false,"locked":false,"near":false,"orbit":false,"parked":true,"seated":true,"speed":0,"steer":0,"visits":0,"watts":0,"x":-0.189994462375918,"yaw":-1.25297160196729,"z":0}
+{
+  bodies: 1,
+  braking: false,
+  charge: 99.7833333333333,
+  demand: 1,
+  driver: '(-0.02034210340758, 0.78666950621457, 0.0)',
+  inside: false,
+  locked: false,
+  near: false,
+  orbit: false,
+  parked: false,
+  seated: true,
+  speed: 1.42600056456413,
+  steer: 0,
+  visits: 13,
+  watts: 14400,
+  x: -0.0148858314438504,
+  yaw: -1.56731784806706,
+  z: 0
+}
+{"bodies":1,"braking":false,"charge":99.4166666666667,"demand":1,"driver":"(0.94558184866172, 0.78737089203549, 0.0)","inside":false,"locked":false,"near":false,"orbit":false,"parked":false,"seated":true,"speed":3.71916096004869,"steer":0,"visits":35,"watts":14400,"x":0.951491620489439,"yaw":-1.57023166309641,"z":0}
+{"bodies":1,"braking":false,"charge":99.4,"demand":0,"driver":"(2.21616473335451, 0.7905283338369, -0.06299576020876)","inside":false,"locked":false,"near":false,"orbit":false,"parked":false,"seated":true,"speed":3.37894611151359,"steer":0.9,"visits":56,"watts":0,"x":2.21756031331606,"yaw":-1.55384148029777,"z":-0.0647115471849888}
+{"bodies":1,"braking":false,"charge":99.4,"demand":0,"driver":"(3.61149265656036, 0.79016143197699, -0.36219309100551)","inside":false,"locked":false,"near":false,"orbit":false,"parked":false,"seated":true,"speed":2.99217106082764,"steer":0,"visits":83,"watts":0,"x":3.61340940244255,"yaw":-1.41410769727296,"z":-0.362495406090551}
+{"bodies":1,"braking":true,"charge":99.4,"demand":0,"driver":"(4.25557442240403, 0.79092142851049, -0.48411810326972)","inside":false,"locked":false,"near":false,"orbit":false,"parked":false,"seated":true,"speed":-0.0158449732750006,"steer":0,"visits":114,"watts":0,"x":4.25642227383429,"yaw":-1.38552175636512,"z":-0.484271125336438}
+{"bodies":1,"braking":true,"charge":99.4,"demand":0,"driver":"(4.64045878523223, 0.00013020833333, 0.88820116380257)","inside":false,"locked":false,"near":true,"orbit":false,"parked":false,"seated":false,"speed":0.0116677937491529,"steer":0,"visits":140,"watts":0,"x":4.23201679016393,"yaw":-1.38464493851652,"z":-0.479660046248181}
+{"bodies":1,"braking":false,"charge":100,"demand":0,"driver":"(0.16, 0.00010416666667, 2.1)","inside":false,"locked":false,"near":false,"orbit":false,"parked":true,"seated":false,"speed":0,"steer":0,"visits":0,"watts":0,"x":-0.189994462375918,"yaw":0.7,"z":0}
+INPUT_DONE
+errors []

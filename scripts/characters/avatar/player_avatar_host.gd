@@ -101,8 +101,11 @@ func set_first_person_mode(enabled: bool) -> void:
 	if _active_presenter != null:
 		_active_presenter.set_first_person_mode(enabled)
 
+var vehicle_pose := {}
+
+
 func set_body_pose(pose: Dictionary) -> void:
-	_body_pose = pose.duplicate()
+	_body_pose = vehicle_pose if vehicle_pose else pose.duplicate()
 	if _active_presenter != null and _active_presenter.has_method("set_body_pose"):
 		_active_presenter.set_body_pose(_body_pose)
 

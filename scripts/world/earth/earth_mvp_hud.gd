@@ -197,3 +197,11 @@ func meter_command(mode: String,client) -> Dictionary:
 	var data := {"enabled":_meter_panel.visible,"client":_meter.sample,"server":server}
 	var message := "Показатели включены" if _meter_panel.visible else "Показатели скрыты"
 	return {"success":true,"details":data,"output":message if mode!="status" else JSON.stringify(data)}
+
+
+func set_driver(driving: bool, nearby: bool) -> void:
+	if driving:
+		_actions.text = "W / S  Ход      A / D  Руль      Пробел  Тормоз      C  Камера      E  Выйти"
+		_reticle.visible = false
+	elif nearby:
+		_actions.text = _actions.text.replace("E  Подобрать", "E  Багги")
