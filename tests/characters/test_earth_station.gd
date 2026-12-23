@@ -8,6 +8,10 @@ const BOX := "item/grip/crate/4"
 
 func _initialize() -> void:
 	OS.set_environment("DWS_EARTH_MVP", "1")
+	var legacy := Graph.new()
+	legacy.setup("authority/legacy", 1, {"playable_sandbox": true})
+	legacy.ensure_player("a")
+	_check(legacy.validate_durable_state(legacy.export_durable_state()).success, "unrelated sandbox crate remains valid")
 	var options := {"playable_sandbox": true, "grip_fixtures": true}
 	var lab := Graph.new()
 	lab.setup("authority/lab", 1, options)
@@ -50,6 +54,8 @@ func _initialize() -> void:
 	_act("a", "item.pickup", {"item_id": BOX}, "", near)
 	_act("a", "item.drop", {"item_id": LIGHT}, "", near)
 	_check(graph.earth_world_items().has(LIGHT), "durable release from chest via pack")
+	_act("a", "item.pickup", {"item_id": LIGHT}, "", near)
+	_act("a", "grip.throw", {"item_id": LIGHT}, "", near)
 	var count := graph.earth_world_items().size()
 	hit.container_id = C2
 	for hits in [2, 1]:

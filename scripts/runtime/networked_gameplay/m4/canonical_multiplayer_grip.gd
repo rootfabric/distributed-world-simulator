@@ -9,7 +9,8 @@ const Support = preload("res://scripts/world/earth/earth_grip_support.gd")
 func _earth_grip_context(command: String, payload: Dictionary, context: Dictionary) -> Dictionary:
 	if _earth_pack() and command in ["container.open", "container.strike", "inventory.move_slot"]:
 		var cid := str(payload.get("container_id", ""))
-		if _containers.has(cid) and Support.Movement.earth_floor != null and _validate_authority_context(context).success:
+		if (cid.begins_with(Station.PREFIX) and _containers.has(cid) and Support.Movement.earth_floor != null
+				and _validate_authority_context(context).success):
 			var chest: Dictionary = _items[_containers[cid].owner_item_id]
 			var center := PlayableStateCodec.transform_from_dto(chest.transform).origin
 			var eye := _context_vector(context, "interaction_origin")
@@ -163,15 +164,17 @@ func _hands_busy(actor: String) -> bool:
 
 func _execute(actor: String, command: String, payload: Dictionary, context: Dictionary) -> Dictionary:
 	if _earth_pack():
-		if command in ["container.open", "container.strike"] or (command == "inventory.move_slot" and
+		var station_id := str(payload.get("container_id", "")).begins_with(Station.PREFIX)
+		if command == "container.strike" or (command == "container.open" and station_id) or (command == "inventory.move_slot" and
 				(payload.get("source") == "external" or payload.get("target") == "external")):
 			return _chest_action(actor, command, payload, context)
 		# No legacy transfer or stack path may bypass the external slot checks.
 		for field in ["item_id", "source_item_id", "target_item_id"]:
 			var row: Dictionary = _items.get(str(payload.get(field, "")).strip_edges(), {})
-			if row.get("definition_id") == Station.DEFINITION or row.get("location", {}).get("kind") == "CONTAINER":
+			var storage := str(row.get("location", {}).get("container_id", ""))
+			if row.get("definition_id") == Station.DEFINITION or storage.begins_with(Station.PREFIX):
 				return _failure("STATION_SLOT_REQUIRED")
-		if command == "item.move_to_container" or (command == "item.transfer" and
+		if (command == "item.move_to_container" and station_id) or (command == "item.transfer" and
 				str(payload.get("target_container_id", "")).strip_edges().begins_with(Station.PREFIX)):
 			return _failure("STATION_SLOT_REQUIRED")
 		# Mining tools are individual P5 instances even after pickup by a peer.
@@ -310,7 +313,7 @@ func validate_durable_state(value: Dictionary) -> Dictionary:
 		var key := Grips.kind(item)
 		if key.is_empty():
 			continue
-		if pack and item.location.kind == "CONTAINER":
+		if pack and item.location.kind == "CONTAINER" and str(item.location.get("container_id", "")).begins_with(Station.PREFIX):
 			if item.quantity != 1 or item.has("launch_ms") or item.has("lit"):
 				return _failure("INVALID_STORED_GRIP")
 			continue
