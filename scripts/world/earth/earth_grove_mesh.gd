@@ -7,19 +7,20 @@ var mesh := SurfaceTool.new()
 func _init() -> void:
 	mesh.begin(Mesh.PRIMITIVE_TRIANGLES)
 
+
 func tri(a: Vector3, b: Vector3, c: Vector3, color: Color) -> void:
-	var normal := (b-a).cross(c-a).normalized()
-	if normal.y < 0:
-		normal = -normal
-	mesh.set_normal(normal)
+	# Godot flips the normal of a back face on the double-sided material.
+	mesh.set_normal((c - a).cross(b - a).normalized())
 	mesh.set_color(color)
 	mesh.add_vertex(a)
 	mesh.add_vertex(b)
 	mesh.add_vertex(c)
 
+
 func quad(a: Vector3, b: Vector3, c: Vector3, d: Vector3, color: Color) -> void:
 	tri(a,b,c,color)
 	tri(a,c,d,color)
+
 
 func tube(a: Vector3, b: Vector3, r: float, tip: float, color: Color, sides := 5) -> void:
 	var d := (b-a).normalized()

@@ -71,7 +71,8 @@ func _plant(map) -> void:
 	var material := StandardMaterial3D.new()
 	material.vertex_color_use_as_albedo = true
 	material.cull_mode = BaseMaterial3D.CULL_DISABLED
-	material.roughness = 0.95
+	material.roughness = 1.0
+	material.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
 	for i in templates.size():
 		var layer := MultiMeshInstance3D.new()
 		layer.name = ("Tree" if i < 4 else ("Shrub" if i < 6 else "Herb")) + str(i)
