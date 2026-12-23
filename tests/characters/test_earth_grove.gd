@@ -2,6 +2,7 @@ extends SceneTree
 
 const Grove = preload("res://scripts/world/earth/earth_grove.gd")
 const Soil = Grove.Soil
+const Distance = Grove.Distance
 var failures := 0
 
 
@@ -39,7 +40,8 @@ func _visit(grove: Grove, x: float, z: float) -> Dictionary:
 			plants[kind] += 1
 			_check(not poses.has(pose.origin), "overlapping LOD")
 			poses[pose.origin] = pose
-	_check(grove._patches.size() <= 1400, "unbounded patch count")
+	var limit := 1400 if grove._meters <= Distance.DEFAULT_M else 1800
+	_check(grove._patches.size() <= limit, "unbounded patch count")
 	var indexed := 0
 	for entries in grove._roots.values():
 		indexed += entries.size()
@@ -50,7 +52,45 @@ func _visit(grove: Grove, x: float, z: float) -> Dictionary:
 	return poses
 
 
+func _check_distance() -> void:
+	var scene := Node3D.new()
+	root.add_child(scene)
+	var mesh := MeshInstance3D.new()
+	mesh.mesh = BoxMesh.new()
+	mesh.scale = Vector3(1, 2, 1)
+	scene.add_child(mesh)
+	var grove := Grove.new()
+	scene.add_child(grove)
+	var layer := MeshInstance3D.new()
+	layer.mesh = mesh.mesh
+	grove.add_child(layer)
+	var setting := Distance.new()
+	scene.add_child(setting)
+	setting.bind(scene, [grove])
+	setting.distance_changed.connect(grove.set_distance)
+	_check(mesh.visibility_range_end == 1000 and layer.visibility_range_end == 0, "initial distance")
+	var small := MeshInstance3D.new()
+	scene.add_child(small)
+	small.mesh = mesh.mesh
+	await process_frame
+	_check(small.visibility_range_end > 0 and small.visibility_range_end < 1000, "late mesh")
+	_check(Distance.tree_range(1000, 6) > Distance.object_range(1000, 60), "tree bonus")
+	_check(Distance.tree_range(1000, 13) > Distance.tree_range(1000, 6), "height bonus")
+	_check(grove._local_lod(120) == Grove.NEAR and grove._local_lod(200) == Grove.TALL, "detail bands")
+	_check(grove._local_lod(450) == Grove.SIMPLE, "full density")
+	grove._last_eye = Vector3.ZERO
+	for invalid in ["99", "3001", "-1", "NaN", "900.1"]:
+		_check(not setting.command([invalid]).success and setting.meters == 1000, "invalid setting")
+	_check(not setting.command(["500","600"]).success, "extra argument")
+	_check(setting.command(["100"]).success and mesh.visibility_range_end == 100, "short distance")
+	_check(grove._last_eye == Vector3.INF and grove._local_lod(200) == Grove.FRINGE, "stationary update")
+	_check(setting.command(["3000"]).success and grove._local_lod(200) == Grove.NEAR, "long distance")
+	_check(setting.command(["reset"]).success and mesh.visibility_range_end == 1000, "reset")
+	scene.free()
+
+
 func _run() -> void:
+	await _check_distance()
 	var soil := Soil.new()
 	var a := Grove.new()
 	var b := Grove.new()
@@ -110,7 +150,14 @@ func _run() -> void:
 			_check(absf(p.y) < 0.001 and Vector2(p.x, p.z + 60).length() <= 3000, "terrain/radius")
 	_check(near.min() > 0, "missing remote undergrowth")
 	print("remote near=", near, " edge trees=", sides)
-	_check(_visit(a, 6500, -60).is_empty() and a._roots.is_empty(), "unload")
+	_check(not _visit(a, 6500, -60).is_empty(), "extended forest horizon")
+	_check(_visit(a, 7800, -60).is_empty() and a._roots.is_empty(), "unload")
+	a.set_distance(Distance.MAX_M)
+	var extended := _visit(a, 65, 43)
+	_check(extended.size() > original.size(), "max setting")
+	a.set_distance(Distance.MIN_M)
+	_check(_visit(a, 65, 43).size() < original.size(), "minimum setting")
+	a.set_distance(Distance.DEFAULT_M)
 	_check(_visit(a, 65, 43) == original, "changed layout on return")
 	_check(a._roots[tile].any(func(e): return e.hidden and e.pose == first.pose), "cut lost on return")
 	for mode in ["begin", "end"]:

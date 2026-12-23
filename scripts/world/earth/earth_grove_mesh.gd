@@ -71,7 +71,7 @@ func shrub(kind: int,variant: int) -> Mesh:
 
 # The M17 individual uses a bent trunk and eight radial growth sectors.
 # Use mature branches and keep one lateral fork per branch for the range.
-func tree(kind: int, key: int, gene: int) -> Mesh:
+func tree(kind: int, key: int, gene: int, simplified := false) -> Mesh:
 	var rng := RandomNumberGenerator.new()
 	var wood := Color("645340").lerp(Color("948166"),(gene+60)/180.0)
 	var leaf := Color(["48735d","8ba94c","a9b648","36654a","719945","518871"][kind])
@@ -97,6 +97,20 @@ func tree(kind: int, key: int, gene: int) -> Mesh:
 		var a := elbow*y/0.46 if y<0.46 else elbow.lerp(apex,(y-0.46)/0.54)
 		var b := a+ray*reach*rng.randf_range(0.67,1.06)+Vector3.UP*0.07
 		var fork := a.lerp(b,0.44+0.14*sin(key+j))+Vector3.UP*(0.014+gene*0.0005)
+		if simplified:
+			# One faceted tuft spans each original pair of sprays. Preserve
+			# branch endpoints, species, bends and gaps between branches.
+			var c := fork.lerp(b, 0.88) + Vector3.UP * 0.03
+			var tint := leaf.lightened(0.13 * y + rng.randf_range(0.0, 0.09))
+			var r := rng.randf_range(0.21, 0.32)
+			var top := c + Vector3.UP * 0.115
+			var bottom := c - Vector3.UP * 0.105
+			for i in 3:
+				var left := c + ray.rotated(Vector3.UP, i * TAU / 3) * r
+				var right := c + ray.rotated(Vector3.UP, (i + 1) * TAU / 3) * r
+				tri(left, top, right, tint)
+				tri(left, right, bottom, tint.darkened(0.12))
+			continue
 		tube(a,fork,0.019,0.01,wood,4)
 		tube(fork,b,0.01,0.005,wood,3)
 
@@ -120,9 +134,9 @@ func tree(kind: int, key: int, gene: int) -> Mesh:
 
 # Distant crowns use the same footprint and height as the detailed templates.
 func canopy(spire: bool, distant: bool) -> Mesh:
-	var tone := Color("386647") if spire else Color("638537")
+	var tone := Color("25402e") if spire else Color("425521")
 	if distant:
-		tone = Color("405932")
+		tone = Color("34472b")
 	var sides := 4 if distant else 6
 	tube(Vector3.DOWN * 0.06, Vector3.UP * 0.55, 0.055, 0.025, Color("614b33"), 3)
 	var lower := Vector3.UP * (0.32 if spire else 0.48)

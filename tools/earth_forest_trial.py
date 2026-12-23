@@ -70,6 +70,21 @@ def run(game):
         print(label, phase, flush=True)
         data["phases"][label] = phase
         (game.folder / "forest.json").write_text(json.dumps(data, indent=2))
+    # Keep both cameras still to exercise refresh without movement or reconnect.
+    def distance(role, value=""):
+        result = call(role, "command.execute", line=("render.distance " + value).strip())["result"]
+        assert result["success"], result
+        return result["details"]
+
+    default = distance("b")
+    assert default["meters"] == 1000
+    for value, expected in [("100", 100), ("1600", 1600), ("reset", 1000)]:
+        settings = distance("a", value)
+        assert settings["meters"] == expected and distance("b") == default
+        time.sleep(6)
+        call("a", "screenshot.capture", filename=f"distance-{value}.png")
+        print("distance", settings, flush=True)
+    assert distance("a") == default
     game.check()
     for log in game.folder.glob("*/runtime.log"):
         assert "ERROR:" not in log.read_text(errors="replace"), log

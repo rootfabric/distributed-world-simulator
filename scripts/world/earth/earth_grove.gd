@@ -12,17 +12,21 @@ const STEP := 8
 const SIDE := 8
 const WIDTH := STEP * SIDE
 const SEED := 64872
-const DRAW := 896
+const Distance = preload("render_distance.gd")
 const MACRO := 4
-const HORIZON := 3200
 const BUDGET_US := 1800
-enum { NEAR, MEDIUM, FAR, DISTANT }
+enum { NEAR, LARGE, TALL, MEDIUM, SIMPLE, FRINGE, FAR, DISTANT, DISTANT_LARGE, DISTANT_TALL }
+const LOD_MIN_HEIGHT := [0.0, 8.0, 11.0]
+
+var _meters := Distance.DEFAULT_M
+var _detail_scale := 1.0
 
 var _soil: Soil
 var _surface: Callable
 var _material := StandardMaterial3D.new()
 var _templates := []
 var _patches := {}
+var _centers := {}
 var _roots := {}
 var _last_eye := Vector3.INF
 var _queue := []
@@ -48,11 +52,38 @@ func bind(soil: Soil, surface := Callable()) -> void:
 			Shapes.new().herb(2), Shapes.new().herb(3),
 			Shapes.new().canopy(true, false), Shapes.new().canopy(false, false),
 			Shapes.new().canopy(true, true),
+			Shapes.new().tree(0, 371, -32, true), Shapes.new().tree(3, 805, 26, true),
+			Shapes.new().tree(1, 210, 17, true), Shapes.new().tree(4, 539, -11, true),
 		]
 	_soil = soil
 	_surface = surface
+	_centers.clear()
 	_soil.rebuilt.connect(_refresh)
 	_refresh(_roots)
+
+
+func set_distance(meters: int) -> void:
+	_meters = meters
+	# Bound detailed geometry at high settings while the horizon keeps growing.
+	_detail_scale = sqrt(float(meters) / Distance.DEFAULT_M)
+	_last_eye = Vector3.INF
+
+
+func _local_lod(distance: float) -> int:
+	var d := distance / _detail_scale
+	if d < 128:
+		return NEAR
+	if d < 172:
+		return LARGE
+	if d < 216:
+		return TALL
+	if d < 330:
+		return MEDIUM
+	if d < 480:
+		return SIMPLE
+	if d < 650:
+		return FRINGE
+	return FAR
 
 
 func _process(_delta: float) -> void:
@@ -68,16 +99,25 @@ func _process(_delta: float) -> void:
 		_advance(BUDGET_US)
 
 
+func _center(point: Vector2) -> Vector3:
+	# Fixed grid in the immutable DEM. Dig updates are handled per root.
+	if not _centers.has(point):
+		_centers[point] = _ground(point + CENTER)
+	return _centers[point]
+
+
 func _plan(eye: Vector3) -> void:
 	_last_eye = eye
 	_queue.clear()
 	var wanted := {}
 	var offset := Vector2(eye.x, eye.z) - CENTER
-	if offset.length() < RADIUS + HORIZON and absf(eye.y) < 5000:
+	var horizon := Distance.tree_range(_meters, 13)
+	var draw := minf(1280, 1024 * _detail_scale)
+	if offset.length() < RADIUS + horizon:
 		# Partition the disc once. A macro square is either one sparse batch
 		# or sixteen local patches. Their cell domains never overlap.
 		var rings := []
-		for i in int(HORIZON / WIDTH) + MACRO + 1:
+		for i in int(horizon / WIDTH) + MACRO + 1:
 			rings.append([])
 		var size := WIDTH * MACRO
 		var span := ceili(RADIUS / size)
@@ -88,10 +128,18 @@ func _plan(eye: Vector3) -> void:
 				if center.length_squared() > (RADIUS + size * 0.71) ** 2:
 					continue
 				var distance := center.distance_to(offset)
-				if distance > HORIZON:
-					continue
-				if distance >= DRAW:
-					_schedule(Vector3i(base.x, base.y, MACRO), DISTANT, distance, wanted, rings)
+				if distance >= draw:
+					if distance > horizon:
+						continue
+					var spatial := eye.distance_to(_center(center))
+					if spatial > horizon:
+						continue
+					var tier := DISTANT
+					if spatial > Distance.tree_range(_meters, 9.5):
+						tier = DISTANT_TALL
+					elif spatial > Distance.tree_range(_meters, 6):
+						tier = DISTANT_LARGE
+					_schedule(Vector3i(base.x, base.y, MACRO), tier, distance, wanted, rings)
 					continue
 				for i in MACRO:
 					for j in MACRO:
@@ -100,10 +148,10 @@ func _plan(eye: Vector3) -> void:
 						if point.length_squared() > (RADIUS + WIDTH) ** 2:
 							continue
 						var d := point.distance_to(offset)
-						var lod := FAR
-						if d < 256:
-							var spatial := eye.distance_to(_ground(point + CENTER))
-							lod = NEAR if spatial < 76 else (MEDIUM if spatial < 256 else FAR)
+						var spatial := eye.distance_to(_center(point))
+						if spatial > horizon:
+							continue
+						var lod := _local_lod(spatial)
 						_schedule(Vector3i(key.x, key.y, 1), lod, d, wanted, rings)
 		rings.reverse()
 		for ring in rings:
@@ -147,22 +195,26 @@ func _advance(budget_us: int) -> void:
 		var base := Vector2i(key.x, key.y) * SIDE
 		# One random cell per 4x4 block persists into the horizon.
 		# At FAR keep one per 2x2, always including the coarser choice.
-		if _job.lod == DISTANT:
+		if _job.lod >= DISTANT:
 			var block := base + local * MACRO
-			_cluster(_sample_cell(block, MACRO), DISTANT, _job.groups)
+			_cluster(_sample_cell(block, MACRO), _job.lod, _job.groups)
 		elif _job.lod == FAR:
 			if local.x % 2 == 0 and local.y % 2 == 0:
-				var block := base + (local / MACRO) * MACRO
-				var coarse := _sample_cell(block, MACRO)
-				var pair := base + local
-				var chosen := coarse if (coarse - block) / 2 == (pair - block) / 2 else _sample_cell(pair, 2)
-				_cluster(chosen, FAR, _job.groups)
+				_cluster(_far_cell(base + local), FAR, _job.groups)
 		else:
 			_cluster(base + local, _job.lod, _job.groups)
 		_job.cell += 1
 		if _job.cell == SIDE * SIDE:
 			_publish(_job)
 			_job = {}
+
+
+func _far_cell(cell: Vector2i) -> Vector2i:
+	# Floor to the block even on the negative sides of the range.
+	var block := cell - Vector2i(posmod(cell.x, MACRO), posmod(cell.y, MACRO))
+	var coarse := _sample_cell(block, MACRO)
+	var pair := block + ((cell - block) / 2) * 2
+	return coarse if (coarse - block) / 2 == (pair - block) / 2 else _sample_cell(pair, 2)
 
 
 func _sample_cell(start: Vector2i, stride: int) -> Vector2i:
@@ -187,10 +239,20 @@ func _cluster(cell: Vector2i, lod: int, groups: Dictionary) -> void:
 	var kind := rng.randi_range(0, 3)
 	var height := rng.randf_range(6.0, 13.0)
 	var width := height * (0.38 if kind < 2 else 0.52)
-	var shape := kind if lod == NEAR else (8 + int(kind >= 2) if lod == MEDIUM else 10)
+	if lod == FRINGE and height < 10 and _far_cell(cell) != cell:
+		return
+	if lod >= DISTANT and height < LOD_MIN_HEIGHT[lod - DISTANT]:
+		return
+	var shape := 10
+	if lod <= TALL and height >= LOD_MIN_HEIGHT[lod]:
+		shape = kind
+	elif lod <= MEDIUM:
+		shape = 11 + kind
+	elif lod <= FRINGE:
+		shape = 8 + int(kind >= 2)
 	var p := CENTER + delta
 	_place(groups, shape, p, rng, Vector3(width, height, width))
-	var count := 8 if lod == NEAR else (1 if lod == MEDIUM else 0)
+	var count := 8 if lod == NEAR else (1 if lod <= MEDIUM else 0)
 	for j in count:
 		var offset := Vector2.RIGHT.rotated(rng.randf() * TAU) * rng.randf_range(1.4, 3.5)
 		var bush := j < 3
