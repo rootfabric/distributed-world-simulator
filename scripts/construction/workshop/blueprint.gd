@@ -1,7 +1,8 @@
 extends RefCounted
 
 # Coordinates are integer centimetres from the lower left rear of a design.
-# [shape, left, bottom, back, width, height, depth, finish, optional group path]
+# [shape, left, bottom, back, width, height, depth, finish, group, optional signed axes]
+const Geo = preload("design_geometry.gd")
 const LIMIT := 32
 const LIBRARY_SIZE := 16
 const EXTENT := 600
@@ -28,7 +29,7 @@ static func decode(token: String) -> Array:
 	var values := Array(token.split(","))
 	if values.size()==8:
 		values.append("")
-	if values.size()!=9:
+	if values.size() not in [9,10]:
 		return []
 	for i in range(1,7):
 		if values[i].length()>4 or not values[i].is_valid_int():
@@ -60,15 +61,19 @@ static func validate(pieces: Array) -> String:
 		return "В заготовке нужно от 1 до %d деталей" % LIMIT
 	var boxes := []
 	for p in pieces:
-		if not p is Array or p.size()!=9 or not p[0] in SHAPES or not p[7] in COLORS or not p[8] is String:
+		if not p is Array or p.size() not in [9,10] or not p[0] in SHAPES or not p[7] in COLORS or not p[8] is String:
 			return "Неизвестная деталь"
+		if p.size()==10 and (not p[9] is String or not Geo.valid(p[9])):
+			return "Некорректный поворот"
 		if p[8].length()>24 or not p[8].is_valid_ascii_identifier() and p[8]!="":
 			return "Некорректная группа"
 		for i in range(1,7):
 			if not p[i] is int or p[i]<(1 if i>3 else 0) or p[i]>EXTENT:
 				return "Размер вне диапазона"
-		if p[0]=="cylinder" and p[4]!=p[6]:
-			return "Диаметр цилиндра одинаков по X и Z"
+		if p[0]=="cylinder":
+			var axis := Geo.radial_axis(p)
+			if p[4+(axis+1)%3]!=p[4+(axis+2)%3]:
+				return "У цилиндра должно быть круглое сечение"
 		var box := AABB(Vector3(p[1],p[2],p[3]),Vector3(p[4],p[5],p[6]))
 		if box.end[box.end.max_axis_index()]>EXTENT:
 			return "Максимальный габарит 6 м"
@@ -104,7 +109,7 @@ static func solids(row: Dictionary) -> Array:
 	var result := []
 	for p in row.pieces:
 		var box := AABB((origin+Vector3(p[1],p[2],p[3]))*.01,Vector3(p[4],p[5],p[6])*.01)
-		result.append([box,p[7],p[0]])
+		result.append([box,p[7],p[0],Geo.orientation(p)])
 	return result
 
 

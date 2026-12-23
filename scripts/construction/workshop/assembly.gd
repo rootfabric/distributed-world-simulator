@@ -218,12 +218,13 @@ func capture(ids: Array, feet: Vector3) -> Array:
 			var p := (box.position*100).round()
 			var s := (box.size*100).round()
 			var kind: String = solids[i][2] if solids[i].size()>2 else "box"
-			if kind=="wedge" and not local.basis.is_equal_approx(Basis.IDENTITY):
-				return []
 			var path := "g%d" % seen.size()
 			if row.k=="section" and row.pieces[i][8]!="":
 				path += "_"+row.pieces[i][8]
-			result.append([kind,int(p.x),int(p.y),int(p.z),int(s.x),int(s.y),int(s.z),solids[i][1],path])
+			var piece := [kind,int(p.x),int(p.y),int(p.z),int(s.x),int(s.y),int(s.z),solids[i][1],path]
+			if solids[i].size()>3:
+				Blueprint.Geo.orient(piece,local.basis*solids[i][3])
+			result.append(piece)
 			if result.size()>Blueprint.LIMIT:
 				return []
 	return Blueprint.normalize(result)

@@ -45,7 +45,7 @@ func _wedge(size: Vector3) -> PackedVector3Array:
 		Vector3(-v.x,-v.y,v.z),Vector3(v.x,-v.y,v.z),Vector3(-v.x,v.y,-v.z),Vector3(v.x,v.y,-v.z)])
 
 
-func mesh(parent: Node3D, box: AABB, color: String, kind := "box") -> void:
+func mesh(parent: Node3D, box: AABB, color: String, kind := "box", axes := Basis.IDENTITY) -> void:
 	var instance := MeshInstance3D.new()
 	if kind=="cylinder":
 		var cylinder := CylinderMesh.new()
@@ -67,6 +67,7 @@ func mesh(parent: Node3D, box: AABB, color: String, kind := "box") -> void:
 		shape.size = box.size
 		instance.mesh = shape
 	instance.material_override = material(color)
+	instance.basis = axes
 	instance.position = box.get_center()
 	parent.add_child(instance)
 
@@ -78,6 +79,9 @@ func part(row: Dictionary, server: bool, ghost := "") -> Node3D:
 		node.position.y += .02
 	for item in Parts.solids(row):
 		var box: AABB = item[0]
+		var axes: Basis = item[3] if item.size()>3 else Basis.IDENTITY
+		var local_size := (axes.transposed()*box.size).abs()
+		box = AABB(box.get_center()-local_size*.5,local_size)
 		var kind: String = item[2] if item.size()>2 else "box"
 		if server:
 			var collider := CollisionShape3D.new()
@@ -95,9 +99,10 @@ func part(row: Dictionary, server: bool, ghost := "") -> Node3D:
 				shape.size = box.size
 				collider.shape = shape
 			collider.position = box.get_center()
+			collider.basis = axes
 			node.add_child(collider)
 		else:
-			mesh(node,box,item[1] if ghost.is_empty() else ghost,kind)
+			mesh(node,box,item[1] if ghost.is_empty() else ghost,kind,axes)
 	if server or not ghost.is_empty():
 		return node
 	match row.k:

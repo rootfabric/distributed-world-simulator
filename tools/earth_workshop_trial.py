@@ -77,12 +77,16 @@ def run(game):
     call("b", "screenshot.capture", filename="assembly.png")
     # Exercise the same draft and save actions exposed by the workshop editor.
     cmd("a", "editor open")
+    cmd("a", "editor draft")
     cmd("a", "editor guide")
     for _ in range(3):
         cmd("a", "editor next")
     time.sleep(.4)
     call("a", "screenshot.capture", filename="draft.png")
     cmd("a", "editor next")
+    cmd("a", "editor spatial")
+    time.sleep(.7)
+    call("a", "screenshot.capture", filename="spatial.png")
     saved = action("a", "editor save", 0)
     assert len(saved["book"][0]["pieces"]) == 4 and not saved["editor"]
     assert len(saved["plans"]) == 1 and not cmd("b")["plans"]
@@ -121,6 +125,26 @@ def run(game):
     assert len(cmd("b")["book"][0]["pieces"]) == 8
     action("b", "use double", 0)
     action("b", "forget double", 0)
+    cmd("a", "layout single")
+    cmd("a", "editor open")
+    cmd("a", "editor battery")
+    time.sleep(.7)
+    call("a", "screenshot.capture", filename="battery.png")
+    cmd("a", "editor rotate Y 90")
+    battery = action("a", "editor save", 0)["book"][0]["pieces"]
+    assert len(battery) == 10 and len(battery[4]) == 10
+    installed = action("a", "put copy 1200 0 0 0 0")
+    assert installed["rows"][-1]["pieces"] == battery
+    cmd("a", "editor open")
+    cmd("a", "editor new")
+    cmd("a", "editor kind:3")
+    cmd("a", "editor rotate Z 90")
+    cmd("a", "editor frame")
+    time.sleep(.6)
+    call("a", "screenshot.capture", filename="rotated.png")
+    turned = action("a", "editor save", 0)["book"][0]["pieces"][0]
+    assert turned[4:7] == [75, 50, 50] and turned[9] == "yX"
+    action("a", "put copy 1300 0 0 1 0")
     game.check()
     (game.folder / "workshop.json").write_text(json.dumps(
         dict(head=game.head, steps=steps, initial=len(initial["rows"])), ensure_ascii=False, indent=2), encoding="utf-8")

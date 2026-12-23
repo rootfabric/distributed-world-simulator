@@ -19,6 +19,19 @@ const GUIDES := [
 	["panel",0,200,0,200,50,20,"paint",""]
 ]
 const FIELDS := ["Слева","Снизу","В глубину","Ширина","Высота","Толщина"]
+const FINISHES := ["Краска","Бирюза","Дерево","Каркас","Сигнал","Цинк","Дуб","Настил","Линза","Резина","Заряд"]
+const BATTERY := [
+	["box",0,0,0,60,5,30,"rubber","base"],
+	["box",2,5,2,56,32,26,"trim","case"],
+	["panel",0,37,0,60,4,30,"frame","case"],
+	["cylinder",6,41,10,10,7,10,"zinc","contacts"],
+	["cylinder",44,41,10,10,7,10,"safety","contacts"],
+	["panel",10,15,28,40,12,2,"rubber","meter"],
+	["box",13,17,30,6,8,1,"charge","meter"],
+	["box",22,17,30,6,8,1,"charge","meter"],
+	["box",31,17,30,6,8,1,"charge","meter"],
+	["box",40,17,30,6,8,1,"zinc","meter"]
+]
 var pieces := []
 var chosen := -1
 var marked := []
@@ -43,16 +56,20 @@ var page := 0
 var confirm := ""
 var waiting := false
 var group_id := 0
+var space := preload("draft_space.gd").new()
+var spatial := false
 signal action(op: String, value: String)
 
 
 func _ready() -> void:
+	space.setup(self)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	hide()
 
 
 func open(names: Array, library: bool) -> void:
+	space.finish(self,false)
 	plans = names
 	shelf = library
 	editing = -1
@@ -64,6 +81,7 @@ func open(names: Array, library: bool) -> void:
 	show()
 	if pieces.is_empty():
 		_unique_name()
+	space.frame(pieces)
 	queue_redraw()
 
 
@@ -84,10 +102,13 @@ func replace(value: Array) -> void:
 	remember()
 	pieces = value.duplicate(true)
 	chosen = pieces.size()-1
+	if chosen>=0:
+		finish = Plan.COLORS.find(pieces[chosen][7])
 	marked.clear()
 	guide = false
 	shelf = false
 	_unique_name()
+	space.frame(pieces)
 	queue_redraw()
 
 
@@ -144,8 +165,10 @@ func _draw() -> void:
 	draw_set_transform(_origin(),0,Vector2.ONE*_scale())
 	draw_rect(Rect2(0,0,1500,820),INK)
 	_label(Vector2(32,54),"МАСТЕРСКАЯ",28,MINT)
-	_button(Rect2(315,16,230,54),"Конструктор","draft",not shelf)
-	_button(Rect2(554,16,258,54),"Заготовки  ·  %d" % plans.size(),"shelf",shelf)
+	_button(Rect2(315,16,176,54),"2D  Чертёж","draft",not shelf and not spatial)
+	_button(Rect2(499,16,176,54),"3D  Модель","spatial",not shelf and spatial)
+	_button(Rect2(684,16,226,54),"Заготовки  ·  %d" % plans.size(),"shelf",shelf)
+	_button(Rect2(919,16,210,54),"Из Blender","import")
 	_button(Rect2(1212,16,258,54),"Esc   Вернуться","close")
 	draw_line(Vector2(30,88),Vector2(1470,88),Color("35515d"),2)
 	if shelf:
@@ -153,8 +176,8 @@ func _draw() -> void:
 	else:
 		_draw_draft()
 	if message!="":
-		draw_rect(Rect2(315,746,875,55),INK)
-		_label(Vector2(315,782),message,22,GOLD,860)
+		draw_rect(Rect2(315,728,770,72),INK)
+		_label(Vector2(315,771),message,19,GOLD,764)
 	if waiting:
 		_label(Vector2(34,783),"Сохраняю…",22,GOLD)
 
@@ -178,19 +201,41 @@ func _draw_shelf() -> void:
 
 
 func _draw_draft() -> void:
-	_label(Vector2(32,130),"ДЕТАЛЬ",20,SUB)
+	_label(Vector2(32,130),"ДОБАВИТЬ ДЕТАЛЬ" if spatial else "ДЕТАЛЬ",20,SUB)
 	for i in Plan.SHAPES.size():
-		_button(Rect2(30,153+i*53,250,47),Plan.TITLES[i],"kind:"+str(i),part_kind==i)
-	_label(Vector2(32,458),"ОТДЕЛКА",20,SUB)
-	for i in 8:
-		var r := Rect2(31+(i%4)*64,478+floori(i/4.0)*56,54,44)
+		_button(Rect2(30,153+i*53,250,47),("+  " if spatial else "")+Plan.TITLES[i],"kind:"+str(i),not spatial and part_kind==i)
+	_label(Vector2(32,453),"ОТДЕЛКА   ·   "+FINISHES[finish],19,SUB)
+	for i in Plan.COLORS.size():
+		var r := Rect2(31+(i%4)*64,469+floori(i/4.0)*43,54,33)
 		buttons.append([r,"color:"+str(i)])
 		draw_rect(r,Color(Parts.PALETTE[Plan.COLORS[i]]))
 		if finish==i:
 			draw_rect(r.grow(4),MINT,false,3)
-	_button(Rect2(30,612,250,52),"Окно по шагам","guide",guide)
-	_button(Rect2(30,675,250,50),"Чистый лист","new")
-	_button(Rect2(30,740,250,50),"Отменить","undo")
+	_button(Rect2(30,602,250,45),"Окно по шагам","guide",guide)
+	_button(Rect2(30,652,250,45),"Аккумулятор","battery")
+	_button(Rect2(30,702,250,45),"Чистый лист","new")
+	_button(Rect2(30,752,250,45),"Отменить","undo")
+	if spatial:
+		space.draw(self)
+		_button(Rect2(1090,755,180,44),"Шаг %d см"%step,"pitch")
+		_button(Rect2(1280,755,190,44),"Магнит","sticking",space.sticking)
+	else:
+		_draw_elevation()
+	var ext := Plan.size_cm(pieces)
+	_label(Vector2(315,698),"%d деталей     /     %d × %d × %d см" % [pieces.size(),ext.x,ext.y,ext.z],22,MINT)
+	if guide and not guide_piece().is_empty():
+		_button(Rect2(774,672,280,51),"Добавить   %d / 4" % (pieces.size()+1),"next",false,true)
+	elif not marked.is_empty():
+		_button(Rect2(738,672,316,51),"Сохранить выбранные","subset")
+	elif spatial:
+		_button(Rect2(755,672,150,50),"Вся модель","frame")
+		_button(Rect2(914,672,141,50),"Копия","duplicate")
+	else:
+		_label(Vector2(748,698),"Shift + щелчок   Выделить",20,SUB)
+	_draw_properties()
+
+
+func _draw_elevation() -> void:
 	_label(Vector2(316,124),"ВИД СПЕРЕДИ    /    см",19,SUB)
 	for i in STEPS.size():
 		var s: int = STEPS[i]
@@ -222,27 +267,26 @@ func _draw_draft() -> void:
 		draw_rect(_rect(ghost),MINT,false,2)
 	if dragging:
 		draw_rect(_rect(drag_piece()),GOLD,false,3)
-	var ext := Plan.size_cm(pieces)
-	_label(Vector2(315,698),"%d деталей     /     %d × %d × %d см" % [pieces.size(),ext.x,ext.y,ext.z],22,MINT)
-	if guide and not ghost.is_empty():
-		_button(Rect2(774,672,280,51),"Добавить   %d / 4" % (pieces.size()+1),"next",false,true)
-	elif not marked.is_empty():
-		_button(Rect2(738,672,316,51),"Сохранить выбранные","subset")
-	else:
-		_label(Vector2(748,698),"Shift + щелчок   Выделить",20,SUB)
 	_label(Vector2(315,778),"Тяните по сетке. Щелчок — выбор. Shift — группа. ПКМ — удалить.",21,SUB)
+
+
+func _draw_properties() -> void:
 	_label(Vector2(1088,128),"НАЗВАНИЕ",20,SUB)
 	_button(Rect2(1087,145,383,54),title+("│" if editing==0 else ""),"field:0",editing==0)
-	_label(Vector2(1088,239),"Деталь  %d" % (chosen+1) if chosen>=0 else "Задайте толщину",23,MINT)
+	_label(Vector2(1088,239),"Деталь  %d   ·   см" % (chosen+1) if chosen>=0 else ("Выберите деталь" if spatial else "Задайте толщину"),23,MINT)
 	for i in range(1,7):
 		var y := 255+(i-1)*58
-		_label(Vector2(1088,y+33),FIELDS[i-1],21)
+		_label(Vector2(1088,y+33),["X","Y","Z","Размер X","Размер Y","Размер Z"][i-1] if spatial else FIELDS[i-1],21)
 		var value := str(pieces[chosen][i]) if chosen>=0 else (str(thickness) if i==6 else "—")
 		_button(Rect2(1234,y,53,48),"−","minus:"+str(i))
 		_button(Rect2(1294,y,115,48),value+("│" if editing==i else ""),"field:"+str(i),editing==i)
 		_button(Rect2(1416,y,54,48),"+","plus:"+str(i))
-	_button(Rect2(1087,617,186,50),"Повернуть","rotate")
-	_button(Rect2(1281,617,189,50),"Удалить","remove")
+	if spatial:
+		for i in 3:
+			_button(Rect2(1087+68*i,617,63,50),"XYZ"[i]+"↻","turn:"+str(i))
+	else:
+		_button(Rect2(1087,617,186,50),"Повернуть","rotate")
+	_button(Rect2(1297,617,173,50),"Удалить","remove")
 	_button(Rect2(1087,682,383,57),"Сохранить и поставить","save",false,true)
 
 
@@ -281,6 +325,7 @@ func add_piece(p: Array) -> void:
 	remember()
 	chosen = pieces.size()
 	pieces.append(p.duplicate())
+	finish = Plan.COLORS.find(p[7])
 	marked.clear()
 	if guide and pieces.size()==4:
 		guide = false
@@ -303,10 +348,10 @@ func _set_value(i: int,value: int) -> void:
 		thickness = maxi(value,1)
 	if chosen>=0:
 		remember()
-		pieces[chosen][i] = value
-		if pieces[chosen][0]=="cylinder" and i in [4,6]:
-			pieces[chosen][4] = value
-			pieces[chosen][6] = value
+		if i>=4:
+			Plan.Geo.resize(pieces[chosen],i-4,value)
+		else:
+			pieces[chosen][i] = value
 
 
 func _save(subset: bool) -> void:
@@ -321,6 +366,8 @@ func _save(subset: bool) -> void:
 
 
 func click(key: String) -> void:
+	var was_mating := space.mating
+	space.finish(self,false)
 	message = ""
 	editing = -1
 	var op := key.get_slice(":",0)
@@ -329,7 +376,22 @@ func click(key: String) -> void:
 		confirm = ""
 	match op:
 		"close": action.emit("close","")
-		"shelf","draft": shelf = op=="shelf"
+		"shelf": shelf = true
+		"draft","spatial":
+			shelf = false
+			spatial = op=="spatial"
+			space.frame(pieces)
+		"tool": space.mode = ["move","rotate","scale"][i]
+		"pitch": step = STEPS[(STEPS.find(step)+1)%STEPS.size()]
+		"sticking": space.sticking = not space.sticking
+		"frame": space.frame(pieces)
+		"focus": space.frame([pieces[chosen]] if chosen>=0 else pieces)
+		"mate":
+			space.mating = not was_mating and chosen>=0 and pieces.size()>1
+			if not was_mating:
+				message = "Нажмите на грань опоры. Shift сохранит смещение. Esc отменяет." if space.mating else "Сначала выберите одну из двух деталей"
+		"duplicate": duplicate_part()
+		"import": import_parts(DisplayServer.clipboard_get())
 		"page": page = 1-page
 		"use","insert","edit": action.emit(op,plans[i])
 		"forget":
@@ -342,7 +404,10 @@ func click(key: String) -> void:
 			fresh = true
 		"kind":
 			part_kind = i
-			chosen = -1
+			if spatial:
+				space.add_part(self,i)
+			else:
+				chosen = -1
 		"step": step = i
 		"color":
 			finish = i
@@ -353,15 +418,17 @@ func click(key: String) -> void:
 			if chosen>=0 or i==6:
 				var v: int = pieces[chosen][i] if chosen>=0 else thickness
 				_set_value(i,v+(step if op=="plus" else -step))
-		"rotate":
+		"rotate","turn":
 			if chosen>=0:
 				remember()
-				var p: Array = pieces[chosen]
-				var old: int = p[4]
-				p[4] = p[5]
-				p[5] = old
-				if p[0]=="cylinder":
-					p[6] = p[4]
+				Plan.Geo.rotate(pieces[chosen],2 if op=="rotate" else i,1)
+				space._positive(self)
+		"battery":
+			replace(BATTERY)
+			step = 1
+			spatial = true
+			chosen = 4
+			finish = Plan.COLORS.find(pieces[chosen][7])
 		"guide","new":
 			replace([])
 			guide = op=="guide"
@@ -370,10 +437,14 @@ func click(key: String) -> void:
 		"next":
 			if not guide_piece().is_empty():
 				add_piece(guide_piece())
+				space.frame(pieces)
 		"undo":
 			if not history.is_empty():
 				pieces = history.pop_back()
-				chosen = -1
+				space.frame(pieces)
+				chosen = mini(chosen,pieces.size()-1)
+				if chosen>=0:
+					finish = Plan.COLORS.find(pieces[chosen][7])
 				marked.clear()
 				guide = false
 		"remove": _remove()
@@ -384,10 +455,89 @@ func click(key: String) -> void:
 	queue_redraw()
 
 
+func duplicate_part() -> void:
+	if chosen<0:
+		return
+	var copy: Array = pieces[chosen].duplicate()
+	copy[1] += copy[4]
+	add_piece(copy)
+	space.frame(pieces)
+
+
+func import_parts(text: String) -> void:
+	message = "Скопируйте детали из Blender через скрипт Earth Workshop"
+	if text.length()>8192 or text.strip_edges().left(1)!="{":
+		return
+	var data = JSON.parse_string(text)
+	if not data is Dictionary or data.get("schema")!="earth.parts.v1" or not data.get("pieces") is Array:
+		return
+	var incoming: Array = []
+	for token in data.pieces:
+		if not token is String or token.length()>88 or incoming.size()>=Plan.LIMIT:
+			return
+		incoming.append(Plan.decode(token))
+	message = Plan.validate(incoming)
+	if message!="":
+		return
+	replace(Plan.normalize(incoming))
+	spatial = true
+	message = "Импортировано деталей из Blender — %d. Отмена вернёт прежний чертёж."%pieces.size()
+
+
+# One-based part numbers mirror the inspector. Agents use the same transaction
+# and undo path as keyboard edits, without synthesising mouse coordinates.
+func agent_edit(args: Array) -> bool:
+	if not space.original.is_empty() or dragging:
+		return false
+	var op: String = args[0]
+	if args.size()==1 and op in ["close","guide","next","save","draft","spatial","battery","frame",
+			"new","kind:0","kind:1","kind:2","kind:3","kind:4","undo","remove","duplicate"]:
+		click(op)
+		return op!="save" or waiting
+	if not spatial or shelf:
+		return false
+	if op in ["pick","mate"] and args.size()>=2 and args[1].is_valid_int():
+		var index := int(args[1])-1
+		if index<0 or index>=pieces.size():
+			return false
+		if op=="pick" and args.size()==2:
+			chosen = index
+			finish = Plan.COLORS.find(pieces[index][7])
+			queue_redraw()
+			return true
+		if op=="mate" and args.size()==3 and index!=chosen and chosen>=0:
+			var side := ["+X","+Y","+Z","-X","-Y","-Z"].find(args[2].to_upper())
+			if side<0:
+				return false
+			space.attach(self,index,Plan.Geo.UNITS[side],true)
+			queue_redraw()
+			return true
+	if args.size()!=3 or op not in ["move","size","rotate"] or chosen<0 or not args[2].is_valid_int():
+		return false
+	var axis := ["X","Y","Z"].find(args[1].to_upper())
+	var n := int(args[2])
+	if axis<0 or n < -600 or n>600 or (op=="size" and n<1) or (op=="rotate" and n%90!=0):
+		return false
+	space.begin(self,"scale" if op=="size" else op,axis,false)
+	space.numeric = str(n)
+	space.preview(self,n)
+	space.finish(self,true)
+	return true
+
+
 func handle(event: InputEvent) -> void:
 	if waiting:
 		return
 	if event is InputEventKey and event.pressed:
+		if editing<0 and event.echo:
+			return
+		if not shelf and editing<0 and not event.echo:
+			if spatial and space.key(self,event):
+				queue_redraw()
+				return
+			if not spatial and event.keycode==KEY_TAB:
+				click("spatial")
+				return
 		if event.keycode==KEY_ESCAPE:
 			action.emit("close","")
 		elif editing>=0 and event.keycode in [KEY_ENTER,KEY_KP_ENTER]:
@@ -410,6 +560,9 @@ func handle(event: InputEvent) -> void:
 	if not event is InputEventMouse:
 		return
 	var at: Vector2 = (event.position-_origin())/_scale()
+	if spatial and not shelf and space.handle(self,event,at):
+		queue_redraw()
+		return
 	over = ""
 	for pair in buttons:
 		if pair[0].has_point(at):
@@ -425,7 +578,7 @@ func handle(event: InputEvent) -> void:
 	elif event is InputEventMouseButton and event.pressed:
 		if over!="" and event.button_index==MOUSE_BUTTON_LEFT:
 			click(over)
-		elif AREA.has_point(at) and not shelf and event.button_index in [MOUSE_BUTTON_LEFT,MOUSE_BUTTON_RIGHT]:
+		elif AREA.has_point(at) and not shelf and not spatial and event.button_index in [MOUSE_BUTTON_LEFT,MOUSE_BUTTON_RIGHT]:
 			message = ""
 			editing = -1
 			chosen = -1

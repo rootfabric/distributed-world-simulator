@@ -81,6 +81,7 @@ func _ready() -> void:
 	tips = _label(stack,15,Color("cae0e8"))
 	tips.text = "N  Конструктор     L  Заготовки     H  Выделить     K  Контур     Shift+K  С полом и крышей\nКолесо  Деталь     R  Поворот     G  Шаг     J  Стык     U  Сетка от детали     ЛКМ  Поставить     ПКМ  Убрать\nX  Снять узел     C  Копировать     Z  Отмена     B  Выйти"
 	overlay.add_child(board)
+	board.spatial = true
 	board.action.connect(_editor_action)
 
 
@@ -226,6 +227,9 @@ func command(args: Array) -> Dictionary:
 		data["catalog"] = choices()
 		data["plans"] = net.workshop_frame.get("plans",[])
 		data["editor"] = board.visible
+		if board.visible:
+			data["draft"] = {"pieces":board.pieces.duplicate(true),"part":board.chosen+1,
+				"spatial":board.spatial,"message":board.message,"title":board.title}
 		data["selection"] = marked
 		data["pending"] = pending
 		data["reason"] = net.workshop_frame.note
@@ -233,13 +237,13 @@ func command(args: Array) -> Dictionary:
 		data["target"] = target
 		data["blocked"] = invalid
 		return {"success":true,"details":data,"output":"Мастерская · %d деталей · версия %d"%[model.rows.size(),model.revision]}
-	if args.size()==2 and args[0]=="editor" and args[1] in ["open","library","close","guide","next","save"]:
+	if args.size()>=2 and args[0]=="editor":
 		if board.waiting or not active:
 			return {"success":false,"error_code":"WORKSHOP_BUSY"}
-		if args[1] in ["open","library"]:
+		if args.size()==2 and args[1] in ["open","library"]:
 			_open_editor(args[1]=="library")
-		elif board.visible:
-			board.click(args[1])
+		elif not board.visible or not board.agent_edit(args.slice(1)):
+			return {"success":false,"error_code":"WORKSHOP_EDITOR_REJECTED","output":board.message}
 		return {"success":true,"output":"Конструктор"}
 	if args.size()==2 and args[0]=="layout" and args[1] in ["room","single","cabin","inspect"]:
 		active = args[1]!="inspect"
