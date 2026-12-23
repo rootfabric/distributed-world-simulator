@@ -121,6 +121,8 @@ func tree(kind: int, key: int, gene: int) -> Mesh:
 # Distant crowns use the same footprint and height as the detailed templates.
 func canopy(spire: bool, distant: bool) -> Mesh:
 	var tone := Color("386647") if spire else Color("638537")
+	if distant:
+		tone = Color("405932")
 	var sides := 4 if distant else 6
 	tube(Vector3.DOWN * 0.06, Vector3.UP * 0.55, 0.055, 0.025, Color("614b33"), 3)
 	var lower := Vector3.UP * (0.32 if spire else 0.48)

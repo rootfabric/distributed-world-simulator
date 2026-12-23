@@ -13,8 +13,10 @@ const SIDE := 8
 const WIDTH := STEP * SIDE
 const SEED := 64872
 const DRAW := 896
+const MACRO := 4
+const HORIZON := 3200
 const BUDGET_US := 1800
-enum { NEAR, MEDIUM, FAR }
+enum { NEAR, MEDIUM, FAR, DISTANT }
 
 var _soil: Soil
 var _surface: Callable
@@ -35,6 +37,7 @@ func bind(soil: Soil, surface := Callable()) -> void:
 	else:
 		physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 		_material.vertex_color_use_as_albedo = true
+		_material.albedo_color = Color(0.79, 0.81, 0.74)
 		_material.cull_mode = BaseMaterial3D.CULL_DISABLED
 		_material.roughness = 1.0
 		_material.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
@@ -70,33 +73,38 @@ func _plan(eye: Vector3) -> void:
 	_queue.clear()
 	var wanted := {}
 	var offset := Vector2(eye.x, eye.z) - CENTER
-	if offset.length() < RADIUS + DRAW and absf(eye.y) < 5000:
-		var origin := Vector2i((offset / WIDTH).floor())
-		var span := int(DRAW / WIDTH)
-		# Chebyshev rings give a near-first queue without sorting during flight.
+	if offset.length() < RADIUS + HORIZON and absf(eye.y) < 5000:
+		# Partition the disc once. A macro square is either one sparse batch
+		# or sixteen local patches. Their cell domains never overlap.
 		var rings := []
-		for i in span + 1:
+		for i in int(HORIZON / WIDTH) + MACRO + 1:
 			rings.append([])
-		for x in range(-span, span + 1):
-			for z in range(-span, span + 1):
-				var key := origin + Vector2i(x, z)
-				var point := (Vector2(key) + Vector2.ONE * 0.5) * WIDTH
-				if point.length_squared() > (RADIUS + WIDTH) ** 2:
+		var size := WIDTH * MACRO
+		var span := ceili(RADIUS / size)
+		for x in range(-span, span):
+			for z in range(-span, span):
+				var base := Vector2i(x, z) * MACRO
+				var center := (Vector2(base) + Vector2.ONE * (MACRO * 0.5)) * WIDTH
+				if center.length_squared() > (RADIUS + size * 0.71) ** 2:
 					continue
-				var d := point.distance_to(offset)
-				if d > DRAW:
+				var distance := center.distance_to(offset)
+				if distance > HORIZON:
 					continue
-				var lod := FAR
-				if d < 256:
-					var p := point + CENTER
-					var distance := eye.distance_to(_ground(p))
-					lod = NEAR if distance < 76 else (MEDIUM if distance < 256 else FAR)
-				wanted[key] = lod
-				if _patches.has(key) and _patches[key].lod == lod:
+				if distance >= DRAW:
+					_schedule(Vector3i(base.x, base.y, MACRO), DISTANT, distance, wanted, rings)
 					continue
-				if not _job.is_empty() and key == _job.key and lod == _job.lod:
-					continue
-				rings[maxi(absi(x), absi(z))].append([key, lod])
+				for i in MACRO:
+					for j in MACRO:
+						var key := base + Vector2i(i, j)
+						var point := (Vector2(key) + Vector2.ONE * 0.5) * WIDTH
+						if point.length_squared() > (RADIUS + WIDTH) ** 2:
+							continue
+						var d := point.distance_to(offset)
+						var lod := FAR
+						if d < 256:
+							var spatial := eye.distance_to(_ground(point + CENTER))
+							lod = NEAR if spatial < 76 else (MEDIUM if spatial < 256 else FAR)
+						_schedule(Vector3i(key.x, key.y, 1), lod, d, wanted, rings)
 		rings.reverse()
 		for ring in rings:
 			_queue.append_array(ring)
@@ -105,6 +113,15 @@ func _plan(eye: Vector3) -> void:
 	for key in _patches.keys():
 		if not wanted.has(key):
 			_remove(key)
+
+
+func _schedule(key: Vector3i, lod: int, distance: float, wanted: Dictionary, rings: Array) -> void:
+	wanted[key] = lod
+	if _patches.has(key) and _patches[key].lod == lod:
+		return
+	if not _job.is_empty() and key == _job.key and lod == _job.lod:
+		return
+	rings[int(distance / WIDTH)].append([key, lod])
 
 
 func _ground(p: Vector2) -> Vector3:
@@ -126,13 +143,31 @@ func _advance(budget_us: int) -> void:
 			_job = {"key":next[0], "lod":next[1], "groups":{}, "cell":0}
 		var cell := int(_job.cell)
 		var local := Vector2i(cell % SIDE, cell / SIDE)
-		# Distant silhouettes are a fixed subset of the very same trees.
-		if _job.lod != FAR or (local.x % 2 == 0 and local.y % 2 == 0):
-			_cluster(_job.key * SIDE + local, _job.lod, _job.groups)
+		var key: Vector3i = _job.key
+		var base := Vector2i(key.x, key.y) * SIDE
+		# One random cell per 4x4 block persists into the horizon.
+		# At FAR keep one per 2x2, always including the coarser choice.
+		if _job.lod == DISTANT:
+			var block := base + local * MACRO
+			_cluster(_sample_cell(block, MACRO), DISTANT, _job.groups)
+		elif _job.lod == FAR:
+			if local.x % 2 == 0 and local.y % 2 == 0:
+				var block := base + (local / MACRO) * MACRO
+				var coarse := _sample_cell(block, MACRO)
+				var pair := base + local
+				var chosen := coarse if (coarse - block) / 2 == (pair - block) / 2 else _sample_cell(pair, 2)
+				_cluster(chosen, FAR, _job.groups)
+		else:
+			_cluster(base + local, _job.lod, _job.groups)
 		_job.cell += 1
 		if _job.cell == SIDE * SIDE:
 			_publish(_job)
 			_job = {}
+
+
+func _sample_cell(start: Vector2i, stride: int) -> Vector2i:
+	var pick := absi(hash(start)) % (stride * stride)
+	return start + Vector2i(pick % stride, pick / stride)
 
 
 func _cluster(cell: Vector2i, lod: int, groups: Dictionary) -> void:
@@ -146,7 +181,7 @@ func _cluster(cell: Vector2i, lod: int, groups: Dictionary) -> void:
 		return
 	if depth < 55 and (absf(delta.x) < 15.0 or absf(delta.y) < 11.0):
 		return
-	var density := 0.78 + 0.24 * sin(delta.x * 0.053) * cos(delta.y * 0.047)
+	var density := 0.76 + 0.34 * sin(delta.x * 0.053) * cos(delta.y * 0.047)
 	if rng.randf() > density:
 		return
 	var kind := rng.randi_range(0, 3)
@@ -201,7 +236,7 @@ func _publish(job: Dictionary) -> void:
 		patch.layers.append(layer)
 
 
-func _remove(key: Vector2i) -> void:
+func _remove(key: Vector3i) -> void:
 	var patch: Dictionary = _patches[key]
 	for layer in patch.layers:
 		layer.hide()

@@ -39,7 +39,7 @@ func _visit(grove: Grove, x: float, z: float) -> Dictionary:
 			plants[kind] += 1
 			_check(not poses.has(pose.origin), "overlapping LOD")
 			poses[pose.origin] = pose
-	_check(grove._patches.size() <= 29*29, "unbounded patch count")
+	_check(grove._patches.size() <= 1400, "unbounded patch count")
 	var indexed := 0
 	for entries in grove._roots.values():
 		indexed += entries.size()
@@ -100,7 +100,7 @@ func _run() -> void:
 		_check(first.batch.get_instance_transform(first.index).basis.y.is_zero_approx(), "visible in hole")
 	b.free()
 	var remote := _visit(a, 2400, -60)
-	_check(remote.size() > 2000 and not a._roots.has(tile), "remote forest")
+	_check(remote.size() > 2000 and not a._patches.has(Vector3i(1, 1, 1)), "remote forest")
 	var near := [0, 0, 0]
 	for patch in a._patches.values():
 		for entry in patch.entries:
@@ -110,7 +110,7 @@ func _run() -> void:
 			_check(absf(p.y) < 0.001 and Vector2(p.x, p.z + 60).length() <= 3000, "terrain/radius")
 	_check(near.min() > 0, "missing remote undergrowth")
 	print("remote near=", near, " edge trees=", sides)
-	_check(_visit(a, 4500, -60).is_empty() and a._roots.is_empty(), "unload")
+	_check(_visit(a, 6500, -60).is_empty() and a._roots.is_empty(), "unload")
 	_check(_visit(a, 65, 43) == original, "changed layout on return")
 	_check(a._roots[tile].any(func(e): return e.hidden and e.pose == first.pose), "cut lost on return")
 	for mode in ["begin", "end"]:
