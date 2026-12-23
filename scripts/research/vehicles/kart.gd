@@ -89,7 +89,7 @@ func _steering(n: Node3D,h: Vector3) -> void:
 	helm = Node3D.new()
 	n.add_child(helm)
 	helm.position = h
-	helm.rotation.z = -.48
+	set_helm(0)
 	var ring := TorusMesh.new()
 	ring.inner_radius = .165
 	ring.outer_radius = .209
@@ -106,7 +106,11 @@ func _steering(n: Node3D,h: Vector3) -> void:
 		grips.append(grip)
 
 
+func set_helm(turn: float) -> void:
+	helm.basis = Basis(Vector3.BACK,-.48)*Basis(Vector3.RIGHT,-turn*1.12)
+
+
 func command(demand: float,turn: float,stop: bool,dt: float) -> void:
 	var steer := move_toward(steering,turn,dt*3.6)
-	helm.rotation.x = -steer*1.12
+	set_helm(steer)
 	controls(demand if demand*speed()<14.0 else 0.0,steer,stop)

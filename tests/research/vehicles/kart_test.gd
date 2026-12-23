@@ -38,6 +38,12 @@ func run() -> void:
 	await ticks(12)
 	check(lab.seated and lab.pilot.get_parent()==car.main and lab.pilot.collider.disabled,"take seat")
 	check(car.parked and car.throttle==0,"walking input does not start car")
+	lab.held[KEY_S] = true
+	await ticks(3)
+	lab.held.erase(KEY_S)
+	await ticks(3)
+	check(lab.locked and car.parked,"opposing inputs do not unlock seat")
+	var column_axis: Vector3 = car.helm.basis.x
 	lab.held.clear()
 	await ticks(2)
 	lab.held[KEY_W] = true
@@ -46,7 +52,8 @@ func run() -> void:
 	lab.held[KEY_A] = true
 	await ticks(14)
 	check(car.steering>.65 and car.main.angular_velocity.y>0,"steering")
-	check(car.helm.rotation.x<0,"steering wheel follows left turn")
+	check(car.helm.basis.y.z<0,"steering wheel follows left turn")
+	check(column_axis.is_equal_approx(car.helm.basis.x),"fixed steering axis")
 	check(lab.pilot.global_position.distance_to(car.frame(0)*car.SEAT)<.001,"anchored")
 	for i in 2:
 		check(lab.pilot.limbs[i][7].global_position.distance_to(car.grips[i].global_position)<.001,"hand follows wheel")

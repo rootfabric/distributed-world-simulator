@@ -169,7 +169,7 @@ func use_seat() -> void:
 			_notice("Обе стороны заняты")
 			return
 		car.controls(0,0,true)
-		car.helm.rotation.x = 0
+		car.set_helm(0)
 		pilot.reparent(self,false)
 		pilot.position = point
 		pilot.rotation = Vector3(0,car.main.rotation.y,0)
@@ -194,7 +194,7 @@ func _physics_process(dt: float) -> void:
 	var forward := int(held.has(KEY_W))-int(held.has(KEY_S))
 	var turn := int(held.has(KEY_A))-int(held.has(KEY_D))
 	if locked:
-		locked = forward!=0 or turn!=0
+		locked = held.has(KEY_W) or held.has(KEY_S) or held.has(KEY_A) or held.has(KEY_D)
 		forward = 0
 		turn = 0
 	if seated:
