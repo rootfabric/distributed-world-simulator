@@ -1,0 +1,5 @@
+# Земля · испытание снаряжения у старта
+
+Поручение владельца EARTH-START-R1 на ветке codex/inventory-start → feature/inventory, синхронизированной с main 212aec42be35eeb61d5b3b1053efbd8afcf1c8d5. Реестр 82, E2026-09-09-V0-MVP-R1, V0_PLAYABLE_SEAMLESS_PLANET_COMPOSITION_ACCEPTANCE. Локальный кандидат HIGH из-за владения предметами. Без изменения статуса программы и слияния.
+
+Область — модели в assets/earth, проекция площадки в scripts/world/earth, scripts/app и I2S, существующий владелец M4 и подключение физики M3, рюкзак в scripts/ui/inventory/networked, проверки в tests/characters, tools и validation/earth-start. Два стола и четыре сундука у старта с сохранением прежних предметов. При разрушении выдавать только остаток, закрывать доступ у всех игроков. Сервер проверяет дистанцию и выбранный инструмент. Проверить повторы, отказ, восстановление, работу двух клиентов и регионов, прежний инвентарь. Независимый разбор и проверка на фиксированном SHA. Возобновление по Git и artifacts в C:/distributed-world-simulator/worktrees/inventory-start.
