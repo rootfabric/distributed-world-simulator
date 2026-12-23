@@ -234,6 +234,10 @@ func attach_m3_multiplayer_client(runtime) -> Dictionary:
 		else:
 			_kart_view.bind(runtime)
 	if not runtime.earth_house_frame.is_connected(_buildings.receive):
+		var loose := preload("res://scripts/world/earth/earth_loose_view.gd").new()
+		_range.add_child(loose)
+		runtime.loose_frame.connect(loose.receive)
+		runtime.fragment_frame.connect(loose.fragments)
 		runtime.earth_house_frame.connect(_buildings.receive)
 		runtime.earth_swing.connect(_on_earth_swing)
 		runtime.earth_probe_event.connect(_on_probe)
@@ -607,6 +611,14 @@ func _on_teleport(packet: Dictionary) -> void:
 		_range_hud.teleport_refused(packet.get("error", ""))
 
 
+func _command_load(args: Array[String]) -> Dictionary:
+	if args.size()!=1 or args[0] not in ["drop","throw","clear"]:
+		return {"success":false,"output":"cassette drop | throw | clear"}
+	if not _m3_attached or _on_moon() or not _is_operator() or not m3_multiplayer_client_runtime.request_load(args[0]):
+		return {"success":false,"error_code":"CASSETTE_DENIED","output":"Нужен игрок A в региональном режиме на Земле."}
+	return {"success":true,"output":"Запрос отправлен. Счётчики блоков на панели FPS."}
+
+
 func _command_fps(args: Array[String]) -> Dictionary:
 	if _range_hud==null or not _m3_attached:
 		return {"success":false,"error_code":"EARTH_HUD_NOT_READY","output":"Нет подключения к серверу."}
@@ -651,6 +663,12 @@ func _probe_input(event: InputEvent) -> bool:
 	if _on_moon():
 		return false
 	var client = m3_multiplayer_client_runtime
+	if event is InputEventKey and event.pressed and not event.echo and event.alt_pressed and event.keycode in [KEY_1,KEY_2,KEY_3]:
+		var mode: String = ["drop","throw","clear"][event.keycode-KEY_1]
+		var args: Array[String] = [mode]
+		_probe_notice = _command_load(args).output
+		_probe_until = Time.get_ticks_msec()+1800
+		return true
 	if event is InputEventKey and event.pressed and not event.echo and (event.keycode == KEY_F4 or event.physical_keycode == KEY_F4):
 		if not _is_operator():
 			_probe_notice = "Проверочный пистолет доступен администратору"
@@ -1073,6 +1091,10 @@ func register_runtime_commands(registry, owner_id: String) -> void:
 			"description":"Перенести своего персонажа в точку камеры спектатора и вернуться в тело.",
 			"usage":"tp | tp moon [1–6] | tp moon <lat> <lon> | tp earth"
 		}, _command_teleport)
+		_register_command(registry, owner_id, {
+			"id":"cassette", "category":"earth", "description":"Кассета из 192 блоков. Только игрок A.",
+			"usage":"cassette drop | throw | clear"
+		}, _command_load)
 		_register_command(registry, owner_id, {
 			"id":"fps", "aliases":["earth.fps"], "category":"earth",
 			"description":"Панель FPS клиента и сервера, активных тел и обломков.",

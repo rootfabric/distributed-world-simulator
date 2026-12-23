@@ -109,12 +109,18 @@ func _process(delta: float) -> void:
 	super._process(delta)
 	if earth_regions != null and earth_regions.role == "A":
 		if _earth_meter.tick(Time.get_ticks_usec()):
+			var exterior: Dictionary = _earth_meter.sample.duplicate()
+			exterior["items"] = earth_regions.items.stats()
+			exterior["active_bodies"] = int(Performance.get_monitor(Performance.PHYSICS_3D_ACTIVE_OBJECTS))
 			for peer in _peer_to_player:
-				_send_on_channel(peer,"EARTH_PERF",_earth_meter.sample,RealtimeChannelPolicy.TELEMETRY,"UNRELIABLE_SEQUENCED")
+				_send_on_channel(peer,"EARTH_PERF",exterior,RealtimeChannelPolicy.TELEMETRY,"UNRELIABLE_SEQUENCED")
 		return
 	if _earth_houses==null or not _earth_meter.tick(Time.get_ticks_usec()) or _peer_to_player.is_empty():
 		return
 	var sample := _earth_meter.server_sample(_earth_houses)
+	if earth_regions != null:
+		sample["items"] = earth_regions.items.stats()
+		sample["local_active"] = sample.active_bodies
 	var link = _earth_houses.region
 	if link.ready and Time.get_ticks_msec()-link.sampled<2000 and not link.meter.is_empty():
 		sample["building_fps"] = link.meter.fps
@@ -530,6 +536,7 @@ func setup(config: Dictionary) -> Dictionary:
 			# Only B owns persistence of excavations. A reads projected pages.
 			_earth_soil = preload("res://scripts/world/earth/earth_excavation.gd").new()
 			earth_regions.Move.earth_floor = _earth_soil
+			earth_regions.setup_items(null)
 			_setup_earth_fleet()
 			earth_regions.kart = _kart_server
 			return result
@@ -567,6 +574,10 @@ func setup(config: Dictionary) -> Dictionary:
 			for packet in _earth_soil.join_frames():
 				link.terrain(packet)
 			_earth_houses.enable_objects()
+			if earth_regions != null:
+				earth_regions.setup_items(_earth_houses.objects)
+				link.fragments.connect(earth_regions.items.export_fragments)
+				link.command({"op":"regional"})
 			if not _hill.setup(_earth_soil,_earth_houses.objects,path):
 				stop()
 				return _failure("EARTH_HILL_STORE_INVALID")
@@ -872,6 +883,9 @@ var _tower_retry := {}
 func _handle_v0_message(peer_id: String, session_id: String, payload: Dictionary) -> void:
 	var message_type := String(payload.get("type", ""))
 	if earth_regions != null:
+		if message_type == "EARTH_LOAD":
+			earth_regions.items.request(peer_id, session_id, payload)
+			return
 		if message_type == "EARTH_PAIR":
 			earth_regions.bind_client(peer_id,session_id,String(payload.get("token","")))
 			return
@@ -930,6 +944,8 @@ func _publish_join_replica_extensions(peer_id: String) -> void:
 	# Admission may complete from the deferred queue, outside this dispatcher.
 	# Keep resources on the same reliable RESYNC stream after a successful ACK.
 	_send_resource_snapshot(peer_id, "PLAYER_JOINED")
+	if earth_regions != null:
+		earth_regions.items.fragments.join(earth_regions.items,peer_id)
 	if _kart_server!=null:
 		_kart_server.send(peer_id,true)
 	if _earth_houses != null:

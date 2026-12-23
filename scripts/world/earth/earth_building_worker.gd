@@ -5,6 +5,7 @@ const Buildings = preload("earth_buildings.gd")
 const Probe = preload("earth_probe.gd")
 const Channel = preload("earth_building_channel.gd")
 const Meter = preload("earth_frame_meter.gd")
+var exports = null
 var buildings := Buildings.new()
 var soil := Buildings.Excavation.new()
 var probe := Probe.new()
@@ -141,6 +142,8 @@ func _command(message: Dictionary) -> void:
 		"terrain":
 			if not soil.receive(message.packet):
 				wire.failed = true
+		"regional":
+			exports = preload("earth_fragment_export.gd").new()
 		"supports":
 			_supports(message.packet)
 		"station":
@@ -151,6 +154,8 @@ func _command(message: Dictionary) -> void:
 			if not reset.is_empty() or not buildings.reset_range(message.scope,true):
 				wire.failed = true
 				return
+			if exports != null and message.scope in ["buildings","all"]:
+				wire.send({"op":"fragments","rows":[],"reset":true})
 			reset = {"op":"reset_done","serial":message.serial}
 		"pick":
 			if Time.get_unix_time_from_system()>message.until:
@@ -180,6 +185,10 @@ func _physics_process(_delta: float) -> bool:
 			break
 	if wire.failed:
 		return true
+	if exports != null:
+		var rows: Array = exports.collect(buildings)
+		if not rows.is_empty():
+			wire.send({"op":"fragments","rows":rows,"reset":false})
 	_publish()
 	wire.poll()
 	return wire.failed

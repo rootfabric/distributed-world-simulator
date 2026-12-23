@@ -1,0 +1,59 @@
+"""Exercise regional rigid bodies through two real player connections."""
+import math
+import time
+
+import psutil
+
+
+def exercise(game, command, capture, walk, look, trace):
+    def meter():
+        return command("b", "fps status")["details"]["server"]
+
+    def blocks(region):
+        return meter()["loose"].get(region, {})
+
+    def issue(mode):
+        result = command("a", "cassette "+mode)
+        assert result["success"], result
+
+    walk("b", -3, 0)
+    walk("b", -3, 18)
+    walk("b", 18, 18)
+    walk("b", 18, 32)
+    look("b", 0, .25)
+    game.wait(lambda: meter()["region"] == "A", "observer on A")
+    walk("a", 18, 10)
+    look("a", math.pi, .70)
+    try:
+        command("b", "cassette throw")
+    except RuntimeError as exc:
+        assert exc.args[0] == ("b", "command.execute", "CASSETTE_DENIED"), exc
+    else:
+        raise AssertionError("observer allowed to spawn load")
+    issue("drop")
+    game.wait(lambda: blocks("B").get("moving") == 192, "B simulating the cassette", 8)
+    first = meter()
+    assert first["loose"].get("A", {}).get("count", 0) == 0
+    print("LOCAL", first, flush=True)
+    capture("a", "cassette-drop")
+    time.sleep(1.6)
+    assert blocks("B")["count"] == 192
+    issue("throw")
+    game.wait(lambda: blocks("A").get("count") == 192, "handoff to A", 8)
+    source = psutil.Process(game.processes["server"].pid)
+    source.suspend()
+    try:
+        before = blocks("A")
+        time.sleep(.48)
+        after = blocks("A")
+        print("MIGRATED", before, after, flush=True)
+        assert after["received"] == 192 and after["count"] == 192
+        assert after["seq"] > before["seq"] and after["y"] < before["y"] - .2
+        capture("b", "cassette-arrival")
+    finally:
+        source.resume()
+    game.wait(lambda: blocks("B").get("sent") == 192 and blocks("B")["count"] == 0, "B retired")
+    time.sleep(1)
+    issue("clear")
+    game.wait(lambda: all(blocks(r).get("count") == 0 for r in "AB"), "clear")
+    trace.append({"drop": first, "before": before, "after": after})

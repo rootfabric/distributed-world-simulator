@@ -37,6 +37,9 @@ func setup(
 	surface_north = surface_center_direction.cross(surface_east)
 	var site := surface_center_direction * (planet_radius_m + SITE_ELEVATION_M) - surface_north * SITE_Z_M
 	_surface = load("res://scripts/research/earth_flight/surface.gd").new() if render_enabled else Elevation.new()
+	# Terrain transform and shader phase must use the very same render eye.
+	# Physics interpolation would move the mesh back to a previous camera.
+	_surface.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	_surface.name = "EarthFlight"
 	add_child(_surface)
 	if render_enabled:

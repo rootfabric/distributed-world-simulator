@@ -256,6 +256,11 @@ def run(game, houses=False, dig=False, support=False, fabric=False, probe=False,
             exercise(game, call, command, capture, walk, look, pos, act, trace)
             passed = True
             return
+        if getattr(game, "item_trial", False):
+            from earth_item_trial import exercise
+            exercise(game, command, capture, walk, look, trace)
+            passed = True
+            return
         if getattr(game, "isolation", False):
             from earth_isolation_trial import exercise
             exercise(game, call, command, capture, walk, look, pos, trace)

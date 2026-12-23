@@ -3,6 +3,53 @@ extends "res://scripts/runtime/networked_gameplay/m3/m3_graphical_client_runtime
 signal resource_mining_updated(snapshot: Dictionary)
 signal product_seam_updated(state: Dictionary)
 signal earth_house_frame(packet: Dictionary)
+signal fragment_frame(packet: Dictionary)
+signal loose_frame(role: String, packet: Dictionary)
+var loose_stats := {}
+var loose_generation := 0
+
+
+var _a_items := {}
+
+
+func _item_view(rows: Dictionary, from_a: bool) -> void:
+	if earth_soil == null:
+		return
+	if from_a:
+		_a_items = rows
+		rows = earth_soil.item_status.duplicate()
+	for id in _a_items:
+		if rows.has(id) and _a_items[id].lease >= rows[id].get("lease",0):
+			rows[id] = _a_items[id]
+	earth_soil.receive_objects(rows)
+
+
+func request_load(mode: String) -> bool:
+	if outside == null or not _joined:
+		return false
+	var client = outside if exterior else self
+	_earth_strike_serial += 1
+	var proof := Reset.proof(get_local_player_id(),client._transport_session_id,_earth_strike_serial,mode,true)
+	if proof.is_empty():
+		return false
+	return client._send_on_channel("EARTH_LOAD",{"scope":mode,"serial":_earth_strike_serial,"proof":proof},
+		RealtimeChannelPolicy.CONTROL,"RELIABLE_ORDERED",false)
+
+
+func _loose_frame(role: String, packet: Dictionary) -> void:
+	if packet.generation < loose_generation:
+		return
+	if packet.generation > loose_generation:
+		loose_generation = packet.generation
+		loose_stats.clear()
+	if packet.seq <= loose_stats.get(role,{}).get("seq",0):
+		return
+	var stats := packet.duplicate()
+	stats.erase("poses")
+	loose_stats[role] = stats
+	loose_frame.emit(role,packet)
+
+
 signal earth_swing(event: Dictionary)
 signal earth_probe_event(event: Dictionary)
 signal vehicle_packet(packet: Dictionary)
@@ -18,12 +65,19 @@ class Outside extends "res://scripts/runtime/networked_gameplay/m3/m3_graphical_
 
 	func _handle_message(payload: Dictionary) -> void:
 		match payload.get("type",""):
+			"EARTH_FRAGMENTS":
+				main.fragment_frame.emit(payload)
+			"EARTH_A_ITEMS":
+				main._item_view(payload.objects,true)
+			"EARTH_LOOSE":
+				main._loose_frame("A",payload)
 			"EARTH_OWNER":
 				if _joined:
 					main._accept_owner(payload, "A")
 			"EARTH_PERF":
 				sampled = Time.get_ticks_msec()
-				meter = {"fps":int(payload.fps),"peak_ms":int(payload.peak_ms)}
+				meter = {"fps":int(payload.fps),"peak_ms":int(payload.peak_ms),
+					"items":payload.get("items",{}),"active_bodies":int(payload.get("active_bodies",-1))}
 			"KART_FRAME","KART_BASE","KART_NOTE":
 				if _joined and main.exterior:
 					main._vehicle(payload)
@@ -36,6 +90,9 @@ class Outside extends "res://scripts/runtime/networked_gameplay/m3/m3_graphical_
 var outside: Outside
 var exterior := false
 var owner_epoch := 0
+var _presentation_epoch := 0
+var _presentation_source := 0
+var _presentation_offset := 0
 var pair_token := ""
 var bound_sessions := {}
 
@@ -76,8 +133,21 @@ func _vehicle(payload: Dictionary) -> void:
 
 
 func _region_view(snapshot: Dictionary, from_outside: bool) -> void:
-	if from_outside == exterior:
-		regional_replica_updated.emit(snapshot)
+	if from_outside != exterior:
+		return
+	# The two ENet sessions have independent tick origins. Reset only the
+	# presentation timeline when a confirmed handoff changes the source.
+	# Never mutate the canonical snapshot, player identity or wire epoch.
+	var epoch := int(snapshot.get("authority_epoch",0))
+	if epoch <= 0:
+		return
+	if owner_epoch != _presentation_source:
+		_presentation_source = owner_epoch
+		_presentation_offset = maxi(0,_presentation_epoch+1-epoch)
+	var view := snapshot.duplicate()
+	view.authority_epoch = epoch+_presentation_offset
+	_presentation_epoch = maxi(_presentation_epoch,view.authority_epoch)
+	regional_replica_updated.emit(view)
 
 
 func _outside_pose(actor: String, pose: Dictionary) -> void:
@@ -250,6 +320,9 @@ func _reset_extended_reconnect_replica_state() -> void:
 	last_teleport.clear()
 	_teleport_serial = 0
 	earth_frames.clear()
+	_a_items.clear()
+	loose_generation = 0
+	loose_stats.clear()
 	_earth_sample.clear()
 	_tower_retry.clear()
 	_resource_mining_snapshot.clear()
@@ -324,6 +397,7 @@ func earth_performance() -> Dictionary:
 	var now := Time.get_ticks_msec()
 	var sample := _earth_sample.duplicate() if _joined and now-_sample_ms < EarthMeter.STALE_MS else {}
 	if outside != null:
+		sample["loose"] = loose_stats
 		sample["region"] = "A" if exterior else "B"
 		sample["epoch"] = owner_epoch
 		sample["outside"] = outside.meter if now-outside.sampled < EarthMeter.STALE_MS else {}
@@ -348,6 +422,7 @@ func _handle_message(payload: Dictionary) -> void:
 				_earth_sample = {"fps":int(payload.fps),"peak_ms":int(payload.peak_ms),
 					"building_fps":int(payload.get("building_fps",-1)),
 					"building_peak_ms":int(payload.get("building_peak_ms",-1)),
+					"items":payload.get("items",{}),"local_active":int(payload.get("local_active",-1)),
 					"active_bodies":int(payload.active_bodies),
 					"moving":int(payload.moving),"parked":int(payload.parked)}
 		"EARTH_TELEPORT_RESULT":
@@ -384,9 +459,13 @@ func _handle_message(payload: Dictionary) -> void:
 		"EARTH_DIG_MISS":
 			if earth_soil != null:
 				earth_dig_event.emit(payload)
+		"EARTH_FRAGMENTS":
+			fragment_frame.emit(payload)
+		"EARTH_LOOSE":
+			_loose_frame("B",payload)
 		"EARTH_OBJECTS":
 			if earth_soil != null and payload.get("objects") is Dictionary:
-				earth_soil.receive_objects(payload.objects)
+				_item_view(payload.objects,false)
 				earth_soil.fixture_damage = payload.get("fixtures",{})
 		"EARTH_HOUSE_FRAME":
 			if OS.get_environment("DWS_EARTH_MVP") == "1" and payload.get("stats") is Dictionary:

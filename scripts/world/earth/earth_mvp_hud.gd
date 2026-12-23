@@ -18,6 +18,7 @@ var operator := false
 var _meter := preload("earth_frame_meter.gd").new()
 var _meter_panel: Control
 var _rates := []
+var _load_counts: Label
 var _physics: Label
 var _pieces: Label
 var _teleport_notice := ""
@@ -173,6 +174,8 @@ func _setup_meter() -> void:
 		peak.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		peak.custom_minimum_size.x = 105
 		_rates.append([fps,peak])
+	_load_counts = _line(stack,18)
+	_load_counts.visible = false
 	_physics = _line(stack,18)
 	_pieces = _line(stack,18)
 	_physics.add_theme_color_override("font_color",Color("e5f0f5"))
@@ -197,12 +200,24 @@ func _draw_meter(server: Dictionary) -> void:
 	_rate(2,{"fps":server.get("building_fps",-1),"peak_ms":server.get("building_peak_ms",-1)})
 	if _rates.size() == 4:
 		_rate(3,server.get("outside",{}))
+	var blocks: Dictionary = server.get("loose",{})
+	var a := int(blocks.get("A",{}).get("count",0))
+	var b := int(blocks.get("B",{}).get("count",0))
+	_load_counts.visible = a+b > 0
+	_load_counts.text = "Блоки    A  %d     ·     B  %d" % [a,b]
 	if not server.has("active_bodies"):
 		_physics.text = "Нет данных B" if _rates.size() == 4 else "Нет данных сервера"
 		_pieces.text = "Обломки   —"
 	else:
 		_physics.text = "Активных физ. тел    %d" % int(server.active_bodies)
 		_pieces.text = "Обломки    %d движ.   ·   %d в покое" % [server.moving,server.parked]
+	if _rates.size() == 4:
+		var outside: Dictionary = server.get("outside",{})
+		_physics.text = "Активные тела    A  %s     ·     B  %s" % [
+			outside.get("active_bodies","—"),server.get("local_active","—")]
+		var parts := int(outside.get("items",{}).get("rubble",0))
+		if parts>0:
+			_pieces.text += "   ·   A  %d" % parts
 
 
 func sample_performance(client) -> void:

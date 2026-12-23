@@ -9,22 +9,23 @@ var _serial := 0
 var _last_ms := -1000
 
 
-static func proof(actor: String, session: String, serial: int, scope: String) -> String:
+static func proof(actor: String, session: String, serial: int, scope: String, load_test := false) -> String:
 	var key := OS.get_environment(Operator.KEY)
-	if actor != Operator.ADMIN or key.length() != 64 or scope not in SCOPES:
+	if actor != Operator.ADMIN or key.length() != 64 or scope not in (["drop","throw","clear"] if load_test else SCOPES):
 		return ""
-	var data := "earth.reset/v1/%s/%s/%d/%s" % [session,actor,serial,scope]
+	var domain := "earth.load" if load_test else "earth.reset"
+	var data := "%s/v1/%s/%s/%d/%s" % [domain,session,actor,serial,scope]
 	return Crypto.new().hmac_digest(HashingContext.HASH_SHA256,key.to_utf8_buffer(),data.to_utf8_buffer()).hex_encode()
 
 
-func authorize(actor: String, session: String, payload: Dictionary) -> String:
+func authorize(actor: String, session: String, payload: Dictionary, load_test := false) -> String:
 	var scope = payload.get("scope")
 	var serial = payload.get("serial")
 	if typeof(scope) != TYPE_STRING or typeof(serial) not in [TYPE_INT,TYPE_FLOAT]:
 		return "INVALID"
 	if not is_finite(serial) or serial < 1 or serial > 2147483647 or serial != int(serial):
 		return "INVALID"
-	var expected := proof(actor,session,int(serial),scope)
+	var expected := proof(actor,session,int(serial),scope,load_test)
 	if expected.is_empty() or payload.get("proof") != expected:
 		return "DENIED"
 	if session == _session and serial <= _serial:

@@ -1,6 +1,6 @@
 extends Node3D
 ## One authority for free objects. Inventory owns existence, FABRIC owns the
-## compound shape, the shared Godot space owns motion, including at a handoff.
+## compound shape. Regional M4 leases select the single solver for each body.
 const Compiler = preload("res://scripts/world/earth/earth_fabric_compiler.gd")
 const Materials = preload("earth_item_materials.gd")
 const Grips = preload("res://scripts/characters/grip_profiles.gd")
@@ -14,6 +14,7 @@ var station: Station
 var soil: Soil
 var ground: StaticBody3D
 var bodies := {}
+var regional = null
 var _last := {}
 var _frame := 0
 signal changed(packet: Dictionary)
@@ -49,6 +50,8 @@ func _removed_shape(node: Node) -> void:
 func _wake(center: Vector3, radius: float) -> void:
 	for entry in bodies.values():
 		var body: RigidBody3D = entry.body
+		if body.freeze:
+			continue
 		if body.position.distance_to(center) < radius + 1.5:
 			body.sleeping = false
 			entry.quiet = 0
@@ -58,6 +61,8 @@ func restore_contacts(scope: String, previous: Dictionary) -> void:
 	const Movement = preload("res://scripts/runtime/networked_gameplay/services/player_movement_service.gd")
 	for entry in bodies.values():
 		var body: RigidBody3D = entry.body
+		if body.freeze:
+			continue
 		var p: Vector3 = soil.map.inverse(body.position)
 		var radius: float = entry.radius
 		var restored := p
@@ -92,6 +97,8 @@ func reconcile(items: Dictionary) -> void:
 			continue
 		var body: RigidBody3D = entry.body
 		var center := body.position
+		if regional != null:
+			regional.revoke(id)
 		body.free()
 		bodies.erase(id)
 		soil.item_poses.erase(id)
@@ -102,6 +109,8 @@ func reconcile(items: Dictionary) -> void:
 	for id in items:
 		if not bodies.has(id):
 			_spawn(id,items[id])
+			if regional != null and bodies.has(id):
+				regional.release_item(id)
 
 
 func _spawn(id: String, item: Dictionary) -> void:
@@ -220,6 +229,9 @@ func apply_hit(contact: Dictionary, direction: Vector3, damage: int, mass := 0.0
 		return
 	var entry: Dictionary = bodies[id]
 	var body: RigidBody3D = entry.body
+	if regional != null and body.freeze:
+		regional.forward_hit(contact,direction,damage,mass,speed)
+		return
 	body.sleeping = false
 	if mass > 0:
 		_push_round(body,direction,mass,speed,contact.point)
@@ -248,6 +260,8 @@ func _physics_process(_delta: float) -> void:
 	for id in bodies:
 		var entry: Dictionary = bodies[id]
 		var body: RigidBody3D = entry.body
+		if body.freeze:
+			continue
 		var p := body.position
 		if entry.erase("lost_contact"):
 			body.sleeping = false
@@ -272,6 +286,8 @@ func _physics_process(_delta: float) -> void:
 		var geo: Vector3 = soil.map.inverse(p)
 		var axes: Basis = soil.map.basis(geo.x,geo.z)
 		soil.item_poses[id] = Transform3D(axes.transposed()*body.basis,geo)
+	if regional != null:
+		regional.step(points)
 	ground.focus_bodies(points,soil)
 	if _frame % 3 == 0:
 		var packet := snapshot()
@@ -288,6 +304,9 @@ func snapshot() -> Dictionary:
 			continue
 		var entry: Dictionary = bodies[id]
 		var body: RigidBody3D = entry.body
+		if body.freeze and entry.has("projection"):
+			rows[id] = entry.projection
+			continue
 		var at: Transform3D = soil.item_poses[id]
 		var p := (at.origin * 1000.0).round()
 		var q := at.basis.get_rotation_quaternion()
@@ -296,4 +315,7 @@ func snapshot() -> Dictionary:
 			roundi(q.z*100000),roundi(q.w*100000)],"rest":body.sleeping,"speed_mm":roundi(body.linear_velocity.length()*1000),
 			"ground":entry.terrain,"wall":entry.wall,"debris":entry.debris,"other":entry.other,
 			"strikes":entry.strikes,"material":model.material,"parts":model.parts,"bonds":model.bonds,"grams":roundi(model.kg*1000)}
+		if regional != null:
+			rows[id]["owner"] = "A" if body.freeze else regional.role
+			rows[id]["lease"] = regional.epochs.get(id,0)
 	return {"objects":rows,"fixtures":station.damage if station != null else {}}

@@ -160,7 +160,7 @@ class Session:
                            DWS_M3_PAIR_PORT=str(self.bridge_port), DWS_M3_PAIR_KEY=self.admission)
             else:
                 env["DWS_M3_PAIR_CLIENT"] = str(self.outside_port)
-        if role in ("server", "a"):
+        if server or role == "a":
             env["DWS_EARTH_PROBE_KEY"] = self.probe_key
         engine = [self.exe, "--path", str(ROOT), "--max-fps", "60", "--disable-vsync"]
         args = ["--network-debug", "--network-debug-stay-open", "--network-mvp", "--world=earth",
@@ -284,6 +284,7 @@ def main():
     parser.add_argument("--godot", default=GODOT)
     parser.add_argument("--test", action="store_true")
     parser.add_argument("--regional", action="store_true", help="Separate M3 processes for the range and exterior")
+    parser.add_argument("--test-regional-items", action="store_true", help="Drop and throw 192 blocks across the regional seam")
     parser.add_argument("--test-regional", action="store_true", help="Suspend the neighbouring M3 during gameplay")
     vehicles = parser.add_mutually_exclusive_group()
     vehicles.add_argument("--on-foot", action="store_true", help="start Earth without vehicles")
@@ -331,6 +332,8 @@ def main():
     os.environ.pop("DWS_EARTH_TEST_START", None)
     preflight(args.godot)
     os.environ["DWS_EARTH_MVP"] = "1"  # inherited by both simulation processes
+    if args.test_regional_items:
+        args.test = args.regional = True
     if args.test_regional:
         args.test = args.regional = args.test_isolation = True
     game = Session(args.godot, args.test, args.regional)
@@ -344,6 +347,7 @@ def main():
             os.environ.pop("DWS_KART_START", None)
         game.kart = args.test_kart
         game.towers = args.test_towers
+        game.item_trial = args.test_regional_items
         game.isolation = args.test_isolation
         game.hill = args.test_hill
         game.station = args.station

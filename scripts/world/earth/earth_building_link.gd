@@ -14,6 +14,7 @@ var hits := {}
 var resetting := {}
 var supports := {}
 var previews := {}
+signal fragments(rows: Array, reset: bool)
 signal swing(event: Dictionary)
 signal reset_done(payload: Dictionary)
 signal lost
@@ -77,6 +78,8 @@ func process_frame(scene) -> void:
 			"hit":
 				if hits.has(message.id):
 					hits[message.id] = message.result
+			"fragments":
+				fragments.emit(message.rows,message.reset)
 			"swing":
 				swing.emit(message.event)
 			"meter":

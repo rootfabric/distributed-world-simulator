@@ -28,6 +28,12 @@ var car_epochs := {}
 var pages := []
 var objects := {}
 var hands := {}
+var items
+
+
+func setup_items(space) -> void:
+	items = preload("res://scripts/runtime/networked_gameplay/m4/earth_regional_items.gd").new()
+	items.setup(self,space)
 
 
 func hands_occupied(actor: String) -> bool:
@@ -88,6 +94,9 @@ func open(server) -> bool:
 
 
 func close() -> void:
+	if items != null:
+		items.close()
+		items = null
 	listener.stop()
 	if wire.socket != null:
 		wire.socket.disconnect_from_host()
@@ -221,12 +230,16 @@ func _dispatch(msg: Dictionary) -> void:
 				if msg.has("terrain") and not host._earth_soil.receive(msg.terrain):
 					wire.send({"op":"ground_resync"})
 				if msg.has("objects"):
-					host._earth_soil.receive_objects(msg.objects)
+					items.obstacles(msg.objects)
+			elif msg.has("poses"):
+				items.project(msg.poses)
 			for actor in msg.players:
 				_apply(actor, msg.players[actor], false)
 			for car in msg.cars:
 				_accept_car(car, false)
 			wire.send({"op":"ack", "serial":received})
+		"m4":
+			items.accept(msg)
 		"vehicle_hit":
 			apply_hit(msg)
 		"contact":
@@ -301,6 +314,8 @@ func after_tick(tick: int) -> void:
 			for actor in peers:
 				occupied[actor] = hands_occupied(actor)
 			view["hands"] = occupied
+		elif items != null:
+			view["poses"] = items.poses()
 		view["contact_ack"] = contact_received
 		if not pages.is_empty():
 			view["terrain"] = pages.pop_front()
@@ -310,7 +325,7 @@ func after_tick(tick: int) -> void:
 		wire.send(view)
 	if tick % 60 == 0:
 		print("[regions] health ", JSON.stringify({"role":role,"ms":now,"tick":tick,"simulated":simulated,
-			"epochs":generations,"departing":departing,"views":received,"fps":host._earth_meter.sample}))
+			"epochs":generations,"departing":departing,"views":received,"items":items.stats(),"fps":host._earth_meter.sample}))
 	wire.poll()
 
 
