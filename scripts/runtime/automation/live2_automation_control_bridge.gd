@@ -30,6 +30,7 @@ const AUTOMATION_KEYS := {
 	"A": KEY_A,
 	"S": KEY_S,
 	"D": KEY_D,
+	"C": KEY_C,
 	"0": KEY_0,
 	"1": KEY_1,
 	"2": KEY_2,

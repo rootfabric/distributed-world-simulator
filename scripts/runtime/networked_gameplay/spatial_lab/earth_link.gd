@@ -49,6 +49,8 @@ class RemoteMovement extends "res://scripts/runtime/networked_gameplay/services/
 						next.position = {"x":p.x,"y":p.y,"z":p.z}
 					if link.teleport.pending.has(actor):
 						link.teleport.apply(actor, record, next)
+					if link.kart!=null:
+						link.kart.project(actor,record,next)
 					if (next.position != record.position or next.velocity != record.velocity) and not body.details.changed:
 						body.details.changed = true
 						next.state_revision = int(record.state_revision) + 1
@@ -63,6 +65,7 @@ var tick := 0
 var serial := 0
 var projection_dirty := true
 var reset_actors := {}
+var kart = null
 var teleport := preload("res://scripts/world/earth/earth_teleport.gd").new()
 
 func movement(region: String):
