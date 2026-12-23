@@ -50,8 +50,8 @@ func _init(parent: Node3D,pts: PackedVector3Array,tri: PackedInt32Array,grade: D
 		work.resize(pos.size())
 		live.resize(areas.size())
 		live.fill(1)
-		normals = template.normals
-		colors = template.colors
+		normals = template.normals.duplicate()
+		colors = template.colors.duplicate()
 		for src in template.tiles:
 			var node := _node(parent)
 			node.mesh = src.mesh
@@ -106,7 +106,7 @@ func _init(parent: Node3D,pts: PackedVector3Array,tri: PackedInt32Array,grade: D
 		tile.local = local
 		_publish(k)
 	template.merge({"rest":rest,"indices":indices,"incident":incident,"tile_of":tile_of,
-		"normals":normals,"colors":colors,"areas":areas,"mass":original,"tiles":[],"limited":limited})
+		"normals":normals.duplicate(),"colors":colors.duplicate(),"areas":areas,"mass":original,"tiles":[],"limited":limited})
 	for tile in tiles:
 		template.tiles.append({"mesh":tile.node.mesh,"ids":tile.ids,"bounds":tile.bounds,"vertices":tile.vertices,"local":tile.local})
 

@@ -82,6 +82,9 @@ func run() -> void:
 	root.add_child(copy)
 	check(c.panels.size()==7 and c.bodies.size()==1 and c.forms.size()==43,"compiled car")
 	check(panel.tiles[0].node.mesh==copy.panels[id].tiles[0].node.mesh,"pristine resources shared")
+	var twin: Sheet = copy.panels[id]
+	var paint := twin.colors.duplicate()
+	var normals := twin.normals.duplicate()
 	var base := c.main.mass
 	var pose := c.frame(0)
 	var from := pose*Vector3(2.17,3,.23)
@@ -96,6 +99,8 @@ func run() -> void:
 	check(panel.lost>0 and c.pick(from,ray).get("id")!=id,"through lid")
 	check(panel.bakes==2 and c.panels[c.spec.ids.roof].bakes==0,"no global rebake")
 	check(copy.panels[id].lost==0 and copy.pick(from,ray).id==id,"independent car")
+	check(twin.colors==paint and twin.normals==normals,"independent shading")
+	check(not panel.colors==paint and not panel.normals==normals,"shading changed")
 	check(c.loose_kg>0 and is_equal_approx(c.main.mass+c.loose_kg,base),"removed mass")
 	print("hood_initial=",base," lost_kg=",c.loose_kg," faces_removed=",panel.lost," tiles=",panel.updated,"/",panel.tiles.size())
 	var path := "user://fabric_b2_test.bin"
