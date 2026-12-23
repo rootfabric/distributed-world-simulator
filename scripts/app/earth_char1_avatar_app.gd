@@ -191,6 +191,7 @@ func attach_m3_multiplayer_client(runtime) -> Dictionary:
 		_live2_action_label.offset_bottom = -184
 		_i2s_prompt_label.add_theme_color_override("font_outline_color", Color.BLACK)
 		_i2s_prompt_label.add_theme_constant_override("outline_size", 4)
+	_sync_chests(runtime.get_item_graph_snapshot())
 	Buildings.Movement.earth_floor = runtime.earth_soil
 	runtime.hill.root = _range
 	runtime.hill._sync()
@@ -365,6 +366,8 @@ func _process(delta: float) -> void:
 		_range_hud.visible = not _mvp_inventory_visible
 		if _m3_attached:
 			_range_hud.sample_performance(m3_multiplayer_client_runtime)
+			if m3_multiplayer_client_runtime.earth_soil != null:
+				_range.station.apply_damage(m3_multiplayer_client_runtime.earth_soil.fixture_damage)
 	_refresh_playtest_peer_hint()
 	if (
 		char1_avatar_presentation == null
@@ -494,15 +497,29 @@ func _on_probe(packet: Dictionary) -> void:
 		if _char1_third_person:
 			gun = _external_probe(char1_avatar_presentation)
 		if packet.kind == "impact":
-			var labels := {"item":"Предмет","soil":"Грунт","miss":"Мимо","debris":"Обломок"}
+			var labels := {"rock":"Глыба","chest":"Сундук","table":"Стол","sign":"Табличка","post":"Столбик","tape":"Лента",
+				"item":"Предмет","soil":"Грунт","miss":"Мимо","debris":"Обломок"}
 			var target := str(labels.get(packet.target,""))
 			if packet.target == "house":
 				target = Buildings.TITLES[int(packet.site)]
+			if packet.target == "item" and str(packet.get("object_id","")).begins_with("item/grip/"):
+				target = Grips.PROFILES.get(packet.object_id.get_slice("/",2),{}).get("title",target)
 			_probe_notice = "%s    ·    %d Дж" % [target,packet.joules]
 			_probe_until = Time.get_ticks_msec()+1400
 	elif is_instance_valid(_m3_remote_presenters.get(Probe.ADMIN)):
 		gun = _external_probe(_m3_remote_presenters[Probe.ADMIN])
 	_rounds.receive(packet,gun)
+
+
+func _sight_mm() -> Array:
+	if _char1_third_person or char1_avatar_presentation == null:
+		return []
+	var up: Vector3 = char1_avatar_presentation.global_basis.y
+	var right: Vector3 = earth_explorer.global_basis.x
+	var frame := Basis(right,up,right.cross(up)).orthonormalized()
+	var offset: Vector3 = earth_explorer.get_camera().global_position - char1_avatar_presentation.global_position
+	var mm := (frame.transposed() * offset * 1000).round()
+	return [int(mm.x),int(mm.y),int(mm.z)]
 
 
 func _update_picks() -> void:
@@ -531,7 +548,7 @@ func _update_picks() -> void:
 		if _dig_action and _carry_for(client.get_local_player_id()).grip == "shovel":
 			client.earth_strike(float(_body_pose.pitch), "shovel")
 		elif free and not _dig_action:
-			client.earth_strike(float(_body_pose.pitch))
+			client.earth_strike(float(_body_pose.pitch),"pickaxe",_sight_mm())
 
 
 func _command_live2_primary(args: Array[String]) -> Dictionary:
@@ -545,7 +562,7 @@ func _command_live2_primary(args: Array[String]) -> Dictionary:
 		var ms := Time.get_ticks_msec()
 		if ms >= _probe_next:
 			_probe_next = ms+roundi(Probe.TestRange.INTERVAL*1000)
-			m3_multiplayer_client_runtime.earth_probe(_body_pose.pitch,m3_multiplayer_client_runtime.probe_mode,true)
+			m3_multiplayer_client_runtime.earth_probe(_body_pose.pitch,m3_multiplayer_client_runtime.probe_mode,true,_sight_mm())
 		return {"success":true,"output":""}
 	var held := _carry_for(m3_multiplayer_client_runtime.get_local_player_id())
 	if held.grip != "shovel" and not _pick_users.has(m3_multiplayer_client_runtime.get_local_player_id()):
@@ -784,8 +801,16 @@ func _submit_i2s_command_async(kind: String, payload: Dictionary, operation_id: 
 		var target = _i2s_world_runtime.get_presentation(payload.item_id)
 		if is_instance_valid(target) and target.flight_fraction() < 1.0:
 			return _grip_error("GRIP_IN_FLIGHT", "Предмет ещё в полёте")
-	var result: Dictionary = super._submit_i2s_command_async(kind, payload, operation_id)
-	if result.success and (_carry_items.has(payload.get("item_id", "")) or (_mvp_free_camera and kind in ["inventory.move_slot", "inventory.select_hotbar", "item.drop"])):
+	return super._submit_i2s_command_async(kind, payload, operation_id)
+
+
+# P5 equip bypasses I2S but shares the same periodic-save admission fence.
+func _submit_live2_item_action_async(kind: String, payload: Dictionary, context: Dictionary) -> Dictionary:
+	var result := super._submit_live2_item_action_async(kind, payload, context)
+	var backpack_action := _mvp_free_camera and kind in [
+		"inventory.move_slot", "inventory.select_hotbar", "item.drop", "item.equip",
+		"container.open", "container.close"]
+	if result.success and (backpack_action or _carry_items.has(payload.get("item_id", ""))):
 		var pending: Dictionary = _live2_pending_actions[result.operation_id]
 		pending["grip_command"] = kind
 		pending["payload"] = payload.duplicate()
@@ -855,7 +880,7 @@ func register_runtime_commands(registry, owner_id: String) -> void:
 		}, _command_free_camera)
 		_register_command(registry, owner_id, {
 			"id": "inventory.pack", "category": "inventory", "description": "Рюкзак и быстрый доступ",
-			"usage": "inventory.pack [status|move <player|hotbar> N <player|hotbar> N|drop <player|hotbar> N]"
+			"usage": "inventory.pack [status|move <player|hotbar|external> N <player|hotbar|external> N|drop <player|hotbar|external> N]"
 		}, Callable(self, "_command_pack"))
 	_register_command(registry, owner_id, {
 		"id": "character.grip", "category": "character", "description": "Предмет в руках",
@@ -1177,10 +1202,30 @@ func _refresh_playtest_peer_hint() -> void:
 	_playtest_peer_hint.text = "DWS Playtest R1 · " + ("ожидание второго игрока" if rows.is_empty() else " | ".join(rows))
 
 
+const RangeStation = preload("res://scripts/world/earth/earth_station.gd")
+
+
+func _sync_chests(snapshot: Dictionary) -> void:
+	if _range == null or _i2s_world_runtime == null or snapshot.is_empty():
+		return
+	var mask := 0
+	for box in snapshot.containers:
+		if not box.container_id.begins_with(RangeStation.PREFIX):
+			continue
+		var index := int(box.container_id.get_file()) - 1
+		mask |= 1 << index
+		var target = _i2s_world_runtime.get_presentation(box.owner_item_id)
+		if is_instance_valid(target):
+			var chest := _live2_item_by_id(box.owner_item_id)
+			target.show_chest(box.slots.size(), box.container_id in snapshot.open_containers.values(), chest.hits_left)
+	_range.station.sync(mask)
+
+
 func _on_m4_item_graph_updated(snapshot: Dictionary) -> void:
 	super._on_m4_item_graph_updated(snapshot)
 	if snapshot.is_empty():
 		return
+	_sync_chests(snapshot)
 	_carry_items.clear()
 	_carriers.clear()
 	_pick_users.clear()
@@ -1258,7 +1303,9 @@ func _command_grip(args: Array[String]) -> Dictionary:
 		for id in _carry_items:
 			var record: Dictionary = _carry_items[id]
 			var target = _i2s_world_runtime.get_presentation(id) if _i2s_world_runtime != null else null
+			# Physical strike counters restart on drop. Damage follows the item.
 			items[id] = {"owner": record.location.get("player_id", ""), "lit": record.get("lit", false),
+				"damage_hits": record.get("damage_hits", 0),
 				"world": is_instance_valid(target) and target.is_visible_in_tree(),
 				"flight_frames": target.flight_frames if is_instance_valid(target) else 0,
 				"flight": target.flight_fraction() if is_instance_valid(target) else 1.0, "transform": record.get("transform", {})}
@@ -1296,6 +1343,10 @@ func _command_grip(args: Array[String]) -> Dictionary:
 
 
 func _display_name_for_definition(definition_id: String) -> String:
+	if definition_id == RangeStation.DEFINITION:
+		if m3_multiplayer_client_runtime != null and _is_operator() and m3_multiplayer_client_runtime.probe_mode >= 0:
+			return "Сундук    ·    ЛКМ  Выстрел"
+		return "Сундук    ·    ЛКМ  Удар киркой"
 	var key := Grips.kind({"definition_id": definition_id})
 	return Grips.PROFILES[key].title if not key.is_empty() else super._display_name_for_definition(definition_id)
 
@@ -1352,8 +1403,22 @@ func _refresh_range_hud() -> void:
 	var seam: Dictionary = client.get_product_seam_state() if client.has_method("get_product_seam_state") else {}
 	if not _last_swing.is_empty() and Time.get_ticks_msec() - _swing_at < 1450:
 		var site := int(_last_swing.site)
-		peer_text = "Вне досягаемости   ·   Подойдите к стене" if site < 0 else "%s   ·   Отделено частей %d" % [
-			Buildings.TITLES[site], _buildings.reports[site].removed]
+		if _last_swing.has("item"):
+			var hit_key: String = _last_swing.item
+			var names := {"rock":"Глыба","table":"Стол","sign":"Табличка","tape":"Лента","post":"Столбик","container":"Сундук"}
+			var title: String = names.get(hit_key.get_slice("/",0),"Предмет")
+			var broken: bool = _range.station.fixtures.has(hit_key) and not _range.station.fixtures[hit_key].node.visible
+			if hit_key.begins_with("item/grip/"):
+				title = Grips.PROFILES.get(hit_key.get_slice("/",2),{}).get("title",title)
+				broken = not _carry_items.has(hit_key)
+			elif hit_key.begins_with(RangeStation.PREFIX):
+				broken = _live2_item_by_id(RangeStation.DEFINITION+"/"+hit_key.get_file()).is_empty()
+			peer_text = title + ("   ·   Разрушено" if broken else "   ·   Попадание")
+		elif site >= 0:
+			var stats: Dictionary = _buildings.reports[site]
+			peer_text = "%s   ·   Обломков %d   ·   Разбито %d" % [Buildings.TITLES[site],stats.removed,stats.get("crushed_parts",0)]
+		else:
+			peer_text = "Вне досягаемости   ·   Подойдите ближе"
 	if _dig_feedback != "" and Time.get_ticks_msec() - _dig_feedback_ms < 2400:
 		peer_text = _dig_feedback
 	if _is_operator() and client.probe_mode >= 0:
@@ -1417,7 +1482,7 @@ func _command_free_camera(args: Array[String]) -> Dictionary:
 		"teleport": m3_multiplayer_client_runtime.last_teleport,
 		"forward": _vector_to_array(-_flight.basis.z), "up": _vector_to_array(_flight.basis.y),
 		"body": _vector_to_array(body), "camera": _vector_to_array(camera),
-		"third_person": _char1_third_person, "posts": _range.post_count,
+		"third_person": _char1_third_person, "posts": _range.post_count, "fixture_damage": _range.station.damage,
 		"body_visible": char1_avatar_presentation.is_visible_in_tree(),
 		"speed_mps": _flight.speed_mps(), "clearance_m": _flight.clearance_m,
 		"distance_m": camera.distance_to(body)}

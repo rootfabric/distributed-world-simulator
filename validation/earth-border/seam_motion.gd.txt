@@ -1,0 +1,33 @@
+extends SceneTree
+const Motion = preload("res://scripts/world/earth/earth_local_motion.gd")
+const DT = 1.0/60
+func _initialize():
+	for sign_z in [-1,1]:
+		var motion := Motion.new()
+		var report := {"fixed_delta_seconds":DT,"hard_corrections":0}
+		var peak := 0.0
+		var shown := 0.0
+		var row := {"position":{"x":-6.0,"y":0.0,"z":20.0-sign_z},"velocity":{"x":0.0,"z":6.0*sign_z}}
+		for frame in 21:
+			row.position.z=20.0+(frame*.1-1.0)*sign_z
+			var before := row.duplicate(true)
+			var sample := motion.present(row,report,frame,DT)
+			assert(row==before)
+			assert(sample.position.y==row.position.y)
+			if frame>0:
+				assert((sample.position.z-shown)*sign_z>0)
+			shown=sample.position.z
+			peak=maxf(peak,absf(row.position.z-shown))
+		assert((shown-20.0)*sign_z>.25)
+		report.prediction_capped=true
+		for frame in range(21,81):
+			var sample := motion.present(row,report,frame,DT)
+			assert((sample.position.z-row.position.z)*sign_z<=0.0000001)
+			shown=sample.position.z
+		assert(absf(shown-row.position.z)<0.0001)
+		row.position.z=20.0-sign_z
+		report.hard_corrections=1
+		assert(motion.present(row,report,81,DT)==row)
+		print("direction=",sign_z," peak=",peak," capped=",shown)
+	print("SEAM_MOTION PASS")
+	quit()

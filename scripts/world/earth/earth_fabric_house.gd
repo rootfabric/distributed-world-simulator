@@ -36,8 +36,30 @@ func lift_buried_debris(previous: Dictionary) -> bool:
 	return unpacked or not buried.is_empty()
 
 
+# A second pick strike crushes a detached part. Split a moving group
+# around that one ID, preserving the velocity field of its neighbours.
+func crush(id: int) -> void:
+	hits += 1
+	last_hit = id
+	if clusters.has(id):
+		_scatter(id,Vector3.ZERO,true)
+		return
+	for group in moving:
+		if id not in group.ids:
+			continue
+		var remaining := []
+		for i in group.ids.size():
+			if group.ids[i] != id:
+				remaining.append([i])
+		taken[id] = true
+		_split(group,remaining)
+		_compile()
+		return
+
+
 func _spawn(ids: Array, loose_pose = null, kick := Vector3.ZERO) -> void:
 	super._spawn(ids,loose_pose,kick)
+	moving.back().body.physics_material_override = pile.physics_material_override
 	if ids.size() < 2:
 		return
 	var group: Dictionary = moving.back()

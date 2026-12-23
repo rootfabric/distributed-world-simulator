@@ -1,0 +1,57 @@
+{
+  "head": "bef2ae838ee2e476013139f03c6fce64daef3131",
+  "steps": [
+    [
+      "player.interact",
+      3.0
+    ],
+    [
+      "inventory.pack move external 1 player 11",
+      4
+    ],
+    [
+      "inventory.pack move player 1 external 3",
+      5
+    ],
+    [
+      "inventory.pack drop external 3",
+      6
+    ],
+    [
+      "inventory.pack move player 3 external 4",
+      7
+    ],
+    [
+      "inventory.toggle",
+      8
+    ],
+    [
+      "player.primary",
+      9
+    ],
+    [
+      "player.primary",
+      10
+    ],
+    [
+      "character.grip pickup item/grip/crate/4",
+      11
+    ],
+    [
+      "player.interact",
+      12
+    ],
+    [
+      "inventory.hotbar.select 9",
+      13
+    ],
+    [
+      "player.primary",
+      14
+    ],
+    [
+      "player.primary",
+      15
+    ]
+  ]
+}

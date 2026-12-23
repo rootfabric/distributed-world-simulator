@@ -1,0 +1,3 @@
+air Jump { "crouch": 0.0, "lean": 0.00001056682112, "pitch": -1.38165544538991, "held": true, "grip": "lamp", "wrist_error_m": { "r": 0.00000009100866 }, "fingers": 5, "light": true, "beam_direction": [-0.0, -0.98216612488466, 0.18801516728458], "grip_distance_m": 0.10825894882179 } (-0.00000218711605, 2.21399032776633, 0.19888939780547)
+land Jump { "crouch": 0.0, "lean": 0.00000001072311, "pitch": -1.44993064456577, "held": false, "grip": "", "wrist_error_m": {  }, "fingers": 0, "light": false } (-0.00000000221847, 2.30941274799166, 0.3120999649373)
+MOTION_LAMP failures=2

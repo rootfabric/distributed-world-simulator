@@ -1,0 +1,58 @@
+extends SceneTree
+
+const Buildings = preload("res://scripts/world/earth/earth_buildings.gd")
+const Rock = preload("res://scripts/world/earth/hill/rock_body.gd")
+var server := Buildings.new()
+var calls := 0
+var failures := 0
+var events := []
+
+func _initialize():
+    OS.set_environment("DWS_EARTH_MVP","1")
+    OS.unset_environment("DWS_EARTH_TEST_START")
+    _run.call_deferred()
+
+func _check(test: bool, message: String):
+    if not test:
+        failures += 1
+        push_error(message)
+
+func _run():
+    root.add_child(server)
+    server.setup(true)
+    server.bind_terrain(Buildings.Excavation.new())
+    server.enable_objects()
+    var station = server.objects.station
+    station.sync(15)
+    var probes = server.probes
+    probes.commit_hit = func(_shot,_id,_amount):
+        calls += 1
+        return true
+    probes.event.connect(func(data): events.append(data))
+    var start := Vector3(-2.45,0.4,0)
+    for mode in 4:
+        var rock := Rock.new()
+        var origin := start+Vector3.FORWARD*0.6
+        var piece := {"id":Rock.M.ROCK,"mass":45.3125,"inertia":Vector3.ONE*0.47,
+            "cells":{Vector3i.ZERO:true},"center":Vector3.ZERO,"pose":Transform3D(Basis.IDENTITY,origin),
+            "v":Vector3.ZERO,"spin":Vector3.ZERO}
+        rock.setup("shield",piece,0.0,null)
+        rock.set_meta("earth_pile",true)
+        root.add_child(rock)
+        await physics_frame
+        await physics_frame
+        var shot := {"mode":mode,"at":start,"ray":Vector3.FORWARD,"left":3.0,"id":mode+1}
+        probes.active.append(shot)
+        probes.step(server,0.1)
+        await physics_frame
+        _check(probes.active.is_empty(),"retired")
+        _check(events.back().target=="rock" and events.back().object_id=="rock/shield","identity")
+        _check(rock.linear_velocity.z<0.0 and calls==0,"impulse with shield")
+        print("ROCK mode=",mode," velocity_z=",rock.linear_velocity.z," item_calls=",calls)
+        rock.free()
+        await physics_frame
+        var clear: Dictionary = server.objects.trace_object(start,start+Vector3.FORWARD*2.0)
+        _check(clear.get("id")=="container/earth/station/1","exposed chest")
+    server.free()
+    print("ROCK events=",events.size()," failures=",failures)
+    quit(int(failures>0))

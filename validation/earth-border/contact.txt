@@ -1,0 +1,17 @@
+Godot Engine v4.7.1.stable.double.custom_build.a13da4feb (2026-07-13 21:00:28 UTC) - https://godotengine.org
+
+[duel] contact {"closing":14.1964221537248,"drivers":["a","b"],"energy":18192.1740141981,"id":1,"impulse":3125.51681344222,"parts":[11,11],"seq":[1,2],"tick":3,"wall_us":1798001789713000} us=3877
+[duel] perf {"drive":{"count":2,"max":181,"sum":206},"drive_with_send":{"count":2,"max":181,"sum":206},"hit":{"count":1,"max":4077,"sum":4077},"hit_with_send":{"count":1,"max":4078,"sum":4078}}
+speed=1.0 side=false joules=361.066155862366 parts=[11, 11] groups=1/1 breaks=0/0 cost_us=422
+cost_us n=21 median=500 p95=730 max=806
+speed=5.0 side=false joules=9026.65389655915 parts=[11, 11] groups=2/2 breaks=1/1 cost_us=2465
+cost_us n=21 median=3032 p95=5044 max=5525
+speed=8.0 side=false joules=23108.2339751914 parts=[11, 11] groups=3/3 breaks=2/2 cost_us=4759
+cost_us n=21 median=4756 p95=7200 max=7816
+speed=11.0 side=false joules=43689.0048593463 parts=[11, 11] groups=3/3 breaks=2/2 cost_us=4295
+cost_us n=21 median=4312 p95=7325 max=8361
+speed=14.0 side=false joules=70768.9665490238 parts=[11, 11] groups=3/3 breaks=2/2 cost_us=4011
+cost_us n=21 median=4901 p95=10756 max=11552
+speed=14.0 side=true joules=17692.241637255 parts=[11, 13] groups=3/2 breaks=2/1 cost_us=3108
+cost_us n=21 median=4607 p95=6946 max=8129
+EARTH_CONTACT errors=0

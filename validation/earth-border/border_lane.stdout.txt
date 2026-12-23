@@ -1,0 +1,10 @@
+Godot Engine v4.7.1.stable.double.custom_build.a13da4feb (2026-07-13 21:00:28 UTC) - https://godotengine.org
+
+x=-5.0 z=18.637903536442 stops=155
+x=-6.0 z=23.1057363543557 stops=0
+return z=16.9310485839124 stops=0
+walk x=-7.6 z=24.0000000000001
+walk x=-4.4 z=24.0000000000001
+duel 0 x=-4.999998463875 z=1.85000207565247 yaw=0.00000083030376
+duel 1 x=4.99999846399648 z=1.85000207565247 yaw=-3.14159265358979
+ROUTES failures=0

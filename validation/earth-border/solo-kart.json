@@ -1,0 +1,466 @@
+{
+  "head": "493eedbb0ad7b503f7de7df9f924eb28dbdced45",
+  "passed": true,
+  "run": "earth-pair-67e6700c93",
+  "trace": [
+    {
+      "holder": "",
+      "views": [
+        {
+          "owner": "",
+          "damage_hits": 0,
+          "lit": false,
+          "world": true
+        },
+        {
+          "owner": "",
+          "damage_hits": 0,
+          "lit": false,
+          "world": true
+        }
+      ]
+    },
+    {
+      "stage": "spawn",
+      "states": {
+        "a": {
+          "region_id": "region/user1/a",
+          "seam_crossings": 0,
+          "seam_roundtrips": 0,
+          "item_graph_checksum": "cfb8481ac75aa72f42ca26dd47dce76fd56cbf9bed9ef3bac8f05280c75dd8f8"
+        },
+        "b": {
+          "region_id": "region/user1/a",
+          "seam_crossings": 0,
+          "seam_roundtrips": 0,
+          "item_graph_checksum": "cfb8481ac75aa72f42ca26dd47dce76fd56cbf9bed9ef3bac8f05280c75dd8f8"
+        }
+      }
+    },
+    {
+      "stage": "initial",
+      "views": {
+        "a": {
+          "driver": "",
+          "region": "A",
+          "crossings": 0.0,
+          "damage": 0,
+          "wheels": 4,
+          "usable": true,
+          "rider": false
+        },
+        "b": {
+          "driver": "",
+          "region": "A",
+          "crossings": 0.0,
+          "damage": 0,
+          "wheels": 4,
+          "usable": true,
+          "rider": false
+        }
+      }
+    },
+    {
+      "stage": "near",
+      "views": {
+        "a": {
+          "driver": "",
+          "region": "A",
+          "crossings": 0.0,
+          "damage": 0,
+          "wheels": 4,
+          "usable": true,
+          "rider": false
+        },
+        "b": {
+          "driver": "",
+          "region": "A",
+          "crossings": 0.0,
+          "damage": 0,
+          "wheels": 4,
+          "usable": true,
+          "rider": false
+        }
+      }
+    },
+    {
+      "stage": "aenter",
+      "views": {
+        "a": {
+          "driver": "a",
+          "region": "A",
+          "crossings": 0.0,
+          "damage": 0,
+          "wheels": 4,
+          "usable": true,
+          "rider": true
+        },
+        "b": {
+          "driver": "a",
+          "region": "A",
+          "crossings": 0.0,
+          "damage": 0,
+          "wheels": 4,
+          "usable": true,
+          "rider": true
+        }
+      }
+    },
+    {
+      "stage": "occupied",
+      "views": {
+        "a": {
+          "driver": "a",
+          "region": "A",
+          "crossings": 0.0,
+          "damage": 0,
+          "wheels": 4,
+          "usable": true,
+          "rider": true
+        },
+        "b": {
+          "driver": "a",
+          "region": "A",
+          "crossings": 0.0,
+          "damage": 0,
+          "wheels": 4,
+          "usable": true,
+          "rider": true
+        }
+      }
+    },
+    {
+      "stage": "astopped",
+      "views": {
+        "a": {
+          "driver": "a",
+          "region": "B",
+          "crossings": 1.0,
+          "damage": 0,
+          "wheels": 4,
+          "usable": true,
+          "rider": true
+        },
+        "b": {
+          "driver": "a",
+          "region": "B",
+          "crossings": 1.0,
+          "damage": 0,
+          "wheels": 4,
+          "usable": true,
+          "rider": true
+        }
+      }
+    },
+    {
+      "stage": "aleave",
+      "views": {
+        "a": {
+          "driver": "",
+          "region": "B",
+          "crossings": 1.0,
+          "damage": 0,
+          "wheels": 4,
+          "usable": true,
+          "rider": false
+        },
+        "b": {
+          "driver": "",
+          "region": "B",
+          "crossings": 1.0,
+          "damage": 0,
+          "wheels": 4,
+          "usable": true,
+          "rider": false
+        }
+      }
+    },
+    {
+      "stage": "benter",
+      "views": {
+        "a": {
+          "driver": "b",
+          "region": "B",
+          "crossings": 1.0,
+          "damage": 0,
+          "wheels": 4,
+          "usable": true,
+          "rider": true
+        },
+        "b": {
+          "driver": "b",
+          "region": "B",
+          "crossings": 1.0,
+          "damage": 0,
+          "wheels": 4,
+          "usable": true,
+          "rider": true
+        }
+      }
+    },
+    {
+      "stage": "bstopped",
+      "views": {
+        "a": {
+          "driver": "b",
+          "region": "A",
+          "crossings": 2.0,
+          "damage": 0,
+          "wheels": 4,
+          "usable": true,
+          "rider": true
+        },
+        "b": {
+          "driver": "b",
+          "region": "A",
+          "crossings": 2.0,
+          "damage": 0,
+          "wheels": 4,
+          "usable": true,
+          "rider": true
+        }
+      }
+    },
+    {
+      "stage": "bleave",
+      "views": {
+        "a": {
+          "driver": "",
+          "region": "A",
+          "crossings": 2.0,
+          "damage": 0,
+          "wheels": 4,
+          "usable": true,
+          "rider": false
+        },
+        "b": {
+          "driver": "",
+          "region": "A",
+          "crossings": 2.0,
+          "damage": 0,
+          "wheels": 4,
+          "usable": true,
+          "rider": false
+        }
+      }
+    },
+    {
+      "stage": "damage",
+      "views": {
+        "a": {
+          "driver": "",
+          "region": "A",
+          "crossings": 2.0,
+          "damage": 1,
+          "wheels": 3,
+          "usable": true,
+          "rider": false
+        },
+        "b": {
+          "driver": "",
+          "region": "A",
+          "crossings": 2.0,
+          "damage": 1,
+          "wheels": 3,
+          "usable": true,
+          "rider": false
+        }
+      }
+    },
+    {
+      "stage": "destroyed",
+      "views": {
+        "a": {
+          "driver": "",
+          "region": "A",
+          "crossings": 2.0,
+          "damage": 2,
+          "wheels": 2,
+          "usable": false,
+          "rider": false
+        },
+        "b": {
+          "driver": "",
+          "region": "A",
+          "crossings": 2.0,
+          "damage": 2,
+          "wheels": 2,
+          "usable": false,
+          "rider": false
+        }
+      }
+    }
+  ],
+  "events": [
+    {
+      "event": "vehicle",
+      "tick": 1,
+      "role": "B",
+      "region": "A",
+      "seq": 0,
+      "crossings": 0,
+      "driver": "",
+      "epoch": 1,
+      "revision": 0
+    },
+    {
+      "event": "presence",
+      "tick": 213,
+      "role": "B",
+      "actor": "a",
+      "region": "A",
+      "seq": 0,
+      "crossings": 0,
+      "carried": []
+    },
+    {
+      "event": "presence",
+      "tick": 492,
+      "role": "B",
+      "actor": "b",
+      "region": "A",
+      "seq": 0,
+      "crossings": 0,
+      "carried": []
+    },
+    {
+      "event": "vehicle",
+      "tick": 681,
+      "role": "B",
+      "region": "A",
+      "seq": 0,
+      "crossings": 0,
+      "driver": "a",
+      "epoch": 2,
+      "revision": 0
+    },
+    {
+      "event": "vehicle",
+      "tick": 736,
+      "role": "A",
+      "region": "B",
+      "seq": 321,
+      "crossings": 1,
+      "driver": "a",
+      "epoch": 2,
+      "revision": 0
+    },
+    {
+      "event": "presence",
+      "tick": 736,
+      "role": "A",
+      "actor": "a",
+      "region": "B",
+      "seq": 965,
+      "crossings": 1,
+      "carried": []
+    },
+    {
+      "event": "vehicle",
+      "tick": 764,
+      "role": "A",
+      "region": "B",
+      "seq": 0,
+      "crossings": 1,
+      "driver": "",
+      "epoch": 3,
+      "revision": 0
+    },
+    {
+      "event": "presence",
+      "tick": 803,
+      "role": "A",
+      "actor": "b",
+      "region": "B",
+      "seq": 431,
+      "crossings": 1,
+      "carried": []
+    },
+    {
+      "event": "vehicle",
+      "tick": 818,
+      "role": "A",
+      "region": "B",
+      "seq": 0,
+      "crossings": 1,
+      "driver": "b",
+      "epoch": 4,
+      "revision": 0
+    },
+    {
+      "event": "vehicle",
+      "tick": 848,
+      "role": "B",
+      "region": "A",
+      "seq": 174,
+      "crossings": 2,
+      "driver": "b",
+      "epoch": 4,
+      "revision": 0
+    },
+    {
+      "event": "presence",
+      "tick": 848,
+      "role": "B",
+      "actor": "b",
+      "region": "A",
+      "seq": 526,
+      "crossings": 2,
+      "carried": []
+    },
+    {
+      "event": "vehicle",
+      "tick": 873,
+      "role": "B",
+      "region": "A",
+      "seq": 0,
+      "crossings": 2,
+      "driver": "",
+      "epoch": 5,
+      "revision": 0
+    },
+    {
+      "event": "presence",
+      "tick": 896,
+      "role": "B",
+      "actor": "a",
+      "region": "A",
+      "seq": 1280,
+      "crossings": 2,
+      "carried": []
+    },
+    {
+      "event": "vehicle",
+      "tick": 924,
+      "role": "B",
+      "region": "A",
+      "seq": 0,
+      "crossings": 2,
+      "driver": "",
+      "epoch": 5,
+      "revision": 1
+    },
+    {
+      "event": "vehicle",
+      "tick": 942,
+      "role": "B",
+      "region": "A",
+      "seq": 0,
+      "crossings": 2,
+      "driver": "b",
+      "epoch": 6,
+      "revision": 1
+    },
+    {
+      "event": "vehicle",
+      "tick": 950,
+      "role": "B",
+      "region": "A",
+      "seq": 0,
+      "crossings": 2,
+      "driver": "",
+      "epoch": 7,
+      "revision": 2
+    }
+  ]
+}

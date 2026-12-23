@@ -1,0 +1,61 @@
+earth-pair-fd86e57268
+server 8932
+M3 ready
+a 1160
+a joined
+b 9980
+b joined
+avatars and tools visible
+spawn
+[('region/user1/a', 0, {'x': -5.0, 'y': 0.0, 'z': 0.0}), ('region/user1/a', 0, {'x': 5.0, 'y': 0.0, 'z': 0.0})]
+a b 1 {'x': -6.00079684000004, 'y': 0.0, 'z': 21.76733235999998}
+swing {'actor': 'a', 'item': 'tape/102', 'serial': 1.0, 'server_sent_at_ms': 90012.0, 'site': -1.0, 'type': 'EARTH_SWING'}
+cut tape/102
+a a 2 {'x': -5.005680639999984, 'y': 0.0, 'z': 0.12353095999995994}
+a character.grip pickup item/grip/lamp/1
+a character.grip toggle
+a character.grip pickup item/grip/shovel/1
+a inventory.hotbar.select 9
+position item/grip/crate/1
+item/grip/crate/1 target [-6.0, 0.148, -1.8]
+a player.primary
+item/grip/crate/1 owner= damage=1 lit=False
+position item/grip/crate/1
+item/grip/crate/1 target [-6.072, 0.153, -1.904]
+a character.grip pickup item/grip/crate/1
+item/grip/crate/1 owner=a damage=1 lit=False
+a b 3 {'x': -5.998149119999976, 'y': 0.0, 'z': 20.96113259999994}
+b a 0 {'x': -6.020336919999997, 'y': 0.0, 'z': 19.035127119999945}
+item/grip/shovel/1 owner=a damage=0 lit=False
+item/grip/lamp/1 owner=a damage=0 lit=True
+item/grip/crate/1 owner=a damage=1 lit=False
+a character.grip give b
+item/grip/crate/1 owner=b damage=1 lit=False
+b character.grip give a
+item/grip/crate/1 owner=a damage=1 lit=False
+a character.grip drop
+item/grip/crate/1 owner= damage=1 lit=False
+a inventory.hotbar.select 9
+position item/grip/crate/1
+item/grip/crate/1 target [-6.0, 0.147, 25.478]
+a player.primary
+a inventory.hotbar.select 2
+dig 1
+a a 4 {'x': -5.99999952, 'y': 0.0, 'z': 16.01402163999999}
+item/grip/lamp/1 owner=a damage=0 lit=True
+item/grip/shovel/1 owner=a damage=0 lit=False
+dig 2
+a inventory.hotbar.select 1
+a character.grip throw
+item/grip/lamp/1 owner= damage=0 lit=True
+position item/grip/lamp/1
+item/grip/lamp/1 target [-4.679, -0.577, 23.788]
+a a 4 {'x': -6.0, 'y': 0.0, 'z': 19.014027}
+a b 5 {'x': -6.0, 'y': 0.0, 'z': 25.576541}
+F4 outside
+position item/grip/lamp/1
+item/grip/lamp/1 target [-4.679, -0.577, 23.788]
+a player.primary
+a a 6 {'x': -6.0, 'y': 0.0, 'z': 15.995124}
+item/grip/shovel/1 owner=a damage=0 lit=False
+EARTH_BORDER_PASS 493eedbb0ad7b503f7de7df9f924eb28dbdced45 40134d66dbf45899cb98180dda502fbf0dea7cd34923f69d386770578f5806d7

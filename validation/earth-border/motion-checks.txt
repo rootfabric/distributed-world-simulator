@@ -1,0 +1,117 @@
+--- border_lane ---
+Godot Engine v4.7.1.stable.double.custom_build.a13da4feb (2026-07-13 21:00:28 UTC) - https://godotengine.org
+
+x=-5.0 z=18.637903536442 stops=155
+x=-6.0 z=23.1057363543557 stops=0
+return z=16.9310485839124 stops=0
+walk x=-7.6 z=24.0000000000001
+walk x=-4.4 z=24.0000000000001
+duel 0 x=-4.999998463875 z=1.85000207565247 yaw=0.00000083030376
+duel 1 x=4.99999846399648 z=1.85000207565247 yaw=-3.14159265358979
+ROUTES failures=0
+
+--- border_m4 ---
+Godot Engine v4.7.1.stable.double.custom_build.a13da4feb (2026-07-13 21:00:28 UTC) - https://godotengine.org
+
+hit who= ids=1 hits=1 checksum=48b628078b72303def4cd31cd8485b31e9271da61d485a88566639b431d981df
+pickup who=a ids=1 hits=1 checksum=944dd18dc8a0905d642e34d383b3bf84c612d410b37e747fd6015e30f2dadbec
+give who=b ids=1 hits=1 checksum=de39c3b928afc022cc5858afcdbe9cdc4abe05148ff99f387a72bc619221eec5
+restored who=b ids=1 hits=1.0 checksum=de39c3b928afc022cc5858afcdbe9cdc4abe05148ff99f387a72bc619221eec5
+replay who=b ids=1 hits=1.0 checksum=de39c3b928afc022cc5858afcdbe9cdc4abe05148ff99f387a72bc619221eec5
+drop who= ids=1 hits=1.0 checksum=09f96646e965f5575d142f78ad2d5d0502f80179019807754a32ceb2b7758b4b
+restored who= ids=1 hits=1.0 checksum=09f96646e965f5575d142f78ad2d5d0502f80179019807754a32ceb2b7758b4b
+second hit who=destroyed ids=0 hits=-1 checksum=83e175d8341fe7bbdf2151ac23a791b5363b3ed8774f36c27bb2b1dcae32ef53
+restored who=destroyed ids=0 hits=-1 checksum=83e175d8341fe7bbdf2151ac23a791b5363b3ed8774f36c27bb2b1dcae32ef53
+BORDER_M4 actions=8 failures=0
+
+--- earth_kart_test ---
+Godot Engine v4.7.1.stable.double.custom_build.a13da4feb (2026-07-13 21:00:28 UTC) - https://godotengine.org
+
+[kart] handoff B a epoch=12 seq=0
+groups=2 breaks=1 wheels=3
+[kart] damage sent 3 1
+EARTH_KART checks=16 failures=0
+
+--- lane_seats ---
+Godot Engine v4.7.1.stable.double.custom_build.a13da4feb (2026-07-13 21:00:28 UTC) - https://godotengine.org
+
+[kart] grant a epoch=2
+[kart] release a leave epoch=2 seq=0
+[kart] grant b epoch=4
+SEAT_FROM_BOTH_SIDES PASS x=-6.0 z=4.0
+
+--- seam_motion ---
+Godot Engine v4.7.1.stable.double.custom_build.a13da4feb (2026-07-13 21:00:28 UTC) - https://godotengine.org
+
+direction=-1 peak=0.07364028618841 capped=19.0
+direction=1 peak=0.07364028618841 capped=21.0
+SEAM_MOTION PASS
+
+--- test_avatar_grip_graph ---
+Godot Engine v4.7.1.stable.double.custom_build.a13da4feb (2026-07-13 21:00:28 UTC) - https://godotengine.org
+
+GRIP_GRAPH actions=16 failures=0
+
+--- test_avatar_pose_relay ---
+Godot Engine v4.7.1.stable.double.custom_build.a13da4feb (2026-07-13 21:00:28 UTC) - https://godotengine.org
+
+AVATAR_POSE_RELAY PASS
+
+--- test_char2_product_camera_toggle ---
+Godot Engine v4.7.1.stable.double.custom_build.a13da4feb (2026-07-13 21:00:28 UTC) - https://godotengine.org
+
+CHAR2 PRODUCT CAMERA: PASS (21 assertions, 0 failures)
+
+--- test_earth_border ---
+Godot Engine v4.7.1.stable.double.custom_build.a13da4feb (2026-07-13 21:00:28 UTC) - https://godotengine.org
+
+solo crossing x=-5.99999999866965 z=21.1054217537445 stops=0
+EARTH_BORDER_POST actions=7 failures=0
+
+--- test_earth_frame_meter ---
+Godot Engine v4.7.1.stable.double.custom_build.a13da4feb (2026-07-13 21:00:28 UTC) - https://godotengine.org
+
+EARTH_FRAME_METER failures=0
+
+--- test_earth_impacts ---
+Godot Engine v4.7.1.stable.double.custom_build.a13da4feb (2026-07-13 21:00:28 UTC) - https://godotengine.org
+
+EARTH_IMPACTS actions=24 failures=0
+
+--- test_earth_mvp_camera ---
+Godot Engine v4.7.1.stable.double.custom_build.a13da4feb (2026-07-13 21:00:28 UTC) - https://godotengine.org
+
+EARTH_MVP_CAMERA PASS
+
+--- test_earth_pick_wait ---
+Godot Engine v4.7.1.stable.double.custom_build.a13da4feb (2026-07-13 21:00:28 UTC) - https://godotengine.org
+
+EARTH_PICK_WAIT PASS
+
+--- test_earth_pickaxe ---
+Godot Engine v4.7.1.stable.double.custom_build.a13da4feb (2026-07-13 21:00:28 UTC) - https://godotengine.org
+
+EARTH_PICKAXE PASS
+
+--- test_earth_probe ---
+Godot Engine v4.7.1.stable.double.custom_build.a13da4feb (2026-07-13 21:00:28 UTC) - https://godotengine.org
+
+wall { "kind": "impact", "actor": "a", "id": 1, "mode": 2, "at": [-4.99999475194361, 1.64999803863672, -7.88], "target": "house", "site": 0, "part": 105, "object_id": "", "joules": 43008.0 }
+crate { "kind": "impact", "actor": "a", "id": 2, "mode": 2, "at": [-5.9999986559331, 0.2941719647204, -1.62699324192016], "target": "item", "site": -1, "part": -1, "object_id": "crate", "joules": 43008.0 }
+ground { "kind": "impact", "actor": "a", "id": 3, "mode": 2, "at": [-5.99999971639849, -0.00005371048074, -0.28459836346116], "target": "soil", "site": -1, "part": -1, "object_id": "", "joules": 43008.0 }
+EARTH_PROBE PASS
+
+--- test_earth_shovel ---
+Godot Engine v4.7.1.stable.double.custom_build.a13da4feb (2026-07-13 21:00:28 UTC) - https://godotengine.org
+
+idle wrist 0.00000 m, blade y -0.046 m, clearance 0.067 m
+walk wrist 0.00000 m, blade y -0.013 m, clearance 0.073 m
+run wrist 0.00000 m, blade y -0.099 m, clearance 0.031 m
+crouch_idle wrist 0.00000 m, blade y -0.014 m, clearance 0.035 m
+crouch_walk wrist 0.00000 m, blade y -0.008 m, clearance 0.054 m
+EARTH_SHOVEL PASS
+
+--- test_nx4_client_prediction_reconciliation ---
+Godot Engine v4.7.1.stable.double.custom_build.a13da4feb (2026-07-13 21:00:28 UTC) - https://godotengine.org
+
+NX4 client prediction and reconciliation: PASS (711 assertions)
