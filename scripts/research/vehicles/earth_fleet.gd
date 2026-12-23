@@ -6,6 +6,7 @@ const Contact = preload("earth_contact.gd")
 var cars: Array[Server] = []
 var contact := Contact.new()
 var host
+var regions
 var timing := {}
 var last_cost := 0
 var last_collision_us := 0
@@ -13,6 +14,7 @@ var last_collision_us := 0
 
 func start(server) -> void:
 	host = server
+	regions = host.get("earth_regions") if host != null else null
 	for index in 2:
 		var car := Server.new()
 		car.rig.configure(index)
@@ -48,6 +50,8 @@ func occupied(source,q: Dictionary) -> bool:
 func receive(peer: String,sid: String,p: Dictionary) -> void:
 	for car in cars:
 		if p.get("vehicle")==car.rig.vehicle:
+			if regions != null and not regions.owns_car(car):
+				return
 			car.receive(peer,sid,p)
 			return
 
@@ -105,6 +109,9 @@ func advance(now: int) -> void:
 	var active := false
 	var budget := 0
 	for car in cars:
+		if regions != null and not regions.owns_car(car):
+			car.tick = now
+			continue
 		car.advance(now)
 		active = active or car.driver!="" or not car.flying.is_empty()
 		budget = maxi(budget,car.queue.size())
@@ -122,14 +129,18 @@ func advance(now: int) -> void:
 		if not writable and Contact.Road.distance(cars[0].rig.state,cars[1].rig.state)<5:
 			break
 		for car in cars:
-			car.consume()
+			if regions == null or regions.owns_car(car):
+				car.consume()
 		if not writable:
 			continue
 		var before := Time.get_ticks_usec()
-		if contact.solve(cars[0],cars[1]):
+		var hit: bool = contact.solve(cars[0],cars[1]) if regions == null else regions.solve_pair(self)
+		if hit:
 			last_collision_us = Time.get_ticks_usec()-before
 			struck = true
 			print("[duel] contact ",JSON.stringify(contact.last)," us=",last_collision_us)
+	if regions != null and budget == 0 and regions.owns_car(cars[0]) != regions.owns_car(cars[1]):
+		struck = regions.solve_pair(self)
 	var base := false
 	for car in cars:
 		if budget:

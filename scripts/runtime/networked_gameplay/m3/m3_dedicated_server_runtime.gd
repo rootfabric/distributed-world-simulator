@@ -81,7 +81,14 @@ var _earth_meter := preload("res://scripts/world/earth/earth_frame_meter.gd").ne
 
 
 func _process(delta: float) -> void:
+	if earth_regions != null:
+		earth_regions.poll()
 	super._process(delta)
+	if earth_regions != null and earth_regions.role == "A":
+		if _earth_meter.tick(Time.get_ticks_usec()):
+			for peer in _peer_to_player:
+				_send_on_channel(peer,"EARTH_PERF",_earth_meter.sample,RealtimeChannelPolicy.TELEMETRY,"UNRELIABLE_SEQUENCED")
+		return
 	if _earth_houses==null or not _earth_meter.tick(Time.get_ticks_usec()) or _peer_to_player.is_empty():
 		return
 	var sample := _earth_meter.server_sample(_earth_houses)
@@ -189,6 +196,8 @@ func _request_reset(peer: String, session: String, payload: Dictionary) -> void:
 				error = "STORE"
 			else:
 				var link = _earth_houses.region
+				if earth_regions != null and payload.scope != "buildings":
+					earth_regions.refresh_ground()
 				link.resetting = {"scope":payload.scope,"serial":payload.serial,"previous":previous,"peer":peer}
 				_earth_houses.probes.active.clear()
 				link.hits.clear()
@@ -264,6 +273,8 @@ func _dig(actor: String, peer: String, row: Dictionary, pitch: float, serial: in
 		_send(peer, "EARTH_DIG_MISS", packet)
 		return
 	_earth_houses.region.terrain(packet)
+	if earth_regions != null:
+		earth_regions.ground_change(packet)
 	print("[earth_dig] ", JSON.stringify(_earth_soil.last), " mesh=", _earth_soil.checksum)
 	for other in _peer_to_player:
 		_send_dig(other, packet)
@@ -316,6 +327,8 @@ func _send_objects(peer: String, packet: Dictionary) -> void:
 
 
 func _broadcast_objects(packet: Dictionary) -> void:
+	if earth_regions != null:
+		earth_regions.object_view(packet)
 	_earth_houses.region.command({"op":"supports","packet":packet})
 	for peer in _peer_to_player:
 		_send_objects(peer, packet)
@@ -451,17 +464,30 @@ func _commit_contact(peer: String, session: String, epoch: int, serial: int, id:
 
 func setup(config: Dictionary) -> Dictionary:
 	var enabled := OS.has_environment("DWS_SPATIAL_PORT")
-	if OS.get_environment("DWS_EARTH_MVP") == "1" and not enabled:
+	var region := OS.get_environment("DWS_M3_PAIR_ROLE")
+	if OS.get_environment("DWS_EARTH_MVP") == "1" and not enabled and region != "A":
 		return _failure("EARTH_MVP_TWO_WORKERS_REQUIRED")
 	if enabled and (not config.get("product_seam_enabled", false) or not config.get("persistence_root", "")):
 		return _failure("SPATIAL_PRODUCT_SEAM_REQUIRED")
 	var result := super.setup(config)
+	if result.success and not region.is_empty():
+		earth_regions = preload("res://scripts/world/earth/earth_regions.gd").new()
+		if not earth_regions.open(self):
+			stop()
+			return _failure("EARTH_REGIONAL_LINK_FAILED")
+		if region == "A":
+			# Only B owns persistence of excavations. A reads projected pages.
+			_earth_soil = preload("res://scripts/world/earth/earth_excavation.gd").new()
+			earth_regions.Move.earth_floor = _earth_soil
+			_setup_earth_fleet()
+			earth_regions.kart = _kart_server
+			return result
 	if enabled and result.success:
 		_spatial_link = preload("res://scripts/runtime/networked_gameplay/spatial_lab/earth_link.gd").new()
 		if not _spatial_link.open():
 			stop()
 			return _failure("SPATIAL_LINK_REQUIRED")
-		_service.bind_spatial_link(_spatial_link)
+		_service.bind_spatial_link(_spatial_link if earth_regions == null else earth_regions)
 		_outpost = preload("res://scripts/runtime/networked_gameplay/spatial_lab/earth_outpost_port.gd").new()
 		_outpost.bind(self, _spatial_link)
 		if OS.get_environment("DWS_EARTH_MVP") == "1":
@@ -496,22 +522,30 @@ func setup(config: Dictionary) -> Dictionary:
 			_spatial_link.teleport.objects = _earth_houses.objects
 			_earth_houses.probes.authorize = _authorize_round
 			_earth_houses.probes.commit_hit = _probe_contact
-			if OS.get_environment("DWS_EARTH_KART")=="1":
-				if OS.get_environment("DWS_DUEL")=="1":
-					_kart_server = preload("res://scripts/research/vehicles/earth_fleet.gd").new()
-				else:
-					_kart_server = preload("res://scripts/research/vehicles/earth_kart_server.gd").new()
-				add_child(_kart_server)
-				_kart_server.start(self)
-				_spatial_link.kart = _kart_server
-				_earth_houses.probes.kart = _kart_server
+			_setup_earth_fleet()
+			_spatial_link.kart = _kart_server
+			_earth_houses.probes.kart = _kart_server
 			_earth_houses.probes.event.connect(_broadcast_probe)
 			_earth_houses.objects.changed.connect(_broadcast_objects)
 	return result
 
+func _setup_earth_fleet() -> void:
+	if OS.get_environment("DWS_EARTH_KART")=="1":
+		if OS.get_environment("DWS_DUEL")=="1":
+			_kart_server = preload("res://scripts/research/vehicles/earth_fleet.gd").new()
+		else:
+			_kart_server = preload("res://scripts/research/vehicles/earth_kart_server.gd").new()
+		add_child(_kart_server)
+		_kart_server.start(self)
+
+
 func _run_fixed_tick(server_tick: int) -> void:
 	if _spatial_link == null:
 		super._run_fixed_tick(server_tick)
+		if earth_regions != null:
+			if _kart_server != null:
+				_kart_server.advance(server_tick)
+			earth_regions.after_tick(server_tick)
 		return
 	if _fatal_persistence_failure:
 		return
@@ -544,6 +578,8 @@ func _run_fixed_tick(server_tick: int) -> void:
 		_hill_broadcast(_hill.motion())
 	if _kart_server!=null:
 		_kart_server.advance(server_tick)
+	if earth_regions != null:
+		earth_regions.after_tick(server_tick)
 	if server_tick % 6 == 0 and not _spatial_link.failed:
 		_send_spatial_frame(server_tick)
 	if _spatial_link.failed:
@@ -558,6 +594,8 @@ func _focus_soil(focuses: Array) -> void:
 			_enter_persistence_failure("EARTH_VOXEL_PAGE_INVALID")
 			return
 		"changed":
+			if earth_regions != null:
+				earth_regions.refresh_ground()
 			var pages: Array = _earth_soil.join_frames()
 			for page in pages:
 				_earth_houses.region.terrain(page)
@@ -775,6 +813,17 @@ var _tower_retry := {}
 
 func _handle_v0_message(peer_id: String, session_id: String, payload: Dictionary) -> void:
 	var message_type := String(payload.get("type", ""))
+	if earth_regions != null:
+		if message_type == "EARTH_PAIR":
+			earth_regions.bind_client(peer_id,session_id,String(payload.get("token","")))
+			return
+		if message_type in ["PLAYER_INPUT","PLAYER_INPUT_BATCH","MOVE","KART_ENTER","KART_LEAVE","KART_DRIVE"]:
+			if not earth_regions.owns(_peer_to_player.get(peer_id,"")):
+				return
+		if earth_regions.role == "A" and message_type not in [
+			"COMPATIBILITY_HELLO","JOIN","LEAVE","PLAYER_INPUT","PLAYER_INPUT_BATCH",
+			"KART_ENTER","KART_LEAVE","KART_SYNC","KART_DRIVE","AVATAR_POSE_V1"]:
+			return
 	if _kart_server!=null:
 		if message_type in ["KART_ENTER","KART_LEAVE","KART_SYNC","KART_DRIVE"]:
 			_kart_server.receive(peer_id,session_id,payload)
@@ -1294,6 +1343,9 @@ func stop() -> Dictionary:
 	_p1b_resource_resync_waiters.clear()
 	# Drain the M6 writer before closing the worker's commit channel.
 	var stopped := super.stop()
+	if earth_regions != null:
+		earth_regions.close()
+		earth_regions = null
 	if _spatial_link != null:
 		_spatial_link.close()
 		_spatial_link = null

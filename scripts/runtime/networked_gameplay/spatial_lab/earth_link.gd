@@ -5,9 +5,18 @@ extends RefCounted
 class RemoteMovement extends "res://scripts/runtime/networked_gameplay/services/player_movement_service.gd":
 	var link
 	var region: String
+	var local_owner := false
+
+	# The regional M3 already owns its simulation tick. Run the same
+	# movement service here, without a per-actor round trip to the lab.
 
 	func apply_fixed_tick(record: Dictionary, sequence: int, intent: Dictionary, delta: float) -> Dictionary:
 		var actor := String(record.logical_player_id)
+		if local_owner:
+			var local := super.apply_fixed_tick(record,sequence,intent,delta)
+			if local.success:
+				_finish_surface(actor,record,local.details.player,local)
+			return local
 		var reply: Dictionary = link.call_worker({
 			"op": "move", "player": actor, "region": region, "x": record.position.x,
 			"seq": sequence, "tick": link.tick,
@@ -35,29 +44,32 @@ class RemoteMovement extends "res://scripts/runtime/networked_gameplay/services/
 						next.velocity.z = 0.0
 				if earth_floor != null:
 					project_excavation(record, next, intent, delta)
-					if link.reset_actors.has(actor):
-						# Project once on M3, where the current terrain and walls
-						# are known, even if the underground player is stationary.
-						var scope: String = link.reset_actors[actor]
-						link.reset_actors.erase(actor)
-						var p := Vector3(next.position.x,next.position.y,next.position.z)
-						if scope != "buildings" and p.y < 0.0:
-							p.y = 0.0
-							next.velocity.y = 0.0
-						if p.y >= 0.0 and (scope != "voxels" or record.position.y < 0.0):
-							p = clear_of_walls(p,1.78)
-						next.position = {"x":p.x,"y":p.y,"z":p.z}
-					if link.teleport.pending.has(actor):
-						link.teleport.apply(actor, record, next)
-					if link.kart!=null:
-						link.kart.project(actor,record,next)
-					if (next.position != record.position or next.velocity != record.velocity) and not body.details.changed:
-						body.details.changed = true
-						next.state_revision = int(record.state_revision) + 1
-					body.details.server_simulation.grounded = is_zero_approx(next.velocity.y) and next.position.y <= 0.0
+					_finish_surface(actor,record,next,body)
 				return body
 		link.failed = true
 		return {"success": false, "error_code": "SPATIAL_COMPUTE_FAILED"}
+
+	func _finish_surface(actor: String,record: Dictionary,next: Dictionary,body: Dictionary) -> void:
+		if link.reset_actors.has(actor):
+			# Project once on M3, where the current terrain and walls
+			# are known, even if the underground player is stationary.
+			var scope: String = link.reset_actors[actor]
+			link.reset_actors.erase(actor)
+			var p := Vector3(next.position.x,next.position.y,next.position.z)
+			if scope != "buildings" and p.y < 0.0:
+				p.y = 0.0
+				next.velocity.y = 0.0
+			if p.y >= 0.0 and (scope != "voxels" or record.position.y < 0.0):
+				p = clear_of_walls(p,1.78)
+			next.position = {"x":p.x,"y":p.y,"z":p.z}
+		if link.teleport.pending.has(actor):
+			link.teleport.apply(actor, record, next)
+		if link.kart!=null:
+			link.kart.project(actor,record,next)
+		if (next.position != record.position or next.velocity != record.velocity) and not body.details.changed:
+			body.details.changed = true
+			next.state_revision = int(record.state_revision) + 1
+		body.details.server_simulation.grounded = is_zero_approx(next.velocity.y) and next.position.y <= 0.0
 
 var socket := StreamPeerTCP.new()
 var failed := false

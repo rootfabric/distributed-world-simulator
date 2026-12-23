@@ -6,11 +6,144 @@ signal earth_house_frame(packet: Dictionary)
 signal earth_swing(event: Dictionary)
 signal earth_probe_event(event: Dictionary)
 signal vehicle_packet(packet: Dictionary)
+signal regional_replica_updated(snapshot: Dictionary)
+
+
+# A second ordinary NX6 client has its own ENet connection, replica, input
+# history, prediction clock and reconciliation. No reconnect on crossing.
+class Outside extends "res://scripts/runtime/networked_gameplay/m3/m3_graphical_client_runtime_p2.gd":
+	var main
+	var meter := {}
+	var sampled := 0
+
+	func _handle_message(payload: Dictionary) -> void:
+		match payload.get("type",""):
+			"EARTH_OWNER":
+				if _joined:
+					main._accept_owner(payload, "A")
+			"EARTH_PERF":
+				sampled = Time.get_ticks_msec()
+				meter = {"fps":int(payload.fps),"peak_ms":int(payload.peak_ms)}
+			"KART_FRAME","KART_BASE","KART_NOTE":
+				if _joined and main.exterior:
+					main._vehicle(payload)
+			"PRODUCT_SEAM_STATE","RESOURCE_SNAPSHOT":
+				pass
+			_:
+				super._handle_message(payload)
+
+
+var outside: Outside
+var exterior := false
+var owner_epoch := 0
+var pair_token := ""
+var bound_sessions := {}
+
+
+func _process(delta: float) -> void:
+	super._process(delta)
+	if outside == null:
+		return
+	for link in [self, outside]:
+		if link._joined and link._transport_session_id != bound_sessions.get(link):
+			if link._send_on_channel("EARTH_PAIR", {"token":pair_token}, RealtimeChannelPolicy.CONTROL,"RELIABLE_ORDERED",false):
+				bound_sessions[link] = link._transport_session_id
+
+
+func _accept_owner(packet: Dictionary, source: String) -> void:
+	if outside == null or packet.region != source or packet.epoch <= owner_epoch:
+		return
+	owner_epoch = int(packet.epoch)
+	exterior = source == "A"
+	var active = outside if exterior else self
+	active._adopt_authoritative_input_sequence(int(packet.input))
+	active._input_history.clear()
+	active._pending_input_batch_dirty = false
+	active._prediction_last_network_intent.clear()
+	var seed: Dictionary = active.get_snapshot().duplicate(true)
+	for row in seed.get("players", []):
+		if row.logical_player_id == _logical_player_id:
+			row.position = packet.pose
+			row.last_input_sequence = packet.input
+	active._initialize_prediction_from_snapshot(seed)
+	print("[regions] client ", _logical_player_id, " on ", source, " epoch=", owner_epoch)
+
+
+func _vehicle(payload: Dictionary) -> void:
+	if outside != null:
+		payload["m3_epoch"] = owner_epoch
+	vehicle_packet.emit(payload)
+
+
+func _region_view(snapshot: Dictionary, from_outside: bool) -> void:
+	if from_outside == exterior:
+		regional_replica_updated.emit(snapshot)
+
+
+func _outside_pose(actor: String, pose: Dictionary) -> void:
+	if exterior:
+		avatar_pose_received.emit(actor,pose)
+
+
+func send_avatar_pose(pose: Dictionary) -> bool:
+	if outside != null and outside.is_ready():
+		outside.send_avatar_pose(pose)
+	return super.send_avatar_pose(pose)
+
+
+func _outside_prediction(predicted: Dictionary, shown: Dictionary, report: Dictionary) -> void:
+	if exterior:
+		prediction_updated.emit(predicted,shown,report)
+
+
+func advance_local_prediction(intent: Dictionary, frame_delta_seconds: float) -> Dictionary:
+	if exterior:
+		return outside.advance_local_prediction(intent,frame_delta_seconds)
+	return super.advance_local_prediction(intent,frame_delta_seconds)
+
+
+func submit_movement_intent_nonblocking(intent: Dictionary, client_tick: int = 0) -> Dictionary:
+	if exterior:
+		return outside.submit_movement_intent_nonblocking(intent,client_tick)
+	return super.submit_movement_intent_nonblocking(intent,client_tick)
+
+
+func get_prediction_presentation_player(frame_delta_seconds: float = 0.0) -> Dictionary:
+	if exterior:
+		return outside.get_prediction_presentation_player(frame_delta_seconds)
+	return super.get_prediction_presentation_player(frame_delta_seconds)
+
+
+func get_predicted_local_player() -> Dictionary:
+	if exterior:
+		return outside.get_predicted_local_player()
+	return super.get_predicted_local_player()
+
+
+func get_player(logical_player_id: String) -> Dictionary:
+	var row := super.get_player(logical_player_id)
+	if exterior and logical_player_id == _logical_player_id and not row.is_empty():
+		# Keep the original gameplay identity and M4 transport binding.
+		var active := outside.get_player(logical_player_id)
+		if not active.is_empty():
+			for field in ["position","velocity","orientation_yaw","last_input_sequence"]:
+				row[field] = active[field]
+	return row
+
+
+func stop() -> Dictionary:
+	if outside != null and outside._configured:
+		outside.stop()
+	return super.stop()
 
 
 func send_vehicle(kind: String,data: Dictionary) -> bool:
 	if not _joined or OS.get_environment("DWS_EARTH_KART")!="1":
 		return false
+	if exterior:
+		if kind=="KART_DRIVE":
+			return outside._send_on_channel(kind,data,RealtimeChannelPolicy.INPUT,"UNRELIABLE_SEQUENCED",false)
+		return outside._send_on_channel(kind,data,RealtimeChannelPolicy.CONTROL,"RELIABLE_ORDERED",false)
 	if kind=="KART_DRIVE":
 		return _send_on_channel(kind,data,RealtimeChannelPolicy.INPUT,"UNRELIABLE_SEQUENCED",false)
 	return _send_on_channel(kind,data,RealtimeChannelPolicy.CONTROL,"RELIABLE_ORDERED",false)
@@ -144,7 +277,26 @@ func setup(config: Dictionary) -> Dictionary:
 	_product_seam_state.clear()
 	_product_seam_updates = 0
 	_product_seam_rejections = 0
-	return super.setup(config)
+	var started := super.setup(config)
+	var port := int(OS.get_environment("DWS_M3_PAIR_CLIENT"))
+	if started.success and port > 0 and earth_mvp:
+		pair_token = Crypto.new().generate_random_bytes(16).hex_encode()
+		outside = Outside.new()
+		outside.main = self
+		outside.prediction_updated.connect(_outside_prediction)
+		replica_updated.connect(_region_view.bind(false))
+		outside.replica_updated.connect(_region_view.bind(true))
+		outside.avatar_pose_received.connect(_outside_pose)
+		outside._prediction_lead_limit_ticks = 8
+		add_child(outside)
+		var params := config.duplicate(true)
+		params.port = port
+		params.result_file = ""
+		params.debug_logging = false
+		var joined := outside.setup(params)
+		if not joined.success:
+			return joined
+	return started
 
 
 func _accept_compact_snapshot(snapshot: Dictionary) -> void:
@@ -164,17 +316,27 @@ func _accept_compact_snapshot(snapshot: Dictionary) -> void:
 
 
 func earth_performance() -> Dictionary:
-	if not _joined or Time.get_ticks_msec()-_sample_ms>=EarthMeter.STALE_MS:
-		return {}
-	return _earth_sample
+	var now := Time.get_ticks_msec()
+	var sample := _earth_sample.duplicate() if _joined and now-_sample_ms < EarthMeter.STALE_MS else {}
+	if outside != null:
+		sample["region"] = "A" if exterior else "B"
+		sample["epoch"] = owner_epoch
+		sample["outside"] = outside.meter if now-outside.sampled < EarthMeter.STALE_MS else {}
+	return sample
 
 
 func _handle_message(payload: Dictionary) -> void:
 	var message_type := String(payload.get("type", ""))
 	match message_type:
-		"KART_FRAME","KART_BASE","KART_NOTE":
+		"EARTH_OWNER":
 			if _joined:
-				vehicle_packet.emit(payload)
+				_accept_owner(payload, "B")
+		"AVATAR_POSE_V1":
+			if not exterior:
+				super._handle_message(payload)
+		"KART_FRAME","KART_BASE","KART_NOTE":
+			if _joined and not exterior:
+				_vehicle(payload)
 		"EARTH_PERF":
 			if earth_soil!=null and _joined:
 				_sample_ms = Time.get_ticks_msec()

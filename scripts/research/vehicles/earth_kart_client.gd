@@ -18,6 +18,7 @@ var rig := Rig.new()
 var camera := Camera3D.new()
 var hud := Label.new()
 var serial := 0
+var m3_epoch := 0
 var epoch := 0
 var ack := 0
 var seq := 0
@@ -143,6 +144,13 @@ func _notification(what: int) -> void:
 
 
 func _receive(p: Dictionary) -> void:
+	if p.has("m3_epoch"):
+		if p.m3_epoch < m3_epoch:
+			return
+		if p.m3_epoch > m3_epoch:
+			m3_epoch = p.m3_epoch
+			serial = 0
+			inbox.clear()
 	if p.has("fleet"):
 		if p.fleet.size()!=2:
 			return

@@ -113,13 +113,20 @@ class RangeEarth(Earth):
 
 
 class Session:
-    def __init__(self, exe, test=False):
+    def __init__(self, exe, test=False, regional=False):
+        self.regional = regional
+        if regional:
+            self.admission = secrets.token_hex(32)
+            self.bridge_port = free_port(socket.SOCK_STREAM)
+            self.outside_port = free_port(socket.SOCK_DGRAM)
         self.exe, self.test = exe, test
         self.head = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
         self.slot = "earth-pair-" + secrets.token_hex(5)
         self.folder = ROOT / "artifacts" / self.slot
         self.folder.mkdir(parents=True)
         self.udp = free_port(socket.SOCK_DGRAM)
+        while regional and self.udp == self.outside_port:
+            self.udp = free_port(socket.SOCK_DGRAM)
         self.token = secrets.token_hex(24)
         self.probe_key = secrets.token_hex(32)
         self.ports = {}
@@ -130,7 +137,8 @@ class Session:
         print(self.folder, flush=True)
 
     def start(self, role, *, data_name=None):
-        server = role == "server"
+        server = role in ("server", "server-A")
+        outside = role == "server-A"
         data = self.folder / (data_name or role)
         data.mkdir()
         env = {k:v for k,v in os.environ.items() if not k.startswith(("DWS_NET_", "DWS_SPATIAL_"))}
@@ -142,20 +150,30 @@ class Session:
                    USERPROFILE=str(data), HOME=str(data))
         # The key is private to this session's server and the local operator.
         env.pop("DWS_EARTH_PROBE_KEY", None)
+        for k in list(env):
+            if k.startswith("DWS_M3_PAIR_"):
+                del env[k]
+        if self.regional:
+            if server:
+                env.update(DWS_M3_PAIR_ROLE="A" if outside else "B",
+                           DWS_M3_PAIR_PORT=str(self.bridge_port), DWS_M3_PAIR_KEY=self.admission)
+            else:
+                env["DWS_M3_PAIR_CLIENT"] = str(self.outside_port)
         if role in ("server", "a"):
             env["DWS_EARTH_PROBE_KEY"] = self.probe_key
         engine = [self.exe, "--path", str(ROOT), "--max-fps", "60", "--disable-vsync"]
         args = ["--network-debug", "--network-debug-stay-open", "--network-mvp", "--world=earth",
-                "--server-address=127.0.0.1", f"--server-port={self.udp}", f"--instance-id={self.slot}",
-                f"--node-id={self.slot}-{role}", "--network-build-id=earth-mvp-r1",
+                "--server-address=127.0.0.1", f"--server-port={self.outside_port if outside else self.udp}", f"--instance-id={self.slot}",
+                f"--node-id={self.slot}-{role.lower()}", "--network-build-id=earth-mvp-r1",
                 "--network-git-commit=" + self.head]
         if server:
-            env.update(self.earth.start())
-            env.update(self.building_env)
+            if not outside:
+                env.update(self.earth.start())
+                env.update(self.building_env)
             root = self.folder / "excavation" if self.test else ROOT / "artifacts/earth-voxel-world-v1"
             env["DWS_EARTH_VOXEL_ROOT"] = str(getattr(self, "ground_root", root))
             engine.append("--headless")
-            world = getattr(self, "world_root", data / "world")
+            world = data / "world" if outside else getattr(self, "world_root", data / "world")
             args += ["--role=dedicated-server", "--product-seam", f"--persistence-root={world}"]
         else:
             if os.name == "nt":
@@ -180,7 +198,7 @@ class Session:
             proc = subprocess.Popen(engine + ["--"] + args, cwd=ROOT, env=env, stdout=log,
                                     stderr=subprocess.STDOUT, startupinfo=startup)
         self.processes[role] = proc
-        if server:
+        if server and not outside:
             self.earth.bind(proc)
         print(role, proc.pid, flush=True)
 
@@ -231,6 +249,10 @@ class Session:
         self.start("server")
         log = self.folder / "server/runtime.log"
         self.wait(lambda: self.ready(log), "M3 ready", 120)
+        if self.regional:
+            self.start("server-A")
+            self.wait(lambda: self.ready(self.folder / "server-A/runtime.log") and
+                      "[regions] linked B" in log.read_text(errors="replace"), "M3 A+B ready", 120)
 
     @staticmethod
     def ready(log):
@@ -260,6 +282,8 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--godot", default=GODOT)
     parser.add_argument("--test", action="store_true")
+    parser.add_argument("--regional", action="store_true", help="Separate M3 processes for the range and exterior")
+    parser.add_argument("--test-regional", action="store_true", help="Suspend the neighbouring M3 during gameplay")
     vehicles = parser.add_mutually_exclusive_group()
     vehicles.add_argument("--on-foot", action="store_true", help="start Earth without vehicles")
     vehicles.add_argument("--duel", action="store_true", help="two buggies (default)")
@@ -305,7 +329,9 @@ def main():
     os.environ.pop("DWS_EARTH_TEST_START", None)
     preflight(args.godot)
     os.environ["DWS_EARTH_MVP"] = "1"  # inherited by both simulation processes
-    game = Session(args.godot, args.test)
+    if args.test_regional:
+        args.test = args.regional = args.test_isolation = True
+    game = Session(args.godot, args.test, args.regional)
     try:
         game.border = args.test_border
         game.duel = args.test_duel
@@ -334,6 +360,8 @@ def main():
                 log = game.folder / client / "runtime.log"
                 game.wait(lambda: game.ready(log), client+" ready", 150)
             while any(game.processes[r].poll() is None for r in "ab"):
+                if game.regional and game.processes["server-A"].poll() is not None:
+                    raise RuntimeError("Exterior M3 stopped")
                 if game.earth.error or game.processes["server"].poll() is not None:
                     raise RuntimeError(game.earth.error or "Server stopped")
                 time.sleep(.5)

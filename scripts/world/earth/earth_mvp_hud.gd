@@ -141,7 +141,10 @@ func _setup_meter() -> void:
 	grid.add_theme_constant_override("h_separation",16)
 	grid.add_theme_constant_override("v_separation",0)
 	stack.add_child(grid)
-	for title in ["Клиент","Общий M3","Здания B"]:
+	var titles := ["Клиент","Общий M3","Здания B"]
+	if OS.has_environment("DWS_M3_PAIR_CLIENT"):
+		titles = ["Клиент","M3 B","Здания B","M3 A"]
+	for title in titles:
 		_line(grid,19).text = title
 		var fps := _line(grid,20)
 		fps.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
@@ -172,8 +175,10 @@ func _draw_meter(server: Dictionary) -> void:
 	_rate(0,_meter.sample)
 	_rate(1,server)
 	_rate(2,{"fps":server.get("building_fps",-1),"peak_ms":server.get("building_peak_ms",-1)})
-	if server.is_empty():
-		_physics.text = "Нет данных сервера"
+	if _rates.size() == 4:
+		_rate(3,server.get("outside",{}))
+	if not server.has("active_bodies"):
+		_physics.text = "Нет данных B" if _rates.size() == 4 else "Нет данных сервера"
 		_pieces.text = "Обломки   —"
 	else:
 		_physics.text = "Активных физ. тел    %d" % int(server.active_bodies)

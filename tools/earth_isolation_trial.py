@@ -37,6 +37,8 @@ def exercise(game, call, command, capture, walk, look, pos, trace):
     assert view("a")["previews"] == 0
     input_event("input.key", key="F4")
     game.wait(lambda: all(view(r)["probe"] == 2 for r in "ab"), "probe")
+    if game.regional:
+        return regional(game, call, command, pos, walk, status, input_event, house, view, trace)
     solver = psutil.Process(game.buildings.pid)
     pids = {r: w.proc.pid for r, w in game.earth.workers.items()}
     pids.update(M3=game.processes["server"].pid, physics_B=solver.pid)
@@ -115,3 +117,74 @@ def exercise(game, call, command, capture, walk, look, pos, trace):
     for path in game.folder.glob("*/runtime.log"):
         assert "ERROR:" not in path.read_text(errors="replace"), path
     print("EARTH_ISOLATION PASS", final, flush=True)
+
+
+def regional(game, call, command, pos, walk, status, input_event, house, view, trace):
+    """Only pause PIDs launched by this test. Server-side counters exclude prediction."""
+    import psutil
+
+    pids = {r: game.processes[d].pid for r, d in (("A", "server-A"), ("B", "server"))}
+    assert len(set(pids.values())) == 2
+
+    def health(region):
+        root = game.folder / ("server-A" if region == "A" else "server")
+        for line in reversed((root / "runtime.log").read_text(errors="replace").splitlines()):
+            if line.startswith("[regions] health ") and line.endswith("}"):
+                return json.loads(line.split(" ", 2)[2])
+        raise KeyError(region)
+
+    def meter(r):
+        return command(r, "fps status")["details"]["server"]
+
+    def suspend_neighbor(stalled, actor, direction):
+        live = "A" if stalled == "B" else "B"
+        proc = psutil.Process(pids[stalled])
+        proc.suspend()
+        try:
+            time.sleep(.15)
+            frozen = health(stalled)
+            first = health(live)
+            before = pos(actor)
+            start_x = command(actor, "earth.spectator")["details"]["body"][0]
+            call(actor, "movement.set", move_x=direction, move_z=0, sprint=False, ttl_ms=2500,
+                 look_yaw=0, look_pitch=-.1)
+            time.sleep(2.35)
+            last = health(live)
+            after = pos(actor)
+            dx = (after["x"] - before["x"]) * (1 if direction > 0 else -1)
+            shown = command(actor, "earth.spectator")["details"]["body"][0]
+            visible_dx = (shown-start_x) * (1 if direction > 0 else -1)
+            result = dict(frozen=stalled, live=live, dx=dx, visible_dx=visible_dx,
+                          before=first, after=last, hud=meter(actor))
+            print("M3 PAUSE", result, flush=True)
+            assert frozen == health(stalled)
+            assert last["simulated"][actor] - first["simulated"][actor] >= 90
+            assert last["simulated"].get("a" if actor == "b" else "b", 0) == first["simulated"].get(
+                "a" if actor == "b" else "b", 0)
+            assert dx > 2 and visible_dx > 2 and abs(dx-visible_dx) < 1
+            assert result["hud"]["region"] == live
+            return result
+        finally:
+            proc.resume()
+
+    game.wait(lambda: meter("b")["region"] == "A" and meter("b")["epoch"] == 1, "active M3 A")
+    input_event("input.pointer_button", x=472, y=265, button="left")
+    game.wait(lambda: house("b")["moving"] > 0 and house("b")["lost"] == 5,
+              "observed collapse across M3 boundary", 25)
+    rows = [suspend_neighbor("B", "b", .4)]
+    game.wait(lambda: house("a") == house("b") and house("b")["phase"] == 0 and
+              not view("a")["pending_meshes"], "projections converged", 90)
+    rows.append(suspend_neighbor("A", "a", -.4))
+    walk("b", 18, 32)
+    walk("b", 18, 18)
+    game.wait(lambda: status()["region_id"].endswith("/a") and meter("b")["region"] == "B"
+              and meter("b")["epoch"] == 2 and view("b")["previews"] == 0
+              and not view("b")["pending_meshes"] and house("b") == house("a"), "back on M3 B", 40)
+    final = house("b")
+    assert final["hits"] == 1 and final["lost"] == 5 and final["packed"] > 0
+    for path in game.folder.glob("*/runtime.log"):
+        assert "ERROR:" not in path.read_text(errors="replace"), path
+    evidence = dict(pids=pids, source=game.head, pauses=rows, final=final)
+    (game.folder/"regional.json").write_text(json.dumps(evidence, indent=2))
+    trace.append(evidence)
+    print("EARTH_REGIONAL PASS", pids, flush=True)

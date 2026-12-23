@@ -350,8 +350,13 @@ func attach_m3_multiplayer_client(runtime) -> Dictionary:
 			},
 		}
 	m3_multiplayer_client_runtime = runtime
-	if not runtime.replica_updated.is_connected(_on_m3_replica_updated):
-		runtime.replica_updated.connect(_on_m3_replica_updated)
+	# Present one authoritative clock at a time. The primary replica still
+	# supplies the persistent item graph and the logical session identity.
+	var views: Signal = runtime.replica_updated
+	if runtime.has_signal("regional_replica_updated") and runtime.outside != null:
+		views = runtime.regional_replica_updated
+	if not views.is_connected(_on_m3_replica_updated):
+		views.connect(_on_m3_replica_updated)
 	if not runtime.item_graph_updated.is_connected(_on_m4_item_graph_updated):
 		runtime.item_graph_updated.connect(_on_m4_item_graph_updated)
 	if runtime.has_signal("construction_updated"):
