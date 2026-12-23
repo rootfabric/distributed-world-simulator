@@ -121,8 +121,38 @@ func _initialize() -> void:
 	for point: Vector3 in focuses:
 		deepest = minf(deepest,point.y)
 	_check(deepest < -37.0,"keep item shaft loaded across page boundaries")
+	_check_sight()
 	print("EARTH_GRIP height=", target.position.y, " failures=", failures)
 	world.free()
 	runtime.free()
 	Movement.earth_floor = null
 	quit(int(failures > 0))
+
+
+func _check_sight() -> void:
+	var graph := Graph.new()
+	graph.setup("authority/sight",1,{"playable_sandbox":true,"grip_fixtures":true})
+	graph.ensure_player("a")
+	var ground := Soil.new()
+	Movement.earth_floor = ground
+	ground.rigid_items = true
+	ground.item_line_clear = func(_a,_b,_id): return true
+	var mount := {"item_id":"item/player/a/mount-bases"}
+	var battery := {"item_id":"item/player/a/battery"}
+	_check(graph.execute("a",1,"drop/battery","item.drop",battery,CONTEXT).success,"release battery")
+	ground.item_poses[mount.item_id] = Transform3D(Basis.IDENTITY,Vector3(-5,0.09,-1.35))
+	ground.item_poses[battery.item_id] = Transform3D(Basis.IDENTITY,Vector3(-5,0.9,-4.4))
+	var worker := Worker.new()
+	worker.owner.setup("authority/sight",1)
+	_check(worker.owner.restore_durable_state(graph.export_durable_state()).success,"restore releases")
+	graph.spatial_executor = worker
+	ground.item_line_clear = func(_a,_b,_id): return false
+	var hidden := graph.execute("a",1,"hidden","item.pickup",battery,CONTEXT)
+	_check(hidden.error_code == "ITEM_INTERACTION_OCCLUDED","physical blocker at 4.4 m")
+	graph.spatial_executor = null
+	ground.item_line_clear = func(_a,_b,_id): return true
+	_check(graph.execute("a",1,"drop/base","item.drop",mount,CONTEXT).success,"release mount")
+	_check(worker.owner.restore_durable_state(graph.export_durable_state()).success,"restore after drop")
+	graph.spatial_executor = worker
+	var clear := graph.execute("a",1,"clear","item.pickup",battery,CONTEXT)
+	_check(clear.success,"fallen base does not block old release position")

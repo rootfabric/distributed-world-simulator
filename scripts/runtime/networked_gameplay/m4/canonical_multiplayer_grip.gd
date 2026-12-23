@@ -7,7 +7,7 @@ const Support = preload("res://scripts/world/earth/earth_grip_support.gd")
 
 # M3 has the current voxel window. Its trusted spatial context travels to
 # the M4 owner with the command, separately from all client payload fields.
-func _earth_grip_context(command: String, payload: Dictionary, context: Dictionary) -> Dictionary:
+func _earth_grip_context(actor: String, command: String, payload: Dictionary, context: Dictionary) -> Dictionary:
 	var external_drop: bool = command == "item.drop" and payload.get("source") == "external"
 	if _earth_pack() and (external_drop or command in ["container.open", "container.strike", "inventory.move_slot"]):
 		var cid := str(payload.get("container_id", ""))
@@ -18,7 +18,7 @@ func _earth_grip_context(command: String, payload: Dictionary, context: Dictiona
 			var eye := _context_vector(context, "interaction_origin")
 			if eye.distance_to(center) <= SANDBOX_INTERACTION_RANGE_M:
 				context = context.duplicate()
-				context["terrain_blocked"] = not Support.clear_segment(eye, center, cid)
+				_check_sight(context,eye,center,cid,chest.item_id)
 		if not external_drop or context.get("terrain_blocked", false):
 			return context
 	if Support.Movement.earth_floor == null or command not in ["item.pickup", "item.drop", "grip.throw", "grip.give"]:
@@ -51,13 +51,14 @@ func _earth_grip_context(command: String, payload: Dictionary, context: Dictiona
 			resolved["physical_target"] = PlayableStateCodec.create_transform_dto(pose)
 		else:
 			pose.origin.y = Support.center_y(pose, bounds)
-		if origin.distance_to(pose.origin) <= 3.7:
+		var pickup_range := SANDBOX_PICKUP_RANGE_M if Materials.SIMPLE.has(key) else 3.7
+		if origin.distance_to(pose.origin) <= pickup_range:
 			# The sweep radius (25 mm) exceeds a resting shovel shaft radius.
 			# Approach its upper surface so a tabletop is not an occluder.
 			var contact := pose.origin
 			if key == "shovel" and soil.rigid_items:
 				contact.y += 0.018
-			resolved["terrain_blocked"] = not Support.clear_segment(origin, contact, str(payload.item_id))
+			_check_sight(resolved,origin,contact,payload.item_id,payload.item_id)
 	else:
 		var reach: float = Grips.PROFILES[key].range if command == "grip.throw" else SANDBOX_DROP_DISTANCE_M
 		var dynamic: bool = Support.Movement.earth_floor.rigid_items
@@ -68,6 +69,17 @@ func _earth_grip_context(command: String, payload: Dictionary, context: Dictiona
 			return context
 		pose = PlayableStateCodec.transform_from_dto(landing.details.transform)
 		pose.origin.y = origin.y
+		# Keep the open lid and the line of sight to its contents clear.
+		# Drop beside the player even if the item came from the backpack.
+		var opened: String = _open_containers.get(actor,"")
+		if dynamic and command == "item.drop" and (external_drop or opened.begins_with(Station.PREFIX)):
+			var forward := (pose.origin-origin).normalized()
+			var side := forward.cross(Vector3.UP)
+			for sign_x in [-1,1]:
+				var point: Vector3 = origin + forward*0.4 + side*sign_x*0.88
+				if Support.clear_segment(origin,point):
+					pose.origin = point
+					break
 		resolved["terrain_blocked"] = not Support.clear_segment(origin, pose.origin)
 		if dynamic:
 			resolved["physical_release"] = PlayableStateCodec.create_transform_dto(pose)
@@ -78,6 +90,16 @@ func _earth_grip_context(command: String, payload: Dictionary, context: Dictiona
 			return resolved
 	resolved["terrain_y"] = pose.origin.y
 	return resolved
+
+
+# The worker cannot raycast. Identify exactly which target M3 tested, so
+# the fallback sphere at an old release pose cannot occlude it a second time.
+func _check_sight(context: Dictionary, eye: Vector3, point: Vector3, exclude: String, id: String) -> void:
+	var soil = Support.Movement.earth_floor
+	var clear := Support.clear_segment(eye,point,exclude)
+	context["terrain_blocked"] = not clear
+	if clear and soil.rigid_items and soil.item_line_clear.is_valid():
+		context["earth_clear_id"] = id
 
 
 func setup(owner: String, epoch: int, options: Dictionary = {}) -> Dictionary:

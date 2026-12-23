@@ -554,7 +554,7 @@ func _validate_world_item_interaction(item: Dictionary, authority_context: Dicti
 	var closest_point := origin + view_direction * projected_distance
 	if target.distance_to(closest_point) > SANDBOX_TARGET_RAY_TOLERANCE_M:
 		return _failure("ITEM_NOT_VISIBLE_TO_PLAYER")
-	if _has_world_item_occluder(String(item.get("item_id", "")), origin, target):
+	if authority_context.get("earth_clear_id") != item.get("item_id") and _has_world_item_occluder(String(item.get("item_id", "")), origin, target):
 		return _failure("ITEM_INTERACTION_OCCLUDED")
 	return _success({"distance_m":distance,"visibility":"SERVER_WORLD_ITEM_RAY"})
 
