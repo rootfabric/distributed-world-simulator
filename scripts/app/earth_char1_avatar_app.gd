@@ -396,7 +396,7 @@ func _advance_cruise(delta: float) -> void:
 	var dt := minf(delta,.1)
 	# Ramp up, then brake continuously down to walking speed. Use the same
 	# camera travel and frame crossing as manual flight, including the last metre.
-	_cruise_speed = minf(minf(_cruise_speed+dt*1500000.,FreeCamera.MAX_SPEED),maxf(1.,distance*.85))
+	_cruise_speed = minf(minf(_cruise_speed+dt*1500000.,FreeCamera.CRUISE_LIMIT),maxf(1.,distance*.85))
 	var stride := remaining.limit_length(_cruise_speed*dt)
 	var local := _flight.basis.transposed()*stride
 	_flight.travel(Vector3(local.x,local.y,-local.z))

@@ -173,7 +173,11 @@ func refresh(identity: String, seam: Dictionary, peer: String, item: String,
 	_location.add_theme_color_override("font_color", SAND if flight else MINT)
 	_reticle.visible = not flight and not third_person and not _moon_at_center
 	if flight:
-		_location.text = "Наблюдатель   ·   %s/с   ·   Высота %s" % [_metres(cruise_speed if cruising else speed), _metres(altitude)]
+		var selected := cruise_speed if cruising else speed
+		var speed_text := _metres(selected) + "/с"
+		if selected >= preload("earth_mvp_free_camera.gd").MAX_SPEED:
+			speed_text = "1 c  (%.3f км/с)" % (selected / 1000.)
+		_location.text = "Наблюдатель   ·   %s   ·   Высота %s" % [speed_text, _metres(altitude)]
 		_location.text += "   ·   Луна" if lunar else "   ·   Земля"
 		if magnification > 1.:
 			_location.text += "   ·   ×%d" % int(magnification)
