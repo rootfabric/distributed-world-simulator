@@ -1,0 +1,3532 @@
+{
+  "head": "2f46e67a9e44b3829ae5d0a66194a4ce151bd81f",
+  "session": "earth-pair-df30c9b54a",
+  "passed": true,
+  "server_timing_us": {
+    "drive": {
+      "count": 838,
+      "max": 1392,
+      "sum": 177783
+    },
+    "drive_with_send": {
+      "count": 838,
+      "max": 4463,
+      "sum": 859677
+    },
+    "hit": {
+      "count": 1,
+      "max": 5242,
+      "sum": 5242
+    },
+    "hit_with_send": {
+      "count": 1,
+      "max": 7409,
+      "sum": 7409
+    },
+    "idle": {
+      "count": 3121,
+      "max": 71,
+      "sum": 31102
+    },
+    "idle_with_send": {
+      "count": 3121,
+      "max": 3292,
+      "sum": 143095
+    }
+  },
+  "summary": {
+    "a": {
+      "first_us": 5310,
+      "echo_us": 266617,
+      "applied_us": 108000.0,
+      "replay_both_us": 3926,
+      "bodies": 3,
+      "broken": 2,
+      "builds": 5,
+      "travel_m": 38.999912755299945,
+      "rebases": 1,
+      "dropped": 51
+    },
+    "b": {
+      "first_us": 6067,
+      "echo_us": 300010,
+      "applied_us": 106000.0,
+      "replay_both_us": 4061,
+      "bodies": 3,
+      "broken": 2,
+      "builds": 5,
+      "travel_m": 39.38680210285756,
+      "rebases": 1,
+      "dropped": 48
+    }
+  },
+  "events": [
+    {
+      "event": "vehicle",
+      "tick": 1,
+      "time_ms": 1797999857887,
+      "role": "B",
+      "pid": 23188,
+      "id": "earth/buggy/1",
+      "region": "A",
+      "driver": "",
+      "epoch": 1,
+      "seq": 0,
+      "x": -9299219.419759428,
+      "z": -542940.5857091742,
+      "heading": 9.86486515364309e-07,
+      "speed": 0.0,
+      "charge": 1440000.0,
+      "revision": 0,
+      "groups": 1,
+      "crossings": 0,
+      "collision": 0
+    },
+    {
+      "event": "vehicle",
+      "tick": 1,
+      "time_ms": 1797999857887,
+      "role": "B",
+      "pid": 23188,
+      "id": "earth/buggy/2",
+      "region": "A",
+      "driver": "",
+      "epoch": 1,
+      "seq": 0,
+      "x": -9299208.386127818,
+      "z": -542940.5857091742,
+      "heading": -3.141592653589793,
+      "speed": 0.0,
+      "charge": 1440000.0,
+      "revision": 0,
+      "groups": 1,
+      "crossings": 0,
+      "collision": 0
+    },
+    {
+      "event": "vehicle",
+      "tick": 519,
+      "time_ms": 1797999909764,
+      "role": "A",
+      "pid": 20036,
+      "id": "earth/buggy/1",
+      "region": "B",
+      "driver": "a",
+      "epoch": 2,
+      "seq": 0,
+      "x": -9299219.419759428,
+      "z": -542940.5857091742,
+      "heading": 9.86486515364309e-07,
+      "speed": 0.0,
+      "charge": 1440000.0,
+      "revision": 0,
+      "groups": 1,
+      "crossings": 1,
+      "collision": 0
+    },
+    {
+      "event": "vehicle",
+      "tick": 519,
+      "time_ms": 1797999909764,
+      "role": "A",
+      "pid": 20036,
+      "id": "earth/buggy/2",
+      "region": "B",
+      "driver": "b",
+      "epoch": 2,
+      "seq": 0,
+      "x": -9299208.386127818,
+      "z": -542940.5857091742,
+      "heading": -3.141592653589793,
+      "speed": 0.0,
+      "charge": 1440000.0,
+      "revision": 0,
+      "groups": 1,
+      "crossings": 1,
+      "collision": 0
+    },
+    {
+      "event": "vehicle",
+      "tick": 554,
+      "time_ms": 1797999913262,
+      "role": "A",
+      "pid": 20036,
+      "id": "earth/buggy/1",
+      "region": "B",
+      "driver": "a",
+      "epoch": 2,
+      "seq": 159,
+      "x": -9299215.278386442,
+      "z": -542940.5857114493,
+      "heading": 2.4595083669698674e-07,
+      "speed": -1.1445074006337457,
+      "charge": 1426320.0,
+      "revision": 2,
+      "groups": 3,
+      "crossings": 1,
+      "collision": 1
+    },
+    {
+      "event": "vehicle",
+      "tick": 554,
+      "time_ms": 1797999913262,
+      "role": "A",
+      "pid": 20036,
+      "id": "earth/buggy/2",
+      "region": "B",
+      "driver": "b",
+      "epoch": 2,
+      "seq": 114,
+      "x": -9299212.274521684,
+      "z": -542940.5857079567,
+      "heading": -3.1415919582875245,
+      "speed": -1.2831759200446071,
+      "charge": 1426800.0,
+      "revision": 2,
+      "groups": 3,
+      "crossings": 1,
+      "collision": 1
+    },
+    {
+      "event": "vehicle",
+      "tick": 659,
+      "time_ms": 1797999923758,
+      "role": "A",
+      "pid": 20036,
+      "id": "earth/buggy/1",
+      "region": "B",
+      "driver": "",
+      "epoch": 3,
+      "seq": 0,
+      "x": -9299262.4508264,
+      "z": -542940.5855207,
+      "heading": 8.68107e-06,
+      "speed": 0.0,
+      "charge": 1338720.0,
+      "revision": 2,
+      "groups": 3,
+      "crossings": 1,
+      "collision": 1
+    },
+    {
+      "event": "vehicle",
+      "tick": 659,
+      "time_ms": 1797999923759,
+      "role": "A",
+      "pid": 20036,
+      "id": "earth/buggy/2",
+      "region": "B",
+      "driver": "",
+      "epoch": 3,
+      "seq": 0,
+      "x": -9299164.9281813,
+      "z": -542940.5857088,
+      "heading": -3.14159265359,
+      "speed": 0.0,
+      "charge": 1338720.0,
+      "revision": 2,
+      "groups": 3,
+      "crossings": 1,
+      "collision": 1
+    }
+  ],
+  "stages": [
+    {
+      "stage": "spawn_duel",
+      "cars": {
+        "a": [
+          {
+            "vehicle": "earth/buggy/1",
+            "crash": {},
+            "replay_us": 0,
+            "travel_m": 3.720574215407081e-08,
+            "landed": 0.0,
+            "impact_wall_us": 0,
+            "contact_us": 0,
+            "groups": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "driver": "",
+            "mine": false,
+            "epoch": 1,
+            "seq": 0,
+            "ack": 0,
+            "serial": 86,
+            "shown": {
+              "x": -9299219.4197594,
+              "z": -542940.5857092,
+              "h": 9.8649e-07,
+              "s": 0.0,
+              "side": 0.0,
+              "r": 0.0,
+              "spin": 0.0,
+              "q": 1440000.0,
+              "w": 0.0,
+              "lock": 0.0
+            },
+            "server": {
+              "x": -9299219.4197594,
+              "z": -542940.5857092,
+              "h": 9.8649e-07,
+              "s": 0.0,
+              "side": 0.0,
+              "r": 0.0,
+              "spin": 0.0,
+              "q": 1440000.0,
+              "w": 0.0,
+              "lock": 0.0
+            },
+            "region": "A",
+            "crossings": 0.0,
+            "damage": 0,
+            "bodies": 1,
+            "wheels": 4,
+            "broken": 0,
+            "usable": true,
+            "builds": 1,
+            "steps": 0,
+            "rider": false,
+            "cabin": false,
+            "dropped": 0,
+            "delay": 70,
+            "rebases": 0,
+            "max_step": 0.0,
+            "max_gap": 0,
+            "visual_us": -1,
+            "local_us": -1,
+            "ack_us": -1,
+            "note": "",
+            "rejects": 0.0
+          },
+          {
+            "vehicle": "earth/buggy/2",
+            "crash": {},
+            "replay_us": 0,
+            "travel_m": 3.062651942239359e-08,
+            "landed": 0.0,
+            "impact_wall_us": 0,
+            "contact_us": 0,
+            "groups": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "driver": "",
+            "mine": false,
+            "epoch": 1,
+            "seq": 0,
+            "ack": 0,
+            "serial": 86,
+            "shown": {
+              "x": -9299208.3861278,
+              "z": -542940.5857092,
+              "h": -3.14159265359,
+              "s": 0.0,
+              "side": 0.0,
+              "r": 0.0,
+              "spin": 0.0,
+              "q": 1440000.0,
+              "w": 0.0,
+              "lock": 0.0
+            },
+            "server": {
+              "x": -9299208.3861278,
+              "z": -542940.5857092,
+              "h": -3.14159265359,
+              "s": 0.0,
+              "side": 0.0,
+              "r": 0.0,
+              "spin": 0.0,
+              "q": 1440000.0,
+              "w": 0.0,
+              "lock": 0.0
+            },
+            "region": "A",
+            "crossings": 0.0,
+            "damage": 0,
+            "bodies": 1,
+            "wheels": 4,
+            "broken": 0,
+            "usable": true,
+            "builds": 1,
+            "steps": 0,
+            "rider": false,
+            "cabin": false,
+            "dropped": 0,
+            "delay": 70,
+            "rebases": 0,
+            "max_step": 0.0,
+            "max_gap": 0,
+            "visual_us": -1,
+            "local_us": -1,
+            "ack_us": -1,
+            "note": "",
+            "rejects": 0.0
+          }
+        ],
+        "b": [
+          {
+            "vehicle": "earth/buggy/1",
+            "crash": {},
+            "replay_us": 0,
+            "travel_m": 3.720574215407081e-08,
+            "landed": 0.0,
+            "impact_wall_us": 0,
+            "contact_us": 0,
+            "groups": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "driver": "",
+            "mine": false,
+            "epoch": 1,
+            "seq": 0,
+            "ack": 0,
+            "serial": 87,
+            "shown": {
+              "x": -9299219.4197594,
+              "z": -542940.5857092,
+              "h": 9.8649e-07,
+              "s": 0.0,
+              "side": 0.0,
+              "r": 0.0,
+              "spin": 0.0,
+              "q": 1440000.0,
+              "w": 0.0,
+              "lock": 0.0
+            },
+            "server": {
+              "x": -9299219.4197594,
+              "z": -542940.5857092,
+              "h": 9.8649e-07,
+              "s": 0.0,
+              "side": 0.0,
+              "r": 0.0,
+              "spin": 0.0,
+              "q": 1440000.0,
+              "w": 0.0,
+              "lock": 0.0
+            },
+            "region": "A",
+            "crossings": 0.0,
+            "damage": 0,
+            "bodies": 1,
+            "wheels": 4,
+            "broken": 0,
+            "usable": true,
+            "builds": 1,
+            "steps": 0,
+            "rider": false,
+            "cabin": false,
+            "dropped": 0,
+            "delay": 70,
+            "rebases": 0,
+            "max_step": 0.0,
+            "max_gap": 0,
+            "visual_us": -1,
+            "local_us": -1,
+            "ack_us": -1,
+            "note": "",
+            "rejects": 0.0
+          },
+          {
+            "vehicle": "earth/buggy/2",
+            "crash": {},
+            "replay_us": 0,
+            "travel_m": 3.062651942239359e-08,
+            "landed": 0.0,
+            "impact_wall_us": 0,
+            "contact_us": 0,
+            "groups": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "driver": "",
+            "mine": false,
+            "epoch": 1,
+            "seq": 0,
+            "ack": 0,
+            "serial": 87,
+            "shown": {
+              "x": -9299208.3861278,
+              "z": -542940.5857092,
+              "h": -3.14159265359,
+              "s": 0.0,
+              "side": 0.0,
+              "r": 0.0,
+              "spin": 0.0,
+              "q": 1440000.0,
+              "w": 0.0,
+              "lock": 0.0
+            },
+            "server": {
+              "x": -9299208.3861278,
+              "z": -542940.5857092,
+              "h": -3.14159265359,
+              "s": 0.0,
+              "side": 0.0,
+              "r": 0.0,
+              "spin": 0.0,
+              "q": 1440000.0,
+              "w": 0.0,
+              "lock": 0.0
+            },
+            "region": "A",
+            "crossings": 0.0,
+            "damage": 0,
+            "bodies": 1,
+            "wheels": 4,
+            "broken": 0,
+            "usable": true,
+            "builds": 1,
+            "steps": 0,
+            "rider": false,
+            "cabin": false,
+            "dropped": 0,
+            "delay": 70,
+            "rebases": 0,
+            "max_step": 0.0,
+            "max_gap": 0,
+            "visual_us": -1,
+            "local_us": -1,
+            "ack_us": -1,
+            "note": "",
+            "rejects": 0.0
+          }
+        ]
+      },
+      "players": {
+        "a": {
+          "x": -9299219.419759428,
+          "y": 0.0,
+          "z": -542942.4357091741
+        },
+        "b": {
+          "x": -9299208.386127818,
+          "y": 0.0,
+          "z": -542942.4357091741
+        }
+      }
+    },
+    {
+      "stage": "drivers",
+      "cars": {
+        "a": [
+          {
+            "vehicle": "earth/buggy/1",
+            "crash": {},
+            "replay_us": 0,
+            "travel_m": 0.0,
+            "landed": 0.0,
+            "impact_wall_us": 0,
+            "contact_us": 0,
+            "groups": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "driver": "a",
+            "mine": true,
+            "epoch": 2,
+            "seq": 77,
+            "ack": 60,
+            "serial": 166,
+            "shown": {
+              "h": 9.86486515364309e-07,
+              "lock": 0.0,
+              "q": 1440000.0,
+              "r": 0.0,
+              "s": 0.0,
+              "side": 0.0,
+              "spin": 0.0,
+              "w": 0.0,
+              "x": -9299219.419759428,
+              "z": -542940.5857091742
+            },
+            "server": {
+              "x": -9299219.4197594,
+              "z": -542940.5857092,
+              "h": 9.8649e-07,
+              "s": 0.0,
+              "side": 0.0,
+              "r": 0.0,
+              "spin": 0.0,
+              "q": 1440000.0,
+              "w": 0.0,
+              "lock": 0.0
+            },
+            "region": "B",
+            "crossings": 1.0,
+            "damage": 0,
+            "bodies": 1,
+            "wheels": 4,
+            "broken": 0,
+            "usable": true,
+            "builds": 1,
+            "steps": 0,
+            "rider": true,
+            "cabin": false,
+            "dropped": 5,
+            "delay": 70,
+            "rebases": 0,
+            "max_step": 0.0,
+            "max_gap": 21,
+            "visual_us": -1,
+            "local_us": -1,
+            "ack_us": -1,
+            "note": "",
+            "rejects": 0.0
+          },
+          {
+            "vehicle": "earth/buggy/2",
+            "crash": {},
+            "replay_us": 0,
+            "travel_m": 3.062651942239359e-08,
+            "landed": 0.0,
+            "impact_wall_us": 0,
+            "contact_us": 0,
+            "groups": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "driver": "b",
+            "mine": false,
+            "epoch": 2,
+            "seq": 0,
+            "ack": 15,
+            "serial": 166,
+            "shown": {
+              "x": -9299208.3861278,
+              "z": -542940.5857092,
+              "h": -3.14159265359,
+              "s": 0.0,
+              "side": 0.0,
+              "r": 0.0,
+              "spin": 0.0,
+              "q": 1440000.0,
+              "w": 0.0,
+              "lock": 0.0
+            },
+            "server": {
+              "x": -9299208.3861278,
+              "z": -542940.5857092,
+              "h": -3.14159265359,
+              "s": 0.0,
+              "side": 0.0,
+              "r": 0.0,
+              "spin": 0.0,
+              "q": 1440000.0,
+              "w": 0.0,
+              "lock": 0.0
+            },
+            "region": "B",
+            "crossings": 1.0,
+            "damage": 0,
+            "bodies": 1,
+            "wheels": 4,
+            "broken": 0,
+            "usable": true,
+            "builds": 1,
+            "steps": 0,
+            "rider": true,
+            "cabin": false,
+            "dropped": 0,
+            "delay": 70,
+            "rebases": 0,
+            "max_step": 3.062651942239359e-08,
+            "max_gap": 21,
+            "visual_us": -1,
+            "local_us": -1,
+            "ack_us": -1,
+            "note": "",
+            "rejects": 0.0
+          }
+        ],
+        "b": [
+          {
+            "vehicle": "earth/buggy/1",
+            "crash": {},
+            "replay_us": 0,
+            "travel_m": 3.720574215407081e-08,
+            "landed": 0.0,
+            "impact_wall_us": 0,
+            "contact_us": 0,
+            "groups": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "driver": "a",
+            "mine": false,
+            "epoch": 2,
+            "seq": 0,
+            "ack": 60,
+            "serial": 167,
+            "shown": {
+              "x": -9299219.4197594,
+              "z": -542940.5857092,
+              "h": 9.8649e-07,
+              "s": 0.0,
+              "side": 0.0,
+              "r": 0.0,
+              "spin": 0.0,
+              "q": 1440000.0,
+              "w": 0.0,
+              "lock": 0.0
+            },
+            "server": {
+              "x": -9299219.4197594,
+              "z": -542940.5857092,
+              "h": 9.8649e-07,
+              "s": 0.0,
+              "side": 0.0,
+              "r": 0.0,
+              "spin": 0.0,
+              "q": 1440000.0,
+              "w": 0.0,
+              "lock": 0.0
+            },
+            "region": "B",
+            "crossings": 1.0,
+            "damage": 0,
+            "bodies": 1,
+            "wheels": 4,
+            "broken": 0,
+            "usable": true,
+            "builds": 1,
+            "steps": 0,
+            "rider": true,
+            "cabin": false,
+            "dropped": 0,
+            "delay": 70,
+            "rebases": 0,
+            "max_step": 3.720574215407081e-08,
+            "max_gap": 21,
+            "visual_us": -1,
+            "local_us": -1,
+            "ack_us": -1,
+            "note": "",
+            "rejects": 0.0
+          },
+          {
+            "vehicle": "earth/buggy/2",
+            "crash": {},
+            "replay_us": 0,
+            "travel_m": 0.0,
+            "landed": 0.0,
+            "impact_wall_us": 0,
+            "contact_us": 0,
+            "groups": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "driver": "b",
+            "mine": true,
+            "epoch": 2,
+            "seq": 34,
+            "ack": 15,
+            "serial": 167,
+            "shown": {
+              "h": -3.141592653589793,
+              "lock": 0.0,
+              "q": 1440000.0,
+              "r": 0.0,
+              "s": 0.0,
+              "side": 0.0,
+              "spin": 0.0,
+              "w": 0.0,
+              "x": -9299208.386127818,
+              "z": -542940.5857091742
+            },
+            "server": {
+              "x": -9299208.3861278,
+              "z": -542940.5857092,
+              "h": -3.14159265359,
+              "s": 0.0,
+              "side": 0.0,
+              "r": 0.0,
+              "spin": 0.0,
+              "q": 1440000.0,
+              "w": 0.0,
+              "lock": 0.0
+            },
+            "region": "B",
+            "crossings": 1.0,
+            "damage": 0,
+            "bodies": 1,
+            "wheels": 4,
+            "broken": 0,
+            "usable": true,
+            "builds": 1,
+            "steps": 0,
+            "rider": true,
+            "cabin": false,
+            "dropped": 2,
+            "delay": 70,
+            "rebases": 0,
+            "max_step": 0.0,
+            "max_gap": 1529,
+            "visual_us": -1,
+            "local_us": -1,
+            "ack_us": -1,
+            "note": "",
+            "rejects": 0.0
+          }
+        ]
+      },
+      "players": {
+        "a": {
+          "x": -9299219.419677734,
+          "y": 0.0,
+          "z": -542940.5856933594
+        },
+        "b": {
+          "x": -9299208.386230469,
+          "y": 0.0,
+          "z": -542940.5856933594
+        }
+      }
+    },
+    {
+      "stage": "impact",
+      "cars": {
+        "a": [
+          {
+            "vehicle": "earth/buggy/1",
+            "crash": {
+              "closing": 13.548137826046572,
+              "drivers": [
+                "a",
+                "b"
+              ],
+              "energy": 16568.607240309688,
+              "id": 1.0,
+              "impulse": 2982.7890511857368,
+              "parts": [
+                11.0,
+                11.0
+              ],
+              "seq": [
+                158.0,
+                113.0
+              ],
+              "tick": 3323.0,
+              "wall_us": 1797999913240000.0
+            },
+            "replay_us": 2297,
+            "travel_m": 3.362883138797625,
+            "landed": 2.0,
+            "impact_wall_us": 1797999913348000,
+            "contact_us": 3846,
+            "groups": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              11,
+              0,
+              0,
+              0,
+              0,
+              0,
+              5,
+              0,
+              0,
+              0,
+              0
+            ],
+            "driver": "a",
+            "mine": true,
+            "epoch": 2,
+            "seq": 256,
+            "ack": 240,
+            "serial": 290,
+            "shown": {
+              "h": 3.2300049407352766e-07,
+              "lock": 0.0,
+              "q": 1426080.0,
+              "r": 0.0,
+              "s": 0.0,
+              "side": 0.0,
+              "spin": -1.4931117584838325,
+              "w": 0.0,
+              "x": -9299215.709278058,
+              "z": -542940.5857113389
+            },
+            "server": {
+              "x": -9299215.7092781,
+              "z": -542940.5857113,
+              "h": 3.23e-07,
+              "s": 0.0,
+              "side": 0.0,
+              "r": 0.0,
+              "spin": -1.4931118,
+              "q": 1426080.0,
+              "w": 0.0,
+              "lock": 0.0
+            },
+            "region": "B",
+            "crossings": 1.0,
+            "damage": 2,
+            "bodies": 3,
+            "wheels": 4,
+            "broken": 2,
+            "usable": true,
+            "builds": 5,
+            "steps": 100,
+            "rider": true,
+            "cabin": false,
+            "dropped": 17,
+            "delay": 70,
+            "rebases": 1,
+            "max_step": 0.2180475944817896,
+            "max_gap": 134,
+            "visual_us": 5310,
+            "local_us": 150,
+            "ack_us": 266617,
+            "note": "Удар   16.6 кДж   •   13.5 м/с",
+            "rejects": 0.0
+          },
+          {
+            "vehicle": "earth/buggy/2",
+            "crash": {
+              "closing": 13.548137826046572,
+              "drivers": [
+                "a",
+                "b"
+              ],
+              "energy": 16568.607240309688,
+              "id": 1.0,
+              "impulse": 2982.7890511857368,
+              "parts": [
+                11.0,
+                11.0
+              ],
+              "seq": [
+                158.0,
+                113.0
+              ],
+              "tick": 3323.0,
+              "wall_us": 1797999913240000.0
+            },
+            "replay_us": 1629,
+            "travel_m": 3.0785889929174766,
+            "landed": 2.0,
+            "impact_wall_us": 1797999913350000,
+            "contact_us": 3846,
+            "groups": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              11,
+              0,
+              0,
+              0,
+              0,
+              0,
+              5,
+              0,
+              0,
+              0,
+              0
+            ],
+            "driver": "b",
+            "mine": false,
+            "epoch": 2,
+            "seq": 0,
+            "ack": 196,
+            "serial": 290,
+            "shown": {
+              "x": -9299211.7829295,
+              "z": -542940.5857082,
+              "h": -3.14159204619,
+              "s": 0.0,
+              "side": 0.0,
+              "r": 0.0,
+              "spin": -0.8395622,
+              "q": 1426080.0,
+              "w": 0.0,
+              "lock": 0.0
+            },
+            "server": {
+              "x": -9299211.7829295,
+              "z": -542940.5857082,
+              "h": -3.14159204619,
+              "s": 0.0,
+              "side": 0.0,
+              "r": 0.0,
+              "spin": -0.8395622,
+              "q": 1426080.0,
+              "w": 0.0,
+              "lock": 0.0
+            },
+            "region": "B",
+            "crossings": 1.0,
+            "damage": 2,
+            "bodies": 3,
+            "wheels": 4,
+            "broken": 2,
+            "usable": true,
+            "builds": 5,
+            "steps": 0,
+            "rider": true,
+            "cabin": false,
+            "dropped": 0,
+            "delay": 70,
+            "rebases": 0,
+            "max_step": 0.342261788220494,
+            "max_gap": 133,
+            "visual_us": -1,
+            "local_us": -1,
+            "ack_us": -1,
+            "note": "Удар   16.6 кДж   •   13.5 м/с",
+            "rejects": 0.0
+          }
+        ],
+        "b": [
+          {
+            "vehicle": "earth/buggy/1",
+            "crash": {
+              "closing": 13.548137826046572,
+              "drivers": [
+                "a",
+                "b"
+              ],
+              "energy": 16568.607240309688,
+              "id": 1.0,
+              "impulse": 2982.7890511857368,
+              "parts": [
+                11.0,
+                11.0
+              ],
+              "seq": [
+                158.0,
+                113.0
+              ],
+              "tick": 3323.0,
+              "wall_us": 1797999913240000.0
+            },
+            "replay_us": 2166,
+            "travel_m": 3.362883101811021,
+            "landed": 2.0,
+            "impact_wall_us": 1797999913344000,
+            "contact_us": 3846,
+            "groups": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              11,
+              0,
+              0,
+              0,
+              0,
+              0,
+              5,
+              0,
+              0,
+              0,
+              0
+            ],
+            "driver": "a",
+            "mine": false,
+            "epoch": 2,
+            "seq": 0,
+            "ack": 240,
+            "serial": 291,
+            "shown": {
+              "x": -9299215.7092781,
+              "z": -542940.5857113,
+              "h": 3.23e-07,
+              "s": 0.0,
+              "side": 0.0,
+              "r": 0.0,
+              "spin": -1.4931118,
+              "q": 1426080.0,
+              "w": 0.0,
+              "lock": 0.0
+            },
+            "server": {
+              "x": -9299215.7092781,
+              "z": -542940.5857113,
+              "h": 3.23e-07,
+              "s": 0.0,
+              "side": 0.0,
+              "r": 0.0,
+              "spin": -1.4931118,
+              "q": 1426080.0,
+              "w": 0.0,
+              "lock": 0.0
+            },
+            "region": "B",
+            "crossings": 1.0,
+            "damage": 2,
+            "bodies": 3,
+            "wheels": 4,
+            "broken": 2,
+            "usable": true,
+            "builds": 5,
+            "steps": 0,
+            "rider": true,
+            "cabin": false,
+            "dropped": 0,
+            "delay": 70,
+            "rebases": 0,
+            "max_step": 3.05917279592974,
+            "max_gap": 136,
+            "visual_us": -1,
+            "local_us": -1,
+            "ack_us": -1,
+            "note": "Удар   16.6 кДж   •   13.5 м/с",
+            "rejects": 0.0
+          },
+          {
+            "vehicle": "earth/buggy/2",
+            "crash": {
+              "closing": 13.548137826046572,
+              "drivers": [
+                "a",
+                "b"
+              ],
+              "energy": 16568.607240309688,
+              "id": 1.0,
+              "impulse": 2982.7890511857368,
+              "parts": [
+                11.0,
+                11.0
+              ],
+              "seq": [
+                158.0,
+                113.0
+              ],
+              "tick": 3323.0,
+              "wall_us": 1797999913240000.0
+            },
+            "replay_us": 1895,
+            "travel_m": 3.078588992963115,
+            "landed": 2.0,
+            "impact_wall_us": 1797999913346000,
+            "contact_us": 3846,
+            "groups": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              11,
+              0,
+              0,
+              0,
+              0,
+              0,
+              5,
+              0,
+              0,
+              0,
+              0
+            ],
+            "driver": "b",
+            "mine": true,
+            "epoch": 2,
+            "seq": 213,
+            "ack": 196,
+            "serial": 291,
+            "shown": {
+              "h": -3.1415920461913225,
+              "lock": 0.0,
+              "q": 1426080.0,
+              "r": 0.0,
+              "s": 0.0,
+              "side": 0.0,
+              "spin": -0.8395622215494252,
+              "w": 0.0,
+              "x": -9299211.7829295,
+              "z": -542940.5857082467
+            },
+            "server": {
+              "x": -9299211.7829295,
+              "z": -542940.5857082,
+              "h": -3.14159204619,
+              "s": 0.0,
+              "side": 0.0,
+              "r": 0.0,
+              "spin": -0.8395622,
+              "q": 1426080.0,
+              "w": 0.0,
+              "lock": 0.0
+            },
+            "region": "B",
+            "crossings": 1.0,
+            "damage": 2,
+            "bodies": 3,
+            "wheels": 4,
+            "broken": 2,
+            "usable": true,
+            "builds": 5,
+            "steps": 101,
+            "rider": true,
+            "cabin": false,
+            "dropped": 14,
+            "delay": 70,
+            "rebases": 1,
+            "max_step": 0.278836724623355,
+            "max_gap": 1529,
+            "visual_us": 6067,
+            "local_us": 158,
+            "ack_us": 300010,
+            "note": "Удар   16.6 кДж   •   13.5 м/с",
+            "rejects": 0.0
+          }
+        ]
+      },
+      "players": {
+        "a": {
+          "x": -9299215.709228516,
+          "y": 0.0,
+          "z": -542940.5856933594
+        },
+        "b": {
+          "x": -9299211.782958984,
+          "y": 0.0,
+          "z": -542940.5856933594
+        }
+      }
+    },
+    {
+      "stage": "travel",
+      "cars": {
+        "a": [
+          {
+            "vehicle": "earth/buggy/1",
+            "crash": {
+              "closing": 13.548137826046572,
+              "drivers": [
+                "a",
+                "b"
+              ],
+              "energy": 16568.607240309688,
+              "id": 1.0,
+              "impulse": 2982.7890511857368,
+              "parts": [
+                11.0,
+                11.0
+              ],
+              "seq": [
+                158.0,
+                113.0
+              ],
+              "tick": 3323.0,
+              "wall_us": 1797999913240000.0
+            },
+            "replay_us": 2297,
+            "travel_m": 38.999912755299945,
+            "landed": 2.0,
+            "impact_wall_us": 1797999913348000,
+            "contact_us": 3846,
+            "groups": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              11,
+              0,
+              0,
+              0,
+              0,
+              0,
+              5,
+              0,
+              0,
+              0,
+              0
+            ],
+            "driver": "a",
+            "mine": true,
+            "epoch": 2,
+            "seq": 773,
+            "ack": 756,
+            "serial": 634,
+            "shown": {
+              "h": 8.681065869984528e-06,
+              "lock": 0.0,
+              "q": 1338720.0,
+              "r": 0.0,
+              "s": 0.0,
+              "side": 0.0,
+              "spin": 1.6448462374997794,
+              "w": 0.0,
+              "x": -9299262.450826446,
+              "z": -542940.5855206517
+            },
+            "server": {
+              "x": -9299262.4508264,
+              "z": -542940.5855207,
+              "h": 8.68107e-06,
+              "s": 0.0,
+              "side": 0.0,
+              "r": 0.0,
+              "spin": 1.6448462,
+              "q": 1338720.0,
+              "w": 0.0,
+              "lock": 0.0
+            },
+            "region": "B",
+            "crossings": 1.0,
+            "damage": 2,
+            "bodies": 3,
+            "wheels": 4,
+            "broken": 2,
+            "usable": true,
+            "builds": 5,
+            "steps": 512,
+            "rider": true,
+            "cabin": false,
+            "dropped": 51,
+            "delay": 70,
+            "rebases": 1,
+            "max_step": 0.2180475944817896,
+            "max_gap": 134,
+            "visual_us": 5310,
+            "local_us": 150,
+            "ack_us": 266617,
+            "note": "Удар   16.6 кДж   •   13.5 м/с",
+            "rejects": 0.0
+          },
+          {
+            "vehicle": "earth/buggy/2",
+            "crash": {
+              "closing": 13.548137826046572,
+              "drivers": [
+                "a",
+                "b"
+              ],
+              "energy": 16568.607240309688,
+              "id": 1.0,
+              "impulse": 2982.7890511857368,
+              "parts": [
+                11.0,
+                11.0
+              ],
+              "seq": [
+                158.0,
+                113.0
+              ],
+              "tick": 3323.0,
+              "wall_us": 1797999913240000.0
+            },
+            "replay_us": 1629,
+            "travel_m": 39.386802144851536,
+            "landed": 2.0,
+            "impact_wall_us": 1797999913350000,
+            "contact_us": 3846,
+            "groups": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              11,
+              0,
+              0,
+              0,
+              0,
+              0,
+              5,
+              0,
+              0,
+              0,
+              0
+            ],
+            "driver": "b",
+            "mine": false,
+            "epoch": 2,
+            "seq": 0,
+            "ack": 711,
+            "serial": 634,
+            "shown": {
+              "x": -9299164.9281813,
+              "z": -542940.5857088,
+              "h": -3.14159265359,
+              "s": 0.0,
+              "side": 0.0,
+              "r": 0.0,
+              "spin": 2.5342465,
+              "q": 1338720.0,
+              "w": 0.0,
+              "lock": 0.0
+            },
+            "server": {
+              "x": -9299164.9281813,
+              "z": -542940.5857088,
+              "h": -3.14159265359,
+              "s": 0.0,
+              "side": 0.0,
+              "r": 0.0,
+              "spin": 2.5342465,
+              "q": 1338720.0,
+              "w": 0.0,
+              "lock": 0.0
+            },
+            "region": "B",
+            "crossings": 1.0,
+            "damage": 2,
+            "bodies": 3,
+            "wheels": 4,
+            "broken": 2,
+            "usable": true,
+            "builds": 5,
+            "steps": 0,
+            "rider": true,
+            "cabin": false,
+            "dropped": 0,
+            "delay": 70,
+            "rebases": 0,
+            "max_step": 0.342261788220494,
+            "max_gap": 133,
+            "visual_us": -1,
+            "local_us": -1,
+            "ack_us": -1,
+            "note": "Удар   16.6 кДж   •   13.5 м/с",
+            "rejects": 0.0
+          }
+        ],
+        "b": [
+          {
+            "vehicle": "earth/buggy/1",
+            "crash": {
+              "closing": 13.548137826046572,
+              "drivers": [
+                "a",
+                "b"
+              ],
+              "energy": 16568.607240309688,
+              "id": 1.0,
+              "impulse": 2982.7890511857368,
+              "parts": [
+                11.0,
+                11.0
+              ],
+              "seq": [
+                158.0,
+                113.0
+              ],
+              "tick": 3323.0,
+              "wall_us": 1797999913240000.0
+            },
+            "replay_us": 2166,
+            "travel_m": 38.99991271475824,
+            "landed": 2.0,
+            "impact_wall_us": 1797999913344000,
+            "contact_us": 3846,
+            "groups": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              11,
+              0,
+              0,
+              0,
+              0,
+              0,
+              5,
+              0,
+              0,
+              0,
+              0
+            ],
+            "driver": "a",
+            "mine": false,
+            "epoch": 2,
+            "seq": 0,
+            "ack": 756,
+            "serial": 635,
+            "shown": {
+              "x": -9299262.4508264,
+              "z": -542940.5855207,
+              "h": 8.68107e-06,
+              "s": 0.0,
+              "side": 0.0,
+              "r": 0.0,
+              "spin": 1.6448462,
+              "q": 1338720.0,
+              "w": 0.0,
+              "lock": 0.0
+            },
+            "server": {
+              "x": -9299262.4508264,
+              "z": -542940.5855207,
+              "h": 8.68107e-06,
+              "s": 0.0,
+              "side": 0.0,
+              "r": 0.0,
+              "spin": 1.6448462,
+              "q": 1338720.0,
+              "w": 0.0,
+              "lock": 0.0
+            },
+            "region": "B",
+            "crossings": 1.0,
+            "damage": 2,
+            "bodies": 3,
+            "wheels": 4,
+            "broken": 2,
+            "usable": true,
+            "builds": 5,
+            "steps": 0,
+            "rider": true,
+            "cabin": false,
+            "dropped": 0,
+            "delay": 70,
+            "rebases": 0,
+            "max_step": 3.05917279592974,
+            "max_gap": 140,
+            "visual_us": -1,
+            "local_us": -1,
+            "ack_us": -1,
+            "note": "Удар   16.6 кДж   •   13.5 м/с",
+            "rejects": 0.0
+          },
+          {
+            "vehicle": "earth/buggy/2",
+            "crash": {
+              "closing": 13.548137826046572,
+              "drivers": [
+                "a",
+                "b"
+              ],
+              "energy": 16568.607240309688,
+              "id": 1.0,
+              "impulse": 2982.7890511857368,
+              "parts": [
+                11.0,
+                11.0
+              ],
+              "seq": [
+                158.0,
+                113.0
+              ],
+              "tick": 3323.0,
+              "wall_us": 1797999913240000.0
+            },
+            "replay_us": 1895,
+            "travel_m": 39.38680210285756,
+            "landed": 2.0,
+            "impact_wall_us": 1797999913346000,
+            "contact_us": 3846,
+            "groups": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              11,
+              0,
+              0,
+              0,
+              0,
+              0,
+              5,
+              0,
+              0,
+              0,
+              0
+            ],
+            "driver": "b",
+            "mine": true,
+            "epoch": 2,
+            "seq": 730,
+            "ack": 711,
+            "serial": 635,
+            "shown": {
+              "h": -3.141592653589793,
+              "lock": 0.0,
+              "q": 1338720.0,
+              "r": 0.0,
+              "s": 0.0,
+              "side": 0.0,
+              "spin": 2.534246489052616,
+              "w": 0.0,
+              "x": -9299164.928181347,
+              "z": -542940.5857087872
+            },
+            "server": {
+              "x": -9299164.9281813,
+              "z": -542940.5857088,
+              "h": -3.14159265359,
+              "s": 0.0,
+              "side": 0.0,
+              "r": 0.0,
+              "spin": 2.5342465,
+              "q": 1338720.0,
+              "w": 0.0,
+              "lock": 0.0
+            },
+            "region": "B",
+            "crossings": 1.0,
+            "damage": 2,
+            "bodies": 3,
+            "wheels": 4,
+            "broken": 2,
+            "usable": true,
+            "builds": 5,
+            "steps": 514,
+            "rider": true,
+            "cabin": false,
+            "dropped": 48,
+            "delay": 70,
+            "rebases": 1,
+            "max_step": 0.278836724623355,
+            "max_gap": 1529,
+            "visual_us": 6067,
+            "local_us": 158,
+            "ack_us": 300010,
+            "note": "Удар   16.6 кДж   •   13.5 м/с",
+            "rejects": 0.0
+          }
+        ]
+      },
+      "players": {
+        "a": {
+          "x": -9299262.450927734,
+          "y": 0.0,
+          "z": -542940.5854492188
+        },
+        "b": {
+          "x": -9299164.928222656,
+          "y": 0.0,
+          "z": -542940.5856933594
+        }
+      }
+    },
+    {
+      "stage": "exit",
+      "cars": {
+        "a": [
+          {
+            "vehicle": "earth/buggy/1",
+            "crash": {
+              "closing": 13.548137826046572,
+              "drivers": [
+                "a",
+                "b"
+              ],
+              "energy": 16568.607240309688,
+              "id": 1.0,
+              "impulse": 2982.7890511857368,
+              "parts": [
+                11.0,
+                11.0
+              ],
+              "seq": [
+                158.0,
+                113.0
+              ],
+              "tick": 3323.0,
+              "wall_us": 1797999913240000.0
+            },
+            "replay_us": 2297,
+            "travel_m": 38.99991271475824,
+            "landed": 2.0,
+            "impact_wall_us": 1797999913348000,
+            "contact_us": 3846,
+            "groups": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              11,
+              0,
+              0,
+              0,
+              0,
+              0,
+              5,
+              0,
+              0,
+              0,
+              0
+            ],
+            "driver": "",
+            "mine": false,
+            "epoch": 3,
+            "seq": 0,
+            "ack": 0,
+            "serial": 658,
+            "shown": {
+              "h": 8.68107e-06,
+              "lock": 0.0,
+              "q": 1338720.0,
+              "r": 0.0,
+              "s": 0.0,
+              "side": 0.0,
+              "spin": 1.6448462374997803,
+              "w": 0.0,
+              "x": -9299262.4508264,
+              "z": -542940.5855207
+            },
+            "server": {
+              "x": -9299262.4508264,
+              "z": -542940.5855207,
+              "h": 8.68107e-06,
+              "s": 0.0,
+              "side": 0.0,
+              "r": 0.0,
+              "spin": 1.6448462,
+              "q": 1338720.0,
+              "w": 0.0,
+              "lock": 0.0
+            },
+            "region": "B",
+            "crossings": 1.0,
+            "damage": 2,
+            "bodies": 3,
+            "wheels": 4,
+            "broken": 2,
+            "usable": true,
+            "builds": 5,
+            "steps": 512,
+            "rider": false,
+            "cabin": false,
+            "dropped": 53,
+            "delay": 70,
+            "rebases": 1,
+            "max_step": 0.0,
+            "max_gap": 0,
+            "visual_us": 5310,
+            "local_us": 150,
+            "ack_us": 266617,
+            "note": "Удар   16.6 кДж   •   13.5 м/с",
+            "rejects": 0.0
+          },
+          {
+            "vehicle": "earth/buggy/2",
+            "crash": {
+              "closing": 13.548137826046572,
+              "drivers": [
+                "a",
+                "b"
+              ],
+              "energy": 16568.607240309688,
+              "id": 1.0,
+              "impulse": 2982.7890511857368,
+              "parts": [
+                11.0,
+                11.0
+              ],
+              "seq": [
+                158.0,
+                113.0
+              ],
+              "tick": 3323.0,
+              "wall_us": 1797999913240000.0
+            },
+            "replay_us": 1629,
+            "travel_m": 39.386802144851536,
+            "landed": 2.0,
+            "impact_wall_us": 1797999913350000,
+            "contact_us": 3846,
+            "groups": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              11,
+              0,
+              0,
+              0,
+              0,
+              0,
+              5,
+              0,
+              0,
+              0,
+              0
+            ],
+            "driver": "",
+            "mine": false,
+            "epoch": 3,
+            "seq": 0,
+            "ack": 0,
+            "serial": 658,
+            "shown": {
+              "h": -3.14159265359,
+              "lock": 0.0,
+              "q": 1338720.0,
+              "r": 0.0,
+              "s": 0.0,
+              "side": 0.0,
+              "spin": 2.534246489052616,
+              "w": 0.0,
+              "x": -9299164.9281813,
+              "z": -542940.5857088
+            },
+            "server": {
+              "x": -9299164.9281813,
+              "z": -542940.5857088,
+              "h": -3.14159265359,
+              "s": 0.0,
+              "side": 0.0,
+              "r": 0.0,
+              "spin": 2.5342465,
+              "q": 1338720.0,
+              "w": 0.0,
+              "lock": 0.0
+            },
+            "region": "B",
+            "crossings": 1.0,
+            "damage": 2,
+            "bodies": 3,
+            "wheels": 4,
+            "broken": 2,
+            "usable": true,
+            "builds": 5,
+            "steps": 0,
+            "rider": false,
+            "cabin": false,
+            "dropped": 0,
+            "delay": 70,
+            "rebases": 0,
+            "max_step": 0.0,
+            "max_gap": 0,
+            "visual_us": -1,
+            "local_us": -1,
+            "ack_us": -1,
+            "note": "Удар   16.6 кДж   •   13.5 м/с",
+            "rejects": 0.0
+          }
+        ],
+        "b": [
+          {
+            "vehicle": "earth/buggy/1",
+            "crash": {
+              "closing": 13.548137826046572,
+              "drivers": [
+                "a",
+                "b"
+              ],
+              "energy": 16568.607240309688,
+              "id": 1.0,
+              "impulse": 2982.7890511857368,
+              "parts": [
+                11.0,
+                11.0
+              ],
+              "seq": [
+                158.0,
+                113.0
+              ],
+              "tick": 3323.0,
+              "wall_us": 1797999913240000.0
+            },
+            "replay_us": 2166,
+            "travel_m": 38.99991271475824,
+            "landed": 2.0,
+            "impact_wall_us": 1797999913344000,
+            "contact_us": 3846,
+            "groups": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              11,
+              0,
+              0,
+              0,
+              0,
+              0,
+              5,
+              0,
+              0,
+              0,
+              0
+            ],
+            "driver": "",
+            "mine": false,
+            "epoch": 3,
+            "seq": 0,
+            "ack": 0,
+            "serial": 659,
+            "shown": {
+              "x": -9299262.4508264,
+              "z": -542940.5855207,
+              "h": 8.68107e-06,
+              "s": 0.0,
+              "side": 0.0,
+              "r": 0.0,
+              "spin": 1.6448462,
+              "q": 1338720.0,
+              "w": 0.0,
+              "lock": 0.0
+            },
+            "server": {
+              "x": -9299262.4508264,
+              "z": -542940.5855207,
+              "h": 8.68107e-06,
+              "s": 0.0,
+              "side": 0.0,
+              "r": 0.0,
+              "spin": 1.6448462,
+              "q": 1338720.0,
+              "w": 0.0,
+              "lock": 0.0
+            },
+            "region": "B",
+            "crossings": 1.0,
+            "damage": 2,
+            "bodies": 3,
+            "wheels": 4,
+            "broken": 2,
+            "usable": true,
+            "builds": 5,
+            "steps": 0,
+            "rider": false,
+            "cabin": false,
+            "dropped": 0,
+            "delay": 70,
+            "rebases": 0,
+            "max_step": 0.0,
+            "max_gap": 0,
+            "visual_us": -1,
+            "local_us": -1,
+            "ack_us": -1,
+            "note": "Удар   16.6 кДж   •   13.5 м/с",
+            "rejects": 0.0
+          },
+          {
+            "vehicle": "earth/buggy/2",
+            "crash": {
+              "closing": 13.548137826046572,
+              "drivers": [
+                "a",
+                "b"
+              ],
+              "energy": 16568.607240309688,
+              "id": 1.0,
+              "impulse": 2982.7890511857368,
+              "parts": [
+                11.0,
+                11.0
+              ],
+              "seq": [
+                158.0,
+                113.0
+              ],
+              "tick": 3323.0,
+              "wall_us": 1797999913240000.0
+            },
+            "replay_us": 1895,
+            "travel_m": 39.386802144851536,
+            "landed": 2.0,
+            "impact_wall_us": 1797999913346000,
+            "contact_us": 3846,
+            "groups": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              11,
+              0,
+              0,
+              0,
+              0,
+              0,
+              5,
+              0,
+              0,
+              0,
+              0
+            ],
+            "driver": "",
+            "mine": false,
+            "epoch": 3,
+            "seq": 0,
+            "ack": 0,
+            "serial": 659,
+            "shown": {
+              "x": -9299164.9281813,
+              "z": -542940.5857088,
+              "h": -3.14159265359,
+              "s": 0.0,
+              "side": 0.0,
+              "r": 0.0,
+              "spin": 2.5342465,
+              "q": 1338720.0,
+              "w": 0.0,
+              "lock": 0.0
+            },
+            "server": {
+              "x": -9299164.9281813,
+              "z": -542940.5857088,
+              "h": -3.14159265359,
+              "s": 0.0,
+              "side": 0.0,
+              "r": 0.0,
+              "spin": 2.5342465,
+              "q": 1338720.0,
+              "w": 0.0,
+              "lock": 0.0
+            },
+            "region": "B",
+            "crossings": 1.0,
+            "damage": 2,
+            "bodies": 3,
+            "wheels": 4,
+            "broken": 2,
+            "usable": true,
+            "builds": 5,
+            "steps": 514,
+            "rider": false,
+            "cabin": false,
+            "dropped": 50,
+            "delay": 70,
+            "rebases": 1,
+            "max_step": 0.0,
+            "max_gap": 0,
+            "visual_us": 6067,
+            "local_us": 158,
+            "ack_us": 300010,
+            "note": "Удар   16.6 кДж   •   13.5 м/с",
+            "rejects": 0.0
+          }
+        ]
+      },
+      "players": {
+        "a": {
+          "x": -9299262.59423828,
+          "y": 0.0,
+          "z": -542938.9455566406
+        },
+        "b": {
+          "x": -9299164.784667969,
+          "y": 0.0,
+          "z": -542942.2258300781
+        }
+      }
+    }
+  ],
+  "approach": [
+    {
+      "a": [
+        {
+          "seq": 103,
+          "ack": 84,
+          "driver": "a",
+          "vehicle": "earth/buggy/1",
+          "damage": 0,
+          "epoch": 2,
+          "shown": {
+            "h": 9.859745568886955e-07,
+            "lock": 0.0,
+            "q": 1439760.0,
+            "r": 0.0,
+            "s": 0.15569144051061168,
+            "side": 0.0,
+            "spin": -0.0059651892915943165,
+            "w": 14400.0,
+            "x": -9299219.416896358,
+            "z": -542940.585709177
+          }
+        },
+        {
+          "seq": 0,
+          "ack": 42,
+          "driver": "b",
+          "vehicle": "earth/buggy/2",
+          "damage": 0,
+          "epoch": 2,
+          "shown": {
+            "x": -9299208.3861278,
+            "z": -542940.5857092,
+            "h": -3.14159265359,
+            "s": 0.0,
+            "side": 0.0,
+            "r": 0.0,
+            "spin": 0.0,
+            "q": 1440000.0,
+            "w": 0.0,
+            "lock": 0.0
+          }
+        }
+      ],
+      "b": [
+        {
+          "seq": 0,
+          "ack": 84,
+          "driver": "a",
+          "vehicle": "earth/buggy/1",
+          "damage": 0,
+          "epoch": 2,
+          "shown": {
+            "x": -9299219.4197594,
+            "z": -542940.5857092,
+            "h": 9.8649e-07,
+            "s": 0.0,
+            "side": 0.0,
+            "r": 0.0,
+            "spin": 0.0,
+            "q": 1440000.0,
+            "w": 0.0,
+            "lock": 0.0
+          }
+        },
+        {
+          "seq": 61,
+          "ack": 42,
+          "driver": "b",
+          "vehicle": "earth/buggy/2",
+          "damage": 0,
+          "epoch": 2,
+          "shown": {
+            "h": -3.141592652054924,
+            "lock": 0.0,
+            "q": 1439520.0,
+            "r": 0.0,
+            "s": 0.31107691356174016,
+            "side": 0.0,
+            "spin": -0.017883844983615012,
+            "w": 14400.0,
+            "x": -9299208.394711401,
+            "z": -542940.5857091742
+          }
+        }
+      ]
+    },
+    {
+      "a": [
+        {
+          "seq": 108,
+          "ack": 89,
+          "driver": "a",
+          "vehicle": "earth/buggy/1",
+          "damage": 0,
+          "epoch": 2,
+          "shown": {
+            "h": 9.75770533817743e-07,
+            "lock": 0.0,
+            "q": 1438560.0,
+            "r": 0.0,
+            "s": 0.9295711393091137,
+            "side": 0.0,
+            "spin": -0.12485947931331559,
+            "w": 14400.0,
+            "x": -9299219.359831499,
+            "z": -542940.585709228
+          }
+        },
+        {
+          "seq": 0,
+          "ack": 44,
+          "driver": "b",
+          "vehicle": "earth/buggy/2",
+          "damage": 0,
+          "epoch": 2,
+          "shown": {
+            "x": -9299208.3861278,
+            "z": -542940.5857092,
+            "h": -3.14159265359,
+            "s": 0.0,
+            "side": 0.0,
+            "r": 0.0,
+            "spin": 0.0,
+            "q": 1440000.0,
+            "w": 0.0,
+            "lock": 0.0
+          }
+        }
+      ],
+      "b": [
+        {
+          "seq": 0,
+          "ack": 92,
+          "driver": "a",
+          "vehicle": "earth/buggy/1",
+          "damage": 0,
+          "epoch": 2,
+          "shown": {
+            "x": -9299219.4197594,
+            "z": -542940.5857092,
+            "h": 9.8649e-07,
+            "s": 0.0,
+            "side": 0.0,
+            "r": 0.0,
+            "spin": 0.0,
+            "q": 1440000.0,
+            "w": 0.0,
+            "lock": 0.0
+          }
+        },
+        {
+          "seq": 65,
+          "ack": 47,
+          "driver": "b",
+          "vehicle": "earth/buggy/2",
+          "damage": 0,
+          "epoch": 2,
+          "shown": {
+            "h": -3.1415926428738126,
+            "lock": 0.0,
+            "q": 1438560.0,
+            "r": 0.0,
+            "s": 0.9295711393091137,
+            "side": 0.0,
+            "spin": -0.12485947931331559,
+            "w": 14400.0,
+            "x": -9299208.446055744,
+            "z": -542940.5857091742
+          }
+        }
+      ]
+    },
+    {
+      "a": [
+        {
+          "seq": 111,
+          "ack": 92,
+          "driver": "a",
+          "vehicle": "earth/buggy/1",
+          "damage": 0,
+          "epoch": 2,
+          "shown": {
+            "h": 9.63568707213074e-07,
+            "lock": 0.0,
+            "q": 1437840.0,
+            "r": 0.0,
+            "s": 1.390258496020916,
+            "side": 0.0,
+            "spin": -0.2670315977761819,
+            "w": 14400.0,
+            "x": -9299219.291594144,
+            "z": -542940.5857092873
+          }
+        },
+        {
+          "seq": 0,
+          "ack": 47,
+          "driver": "b",
+          "vehicle": "earth/buggy/2",
+          "damage": 0,
+          "epoch": 2,
+          "shown": {
+            "x": -9299208.3861278,
+            "z": -542940.5857092,
+            "h": -3.14159265359,
+            "s": 0.0,
+            "side": 0.0,
+            "r": 0.0,
+            "spin": 0.0,
+            "q": 1440000.0,
+            "w": 0.0,
+            "lock": 0.0
+          }
+        }
+      ],
+      "b": [
+        {
+          "seq": 0,
+          "ack": 96,
+          "driver": "a",
+          "vehicle": "earth/buggy/1",
+          "damage": 0,
+          "epoch": 2,
+          "shown": {
+            "x": -9299219.4197594,
+            "z": -542940.5857092,
+            "h": 9.8649e-07,
+            "s": 0.0,
+            "side": 0.0,
+            "r": 0.0,
+            "spin": 0.0,
+            "q": 1440000.0,
+            "w": 0.0,
+            "lock": 0.0
+          }
+        },
+        {
+          "seq": 69,
+          "ack": 51,
+          "driver": "b",
+          "vehicle": "earth/buggy/2",
+          "damage": 0,
+          "epoch": 2,
+          "shown": {
+            "h": -3.1415926255974416,
+            "lock": 0.0,
+            "q": 1437600.0,
+            "r": 0.0,
+            "s": 1.5432177769557833,
+            "side": 0.0,
+            "spin": -0.3261587156672081,
+            "w": 14400.0,
+            "x": -9299208.54267192,
+            "z": -542940.5857091721
+          }
+        }
+      ]
+    },
+    {
+      "a": [
+        {
+          "seq": 117,
+          "ack": 99,
+          "driver": "a",
+          "vehicle": "earth/buggy/1",
+          "damage": 0,
+          "epoch": 2,
+          "shown": {
+            "h": 9.256113508994346e-07,
+            "lock": 0.0,
+            "q": 1436400.0,
+            "r": 0.0,
+            "s": 2.3035170064451704,
+            "side": 0.0,
+            "spin": -0.7092996280925015,
+            "w": 14400.0,
+            "x": -9299219.079321861,
+            "z": -542940.5857094678
+          }
+        },
+        {
+          "seq": 0,
+          "ack": 54,
+          "driver": "b",
+          "vehicle": "earth/buggy/2",
+          "damage": 0,
+          "epoch": 2,
+          "shown": {
+            "x": -9299208.3861278,
+            "z": -542940.5857092,
+            "h": -3.14159265359,
+            "s": 0.0,
+            "side": 0.0,
+            "r": 0.0,
+            "spin": 0.0,
+            "q": 1440000.0,
+            "w": 0.0,
+            "lock": 0.0
+          }
+        }
+      ],
+      "b": [
+        {
+          "seq": 0,
+          "ack": 102,
+          "driver": "a",
+          "vehicle": "earth/buggy/1",
+          "damage": 0,
+          "epoch": 2,
+          "shown": {
+            "x": -9299219.4197594,
+            "z": -542940.5857092,
+            "h": 9.8649e-07,
+            "s": 0.0,
+            "side": 0.0,
+            "r": 0.0,
+            "spin": 0.0,
+            "q": 1440000.0,
+            "w": 0.0,
+            "lock": 0.0
+          }
+        },
+        {
+          "seq": 75,
+          "ack": 57,
+          "driver": "b",
+          "vehicle": "earth/buggy/2",
+          "damage": 0,
+          "epoch": 2,
+          "shown": {
+            "h": -3.1415925846429302,
+            "lock": 0.0,
+            "q": 1436160.0,
+            "r": 0.0,
+            "s": 2.4546815362661074,
+            "side": 0.0,
+            "spin": -0.8033487290988657,
+            "w": 14400.0,
+            "x": -9299208.77170546,
+            "z": -542940.58570916
+          }
+        }
+      ]
+    },
+    {
+      "a": [
+        {
+          "seq": 122,
+          "ack": 105,
+          "driver": "a",
+          "vehicle": "earth/buggy/1",
+          "damage": 0,
+          "epoch": 2,
+          "shown": {
+            "h": 8.803016293136316e-07,
+            "lock": 0.0,
+            "q": 1435200.0,
+            "r": 0.0,
+            "s": 3.056374776928975,
+            "side": 0.0,
+            "spin": -1.23723527207102,
+            "w": 14400.0,
+            "x": -9299218.825932296,
+            "z": -542940.5857096736
+          }
+        },
+        {
+          "seq": 0,
+          "ack": 60,
+          "driver": "b",
+          "vehicle": "earth/buggy/2",
+          "damage": 0,
+          "epoch": 2,
+          "shown": {
+            "x": -9299208.422169862,
+            "z": -542940.5857092004,
+            "h": -3.1415926471400293,
+            "s": 0.3110769,
+            "side": 0.0,
+            "r": 0.0,
+            "spin": -0.0178838,
+            "q": 1439520.0,
+            "w": 14400.0,
+            "lock": 0.0
+          }
+        }
+      ],
+      "b": [
+        {
+          "seq": 0,
+          "ack": 108,
+          "driver": "a",
+          "vehicle": "earth/buggy/1",
+          "damage": 0,
+          "epoch": 2,
+          "shown": {
+            "x": -9299219.4197594,
+            "z": -542940.5857092,
+            "h": 9.8649e-07,
+            "s": 0.0,
+            "side": 0.0,
+            "r": 0.0,
+            "spin": 0.0,
+            "q": 1440000.0,
+            "w": 0.0,
+            "lock": 0.0
+          }
+        },
+        {
+          "seq": 80,
+          "ack": 63,
+          "driver": "b",
+          "vehicle": "earth/buggy/2",
+          "damage": 0,
+          "epoch": 2,
+          "shown": {
+            "h": -3.141592536862461,
+            "lock": 0.0,
+            "q": 1434960.0,
+            "r": 0.0,
+            "s": 3.2060597778905753,
+            "side": 0.0,
+            "spin": -1.3600728114538008,
+            "w": 14400.0,
+            "x": -9299209.038912402,
+            "z": -542940.585709136
+          }
+        }
+      ]
+    },
+    {
+      "a": [
+        {
+          "seq": 128,
+          "ack": 111,
+          "driver": "a",
+          "vehicle": "earth/buggy/1",
+          "damage": 0,
+          "epoch": 2,
+          "shown": {
+            "h": 8.097233745730566e-07,
+            "lock": 0.0,
+            "q": 1433760.0,
+            "r": 0.0,
+            "s": 3.942809413849151,
+            "side": 0.0,
+            "spin": -2.0595924847648024,
+            "w": 14400.0,
+            "x": -9299218.431231279,
+            "z": -542940.5857099771
+          }
+        },
+        {
+          "seq": 0,
+          "ack": 66,
+          "driver": "b",
+          "vehicle": "earth/buggy/2",
+          "damage": 0,
+          "epoch": 2,
+          "shown": {
+            "x": -9299208.597915743,
+            "z": -542940.5857091974,
+            "h": -3.1415926157154903,
+            "s": 1.236998,
+            "side": 0.0,
+            "r": 0.0,
+            "spin": -0.213765,
+            "q": 1438080.0,
+            "w": 14400.0,
+            "lock": 0.0
+          }
+        }
+      ],
+      "b": [
+        {
+          "seq": 0,
+          "ack": 114,
+          "driver": "a",
+          "vehicle": "earth/buggy/1",
+          "damage": 0,
+          "epoch": 2,
+          "shown": {
+            "x": -9299219.4197594,
+            "z": -542940.5857092,
+            "h": 9.8649e-07,
+            "s": 0.0,
+            "side": 0.0,
+            "r": 0.0,
+            "spin": 0.0,
+            "q": 1440000.0,
+            "w": 0.0,
+            "lock": 0.0
+          }
+        },
+        {
+          "seq": 86,
+          "ack": 69,
+          "driver": "b",
+          "vehicle": "earth/buggy/2",
+          "damage": 0,
+          "epoch": 2,
+          "shown": {
+            "h": -3.1415924634151007,
+            "lock": 0.0,
+            "q": 1433520.0,
+            "r": 0.0,
+            "s": 4.078582898483136,
+            "side": 0.0,
+            "spin": -2.2158600287679877,
+            "w": 14400.0,
+            "x": -9299209.449658578,
+            "z": -542940.5857090765
+          }
+        }
+      ]
+    },
+    {
+      "a": [
+        {
+          "seq": 133,
+          "ack": 117,
+          "driver": "a",
+          "vehicle": "earth/buggy/1",
+          "damage": 0,
+          "epoch": 2,
+          "shown": {
+            "h": 7.385164662588432e-07,
+            "lock": 0.0,
+            "q": 1432560.0,
+            "r": 0.0,
+            "s": 4.574790482225584,
+            "side": 0.0,
+            "spin": -2.8892745864550275,
+            "w": 14400.0,
+            "x": -9299218.033014586,
+            "z": -542940.5857102551
+          }
+        },
+        {
+          "seq": 0,
+          "ack": 72,
+          "driver": "b",
+          "vehicle": "earth/buggy/2",
+          "damage": 0,
+          "epoch": 2,
+          "shown": {
+            "x": -9299208.723551413,
+            "z": -542940.585709194,
+            "h": -3.141592593252651,
+            "s": 1.6958765,
+            "side": 0.0,
+            "r": 0.0,
+            "spin": -0.3911348,
+            "q": 1437360.0,
+            "w": 14400.0,
+            "lock": 0.0
+          }
+        }
+      ],
+      "b": [
+        {
+          "seq": 0,
+          "ack": 117,
+          "driver": "a",
+          "vehicle": "earth/buggy/1",
+          "damage": 0,
+          "epoch": 2,
+          "shown": {
+            "x": -9299219.4197594,
+            "z": -542940.5857092,
+            "h": 9.8649e-07,
+            "s": 0.0,
+            "side": 0.0,
+            "r": 0.0,
+            "spin": 0.0,
+            "q": 1440000.0,
+            "w": 0.0,
+            "lock": 0.0
+          }
+        },
+        {
+          "seq": 91,
+          "ack": 72,
+          "driver": "b",
+          "vehicle": "earth/buggy/2",
+          "damage": 0,
+          "epoch": 2,
+          "shown": {
+            "h": -3.141592390200701,
+            "lock": 0.0,
+            "q": 1432320.0,
+            "r": 0.0,
+            "s": 4.689080818406852,
+            "side": 0.0,
+            "spin": -3.0689328553595048,
+            "w": 14400.0,
+            "x": -9299209.859101944,
+            "z": -542940.5857089909
+          }
+        }
+      ]
+    },
+    {
+      "a": [
+        {
+          "seq": 138,
+          "ack": 120,
+          "driver": "a",
+          "vehicle": "earth/buggy/1",
+          "damage": 0,
+          "epoch": 2,
+          "shown": {
+            "h": 6.578691139070199e-07,
+            "lock": 0.0,
+            "q": 1431360.0,
+            "r": 0.0,
+            "s": 5.115441096454458,
+            "side": 0.0,
+            "spin": 2.454231328276868,
+            "w": 14400.0,
+            "x": -9299217.582003266,
+            "z": -542940.5857105388
+          }
+        },
+        {
+          "seq": 0,
+          "ack": 75,
+          "driver": "b",
+          "vehicle": "earth/buggy/2",
+          "damage": 0,
+          "epoch": 2,
+          "shown": {
+            "x": -9299209.049609242,
+            "z": -542940.5857091798,
+            "h": -3.141592534954577,
+            "s": 2.605549,
+            "side": 0.0,
+            "r": 0.0,
+            "spin": -0.9031782,
+            "q": 1435920.0,
+            "w": 14400.0,
+            "lock": 0.0
+          }
+        }
+      ],
+      "b": [
+        {
+          "seq": 0,
+          "ack": 123,
+          "driver": "a",
+          "vehicle": "earth/buggy/1",
+          "damage": 0,
+          "epoch": 2,
+          "shown": {
+            "x": -9299219.4197594,
+            "z": -542940.5857092,
+            "h": 9.8649e-07,
+            "s": 0.0,
+            "side": 0.0,
+            "r": 0.0,
+            "spin": 0.0,
+            "q": 1440000.0,
+            "w": 0.0,
+            "lock": 0.0
+          }
+        },
+        {
+          "seq": 95,
+          "ack": 78,
+          "driver": "b",
+          "vehicle": "earth/buggy/2",
+          "damage": 0,
+          "epoch": 2,
+          "shown": {
+            "h": -3.1415923249724003,
+            "lock": 0.0,
+            "q": 1431360.0,
+            "r": 0.0,
+            "s": 5.115441096454458,
+            "side": 0.0,
+            "spin": 2.454231328276868,
+            "w": 14400.0,
+            "x": -9299210.22388394,
+            "z": -542940.5857088926
+          }
+        }
+      ]
+    },
+    {
+      "a": [
+        {
+          "seq": 142,
+          "ack": 126,
+          "driver": "a",
+          "vehicle": "earth/buggy/1",
+          "damage": 0,
+          "epoch": 2,
+          "shown": {
+            "h": 5.873759590935617e-07,
+            "lock": 0.0,
+            "q": 1430400.0,
+            "r": 0.0,
+            "s": 5.501335306407371,
+            "side": 0.0,
+            "spin": 1.6328656735622822,
+            "w": 14400.0,
+            "x": -9299217.18777816,
+            "z": -542940.5857107581
+          }
+        },
+        {
+          "seq": 0,
+          "ack": 81,
+          "driver": "b",
+          "vehicle": "earth/buggy/2",
+          "damage": 0,
+          "epoch": 2,
+          "shown": {
+            "x": -9299209.249738209,
+            "z": -542940.5857090694,
+            "h": -3.1415924991588398,
+            "s": 3.0563748,
+            "side": 0.0,
+            "r": 0.0,
+            "spin": -1.2372353,
+            "q": 1435200.0,
+            "w": 14400.0,
+            "lock": 0.0
+          }
+        }
+      ],
+      "b": [
+        {
+          "seq": 0,
+          "ack": 126,
+          "driver": "a",
+          "vehicle": "earth/buggy/1",
+          "damage": 0,
+          "epoch": 2,
+          "shown": {
+            "x": -9299219.4197594,
+            "z": -542940.5857092,
+            "h": 9.8649e-07,
+            "s": 0.0,
+            "side": 0.0,
+            "r": 0.0,
+            "spin": 0.0,
+            "q": 1440000.0,
+            "w": 0.0,
+            "lock": 0.0
+          }
+        },
+        {
+          "seq": 99,
+          "ack": 81,
+          "driver": "b",
+          "vehicle": "earth/buggy/2",
+          "damage": 0,
+          "epoch": 2,
+          "shown": {
+            "h": -3.1415922544792467,
+            "lock": 0.0,
+            "q": 1430400.0,
+            "r": 0.0,
+            "s": 5.501335306407371,
+            "side": 0.0,
+            "spin": 1.6328656735622822,
+            "w": 14400.0,
+            "x": -9299210.61810904,
+            "z": -542940.5857087631
+          }
+        }
+      ]
+    },
+    {
+      "a": [
+        {
+          "seq": 147,
+          "ack": 129,
+          "driver": "a",
+          "vehicle": "earth/buggy/1",
+          "damage": 0,
+          "epoch": 2,
+          "shown": {
+            "h": 4.925476375650304e-07,
+            "lock": 0.0,
+            "q": 1429200.0,
+            "r": 0.0,
+            "s": 5.939311610195159,
+            "side": 0.0,
+            "spin": 0.5279537602905272,
+            "w": 14400.0,
+            "x": -9299216.657461349,
+            "z": -542940.5857110177
+          }
+        },
+        {
+          "seq": 0,
+          "ack": 84,
+          "driver": "b",
+          "vehicle": "earth/buggy/2",
+          "damage": 0,
+          "epoch": 2,
+          "shown": {
+            "x": -9299209.722683951,
+            "z": -542940.5857090348,
+            "h": -3.141592414597547,
+            "s": 3.9428094,
+            "side": 0.0,
+            "r": 0.0,
+            "spin": -2.0595925,
+            "q": 1433760.0,
+            "w": 14400.0,
+            "lock": 0.0
+          }
+        }
+      ],
+      "b": [
+        {
+          "seq": 0,
+          "ack": 132,
+          "driver": "a",
+          "vehicle": "earth/buggy/1",
+          "damage": 0,
+          "epoch": 2,
+          "shown": {
+            "x": -9299219.4197594,
+            "z": -542940.5857092,
+            "h": 9.8649e-07,
+            "s": 0.0,
+            "side": 0.0,
+            "r": 0.0,
+            "spin": 0.0,
+            "q": 1440000.0,
+            "w": 0.0,
+            "lock": 0.0
+          }
+        },
+        {
+          "seq": 105,
+          "ack": 87,
+          "driver": "b",
+          "vehicle": "earth/buggy/2",
+          "damage": 0,
+          "epoch": 2,
+          "shown": {
+            "h": -3.141592139849157,
+            "lock": 0.0,
+            "q": 1428960.0,
+            "r": 0.0,
+            "s": 6.021908113700624,
+            "side": 0.0,
+            "spin": 0.297229311489737,
+            "w": 14400.0,
+            "x": -9299211.259165037,
+            "z": -542940.5857084929
+          }
+        }
+      ]
+    },
+    {
+      "a": [
+        {
+          "seq": 152,
+          "ack": 135,
+          "driver": "a",
+          "vehicle": "earth/buggy/1",
+          "damage": 0,
+          "epoch": 2,
+          "shown": {
+            "h": 3.9091820214221974e-07,
+            "lock": 0.0,
+            "q": 1428000.0,
+            "r": 0.0,
+            "s": 6.337930857206823,
+            "side": 0.0,
+            "spin": -0.656202741530246,
+            "w": 14400.0,
+            "x": -9299216.089110067,
+            "z": -542940.5857112455
+          }
+        },
+        {
+          "seq": 0,
+          "ack": 90,
+          "driver": "b",
+          "vehicle": "earth/buggy/2",
+          "damage": 0,
+          "epoch": 2,
+          "shown": {
+            "x": -9299210.27300262,
+            "z": -542940.5857088877,
+            "h": -3.1415923161885604,
+            "s": 4.6890808,
+            "side": 0.0,
+            "r": 0.0,
+            "spin": -3.0689329,
+            "q": 1432320.0,
+            "w": 14400.0,
+            "lock": 0.0
+          }
+        }
+      ],
+      "b": [
+        {
+          "seq": 0,
+          "ack": 135,
+          "driver": "a",
+          "vehicle": "earth/buggy/1",
+          "damage": 0,
+          "epoch": 2,
+          "shown": {
+            "x": -9299219.41798434,
+            "z": -542940.585709201,
+            "h": 9.861676e-07,
+            "s": 0.096528668,
+            "side": 0.0,
+            "r": 0.0,
+            "spin": -0.003698424,
+            "q": 1440000.0,
+            "w": 0.0,
+            "lock": 0.0
+          }
+        },
+        {
+          "seq": 109,
+          "ack": 90,
+          "driver": "b",
+          "vehicle": "earth/buggy/2",
+          "damage": 0,
+          "epoch": 2,
+          "shown": {
+            "h": -3.141592058021494,
+            "lock": 0.0,
+            "q": 1428000.0,
+            "r": 0.0,
+            "s": 6.337930857206823,
+            "side": 0.0,
+            "spin": -0.656202741530246,
+            "w": 14400.0,
+            "x": -9299211.716777118,
+            "z": -542940.5857082609
+          }
+        }
+      ]
+    },
+    {
+      "a": [
+        {
+          "seq": 156,
+          "ack": 138,
+          "driver": "a",
+          "vehicle": "earth/buggy/1",
+          "damage": 0,
+          "epoch": 2,
+          "shown": {
+            "h": 3.0510488463475954e-07,
+            "lock": 0.0,
+            "q": 1427040.0,
+            "r": 0.0,
+            "s": 6.63354011062082,
+            "side": 0.0,
+            "spin": -1.656074458076489,
+            "w": 14400.0,
+            "x": -9299215.60920866,
+            "z": -542940.585711399
+          }
+        },
+        {
+          "seq": 0,
+          "ack": 93,
+          "driver": "b",
+          "vehicle": "earth/buggy/2",
+          "damage": 0,
+          "epoch": 2,
+          "shown": {
+            "x": -9299210.572311452,
+            "z": -542940.5857087582,
+            "h": -3.141592262665069,
+            "s": 5.013052,
+            "side": 0.0,
+            "r": 0.0,
+            "spin": 2.6502252,
+            "q": 1431600.0,
+            "w": 14400.0,
+            "lock": 0.0
+          }
+        }
+      ],
+      "b": [
+        {
+          "seq": 0,
+          "ack": 141,
+          "driver": "a",
+          "vehicle": "earth/buggy/1",
+          "damage": 0,
+          "epoch": 2,
+          "shown": {
+            "x": -9299219.389133912,
+            "z": -542940.5857092004,
+            "h": 9.810036000000002e-07,
+            "s": 0.639432536,
+            "side": 0.0,
+            "r": 0.0,
+            "spin": -0.063808224,
+            "q": 1439040.0,
+            "w": 14400.0,
+            "lock": 0.0
+          }
+        },
+        {
+          "seq": 113,
+          "ack": 96,
+          "driver": "b",
+          "vehicle": "earth/buggy/2",
+          "damage": 0,
+          "epoch": 2,
+          "shown": {
+            "h": -3.1415919722081775,
+            "lock": 0.0,
+            "q": 1427040.0,
+            "r": 0.0,
+            "s": 6.63354011062082,
+            "side": 0.0,
+            "spin": -1.656074458076489,
+            "w": 14400.0,
+            "x": -9299212.196678516,
+            "z": -542940.5857079821
+          }
+        }
+      ]
+    },
+    {
+      "a": [
+        {
+          "seq": 159,
+          "ack": 141,
+          "driver": "a",
+          "vehicle": "earth/buggy/1",
+          "damage": 0,
+          "epoch": 2,
+          "shown": {
+            "h": 2.3827791773012528e-07,
+            "lock": 0.0,
+            "q": 1426320.0,
+            "r": 0.0,
+            "s": 6.843545092504671,
+            "side": 0.0,
+            "spin": -2.4347227574728594,
+            "w": 14400.0,
+            "x": -9299215.235486303,
+            "z": -542940.585711491
+          }
+        },
+        {
+          "seq": 0,
+          "ack": 96,
+          "driver": "b",
+          "vehicle": "earth/buggy/2",
+          "damage": 0,
+          "epoch": 2,
+          "shown": {
+            "x": -9299210.886450242,
+            "z": -542940.5857086288,
+            "h": -3.1415922064932107,
+            "s": 5.3128444,
+            "side": 0.0,
+            "r": 0.0,
+            "spin": 2.0508533,
+            "q": 1430880.0,
+            "w": 14400.0,
+            "lock": 0.0
+          }
+        }
+      ],
+      "b": [
+        {
+          "seq": 0,
+          "ack": 144,
+          "driver": "a",
+          "vehicle": "earth/buggy/1",
+          "damage": 0,
+          "epoch": 2,
+          "shown": {
+            "x": -9299219.33223855,
+            "z": -542940.5857092103,
+            "h": 9.70838e-07,
+            "s": 1.129414,
+            "side": 0.0,
+            "r": 0.0,
+            "spin": -0.18234923,
+            "q": 1438320.0,
+            "w": 14400.0,
+            "lock": 0.0
+          }
+        },
+        {
+          "seq": 116,
+          "ack": 99,
+          "driver": "b",
+          "vehicle": "earth/buggy/2",
+          "damage": 0,
+          "epoch": 2,
+          "shown": {
+            "h": -3.1415919501615432,
+            "lock": 0.0,
+            "q": 1426800.0,
+            "r": 0.0,
+            "s": 6.704592733545163,
+            "side": 0.0,
+            "spin": -1.9129554057218976,
+            "w": 14400.0,
+            "x": -9299212.31997186,
+            "z": -542940.5857079036
+          }
+        }
+      ]
+    },
+    {
+      "a": [
+        {
+          "seq": 164,
+          "ack": 147,
+          "driver": "a",
+          "vehicle": "earth/buggy/1",
+          "damage": 0,
+          "epoch": 2,
+          "shown": {
+            "h": 2.3827791773012528e-07,
+            "lock": 0.0,
+            "q": 1426320.0,
+            "r": 0.0,
+            "s": 6.843545092504671,
+            "side": 0.0,
+            "spin": -2.4347227574728594,
+            "w": 14400.0,
+            "x": -9299215.235486303,
+            "z": -542940.585711491
+          }
+        },
+        {
+          "seq": 0,
+          "ack": 102,
+          "driver": "b",
+          "vehicle": "earth/buggy/2",
+          "damage": 0,
+          "epoch": 2,
+          "shown": {
+            "x": -9299211.556034187,
+            "z": -542940.5857083556,
+            "h": -3.1415920867635503,
+            "s": 5.8551516,
+            "side": 0.0,
+            "r": 0.0,
+            "spin": 0.7555136,
+            "q": 1429440.0,
+            "w": 14400.0,
+            "lock": 0.0
+          }
+        }
+      ],
+      "b": [
+        {
+          "seq": 0,
+          "ack": 150,
+          "driver": "a",
+          "vehicle": "earth/buggy/1",
+          "damage": 0,
+          "epoch": 2,
+          "shown": {
+            "x": -9299219.138383545,
+            "z": -542940.5857094182,
+            "h": 9.361704e-07,
+            "s": 2.082084078,
+            "side": 0.0,
+            "r": 0.0,
+            "spin": -0.586245008,
+            "q": 1436880.0,
+            "w": 14400.0,
+            "lock": 0.0
+          }
+        },
+        {
+          "seq": 122,
+          "ack": 105,
+          "driver": "b",
+          "vehicle": "earth/buggy/2",
+          "damage": 0,
+          "epoch": 2,
+          "shown": {
+            "h": -3.1415919501615432,
+            "lock": 0.0,
+            "q": 1426800.0,
+            "r": 0.0,
+            "s": 6.704592733545163,
+            "side": 0.0,
+            "spin": -1.9129554057218976,
+            "w": 14400.0,
+            "x": -9299212.31997186,
+            "z": -542940.5857079036
+          }
+        }
+      ]
+    },
+    {
+      "a": [
+        {
+          "seq": 169,
+          "ack": 153,
+          "driver": "a",
+          "vehicle": "earth/buggy/1",
+          "damage": 0,
+          "epoch": 2,
+          "shown": {
+            "h": 2.3827791773012528e-07,
+            "lock": 0.0,
+            "q": 1426320.0,
+            "r": 0.0,
+            "s": 6.843545092504671,
+            "side": 0.0,
+            "spin": -2.4347227574728594,
+            "w": 14400.0,
+            "x": -9299215.235486303,
+            "z": -542940.585711491
+          }
+        },
+        {
+          "seq": 0,
+          "ack": 108,
+          "driver": "b",
+          "vehicle": "earth/buggy/2",
+          "damage": 0,
+          "epoch": 2,
+          "shown": {
+            "x": -9299211.910102352,
+            "z": -542940.5857081151,
+            "h": -3.141592023451435,
+            "s": 6.1030082,
+            "side": 0.0,
+            "r": 0.0,
+            "spin": 0.0633976,
+            "q": 1428720.0,
+            "w": 14400.0,
+            "lock": 0.0
+          }
+        }
+      ],
+      "b": [
+        {
+          "seq": 0,
+          "ack": 153,
+          "driver": "a",
+          "vehicle": "earth/buggy/1",
+          "damage": 0,
+          "epoch": 2,
+          "shown": {
+            "x": -9299218.94295504,
+            "z": -542940.5857095611,
+            "h": 9.01226e-07,
+            "s": 2.7257096,
+            "side": 0.0,
+            "r": 0.0,
+            "spin": -0.99341916,
+            "q": 1436160.0,
+            "w": 14400.0,
+            "lock": 0.0
+          }
+        },
+        {
+          "seq": 126,
+          "ack": 108,
+          "driver": "b",
+          "vehicle": "earth/buggy/2",
+          "damage": 0,
+          "epoch": 2,
+          "shown": {
+            "h": -3.1415919722081775,
+            "lock": 0.0,
+            "q": 1427040.0,
+            "r": 0.0,
+            "s": 6.63354011062082,
+            "side": 0.0,
+            "spin": -1.656074458076489,
+            "w": 14400.0,
+            "x": -9299212.196678516,
+            "z": -542940.5857079821
+          }
+        }
+      ]
+    },
+    {
+      "a": [
+        {
+          "seq": 174,
+          "ack": 156,
+          "driver": "a",
+          "vehicle": "earth/buggy/1",
+          "damage": 0,
+          "epoch": 2,
+          "shown": {
+            "h": 2.607814678645711e-07,
+            "lock": 0.0,
+            "q": 1426560.0,
+            "r": 0.0,
+            "s": 6.774582788195429,
+            "side": 0.0,
+            "spin": -2.1725179646565884,
+            "w": 14400.0,
+            "x": -9299215.361334898,
+            "z": -542940.585711462
+          }
+        },
+        {
+          "seq": 0,
+          "ack": 111,
+          "driver": "b",
+          "vehicle": "earth/buggy/2",
+          "damage": 0,
+          "epoch": 2,
+          "shown": {
+            "x": -9299212.653859306,
+            "z": -542940.5857077275,
+            "h": -3.1415918904564677,
+            "s": 6.561388,
+            "side": 0.0,
+            "r": 0.0,
+            "spin": -1.4019158,
+            "q": 1427280.0,
+            "w": 14400.0,
+            "lock": 0.0
+          }
+        }
+      ],
+      "b": [
+        {
+          "seq": 0,
+          "ack": 159,
+          "driver": "a",
+          "vehicle": "earth/buggy/1",
+          "damage": 2,
+          "epoch": 2,
+          "shown": {
+            "h": 2.421873663283083e-07,
+            "lock": 18.0,
+            "q": 1426320.0,
+            "r": 0.0,
+            "s": -1.149856224862806,
+            "side": -3.1763735522036263e-22,
+            "spin": -2.4347227574728594,
+            "w": 14400.0,
+            "x": -9299215.257339654,
+            "z": -542940.5857114535
+          }
+        },
+        {
+          "seq": 131,
+          "ack": 114,
+          "driver": "b",
+          "vehicle": "earth/buggy/2",
+          "damage": 2,
+          "epoch": 2,
+          "shown": {
+            "h": -3.141591954068072,
+            "lock": 18.0,
+            "q": 1426800.0,
+            "r": 0.0,
+            "s": -1.2888085838184238,
+            "side": -7.885377917208076e-06,
+            "spin": -1.9129554057218976,
+            "w": 14400.0,
+            "x": -9299212.298118502,
+            "z": -542940.5857079425
+          }
+        }
+      ]
+    }
+  ],
+  "two_clients_idle_us": [
+    {
+      "idle": {
+        "count": 2640,
+        "max": 71,
+        "sum": 26730
+      },
+      "idle_with_send": {
+        "count": 2640,
+        "max": 3292,
+        "sum": 97712
+      }
+    },
+    {
+      "idle": {
+        "count": 3112,
+        "max": 71,
+        "sum": 31034
+      },
+      "idle_with_send": {
+        "count": 3112,
+        "max": 3292,
+        "sum": 138576
+      }
+    }
+  ]
+}
