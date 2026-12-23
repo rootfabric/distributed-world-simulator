@@ -39,4 +39,4 @@ assert len(payload["parts"]) == 7
 for part in payload["parts"]:
     print(part["id"], len(part["vertices"]), len(part["indices"])//3, "triangles")
 target = HERE.parents[2]/"scripts/research/fabric_planet/blender_b2.json"
-target.write_text(json.dumps(payload, separators=(",", ":"), allow_nan=False)+"\n", encoding="utf-8")
+target.write_text(json.dumps(payload, separators=(",", ":"), allow_nan=False)+"\n", encoding="utf-8", newline="\n")
