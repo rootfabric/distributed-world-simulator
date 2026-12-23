@@ -12,6 +12,7 @@ const METAL := "334657"
 const EDGE := "202e39"
 const PIN := "5ee5cc"
 const LOCK := "ffbe43"
+var pins := PINS
 var window := WINDOW
 var body: Node3D
 var glass: MeshInstance3D
@@ -34,6 +35,16 @@ func _block(at: Vector3,size: Vector3,hex: String,kind: String) -> Dictionary:
 	return part
 
 
+func bonded_trim(node: MeshInstance3D) -> void:
+	var col := CollisionShape3D.new()
+	var bounds := node.get_aabb()
+	col.shape = BoxShape3D.new()
+	col.shape.size = bounds.size
+	col.position = node.transform*bounds.get_center()
+	body.add_child(col)
+	bars.append({"col":col,"model":node,"kind":"frame","size":bounds.size})
+
+
 func _rail(a: Vector3,b: Vector3,height: float,depth: float,hex: String) -> void:
 	var d := b-a
 	var part := _block((a+b)/2,Vector3(d.length()+0.016,height,depth),hex,"frame")
@@ -41,9 +52,14 @@ func _rail(a: Vector3,b: Vector3,height: float,depth: float,hex: String) -> void
 	part.model.rotation.z = part.col.rotation.z
 
 
-func _init(parent: Node3D,reverse_window := false) -> void:
+func _init(parent: Node3D,reverse_window := false,outline := []) -> void:
 	body = parent
-	if reverse_window:
+	if outline:
+		window = outline
+		pins = PINS.duplicate()
+		for i in pins.size():
+			pins[i].z = 0.06
+	elif reverse_window:
 		window = []
 		for i in range(WINDOW.size()-1,-1,-1):
 			var p: Vector3 = WINDOW[i]
@@ -51,7 +67,7 @@ func _init(parent: Node3D,reverse_window := false) -> void:
 	for x in [0.03,WIDTH-0.03]:
 		_block(Vector3(x,0.70,0),Vector3(0.054,0.89,0.16),METAL,"frame")
 	_block(Vector3(WIDTH/2,0.269,0),Vector3(1.61,0.05,0.18),EDGE,"frame")
-	_rail(Vector3(0.025,1.128,0),Vector3(WIDTH-0.025,1.163,0),0.052,0.183,EDGE)
+	_rail(window[0] if outline else Vector3(0.025,1.128,0),window[-1] if outline else Vector3(WIDTH-0.025,1.163,0),0.052,0.089 if outline else 0.183,EDGE)
 	for i in window.size()-1:
 		_rail(window[i],window[i+1],0.051,0.075,METAL)
 		var a: Vector3 = window[i]
@@ -62,17 +78,17 @@ func _init(parent: Node3D,reverse_window := false) -> void:
 	for i in 8:
 		beam.append(_block(Vector3.ZERO,Vector3(0.2,0.105,0.054),"efae45","beam"))
 	bend(0)
-	for i in PINS.size():
+	for i in pins.size():
 		var latch := i==2
-		var pin: Vector3 = PINS[i]
-		var part := _block(pin,Vector3(0.12,0.116,0.092),LOCK if latch else PIN,"lock" if latch else "hinge")
+		var pin: Vector3 = pins[i]
+		var part := _block(pin,Vector3(0.12,0.116,0.092),EDGE if outline else (LOCK if latch else PIN),"lock" if latch else "hinge")
 		part["index"] = i
 		var plate: MeshInstance3D = part.model
 		Paint.box(plate,Vector3(0,0,-0.074),Vector3(0.057,0.11,0.07),METAL)
 		for y in [-0.032,0.032]:
 			Paint.box(plate,Vector3(0,y,0.049),Vector3(0.074,0.009,0.006),EDGE)
 		mounts.append(part)
-	handle = Paint.box(mounts[2].model,Vector3(-0.181,0,0.012),Vector3(0.25,0.041,0.055),EDGE)
+	handle = Paint.box(mounts[2].model,Vector3(-0.181,0,0.116 if outline else 0.012),Vector3(0.25,0.041,0.055),EDGE)
 	Paint.box(handle,Vector3(0,0.01,0.03),Vector3(0.223,0.012,0.006),"bbd6dc")
 
 
@@ -83,6 +99,10 @@ func _window() -> void:
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = vertices
+	var normals := PackedVector3Array()
+	normals.resize(vertices.size())
+	normals.fill(Vector3.BACK)
+	arrays[Mesh.ARRAY_NORMAL] = normals
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
 	glass = Paint.mesh(body,mesh,Vector3.ZERO,"528ba6")

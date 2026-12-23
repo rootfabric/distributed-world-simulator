@@ -10,6 +10,9 @@ uniform vec3 compression;
 uniform vec3 delta[27];
 uniform float heat_scale;
 uniform bool heat;
+#include "blender_clearcoat.gdshaderinc"
+uniform bool smooth_body = false;
+uniform int finish = 0;
 varying float intensity;
 
 vec3 layer(int i,vec3 t) {
@@ -34,7 +37,9 @@ void vertex() {
 
 void fragment() {
 	vec3 n = cross(dFdx(VERTEX),dFdy(VERTEX));
-	if (dot(n,n)>1e-15) {
+	if (smooth_body && intensity<0.001) {
+		NORMAL = dot(NORMAL,VIEW)<0.0 ? -NORMAL : NORMAL;
+	} else if (dot(n,n)>1e-15) {
 		n = normalize(n);
 		NORMAL = dot(n,VIEW)<0.0 ? -n : n;
 	}
@@ -45,4 +50,10 @@ void fragment() {
 	EMISSION = heat ? ramp*0.25 : paint.rgb*glow;
 	ROUGHNESS = 0.48;
 	METALLIC = 0.18;
+	if (!heat && finish != 0) {
+		ALBEDO = vec3(0.0);
+		METALLIC = 0.0;
+		SPECULAR = 0.0;
+		EMISSION = lyra_finish(paint.rgb,NORMAL,VIEW,finish == 2);
+	}
 }

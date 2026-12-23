@@ -16,13 +16,15 @@ var lights := false
 var wire_ok := true
 
 
-func _init(section_only := false,count := 10000,heavy := false) -> void:
+func _init(section_only := false,count := 10000,heavy := false,coach = null) -> void:
 	super(true)
 	pack = Pack.new(count)
 	reinforced = heavy
 	_section()
 	if not section_only:
 		_complete()
+		if coach:
+			coach.weigh(self)
 	layers.compile(self,cells)
 	compile()
 	assert(groups.size()==1,"Disconnected sedan at assembly")

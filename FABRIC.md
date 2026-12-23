@@ -10,6 +10,7 @@
 
 | Опыт | Запуск в Windows | Что проверить |
 |---|---|---|
+| Лира GT из Blender | [Полигон](PLAY_BLENDER.cmd) · [Показ](PLAY_BLENDER_DEMO.cmd) · [Модель](tools/research/fabric_blender/Lyra_GT.blend) | [Перенос в FABRIC](docs/network/PLANET_FABRIC_BLENDER_RU.md), стыки, повреждения и краш-тест |
 | Большой седан S7–S10 | [Полигон](PLAY_SEDAN.cmd) · [Показ](PLAY_SEDAN_DEMO.cmd) · [Устройство](docs/network/PLANET_FABRIC_SEDAN_RU.md) | Управление, обстрел, краш-тесты, 1–100 тысяч ячеек |
 | Дверь седана S6 | [Стенд](PLAY_DOOR.cmd) · [Показ](PLAY_DOOR_DEMO.cmd) · [Устройство](docs/network/PLANET_FABRIC_DOOR_RU.md) | Две обшивки, усилитель, стекло, петли и замок |
 | Изогнутое крыло S1–S5 | [Стенд](PLAY_SHELL.cmd) · [Показ](PLAY_SHELL_DEMO.cmd) · [Устройство](docs/network/PLANET_FABRIC_SHELL_RU.md) | Вмятины, пробоины, контакт с колесом и отрыв болтов |

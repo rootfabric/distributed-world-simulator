@@ -1,6 +1,8 @@
 extends "ev_range.gd"
 const Sedan = preload("sedan_car.gd")
 const Session = preload("sedan_session.gd")
+@export var lyra := false
+const LYRA_FILE := "user://fabric_lyra_v1.bin"
 var rig: Sedan
 var session: Session
 var selected := 3
@@ -13,14 +15,14 @@ var last_crash := 0
 
 func _ready() -> void:
 	super._ready()
-	DisplayServer.window_set_title("FABRIC    /    S7–S10    /    Большой седан")
+	DisplayServer.window_set_title("FABRIC    /    Blender    /    Лира GT" if lyra else "FABRIC    /    S7–S10    /    Большой седан")
 
 
 func _hud() -> void:
 	for i in 4:
 		var x := 24+390*i
 		_box(x,20,382,103)
-		_label(x+20,34,["S10   /   СЕДАН","БАТАРЕЯ   /   СЕТЬ","ДВЕРЬ   /   ПЕТЛИ","FABRIC   /   СБОРКА"][i],17,GOLD if i==0 else MINT)
+		_label(x+20,34,["ЛИРА   /   GT" if lyra else "S10   /   СЕДАН","БАТАРЕЯ   /   СЕТЬ","ДВЕРЬ   /   ПЕТЛИ","FABRIC   /   СБОРКА"][i],17,GOLD if i==0 else MINT)
 		gauges.append(_label(x+20,66,"",21,Color.WHITE))
 	_box(24,737,1552,149)
 	for i in 5:
@@ -53,8 +55,8 @@ func _replace(vehicle: Sedan,room: Session) -> void:
 	hits = 0
 	selected = 3
 	yaw = 0.68
-	pitch = 0.255
-	distance = 8.6
+	pitch = 0.195 if lyra else 0.255
+	distance = 8.35 if lyra else 8.6
 	_select(0)
 	message.text = "Tab выбирает дверь. Клавиша E открывает её. Для столкновения разгонитесь до ограждения."
 	_follow()
@@ -62,7 +64,7 @@ func _replace(vehicle: Sedan,room: Session) -> void:
 
 
 func reset() -> void:
-	var v := Sedan.new(count,heavy)
+	var v := Sedan.new(count,heavy,lyra)
 	add_child(v)
 	_replace(v,Session.new(v))
 
@@ -141,11 +143,11 @@ func _input(event: InputEvent) -> void:
 			heavy = not heavy
 			reset()
 		KEY_F5:
-			message.text = "Состояние записано" if session.save_file() else "Ошибка записи"
+			message.text = "Состояние записано" if session.save_file(LYRA_FILE if lyra else Session.FILE) else "Ошибка записи"
 		KEY_F9:
-			var data := Session.read_file()
+			var data := Session.read_file(LYRA_FILE if lyra else Session.FILE)
 			if data:
-				var v := Sedan.new(data.count,data.heavy)
+				var v := Sedan.new(data.count,data.heavy,lyra)
 				add_child(v)
 				var room := Session.new(v)
 				if room.restore(data):

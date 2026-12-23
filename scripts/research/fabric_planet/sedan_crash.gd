@@ -102,6 +102,22 @@ func _queue(car: Node3D,id: int,dir: Vector3,at: Vector3,share: float) -> void:
 	pending.append({"id":id,"normal":dir,"point":at,"work":work})
 
 
+# Project the contact onto surviving imported material, independent of UV winding.
+func _nearest(sheet: RefCounted,point: Vector3) -> Vector3:
+	var best := INF
+	var result := point
+	for i in sheet.live.size():
+		if not sheet.live[i]:
+			continue
+		var j: int = sheet.vertex(i)
+		var center: Vector3 = (sheet.pos[j]+sheet.pos[j+1]+sheet.pos[j+sheet.W]+sheet.pos[j+sheet.W+1])*.25
+		var d := center.distance_squared_to(point)
+		if d<best:
+			best = d
+			result = center
+	return result
+
+
 func _apply(car: Node3D,job: Dictionary) -> void:
 	var id: int = job.id
 	var p: Dictionary = car.spec.parts[id]
@@ -115,12 +131,14 @@ func _apply(car: Node3D,job: Dictionary) -> void:
 			return
 		h.part = "outer"
 		h.point = Vector3(0.82,0.69,0.163)
+		if car.lyra:
+			h.point = _nearest(door.outer.sheet,door.leaf.to_local(pose*point))
 		h.world = door.leaf.to_global(h.point)
 	elif car.panels.has(id):
 		var sheet = car.panels[id].sheet
 		var x := 54 if point.x>p.center.x else 10
 		var y := 12 if car.spec.shells[id]=="wing" else (17 if point.z>0 else 7)
-		h.point = sheet.pos[y*sheet.W+x]
+		h.point = _nearest(sheet,point-p.center) if car.lyra else sheet.pos[y*sheet.W+x]
 		h.world = car.skins[id].to_global(h.point)
 		dir = (dir+pose.basis*Vector3.UP*0.52).normalized()
 	if car.impact(h,dir,job.work,1.0):

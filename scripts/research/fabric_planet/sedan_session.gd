@@ -68,7 +68,7 @@ func delta() -> Dictionary:
 
 func save_file(path := FILE) -> bool:
 	var m := car.spec
-	var data := {"schema":1,"count":m.pack.recipe.n,"heavy":m.reinforced,"events":car.history,
+	var data := {"schema":1,"body_hash":car.body_hash(),"count":m.pack.recipe.n,"heavy":m.reinforced,"events":car.history,
 		"steps":Engine.get_physics_frames()-car.tick_origin,"joules":m.reserve(m.battery),
 		"isolated":m.pack.isolated_j,"failed":m.pack.failed,"wire":m.wire_ok,"lights":m.lights,
 		"parked":car.parked,"hinges":{},"bodies":{},"scrap":[],"revision":revision,
@@ -117,7 +117,7 @@ func _relax(frames: int) -> void:
 func restore(data: Dictionary) -> bool:
 	# Replay material-local strikes, then restore transforms independently
 	# of frame rate and solver order. Only called for a fresh matching car.
-	if not data or car.history or car.spec.pack.recipe.n!=data.count or car.spec.reinforced!=data.heavy:
+	if not data or data.get("body_hash","")!=car.body_hash() or car.history or car.spec.pack.recipe.n!=data.count or car.spec.reinforced!=data.heavy:
 		return false
 	var m := car.spec
 	car.replaying = true

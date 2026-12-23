@@ -8,6 +8,12 @@ const Layers = preload("crash_layers.gd")
 const ShellMesh = preload("shell_mesh.gd")
 const OPEN := 1.12
 signal pose_changed
+var outer_sample := Callable()
+var outer_key := ""
+var outer_color := Color.WHITE
+var outline := []
+var trim := []
+var finish: Shader
 var mounted := false
 var released := false
 var reverse_window := false
@@ -47,16 +53,28 @@ func _ready() -> void:
 		leaf.collision_layer = 4
 		leaf.collision_mask = 0
 	add_child(leaf)
-	outer = PanelLayer.new(leaf,true,Callable(),0.0,"outer" if mounted else "")
+	outer = PanelLayer.new(leaf,true,outer_sample,0.0,outer_key if outer_key else ("outer" if mounted else ""))
+	if outer_key:
+		outer.paint.shader = finish
+		outer.paint.set_shader_parameter("tint",outer_color)
 	inner = PanelLayer.new(leaf,false,Callable(),0.0,"inner" if mounted else "")
-	parts = Parts.new(leaf,reverse_window)
+	parts = Parts.new(leaf,reverse_window,outline)
+	if finish:
+		var glass := ShaderMaterial.new()
+		glass.shader = finish
+		glass.set_shader_parameter("glass",true)
+		parts.glass.material_override = glass
+		for item in trim:
+			var node := Paint.mesh(leaf,item.mesh,Vector3(Parts.WIDTH/2,0.95,0),item.color)
+			node.rotation.y = PI if item.side<0 else 0.0
+			parts.bonded_trim(node)
 	glazing.records.append({"glass":0.0,"gone":false,"seal_limit":Layers.COEFFICIENTS.seal.seal_limit,
 		"fracture":Layers.GLASS_LIMIT})
 	initial_kg = mass()
 	joint = Hinge.new(Vector2(Parts.WIDTH/2,0),0,{"length":Parts.WIDTH,"mass":initial_kg})
 	mounts.add_part(Vector3.ZERO,initial_kg)
 	for i in 3:
-		var at: Vector3 = Parts.PINS[i]
+		var at: Vector3 = parts.pins[i]
 		var other := mounts.add_part(at,0.1)
 		var strength := 145.0 if i==2 else 210.0
 		mounts.connect_parts(0,other,at,Vector3.BACK,1.0,{"opening":strength,"shear":strength*1.2,"grain":0.0})
@@ -374,10 +392,10 @@ func _physics_process(dt: float) -> void:
 	var anchor := Vector3.ZERO
 	if not hinges():
 		tilt = 0.14
-		anchor = Parts.PINS[2]
+		anchor = parts.pins[2]
 	elif hinges()==1 and not latched:
 		tilt = -0.105
-		anchor = Parts.PINS[0 if alive(0) else 1]
+		anchor = parts.pins[0 if alive(0) else 1]
 	sag = move_toward(sag,tilt,dt*0.38)
 	var lean := Basis(Vector3.BACK,sag)
 	var turn := Basis(Vector3.UP,-joint.angle if mounted else joint.angle)

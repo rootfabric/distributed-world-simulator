@@ -5,6 +5,8 @@ const Door = preload("door_bench.gd")
 const BodySheet = preload("door_panel.gd")
 const MeshTools = preload("shell_mesh.gd")
 const PIVOT := Vector3(0.82,0.95,0)
+const Lyra = preload("blender_body.gd")
+var lyra := false
 var spec: Sedan
 var gates := {}
 var panels := {}
@@ -21,9 +23,14 @@ var replaying := false
 var tick_origin := 0
 
 
-func _init(count := 10000,heavy := false) -> void:
-	super(Sedan.new(false,count,heavy))
+func _init(count := 10000,heavy := false,custom := false) -> void:
+	lyra = custom
+	super(Sedan.new(false,count,heavy,Lyra if lyra else null))
 	spec = model
+
+
+func body_hash() -> String:
+	return Lyra.asset_hash if lyra else ""
 
 
 func _skin(id: int,p: Dictionary) -> Node3D:
@@ -33,15 +40,23 @@ func _skin(id: int,p: Dictionary) -> Node3D:
 		door.mounted = true
 		door.reinforced = spec.reinforced
 		door.reverse_window = p.center.x*p.side>0
+		if lyra:
+			Lyra.mount(door,p)
 		gates[id] = door
 		door.pose_changed.connect(_pose.bind(id))
 		skin.add_child(door)
 	elif spec.shells.has(id):
-		panels[id] = Coach.shape(skin,p,spec.shells[id])
+		panels[id] = Lyra.shape(skin,p) if lyra else Coach.shape(skin,p,spec.shells[id])
 		if spec.shells[id]=="wing":
 			var rim := BoxShape3D.new()
 			rim.size = Vector3(1.32,0.19,0.14)
 			forms[id].shape = rim
+	elif lyra and Lyra.pieces.has(p.key):
+		var custom_shape := Lyra.fit(skin,p,spec.cells[id])
+		if custom_shape:
+			if p.key not in ["front","rear"]:
+				forms[id].shape = custom_shape
+			hulls[id] = custom_shape.get_meta("faces")
 	elif id in spec.posts or id in spec.sills or id in spec.lamps or p.style in ["screen","sheet","deck","wire"]:
 		var hull := Coach.fit(skin,p,spec.cells[id])
 		if hull:
@@ -92,6 +107,11 @@ func _use_box(id: int) -> bool:
 func _box_hit(id: int,p: Dictionary,local: Vector3,direction: Vector3):
 	if hulls.has(id):
 		var points: PackedVector3Array = hulls[id]
+		if lyra and skins[id].has_meta("ray_state"):
+			var state := Lyra.refit(skins[id],spec.cells[id])
+			if state.bounds.intersects_ray(local,direction)==null:
+				return null
+			points = state.faces
 		var closest = null
 		for i in range(0,points.size(),3):
 			var h = Geometry3D.ray_intersects_triangle(local,direction,points[i],points[i+1],points[i+2])
