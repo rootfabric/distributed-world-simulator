@@ -148,7 +148,7 @@ func advance(now: int) -> void:
 		print("[duel] perf ",JSON.stringify(timing))
 
 
-func hit(start: Vector3,ray: Vector3,reach: float,joules: float) -> Dictionary:
+func trace(start: Vector3,ray: Vector3,reach: float) -> Dictionary:
 	var target: Server
 	var nearest := {}
 	for car in cars:
@@ -156,4 +156,11 @@ func hit(start: Vector3,ray: Vector3,reach: float,joules: float) -> Dictionary:
 		if h and (not nearest or h.distance<nearest.distance):
 			nearest = h
 			target = car
-	return target.apply_shot(nearest,start,ray,joules) if target!=null else {}
+	if target!=null:
+		nearest.car = target
+	return nearest
+
+
+func hit(start: Vector3,ray: Vector3,reach: float,joules: float) -> Dictionary:
+	var nearest := trace(start,ray,reach)
+	return nearest.car.apply_shot(nearest,start,ray,joules) if nearest else {}

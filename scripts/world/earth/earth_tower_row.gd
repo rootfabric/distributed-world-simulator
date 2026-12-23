@@ -1,6 +1,6 @@
 extends Node3D
 ## Three FABRIC buildings in the positive-X half of the Earth test range.
-## Only M3 advances the solver. Clients consume a reliable stream of changes.
+## Only the building owner advances the solver. Clients consume projections.
 const Frame = preload("earth_tower_frame.gd")
 const Tower = Frame.Tower
 const Trace = preload("res://scripts/research/fabric_planet/building_trace.gd")

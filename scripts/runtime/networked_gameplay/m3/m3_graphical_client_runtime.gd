@@ -179,6 +179,8 @@ func _handle_message(payload: Dictionary) -> void:
 			if earth_soil!=null and _joined:
 				_sample_ms = Time.get_ticks_msec()
 				_earth_sample = {"fps":int(payload.fps),"peak_ms":int(payload.peak_ms),
+					"building_fps":int(payload.get("building_fps",-1)),
+					"building_peak_ms":int(payload.get("building_peak_ms",-1)),
 					"active_bodies":int(payload.active_bodies),
 					"moving":int(payload.moving),"parked":int(payload.parked)}
 		"EARTH_TELEPORT_RESULT":

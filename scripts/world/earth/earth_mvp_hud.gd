@@ -141,7 +141,7 @@ func _setup_meter() -> void:
 	grid.add_theme_constant_override("h_separation",16)
 	grid.add_theme_constant_override("v_separation",0)
 	stack.add_child(grid)
-	for title in ["Клиент","Сервер M3"]:
+	for title in ["Клиент","Общий M3","Здания B"]:
 		_line(grid,19).text = title
 		var fps := _line(grid,20)
 		fps.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
@@ -171,6 +171,7 @@ func _rate(index: int, data: Dictionary) -> void:
 func _draw_meter(server: Dictionary) -> void:
 	_rate(0,_meter.sample)
 	_rate(1,server)
+	_rate(2,{"fps":server.get("building_fps",-1),"peak_ms":server.get("building_peak_ms",-1)})
 	if server.is_empty():
 		_physics.text = "Нет данных сервера"
 		_pieces.text = "Обломки   —"

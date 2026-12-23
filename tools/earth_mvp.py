@@ -151,6 +151,7 @@ class Session:
                 "--network-git-commit=" + self.head]
         if server:
             env.update(self.earth.start())
+            env.update(self.building_env)
             root = self.folder / "excavation" if self.test else ROOT / "artifacts/earth-voxel-world-v1"
             env["DWS_EARTH_VOXEL_ROOT"] = str(getattr(self, "ground_root", root))
             engine.append("--headless")
@@ -184,6 +185,8 @@ class Session:
         print(role, proc.pid, flush=True)
 
     def check(self):
+        if hasattr(self, "buildings") and self.buildings.poll() is not None:
+            raise RuntimeError(f"Region B physics exited, see {self.folder / 'buildings-B' / 'runtime.log'}")
         if self.earth.error:
             raise RuntimeError(self.earth.error)
         for role, proc in self.processes.items():
@@ -204,7 +207,27 @@ class Session:
             time.sleep(.12)
         raise TimeoutError((label, last))
 
+    def start_buildings(self):
+        data = self.folder / "buildings-B"
+        data.mkdir()
+        ready = data / "port"
+        key = secrets.token_hex(32)
+        env = dict(os.environ, BREAKPOINT_RUNTIME_DISABLED="1", DWS_BUILDING_KEY=key,
+                   DWS_BUILDING_READY=str(ready), APPDATA=str(data), LOCALAPPDATA=str(data),
+                   USERPROFILE=str(data), HOME=str(data))
+        env.pop("DWS_EARTH_PROBE_KEY", None)
+        args = [self.exe, "--path", str(ROOT), "--headless", "--max-fps", "60",
+                "--audio-driver", "Dummy", "--script", "res://scripts/world/earth/earth_building_worker.gd"]
+        with (data/"runtime.log").open("wb") as log:
+            self.buildings = subprocess.Popen(args, cwd=ROOT, env=env, stdin=subprocess.DEVNULL,
+                                             stdout=log, stderr=subprocess.STDOUT,
+                                             creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        self.wait(lambda: ready.exists() and ready.stat().st_size, "B physics ready", 120)
+        self.building_env = dict(DWS_BUILDING_KEY=key, DWS_BUILDING_PID=str(self.buildings.pid),
+                                 DWS_BUILDING_PORT=ready.read_text().strip())
+
     def boot(self):
+        self.start_buildings()
         self.start("server")
         log = self.folder / "server/runtime.log"
         self.wait(lambda: self.ready(log), "M3 ready", 120)
@@ -222,6 +245,10 @@ class Session:
             if proc.poll() is None:
                 proc.terminate()
             proc.wait(timeout=10)
+        if hasattr(self, "buildings"):
+            if self.buildings.poll() is None:
+                self.buildings.terminate()
+            self.buildings.wait(timeout=10)
         if self.earth.thread.ident is not None:
             self.earth.close()
         for data in self.client_data.values():
@@ -254,6 +281,7 @@ def main():
     trials.add_argument("--test-reset", action="store_true")
     trials.add_argument("--test-probe", action="store_true")
     trials.add_argument("--test-border", action="store_true")
+    trials.add_argument("--test-isolation", action="store_true")
     trials.add_argument("--test-towers", action="store_true")
     args = parser.parse_args()
     # World probes set their own player spawn, which takes lower priority than duel spawn.
@@ -272,7 +300,7 @@ def main():
     args.test = args.test or args.test_duel or args.test_station
     os.environ["DWS_KART_DELAY"] = str(max(0, min(240, args.kart_delay_ms)))
     os.environ["DWS_KART_DROP"] = str(max(0, args.kart_drop))
-    args.test = args.test or args.test_kart
+    args.test = args.test or args.test_kart or args.test_isolation
     args.test = args.test or args.test_border or args.test_towers or args.test_hill or args.test_houses or args.test_dig or args.test_support or args.test_fabric or args.test_probe or args.test_reset or args.test_teleport or bool(args.station)
     os.environ.pop("DWS_EARTH_TEST_START", None)
     preflight(args.godot)
@@ -287,6 +315,7 @@ def main():
             os.environ.pop("DWS_KART_START", None)
         game.kart = args.test_kart
         game.towers = args.test_towers
+        game.isolation = args.test_isolation
         game.hill = args.test_hill
         game.station = args.station
         if game.station:
