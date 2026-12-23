@@ -149,7 +149,7 @@ void fragment() {
 	float regional = 1.-smoothstep(16000., 70000., d);
 	float mottling = (texture(grain,district/128.).r-.5) + (texture(grain,district/2048.).r-.5);
 	vec3 basalt = mix(vec3(.216,.210,.199), lunar*.83, .27);
-	vec3 tone = mix(basalt, lunar*1.28, smoothstep(2200.,155000.,d));
+	vec3 tone = mix(basalt, lunar*1.02, smoothstep(2200.,155000.,d));
 	tone *= mix(1.,clamp(.96+mottling*.44,.62,1.4),regional);
 	tone *= 1. + .23 * (1.-smoothstep(12000.,49000.,d));
 	vec2 bump = relief_detail*regional;

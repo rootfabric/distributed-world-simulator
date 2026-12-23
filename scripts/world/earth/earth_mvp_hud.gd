@@ -15,6 +15,7 @@ var _moon_text: Label
 var _target: Vector2
 var _edge := Vector2.ZERO
 var _radius := 0.
+var _moon_at_center := false
 var cruising := false
 var magnification := 1.
 var cruise_speed := 0.
@@ -96,6 +97,7 @@ func _metres(value: float) -> String:
 
 func navigation(camera: Camera3D, vector: Vector3, distance: float, flight: bool) -> void:
 	_beacon.visible = false
+	_moon_at_center = false
 	if vector.length_squared() < 1. or distance < 500000.:
 		return
 	var size := _beacon.size
@@ -106,7 +108,11 @@ func navigation(camera: Camera3D, vector: Vector3, distance: float, flight: bool
 	var point := half+ray*focal/maxf(-local.z,.00001)
 	var margin := Vector2(38.,128.)
 	var bounds := Rect2(margin,size-2.*margin)
-	_radius = focal*preload("res://scripts/world/moon_range/site.gd").MOON_RADIUS/vector.length()
+	var ratio := preload("res://scripts/world/moon_range/site.gd").MOON_RADIUS/vector.length()
+	_radius = focal*ratio/sqrt(maxf(.0001,1.-ratio*ratio))
+	if _radius > half.y*.66:
+		return
+	_moon_at_center = local.z < 0. and point.distance_to(half) < _radius+7.
 	_edge = Vector2.ZERO
 	if local.z >= 0. or not bounds.has_point(point):
 		if not flight:
@@ -165,7 +171,7 @@ func refresh(identity: String, seam: Dictionary, peer: String, item: String,
 		_location.text = "%s      ·      Игрок %s" % [area, identity.to_upper()]
 		_peer.text = peer
 	_location.add_theme_color_override("font_color", SAND if flight else MINT)
-	_reticle.visible = not flight and not third_person
+	_reticle.visible = not flight and not third_person and not _moon_at_center
 	if flight:
 		_location.text = "Наблюдатель   ·   %s/с   ·   Высота %s" % [_metres(cruise_speed if cruising else speed), _metres(altitude)]
 		_location.text += "   ·   Луна" if lunar else "   ·   Земля"
@@ -180,7 +186,7 @@ func refresh(identity: String, seam: Dictionary, peer: String, item: String,
 		if cruising:
 			_actions.text = "Курс на лунную площадку    ·    WASD  Взять управление    F3  В тело"
 		elif not lunar:
-			_actions.text += "    M  На Луну"
+			_actions.text += "    M  Наведение"
 	elif lunar:
 		_actions.text = "ЛКМ  %s    J  Засыпать    K  Уплотнить    F3  Полёт    tp earth  Земля" % ("Кирка" if item == "Кирка" else "Копать")
 	elif item.begins_with("Проба "):

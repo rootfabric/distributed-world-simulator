@@ -65,6 +65,7 @@ def fly(game):
         if not s["cruising"]:
             break
     metrics = command("spec timing stop")
+    time.sleep(.5)
     capture("surface")
     end = status()
     result = dict(head=game.head, session=game.folder.name, start=start, diameter_deg=angle,

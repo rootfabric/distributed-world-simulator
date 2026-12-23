@@ -48,6 +48,32 @@ func setup(runtime) -> void:
 		label.visibility_range_end = 65.
 		add_child(label)
 
+	_prime_renderer()
+
+
+# Hidden nodes do not compile their graphics pipelines. Draw a single tiny
+# isolated frame during connection, before any player can cross the midpoint.
+func _prime_renderer() -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	var preview := SubViewport.new()
+	preview.size = Vector2i(64,64)
+	preview.own_world_3d = true
+	preview.render_target_update_mode = SubViewport.UPDATE_ONCE
+	add_child(preview)
+	var camera := Camera3D.new()
+	camera.environment = env
+	camera.basis = Basis(Vector3.RIGHT,-1.2)
+	preview.add_child(camera)
+	var sun := SITE * preload("site.gd").SUN.normalized()
+	var base := surface.get_surface_height(SITE.y)
+	surface.update_surface(SITE,2.,base,sun,Vector2.ZERO)
+	sky.update(SITE,origin.length()+2.,sun,.02,0.)
+	preview.add_child(surface.sun.duplicate())
+	preview.add_child(surface.terrain.duplicate())
+	preview.add_child(surface.rock_layers[0].duplicate())
+	RenderingServer.frame_post_draw.connect(preview.queue_free,CONNECT_ONE_SHOT)
+
 
 func render(camera: Camera3D, dt: float) -> float:
 	var eye := to_local(camera.global_position)

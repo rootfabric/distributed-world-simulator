@@ -28,9 +28,10 @@ vec3 moon(vec3 ray, vec3 background, float height) {
 	vec3 albedo = textureLod(moon_map,coords(moon_frame*n),mip).rgb;
 	float daylight = max(0.,dot(n,moon_light));
 	float sun = 1.04*daylight/(daylight+.55*z+.04);
-	vec3 surface = albedo*(.08+sun);
+	vec3 surface = albedo*(.49+1.10*daylight);
 	float air = exp(-max(height,0.)/11500.);
-	vec3 daytime = background + vec3(.93,.95,1.)*albedo*(.12+2.7*sun);
+	vec3 contrast = clamp(albedo*(.14+1.47*sun),vec3(0.),vec3(.97));
+	vec3 daytime = mix(background,vec3(.96,.98,1.),contrast);
 	return mix(background,mix(surface,daytime,air),1.-smoothstep(radius-edge,radius+edge,d));
 }
 
@@ -48,6 +49,14 @@ void sky() {
 		float limb = exp(-edge/14900.)*smoothstep(0.,.075,-ray.y)*smoothstep(-.16,.17,light);
 		float disc = length(ray-sunward);
 		vec3 space = vec3(1.,.96,.87)*(1.-smoothstep(.0040,.0054,disc)+.035*exp(-disc*36.));
+		if (moon_disc.w > 0.) {
+			// Outside Earth's atmosphere use the same deep-space sky as
+			// the lunar renderer. Neither sun should pop at the handoff.
+			float solar = length(ray-moon_light)/.00465;
+			float edge_px = pixel_angle/.00465;
+			vec3 distant = vec3(1.,.975,.93)*(2.*(1.-smoothstep(1.-edge_px,1.+edge_px,solar))+.11*exp(-solar*.64));
+			space = mix(space,distant,smoothstep(75000.,8000000.,h));
+		}
 		vec3 rim = mix(vec3(.08,.33,.83),vec3(.54,.83,1.),exp(-edge/7700.));
 		vec3 col = sky_light(ray,h,sunward.y)+space;
 		col = mix(col,rim,limb);
