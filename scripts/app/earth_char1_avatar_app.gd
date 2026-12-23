@@ -41,6 +41,7 @@ var _intervals := PackedInt64Array()
 var _range: RangeView
 var _range_hud: RangeHud
 var _flight: FreeCamera
+var _flight_frame: Node3D
 var char1_avatar_presentation
 var _char1_setup_error := ""
 var _char1_third_person_camera: Camera3D
@@ -154,7 +155,9 @@ func attach_m3_multiplayer_client(runtime) -> Dictionary:
 		_range.setup(earth_world, _mvp_surface_anchor_direction, _map_m3_position_to_earth_direction)
 		_flight = FreeCamera.new()
 		_flight.name = "SpectatorCamera"
-		_range.add_child(_flight)
+		_flight_frame = Node3D.new()
+		_range.add_child(_flight_frame)
+		_flight_frame.add_child(_flight)
 		_buildings = Buildings.new()
 		_range.add_child(_buildings)
 		_buildings.setup(false)
@@ -370,14 +373,19 @@ func _project_body(delta: float) -> void:
 	earth_world.set_process(not lunar)
 	if _moon_view != null:
 		_moon_view.visible = lunar
+	# Keep the spectator camera and the nearby terrain close to the same
+	# render origin. Logical flight coordinates and teleport targets remain
+	# body-fixed doubles. This also preserves sub-metre precision in GLES.
+	var remote_flight := _mvp_spectator_enabled and lunar and _flight.position.length_squared() > 512.*512.
+	_flight_frame.position = -_flight.position if remote_flight else Vector3.ZERO
 	for peer in _m3_remote_presenters.values():
 		if is_instance_valid(peer):
-			peer.visible = MoonSite.contains(peer._presented_planar_position.x) == lunar
+			peer.visible = not remote_flight and MoonSite.contains(peer._presented_planar_position.x) == lunar
 	if _mvp_spectator_enabled:
-		char1_avatar_presentation.visible = _on_moon() == lunar
+		char1_avatar_presentation.visible = not remote_flight and _on_moon() == lunar
 	var camera := get_viewport().get_camera_3d()
 	if lunar and camera != null:
-		_moon_view.global_transform = _range.global_transform * _lunar_anchor().affine_inverse()
+		_moon_view.global_transform = _flight_frame.global_transform * _lunar_anchor().affine_inverse()
 		var altitude := _moon_view.render(camera,delta)
 		if camera == _flight:
 			_flight.clearance_m = altitude
@@ -1442,6 +1450,7 @@ func _set_mvp_spectator_enabled(enabled: bool) -> void:
 		char1_avatar_presentation.set_first_person_mode(false)
 		_pick_due = 0
 		_camera_moon = _on_moon()
+		_flight_frame.position = Vector3.ZERO
 		_flight.enter(char1_avatar_presentation, earth_explorer.get_camera(), _range.anchor, earth_world)
 	else:
 		char1_avatar_presentation.visible = true
