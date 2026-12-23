@@ -1,0 +1,3 @@
+air Jump { "crouch": 0.0, "lean": 0.00000000029809, "pitch": -1.44463809771555, "held": true, "grip": "lamp", "wrist_error_m": { "r": 0.00000008979188 }, "fingers": 5, "light": true, "beam_direction": [-0.0, -0.99205259984612, 0.1258238416937], "grip_distance_m": 0.10825894882179 } (-0.00000000007152, 2.40279999998795, 0.19871640004982)
+land Idle { "crouch": 0.0, "lean": 0.0, "pitch": -1.44999999554142, "held": false, "grip": "", "wrist_error_m": {  }, "fingers": 0, "light": false } (-0.0, 1.75, 0.30216223039333)
+MOTION_LAMP failures=0

@@ -1,0 +1,9 @@
+Godot Engine v4.7.1.stable.double.custom_build.a13da4feb (2026-07-13 21:00:28 UTC) - https://godotengine.org
+
+solo crossing x=-5.00000000383142 z=18.637903536442 stops=95
+ERROR: clear solo route
+   at: VariantUtilityFunctions::push_error (core\variant\variant_utility.cpp:1023)
+   GDScript backtrace (most recent call first):
+       [0] _check (res://tests/characters/test_avatar_grip_graph.gd:22)
+       [1] _run (res://artifacts/border-car-check.gd:40)
+EARTH_BORDER_POST actions=7 failures=1

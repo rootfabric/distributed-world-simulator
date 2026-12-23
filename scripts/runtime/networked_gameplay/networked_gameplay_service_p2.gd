@@ -90,7 +90,11 @@ func setup(authority_owner_id: String, authority_epoch: int, server_tick: int = 
 	_shared_items = SharedItemService.new()
 	_shared_items.setup()
 	_canonical_multiplayer_items = CanonicalMultiplayerItemGraph.new()
-	var multiplayer_items_setup: Dictionary = _canonical_multiplayer_items.setup(_authority_owner_id, _authority_epoch, {"playable_sandbox": _playable_sandbox, "grip_fixtures": config.get("grip_fixtures", false)})
+	var multiplayer_items_setup: Dictionary = _canonical_multiplayer_items.setup(_authority_owner_id, _authority_epoch, {
+		"playable_sandbox": _playable_sandbox,
+		"grip_fixtures": config.get("grip_fixtures", false),
+		"station_fixtures": OS.has_environment("DWS_SPATIAL_PORT") and config.get("product_seam_enabled", false),
+	})
 	if not bool(multiplayer_items_setup.get("success", false)):
 		return multiplayer_items_setup
 	_result_router = ResultRouter.new()

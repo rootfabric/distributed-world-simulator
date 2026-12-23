@@ -1,8 +1,12 @@
 extends Area3D
 
+const Materials = preload("res://scripts/world/earth/earth_item_materials.gd")
 const Grips = preload("res://scripts/characters/grip_profiles.gd")
 const Visual = preload("res://scripts/characters/providers/grip_visual.gd")
 const Support = preload("res://scripts/world/earth/earth_grip_support.gd")
+const Station = preload("res://scripts/world/earth/earth_station.gd")
+var _chest: Node3D
+var _tag: Label3D
 var _soil
 var _anchor := Transform3D.IDENTITY
 var _height := 0.0
@@ -56,14 +60,47 @@ func apply_canonical_record(item_record: Dictionary, container_id: String = "") 
 	external_container_id = container_id.strip_edges().to_lower()
 	name = "CanonicalWorldItem_%s" % canonical_item_id.replace("/", "_")
 	var key := Grips.kind(item_record)
-	if key.is_empty():
-		_apply_primitive_shape()
+	if definition_id == Station.DEFINITION:
+		if _chest == null:
+			_chest = preload("res://assets/earth/station/chest.glb").instantiate()
+			_chest.scale = Station.SIZE / Vector3(0.2604, 0.2572, 0.272)
+			_chest.position.y = -Station.SIZE.y * 0.5
+			add_child(_chest)
+			var hull := BoxShape3D.new()
+			hull.size = Station.SIZE
+			_collision_shape.shape = hull
+			_tag = Label3D.new()
+			_tag.position = Vector3(0, 0.63, 0)
+			_tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+			_tag.pixel_size = 0.0018
+			_tag.font_size = 44
+			_tag.outline_size = 12
+			_tag.visibility_range_end = 10
+			add_child(_tag)
+	elif key.is_empty():
+		if OS.get_environment("DWS_EARTH_MVP") == "1" and Materials.SIMPLE.has(definition_id):
+			_apply_solid_shape(definition_id)
+		else:
+			_apply_primitive_shape()
 	else:
 		_apply_carry_item(key, item_record)
 	return _success({
 		"item_id": canonical_item_id,
 		"container_id": external_container_id,
 	})
+
+
+func show_chest(count: int, opened: bool, hits: int) -> void:
+	if _chest == null:
+		return
+	_chest.get_node("chest/lid").rotation.x = -1.65 if opened else 0.0
+	_tag.position.y = 0.82 if opened else 0.61
+	var caption := "Пусто" if count == 0 else "%d / %d" % [count, Station.CAPACITY]
+	_tag.text = "%s   ·   %s" % [external_container_id.get_file(), caption]
+	_tag.modulate = Color("97f2cc") if count else Color("fff0bf")
+	if hits < Station.HITS:
+		_tag.text += "   ·   Трещина"
+		_tag.modulate = Color("ff9965")
 
 
 func _apply_carry_item(key: String, record: Dictionary) -> void:
@@ -89,6 +126,8 @@ func _apply_carry_item(key: String, record: Dictionary) -> void:
 # Reproject the Area3D itself (including the pickup shape) when the
 # floating origin moves. The release transform remains an immutable M4 DTO.
 func supported_transform(pose: Transform3D) -> Transform3D:
+	if _profile.is_empty() and Support.Movement.earth_floor != null and Materials.SIMPLE.has(canonical_definition_id):
+		return Support.Movement.earth_floor.item_poses.get(canonical_item_id,pose)
 	if _profile.is_empty() or Support.Movement.earth_floor == null:
 		return pose
 	var terrain = Support.Movement.earth_floor
@@ -205,6 +244,25 @@ func _ensure_nodes() -> void:
 		_collision_shape = CollisionShape3D.new()
 		_collision_shape.name = "InteractionCollision"
 		add_child(_collision_shape)
+
+
+func _apply_solid_shape(key: String) -> void:
+	if has_meta("earth_shape"):
+		return
+	set_meta("earth_shape",true)
+	var recipe: Dictionary = Materials.SIMPLE[key]
+	if key in ["item/beacon","item/ore"]:
+		_apply_primitive_shape()
+	elif key == "item/tool/mining":
+		var pick := preload("res://scripts/world/earth/earth_pickaxe.gd").new()
+		add_child(pick)
+		pick.setup_loose()
+	else:
+		var mesh := BoxMesh.new()
+		mesh.size = recipe.size
+		_mesh_instance.mesh = mesh
+		_apply_material(recipe.color,false)
+	_collision_shape.shape = Materials.shape(key)
 
 
 func _apply_primitive_shape() -> void:

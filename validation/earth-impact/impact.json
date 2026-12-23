@@ -1,0 +1,107 @@
+{
+  "head": "441636e585a49709982b6f2ddb6a3801194538e2",
+  "shots": [
+    {
+      "actor": "a",
+      "at": [
+        -2.97,
+        0.7175311057075027,
+        -1.2737255704151735
+      ],
+      "id": 1.0,
+      "joules": 43008.0,
+      "kind": "impact",
+      "mode": 2.0,
+      "object_id": "container/earth/station/1",
+      "part": -1.0,
+      "site": -1.0,
+      "target": "chest",
+      "type": "EARTH_PROBE"
+    },
+    {
+      "actor": "a",
+      "at": [
+        -1.8914773197317352,
+        1.8389262453590745,
+        -5.0649999999999995
+      ],
+      "id": 2.0,
+      "joules": 43008.0,
+      "kind": "impact",
+      "mode": 2.0,
+      "object_id": "sign/1",
+      "part": -1.0,
+      "site": -1.0,
+      "target": "sign",
+      "type": "EARTH_PROBE"
+    },
+    {
+      "actor": "a",
+      "at": [
+        -1.1992136215922624,
+        0.8881341963360854,
+        -4.211624378892281
+      ],
+      "id": 3.0,
+      "joules": 43008.0,
+      "kind": "impact",
+      "mode": 2.0,
+      "object_id": "item/grip/lamp/2",
+      "part": -1.0,
+      "site": -1.0,
+      "target": "item",
+      "type": "EARTH_PROBE"
+    },
+    {
+      "actor": "a",
+      "at": [
+        -2.97,
+        0.818461022786461,
+        -4.195975378022522
+      ],
+      "id": 4.0,
+      "joules": 43008.0,
+      "kind": "impact",
+      "mode": 2.0,
+      "object_id": "table/0",
+      "part": -1.0,
+      "site": -1.0,
+      "target": "table",
+      "type": "EARTH_PROBE"
+    },
+    {
+      "actor": "a",
+      "at": [
+        -1.62,
+        0.6014065290206605,
+        -1.3866656575301723
+      ],
+      "id": 5.0,
+      "joules": 216.0,
+      "kind": "impact",
+      "mode": 0.0,
+      "object_id": "container/earth/station/2",
+      "part": -1.0,
+      "site": -1.0,
+      "target": "chest",
+      "type": "EARTH_PROBE"
+    },
+    {
+      "actor": "a",
+      "at": [
+        -1.62,
+        0.5932154208079025,
+        -1.3866656548932712
+      ],
+      "id": 6.0,
+      "joules": 216.0,
+      "kind": "impact",
+      "mode": 0.0,
+      "object_id": "container/earth/station/2",
+      "part": -1.0,
+      "site": -1.0,
+      "target": "chest",
+      "type": "EARTH_PROBE"
+    }
+  ]
+}

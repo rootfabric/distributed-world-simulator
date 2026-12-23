@@ -1,0 +1,65 @@
+extends "res://tests/characters/test_avatar_grip_graph.gd"
+
+const Buildings = preload("res://scripts/world/earth/earth_buildings.gd")
+const Station = preload("res://scripts/world/earth/earth_station.gd")
+var server := Buildings.new()
+var expected_mode := 0
+
+func _initialize():
+    OS.set_environment("DWS_EARTH_MVP","1")
+    OS.unset_environment("DWS_EARTH_TEST_START")
+    _run.call_deferred()
+
+func _impact(shot, id, amount):
+    _check(shot.mode==expected_mode and amount==[1,1,3,3][expected_mode],"damage")
+    var context := CONTEXT.merged({"earth_contact":true,"earth_probe_damage":amount})
+    return _act("a","item.strike",{"item_id":id},"",context).success
+
+func _run():
+    root.add_child(server)
+    server.setup(true)
+    server.bind_terrain(Buildings.Excavation.new())
+    server.enable_objects()
+    var station = server.objects.station
+    var probes = server.probes
+    probes.commit_hit = _impact
+    for mode in 4:
+        expected_mode = mode
+        graph = Graph.new()
+        _check(graph.setup("authority/matrix",1,{"playable_sandbox":true,"grip_fixtures":true,"station_fixtures":true}).success,"setup")
+        graph.ensure_player("a")
+        _act("a","inventory.select_hotbar",{"selected_hotbar_index":2})
+        station.sync(graph.earth_station_mask())
+        server.objects.reconcile({LAMP:graph.earth_world_items()[LAMP]})
+        for i in 50:
+            await physics_frame
+        var lamp_body: RigidBody3D = server.objects.bodies[LAMP].body
+        var shot := {"mode":mode,"at":lamp_body.position+Vector3.UP,"ray":Vector3.DOWN}
+        var hit: Dictionary = probes._contact(server,shot,1.5)
+        _check(hit.get("id")==LAMP and not graph.earth_world_items().has(LAMP),"lamp "+str(hit))
+        server.objects.reconcile({})
+        var shots := 0
+        var counts := []
+        for i in 4:
+            var cid := Station.container_id(i)
+            var contents: Array = graph._containers[cid].slots.duplicate()
+            counts.append(contents.size())
+            var start := Station.chest_position(i)+Vector3.BACK*1.6
+            shot = {"mode":mode,"at":start,"ray":Vector3.FORWARD}
+            var count := 2 if mode < 2 else 1
+            for n in count:
+                shots += 1
+                var contact: Dictionary = probes._contact(server,shot,2.0)
+                _check(contact.get("id")==cid,"chest "+str(contact))
+                _check(graph._containers.has(cid)==(n+1<count),"chest lifetime")
+                station.sync(graph.earth_station_mask())
+                await physics_frame
+            for id in contents:
+                _check(graph.earth_world_items().has(id),"spill "+str(id))
+            var clear: Dictionary = server.objects.trace_object(start,start+Vector3.FORWARD*2.0)
+            _check(clear.is_empty(),"phantom "+str(clear))
+        _check(counts==[2,0,3,0] and graph.earth_station_mask()==0,"contents")
+        print("MATRIX mode=",mode," shots_chests=",shots," spill=",counts," failures=",failures)
+    server.free()
+    print("MATRIX actions=",sequence," failures=",failures)
+    quit(int(failures>0))

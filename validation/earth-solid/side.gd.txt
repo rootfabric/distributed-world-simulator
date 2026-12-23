@@ -1,0 +1,67 @@
+extends "res://tests/characters/test_avatar_grip_graph.gd"
+const Space = preload("res://scripts/world/earth/earth_fabric_space.gd")
+const Movement = preload("res://scripts/runtime/networked_gameplay/services/player_movement_service.gd")
+const Soil = preload("res://scripts/world/earth/earth_excavation.gd")
+var space := Space.new()
+var ground := StaticBody3D.new()
+var soil := Soil.new()
+func _initialize() -> void:
+    OS.set_environment("DWS_EARTH_MVP","1")
+    call_deferred("_run")
+
+func _block(p:Vector3) -> StaticBody3D:
+    var body := StaticBody3D.new()
+    var shape := CollisionShape3D.new()
+    shape.shape = BoxShape3D.new()
+    shape.shape.size=Vector3(0.22,0.4,0.31)
+    body.add_child(shape)
+    body.position=p
+    root.add_child(body)
+    return body
+
+func _run() -> void:
+    graph.setup("authority/test",1,{"playable_sandbox":true,"grip_fixtures":true,"station_fixtures":true})
+    graph.ensure_player("a")
+    root.add_child(ground)
+    root.add_child(space)
+    space.setup(soil,ground)
+    space.set_physics_process(false)
+    space.station.sync(15)
+    Movement.earth_floor=soil
+    var wall := _block(Vector3(-5,0.9,-2.2))
+    var left := _block(Vector3(-2.95,0.9,-0.25))
+    await physics_frame
+    await physics_frame
+    var near := CONTEXT.duplicate(true)
+    near.interaction_origin.x=-2.45
+    near.player_position.x=-2.45
+    var chest := {"container_id":"container/earth/station/1"}
+    var payload := chest.merged({"item_id":"item/grip/lamp/4","source":"external","from_index":0,"quantity":-1})
+    _act("a","container.open",chest,"",near)
+    _act("a","item.drop",payload,"",near)
+    var lamp:Vector3=graph.earth_world_items()[payload.item_id].at.origin
+    print("left blocked -> lamp ",lamp)
+    _check(lamp.distance_to(Vector3(-1.57,0.9,-0.4))<0.001,"lamp goes right")
+    left.free()
+    await physics_frame
+    var base := {"item_id":"item/player/a/mount-bases","source":"player","from_index":1,"quantity":-1}
+    _act("a","item.drop",base,"",near)
+    var released:Vector3=graph.earth_world_items()[base.item_id].at.origin
+    print("chest open -> backpack ",released)
+    _check(released.distance_to(Vector3(-3.33,0.9,-0.4))<0.001,"pack goes left")
+    _act("a","container.close",chest)
+    var battery := {"item_id":"item/player/a/battery"}
+    _act("a","item.drop",battery,"",CONTEXT)
+    var at:Vector3=graph.earth_world_items()[battery.item_id].at.origin
+    print("chest closed -> battery ",at)
+    _check(at.distance_to(Vector3(-5,0.9,-1.35))<0.001,"normal release")
+    soil.item_poses[battery.item_id]=Transform3D(Basis.IDENTITY,Vector3(-5,0.9,-4.4))
+    _act("a","item.pickup",battery,"ITEM_INTERACTION_OCCLUDED",CONTEXT)
+    wall.free()
+    await physics_frame
+    _act("a","item.pickup",battery,"",CONTEXT)
+    Movement.earth_floor=null
+    space.free()
+    ground.free()
+    print("SIDE_AND_SIGHT actions=",sequence," failures=",failures)
+    quit(int(failures>0))

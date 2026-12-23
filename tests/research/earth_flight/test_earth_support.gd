@@ -34,7 +34,8 @@ func _test() -> void:
 	# let a tool reach it through stone.
 	var tunnel := Vector3(-8, -4.0, -7.98)
 	cut(tunnel,10)
-	check(server.join_frames().is_empty() and server.houses[0].lost == 0,"intact cave ceiling")
+	check(server.join_frames().all(func(frame): return frame.stats.site >= Houses.Row.FIRST and frame.stats.hits == 0)
+			and server.houses[0].lost == 0,"intact cave ceiling")
 	var actor := {"transport_session_id":"cave","orientation_yaw":0.0,
 		"position":{"x":tunnel.x,"y":-4.0,"z":tunnel.z+0.3}}
 	check(server.strike("cave",actor,1.45,1).get("site") == -1,"rock blocks the pickaxe")

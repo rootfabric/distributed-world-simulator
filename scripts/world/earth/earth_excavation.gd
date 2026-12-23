@@ -49,6 +49,23 @@ var rigid_items := false
 var item_line_clear: Callable
 var item_poses := {}
 var item_status := {}
+var fixture_damage := {}
+var item_obstacles := []
+
+
+func update_item_obstacles(rows: Dictionary, poses: Dictionary) -> void:
+	const Materials = preload("earth_item_materials.gd")
+	item_obstacles.clear()
+	for id in rows:
+		var key: String = rows[id].get("key","")
+		if not Materials.SIMPLE.has(key) and not Materials.Grips.PROFILES.has(key):
+			continue
+		var size := Materials.bounds(key)
+		var pose: Transform3D = poses[id]
+		var box := pose * AABB(-size*0.5,size)
+		box.position -= Vector3(0.25,0,0.25)
+		box.size += Vector3(0.5,0,0.5)
+		item_obstacles.append(box)
 
 
 func receive_objects(rows: Dictionary) -> void:
@@ -64,6 +81,7 @@ func receive_objects(rows: Dictionary) -> void:
 	rigid_items = true
 	item_poses = poses
 	item_status = rows
+	update_item_obstacles(rows,poses)
 
 var _digests := {}
 var _last_serial := {}

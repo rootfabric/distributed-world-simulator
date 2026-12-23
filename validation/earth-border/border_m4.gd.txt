@@ -1,0 +1,70 @@
+extends "res://tests/characters/test_avatar_grip_graph.gd"
+
+const AUTH := "authority/border"
+const PAYLOAD := {"item_id": CRATE}
+
+func _read_item(who: String, state: String) -> void:
+	var found := 0
+	for row in graph.create_snapshot().items:
+		if row.item_id != CRATE:
+			continue
+		found += 1
+		_check(row.get("damage_hits",0) == 1, "lost damage at " + state)
+		_check(row.location.get("player_id","") == who, "owner at " + state)
+	_check(found == int(who != "destroyed"), "identity at " + state)
+	_check(graph.earth_world_items().has(CRATE) == who.is_empty(),"world at " + state)
+	for actor in ["a","b"]:
+		_check(graph.earth_carried_ids(actor).has(CRATE) == (actor == who), "inventory at " + state)
+	print(state, " who=",who, " ids=",found, " hits=",graph._items.get(CRATE,{}).get("damage_hits",-1), " checksum=",graph.create_snapshot().checksum)
+
+func _restore(who: String) -> void:
+	var durable := graph.export_durable_state().duplicate(true)
+	var checksum = graph.create_snapshot().checksum
+	var ledger := graph.export_replay_state().duplicate(true)
+	var fresh := Graph.new()
+	_check(fresh.setup(AUTH,1).success, "setup fresh")
+	_check(fresh.restore_durable_state(durable).success, "restore")
+	_check(fresh.restore_replay_state(ledger).success, "restore replay")
+	for p in ["a","b"]:
+		fresh.ensure_player(p)
+	_check(fresh.create_snapshot().checksum == checksum, "checksum restored")
+	graph = fresh
+	_read_item(who,"restored")
+
+func _initialize() -> void:
+	OS.set_environment("DWS_EARTH_MVP","1")
+	OS.set_environment("DWS_EARTH_TEST_START","-5,0,21")
+	_check(graph.setup(AUTH,1,{"playable_sandbox":true,"grip_fixtures":true}).success,"setup")
+	for p in ["a","b"]:
+		graph.ensure_player(p)
+	var at := CONTEXT.duplicate(true)
+	at.player_position.z = 21
+	at.interaction_origin.z = 21
+	at.recipient_position.z = 19
+	var receiver := at.duplicate(true)
+	receiver.player_position.z = 19
+	receiver.interaction_origin.z = 19
+	var pick := at.merged({"earth_contact":true})
+	_act("a","item.strike",PAYLOAD,"",pick)
+	_read_item("","hit")
+	_act("a","item.pickup",PAYLOAD,"",at)
+	_read_item("a","pickup")
+	var give := {"item_id":CRATE,"recipient":"b"}
+	_act("a","grip.give",give,"",at)
+	_read_item("b","give")
+	_restore("b")
+	var replay := graph.execute("a",1,"op/%d" % sequence,"grip.give",give,at)
+	_check(replay.get("replay",false),"give replay")
+	_read_item("b","replay")
+	_act("a","item.drop",PAYLOAD,"PLAYER_PERMISSION_DENIED",at)
+	_act("b","item.drop",PAYLOAD,"",receiver)
+	_read_item("","drop")
+	_restore("")
+	_act("b","inventory.select_hotbar",{"selected_hotbar_index":8},"",receiver)
+	var final := receiver.merged({"earth_contact":true})
+	_act("b","item.strike",PAYLOAD,"",final)
+	_read_item("destroyed","second hit")
+	_restore("destroyed")
+	_act("b","item.strike",PAYLOAD,"INVALID_STRIKE_TARGET",final)
+	print("BORDER_M4 actions=",sequence," failures=",failures)
+	quit(int(failures > 0))

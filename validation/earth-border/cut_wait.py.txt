@@ -1,0 +1,35 @@
+import ast, math, sys
+from pathlib import Path
+sys.path.insert(0, 'tools')
+import earth_border_trial as trial
+for f in ['earth_border_trial', 'earth_mvp_trial']:
+    ast.parse(Path('tools',f+'.py').read_text(encoding='utf8'))
+trial.time.sleep = lambda _: None
+class Game:
+    def wait(self, check, label, timeout):
+        assert label == 'cut tape/102' and timeout == 5
+        for values, expected in [((0,0),False),((1,0),False),((0,1),False),((1,1),True)]:
+            self.damage=dict(zip('ab',values))
+            assert check() == expected
+            print(values, expected)
+def command(r,line):
+    if line == 'earth.spectator':
+        return {'success': True, 'details': {'camera': [-6,1.65,z], 'fixture_damage':{'tape/102': g.damage.get(r,0)}}}
+    if line == 'earth.houses':
+        return {'success': True, 'details': {'swing': {'item':'tape/102'}}}
+    assert r=='a' and line=='player.primary'
+    attacks.append(r)
+    return {'success':True}
+def status(r):
+    return {'local_player':{'position':{'x':-6,'y':0,'z':z}}}
+for z in [18.25,21.75]:
+    g=Game()
+    g.damage={}
+    attacks=[]
+    poses=[]
+    trial.cut_ribbon(g, status, command, lambda *a:poses.append(a),lambda *a:None)
+    assert len(poses)==4 and attacks==['a']
+    _,yaw,pitch=poses[-1]
+    assert math.isclose(abs(yaw), (math.pi if z <20 else 0)) and math.isclose(pitch,math.atan2(-.64,1.75))
+    print(z,yaw,pitch)
+print('CUT_RIBBON_WAIT PASS')

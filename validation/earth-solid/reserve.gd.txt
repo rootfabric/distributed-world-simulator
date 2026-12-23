@@ -1,0 +1,74 @@
+extends SceneTree
+const Wait = preload("res://tests/characters/test_earth_pick_wait.gd")
+const Owner = preload("res://scripts/persistence/m6_async_durable_command_proof.gd")
+const Gate = preload("res://scripts/persistence/m6_pending_durable_ack_gate.gd")
+
+class Deferred extends Wait.Fixture:
+    var probes := {"ADMIN":"unused"}
+    var earth_contact_operation := ""
+    var epoch := 1
+    var active := true
+    var commands := []
+    var target := "item/grip/crate/2"
+    func get_player(_actor):
+        return {"connected":true,"transport_session_id":"s","ownership_epoch":epoch,"orientation_yaw":yaw}
+    func earth_pick_selected(_actor):
+        return active
+    func submit(): pass
+    func poll_completed(): pass
+    func _hill_action(_actor: String, _peer: String, _row: Dictionary, _pitch: float, _serial: int, _tool: String) -> bool:
+        return false
+    func strike(_actor, _row, _pitch, serial):
+        hits.append(serial)
+        return {"item":target,"serial":serial}
+    func _handle_item_command(peer_id: String,session_id: String,payload: Dictionary) -> void:
+        assert(earth_contact_operation==payload.operation_id)
+        var result = _p1b_item_async_owner.reserve_mutation(payload.operation_id,peer_id,session_id,"a",epoch,payload.command_type)
+        commands.append([payload.operation_id.get_file(),payload.payload.item_id,result.success])
+    func _send(_peer_id: String,_message_type:String,_data:Dictionary) -> bool:
+        return true
+
+func _initialize() -> void:
+    var m := Deferred.new()
+    m._earth_houses=m
+    m._outpost={"pending":{}}
+    m._service=m
+    m._peer_to_player["p"]="a"
+    m._peer_to_session["p"]="s"
+    m._p1b_item_async_enabled=true
+    m._movement_checkpoint_writer=m
+    m._persistence_enabled=true
+    var gate := Gate.new()
+    assert(gate.configure(0).success)
+    m._durable_ack_gate=gate
+    var owner := Owner.new()
+    assert(owner.configure(m,gate).success)
+    m._p1b_item_async_owner=owner
+    var check := owner.reserve_mutation("old/8","p","s","a",1,"item.strike")
+    print("busy reservation ",check.error_code)
+    assert(check.error_code=="P1A_WAIT_PRIOR_PERIODIC")
+    for reason in ["epoch","selected"]:
+        m.busy=true
+        m._earth_strike("p","s",{"tool":"pickaxe","pitch":0.0,"serial":6})
+        if reason=="epoch": m.epoch=2
+        else: m.active=false
+        m.busy=false
+        m._resume_picks()
+        assert(m.hits.is_empty() and m.commands.is_empty() and m._waiting_picks.is_empty())
+        m.epoch=1
+        m.active=true
+    m.busy=true
+    for serial in [7,8,8,7]:
+        m._earth_strike("p","s",{"tool":"pickaxe","pitch":0.0,"serial":serial})
+        m._resume_picks()
+    assert(m.hits.is_empty() and m.commands.is_empty())
+    assert(m._waiting_picks.size()==1)
+    m.target="item/grip/crate/3"
+    m.busy=false
+    for index in 2: m._resume_picks()
+    print("hits=",m.hits," reservations=",m.commands)
+    assert(m.hits==[8] and m.commands==[["8","item/grip/crate/3",true]])
+    assert(m.earth_contact_operation.is_empty() and m._waiting_picks.is_empty())
+    m.free()
+    print("PICK_RESERVED PASS")
+    quit()

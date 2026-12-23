@@ -1,0 +1,150 @@
+{
+  "head": "250045fa0cddc5990cd367f0b9825c3f7a790f68",
+  "passed": true,
+  "states": [
+    {
+      "spawn": {
+        "a": {
+          "region_id": "region/user1/a",
+          "seam_crossings": 0,
+          "seam_roundtrips": 0,
+          "item_graph_checksum": "3d9059da932b4cd7fff19f7e7bc78b43f2f748d16cdd61797b1b3a16f955e1cf"
+        },
+        "b": {
+          "region_id": "region/user1/a",
+          "seam_crossings": 0,
+          "seam_roundtrips": 0,
+          "item_graph_checksum": "3d9059da932b4cd7fff19f7e7bc78b43f2f748d16cdd61797b1b3a16f955e1cf"
+        }
+      }
+    },
+    {
+      "apart": {
+        "a": {
+          "region_id": "region/user1/b",
+          "seam_crossings": 1,
+          "seam_roundtrips": 0,
+          "item_graph_checksum": "86bc746fb8d326ab46a8dbacada8bcbe9b0e85e5776c89ec119093fd327b525a"
+        },
+        "b": {
+          "region_id": "region/user1/a",
+          "seam_crossings": 0,
+          "seam_roundtrips": 0,
+          "item_graph_checksum": "86bc746fb8d326ab46a8dbacada8bcbe9b0e85e5776c89ec119093fd327b525a"
+        }
+      }
+    },
+    {
+      "outside": {
+        "a": {
+          "region_id": "region/user1/b",
+          "seam_crossings": 1,
+          "seam_roundtrips": 0,
+          "item_graph_checksum": "c9cade0a1cde3b42811d18d732dde96e1ac2b3c33403b1696fdfcd0034cabd50"
+        },
+        "b": {
+          "region_id": "region/user1/b",
+          "seam_crossings": 1,
+          "seam_roundtrips": 0,
+          "item_graph_checksum": "c9cade0a1cde3b42811d18d732dde96e1ac2b3c33403b1696fdfcd0034cabd50"
+        }
+      }
+    },
+    {
+      "return": {
+        "a": {
+          "region_id": "region/user1/b",
+          "seam_crossings": 1,
+          "seam_roundtrips": 0,
+          "item_graph_checksum": "dd0d02a49ade9d12f3e636cd363996c2ec2a1ee317bf5fc50c18297295e82398"
+        },
+        "b": {
+          "region_id": "region/user1/a",
+          "seam_crossings": 2,
+          "seam_roundtrips": 1,
+          "item_graph_checksum": "dd0d02a49ade9d12f3e636cd363996c2ec2a1ee317bf5fc50c18297295e82398"
+        }
+      }
+    },
+    {
+      "inside": {
+        "a": {
+          "region_id": "region/user1/a",
+          "seam_crossings": 2,
+          "seam_roundtrips": 1,
+          "item_graph_checksum": "dd0d02a49ade9d12f3e636cd363996c2ec2a1ee317bf5fc50c18297295e82398"
+        },
+        "b": {
+          "region_id": "region/user1/a",
+          "seam_crossings": 2,
+          "seam_roundtrips": 1,
+          "item_graph_checksum": "dd0d02a49ade9d12f3e636cd363996c2ec2a1ee317bf5fc50c18297295e82398"
+        }
+      }
+    },
+    {
+      "opposite": {
+        "a": {
+          "region_id": "region/user1/a",
+          "seam_crossings": 4,
+          "seam_roundtrips": 2,
+          "item_graph_checksum": "dd0d02a49ade9d12f3e636cd363996c2ec2a1ee317bf5fc50c18297295e82398"
+        },
+        "b": {
+          "region_id": "region/user1/b",
+          "seam_crossings": 3,
+          "seam_roundtrips": 1,
+          "item_graph_checksum": "dd0d02a49ade9d12f3e636cd363996c2ec2a1ee317bf5fc50c18297295e82398"
+        }
+      }
+    },
+    {
+      "straddling": {
+        "a": {
+          "region_id": "region/user1/a",
+          "seam_crossings": 4,
+          "seam_roundtrips": 2,
+          "item_graph_checksum": "dd0d02a49ade9d12f3e636cd363996c2ec2a1ee317bf5fc50c18297295e82398"
+        },
+        "b": {
+          "region_id": "region/user1/b",
+          "seam_crossings": 3,
+          "seam_roundtrips": 1,
+          "item_graph_checksum": "dd0d02a49ade9d12f3e636cd363996c2ec2a1ee317bf5fc50c18297295e82398"
+        }
+      }
+    },
+    {
+      "finish": {
+        "a": {
+          "region_id": "region/user1/a",
+          "seam_crossings": 4,
+          "seam_roundtrips": 2,
+          "item_graph_checksum": "bfe67c411498625b31086903aa12098d6ea2d18e98b6fd7ec73ed787884b14d2"
+        },
+        "b": {
+          "region_id": "region/user1/a",
+          "seam_crossings": 4,
+          "seam_roundtrips": 2,
+          "item_graph_checksum": "bfe67c411498625b31086903aa12098d6ea2d18e98b6fd7ec73ed787884b14d2"
+        }
+      }
+    },
+    {
+      "repeated": {
+        "a": {
+          "region_id": "region/user1/a",
+          "seam_crossings": 20,
+          "seam_roundtrips": 10,
+          "item_graph_checksum": "bfe67c411498625b31086903aa12098d6ea2d18e98b6fd7ec73ed787884b14d2"
+        },
+        "b": {
+          "region_id": "region/user1/a",
+          "seam_crossings": 20,
+          "seam_roundtrips": 10,
+          "item_graph_checksum": "bfe67c411498625b31086903aa12098d6ea2d18e98b6fd7ec73ed787884b14d2"
+        }
+      }
+    }
+  ]
+}

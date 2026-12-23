@@ -1,0 +1,7 @@
+Godot Engine v4.7.1.stable.double.custom_build.a13da4feb (2026-07-13 21:00:28 UTC) - https://godotengine.org
+
+ROCK mode=0 velocity_z=-0.74514877102199 item_calls=0
+ROCK mode=1 velocity_z=-3.46257889990983 item_calls=0
+ROCK mode=2 velocity_z=-12.0 item_calls=0
+ROCK mode=3 velocity_z=-10.9907529722589 item_calls=0
+ROCK events=4 failures=0

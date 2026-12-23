@@ -57,8 +57,11 @@ func _build(block: Vector2i, edits: Array) -> void:
 	var origin := Vector3(block.x,0,block.y)*Field.CHUNK
 	if edits.is_empty():
 		var box := BoxShape3D.new()
-		box.size = Vector3(Field.CHUNK,0.3,Field.CHUNK)
-		node.position = origin + Vector3(Field.CHUNK*0.5-OFFSET,-0.15,Field.CHUNK*0.5-OFFSET)
+		# Uncut terrain is solid below the surface. A thin plate lets heavy
+		# slabs force a small fragment through its underside during collapse.
+		# Any excavation in this column replaces the box with real cave faces.
+		box.size = Vector3.ONE*Field.CHUNK
+		node.position = origin + Vector3(Field.CHUNK*0.5-OFFSET,-Field.CHUNK*0.5,Field.CHUNK*0.5-OFFSET)
 		node.shape = box
 		return
 	var faces := PackedVector3Array()

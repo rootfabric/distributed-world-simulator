@@ -1,0 +1,13 @@
+swing {'item': 'tape/102'}
+(0, 0) False
+(1, 0) False
+(0, 1) False
+(1, 1) True
+18.25 3.141592653589793 -0.3506050226188288
+swing {'item': 'tape/102'}
+(0, 0) False
+(1, 0) False
+(0, 1) False
+(1, 1) True
+21.75 0.0 -0.3506050226188288
+CUT_RIBBON_WAIT PASS

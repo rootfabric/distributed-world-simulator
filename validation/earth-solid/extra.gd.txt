@@ -1,0 +1,91 @@
+extends "res://tests/characters/test_avatar_grip_graph.gd"
+const Board = preload("res://scripts/ui/inventory/networked/earth_pack_board.gd")
+const RangeView = preload("res://scripts/world/earth/earth_mvp_range.gd")
+const Map = preload("res://scripts/world/earth/earth_voxel_map.gd")
+var drops := []
+func _initialize() -> void:
+    OS.set_environment("DWS_EARTH_MVP","1")
+    call_deferred("_run_extra")
+
+func _mouse(board, point:Vector2, press:int) -> void:
+    var event: InputEventMouse
+    if press < 0:
+        event = InputEventMouseMotion.new()
+    else:
+        event = InputEventMouseButton.new()
+        event.button_index = MOUSE_BUTTON_LEFT
+        event.pressed = bool(press)
+    event.position = point
+    board._gui_input(event)
+
+func _run_extra() -> void:
+    var board := Board.new()
+    root.add_child(board)
+    board.set_open(true)
+    board.drop_requested.connect(func(entry): drops.append(entry.area))
+    var cell := {"source_slot_index":0,"definition_id":"item/battery","item_id":"q","quantity":1,"selected":false}
+    board.apply_view([cell.duplicate()],[cell.duplicate()],"chest",[cell.duplicate()])
+    for item in board.bag + board.bar + board.external:
+        var start := board.rect_for(item).get_center()
+        for dest:Vector2 in [Vector2(1140,542),Vector2(317,232),Vector2(181,63),Vector2(180,400),Vector2(1500,400),Vector2(740,30),Vector2(740,850)]:
+            var prev := drops.size()
+            _mouse(board,start,1)
+            _mouse(board,dest,-1)
+            _mouse(board,dest,0)
+            _check(board.cursor.is_empty(),"cursor")
+            if dest in [Vector2(1140,542),Vector2(317,232),Vector2(181,63)]:
+                _check(drops.size() == prev,"safe inside")
+            else:
+                _check(drops.size() == prev+1 and drops.back() == item.area,"drop "+item.area)
+        _mouse(board,start,1)
+        _mouse(board,start,0)
+        _mouse(board,Vector2(1500,100),1)
+        _mouse(board,Vector2(1500,100),0)
+    _check(drops.size()==15,"click drop")
+    print("board drops ",drops)
+    board.free()
+    graph.setup("authority/test",1,{"playable_sandbox":true,"grip_fixtures":true,"station_fixtures":true})
+    for actor in ["a","b"]:
+        graph.ensure_player(actor)
+    var near := CONTEXT.duplicate(true)
+    near.interaction_origin.x=-2.4
+    near.player_position.x=-2.4
+    var chest := {"container_id":"container/earth/station/1"}
+    var payload := chest.merged({"item_id":"item/grip/lamp/4","source":"external","from_index":0,"quantity":-1})
+    _act("a","container.open",chest,"",near)
+    _act("b","item.drop",payload,"EXTERNAL_CONTAINER_NOT_OPEN",near)
+    for value in [-1,6,1.5,"0",null,true]:
+        _act("a","item.drop",payload.merged({"from_index":value},true),"INVENTORY_SLOT_CHANGED",near)
+    _act("a","item.drop",payload.merged({"quantity":1},true),"INVALID_SPLIT_QUANTITY",near)
+    var dropped := _act("a","item.drop",payload,"",near)
+    var repeat := graph.execute("a",1,"op/%d"%sequence,"item.drop",payload,near)
+    _check(repeat.replay and graph.create_snapshot()==dropped.snapshot,"one drop")
+    _act("a","item.strike",{"item_id":payload.item_id,"earth_contact":true},"EARTH_CONTACT_REQUIRED",near)
+    var trust := near.merged({"earth_contact":true})
+    _act("a","inventory.select_hotbar",{"selected_hotbar_index":0})
+    _act("a","item.strike",{"item_id":payload.item_id},"EARTH_CONTACT_REQUIRED",trust)
+    for i in 2:
+        var strike := _act("b","item.strike",{"item_id":payload.item_id},"",trust)
+        var again := graph.execute("b",1,"op/%d"%sequence,"item.strike",{"item_id":payload.item_id},trust)
+        _check(again.replay and graph.create_snapshot()==strike.snapshot,"strike once")
+        _check(graph.earth_world_items().has(payload.item_id)==(i==0),"aluminum")
+    var area := RangeView.new()
+    root.add_child(area)
+    area.setup_server(Map.new())
+    var station = area.station
+    station.sync(15)
+    var counts := {}
+    for key:String in station.fixtures:
+        var kind := key.get_slice("/",0)
+        counts[kind] = counts.get(kind,0)+1
+        var body:StaticBody3D = station.fixtures[key].node
+        _check(body.collision_layer==1 and not body.get_shape_owners().is_empty() and body.physics_material_override != null,key)
+    print("fixtures=", counts," chests=",station._solids.size())
+    for key in ["post/1","post/1","tape/3","sign/2","sign/2"]:
+        station.strike(key)
+    for key in ["post/1","tape/1","tape/160","tape/3","sign/2","tape/2"]:
+        var body:StaticBody3D = station.fixtures[key].node
+        _check(body.visible == (key=="tape/2") and body.visible == bool(body.collision_layer) and body.visible==bool(body.collision_mask),"damage "+key)
+    area.free()
+    print("SOLID_EXTRA actions=",sequence," failures=",failures)
+    quit(int(failures>0))

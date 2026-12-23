@@ -1,0 +1,55 @@
+server 29672
+M3 ready
+a 34636
+a joined
+b 26696
+b joined
+avatars and tools visible
+spawn
+[('region/user1/a', 0, {'x': -5.0, 'y': 0.0, 'z': 0.0}), ('region/user1/a', 0, {'x': 5.0, 'y': 0.0, 'z': 0.0})]
+a b 1 {'x': -6.001117200000048, 'y': 0.0, 'z': 21.77429826}
+swing {'actor': 'a', 'item': 'tape/102', 'serial': 1.0, 'server_sent_at_ms': 84311.0, 'site': -1.0, 'type': 'EARTH_SWING'}
+cut tape/102
+a a 2 {'x': -4.999837459999991, 'y': 0.0, 'z': -0.00353564000002143}
+a character.grip pickup item/grip/lamp/1
+a character.grip toggle
+a character.grip pickup item/grip/shovel/1
+a inventory.hotbar.select 9
+rest item/grip/crate/1
+a player.primary
+item/grip/crate/1 owner= damage=1 lit=False
+rest item/grip/crate/1
+a character.grip pickup item/grip/crate/1
+item/grip/crate/1 owner=a damage=1 lit=False
+a b 3 {'x': -6.003284500000016, 'y': 0.0, 'z': 21.06897769999993}
+b a 0 {'x': -6.0997716399999975, 'y': 0.0, 'z': 19.172333119999987}
+item/grip/shovel/1 owner=a damage=0 lit=False
+item/grip/lamp/1 owner=a damage=0 lit=True
+item/grip/crate/1 owner=a damage=1 lit=False
+a character.grip give b
+item/grip/crate/1 owner=b damage=1 lit=False
+b character.grip give a
+item/grip/crate/1 owner=a damage=1 lit=False
+a character.grip drop
+item/grip/crate/1 owner= damage=1 lit=False
+a inventory.hotbar.select 9
+rest item/grip/crate/1
+a player.primary
+a inventory.hotbar.select 2
+dig 1
+a a 4 {'x': -6.000008800000001, 'y': 0.0, 'z': 16.068967819999983}
+item/grip/lamp/1 owner=a damage=0 lit=True
+item/grip/shovel/1 owner=a damage=0 lit=False
+dig 2
+a inventory.hotbar.select 1
+a character.grip throw
+item/grip/lamp/1 owner= damage=0 lit=True
+rest item/grip/lamp/1
+a a 4 {'x': -6.000007999999999, 'y': 0.0, 'z': 19.13211}
+a b 5 {'x': -6.000007999999999, 'y': 0.0, 'z': 25.314201}
+F4 outside
+rest item/grip/lamp/1
+a player.primary
+a a 6 {'x': -6.000007999999999, 'y': 0.0, 'z': 15.994276}
+item/grip/shovel/1 owner=a damage=0 lit=False
+EARTH_BORDER_PASS 7617eeb5c91df13fe88a4ec0fe4f2e286ac6d319 ae1461e26e505da1073a283ba172b150158bb57a844100bda5b209dae4fc9a48

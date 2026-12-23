@@ -1,0 +1,44 @@
+1f40a99e155ba3d165789d5a973a8c5fea096364
+
+earth_solids
+Godot Engine v4.7.1.stable.double.custom_build.a13da4feb (2026-07-13 21:00:28 UTC) - https://godotengine.org
+
+[earth_house] {"actor":"a","serial":1,"site":0,"target":99}
+[earth_house] {"actor":"a","serial":2,"site":0,"target":99}
+EARTH_SOLIDS failures=0
+
+earth_station
+Godot Engine v4.7.1.stable.double.custom_build.a13da4feb (2026-07-13 21:00:28 UTC) - https://godotengine.org
+
+EARTH_STATION failures=0
+
+earth_grip_support
+Godot Engine v4.7.1.stable.double.custom_build.a13da4feb (2026-07-13 21:00:28 UTC) - https://godotengine.org
+
+EARTH_GRIP height=-6.937 failures=0
+
+earth_backpack
+Godot Engine v4.7.1.stable.double.custom_build.a13da4feb (2026-07-13 21:00:28 UTC) - https://godotengine.org
+
+EARTH_BACKPACK failures=0
+
+avatar_grip_graph
+Godot Engine v4.7.1.stable.double.custom_build.a13da4feb (2026-07-13 21:00:28 UTC) - https://godotengine.org
+
+GRIP_GRAPH actions=16 failures=0
+
+earth_shovel
+Godot Engine v4.7.1.stable.double.custom_build.a13da4feb (2026-07-13 21:00:28 UTC) - https://godotengine.org
+
+idle wrist 0.00000 m, blade y -0.046 m, clearance 0.067 m
+walk wrist 0.00000 m, blade y -0.013 m, clearance 0.073 m
+run wrist 0.00000 m, blade y -0.099 m, clearance 0.031 m
+crouch_idle wrist 0.00000 m, blade y -0.014 m, clearance 0.035 m
+crouch_walk wrist 0.00000 m, blade y -0.008 m, clearance 0.043 m
+EARTH_SHOVEL PASS
+
+lab
+Godot Engine v4.7.1.stable.double.custom_build.a13da4feb (2026-07-13 21:00:28 UTC) - https://godotengine.org
+OpenGL API 3.3.0 NVIDIA 610.88 - Compatibility - Using Device: NVIDIA - NVIDIA GeForce RTX 4060
+
+LAB failures=0

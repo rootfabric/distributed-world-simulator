@@ -1,0 +1,50 @@
+extends "res://tests/characters/test_earth_pick_wait.gd"
+
+class Extended extends Fixture:
+	var epoch := 1
+
+	func get_player(player):
+		var row := Dictionary(super.get_player(player))
+		row.ownership_epoch = epoch
+		return row
+
+	func earth_shovel_selected(_actor):
+		return selected
+
+func _initialize() -> void:
+	var runtime := Extended.new()
+	runtime._earth_houses = {"probes":{"ADMIN":"unused"}}
+	runtime._outpost = {"pending":{}}
+	runtime._service = runtime
+	runtime._peer_to_player["p"] = "a"
+	runtime._peer_to_session["p"] = "s"
+	runtime._p1b_item_async_enabled = true
+	runtime._p1b_item_async_owner = runtime
+	runtime._movement_checkpoint_writer = runtime
+	var serial := 0
+	for region in ["region/user1/a","region/user1/b"]:
+		runtime.region = region
+		runtime.busy = false
+		for tool in ["pickaxe","shovel","fill","ram"]:
+			serial += 1
+			var payload := {"tool":tool,"pitch":0.0,"serial":serial}
+			var old := runtime.hits.size()
+			runtime.allowed = false
+			runtime._earth_strike("p","s",payload)
+			runtime.allowed = true
+			assert(runtime.hits.size() == old)
+			runtime._earth_strike("p","s",payload)
+			assert(runtime.hits.size() == old+1 and runtime.hits.back()==serial)
+		runtime.busy = true
+		serial += 1
+		var before := runtime.hits.size()
+		runtime._earth_strike("p","s",{"tool":"pickaxe","pitch":0.0,"serial":serial})
+		assert(runtime._waiting_picks.size()==1)
+		runtime.epoch += 1
+		runtime.busy = false
+		runtime._resume_picks()
+		assert(runtime._waiting_picks.is_empty() and runtime.hits.size()==before)
+		print(region," hits=",runtime.hits," rejected queued serial=",serial)
+	runtime.free()
+	print("BORDER_ROUTES PASS")
+	quit()
