@@ -38,9 +38,13 @@ func _initialize() -> void:
 	var shown := motion.present(raw,{},2,0.02)
 	check(shown.position.x>0 and shown.position.x<=0.04,"jitter")
 	check(raw==pose(-0.06,2) and shown.position.y==1.0,"preserve source and altitude")
-	for row in [[0.2,0],[0.16,-2],[99,-2]]:
-		var next := pose(row[0],row[1])
-		check(motion.present(next,{},3,0.01)==next,"stop, reverse, teleport")
+	# Stopping or turning used to snap to an out-of-date network pose.
+	var stopped := motion.present(pose(0.2,0),{},3,0.01)
+	check(stopped.position.x > shown.position.x and stopped.position.x < 0.06,"soft stop")
+	var reverse := motion.present(pose(0.16,-2),{},3,0.01)
+	check(reverse.position.x < shown.position.x,"reverse follows input in the same draw")
+	var jump := pose(99,-2)
+	check(motion.present(jump,{},3,0.01)==jump,"teleport")
 	var snap := pose(99.2,-2)
 	check(motion.present(snap,{"hard_corrections":1},4,0.01)==snap,"hard correction")
 	var later := pose(99.1,-2)
@@ -51,5 +55,28 @@ func _initialize() -> void:
 		if i>0:
 			straight.present(pose(0.04*(i-1),2),{},i,0.02)
 		check(straight.present(p,{},i,0.02)==p,"duplicate snapshot before regular step")
+	var turn := Motion.new()
+	var timing := {"fixed_delta_seconds":1.0/60}
+	var initial := pose(1,6)
+	turn.present(initial,timing,0,1.0/60)
+	var bent := pose(0.91,5.9)
+	bent.velocity.z = -1.0
+	bent.position.y = 1.2
+	var step := turn.present(bent,timing,1,1.0/60)
+	check(step.position.x > 1.06 and step.position.z < 0,"move through negative rebase on turn")
+	check(step.position.y == 1.2 and bent.position.x == 0.91,"vertical channel and input unchanged")
+	var rest := pose(1.02,0)
+	for frame in range(2,62):
+		var next := turn.present(rest,timing,frame,1.0/60)
+		check(next.position.x <= step.position.x and next.position.x >= rest.position.x,"no stop oscillation")
+		step = next
+	check(step == rest,"settles exactly")
+	check(turn.present(initial,timing,66,1.0/60) == initial,"gap in presentation")
+	var capped := Motion.new()
+	var moving := pose(1,6)
+	capped.present(moving,{},1,1.0/60)
+	for frame in range(2,42):
+		check(capped.present(moving,{"prediction_capped":true},frame,1.0/60) == moving,
+			"no camera drift while waiting for server")
 	print("EARTH_FRAME_METER failures=",failures)
 	quit(int(failures>0))

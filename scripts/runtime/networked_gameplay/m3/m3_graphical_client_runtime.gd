@@ -118,7 +118,11 @@ func _reset_extended_reconnect_replica_state() -> void:
 
 
 func setup(config: Dictionary) -> Dictionary:
-	if OS.get_environment("DWS_EARTH_MVP") == "1":
+	var earth_mvp := OS.get_environment("DWS_EARTH_MVP") == "1"
+	# At 60 Hz normal range snapshots are a few ticks apart. Bound speculative
+	# travel when the local server stalls, without throttling input packets.
+	_prediction_lead_limit_ticks = 8 if earth_mvp else 0
+	if earth_mvp:
 		earth_soil = preload("res://scripts/world/earth/earth_excavation.gd").new()
 		hill.setup(earth_soil)
 	_resource_mining_snapshot.clear()

@@ -119,6 +119,7 @@ var _committed_view_last_tick := -1
 var _committed_view_updates := 0
 var _committed_view_rejections := 0
 var _prediction_reconciler
+var _prediction_lead_limit_ticks := 0
 var _prediction_input_accumulator: float = 0.0
 var _prediction_last_network_intent: Dictionary = {}
 var _prediction_frames: int = 0
@@ -883,7 +884,9 @@ func advance_local_prediction(intent: Dictionary, frame_delta_seconds: float) ->
 			_prediction_last_network_intent = canonical.duplicate(true)
 		elif String(submission.get("error_code", "")) != "M7_PLAYER_INPUT_SEND_FAILED":
 			return submission
-	var advanced: Dictionary = _prediction_reconciler.advance_frame(frame_delta_seconds)
+	var advanced: Dictionary = _prediction_reconciler.advance_frame(
+		frame_delta_seconds, _prediction_lead_limit_ticks
+	)
 	if not bool(advanced.get("success", false)):
 		_prediction_advance_failures += 1
 		return advanced
@@ -891,10 +894,14 @@ func advance_local_prediction(intent: Dictionary, frame_delta_seconds: float) ->
 	var predicted_state: Dictionary = _prediction_reconciler.get_predicted_state()
 	var presentation_state: Dictionary = _prediction_reconciler.sample_presentation(frame_delta_seconds)
 	_prediction_updates_emitted += 1
+	var report: Dictionary = _prediction_reconciler.get_report()
+	if _prediction_lead_limit_ticks > 0:
+		report["prediction_capped"] = (advanced.details.tick_count == 0
+			and report.prediction_tick - report.last_authoritative_tick >= _prediction_lead_limit_ticks)
 	prediction_updated.emit(
 		predicted_state.duplicate(true),
 		presentation_state.duplicate(true),
-		_prediction_reconciler.get_report()
+		report
 	)
 	return _success({
 		"submission_attempted": submission_attempted,

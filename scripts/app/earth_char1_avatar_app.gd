@@ -166,6 +166,11 @@ func attach_m3_multiplayer_client(runtime) -> Dictionary:
 		_first_probe.setup(true,char1_avatar_presentation)
 		_rounds = Rounds.new()
 		_range.add_child(_rounds)
+		_body_pose["steady_view"] = true
+		if DisplayServer.get_name() != "headless":
+			var warmup := preload("res://scripts/world/earth/earth_range_warmup.gd").new()
+			_range.add_child(warmup)
+			warmup.start(earth_explorer.get_camera())
 		_range_hud = RangeHud.new()
 		_range_hud.name = "EarthRangeHUD"
 		add_child(_range_hud)

@@ -1,0 +1,41 @@
+extends Camera3D
+## Compile visible GLES variants in the main viewport while loading. Only
+## this temporary camera moves. The explorer and player heading stay intact.
+
+
+func start(player: Camera3D) -> void:
+	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	var panel := CanvasLayer.new()
+	panel.layer = 110
+	add_child(panel)
+	var shade := ColorRect.new()
+	shade.color = Color("0e1c23")
+	panel.add_child(shade)
+	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var label := Label.new()
+	label.text = "Подготовка полигона…"
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	shade.add_child(label)
+	label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	await RenderingServer.frame_post_draw
+	if get_viewport().get_camera_3d() != player:
+		queue_free()
+		return
+	fov = 95.0
+	position = Vector3(10, 6, 35)
+	rotation.x = -0.15
+	make_current()
+	await RenderingServer.frame_post_draw
+	position = Vector3(5, 2, -25)
+	rotation = Vector3(0, PI, 0)
+	await RenderingServer.frame_post_draw
+	if current and is_instance_valid(player):
+		player.make_current()
+	await RenderingServer.frame_post_draw
+	var folder := OS.get_environment("DWS_PLAYTEST_DATA_ROOT")
+	if not folder.is_empty():
+		var ready := FileAccess.open(folder.path_join("range-ready"), FileAccess.WRITE)
+		if ready != null:
+			ready.close()
+	queue_free()

@@ -1,13 +1,15 @@
 extends RefCounted
-## Smooth only the local visual pose during steady movement. Snapshots may
-## rebase several prediction ticks between two draws, even at a steady FPS.
-const MAX_OFFSET_M := 0.10
+## The last published pose in a frame wins. Each publication uses the same
+## previous draw, including snapshots arriving before a change of input.
+const MAX_OFFSET_M := 0.24
 const RESET_DISTANCE_M := 0.40
+const MOVING_RESPONSE := 4.0
+const STOP_RESPONSE := 10.0
 var _shown := Vector2.ZERO
-var _speed := Vector2.ZERO
 var _frame := -1
 var _origin := Vector2.ZERO
 var _hard := -1
+var _reset_frame := false
 
 
 func present(state: Dictionary, report: Dictionary, frame: int, dt: float) -> Dictionary:
@@ -16,28 +18,33 @@ func present(state: Dictionary, report: Dictionary, frame: int, dt: float) -> Di
 		return state
 	var pos: Dictionary = state.position
 	var vel: Dictionary = state.velocity
-	var target := Vector2(pos.x,pos.z)
-	var speed := Vector2(vel.x,vel.z)
-	var consecutive := frame==_frame or frame==_frame+1
-	if frame!=_frame:
+	var target := Vector2(pos.x, pos.z)
+	var velocity := Vector2(vel.x, vel.z)
+	if report.get("prediction_capped", false):
+		velocity = Vector2.ZERO
+	var hard := int(report.get("hard_corrections", 0))
+	if frame != _frame:
 		_origin = _shown
-	var hard := int(report.get("hard_corrections",0))
-	var steady := (_frame>=0 and consecutive and dt>0 and dt<0.1 and _hard==hard
-		and not speed.is_zero_approx() and speed.is_equal_approx(_speed))
-	_frame = frame
-	_speed = speed
+		_reset_frame = _frame < 0 or frame != _frame + 1
+		_frame = frame
+	_reset_frame = _reset_frame or _hard != hard or dt <= 0.0 or dt >= 0.1
 	_hard = hard
-	# A snapshot and local input can both publish during one draw. Always
-	# integrate from the previous frame, never from the intermediate pose.
-	var offset := _origin+speed*dt-target
-	if not steady or offset.length_squared()>RESET_DISTANCE_M*RESET_DISTANCE_M:
-		_shown = target
-		_origin = target-speed*dt
-		return state
-	if offset.length_squared()<0.000001:
+
+	# Follow the new heading immediately. Damp only the discrepancy between
+	# that step and the network pose, including the residual at zero speed.
+	var offset := _origin + velocity * dt - target
+	if _reset_frame or offset.length_squared() > RESET_DISTANCE_M * RESET_DISTANCE_M:
 		_shown = target
 		return state
-	_shown = target+(offset*exp(-10.0*dt)).limit_length(MAX_OFFSET_M)
+	var response := STOP_RESPONSE if velocity.is_zero_approx() else MOVING_RESPONSE
+	# Leave one simulation step for a late stop acknowledgement. Blend it
+	# in instead of delaying the response to the first movement input.
+	var reserve := -velocity * float(report.get("fixed_delta_seconds", 0.0))
+	offset = reserve.lerp(offset, exp(-response * dt)).limit_length(MAX_OFFSET_M)
+	if offset.length_squared() < 0.00000025:
+		_shown = target
+		return state
+	_shown = target + offset
 	var result := state.duplicate()
 	result.position = pos.duplicate()
 	result.position.x = _shown.x
