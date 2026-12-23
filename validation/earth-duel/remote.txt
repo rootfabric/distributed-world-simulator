@@ -1,0 +1,10 @@
+2f46e67a9e44b3829ae5d0a66194a4ce151bd81f
+earth-pair-df30c9b54a
+[kart] grant b epoch=2
+[kart] handoff B b epoch=2 seq=0
+[kart] grant a epoch=2
+[kart] handoff B a epoch=2 seq=0
+[duel] contact {"closing":13.5481378260466,"drivers":["a","b"],"energy":16568.6072403097,"id":1,"impulse":2982.78905118574,"parts":[11,11],"seq":[158,113],"tick":3323,"wall_us":1797999913240000} us=3846
+[kart] release b leave epoch=2 seq=736
+[kart] release a leave epoch=2 seq=785
+DUEL_PASS

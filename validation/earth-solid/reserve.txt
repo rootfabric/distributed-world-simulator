@@ -1,0 +1,5 @@
+Godot Engine v4.7.1.stable.double.custom_build.a13da4feb (2026-07-13 21:00:28 UTC) - https://godotengine.org
+
+busy reservation P1A_WAIT_PRIOR_PERIODIC
+hits=[8] reservations=[["8", "item/grip/crate/3", true]]
+PICK_RESERVED PASS

@@ -19,6 +19,8 @@
 
 Из корня рабочей копии запустите [RUN_EARTH_MVP.cmd](../../RUN_EARTH_MVP.cmd). Процесс M3 обслуживает соединения, полигон закреплён за региональным сервером B, остальная Земля за A. Клиенты и региональные процессы работают на одной машине. Обычный запуск хранит выемки грунта в artifacts/earth-voxel-world-v1. Испытания используют частные каталоги в artifacts и не сбрасывают игровой мир.
 
+На полигоне перед домами стоят [два стола и четыре сундука](EARTH_START_RU.md). Позади игроков находятся [два багги](EARTH_DUEL_RU.md). У машины **E** отвечает за посадку. Для работы с предметами отойдите от машины к столам, наведите прицел и нажмите **E**. Режим с одной машиной доступен через [PLAY_EARTH_KART.cmd](../../PLAY_EARTH_KART.cmd), пеший запуск без транспорта — через `RUN_EARTH_MVP.cmd --on-foot`.
+
 F3 переключает свободную камеру, Q/E задают крен, колесо меняет скорость, F2 переносит персонажа. F1 открывает консоль. Ввод tp работает в полёте. Игроку A доступны reset buildings, reset voxels и reset all. Tab открывает рюкзак, в консоли дополняет команду.
 
 ## Проверка и разработка
@@ -27,6 +29,8 @@ F3 переключает свободную камеру, Q/E задают кр
 
 ```powershell
 python tools/earth_mvp.py --test
+python tools/earth_mvp.py --test-station
+python tools/earth_mvp.py --test-duel
 python tools/earth_mvp.py --test-support
 python tools/earth_mvp.py --test-reset
 python tools/earth_mvp.py --test-teleport

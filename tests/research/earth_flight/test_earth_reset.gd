@@ -74,9 +74,12 @@ func run() -> void:
 	check(not range_server.reset_range("all") and soil.revision == 1 and house.hp.count(0) > 0,"refuse mixed directory without mutation")
 	DirAccess.remove_absolute(folder.path_join("not-a-page"))
 	check(range_server.reset_range("all"),"reset during fall")
+	var sites := []
 	for frame in range_server.join_frames():
+		sites.append(int(frame.stats.site))
 		check(frame.stats.removed == 0 and frame.stats.hits == 0 and frame.stats.moving == 0,"pristine late join")
-	check(range_server.join_frames().size() == 3,"three houses")
+	sites.sort()
+	check(sites == [0,1,2,3,4,5],"three houses and three five-storey buildings")
 	check(soil.dig("c",row,-1.4,3).has("data"),"excavate before mid-air reset")
 	var checked_air := false
 	for tick in 200:

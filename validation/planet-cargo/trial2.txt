@@ -1,0 +1,34 @@
+Godot Engine v4.7.1.stable.double.custom_build.a13da4feb (2026-07-13 21:00:28 UTC) - https://godotengine.org
+
+REMOVALS 6792
+ACTION {"batch100":[27,31,95],"blocks":0,"close":[185,278,291],"cm3":0,"mode":0,"n":0,"open":[233,418,445],"put":[654,844,920]}
+ACTION {"batch100":[29,44,67],"blocks":1,"close":[216,345,486],"cm3":3000,"mode":0,"n":1,"open":[630,795,955],"put":[643,897,1405]}
+ACTION {"batch100":[30,40,74],"blocks":1,"close":[212,309,459],"cm3":4792,"mode":0,"n":10,"open":[638,978,1277],"put":[642,825,886]}
+ACTION {"batch100":[29,42,109],"blocks":1,"close":[218,303,346],"cm3":8525,"mode":0,"n":100,"open":[652,891,1072],"put":[652,885,1122]}
+ACTION {"batch100":[29,32,68],"blocks":1,"close":[214,280,341],"cm3":45110,"mode":0,"n":1000,"open":[631,776,906],"put":[641,804,933]}
+ACTION {"batch100":[50,56,93],"blocks":0,"close":[186,262,318],"cm3":0,"mode":1,"n":0,"open":[243,367,416],"put":[665,856,1091]}
+ACTION {"batch100":[69,100,135],"blocks":1,"close":[213,287,350],"cm3":3000,"mode":1,"n":1,"open":[646,846,903],"put":[667,743,843]}
+ACTION {"batch100":[89,98,124],"blocks":5,"close":[216,249,416],"cm3":5500,"mode":1,"n":10,"open":[651,840,978],"put":[688,832,1065]}
+ACTION {"batch100":[113,129,310],"blocks":11,"close":[213,279,329],"cm3":16750,"mode":1,"n":100,"open":[652,893,1454],"put":[725,1014,1116]}
+ACTION {"batch100":[293,332,406],"blocks":68,"close":[213,269,368],"cm3":129250,"mode":1,"n":1000,"open":[674,904,1270],"put":[919,1135,1340]}
+ACTION {"batch100":[42,50,97],"blocks":0,"close":[185,293,459],"cm3":0,"mode":2,"n":0,"open":[232,331,444],"put":[655,798,1168]}
+ACTION {"batch100":[58,75,164],"blocks":1,"close":[211,303,459],"cm3":3000,"mode":2,"n":1,"open":[624,877,1015],"put":[656,778,994]}
+ACTION {"batch100":[74,95,134],"blocks":3,"close":[215,430,499],"cm3":4875,"mode":2,"n":10,"open":[647,816,912],"put":[685,837,1026]}
+ACTION {"batch100":[80,106,168],"blocks":5,"close":[216,238,267],"cm3":8625,"mode":2,"n":100,"open":[645,744,934],"put":[683,862,1113]}
+ACTION {"batch100":[140,156,210],"blocks":25,"close":[222,350,401],"cm3":45125,"mode":2,"n":1000,"open":[682,867,989],"put":[760,948,1151]}
+IDLE {"active":0,"budget":0,"build":2253,"chunk":[2253,2253,2253],"count":100,"frame":[4,4,14],"memory":1733052,"mode":0,"n":0,"slices":1}
+IDLE {"active":0,"budget":0,"build":5612,"chunk":[5612,5612,5612],"count":100,"frame":[4,5,38],"memory":2129976,"mode":0,"n":1000,"slices":1}
+IDLE {"active":0,"budget":0,"build":2137,"chunk":[2137,2137,2137],"count":100,"frame":[4,5,8],"memory":1684952,"mode":1,"n":0,"slices":1}
+IDLE {"active":0,"budget":0,"build":32314,"chunk":[32314,32314,32314],"count":100,"frame":[4,5,43],"memory":3886552,"mode":1,"n":1000,"slices":1}
+IDLE {"active":0,"budget":0,"build":2629,"chunk":[2629,2629,2629],"count":100,"frame":[4,5,6],"memory":1684952,"mode":2,"n":0,"slices":1}
+IDLE {"active":0,"budget":0,"build":16673,"chunk":[16673,16673,16673],"count":100,"frame":[4,5,63],"memory":2728152,"mode":2,"n":1000,"slices":1}
+IDLE {"active":0,"budget":0,"build":28716,"chunk":[28716,28716,28716],"count":1000,"frame":[5,12,91],"memory":17336692,"mode":0,"n":0,"slices":1}
+IDLE {"active":0,"budget":0,"build":66163,"chunk":[66163,66163,66163],"count":1000,"frame":[4,5,64],"memory":21418152,"mode":0,"n":1000,"slices":1}
+IDLE {"active":0,"budget":0,"build":27178,"chunk":[27178,27178,27178],"count":1000,"frame":[4,5,78],"memory":16970752,"mode":1,"n":0,"slices":1}
+IDLE {"active":0,"budget":0,"build":336341,"chunk":[336341,336341,336341],"count":1000,"frame":[4,5,5],"memory":38986752,"mode":1,"n":1000,"slices":1}
+IDLE {"active":0,"budget":0,"build":27905,"chunk":[27905,27905,27905],"count":1000,"frame":[4,5,26],"memory":16970752,"mode":2,"n":0,"slices":1}
+IDLE {"active":0,"budget":0,"build":163130,"chunk":[163130,163130,163130],"count":1000,"frame":[4,5,74],"memory":27402752,"mode":2,"n":1000,"slices":1}
+IDLE {"active":0,"budget":2000,"build":64816,"chunk":[2034,2126,2146],"count":1000,"frame":[4,5,71],"memory":21412312,"mode":0,"n":1000,"slices":32}
+IDLE {"active":0,"budget":2000,"build":323411,"chunk":[2171,2320,2477],"count":1000,"frame":[4,5,15],"memory":38993512,"mode":1,"n":1000,"slices":150}
+IDLE {"active":0,"budget":2000,"build":166782,"chunk":[2070,2147,2160],"count":1000,"frame":[4,5,98],"memory":27398072,"mode":2,"n":1000,"slices":81}
+CARGO_END errors=0

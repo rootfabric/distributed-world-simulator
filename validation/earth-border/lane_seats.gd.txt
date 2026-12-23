@@ -1,0 +1,55 @@
+extends "res://tests/characters/test_earth_pick_wait.gd"
+
+const Kart := preload("res://scripts/research/vehicles/earth_kart_server.gd")
+
+class Landing:
+	var pending := {}
+	func destination(_point):
+		return {"position":Vector3.ZERO}
+
+class Host extends Fixture:
+	func earth_hand_ids(_p):
+		return []
+	func get_player(actor):
+		var row: Dictionary = super.get_player(actor)
+		row["position"] = {"x":-4.4 if actor=="a" else -7.6,"y":0.0,"z":4.0}
+		row.transport_session_id = "s" if actor=="a" else "u"
+		return row
+
+func _initialize():
+	run.call_deferred()
+
+func run():
+	var runtime := Host.new()
+	runtime._earth_houses = {"probes":{"ADMIN":"unused"}}
+	runtime._outpost = {"pending":{}}
+	runtime._spatial_link = {"teleport":Landing.new()}
+	runtime._earth_soil = preload("res://scripts/world/earth/earth_excavation.gd").new()
+	runtime._service = runtime
+	runtime._peer_to_player["p"] = "a"
+	runtime._peer_to_player["q"] = "b"
+	runtime._peer_to_session["q"] = "u"
+	runtime._peer_to_session["p"] = "s"
+	runtime._p1b_item_async_enabled = true
+	runtime._p1b_item_async_owner = runtime
+	runtime._movement_checkpoint_writer = runtime
+	var kart := Kart.new()
+	root.add_child(kart)
+	kart.start(runtime)
+	runtime._kart_server = kart
+	var payload := {"type":"EARTH_STRIKE","tool":"pickaxe","pitch":0.0,"serial":1}
+	runtime._handle_v0_message("p","s",payload)
+	assert(runtime._waiting_picks.has("p"))
+	runtime._handle_v0_message("p","s",{"type":"KART_ENTER","epoch":kart.epoch})
+	assert(kart.driving("s") and runtime._waiting_picks.is_empty())
+	runtime._handle_v0_message("p","s",{"type":"KART_LEAVE","epoch":kart.epoch})
+	assert(not kart.driving("s"))
+	runtime.busy = false
+	runtime._resume_picks()
+	assert(runtime.hits.is_empty())
+	runtime._handle_v0_message("q","u",{"type":"KART_ENTER","epoch":kart.epoch})
+	assert(kart.driving("u") and kart.driver=="b")
+	print("SEAT_FROM_BOTH_SIDES PASS x=",kart.rig.state.x," z=",kart.rig.state.z)
+	kart.free()
+	runtime.free()
+	quit()

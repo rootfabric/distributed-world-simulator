@@ -1,0 +1,42 @@
+server 26728
+M3 ready
+a 14116
+a joined
+b 20236
+b joined
+item/grip/lamp/1
+aim [-5.0, 0.036, -1.805] camera [-5.00000111572742, 1.7499980383464309, -0.3101398826012255] pitch -0.8535838522738265
+one M4 revision
+pick lamp destroyed
+one M4 revision
+pistol with empty hands
+aim [-2.45, 0.4, -1.6] camera [-4.751162594192825, 1.7499982336067859, -0.156135923610193] pitch -0.46119508553706917
+shot 1
+{'actor': 'a', 'at': [-2.97, 0.7175311057075027, -1.2737255704151735], 'id': 1.0, 'joules': 43008.0, 'kind': 'impact', 'mode': 2.0, 'object_id': 'container/earth/station/1', 'part': -1.0, 'site': -1.0, 'target': 'chest', 'type': 'EARTH_PROBE'}
+one M4 revision
+spill item/grip/lamp/4
+spill item/grip/crate/4
+aim [-1.87, 1.84, -5.1] camera [-4.858998107881261, 1.7499981489896572, -0.22975137728407308] pitch 0.015748932472727805
+shot 2
+{'actor': 'a', 'at': [-1.8914773197317352, 1.8389262453590745, -5.0649999999999995], 'id': 2.0, 'joules': 43008.0, 'kind': 'impact', 'mode': 2.0, 'object_id': 'sign/1', 'part': -1.0, 'site': -1.0, 'target': 'sign', 'type': 'EARTH_PROBE'}
+fixture destroyed
+item/grip/lamp/2
+aim [-1.17, 0.879, -4.244] camera [-4.811299570094576, 1.749998186418077, -0.20910106149611438] pitch -0.15890543351442676
+shot 3
+{'actor': 'a', 'at': [-1.1992136215922624, 0.8881341963360854, -4.211624378892281], 'id': 3.0, 'joules': 43008.0, 'kind': 'impact', 'mode': 2.0, 'object_id': 'item/grip/lamp/2', 'part': -1.0, 'site': -1.0, 'target': 'item', 'type': 'EARTH_PROBE'}
+one M4 revision
+aim [-2.91, 0.795, -4.32] camera [-4.890132058743651, 1.7499981245592575, -0.22709989070180708] pitch -0.20703112411965147
+shot 4
+{'actor': 'a', 'at': [-2.97, 0.818461022786461, -4.195975378022522], 'id': 4.0, 'joules': 43008.0, 'kind': 'impact', 'mode': 2.0, 'object_id': 'table/0', 'part': -1.0, 'site': -1.0, 'target': 'table', 'type': 'EARTH_PROBE'}
+fixture destroyed
+tools fell
+mode 3
+mode 0
+aim [-1.1, 0.4, -1.6] camera [-4.7366533526368775, 1.749998244992012, -0.10804203381134705] pitch -0.3308198114804947
+shot 5
+{'actor': 'a', 'at': [-1.62, 0.6014065290206605, -1.3866656575301723], 'id': 5.0, 'joules': 216.0, 'kind': 'impact', 'mode': 0.0, 'object_id': 'container/earth/station/2', 'part': -1.0, 'site': -1.0, 'target': 'chest', 'type': 'EARTH_PROBE'}
+one M4 revision
+shot 6
+{'actor': 'a', 'at': [-1.62, 0.5932154208079025, -1.3866656548932712], 'id': 6.0, 'joules': 216.0, 'kind': 'impact', 'mode': 0.0, 'object_id': 'container/earth/station/2', 'part': -1.0, 'site': -1.0, 'target': 'chest', 'type': 'EARTH_PROBE'}
+one M4 revision
+EARTH_IMPACT_PASS 441636e585a49709982b6f2ddb6a3801194538e2

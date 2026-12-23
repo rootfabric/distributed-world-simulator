@@ -1,0 +1,2272 @@
+{
+  "head": "3b8a96d0aa04edc3716672678a95d5ec8268ff2e",
+  "passed": true,
+  "session": "earth-pair-f4d5c5fe32",
+  "vehicles": [
+    {
+      "event": "vehicle",
+      "tick": 1,
+      "time_ms": 1797996702473,
+      "role": "B",
+      "pid": 26948,
+      "id": "earth/buggy/1",
+      "region": "A",
+      "driver": "",
+      "epoch": 1,
+      "seq": 0,
+      "x": -5.0,
+      "z": 4.0,
+      "heading": -1.5707963267948966,
+      "speed": 0.0,
+      "charge": 1440000.0,
+      "revision": 0,
+      "groups": 1,
+      "crossings": 0
+    },
+    {
+      "event": "vehicle",
+      "tick": 628,
+      "time_ms": 1797996765132,
+      "role": "B",
+      "pid": 26948,
+      "id": "earth/buggy/1",
+      "region": "A",
+      "driver": "a",
+      "epoch": 2,
+      "seq": 0,
+      "x": -5.0,
+      "z": 4.0,
+      "heading": -1.5707963267948966,
+      "speed": 0.0,
+      "charge": 1440000.0,
+      "revision": 0,
+      "groups": 1,
+      "crossings": 0
+    },
+    {
+      "event": "vehicle",
+      "tick": 683,
+      "time_ms": 1797996770629,
+      "role": "A",
+      "pid": 29772,
+      "id": "earth/buggy/1",
+      "region": "B",
+      "driver": "a",
+      "epoch": 2,
+      "seq": 321,
+      "x": -5.0,
+      "z": 21.105421761190488,
+      "heading": -1.5707963267948966,
+      "speed": 10.736599802418604,
+      "charge": 1405200.0,
+      "revision": 0,
+      "groups": 1,
+      "crossings": 1
+    },
+    {
+      "event": "vehicle",
+      "tick": 710,
+      "time_ms": 1797996773328,
+      "role": "A",
+      "pid": 29772,
+      "id": "earth/buggy/1",
+      "region": "B",
+      "driver": "",
+      "epoch": 3,
+      "seq": 0,
+      "x": -5.0,
+      "z": 28.86562746403,
+      "heading": -1.5707963267948966,
+      "speed": 0.0,
+      "charge": 1403760.0,
+      "revision": 0,
+      "groups": 1,
+      "crossings": 1
+    },
+    {
+      "event": "vehicle",
+      "tick": 769,
+      "time_ms": 1797996779230,
+      "role": "A",
+      "pid": 29772,
+      "id": "earth/buggy/1",
+      "region": "B",
+      "driver": "b",
+      "epoch": 4,
+      "seq": 3,
+      "x": -5.0,
+      "z": 28.86562746403,
+      "heading": -1.5707963267948966,
+      "speed": 0.0,
+      "charge": 1403760.0,
+      "revision": 0,
+      "groups": 1,
+      "crossings": 1
+    },
+    {
+      "event": "vehicle",
+      "tick": 797,
+      "time_ms": 1797996782036,
+      "role": "B",
+      "pid": 26948,
+      "id": "earth/buggy/1",
+      "region": "A",
+      "driver": "b",
+      "epoch": 4,
+      "seq": 168,
+      "x": -5.0,
+      "z": 19.488016973059324,
+      "heading": -1.5707963267948966,
+      "speed": -6.983243481277081,
+      "charge": 1378560.0,
+      "revision": 0,
+      "groups": 1,
+      "crossings": 2
+    },
+    {
+      "event": "vehicle",
+      "tick": 825,
+      "time_ms": 1797996784832,
+      "role": "B",
+      "pid": 26948,
+      "id": "earth/buggy/1",
+      "region": "A",
+      "driver": "",
+      "epoch": 5,
+      "seq": 0,
+      "x": -5.0,
+      "z": 12.78959154387896,
+      "heading": -1.5707963267948966,
+      "speed": 0.0,
+      "charge": 1370640.0,
+      "revision": 0,
+      "groups": 1,
+      "crossings": 2
+    },
+    {
+      "event": "vehicle",
+      "tick": 867,
+      "time_ms": 1797996789038,
+      "role": "B",
+      "pid": 26948,
+      "id": "earth/buggy/1",
+      "region": "A",
+      "driver": "",
+      "epoch": 5,
+      "seq": 0,
+      "x": -5.0,
+      "z": 12.78959154387896,
+      "heading": -1.5707963267948966,
+      "speed": 0.0,
+      "charge": 1370640.0,
+      "revision": 1,
+      "groups": 2,
+      "crossings": 2
+    },
+    {
+      "event": "vehicle",
+      "tick": 886,
+      "time_ms": 1797996790930,
+      "role": "B",
+      "pid": 26948,
+      "id": "earth/buggy/1",
+      "region": "A",
+      "driver": "b",
+      "epoch": 6,
+      "seq": 0,
+      "x": -5.0,
+      "z": 12.78959154387896,
+      "heading": -1.5707963267948966,
+      "speed": 0.0,
+      "charge": 1370640.0,
+      "revision": 1,
+      "groups": 2,
+      "crossings": 2
+    },
+    {
+      "event": "vehicle",
+      "tick": 894,
+      "time_ms": 1797996791730,
+      "role": "B",
+      "pid": 26948,
+      "id": "earth/buggy/1",
+      "region": "A",
+      "driver": "",
+      "epoch": 7,
+      "seq": 0,
+      "x": -5.0,
+      "z": 12.78959154387896,
+      "heading": -1.5707963267948966,
+      "speed": 0.0,
+      "charge": 1370640.0,
+      "revision": 2,
+      "groups": 3,
+      "crossings": 2
+    }
+  ],
+  "drives": [
+    {
+      "summary": {
+        "driver": "a",
+        "epoch": 2,
+        "delay_ms": 0,
+        "dropped": 0,
+        "local_us": 242,
+        "visual_us": 10280,
+        "ack_us": 50028,
+        "reconciliations": 0,
+        "observer_max_frame_delta_m": 0.2380299935475385,
+        "observer_max_frame_ms": 142,
+        "end_z": 28.86562746403,
+        "end_q": 1403760.0
+      },
+      "samples": [
+        {
+          "a": {
+            "z": 4.0,
+            "seq": 177,
+            "ack": 174,
+            "driver": "a",
+            "region": "A",
+            "epoch": 2,
+            "speed": 0.0
+          },
+          "b": {
+            "z": 4.0,
+            "seq": 0,
+            "ack": 174,
+            "driver": "a",
+            "region": "A",
+            "epoch": 2,
+            "speed": 0.0
+          }
+        },
+        {
+          "a": {
+            "z": 4.1162,
+            "seq": 186,
+            "ack": 183,
+            "driver": "a",
+            "region": "A",
+            "epoch": 2,
+            "speed": 1.390258496020916
+          },
+          "b": {
+            "z": 4.0114,
+            "seq": 0,
+            "ack": 183,
+            "driver": "a",
+            "region": "A",
+            "epoch": 2,
+            "speed": 0.3324829904005625
+          }
+        },
+        {
+          "a": {
+            "z": 4.4388,
+            "seq": 195,
+            "ack": 192,
+            "driver": "a",
+            "region": "A",
+            "epoch": 2,
+            "speed": 2.7561199664236886
+          },
+          "b": {
+            "z": 4.1788,
+            "seq": 0,
+            "ack": 192,
+            "driver": "a",
+            "region": "A",
+            "epoch": 2,
+            "speed": 1.7260484231827047
+          }
+        },
+        {
+          "a": {
+            "z": 4.9639,
+            "seq": 204,
+            "ack": 201,
+            "driver": "a",
+            "region": "A",
+            "epoch": 2,
+            "speed": 4.078582898483136
+          },
+          "b": {
+            "z": 4.5482,
+            "seq": 0,
+            "ack": 201,
+            "driver": "a",
+            "region": "A",
+            "epoch": 2,
+            "speed": 3.077036154436266
+          }
+        },
+        {
+          "a": {
+            "z": 5.6656,
+            "seq": 213,
+            "ack": 207,
+            "driver": "a",
+            "region": "A",
+            "epoch": 2,
+            "speed": 5.115441096454458
+          },
+          "b": {
+            "z": 5.1098,
+            "seq": 0,
+            "ack": 210,
+            "driver": "a",
+            "region": "A",
+            "epoch": 2,
+            "speed": 4.333508640361015
+          }
+        },
+        {
+          "a": {
+            "z": 6.5035,
+            "seq": 222,
+            "ack": 219,
+            "driver": "a",
+            "region": "A",
+            "epoch": 2,
+            "speed": 5.939311610195159
+          },
+          "b": {
+            "z": 5.8607,
+            "seq": 0,
+            "ack": 219,
+            "driver": "a",
+            "region": "A",
+            "epoch": 2,
+            "speed": 5.329727519806664
+          }
+        },
+        {
+          "a": {
+            "z": 7.4536,
+            "seq": 231,
+            "ack": 228,
+            "driver": "a",
+            "region": "A",
+            "epoch": 2,
+            "speed": 6.63354011062082
+          },
+          "b": {
+            "z": 6.7214,
+            "seq": 0,
+            "ack": 228,
+            "driver": "a",
+            "region": "A",
+            "epoch": 2,
+            "speed": 6.1127491841745565
+          }
+        },
+        {
+          "a": {
+            "z": 8.3793,
+            "seq": 239,
+            "ack": 234,
+            "driver": "a",
+            "region": "A",
+            "epoch": 2,
+            "speed": 7.174032631305995
+          },
+          "b": {
+            "z": 7.4791,
+            "seq": 0,
+            "ack": 237,
+            "driver": "a",
+            "region": "A",
+            "epoch": 2,
+            "speed": 6.648303923682347
+          }
+        },
+        {
+          "a": {
+            "z": 9.3727,
+            "seq": 247,
+            "ack": 243,
+            "driver": "a",
+            "region": "A",
+            "epoch": 2,
+            "speed": 7.659426119995847
+          },
+          "b": {
+            "z": 8.3972,
+            "seq": 0,
+            "ack": 243,
+            "driver": "a",
+            "region": "A",
+            "epoch": 2,
+            "speed": 7.1820674134517795
+          }
+        },
+        {
+          "a": {
+            "z": 10.4275,
+            "seq": 255,
+            "ack": 252,
+            "driver": "a",
+            "region": "A",
+            "epoch": 2,
+            "speed": 8.1003993266836
+          },
+          "b": {
+            "z": 9.5282,
+            "seq": 0,
+            "ack": 252,
+            "driver": "a",
+            "region": "A",
+            "epoch": 2,
+            "speed": 7.727470772353051
+          }
+        },
+        {
+          "a": {
+            "z": 11.5382,
+            "seq": 263,
+            "ack": 258,
+            "driver": "a",
+            "region": "A",
+            "epoch": 2,
+            "speed": 8.504508403688186
+          },
+          "b": {
+            "z": 10.4662,
+            "seq": 0,
+            "ack": 261,
+            "driver": "a",
+            "region": "A",
+            "epoch": 2,
+            "speed": 8.114655161167205
+          }
+        },
+        {
+          "a": {
+            "z": 12.5525,
+            "seq": 270,
+            "ack": 267,
+            "driver": "a",
+            "region": "A",
+            "epoch": 2,
+            "speed": 8.832295574356943
+          },
+          "b": {
+            "z": 11.4649,
+            "seq": 0,
+            "ack": 267,
+            "driver": "a",
+            "region": "A",
+            "epoch": 2,
+            "speed": 8.478950369041995
+          }
+        },
+        {
+          "a": {
+            "z": 13.4513,
+            "seq": 276,
+            "ack": 273,
+            "driver": "a",
+            "region": "A",
+            "epoch": 2,
+            "speed": 9.096437379703538
+          },
+          "b": {
+            "z": 12.4355,
+            "seq": 0,
+            "ack": 273,
+            "driver": "a",
+            "region": "A",
+            "epoch": 2,
+            "speed": 8.795479728099318
+          }
+        },
+        {
+          "a": {
+            "z": 14.5321,
+            "seq": 283,
+            "ack": 279,
+            "driver": "a",
+            "region": "A",
+            "epoch": 2,
+            "speed": 9.387094040159136
+          },
+          "b": {
+            "z": 13.3307,
+            "seq": 0,
+            "ack": 279,
+            "driver": "a",
+            "region": "A",
+            "epoch": 2,
+            "speed": 9.061631893045115
+          }
+        },
+        {
+          "a": {
+            "z": 15.4846,
+            "seq": 289,
+            "ack": 285,
+            "driver": "a",
+            "region": "A",
+            "epoch": 2,
+            "speed": 9.622656441310827
+          },
+          "b": {
+            "z": 14.2517,
+            "seq": 0,
+            "ack": 285,
+            "driver": "a",
+            "region": "A",
+            "epoch": 2,
+            "speed": 9.313665154339033
+          }
+        },
+        {
+          "a": {
+            "z": 16.6248,
+            "seq": 296,
+            "ack": 291,
+            "driver": "a",
+            "region": "A",
+            "epoch": 2,
+            "speed": 9.883137153310791
+          },
+          "b": {
+            "z": 15.3696,
+            "seq": 0,
+            "ack": 291,
+            "driver": "a",
+            "region": "A",
+            "epoch": 2,
+            "speed": 9.594745989412923
+          }
+        },
+        {
+          "a": {
+            "z": 17.7943,
+            "seq": 303,
+            "ack": 300,
+            "driver": "a",
+            "region": "A",
+            "epoch": 2,
+            "speed": 10.12953931177053
+          },
+          "b": {
+            "z": 16.4898,
+            "seq": 0,
+            "ack": 300,
+            "driver": "a",
+            "region": "A",
+            "epoch": 2,
+            "speed": 9.853304649720968
+          }
+        },
+        {
+          "a": {
+            "z": 18.9918,
+            "seq": 310,
+            "ack": 306,
+            "driver": "a",
+            "region": "A",
+            "epoch": 2,
+            "speed": 10.363097354329538
+          },
+          "b": {
+            "z": 17.6598,
+            "seq": 0,
+            "ack": 306,
+            "driver": "a",
+            "region": "A",
+            "epoch": 2,
+            "speed": 10.101765742303852
+          }
+        },
+        {
+          "a": {
+            "z": 20.2157,
+            "seq": 317,
+            "ack": 312,
+            "driver": "a",
+            "region": "A",
+            "epoch": 2,
+            "speed": 10.584877338719673
+          },
+          "b": {
+            "z": 18.8575,
+            "seq": 0,
+            "ack": 315,
+            "driver": "a",
+            "region": "A",
+            "epoch": 2,
+            "speed": 10.337462555164121
+          }
+        },
+        {
+          "a": {
+            "z": 21.4648,
+            "seq": 324,
+            "ack": 321,
+            "driver": "a",
+            "region": "B",
+            "epoch": 2,
+            "speed": 10.795808186959386
+          },
+          "b": {
+            "z": 20.2622,
+            "seq": 0,
+            "ack": 321,
+            "driver": "a",
+            "region": "B",
+            "epoch": 2,
+            "speed": 10.592659201467448
+          }
+        }
+      ]
+    },
+    {
+      "summary": {
+        "driver": "b",
+        "epoch": 4,
+        "delay_ms": 0,
+        "dropped": 0,
+        "local_us": 200,
+        "visual_us": 6626,
+        "ack_us": 66654,
+        "reconciliations": 0,
+        "observer_max_frame_delta_m": 0.1815643305132042,
+        "observer_max_frame_ms": 156,
+        "end_z": 12.78959154387896,
+        "end_q": 1370640.0
+      },
+      "samples": [
+        {
+          "a": {
+            "z": 28.8656,
+            "seq": 0,
+            "ack": 60,
+            "driver": "b",
+            "region": "B",
+            "epoch": 4,
+            "speed": 0.0
+          },
+          "b": {
+            "z": 28.863,
+            "seq": 65,
+            "ack": 63,
+            "driver": "b",
+            "region": "B",
+            "epoch": 4,
+            "speed": -0.15569144051061168
+          }
+        },
+        {
+          "a": {
+            "z": 28.8597,
+            "seq": 0,
+            "ack": 69,
+            "driver": "b",
+            "region": "B",
+            "epoch": 4,
+            "speed": -0.17713966776941395
+          },
+          "b": {
+            "z": 28.7495,
+            "seq": 73,
+            "ack": 69,
+            "driver": "b",
+            "region": "B",
+            "epoch": 4,
+            "speed": -1.390258496020916
+          }
+        },
+        {
+          "a": {
+            "z": 28.7618,
+            "seq": 0,
+            "ack": 75,
+            "driver": "b",
+            "region": "B",
+            "epoch": 4,
+            "speed": -1.2981210246785555
+          },
+          "b": {
+            "z": 28.5162,
+            "seq": 80,
+            "ack": 78,
+            "driver": "b",
+            "region": "B",
+            "epoch": 4,
+            "speed": -2.4546815362661074
+          }
+        },
+        {
+          "a": {
+            "z": 28.5154,
+            "seq": 0,
+            "ack": 84,
+            "driver": "b",
+            "region": "B",
+            "epoch": 4,
+            "speed": -2.448349953638296
+          },
+          "b": {
+            "z": 28.0988,
+            "seq": 88,
+            "ack": 84,
+            "driver": "b",
+            "region": "B",
+            "epoch": 4,
+            "speed": -3.6533521110040534
+          }
+        },
+        {
+          "a": {
+            "z": 28.1829,
+            "seq": 0,
+            "ack": 90,
+            "driver": "b",
+            "region": "B",
+            "epoch": 4,
+            "speed": -3.4386517911095837
+          },
+          "b": {
+            "z": 27.6088,
+            "seq": 95,
+            "ack": 93,
+            "driver": "b",
+            "region": "B",
+            "epoch": 4,
+            "speed": -4.574790482225584
+          }
+        },
+        {
+          "a": {
+            "z": 27.7457,
+            "seq": 0,
+            "ack": 99,
+            "driver": "b",
+            "region": "B",
+            "epoch": 4,
+            "speed": -4.350992153940651
+          },
+          "b": {
+            "z": 27.0246,
+            "seq": 102,
+            "ack": 99,
+            "driver": "b",
+            "region": "B",
+            "epoch": 4,
+            "speed": -5.312844413998017
+          }
+        },
+        {
+          "a": {
+            "z": 27.1894,
+            "seq": 0,
+            "ack": 105,
+            "driver": "b",
+            "region": "B",
+            "epoch": 4,
+            "speed": -5.127149114152512
+          },
+          "b": {
+            "z": 26.4611,
+            "seq": 108,
+            "ack": 105,
+            "driver": "b",
+            "region": "B",
+            "epoch": 4,
+            "speed": -5.855151608392613
+          }
+        },
+        {
+          "a": {
+            "z": 26.5436,
+            "seq": 0,
+            "ack": 111,
+            "driver": "b",
+            "region": "B",
+            "epoch": 4,
+            "speed": -5.779682711635267
+          },
+          "b": {
+            "z": 25.632,
+            "seq": 116,
+            "ack": 114,
+            "driver": "b",
+            "region": "B",
+            "epoch": 4,
+            "speed": -6.4880973109958715
+          }
+        },
+        {
+          "a": {
+            "z": 25.7139,
+            "seq": 0,
+            "ack": 120,
+            "driver": "b",
+            "region": "B",
+            "epoch": 4,
+            "speed": -6.431219458246538
+          },
+          "b": {
+            "z": 24.8418,
+            "seq": 123,
+            "ack": 120,
+            "driver": "b",
+            "region": "B",
+            "epoch": 4,
+            "speed": -6.978516284433444
+          }
+        },
+        {
+          "a": {
+            "z": 24.8089,
+            "seq": 0,
+            "ack": 129,
+            "driver": "b",
+            "region": "B",
+            "epoch": 4,
+            "speed": -6.949715867971703
+          },
+          "b": {
+            "z": 23.7944,
+            "seq": 132,
+            "ack": 129,
+            "driver": "b",
+            "region": "B",
+            "epoch": 4,
+            "speed": -6.983243481277081
+          }
+        },
+        {
+          "a": {
+            "z": 23.8944,
+            "seq": 0,
+            "ack": 135,
+            "driver": "b",
+            "region": "B",
+            "epoch": 4,
+            "speed": -6.983243481277081
+          },
+          "b": {
+            "z": 22.7469,
+            "seq": 141,
+            "ack": 138,
+            "driver": "b",
+            "region": "B",
+            "epoch": 4,
+            "speed": -6.983243481277081
+          }
+        },
+        {
+          "a": {
+            "z": 22.84,
+            "seq": 0,
+            "ack": 144,
+            "driver": "b",
+            "region": "B",
+            "epoch": 4,
+            "speed": -6.983243481277081
+          },
+          "b": {
+            "z": 21.8158,
+            "seq": 149,
+            "ack": 147,
+            "driver": "b",
+            "region": "B",
+            "epoch": 4,
+            "speed": -6.983243481277081
+          }
+        },
+        {
+          "a": {
+            "z": 21.9182,
+            "seq": 0,
+            "ack": 153,
+            "driver": "b",
+            "region": "B",
+            "epoch": 4,
+            "speed": -6.983243481277081
+          },
+          "b": {
+            "z": 20.7683,
+            "seq": 158,
+            "ack": 156,
+            "driver": "b",
+            "region": "B",
+            "epoch": 4,
+            "speed": -6.983243481277081
+          }
+        },
+        {
+          "a": {
+            "z": 20.8567,
+            "seq": 0,
+            "ack": 162,
+            "driver": "b",
+            "region": "B",
+            "epoch": 4,
+            "speed": -6.983243481277081
+          },
+          "b": {
+            "z": 19.7208,
+            "seq": 167,
+            "ack": 165,
+            "driver": "b",
+            "region": "B",
+            "epoch": 4,
+            "speed": -6.983243481277081
+          }
+        },
+        {
+          "a": {
+            "z": 19.9559,
+            "seq": 0,
+            "ack": 171,
+            "driver": "b",
+            "region": "A",
+            "epoch": 4,
+            "speed": -6.983243481277081
+          },
+          "b": {
+            "z": 18.7897,
+            "seq": 175,
+            "ack": 171,
+            "driver": "b",
+            "region": "A",
+            "epoch": 4,
+            "speed": -6.983243481277081
+          }
+        },
+        {
+          "a": {
+            "z": 18.9992,
+            "seq": 0,
+            "ack": 177,
+            "driver": "b",
+            "region": "A",
+            "epoch": 4,
+            "speed": -6.983243481277081
+          },
+          "b": {
+            "z": 17.975,
+            "seq": 182,
+            "ack": 180,
+            "driver": "b",
+            "region": "A",
+            "epoch": 4,
+            "speed": -6.983243481277081
+          }
+        },
+        {
+          "a": {
+            "z": 18.1891,
+            "seq": 0,
+            "ack": 186,
+            "driver": "b",
+            "region": "A",
+            "epoch": 4,
+            "speed": -6.983243481277081
+          },
+          "b": {
+            "z": 17.0439,
+            "seq": 190,
+            "ack": 186,
+            "driver": "b",
+            "region": "A",
+            "epoch": 4,
+            "speed": -6.983243481277081
+          }
+        },
+        {
+          "a": {
+            "z": 17.0299,
+            "seq": 0,
+            "ack": 195,
+            "driver": "b",
+            "region": "A",
+            "epoch": 4,
+            "speed": -6.983243481277081
+          },
+          "b": {
+            "z": 15.9964,
+            "seq": 199,
+            "ack": 195,
+            "driver": "b",
+            "region": "A",
+            "epoch": 4,
+            "speed": -6.983243481277081
+          }
+        }
+      ]
+    }
+  ],
+  "stages": [
+    {
+      "stage": "initial",
+      "views": {
+        "a": {
+          "driver": "",
+          "mine": false,
+          "epoch": 1,
+          "seq": 0,
+          "ack": 0,
+          "serial": 85,
+          "shown": {
+            "h": -1.5707963267948966,
+            "q": 1440000.0,
+            "r": 0.0,
+            "s": 0.0,
+            "spin": 0.0,
+            "w": 0.0,
+            "x": -5.0,
+            "z": 4.0
+          },
+          "server": {
+            "h": -1.5707963267948966,
+            "q": 1440000.0,
+            "r": 0.0,
+            "s": 0.0,
+            "spin": 0.0,
+            "w": 0.0,
+            "x": -5.0,
+            "z": 4.0
+          },
+          "region": "A",
+          "crossings": 0.0,
+          "damage": 0,
+          "bodies": 1,
+          "wheels": 4,
+          "broken": 0,
+          "usable": true,
+          "builds": 1,
+          "steps": 0,
+          "rider": false,
+          "cabin": false,
+          "dropped": 0,
+          "delay": 0,
+          "rebases": 0,
+          "max_step": 0.0,
+          "max_gap": 0,
+          "visual_us": -1,
+          "local_us": -1,
+          "ack_us": -1,
+          "note": "",
+          "rejects": 0.0
+        },
+        "b": {
+          "driver": "",
+          "mine": false,
+          "epoch": 1,
+          "seq": 0,
+          "ack": 0,
+          "serial": 86,
+          "shown": {
+            "h": -1.5707963267948966,
+            "q": 1440000.0,
+            "r": 0.0,
+            "s": 0.0,
+            "spin": 0.0,
+            "w": 0.0,
+            "x": -5.0,
+            "z": 4.0
+          },
+          "server": {
+            "h": -1.5707963267948966,
+            "q": 1440000.0,
+            "r": 0.0,
+            "s": 0.0,
+            "spin": 0.0,
+            "w": 0.0,
+            "x": -5.0,
+            "z": 4.0
+          },
+          "region": "A",
+          "crossings": 0.0,
+          "damage": 0,
+          "bodies": 1,
+          "wheels": 4,
+          "broken": 0,
+          "usable": true,
+          "builds": 1,
+          "steps": 0,
+          "rider": false,
+          "cabin": false,
+          "dropped": 0,
+          "delay": 0,
+          "rebases": 0,
+          "max_step": 0.0,
+          "max_gap": 0,
+          "visual_us": -1,
+          "local_us": -1,
+          "ack_us": -1,
+          "note": "",
+          "rejects": 0.0
+        }
+      },
+      "positions": {
+        "a": {
+          "x": -5.0,
+          "y": 0.0,
+          "z": 0.0
+        },
+        "b": {
+          "x": 5.0,
+          "y": 0.0,
+          "z": 0.0
+        }
+      }
+    },
+    {
+      "stage": "near",
+      "views": {
+        "a": {
+          "driver": "",
+          "mine": false,
+          "epoch": 1,
+          "seq": 0,
+          "ack": 0,
+          "serial": 109,
+          "shown": {
+            "h": -1.5707963267948966,
+            "q": 1440000.0,
+            "r": 0.0,
+            "s": 0.0,
+            "spin": 0.0,
+            "w": 0.0,
+            "x": -5.0,
+            "z": 4.0
+          },
+          "server": {
+            "h": -1.5707963267948966,
+            "q": 1440000.0,
+            "r": 0.0,
+            "s": 0.0,
+            "spin": 0.0,
+            "w": 0.0,
+            "x": -5.0,
+            "z": 4.0
+          },
+          "region": "A",
+          "crossings": 0.0,
+          "damage": 0,
+          "bodies": 1,
+          "wheels": 4,
+          "broken": 0,
+          "usable": true,
+          "builds": 1,
+          "steps": 0,
+          "rider": false,
+          "cabin": false,
+          "dropped": 0,
+          "delay": 0,
+          "rebases": 0,
+          "max_step": 0.0,
+          "max_gap": 0,
+          "visual_us": -1,
+          "local_us": -1,
+          "ack_us": -1,
+          "note": "",
+          "rejects": 0.0
+        },
+        "b": {
+          "driver": "",
+          "mine": false,
+          "epoch": 1,
+          "seq": 0,
+          "ack": 0,
+          "serial": 108,
+          "shown": {
+            "h": -1.5707963267948966,
+            "q": 1440000.0,
+            "r": 0.0,
+            "s": 0.0,
+            "spin": 0.0,
+            "w": 0.0,
+            "x": -5.0,
+            "z": 4.0
+          },
+          "server": {
+            "h": -1.5707963267948966,
+            "q": 1440000.0,
+            "r": 0.0,
+            "s": 0.0,
+            "spin": 0.0,
+            "w": 0.0,
+            "x": -5.0,
+            "z": 4.0
+          },
+          "region": "A",
+          "crossings": 0.0,
+          "damage": 0,
+          "bodies": 1,
+          "wheels": 4,
+          "broken": 0,
+          "usable": true,
+          "builds": 1,
+          "steps": 0,
+          "rider": false,
+          "cabin": false,
+          "dropped": 0,
+          "delay": 0,
+          "rebases": 0,
+          "max_step": 0.0,
+          "max_gap": 0,
+          "visual_us": -1,
+          "local_us": -1,
+          "ack_us": -1,
+          "note": "",
+          "rejects": 0.0
+        }
+      },
+      "positions": {
+        "a": {
+          "x": -3.3918257599999917,
+          "y": 0.0,
+          "z": 4.0204353600000005
+        },
+        "b": {
+          "x": -6.659599840000004,
+          "y": 0.0,
+          "z": 4.020551720000002
+        }
+      }
+    },
+    {
+      "stage": "aenter",
+      "views": {
+        "a": {
+          "driver": "a",
+          "mine": true,
+          "epoch": 2,
+          "seq": 36,
+          "ack": 30,
+          "serial": 141,
+          "shown": {
+            "h": -1.5707963267948966,
+            "q": 1440000.0,
+            "r": 0.0,
+            "s": 0.0,
+            "spin": 0.0,
+            "w": 0.0,
+            "x": -5.0,
+            "z": 4.0
+          },
+          "server": {
+            "h": -1.5707963267948966,
+            "q": 1440000.0,
+            "r": 0.0,
+            "s": 0.0,
+            "spin": 0.0,
+            "w": 0.0,
+            "x": -5.0,
+            "z": 4.0
+          },
+          "region": "A",
+          "crossings": 0.0,
+          "damage": 0,
+          "bodies": 1,
+          "wheels": 4,
+          "broken": 0,
+          "usable": true,
+          "builds": 1,
+          "steps": 0,
+          "rider": true,
+          "cabin": false,
+          "dropped": 0,
+          "delay": 0,
+          "rebases": 0,
+          "max_step": 0.0,
+          "max_gap": 23,
+          "visual_us": -1,
+          "local_us": -1,
+          "ack_us": -1,
+          "note": "",
+          "rejects": 0.0
+        },
+        "b": {
+          "driver": "a",
+          "mine": false,
+          "epoch": 2,
+          "seq": 0,
+          "ack": 33,
+          "serial": 144,
+          "shown": {
+            "h": -1.5707963267948966,
+            "q": 1440000.0,
+            "r": 0.0,
+            "s": 0.0,
+            "spin": 0.0,
+            "w": 0.0,
+            "x": -5.0,
+            "z": 4.0
+          },
+          "server": {
+            "h": -1.5707963267948966,
+            "q": 1440000.0,
+            "r": 0.0,
+            "s": 0.0,
+            "spin": 0.0,
+            "w": 0.0,
+            "x": -5.0,
+            "z": 4.0
+          },
+          "region": "A",
+          "crossings": 0.0,
+          "damage": 0,
+          "bodies": 1,
+          "wheels": 4,
+          "broken": 0,
+          "usable": true,
+          "builds": 1,
+          "steps": 0,
+          "rider": true,
+          "cabin": false,
+          "dropped": 0,
+          "delay": 0,
+          "rebases": 0,
+          "max_step": 0.0,
+          "max_gap": 23,
+          "visual_us": -1,
+          "local_us": -1,
+          "ack_us": -1,
+          "note": "",
+          "rejects": 0.0
+        }
+      },
+      "positions": {
+        "a": {
+          "x": -5.0,
+          "y": 0.0,
+          "z": 4.0
+        },
+        "b": {
+          "x": -6.659599840000004,
+          "y": 0.0,
+          "z": 4.020551720000002
+        }
+      }
+    },
+    {
+      "stage": "occupied",
+      "views": {
+        "a": {
+          "driver": "a",
+          "mine": true,
+          "epoch": 2,
+          "seq": 91,
+          "ack": 87,
+          "serial": 181,
+          "shown": {
+            "h": -1.5707963267948966,
+            "q": 1440000.0,
+            "r": 0.0,
+            "s": 0.0,
+            "spin": 0.0,
+            "w": 0.0,
+            "x": -5.0,
+            "z": 4.0
+          },
+          "server": {
+            "h": -1.5707963267948966,
+            "q": 1440000.0,
+            "r": 0.0,
+            "s": 0.0,
+            "spin": 0.0,
+            "w": 0.0,
+            "x": -5.0,
+            "z": 4.0
+          },
+          "region": "A",
+          "crossings": 0.0,
+          "damage": 0,
+          "bodies": 1,
+          "wheels": 4,
+          "broken": 0,
+          "usable": true,
+          "builds": 1,
+          "steps": 0,
+          "rider": true,
+          "cabin": false,
+          "dropped": 0,
+          "delay": 0,
+          "rebases": 0,
+          "max_step": 0.0,
+          "max_gap": 181,
+          "visual_us": -1,
+          "local_us": -1,
+          "ack_us": -1,
+          "note": "",
+          "rejects": 1.0
+        },
+        "b": {
+          "driver": "a",
+          "mine": false,
+          "epoch": 2,
+          "seq": 0,
+          "ack": 84,
+          "serial": 180,
+          "shown": {
+            "h": -1.5707963267948966,
+            "q": 1440000.0,
+            "r": 0.0,
+            "s": 0.0,
+            "spin": 0.0,
+            "w": 0.0,
+            "x": -5.0,
+            "z": 4.0
+          },
+          "server": {
+            "h": -1.5707963267948966,
+            "q": 1440000.0,
+            "r": 0.0,
+            "s": 0.0,
+            "spin": 0.0,
+            "w": 0.0,
+            "x": -5.0,
+            "z": 4.0
+          },
+          "region": "A",
+          "crossings": 0.0,
+          "damage": 0,
+          "bodies": 1,
+          "wheels": 4,
+          "broken": 0,
+          "usable": true,
+          "builds": 1,
+          "steps": 0,
+          "rider": true,
+          "cabin": false,
+          "dropped": 0,
+          "delay": 0,
+          "rebases": 0,
+          "max_step": 0.0,
+          "max_gap": 142,
+          "visual_us": -1,
+          "local_us": -1,
+          "ack_us": -1,
+          "note": "Кресло занято",
+          "rejects": 1.0
+        }
+      },
+      "positions": {
+        "a": {
+          "x": -5.0,
+          "y": 0.0,
+          "z": 4.0
+        },
+        "b": {
+          "x": -6.659599840000004,
+          "y": 0.0,
+          "z": 4.020551720000002
+        }
+      }
+    },
+    {
+      "stage": "astopped",
+      "views": {
+        "a": {
+          "driver": "a",
+          "mine": true,
+          "epoch": 2,
+          "seq": 449,
+          "ack": 444,
+          "serial": 423,
+          "shown": {
+            "h": -1.5707963267948966,
+            "q": 1403760.0,
+            "r": 0.0,
+            "s": 0.0,
+            "spin": -0.6136942216595576,
+            "w": 0.0,
+            "x": -5.0,
+            "z": 28.86562746403
+          },
+          "server": {
+            "h": -1.5707963267948966,
+            "q": 1403760.0,
+            "r": 0.0,
+            "s": 0.0,
+            "spin": -0.6136942216595576,
+            "w": 0.0,
+            "x": -5.0,
+            "z": 28.86562746403
+          },
+          "region": "B",
+          "crossings": 1.0,
+          "damage": 0,
+          "bodies": 1,
+          "wheels": 4,
+          "broken": 0,
+          "usable": true,
+          "builds": 1,
+          "steps": 268,
+          "rider": true,
+          "cabin": false,
+          "dropped": 0,
+          "delay": 0,
+          "rebases": 0,
+          "max_step": 0.18186311859565407,
+          "max_gap": 181,
+          "visual_us": 10280,
+          "local_us": 242,
+          "ack_us": 50028,
+          "note": "",
+          "rejects": 1.0
+        },
+        "b": {
+          "driver": "a",
+          "mine": false,
+          "epoch": 2,
+          "seq": 0,
+          "ack": 447,
+          "serial": 426,
+          "shown": {
+            "h": -1.5707963267948966,
+            "q": 1403760.0,
+            "r": 0.0,
+            "s": 0.0,
+            "spin": -0.6136942216595576,
+            "w": 0.0,
+            "x": -5.0,
+            "z": 28.86562746403
+          },
+          "server": {
+            "h": -1.5707963267948966,
+            "q": 1403760.0,
+            "r": 0.0,
+            "s": 0.0,
+            "spin": -0.6136942216595576,
+            "w": 0.0,
+            "x": -5.0,
+            "z": 28.86562746403
+          },
+          "region": "B",
+          "crossings": 1.0,
+          "damage": 0,
+          "bodies": 1,
+          "wheels": 4,
+          "broken": 0,
+          "usable": true,
+          "builds": 1,
+          "steps": 0,
+          "rider": true,
+          "cabin": false,
+          "dropped": 0,
+          "delay": 0,
+          "rebases": 0,
+          "max_step": 0.2380299935475385,
+          "max_gap": 142,
+          "visual_us": -1,
+          "local_us": -1,
+          "ack_us": -1,
+          "note": "Кресло занято",
+          "rejects": 1.0
+        }
+      },
+      "positions": {
+        "a": {
+          "x": -5.0,
+          "y": 0.0,
+          "z": 28.86562746403
+        },
+        "b": {
+          "x": -6.659599840000004,
+          "y": 0.0,
+          "z": 4.020551720000002
+        }
+      }
+    },
+    {
+      "stage": "aleave",
+      "views": {
+        "a": {
+          "driver": "",
+          "mine": false,
+          "epoch": 3,
+          "seq": 0,
+          "ack": 0,
+          "serial": 447,
+          "shown": {
+            "h": -1.5707963267948966,
+            "q": 1403760.0,
+            "r": 0.0,
+            "s": 0.0,
+            "spin": -0.6136942216595576,
+            "w": 0.0,
+            "x": -5.0,
+            "z": 28.86562746403
+          },
+          "server": {
+            "h": -1.5707963267948966,
+            "q": 1403760.0,
+            "r": 0.0,
+            "s": 0.0,
+            "spin": -0.6136942216595576,
+            "w": 0.0,
+            "x": -5.0,
+            "z": 28.86562746403
+          },
+          "region": "B",
+          "crossings": 1.0,
+          "damage": 0,
+          "bodies": 1,
+          "wheels": 4,
+          "broken": 0,
+          "usable": true,
+          "builds": 1,
+          "steps": 268,
+          "rider": false,
+          "cabin": false,
+          "dropped": 0,
+          "delay": 0,
+          "rebases": 0,
+          "max_step": 0.0,
+          "max_gap": 0,
+          "visual_us": 10280,
+          "local_us": 242,
+          "ack_us": 50028,
+          "note": "",
+          "rejects": 1.0
+        },
+        "b": {
+          "driver": "",
+          "mine": false,
+          "epoch": 3,
+          "seq": 0,
+          "ack": 0,
+          "serial": 458,
+          "shown": {
+            "h": -1.5707963267948966,
+            "q": 1403760.0,
+            "r": 0.0,
+            "s": 0.0,
+            "spin": -0.6136942216595576,
+            "w": 0.0,
+            "x": -5.0,
+            "z": 28.86562746403
+          },
+          "server": {
+            "h": -1.5707963267948966,
+            "q": 1403760.0,
+            "r": 0.0,
+            "s": 0.0,
+            "spin": -0.6136942216595576,
+            "w": 0.0,
+            "x": -5.0,
+            "z": 28.86562746403
+          },
+          "region": "B",
+          "crossings": 1.0,
+          "damage": 0,
+          "bodies": 1,
+          "wheels": 4,
+          "broken": 0,
+          "usable": true,
+          "builds": 1,
+          "steps": 0,
+          "rider": false,
+          "cabin": false,
+          "dropped": 0,
+          "delay": 0,
+          "rebases": 0,
+          "max_step": 0.0,
+          "max_gap": 0,
+          "visual_us": -1,
+          "local_us": -1,
+          "ack_us": -1,
+          "note": "Кресло занято",
+          "rejects": 1.0
+        }
+      },
+      "positions": {
+        "a": {
+          "x": -6.64,
+          "y": 0.0,
+          "z": 28.73562746403
+        },
+        "b": {
+          "x": -6.659599840000004,
+          "y": 0.0,
+          "z": 4.020551720000002
+        }
+      }
+    },
+    {
+      "stage": "benter",
+      "views": {
+        "a": {
+          "driver": "b",
+          "mine": false,
+          "epoch": 4,
+          "seq": 0,
+          "ack": 30,
+          "serial": 495,
+          "shown": {
+            "h": -1.5707963267948966,
+            "q": 1403760.0,
+            "r": 0.0,
+            "s": 0.0,
+            "spin": -0.6136942216595576,
+            "w": 0.0,
+            "x": -5.0,
+            "z": 28.86562746403
+          },
+          "server": {
+            "h": -1.5707963267948966,
+            "q": 1403760.0,
+            "r": 0.0,
+            "s": 0.0,
+            "spin": -0.6136942216595576,
+            "w": 0.0,
+            "x": -5.0,
+            "z": 28.86562746403
+          },
+          "region": "B",
+          "crossings": 1.0,
+          "damage": 0,
+          "bodies": 1,
+          "wheels": 4,
+          "broken": 0,
+          "usable": true,
+          "builds": 1,
+          "steps": 268,
+          "rider": true,
+          "cabin": false,
+          "dropped": 0,
+          "delay": 0,
+          "rebases": 0,
+          "max_step": 0.0,
+          "max_gap": 20,
+          "visual_us": 10280,
+          "local_us": 242,
+          "ack_us": 50028,
+          "note": "",
+          "rejects": 1.0
+        },
+        "b": {
+          "driver": "b",
+          "mine": true,
+          "epoch": 4,
+          "seq": 37,
+          "ack": 33,
+          "serial": 498,
+          "shown": {
+            "h": -1.5707963267948966,
+            "q": 1403760.0,
+            "r": 0.0,
+            "s": 0.0,
+            "spin": -0.6136942216595576,
+            "w": 0.0,
+            "x": -5.0,
+            "z": 28.86562746403
+          },
+          "server": {
+            "h": -1.5707963267948966,
+            "q": 1403760.0,
+            "r": 0.0,
+            "s": 0.0,
+            "spin": -0.6136942216595576,
+            "w": 0.0,
+            "x": -5.0,
+            "z": 28.86562746403
+          },
+          "region": "B",
+          "crossings": 1.0,
+          "damage": 0,
+          "bodies": 1,
+          "wheels": 4,
+          "broken": 0,
+          "usable": true,
+          "builds": 1,
+          "steps": 0,
+          "rider": true,
+          "cabin": false,
+          "dropped": 0,
+          "delay": 0,
+          "rebases": 0,
+          "max_step": 0.0,
+          "max_gap": 22,
+          "visual_us": -1,
+          "local_us": -1,
+          "ack_us": -1,
+          "note": "Кресло занято",
+          "rejects": 1.0
+        }
+      },
+      "positions": {
+        "a": {
+          "x": -6.64,
+          "y": 0.0,
+          "z": 28.73562746403
+        },
+        "b": {
+          "x": -5.0,
+          "y": 0.0,
+          "z": 28.86562746403
+        }
+      }
+    },
+    {
+      "stage": "bstopped",
+      "views": {
+        "a": {
+          "driver": "b",
+          "mine": false,
+          "epoch": 4,
+          "seq": 0,
+          "ack": 300,
+          "serial": 677,
+          "shown": {
+            "h": -1.5707963267948966,
+            "q": 1370640.0,
+            "r": 0.0,
+            "s": 0.0,
+            "spin": -1.3564016505967087,
+            "w": 0.0,
+            "x": -5.0,
+            "z": 12.78959154387896
+          },
+          "server": {
+            "h": -1.5707963267948966,
+            "q": 1370640.0,
+            "r": 0.0,
+            "s": 0.0,
+            "spin": -1.3564016505967087,
+            "w": 0.0,
+            "x": -5.0,
+            "z": 12.78959154387896
+          },
+          "region": "A",
+          "crossings": 2.0,
+          "damage": 0,
+          "bodies": 1,
+          "wheels": 4,
+          "broken": 0,
+          "usable": true,
+          "builds": 1,
+          "steps": 268,
+          "rider": true,
+          "cabin": false,
+          "dropped": 0,
+          "delay": 0,
+          "rebases": 0,
+          "max_step": 0.1815643305132042,
+          "max_gap": 156,
+          "visual_us": 10280,
+          "local_us": 242,
+          "ack_us": 50028,
+          "note": "",
+          "rejects": 1.0
+        },
+        "b": {
+          "driver": "b",
+          "mine": true,
+          "epoch": 4,
+          "seq": 305,
+          "ack": 303,
+          "serial": 680,
+          "shown": {
+            "h": -1.5707963267948966,
+            "q": 1370640.0,
+            "r": 0.0,
+            "s": 0.0,
+            "spin": -1.3564016505967087,
+            "w": 0.0,
+            "x": -5.0,
+            "z": 12.78959154387896
+          },
+          "server": {
+            "h": -1.5707963267948966,
+            "q": 1370640.0,
+            "r": 0.0,
+            "s": 0.0,
+            "spin": -1.3564016505967087,
+            "w": 0.0,
+            "x": -5.0,
+            "z": 12.78959154387896
+          },
+          "region": "A",
+          "crossings": 2.0,
+          "damage": 0,
+          "bodies": 1,
+          "wheels": 4,
+          "broken": 0,
+          "usable": true,
+          "builds": 1,
+          "steps": 187,
+          "rider": true,
+          "cabin": false,
+          "dropped": 0,
+          "delay": 0,
+          "rebases": 0,
+          "max_step": 0.11638739135461762,
+          "max_gap": 188,
+          "visual_us": 6626,
+          "local_us": 200,
+          "ack_us": 66654,
+          "note": "Кресло занято",
+          "rejects": 1.0
+        }
+      },
+      "positions": {
+        "a": {
+          "x": -6.64,
+          "y": 0.0,
+          "z": 28.73562746403
+        },
+        "b": {
+          "x": -5.0,
+          "y": 0.0,
+          "z": 12.78959154387896
+        }
+      }
+    },
+    {
+      "stage": "bleave",
+      "views": {
+        "a": {
+          "driver": "",
+          "mine": false,
+          "epoch": 5,
+          "seq": 0,
+          "ack": 0,
+          "serial": 703,
+          "shown": {
+            "h": -1.5707963267948966,
+            "q": 1370640.0,
+            "r": 0.0,
+            "s": 0.0,
+            "spin": -1.3564016505967087,
+            "w": 0.0,
+            "x": -5.0,
+            "z": 12.78959154387896
+          },
+          "server": {
+            "h": -1.5707963267948966,
+            "q": 1370640.0,
+            "r": 0.0,
+            "s": 0.0,
+            "spin": -1.3564016505967087,
+            "w": 0.0,
+            "x": -5.0,
+            "z": 12.78959154387896
+          },
+          "region": "A",
+          "crossings": 2.0,
+          "damage": 0,
+          "bodies": 1,
+          "wheels": 4,
+          "broken": 0,
+          "usable": true,
+          "builds": 1,
+          "steps": 268,
+          "rider": false,
+          "cabin": false,
+          "dropped": 0,
+          "delay": 0,
+          "rebases": 0,
+          "max_step": 0.0,
+          "max_gap": 0,
+          "visual_us": 10280,
+          "local_us": 242,
+          "ack_us": 50028,
+          "note": "",
+          "rejects": 1.0
+        },
+        "b": {
+          "driver": "",
+          "mine": false,
+          "epoch": 5,
+          "seq": 0,
+          "ack": 0,
+          "serial": 704,
+          "shown": {
+            "h": -1.5707963267948966,
+            "q": 1370640.0,
+            "r": 0.0,
+            "s": 0.0,
+            "spin": -1.3564016505967087,
+            "w": 0.0,
+            "x": -5.0,
+            "z": 12.78959154387896
+          },
+          "server": {
+            "h": -1.5707963267948966,
+            "q": 1370640.0,
+            "r": 0.0,
+            "s": 0.0,
+            "spin": -1.3564016505967087,
+            "w": 0.0,
+            "x": -5.0,
+            "z": 12.78959154387896
+          },
+          "region": "A",
+          "crossings": 2.0,
+          "damage": 0,
+          "bodies": 1,
+          "wheels": 4,
+          "broken": 0,
+          "usable": true,
+          "builds": 1,
+          "steps": 187,
+          "rider": false,
+          "cabin": false,
+          "dropped": 0,
+          "delay": 0,
+          "rebases": 0,
+          "max_step": 0.0,
+          "max_gap": 0,
+          "visual_us": 6626,
+          "local_us": 200,
+          "ack_us": 66654,
+          "note": "Кресло занято",
+          "rejects": 1.0
+        }
+      },
+      "positions": {
+        "a": {
+          "x": -6.64,
+          "y": 0.0,
+          "z": 28.73562746403
+        },
+        "b": {
+          "x": -6.64,
+          "y": 0.0,
+          "z": 12.65959154387896
+        }
+      }
+    },
+    {
+      "stage": "damage",
+      "views": {
+        "a": {
+          "driver": "",
+          "mine": false,
+          "epoch": 5,
+          "seq": 0,
+          "ack": 0,
+          "serial": 735,
+          "shown": {
+            "h": -1.5707963267948966,
+            "q": 1370640.0,
+            "r": 0.0,
+            "s": 0.0,
+            "spin": -1.3564016505967087,
+            "w": 0.0,
+            "x": -5.0,
+            "z": 12.78959154387896
+          },
+          "server": {
+            "h": -1.5707963267948966,
+            "q": 1370640.0,
+            "r": 0.0,
+            "s": 0.0,
+            "spin": -1.3564016505967087,
+            "w": 0.0,
+            "x": -5.0,
+            "z": 12.78959154387896
+          },
+          "region": "A",
+          "crossings": 2.0,
+          "damage": 1,
+          "bodies": 2,
+          "wheels": 3,
+          "broken": 1,
+          "usable": true,
+          "builds": 3,
+          "steps": 268,
+          "rider": false,
+          "cabin": false,
+          "dropped": 0,
+          "delay": 0,
+          "rebases": 0,
+          "max_step": 0.0,
+          "max_gap": 0,
+          "visual_us": 10280,
+          "local_us": 242,
+          "ack_us": 50028,
+          "note": "",
+          "rejects": 1.0
+        },
+        "b": {
+          "driver": "",
+          "mine": false,
+          "epoch": 5,
+          "seq": 0,
+          "ack": 0,
+          "serial": 736,
+          "shown": {
+            "h": -1.5707963267948966,
+            "q": 1370640.0,
+            "r": 0.0,
+            "s": 0.0,
+            "spin": -1.3564016505967087,
+            "w": 0.0,
+            "x": -5.0,
+            "z": 12.78959154387896
+          },
+          "server": {
+            "h": -1.5707963267948966,
+            "q": 1370640.0,
+            "r": 0.0,
+            "s": 0.0,
+            "spin": -1.3564016505967087,
+            "w": 0.0,
+            "x": -5.0,
+            "z": 12.78959154387896
+          },
+          "region": "A",
+          "crossings": 2.0,
+          "damage": 1,
+          "bodies": 2,
+          "wheels": 3,
+          "broken": 1,
+          "usable": true,
+          "builds": 3,
+          "steps": 187,
+          "rider": false,
+          "cabin": false,
+          "dropped": 0,
+          "delay": 0,
+          "rebases": 0,
+          "max_step": 0.0,
+          "max_gap": 0,
+          "visual_us": 6626,
+          "local_us": 200,
+          "ack_us": 66654,
+          "note": "Кресло занято",
+          "rejects": 1.0
+        }
+      },
+      "positions": {
+        "a": {
+          "x": -0.6276257200000002,
+          "y": 0.0,
+          "z": 13.728546004029935
+        },
+        "b": {
+          "x": -6.64,
+          "y": 0.0,
+          "z": 12.65959154387896
+        }
+      }
+    },
+    {
+      "stage": "destroyed",
+      "views": {
+        "a": {
+          "driver": "",
+          "mine": false,
+          "epoch": 7,
+          "seq": 0,
+          "ack": 0,
+          "serial": 785,
+          "shown": {
+            "h": -1.5707963267948966,
+            "q": 1370640.0,
+            "r": 0.0,
+            "s": 0.0,
+            "spin": -1.3564016505967087,
+            "w": 0.0,
+            "x": -5.0,
+            "z": 12.78959154387896
+          },
+          "server": {
+            "h": -1.5707963267948966,
+            "q": 1370640.0,
+            "r": 0.0,
+            "s": 0.0,
+            "spin": -1.3564016505967087,
+            "w": 0.0,
+            "x": -5.0,
+            "z": 12.78959154387896
+          },
+          "region": "A",
+          "crossings": 2.0,
+          "damage": 2,
+          "bodies": 3,
+          "wheels": 2,
+          "broken": 2,
+          "usable": false,
+          "builds": 5,
+          "steps": 268,
+          "rider": false,
+          "cabin": false,
+          "dropped": 0,
+          "delay": 0,
+          "rebases": 0,
+          "max_step": 0.0,
+          "max_gap": 0,
+          "visual_us": 10280,
+          "local_us": 242,
+          "ack_us": 50028,
+          "note": "",
+          "rejects": 1.0
+        },
+        "b": {
+          "driver": "",
+          "mine": false,
+          "epoch": 7,
+          "seq": 0,
+          "ack": 0,
+          "serial": 786,
+          "shown": {
+            "h": -1.5707963267948966,
+            "q": 1370640.0,
+            "r": 0.0,
+            "s": 0.0,
+            "spin": -1.3564016505967087,
+            "w": 0.0,
+            "x": -5.0,
+            "z": 12.78959154387896
+          },
+          "server": {
+            "h": -1.5707963267948966,
+            "q": 1370640.0,
+            "r": 0.0,
+            "s": 0.0,
+            "spin": -1.3564016505967087,
+            "w": 0.0,
+            "x": -5.0,
+            "z": 12.78959154387896
+          },
+          "region": "A",
+          "crossings": 2.0,
+          "damage": 2,
+          "bodies": 3,
+          "wheels": 2,
+          "broken": 2,
+          "usable": false,
+          "builds": 5,
+          "steps": 187,
+          "rider": false,
+          "cabin": false,
+          "dropped": 0,
+          "delay": 0,
+          "rebases": 0,
+          "max_step": 0.0,
+          "max_gap": 0,
+          "visual_us": -1,
+          "local_us": -1,
+          "ack_us": -1,
+          "note": "Кресло занято",
+          "rejects": 1.0
+        }
+      },
+      "positions": {
+        "a": {
+          "x": -0.6276257200000002,
+          "y": 0.0,
+          "z": 13.728546004029935
+        },
+        "b": {
+          "x": -6.64,
+          "y": 0.0,
+          "z": 12.65959154387896
+        }
+      }
+    }
+  ]
+}

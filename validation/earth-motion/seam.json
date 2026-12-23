@@ -1,0 +1,239 @@
+{
+  "head": "a8ba4adb72e8040dc80c5eb3adf19999fc577278",
+  "passed": true,
+  "trial": "earth-pair-5e57750dca",
+  "events": [
+    {
+      "event": "region_item",
+      "tick": 772,
+      "time_ms": 1797995368154,
+      "role": "B",
+      "pid": 2652,
+      "operation": "operation/m4/a/item-pickup/async/30500/77219/1078",
+      "actor": "a",
+      "generation": 1,
+      "success": true
+    },
+    {
+      "event": "region_item",
+      "tick": 858,
+      "time_ms": 1797995377533,
+      "role": "A",
+      "pid": 7476,
+      "operation": "operation/m4/a/item-drop/async/30500/86360/1275",
+      "actor": "a",
+      "generation": 1,
+      "success": true
+    },
+    {
+      "event": "region_item",
+      "tick": 928,
+      "time_ms": 1797995385585,
+      "role": "A",
+      "pid": 7476,
+      "operation": "operation/m4/b/item-pickup/async/1136/61841/435",
+      "actor": "b",
+      "generation": 1,
+      "success": true
+    },
+    {
+      "event": "region_item",
+      "tick": 942,
+      "time_ms": 1797995387009,
+      "role": "A",
+      "pid": 7476,
+      "operation": "operation/m4/b/grip-give/async/1136/63307/469",
+      "actor": "b",
+      "generation": 1,
+      "success": true
+    },
+    {
+      "event": "region_item",
+      "tick": 957,
+      "time_ms": 1797995388644,
+      "role": "A",
+      "pid": 7476,
+      "operation": "operation/m4/a/grip-give/async/30500/97726/1529",
+      "actor": "a",
+      "generation": 1,
+      "success": true
+    },
+    {
+      "event": "region_item",
+      "tick": 1209,
+      "time_ms": 1797995423857,
+      "role": "A",
+      "pid": 7476,
+      "operation": "operation/m4/b/grip-give/async/1136/99570/1216",
+      "actor": "b",
+      "generation": 1,
+      "success": true
+    },
+    {
+      "event": "region_item",
+      "tick": 1221,
+      "time_ms": 1797995426174,
+      "role": "B",
+      "pid": 2652,
+      "operation": "operation/m4/a/grip-give/async/30500/134610/2286",
+      "actor": "a",
+      "generation": 1,
+      "success": true
+    }
+  ],
+  "crossings": [
+    [
+      "spawn",
+      {
+        "a": {
+          "region_id": "region/user1/a",
+          "seam_crossings": 0,
+          "seam_roundtrips": 0,
+          "item_graph_checksum": "0bd5aa171d88b96b120ecc93108b68fe701329492c49c75370c33242ed1e6910"
+        },
+        "b": {
+          "region_id": "region/user1/a",
+          "seam_crossings": 0,
+          "seam_roundtrips": 0,
+          "item_graph_checksum": "0bd5aa171d88b96b120ecc93108b68fe701329492c49c75370c33242ed1e6910"
+        }
+      }
+    ],
+    [
+      "apart",
+      {
+        "a": {
+          "region_id": "region/user1/b",
+          "seam_crossings": 1,
+          "seam_roundtrips": 0,
+          "item_graph_checksum": "fadaeea60922350a0044d5b62336cdb5427bb860e7615c5ff382ca196b9a873f"
+        },
+        "b": {
+          "region_id": "region/user1/a",
+          "seam_crossings": 0,
+          "seam_roundtrips": 0,
+          "item_graph_checksum": "fadaeea60922350a0044d5b62336cdb5427bb860e7615c5ff382ca196b9a873f"
+        }
+      }
+    ],
+    [
+      "outside",
+      {
+        "a": {
+          "region_id": "region/user1/b",
+          "seam_crossings": 1,
+          "seam_roundtrips": 0,
+          "item_graph_checksum": "5f6fb8adfe724acde65387db5a12fa24fb96a0d67ffb5f618085a2a73e4c420f"
+        },
+        "b": {
+          "region_id": "region/user1/b",
+          "seam_crossings": 1,
+          "seam_roundtrips": 0,
+          "item_graph_checksum": "5f6fb8adfe724acde65387db5a12fa24fb96a0d67ffb5f618085a2a73e4c420f"
+        }
+      }
+    ],
+    [
+      "return",
+      {
+        "a": {
+          "region_id": "region/user1/b",
+          "seam_crossings": 1,
+          "seam_roundtrips": 0,
+          "item_graph_checksum": "4c9eaf722b0d07df613715fac95ba6758d09d2f0b8e1d4d167337ee3b7377ad7"
+        },
+        "b": {
+          "region_id": "region/user1/a",
+          "seam_crossings": 2,
+          "seam_roundtrips": 1,
+          "item_graph_checksum": "4c9eaf722b0d07df613715fac95ba6758d09d2f0b8e1d4d167337ee3b7377ad7"
+        }
+      }
+    ],
+    [
+      "inside",
+      {
+        "a": {
+          "region_id": "region/user1/a",
+          "seam_crossings": 2,
+          "seam_roundtrips": 1,
+          "item_graph_checksum": "4c9eaf722b0d07df613715fac95ba6758d09d2f0b8e1d4d167337ee3b7377ad7"
+        },
+        "b": {
+          "region_id": "region/user1/a",
+          "seam_crossings": 2,
+          "seam_roundtrips": 1,
+          "item_graph_checksum": "4c9eaf722b0d07df613715fac95ba6758d09d2f0b8e1d4d167337ee3b7377ad7"
+        }
+      }
+    ],
+    [
+      "opposite",
+      {
+        "a": {
+          "region_id": "region/user1/a",
+          "seam_crossings": 4,
+          "seam_roundtrips": 2,
+          "item_graph_checksum": "4c9eaf722b0d07df613715fac95ba6758d09d2f0b8e1d4d167337ee3b7377ad7"
+        },
+        "b": {
+          "region_id": "region/user1/b",
+          "seam_crossings": 3,
+          "seam_roundtrips": 1,
+          "item_graph_checksum": "4c9eaf722b0d07df613715fac95ba6758d09d2f0b8e1d4d167337ee3b7377ad7"
+        }
+      }
+    ],
+    [
+      "straddling",
+      {
+        "a": {
+          "region_id": "region/user1/a",
+          "seam_crossings": 4,
+          "seam_roundtrips": 2,
+          "item_graph_checksum": "4c9eaf722b0d07df613715fac95ba6758d09d2f0b8e1d4d167337ee3b7377ad7"
+        },
+        "b": {
+          "region_id": "region/user1/b",
+          "seam_crossings": 3,
+          "seam_roundtrips": 1,
+          "item_graph_checksum": "4c9eaf722b0d07df613715fac95ba6758d09d2f0b8e1d4d167337ee3b7377ad7"
+        }
+      }
+    ],
+    [
+      "finish",
+      {
+        "a": {
+          "region_id": "region/user1/a",
+          "seam_crossings": 4,
+          "seam_roundtrips": 2,
+          "item_graph_checksum": "cd4eaecbe4afb4befdf4516cb348b869bbd8f5a1371a4e853ba75d2188e05d83"
+        },
+        "b": {
+          "region_id": "region/user1/a",
+          "seam_crossings": 4,
+          "seam_roundtrips": 2,
+          "item_graph_checksum": "cd4eaecbe4afb4befdf4516cb348b869bbd8f5a1371a4e853ba75d2188e05d83"
+        }
+      }
+    ],
+    [
+      "repeated",
+      {
+        "a": {
+          "region_id": "region/user1/a",
+          "seam_crossings": 20,
+          "seam_roundtrips": 10,
+          "item_graph_checksum": "cd4eaecbe4afb4befdf4516cb348b869bbd8f5a1371a4e853ba75d2188e05d83"
+        },
+        "b": {
+          "region_id": "region/user1/a",
+          "seam_crossings": 20,
+          "seam_roundtrips": 10,
+          "item_graph_checksum": "cd4eaecbe4afb4befdf4516cb348b869bbd8f5a1371a4e853ba75d2188e05d83"
+        }
+      }
+    ]
+  ]
+}

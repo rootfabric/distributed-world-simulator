@@ -66,12 +66,20 @@ func advance(delta: float, root: Node3D, airborne: bool, crouched: bool, mount: 
 			_active = key
 	draw_weight = move_toward(draw_weight, float(not _active.is_empty()), delta / 0.19)
 	root.position.y = -CROUCH_DROP * crouch
+	if targets.has("kart"):
+		root.position.y = 0
+		_seated(targets.grips)
+		return
 	# Applied to the freshly retargeted pose, so additive angles never accumulate.
 	_rotate("spine_01", Vector3.BACK, lean * 0.20)
 	_rotate("spine_03", Vector3.BACK, lean * 0.17)
 	_rotate("neck_01", Vector3.RIGHT, -pitch * 0.52)
 	var forward := 0.0
-	if bones.has("Head"):
+	if targets.get("steady_view", false):
+		# Keep the eye clear of the torso without following the head bone
+		# through every idle breath, stride and locomotion blend.
+		forward = 0.05
+	elif bones.has("Head"):
 		var point := root.to_local(skeleton.to_global(_joint("Head")))
 		forward = clampf((point.z - 0.045) * 1.2, 0.0, 0.52)
 	forward *= 1.0 - crouch * 0.32
@@ -292,3 +300,20 @@ func report() -> Dictionary:
 		result["beam_direction"] = [axis.x, axis.y, axis.z]
 		result["grip_distance_m"] = lamp.global_position.distance_to(lamp.get_parent().global_position)
 	return result
+
+
+# Solve on the active Quaternius rig, in its own skeleton coordinates.
+func _seated(grips: Array) -> void:
+	var old := draw_weight
+	draw_weight = 1.0
+	for side in ["l","r"]:
+		var suffix: String = "_"+side
+		if bones.has_all(["thigh"+suffix,"calf"+suffix,"foot"+suffix]):
+			var hip := _joint("thigh"+suffix)
+			_bend_limb("thigh"+suffix,"calf"+suffix,"foot"+suffix,
+				hip+Vector3(0,-.20,.61),Vector3.UP)
+		var grip = grips[0 if side=="l" else 1]
+		if is_instance_valid(grip) and bones.has_all(["upperarm"+suffix,"lowerarm"+suffix,"hand"+suffix]):
+			_bend_limb("upperarm"+suffix,"lowerarm"+suffix,"hand"+suffix,
+				skeleton.to_local(grip.global_position),Vector3.DOWN)
+	draw_weight = old

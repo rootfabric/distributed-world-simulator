@@ -1,0 +1,48 @@
+impact-base/support-base
+ERROR: intact cave ceiling
+EARTH_SUPPORT FAIL
+
+impact-base/demolition-base
+ERROR: no traffic for undamaged buildings
+tower hits=1 removed=78 phase=0
+tower hits=2 removed=252 phase=3
+ERROR: settled
+ERROR: one affected building
+EARTH_DEMOLITION FAIL
+
+impact-base/reset-base
+ERROR: three houses
+EARTH_RESET FAIL
+
+impact-motion
+ERROR: no traffic for undamaged buildings
+tower hits=1 removed=78 phase=0
+188 pos (-1.88530131424074, -17.4425462010386, -5.20346459688388) v (0.0, -0.64966887417219, -0.0) w (0.0, 0.0, 0.0) damp 15.0 32.0
+188 pos (-1.88530131424074, -27.1875793136227, -5.20346459688388) v (0.0, -0.64966887417219, -0.0) w (0.0, 0.0, 0.0) damp 15.0 32.0
+188 pos (-1.88530131424074, -36.9326124262069, -5.20346459688388) v (0.0, -0.64966887417219, -0.0) w (0.0, 0.0, 0.0) damp 15.0 32.0
+188 pos (-1.88530131424074, -46.6776455387911, -5.20346459688388) v (0.0, -0.64966887417219, -0.0) w (0.0, 0.0, 0.0) damp 15.0 32.0
+188 pos (-1.88530131424074, -56.4226786513752, -5.20346459688388) v (0.0, -0.64966887417219, -0.0) w (0.0, 0.0, 0.0) damp 15.0 32.0
+188 pos (-1.88530131424074, -66.1677117639594, -5.20346459688388) v (0.0, -0.64966887417219, -0.0) w (0.0, 0.0, 0.0) damp 15.0 32.0
+188 pos (-1.88530131424074, -75.9127448765436, -5.20346459688388) v (0.0, -0.64966887417219, -0.0) w (0.0, 0.0, 0.0) damp 15.0 32.0
+tower hits=2 removed=252 phase=3
+ERROR: settled
+ERROR: one affected building
+EARTH_DEMOLITION FAIL
+
+impact-base/rock
+ERROR: rock shields crate
+EARTH_PROBE FAIL
+
+impact-support
+EARTH_SUPPORT PASS
+
+impact-demolition
+tower hits=1 removed=78 phase=0
+tower hits=2 removed=420 phase=0
+EARTH_DEMOLITION PASS
+
+impact-reset
+EARTH_RESET PASS
+
+impact-towers
+TOWERS frames=202 peak_blob=30576 errors=0

@@ -1,0 +1,491 @@
+{
+  "head": "7617eeb5c91df13fe88a4ec0fe4f2e286ac6d319",
+  "passed": true,
+  "events": [
+    {
+      "event": "presence",
+      "actor": "a",
+      "role": "B",
+      "server_tick": 1290,
+      "crossings": 0,
+      "carried": []
+    },
+    {
+      "event": "presence",
+      "actor": "b",
+      "role": "B",
+      "server_tick": 3186,
+      "crossings": 0,
+      "carried": []
+    },
+    {
+      "event": "presence",
+      "actor": "a",
+      "role": "A",
+      "server_tick": 4020,
+      "crossings": 1,
+      "carried": []
+    },
+    {
+      "event": "presence",
+      "actor": "a",
+      "role": "B",
+      "server_tick": 4332,
+      "crossings": 2,
+      "carried": []
+    },
+    {
+      "event": "region_item",
+      "role": "B",
+      "operation": "operation/m4/a/item-pickup/async/34636/75877/1082",
+      "actor": "a",
+      "success": true
+    },
+    {
+      "event": "presence",
+      "actor": "a",
+      "role": "B",
+      "server_tick": 4578,
+      "crossings": 2,
+      "carried": [
+        "item/grip/lamp/1"
+      ]
+    },
+    {
+      "event": "region_item",
+      "role": "B",
+      "operation": "operation/m4/a/grip-toggle/async/34636/76089/1089",
+      "actor": "a",
+      "success": true
+    },
+    {
+      "event": "region_item",
+      "role": "B",
+      "operation": "operation/m4/a/item-pickup/async/34636/78231/1097",
+      "actor": "a",
+      "success": true
+    },
+    {
+      "event": "presence",
+      "actor": "a",
+      "role": "B",
+      "server_tick": 4722,
+      "crossings": 2,
+      "carried": [
+        "item/grip/lamp/1",
+        "item/grip/shovel/1"
+      ]
+    },
+    {
+      "event": "region_item",
+      "role": "B",
+      "operation": "operation/m4/a/inventory-select_hotbar/async/34636/78558/1106",
+      "actor": "a",
+      "success": true
+    },
+    {
+      "event": "region_item",
+      "role": "B",
+      "operation": "operation/earth/strike/9152089e842ff7ee1908d61db55b56405c1e854b49d2be9d019ea49f40e95cb2/2",
+      "actor": "a",
+      "success": true
+    },
+    {
+      "event": "region_item",
+      "role": "B",
+      "operation": "operation/m4/a/item-pickup/async/34636/84787/1266",
+      "actor": "a",
+      "success": true
+    },
+    {
+      "event": "presence",
+      "actor": "a",
+      "role": "B",
+      "server_tick": 5118,
+      "crossings": 2,
+      "carried": [
+        "item/grip/lamp/1",
+        "item/grip/shovel/1",
+        "item/grip/crate/1"
+      ]
+    },
+    {
+      "event": "presence",
+      "actor": "a",
+      "role": "A",
+      "server_tick": 5256,
+      "crossings": 3,
+      "carried": [
+        "item/grip/lamp/1",
+        "item/grip/shovel/1",
+        "item/grip/crate/1"
+      ]
+    },
+    {
+      "event": "region_item",
+      "role": "A",
+      "operation": "operation/m4/a/grip-give/async/34636/94840/1513",
+      "actor": "a",
+      "success": true
+    },
+    {
+      "event": "presence",
+      "actor": "a",
+      "role": "A",
+      "server_tick": 5724,
+      "crossings": 3,
+      "carried": [
+        "item/grip/lamp/1",
+        "item/grip/shovel/1"
+      ]
+    },
+    {
+      "event": "presence",
+      "actor": "b",
+      "role": "B",
+      "server_tick": 5724,
+      "crossings": 0,
+      "carried": [
+        "item/grip/crate/1"
+      ]
+    },
+    {
+      "event": "region_item",
+      "role": "B",
+      "operation": "operation/m4/b/grip-give/async/26696/66410/753",
+      "actor": "b",
+      "success": true
+    },
+    {
+      "event": "presence",
+      "actor": "a",
+      "role": "A",
+      "server_tick": 5766,
+      "crossings": 3,
+      "carried": [
+        "item/grip/lamp/1",
+        "item/grip/shovel/1",
+        "item/grip/crate/1"
+      ]
+    },
+    {
+      "event": "presence",
+      "actor": "b",
+      "role": "B",
+      "server_tick": 5766,
+      "crossings": 0,
+      "carried": []
+    },
+    {
+      "event": "region_item",
+      "role": "A",
+      "operation": "operation/m4/a/item-drop/async/34636/97535/1583",
+      "actor": "a",
+      "success": true
+    },
+    {
+      "event": "presence",
+      "actor": "a",
+      "role": "A",
+      "server_tick": 5880,
+      "crossings": 3,
+      "carried": [
+        "item/grip/lamp/1",
+        "item/grip/shovel/1"
+      ]
+    },
+    {
+      "event": "region_item",
+      "role": "A",
+      "operation": "operation/m4/a/inventory-select_hotbar/async/34636/98029/1599",
+      "actor": "a",
+      "success": true
+    },
+    {
+      "event": "region_item",
+      "role": "A",
+      "operation": "operation/earth/strike/9152089e842ff7ee1908d61db55b56405c1e854b49d2be9d019ea49f40e95cb2/3",
+      "actor": "a",
+      "success": true
+    },
+    {
+      "event": "region_item",
+      "role": "A",
+      "operation": "operation/m4/a/inventory-select_hotbar/async/34636/103400/1727",
+      "actor": "a",
+      "success": true
+    },
+    {
+      "event": "earth_cut",
+      "actor": "a",
+      "base": 0,
+      "role": "A",
+      "removed": {
+        "matter/soil": 57
+      }
+    },
+    {
+      "event": "presence",
+      "actor": "a",
+      "role": "B",
+      "server_tick": 6444,
+      "crossings": 4,
+      "carried": [
+        "item/grip/lamp/1",
+        "item/grip/shovel/1"
+      ]
+    },
+    {
+      "event": "earth_cut",
+      "actor": "a",
+      "base": 1,
+      "role": "B",
+      "removed": {
+        "matter/soil": 57
+      }
+    },
+    {
+      "event": "region_item",
+      "role": "B",
+      "operation": "operation/m4/a/inventory-select_hotbar/async/34636/110097/1877",
+      "actor": "a",
+      "success": true
+    },
+    {
+      "event": "region_item",
+      "role": "B",
+      "operation": "operation/m4/a/grip-throw/async/34636/112985/1945",
+      "actor": "a",
+      "success": true
+    },
+    {
+      "event": "presence",
+      "actor": "a",
+      "role": "B",
+      "server_tick": 6762,
+      "crossings": 4,
+      "carried": [
+        "item/grip/shovel/1"
+      ]
+    },
+    {
+      "event": "presence",
+      "actor": "a",
+      "role": "A",
+      "server_tick": 7284,
+      "crossings": 5,
+      "carried": [
+        "item/grip/shovel/1"
+      ]
+    },
+    {
+      "event": "region_item",
+      "role": "A",
+      "operation": "operation/earth/probe/9152089e842ff7ee1908d61db55b56405c1e854b49d2be9d019ea49f40e95cb2/7",
+      "actor": "a",
+      "success": true
+    },
+    {
+      "event": "presence",
+      "actor": "a",
+      "role": "B",
+      "server_tick": 7656,
+      "crossings": 6,
+      "carried": [
+        "item/grip/shovel/1"
+      ]
+    }
+  ],
+  "trace": [
+    {
+      "actor": "a",
+      "region": "b",
+      "crossings": 1,
+      "position": {
+        "x": -6.001117200000048,
+        "y": 0.0,
+        "z": 21.77429826
+      }
+    },
+    {
+      "actor": "a",
+      "region": "a",
+      "crossings": 2,
+      "position": {
+        "x": -4.999837459999991,
+        "y": 0.0,
+        "z": -0.00353564000002143
+      }
+    },
+    {
+      "item": "item/grip/crate/1",
+      "owner": "",
+      "damage": 1,
+      "lit": false
+    },
+    {
+      "item": "item/grip/crate/1",
+      "owner": "a",
+      "damage": 1,
+      "lit": false
+    },
+    {
+      "actor": "a",
+      "region": "b",
+      "crossings": 3,
+      "position": {
+        "x": -6.003284500000016,
+        "y": 0.0,
+        "z": 21.06897769999993
+      }
+    },
+    {
+      "actor": "b",
+      "region": "a",
+      "crossings": 0,
+      "position": {
+        "x": -6.0997716399999975,
+        "y": 0.0,
+        "z": 19.172333119999987
+      }
+    },
+    {
+      "item": "item/grip/shovel/1",
+      "owner": "a",
+      "damage": 0,
+      "lit": false
+    },
+    {
+      "item": "item/grip/lamp/1",
+      "owner": "a",
+      "damage": 0,
+      "lit": true
+    },
+    {
+      "item": "item/grip/crate/1",
+      "owner": "a",
+      "damage": 1,
+      "lit": false
+    },
+    {
+      "item": "item/grip/crate/1",
+      "owner": "b",
+      "damage": 1,
+      "lit": false
+    },
+    {
+      "item": "item/grip/crate/1",
+      "owner": "a",
+      "damage": 1,
+      "lit": false
+    },
+    {
+      "item": "item/grip/crate/1",
+      "owner": "",
+      "damage": 1,
+      "lit": false
+    },
+    {
+      "dig": 1,
+      "geometry": "df5d9adf4a29b9c85fbb11ac67f84afc98f7d3927fe869455fbcc28cc5d2aaed",
+      "last": {
+        "revision": 1,
+        "actor": "a",
+        "removed": {
+          "matter/soil": 57.0
+        },
+        "x": -4.547981624308887,
+        "z": 24.069000670909407,
+        "depth_m": 0.382,
+        "chunk": [
+          -1.0,
+          0.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "actor": "a",
+      "region": "a",
+      "crossings": 4,
+      "position": {
+        "x": -6.000008800000001,
+        "y": 0.0,
+        "z": 16.068967819999983
+      }
+    },
+    {
+      "item": "item/grip/lamp/1",
+      "owner": "a",
+      "damage": 0,
+      "lit": true
+    },
+    {
+      "item": "item/grip/shovel/1",
+      "owner": "a",
+      "damage": 0,
+      "lit": false
+    },
+    {
+      "dig": 2,
+      "geometry": "2fb869141f2bac6b0b9ffab8bc2adf3e8ab1291ebcd0db241cb2a49258aa5806",
+      "last": {
+        "revision": 2,
+        "actor": "a",
+        "removed": {
+          "matter/soil": 57.0
+        },
+        "x": -4.54898766336824,
+        "z": 16.06900101895556,
+        "depth_m": 0.382,
+        "chunk": [
+          -1.0,
+          0.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "item": "item/grip/lamp/1",
+      "owner": "",
+      "damage": 0,
+      "lit": true
+    },
+    {
+      "actor": "a",
+      "region": "a",
+      "crossings": 4,
+      "position": {
+        "x": -6.000007999999999,
+        "y": 0.0,
+        "z": 19.13211
+      }
+    },
+    {
+      "actor": "a",
+      "region": "b",
+      "crossings": 5,
+      "position": {
+        "x": -6.000007999999999,
+        "y": 0.0,
+        "z": 25.314201
+      }
+    },
+    {
+      "actor": "a",
+      "region": "a",
+      "crossings": 6,
+      "position": {
+        "x": -6.000007999999999,
+        "y": 0.0,
+        "z": 15.994276
+      }
+    },
+    {
+      "item": "item/grip/shovel/1",
+      "owner": "a",
+      "damage": 0,
+      "lit": false
+    }
+  ]
+}

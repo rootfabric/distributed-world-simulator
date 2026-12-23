@@ -1,0 +1,8 @@
+Godot Engine v4.7.1.stable.double.custom_build.a13da4feb (2026-07-13 21:00:28 UTC) - https://godotengine.org
+
+FIRST [{"bends":0,"broken_joints":47,"count":90,"digest":"3fda50cbda306208834445f9e11062dea14f9386c9d1fe1fbc51ee8d744a8a5a","hits":1,"lost":5,"material":"stone","moving":0,"name":"Каменная пятиэтажка","packed":87,"phase":0,"reactivated":0,"removed":9,"site":3},{"bends":0,"broken_joints":41,"count":57,"digest":"99e8cebb73cd67ff0798058771bf80c27dfe0de6ce217a41bc38dffd6b9d44a8","hits":1,"lost":5,"material":"concrete","moving":0,"name":"Бетонная пятиэтажка","packed":54,"phase":0,"reactivated":0,"removed":9,"site":4},{"bends":0,"broken_joints":0,"count":25,"digest":"c3ae31f32716808d4fb9d37b54be01f261590fa2c4bf55f7c147f4b47c9da202","hits":1,"lost":0,"material":"steel","moving":0,"name":"Стальная пятиэтажка","packed":0,"phase":0,"reactivated":0,"removed":0,"site":5}]
+PARTIAL steel parked=43 pairs=0
+COLLAPSE [{"bends":0,"broken_joints":47,"count":90,"digest":"3fda50cbda306208834445f9e11062dea14f9386c9d1fe1fbc51ee8d744a8a5a","hits":1,"lost":5,"material":"stone","moving":0,"name":"Каменная пятиэтажка","packed":87,"phase":0,"reactivated":0,"removed":9,"site":3},{"bends":0,"broken_joints":41,"count":57,"digest":"99e8cebb73cd67ff0798058771bf80c27dfe0de6ce217a41bc38dffd6b9d44a8","hits":1,"lost":5,"material":"concrete","moving":0,"name":"Бетонная пятиэтажка","packed":54,"phase":0,"reactivated":0,"removed":9,"site":4},{"bends":32,"broken_joints":0,"count":76,"digest":"2ca032b2b5301280e32f421821b086d7d9e858dee9c0a69a374e5237781d3d55","hits":7,"lost":5,"material":"steel","moving":0,"name":"Стальная пятиэтажка","packed":73,"phase":0,"reactivated":0,"removed":9,"site":5}]
+RESTORED lifted=2 lost=5
+FOUNDATION lost=5
+TOWERS frames=220 peak_blob=108644 errors=0

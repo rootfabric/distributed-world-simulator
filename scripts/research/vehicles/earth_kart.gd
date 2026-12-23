@@ -1,0 +1,206 @@
+extends "kart.gd"
+## Tangent-plane drive at 60 Hz. The owner and the M3 validator run identical
+## steps on the compiled power graph. No client integrates remote chassis forces.
+const Movement = preload("res://scripts/runtime/networked_gameplay/services/player_movement_service.gd")
+const Road = preload("earth_road.gd")
+const DT := 1.0/60
+const START := {"x":Road.SOLO_X,"z":4.0,"h":-PI/2,"s":0.0,"r":0.0,"spin":0.0,"q":1440000.0,"w":0.0,"side":0.0,"lock":0}
+const STOP := 9
+const ID := "earth/buggy/1"
+var vehicle := ID
+var state := START.duplicate()
+var impacts := []
+var origins := {}
+var settled := {}
+var anchors := {}
+var steps := 0
+var stops := 0
+var drawn := {}
+
+
+func configure(slot: int) -> void:
+	vehicle = "earth/buggy/%d"%(slot+1)
+	state.merge(Road.spawn(slot),true)
+	paint = "11bde1" if slot==1 else SUN
+
+
+func _ready() -> void:
+	super._ready()
+	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	_pin()
+	show_state(state)
+
+
+func _pin() -> void:
+	set_physics_process(false)
+	for b in bodies.values():
+		b.freeze = true
+		b.collision_layer = 0
+		b.collision_mask = 0
+		b.linear_velocity = Vector3.ZERO
+		b.angular_velocity = Vector3.ZERO
+
+
+static func pose(s: Dictionary) -> Transform3D:
+	return Transform3D(Basis(Vector3.UP,s.h),Vector3(s.x,0,s.z))
+
+
+func usable() -> bool:
+	for id in [model.ids.seat,model.ids.back,model.ids.column]:
+		if model.owner[id]!=0:
+			return false
+	return model.wheels_live.size()>=3 and not model.pack_failed and model.owner[model.battery]==0
+
+
+func step(code: int) -> void:
+	if state.lock>0:
+		state.lock -= 1
+		code = 4
+	var gas := code%3-1 if code!=STOP else 0
+	var turn := code/3-1 if code!=STOP else 0
+	var s := state
+	var enabled: bool = gas!=0 and s.q>0.01 and usable()
+	model.stores[model.battery].joules = s.q
+	model.throttle(enabled)
+	if not enabled and s.s==0 and s.side==0 and turn==0 and s.r==0:
+		s.w = 0.0
+		return
+	steps += 1
+	s.r = move_toward(s.r,turn,DT*3.6)
+	var thrust := 0.0
+	var grip := 0.0
+	var rolling := 0.0
+	var steering_axle := false
+	var ratio := minf(1,s.q/maxf(.001,model.watts*DT))
+	for wheel in model.wheels_live:
+		var live: bool = model.layers.records[wheel].pressure>0
+		var factor := 1.0 if live else .32
+		grip += factor*.25
+		rolling += 11 if live else 94
+		var shaft := model.shaft_w(model.axle[wheel])*ratio
+		thrust += factor*minf(890,shaft/maxf(1,absf(s.s)))
+		if model.parts[wheel].at.x>0:
+			steering_axle = true
+	s.w = model.watts*ratio
+	s.q = maxf(0,s.q-s.w*DT)
+	model.stores[model.battery].joules = s.q
+	var mass: float = model.groups[0].kg
+	var accel := clampf(gas*thrust/mass,-9.81*grip,9.81*grip)
+	s.s = clampf(s.s+accel*DT,-7,14)
+	s.s = move_toward(s.s,0,DT*(9.0*grip if code==STOP else .18+absf(s.s)*rolling/mass))
+	var angle: float = s.r*.48/(1+absf(s.s)*.065) if steering_axle else 0.0
+	s.h = wrapf(s.h+s.s*tan(angle)*DT*grip/1.74,-PI,PI)
+	var d: float = s.s*DT
+	s.side = move_toward(s.side,0,DT*6.5*grip)
+	var next := s.duplicate()
+	Road.move(next,velocity(s)*DT)
+	var pt := Vector3(next.x,0,next.z)
+	if Movement.clear_of_walls(pt,1.65,Vector2.ONE)!=pt:
+		s.s = 0.0
+		s.side = 0.0
+		stops += 1
+		return
+	s.x = next.x
+	s.z = next.z
+	s.h = next.h
+	s.spin = wrapf(s.spin-d/Model.RADIUS,-PI,PI)
+
+
+static func velocity(s: Dictionary) -> Vector2:
+	return Vector2(s.s,s.side).rotated(-s.h)
+
+
+func show_state(s: Dictionary) -> void:
+	model.stores[model.battery].joules = s.q
+	if drawn==s:
+		return
+	drawn = s.duplicate()
+	main.transform = pose(s).translated_local(model.groups[0].center)
+	set_helm(s.r)
+	for id in model.wheels_live:
+		var turn: float = s.r*.48/(1+absf(s.s)*.065) if model.parts[id].at.x>0 else 0.0
+		skins[id].basis = Basis(Vector3.UP,turn)*Basis(Vector3.BACK,s.spin)
+
+
+static func unpack(v: Array) -> Vector3:
+	return Vector3(v[0],v[1],v[2])
+
+
+static func pack(v: Vector3) -> Array:
+	return [v.x,v.y,v.z]
+
+
+func fracture(hit: Dictionary) -> void:
+	var prior := model.owner.duplicate()
+	var previous := bodies.keys()
+	var id: int = hit.i
+	var point := unpack(hit.p)
+	var h := {"id":id,"point":point,"normal":unpack(hit.n),"rubber":hit.t,
+		"world":pose(state)*point}
+	impact(h,pose(state).basis*h.normal,hit.j,1.0)
+	for uid in bodies:
+		if uid!=0 and uid not in previous:
+			origins[uid] = origins.get(prior[id],hit.get("origin",[state.x,state.z]))
+	impacts.append(hit)
+	drawn.clear()
+	_pin()
+	# Loose parts have server-sampled poses. Keep the intact main frame rigid.
+	for wheel in model.wheels:
+		if prior[wheel]==0 and model.owner[wheel]!=0:
+			skins[wheel].basis = Basis.IDENTITY
+	show_state(state)
+
+
+func loose() -> Array:
+	var rows := []
+	for uid in bodies:
+		if uid!=0:
+			var b: RigidBody3D = bodies[uid]
+			rows.append([uid,pack(b.position),pack(b.rotation)])
+	return rows
+
+
+func show_loose(rows: Array) -> void:
+	for row in rows:
+		if bodies.has(int(row[0])):
+			var b: RigidBody3D = bodies[int(row[0])]
+			b.position = unpack(row[1])
+			b.rotation = unpack(row[2])
+			settled[int(row[0])] = b.transform
+
+
+# Each detached group stays in its original surface frame. Moving the main
+# chassis up a slope or over the longitude cut must not drag these fragments.
+func locate_loose(map,plane: Transform3D,temporary := false) -> Dictionary:
+	var restore := {}
+	for uid in bodies:
+		if uid==0 or not origins.has(uid):
+			continue
+		if not anchors.has(uid):
+			var site := {"x":origins[uid][0],"z":origins[uid][1]}
+			anchors[uid] = Road.surface(map,site).translated_local(-Vector3(site.x,0,site.z))
+		var b: RigidBody3D = bodies[uid]
+		if temporary:
+			restore[uid] = b.transform
+		b.transform = plane.affine_inverse()*anchors[uid]*settled.get(uid,b.transform)
+	return restore
+
+
+# V2 can serialise a payload multiple times. Keep moving records on an
+# integer lattice so minuscule angular and lateral velocities are stable.
+const FIELDS := ["x","z","h","s","side","r","spin","q","w","lock"]
+const SCALE := [1e7,1e7,1e11,1e7,1e7,1e7,1e7,1e4,1e4,1.0]
+
+
+static func encode_motion(s: Dictionary,count := 10) -> Array:
+	var out := []
+	for i in count:
+		out.append(roundi(s[FIELDS[i]]*SCALE[i]))
+	return out
+
+
+static func decode_motion(data: Array) -> Dictionary:
+	var out := {}
+	for i in data.size():
+		out[FIELDS[i]] = data[i]/SCALE[i]
+	return out

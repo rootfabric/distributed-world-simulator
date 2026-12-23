@@ -214,10 +214,25 @@ def run(game, houses=False, dig=False, support=False, fabric=False, probe=False,
             exercise(game, call, command, status, capture, walk, look, pos, act, trace)
             passed = True
             return
+        if getattr(game, "duel", False):
+            from earth_duel_trial import exercise
+            exercise(game, call, command, status, capture, walk, look, pos, trace)
+            passed = True
+            return
         checkpoint("spawn","aa")
         if getattr(game, "moon", False):
             from moon_trial import exercise
             exercise(game, command, capture, walk, look, pos, trace, act, grip, SHOVEL)
+            passed = True
+            return
+        if getattr(game, "border", False):
+            from earth_border_trial import exercise
+            exercise(game, call, command, status, capture, walk, look, trace)
+            passed = True
+            return
+        if getattr(game, "kart", False):
+            from earth_kart_trial import exercise
+            exercise(game, call, command, status, capture, walk, look, pos, trace)
             passed = True
             return
         if getattr(game, "hill", False):
@@ -233,6 +248,11 @@ def run(game, houses=False, dig=False, support=False, fabric=False, probe=False,
         if reset:
             from earth_reset_trial import exercise
             exercise(game, call, command, capture, walk, look, pos, act, trace)
+            passed = True
+            return
+        if getattr(game, "towers", False):
+            from earth_tower_trial import exercise
+            exercise(game, call, command, capture, walk, look, pos, trace)
             passed = True
             return
         if probe:
@@ -260,6 +280,13 @@ def run(game, houses=False, dig=False, support=False, fabric=False, probe=False,
             exercise(game, call, command, status, capture, toggle, walk, look, pos, act, trace)
             passed = True
             return
+        # Clear the actual transfer path before picking up the shovel.
+        # Walking through flexible tape does not make it transparent to tools.
+        from earth_border_trial import cut_ribbon
+        walk("a", -6, 18.25)
+        cut_ribbon(game, status, command, look, capture)
+        walk("a", -5, 0)
+        look("a", 0, -.8)
         act("a","pickup shovel","a")
         walk("b",-3,0)
         look("b",math.pi/2)
@@ -297,8 +324,10 @@ def run(game, houses=False, dig=False, support=False, fabric=False, probe=False,
         time.sleep(2.5)
         checkpoint("opposite","ab")
         game.wait(lambda: check_grip("b"), "shovel after simultaneous crossing")
-        walk("b",-4,20.9)
-        walk("a",-4,19.1)
+        # Pass through the gap between posts. X = -4 is the solid post
+        # tested separately by test_earth_border.gd.
+        walk("b",-6,20.9)
+        walk("a",-6,19.1)
         look("a",math.pi, -.15)
         look("b",0, -.15)
         checkpoint("straddling","ab")

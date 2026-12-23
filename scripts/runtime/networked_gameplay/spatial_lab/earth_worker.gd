@@ -262,6 +262,8 @@ func frame(req: Dictionary) -> Dictionary:
 		cell.tick = int(req.tick)
 		cell.bodies = result.bodies[key]
 		cell.players = req.players.get(key, {})
+		if req.has("vehicles"):
+			cell.vehicles = req.vehicles.get(key,{})
 		cell.view = req.view
 	return {"cells": active, "generations": req.generations, "us": result.us}
 

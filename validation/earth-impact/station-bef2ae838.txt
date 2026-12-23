@@ -1,0 +1,36 @@
+server 26600
+M3 ready
+a 23000
+a joined
+b 6052
+b joined
+table rest
+a [[-2100.0, 859.0, -4220.0], [-1170.0, 879.0, -4244.0], [-1690.0, 995.0, -4670.0], [1640.0, 859.0, -4220.0], [2570.0, 879.0, -4244.0], [2050.0, 995.0, -4670.0]]
+table rest
+b [[-2100.0, 859.0, -4220.0], [-1170.0, 879.0, -4244.0], [-1690.0, 995.0, -4670.0], [1640.0, 859.0, -4220.0], [2570.0, 879.0, -4244.0], [2050.0, 995.0, -4670.0]]
+player.interact
+chest open
+{'visible': True, 'pending': '', 'last': {}, 'player': ['item/player/a/beacons', 'item/player/a/mount-bases', 'item/player/a/battery', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', ''], 'hotbar': ['', '', '', '', '', '', '', '', 'item/player/a/p5-mining-tool', ''], 'external': ['item/grip/lamp/4', 'item/grip/crate/4', '', '', '', ''], 'chest': 'container/earth/station/1', 'selected': 9}
+inventory.pack move external 1 player 11
+inventory.pack move player 1 external 3
+inventory.pack drop external 3
+inventory.pack move player 3 external 4
+inventory.toggle
+closed
+player.primary
+player.primary
+spill
+character.grip pickup item/grip/crate/4
+player.interact
+inventory.hotbar.select 9
+sign/1 hit 1
+sign/1 hit 2
+table/0 hit 1
+table/0 hit 2
+table items fell
+settled crate
+player.primary
+loose hit
+settled crate
+player.primary
+EARTH_STATION_PASS bef2ae838ee2e476013139f03c6fce64daef3131

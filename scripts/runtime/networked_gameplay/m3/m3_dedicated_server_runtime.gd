@@ -42,6 +42,7 @@ var _outpost = null
 var _spatial_link = null
 var _earth_houses = null
 var _earth_soil = null
+var _kart_server = null
 const MoonSite = preload("res://scripts/world/moon_range/site.gd")
 var _moon_soil = null
 var _moon_hill := preload("res://scripts/world/earth/hill/hill_session.gd").new()
@@ -97,6 +98,18 @@ func _hill_action(actor: String, peer: String, row: Dictionary, pitch: float, se
 
 
 var _earth_reset := preload("res://scripts/world/earth/earth_reset.gd").new()
+
+
+var _earth_meter := preload("res://scripts/world/earth/earth_frame_meter.gd").new()
+
+
+func _process(delta: float) -> void:
+	super._process(delta)
+	if _earth_houses==null or not _earth_meter.tick(Time.get_ticks_usec()) or _peer_to_player.is_empty():
+		return
+	var sample := _earth_meter.server_sample(_earth_houses)
+	for peer in _peer_to_player:
+		_send_on_channel(peer,"EARTH_PERF",sample,RealtimeChannelPolicy.TELEMETRY,"UNRELIABLE_SEQUENCED")
 
 
 func _teleport_reply(peer: String, serial: int, result: Dictionary) -> void:
@@ -280,8 +293,38 @@ func _broadcast_probe(packet: Dictionary) -> void:
 		_send(peer, "EARTH_PROBE", packet)
 
 
+# A periodic checkpoint can occupy the writer for several ticks. Defer the
+# input before raycast/impulse, never retry damage on a remembered item ID.
+var _waiting_picks := {}
+
+
+func _pick_busy() -> bool:
+	if not _p1b_item_pending.is_empty() or not _outpost.pending.is_empty():
+		return true
+	return _p1b_item_async_enabled and (not _gate_can_accept() or _movement_checkpoint_writer.is_busy()
+			or _p1b_item_async_owner.get_report().get("phase") != "IDLE")
+
+
+func _resume_picks() -> void:
+	for peer in _waiting_picks.keys():
+		var request: Dictionary = _waiting_picks[peer]
+		if (Time.get_ticks_msec() > request.until or _peer_to_session.get(peer) != request.session
+				or _peer_to_player.get(peer) != request.actor):
+			_waiting_picks.erase(peer)
+			continue
+		if _pick_busy():
+			continue
+		_waiting_picks.erase(peer)
+		var row: Dictionary = _service.get_player(request.actor)
+		if row.get("ownership_epoch") == request.epoch and row.get("orientation_yaw") == request.yaw:
+			_earth_strike(peer,request.session,request.payload)
+
+
 func _earth_strike(peer: String, session: String, payload: Dictionary) -> void:
 	if _earth_houses == null or not _is_peer_compatible(peer, session):
+		return
+	# A queued swing re-enters here without passing through the wire handler.
+	if _kart_server != null and _kart_server.driving(session):
 		return
 	if not _peer_to_player.has(peer) or _peer_to_session.get(peer) != session:
 		return
@@ -291,9 +334,6 @@ func _earth_strike(peer: String, session: String, payload: Dictionary) -> void:
 		return
 	if not _service.product_mutation_allowed(actor):
 		return
-	if not _p1b_item_pending.is_empty() or not _outpost.pending.is_empty():
-		return
-	var hands: Array = _service.get_canonical_item_graph_port().earth_hand_ids(actor)
 	var pitch = payload.get("pitch")
 	var serial = payload.get("serial")
 	if typeof(pitch) not in [TYPE_FLOAT, TYPE_INT] or not is_finite(pitch) or absf(pitch) > 1.55:
@@ -311,24 +351,72 @@ func _earth_strike(peer: String, session: String, payload: Dictionary) -> void:
 				elif not stroke.is_empty():
 					_hill_broadcast([stroke])
 		return
+	var sight = payload.get("sight",[])
+	if not preload("res://scripts/world/earth/earth_sight.gd").valid(sight):
+		return
+	if tool == "pickaxe" and _pick_busy():
+		if (_service.get_canonical_item_graph_port().earth_pick_selected(actor)
+				and (not _waiting_picks.has(peer) or serial > _waiting_picks[peer].payload.serial)):
+			_waiting_picks[peer] = {"session":session,"actor":actor,"epoch":row.ownership_epoch,
+				"yaw":row.orientation_yaw,"until":Time.get_ticks_msec()+580,
+				"payload":{"pitch":pitch,"serial":serial,"tool":tool,"sight":sight}}
+		return
 	if tool == "probe":
-		if hands.is_empty():
+		if _service.get_canonical_item_graph_port().earth_hand_ids(actor).is_empty():
 			_earth_houses.probes.request(actor,row,pitch,int(serial),payload,_earth_soil)
+		return
+	if not _p1b_item_pending.is_empty() or not _outpost.pending.is_empty():
 		return
 	if actor == _earth_houses.probes.ADMIN and _earth_houses.probes.mode >= 0:
 		return
 	if tool in ["shovel","fill","ram"]:
-		if hands == ["item/grip/shovel/1"] and not _hill_action(actor,peer,row,pitch,int(serial),tool) and tool == "shovel":
+		if _service.get_canonical_item_graph_port().earth_shovel_selected(actor) and not _hill_action(actor,peer,row,pitch,int(serial),tool) and tool == "shovel":
 			_dig(actor, peer, row, pitch, int(serial))
 		return
-	if tool != "pickaxe" or not _service.get_canonical_item_graph_port().earth_pick_selected(actor) or _service.get_product_seam_state(actor).region_id != "region/user1/a":
+	# The active region routes item mutations. Both sides share the
+	# same Earth collision space and equipped-tool checks.
+	if tool != "pickaxe" or not _service.get_canonical_item_graph_port().earth_pick_selected(actor):
 		return
 	if _hill_action(actor,peer,row,pitch,int(serial),tool):
 		return
-	var event: Dictionary = _earth_houses.strike(actor, row, pitch, int(serial))
+	var event: Dictionary = _earth_houses.strike(actor, row, pitch, int(serial), sight)
 	if not event.is_empty():
+		var id := str(event.get("item",""))
+		if id.begins_with("item/") or id.begins_with("container/earth/station/"):
+			_commit_contact(peer,session,row.ownership_epoch,int(serial),id,0)
 		for other in _peer_to_player:
 			_send(other, "EARTH_SWING", event)
+
+
+func _authorize_round(shot: Dictionary) -> bool:
+	var actor: String = _earth_houses.probes.ADMIN
+	var row: Dictionary = _service.get_player(actor)
+	return (not _fatal_persistence_failure and row.get("connected",false)
+			and row.get("transport_session_id") == shot.session and row.get("ownership_epoch") == shot.epoch
+			and _service.product_mutation_allowed(actor)
+			and _service.get_canonical_item_graph_port().earth_hand_ids(actor).is_empty())
+
+
+func _probe_contact(shot: Dictionary, id: String, amount: int) -> bool:
+	if _pick_busy():
+		return false
+	for peer in _peer_to_player:
+		if _peer_to_player[peer] == _earth_houses.probes.ADMIN and _peer_to_session.get(peer) == shot.session:
+			_commit_contact(peer,shot.session,shot.epoch,shot.serial,id,amount)
+			return true
+	return false
+
+
+func _commit_contact(peer: String, session: String, epoch: int, serial: int, id: String, damage: int) -> void:
+	var graph = _service.get_canonical_item_graph_port()
+	var source := "probe" if damage else "strike"
+	var operation := "operation/earth/%s/%s/%d" % [source,session.sha256_text(),serial]
+	graph.earth_contact_operation = operation
+	graph.earth_probe_damage = damage
+	_handle_item_command(peer,session,{"operation_id":operation,"command_type":"item.strike",
+		"ownership_epoch":epoch,"payload":{"item_id":id}})
+	graph.earth_contact_operation = ""
+	graph.earth_probe_damage = 0
 
 
 func setup(config: Dictionary) -> Dictionary:
@@ -369,6 +457,17 @@ func setup(config: Dictionary) -> Dictionary:
 				stop()
 				return _failure("MOON_HILL_STORE_INVALID")
 			_spatial_link.teleport.objects = _earth_houses.objects
+			_earth_houses.probes.authorize = _authorize_round
+			_earth_houses.probes.commit_hit = _probe_contact
+			if OS.get_environment("DWS_EARTH_KART")=="1":
+				if OS.get_environment("DWS_DUEL")=="1":
+					_kart_server = preload("res://scripts/research/vehicles/earth_fleet.gd").new()
+				else:
+					_kart_server = preload("res://scripts/research/vehicles/earth_kart_server.gd").new()
+				add_child(_kart_server)
+				_kart_server.start(self)
+				_spatial_link.kart = _kart_server
+				_earth_houses.probes.kart = _kart_server
 			_earth_houses.probes.event.connect(_broadcast_probe)
 			_earth_houses.objects.changed.connect(_broadcast_objects)
 	return result
@@ -389,15 +488,20 @@ func _run_fixed_tick(server_tick: int) -> void:
 		_finish_teleports()
 	if _earth_houses != null and _p1b_item_pending.is_empty() and _outpost.pending.is_empty():
 		var graph = _service.get_canonical_item_graph_port()
+		_earth_houses.objects.station.sync(graph.earth_station_mask())
 		_earth_houses.objects.reconcile(graph.earth_world_items())
 		var probes = _earth_houses.probes
 		if probes.mode >= 0:
 			var owner: Dictionary = _service.get_player(probes.ADMIN)
 			if not owner.get("connected",false) or MoonSite.contains(owner.position.x) or owner.get("transport_session_id") != probes.session or not graph.earth_hand_ids(probes.ADMIN).is_empty():
 				probes.stow()
+	if not _waiting_picks.is_empty() and not _fatal_persistence_failure and not _spatial_link.failed:
+		_resume_picks()
 	if server_tick % 4 == 0 and _earth_houses != null:
 		_hill_broadcast(_hill.motion())
 		_hill_broadcast(_moon_hill.motion())
+	if _kart_server!=null:
+		_kart_server.advance(server_tick)
 	if server_tick % 6 == 0 and not _spatial_link.failed:
 		_send_spatial_frame(server_tick)
 	if _spatial_link.failed:
@@ -447,6 +551,11 @@ func _send_spatial_frame(server_tick: int) -> void:
 		if _fatal_persistence_failure:
 			return
 	var request := {"op": "frame", "tick": server_tick, "actors": actors}
+	if _kart_server!=null:
+		if _kart_server.has_method("regional_rows"):
+			request.vehicles = _kart_server.regional_rows()
+		else:
+			request.vehicle = _kart_server.regional_row()
 	# Refresh only on committed command results. Do not publish the tentative
 	# item graph of an in-flight asynchronous mutation.
 	if _spatial_link.projection_dirty and _p1b_item_pending.is_empty():
@@ -620,8 +729,33 @@ func _handle_message(peer_id: String, session_id: String, payload: Dictionary) -
 	)
 
 
+var _tower_retry := {}
+
+
 func _handle_v0_message(peer_id: String, session_id: String, payload: Dictionary) -> void:
 	var message_type := String(payload.get("type", ""))
+	if _kart_server!=null:
+		if message_type in ["KART_ENTER","KART_LEAVE","KART_SYNC","KART_DRIVE"]:
+			_kart_server.receive(peer_id,session_id,payload)
+			if (message_type == "KART_ENTER" and _kart_server.driving(session_id)
+					and _waiting_picks.get(peer_id,{}).get("session") == session_id):
+				_waiting_picks.erase(peer_id)
+			return
+		if message_type == "EARTH_TELEPORT" and _kart_server.driving(session_id):
+			return
+	if message_type == "EARTH_HOUSE_RESYNC":
+		if _earth_houses==null or not _peer_to_player.has(peer_id) or not _is_peer_compatible(peer_id,session_id):
+			return
+		var site := int(payload.get("site",-1))
+		var i: int = site-_earth_houses.Row.FIRST
+		if i<0 or i>=_earth_houses.towers.frames.size():
+			return
+		var key := str(_peer_to_player[peer_id])+"/"+str(site)
+		var now := Time.get_ticks_msec()
+		if now>=_tower_retry.get(key,0):
+			_tower_retry[key] = now+900
+			_send_house_frame(peer_id,_earth_houses.towers.frames[i].stream.snapshot())
+		return
 	if message_type == "EARTH_TELEPORT":
 		_request_teleport(peer_id,session_id,payload)
 		return
@@ -648,6 +782,8 @@ func _publish_join_replica_extensions(peer_id: String) -> void:
 	# Admission may complete from the deferred queue, outside this dispatcher.
 	# Keep resources on the same reliable RESYNC stream after a successful ACK.
 	_send_resource_snapshot(peer_id, "PLAYER_JOINED")
+	if _kart_server!=null:
+		_kart_server.send(peer_id,true)
 	if _earth_houses != null:
 		_send(peer_id,"EARTH_PROBE",_earth_houses.probes.state())
 		_send_objects(peer_id,_earth_houses.objects.snapshot())
@@ -675,6 +811,9 @@ func _reject_construction_id_collision(peer_id: String, operation_id: String, ki
 
 
 func _handle_item_command(peer_id: String, session_id: String, payload: Dictionary) -> void:
+	if _earth_houses != null and str(payload.get("command_type","")).strip_edges() == "container.strike":
+		_reject_uncommitted_command(peer_id,str(payload.get("operation_id","")),"ITEM_COMMAND","EARTH_CONTACT_REQUIRED")
+		return
 	if _peer_to_player.has(peer_id) and _peer_to_session.get(peer_id) == session_id:
 		var id := String(payload.get("operation_id", "")).strip_edges()
 		if _reject_construction_id_collision(peer_id, id, "ITEM_COMMAND"):

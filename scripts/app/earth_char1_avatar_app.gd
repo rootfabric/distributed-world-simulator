@@ -48,6 +48,7 @@ var _rendered_altitude := 0.
 var _intervals := PackedInt64Array()
 var _range: RangeView
 var _range_hud: RangeHud
+var _local_motion := preload("res://scripts/world/earth/earth_local_motion.gd").new()
 var _flight: FreeCamera
 var _flight_frame: Node3D
 var char1_avatar_presentation
@@ -80,12 +81,20 @@ var _r3c2_prewarm_ms := 0.0
 var _r3c2_visual_reuses := 0
 
 
+var _kart_view = null
+
+
 func _ready() -> void:
 	super._ready()
 	if not initialized or not presentation_enabled:
 		return
 	char1_avatar_presentation = EarthLocalAvatarPresenterScript.new()
 	char1_avatar_presentation.name = "CHAR1LocalAvatar"
+	# The range projects the body and camera together every render frame.
+	# Interpolating only the mesh replays the previous floating origin.
+	_mvp_free_camera = runtime_role == "game-client" and OS.get_environment("DWS_EARTH_MVP") == "1"
+	if _mvp_free_camera:
+		char1_avatar_presentation.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	add_child(char1_avatar_presentation)
 	var options: Dictionary = runtime_world_definition.get("options", {})
 	var setup_result: Dictionary = char1_avatar_presentation.setup(
@@ -112,7 +121,6 @@ func _ready() -> void:
 		_char1_third_person_camera.far = earth_explorer.get_camera().far
 		earth_explorer.add_child(_char1_third_person_camera)
 		set_char1_camera_third_person(false)
-	_mvp_free_camera = runtime_role == "game-client" and OS.get_environment("DWS_EARTH_MVP") == "1"
 	if not _mvp_free_camera and OS.get_environment("DWS_PLAYTEST_PROFILE") == "PLAYTEST_R1_SAFE60":
 		_playtest_peer_layer = CanvasLayer.new()
 		_playtest_peer_layer.layer = 92
@@ -181,6 +189,11 @@ func attach_m3_multiplayer_client(runtime) -> Dictionary:
 		_first_probe.setup(true,char1_avatar_presentation)
 		_rounds = Rounds.new()
 		_range.add_child(_rounds)
+		_body_pose["steady_view"] = true
+		if DisplayServer.get_name() != "headless":
+			var warmup := preload("res://scripts/world/earth/earth_range_warmup.gd").new()
+			_range.add_child(warmup)
+			warmup.start(earth_explorer.get_camera(), _buildings.towers)
 		_range_hud = RangeHud.new()
 		_range_hud.name = "EarthRangeHUD"
 		add_child(_range_hud)
@@ -194,6 +207,7 @@ func attach_m3_multiplayer_client(runtime) -> Dictionary:
 		_live2_action_label.offset_bottom = -184
 		_i2s_prompt_label.add_theme_color_override("font_outline_color", Color.BLACK)
 		_i2s_prompt_label.add_theme_constant_override("outline_size", 4)
+	_sync_chests(runtime.get_item_graph_snapshot())
 	Buildings.Movement.earth_floor = runtime.earth_soil
 	Buildings.Movement.moon_floor = runtime.moon_soil
 	# Allocate clipmap, textures and the static hill during attachment, never
@@ -209,6 +223,16 @@ func attach_m3_multiplayer_client(runtime) -> Dictionary:
 		runtime.earth_soil.rebuilt.connect(_dig_view.update_tiles)
 		runtime.earth_dig_event.connect(_on_dig_event)
 		_dig_view.update_tiles(runtime.earth_soil.tiles)
+	if OS.get_environment("DWS_EARTH_KART")=="1":
+		if _kart_view==null:
+			if OS.get_environment("DWS_DUEL")=="1":
+				_kart_view = preload("res://scripts/research/vehicles/earth_fleet_view.gd").new()
+			else:
+				_kart_view = preload("res://scripts/research/vehicles/earth_kart_client.gd").new()
+			_range.add_child(_kart_view)
+			_kart_view.start(self,runtime)
+		else:
+			_kart_view.bind(runtime)
 	if not runtime.earth_house_frame.is_connected(_buildings.receive):
 		runtime.earth_house_frame.connect(_buildings.receive)
 		runtime.earth_swing.connect(_on_earth_swing)
@@ -295,6 +319,12 @@ func set_char1_camera_third_person(enabled: bool) -> Dictionary:
 
 func _input(event: InputEvent) -> void:
 	if _buildings != null and _m3_attached and local_input_enabled and not _mvp_spectator_enabled and not _mvp_inventory_visible and not _live2_build_mode:
+		if _kart_view!=null and _kart_view.mine and (event is InputEventMouseButton or event is InputEventMouseMotion):
+			get_viewport().set_input_as_handled()
+			return
+		if _kart_view!=null and (get("developer_console")==null or not get("developer_console").is_open()) and _kart_view.key(event):
+			get_viewport().set_input_as_handled()
+			return
 		if _probe_input(event):
 			get_viewport().set_input_as_handled()
 			return
@@ -503,6 +533,10 @@ func _process(delta: float) -> void:
 		if is_instance_valid(_mvp_inventory_shell):
 			_mvp_inventory_shell.visible = not _mvp_spectator_enabled
 		_range_hud.visible = not _mvp_inventory_visible
+		if _m3_attached:
+			_range_hud.sample_performance(m3_multiplayer_client_runtime)
+			if m3_multiplayer_client_runtime.earth_soil != null:
+				_range.station.apply_damage(m3_multiplayer_client_runtime.earth_soil.fixture_damage)
 	_refresh_playtest_peer_hint()
 	if (
 		char1_avatar_presentation == null
@@ -571,6 +605,13 @@ func _on_teleport(packet: Dictionary) -> void:
 		_dig_feedback = "Перенос отклонён · " + str(packet.get("error",""))
 		_dig_feedback_ms = Time.get_ticks_msec()
 		_range_hud.teleport_refused(packet.get("error", ""))
+
+
+func _command_fps(args: Array[String]) -> Dictionary:
+	if _range_hud==null or not _m3_attached:
+		return {"success":false,"error_code":"EARTH_HUD_NOT_READY","output":"Нет подключения к серверу."}
+	var mode := "toggle" if args.is_empty() else args[0].to_lower()
+	return _range_hud.meter_command(mode if args.size()<=1 else "",m3_multiplayer_client_runtime)
 
 
 func _command_reset(args: Array[String]) -> Dictionary:
@@ -653,10 +694,13 @@ func _on_probe(packet: Dictionary) -> void:
 		if _char1_third_person:
 			gun = _external_probe(char1_avatar_presentation)
 		if packet.kind == "impact":
-			var labels := {"item":"Предмет","soil":"Грунт","miss":"Мимо","debris":"Обломок"}
+			var labels := {"rock":"Глыба","chest":"Сундук","table":"Стол","sign":"Табличка","post":"Столбик","tape":"Лента",
+				"item":"Предмет","soil":"Грунт","miss":"Мимо","debris":"Обломок"}
 			var target := str(labels.get(packet.target,""))
 			if packet.target == "house":
 				target = Buildings.TITLES[int(packet.site)]
+			if packet.target == "item" and str(packet.get("object_id","")).begins_with("item/grip/"):
+				target = Grips.PROFILES.get(packet.object_id.get_slice("/",2),{}).get("title",target)
 			_probe_notice = "%s    ·    %d Дж" % [target,packet.joules]
 			_probe_until = Time.get_ticks_msec()+1400
 	elif is_instance_valid(_m3_remote_presenters.get(Probe.ADMIN)):
@@ -664,10 +708,22 @@ func _on_probe(packet: Dictionary) -> void:
 	_rounds.receive(packet,gun)
 
 
+func _sight_mm() -> Array:
+	if _char1_third_person or char1_avatar_presentation == null:
+		return []
+	var up: Vector3 = char1_avatar_presentation.global_basis.y
+	var right: Vector3 = earth_explorer.global_basis.x
+	var frame := Basis(right,up,right.cross(up)).orthonormalized()
+	var offset: Vector3 = earth_explorer.get_camera().global_position - char1_avatar_presentation.global_position
+	var mm := (frame.transposed() * offset * 1000).round()
+	return [int(mm.x),int(mm.y),int(mm.z)]
+
+
 func _update_picks() -> void:
 	var client = m3_multiplayer_client_runtime
-	var drawn: bool = not _on_moon() and client.probe_mode >= 0 and _is_operator()
-	var free := not drawn and _pick_users.has(client.get_local_player_id())
+	var driving: bool = _kart_view!=null and _kart_view.mine
+	var drawn: bool = not driving and not _on_moon() and client.probe_mode >= 0 and _is_operator()
+	var free: bool = not driving and not drawn and _pick_users.has(client.get_local_player_id())
 	_first_probe.visible = drawn and not (_mvp_spectator_enabled or _char1_third_person or _mvp_inventory_visible or _live2_build_mode)
 	var external := _external_probe(char1_avatar_presentation)
 	external.aim_pitch = _body_pose.pitch
@@ -677,8 +733,9 @@ func _update_picks() -> void:
 	for id in _m3_remote_presenters:
 		var remote = _m3_remote_presenters[id]
 		if is_instance_valid(remote):
-			var remote_drawn: bool = id == Probe.ADMIN and client.probe_mode >= 0
-			_external_pick(remote).visible = not remote_drawn and _pick_users.has(id)
+			var seated: bool = _kart_view!=null and _kart_view.has_driver(id)
+			var remote_drawn: bool = not seated and id == Probe.ADMIN and client.probe_mode >= 0
+			_external_pick(remote).visible = not seated and not remote_drawn and _pick_users.has(id)
 			if id == Probe.ADMIN:
 				_external_probe(remote).visible = remote_drawn
 	if _pick_due and Time.get_ticks_msec() >= _pick_due:
@@ -688,7 +745,7 @@ func _update_picks() -> void:
 		if _dig_action and (_on_moon() or _carry_for(client.get_local_player_id()).grip == "shovel"):
 			client.earth_strike(float(_body_pose.pitch), "shovel")
 		elif free and not _dig_action:
-			client.earth_strike(float(_body_pose.pitch))
+			client.earth_strike(float(_body_pose.pitch),"pickaxe",_sight_mm())
 
 
 func _command_live2_primary(args: Array[String]) -> Dictionary:
@@ -702,7 +759,7 @@ func _command_live2_primary(args: Array[String]) -> Dictionary:
 		var ms := Time.get_ticks_msec()
 		if ms >= _probe_next:
 			_probe_next = ms+roundi(Probe.TestRange.INTERVAL*1000)
-			m3_multiplayer_client_runtime.earth_probe(_body_pose.pitch,m3_multiplayer_client_runtime.probe_mode,true)
+			m3_multiplayer_client_runtime.earth_probe(_body_pose.pitch,m3_multiplayer_client_runtime.probe_mode,true,_sight_mm())
 		return {"success":true,"output":""}
 	var held := _carry_for(m3_multiplayer_client_runtime.get_local_player_id())
 	if not _on_moon() and held.grip != "shovel" and not _pick_users.has(m3_multiplayer_client_runtime.get_local_player_id()):
@@ -824,7 +881,7 @@ func _house_status(_args: Array[String]) -> Dictionary:
 	if _buildings == null:
 		return {"success":false, "error_code":"EARTH_HOUSES_NOT_READY"}
 	var client = m3_multiplayer_client_runtime
-	var report := {"buildings":_buildings.reports, "swing":_last_swing, "pitch":_body_pose.pitch,
+	var report := {"pending_meshes":_buildings.towers.pending_count(),"buildings":_buildings.reports, "swing":_last_swing, "pitch":_body_pose.pitch,
 		"reset":client.last_reset,"probe":client.probe_mode,"impact":client.probe_result,"rounds":_rounds.flying.size(),
 		"operator":_is_operator(),"first_probe":_first_probe.visible}
 	return {"success":true, "details":report, "output":JSON.stringify(report)}
@@ -833,6 +890,13 @@ func _house_status(_args: Array[String]) -> Dictionary:
 # Shape only the local keyboard stick. Replicated movement still comes from
 # the ordinary fixed-tick service, including airborne motion and gravity.
 func _shape_keyboard_intent(intent: Dictionary, delta: float) -> void:
+	if _kart_view!=null and _kart_view.mine:
+		intent.move_x = 0.0
+		intent.move_z = 0.0
+		intent.jump_pressed = false
+		intent.sprint = false
+		_keyboard_velocity = Vector2.ZERO
+		return
 	var speed := 1.2 if _body_pose.crouch else (6.0 if intent.sprint else 2.1)
 	var desired := Vector2(intent.move_x, intent.move_z).limit_length() * speed
 	var acceleration := 32.0 if desired.is_zero_approx() else 22.0
@@ -936,6 +1000,9 @@ func _on_mvp_prediction_updated(
 	presentation_state: Dictionary,
 	report: Dictionary
 ) -> void:
+	if _range!=null and _m3_attached and not _mvp_spectator_enabled:
+		presentation_state = _local_motion.present(
+			presentation_state,report,Engine.get_process_frames(),get_process_delta_time())
 	super._on_mvp_prediction_updated(predicted_state, presentation_state, report)
 	if char1_avatar_presentation != null and not presentation_state.is_empty():
 		char1_avatar_presentation.apply_player_record(presentation_state)
@@ -948,8 +1015,16 @@ func _submit_i2s_command_async(kind: String, payload: Dictionary, operation_id: 
 		var target = _i2s_world_runtime.get_presentation(payload.item_id)
 		if is_instance_valid(target) and target.flight_fraction() < 1.0:
 			return _grip_error("GRIP_IN_FLIGHT", "Предмет ещё в полёте")
-	var result: Dictionary = super._submit_i2s_command_async(kind, payload, operation_id)
-	if result.success and (_carry_items.has(payload.get("item_id", "")) or (_mvp_free_camera and kind in ["inventory.move_slot", "inventory.select_hotbar", "item.drop"])):
+	return super._submit_i2s_command_async(kind, payload, operation_id)
+
+
+# P5 equip bypasses I2S but shares the same periodic-save admission fence.
+func _submit_live2_item_action_async(kind: String, payload: Dictionary, context: Dictionary) -> Dictionary:
+	var result := super._submit_live2_item_action_async(kind, payload, context)
+	var backpack_action := _mvp_free_camera and kind in [
+		"inventory.move_slot", "inventory.select_hotbar", "item.drop", "item.equip",
+		"container.open", "container.close"]
+	if result.success and (backpack_action or _carry_items.has(payload.get("item_id", ""))):
 		var pending: Dictionary = _live2_pending_actions[result.operation_id]
 		pending["grip_command"] = kind
 		pending["payload"] = payload.duplicate()
@@ -985,12 +1060,20 @@ func _on_live2_async_command_result(result: Dictionary) -> void:
 
 func register_runtime_commands(registry, owner_id: String) -> void:
 	super.register_runtime_commands(registry, owner_id)
+	if _mvp_free_camera and OS.get_environment("DWS_EARTH_KART")=="1":
+		_register_command(registry,owner_id,{"id":"earth.kart","category":"earth",
+			"description":"Состояние сетевого багги","usage":"earth.kart"},_kart_status)
 	if _mvp_free_camera:
 		_register_command(registry, owner_id, {
 			"id":"player.teleport.spectator", "aliases":["tp","teleport"], "category":"earth",
 			"description":"Перенести своего персонажа в точку камеры спектатора и вернуться в тело.",
 			"usage":"tp | tp moon [1–6] | tp moon <lat> <lon> | tp earth"
 		}, _command_teleport)
+		_register_command(registry, owner_id, {
+			"id":"fps", "aliases":["earth.fps"], "category":"earth",
+			"description":"Панель FPS клиента и сервера, активных тел и обломков.",
+			"usage":"fps [on|off|status]"
+		}, _command_fps)
 		_register_command(registry, owner_id, {
 			"id":"reset", "category":"earth", "description":"Восстановить строения, рельеф или оба слоя. Только игрок A.",
 			"usage":"reset buildings | reset voxels | reset all | reset hill [1–6]"
@@ -1013,7 +1096,7 @@ func register_runtime_commands(registry, owner_id: String) -> void:
 		}, _command_free_camera)
 		_register_command(registry, owner_id, {
 			"id": "inventory.pack", "category": "inventory", "description": "Рюкзак и быстрый доступ",
-			"usage": "inventory.pack [status|move <player|hotbar> N <player|hotbar> N|drop <player|hotbar> N]"
+			"usage": "inventory.pack [status|move <player|hotbar|external> N <player|hotbar|external> N|drop <player|hotbar|external> N]"
 		}, Callable(self, "_command_pack"))
 	_register_command(registry, owner_id, {
 		"id": "character.grip", "category": "character", "description": "Предмет в руках",
@@ -1335,10 +1418,30 @@ func _refresh_playtest_peer_hint() -> void:
 	_playtest_peer_hint.text = "DWS Playtest R1 · " + ("ожидание второго игрока" if rows.is_empty() else " | ".join(rows))
 
 
+const RangeStation = preload("res://scripts/world/earth/earth_station.gd")
+
+
+func _sync_chests(snapshot: Dictionary) -> void:
+	if _range == null or _i2s_world_runtime == null or snapshot.is_empty():
+		return
+	var mask := 0
+	for box in snapshot.containers:
+		if not box.container_id.begins_with(RangeStation.PREFIX):
+			continue
+		var index := int(box.container_id.get_file()) - 1
+		mask |= 1 << index
+		var target = _i2s_world_runtime.get_presentation(box.owner_item_id)
+		if is_instance_valid(target):
+			var chest := _live2_item_by_id(box.owner_item_id)
+			target.show_chest(box.slots.size(), box.container_id in snapshot.open_containers.values(), chest.hits_left)
+	_range.station.sync(mask)
+
+
 func _on_m4_item_graph_updated(snapshot: Dictionary) -> void:
 	super._on_m4_item_graph_updated(snapshot)
 	if snapshot.is_empty():
 		return
+	_sync_chests(snapshot)
 	_carry_items.clear()
 	_carriers.clear()
 	_pick_users.clear()
@@ -1418,7 +1521,9 @@ func _command_grip(args: Array[String]) -> Dictionary:
 		for id in _carry_items:
 			var record: Dictionary = _carry_items[id]
 			var target = _i2s_world_runtime.get_presentation(id) if _i2s_world_runtime != null else null
+			# Physical strike counters restart on drop. Damage follows the item.
 			items[id] = {"owner": record.location.get("player_id", ""), "lit": record.get("lit", false),
+				"damage_hits": record.get("damage_hits", 0),
 				"world": is_instance_valid(target) and target.is_visible_in_tree(),
 				"flight_frames": target.flight_frames if is_instance_valid(target) else 0,
 				"flight": target.flight_fraction() if is_instance_valid(target) else 1.0, "transform": record.get("transform", {})}
@@ -1456,6 +1561,10 @@ func _command_grip(args: Array[String]) -> Dictionary:
 
 
 func _display_name_for_definition(definition_id: String) -> String:
+	if definition_id == RangeStation.DEFINITION:
+		if m3_multiplayer_client_runtime != null and _is_operator() and m3_multiplayer_client_runtime.probe_mode >= 0:
+			return "Сундук    ·    ЛКМ  Выстрел"
+		return "Сундук    ·    ЛКМ  Удар киркой"
 	var key := Grips.kind({"definition_id": definition_id})
 	return Grips.PROFILES[key].title if not key.is_empty() else super._display_name_for_definition(definition_id)
 
@@ -1532,8 +1641,22 @@ func _refresh_range_hud() -> void:
 	var seam: Dictionary = client.get_product_seam_state() if client.has_method("get_product_seam_state") else {}
 	if not _last_swing.is_empty() and Time.get_ticks_msec() - _swing_at < 1450:
 		var site := int(_last_swing.site)
-		peer_text = "Вне досягаемости   ·   Подойдите к стене" if site < 0 else "%s   ·   Отделено частей %d" % [
-			Buildings.TITLES[site], _buildings.reports[site].removed]
+		if _last_swing.has("item"):
+			var hit_key: String = _last_swing.item
+			var names := {"rock":"Глыба","table":"Стол","sign":"Табличка","tape":"Лента","post":"Столбик","container":"Сундук"}
+			var title: String = names.get(hit_key.get_slice("/",0),"Предмет")
+			var broken: bool = _range.station.fixtures.has(hit_key) and not _range.station.fixtures[hit_key].node.visible
+			if hit_key.begins_with("item/grip/"):
+				title = Grips.PROFILES.get(hit_key.get_slice("/",2),{}).get("title",title)
+				broken = not _carry_items.has(hit_key)
+			elif hit_key.begins_with(RangeStation.PREFIX):
+				broken = _live2_item_by_id(RangeStation.DEFINITION+"/"+hit_key.get_file()).is_empty()
+			peer_text = title + ("   ·   Разрушено" if broken else "   ·   Попадание")
+		elif site >= 0:
+			var stats: Dictionary = _buildings.reports[site]
+			peer_text = "%s   ·   Обломков %d   ·   Разбито %d" % [Buildings.TITLES[site],stats.removed,stats.get("crushed_parts",0)]
+		else:
+			peer_text = "Вне досягаемости   ·   Подойдите ближе"
 	if _dig_feedback != "" and Time.get_ticks_msec() - _dig_feedback_ms < 2400:
 		peer_text = _dig_feedback
 	if not _on_moon() and _is_operator() and client.probe_mode >= 0:
@@ -1550,6 +1673,8 @@ func _refresh_range_hud() -> void:
 	_range_hud.refresh(client.get_local_player_id(), seam, peer_text, item,
 		_mvp_spectator_enabled, _observer_distance(camera) if _mvp_spectator_enabled else 0.,
 		_char1_third_person, _flight.speed_mps(), _flight.clearance_m)
+	if _kart_view!=null:
+		_range_hud.set_driver(_kart_view.mine, _kart_view._near())
 
 
 func _set_mvp_spectator_enabled(enabled: bool) -> void:
@@ -1664,7 +1789,7 @@ func _command_free_camera(args: Array[String]) -> Dictionary:
 		"teleport": m3_multiplayer_client_runtime.last_teleport,
 		"forward": _vector_to_array(-_flight.basis.z), "up": _vector_to_array(_flight.basis.y),
 		"body": _vector_to_array(body), "camera": _vector_to_array(camera),
-		"third_person": _char1_third_person, "posts": _range.post_count,
+		"third_person": _char1_third_person, "posts": _range.post_count, "fixture_damage": _range.station.damage,
 		"body_visible": char1_avatar_presentation.is_visible_in_tree(),
 		"speed_mps": _cruise_speed if _cruising else _flight.speed_mps(), "clearance_m": _flight.clearance_m,
 		"distance_m": camera.distance_to(points[2])}
@@ -1682,7 +1807,15 @@ func _register_command(registry, owner_id: String, definition: Dictionary, callb
 		super._register_command(registry, owner_id, definition, callback)
 
 
+func _kart_status(_args: Array[String]) -> Dictionary:
+	if _kart_view==null:
+		return {"success":false,"error_code":"KART_NOT_READY"}
+	return _kart_view.report()
+
+
 func _command_body_action(args: Array[String], callback: Callable) -> Dictionary:
+	if _kart_view!=null and _kart_view.mine:
+		return {"success":false,"error_code":"KART_DRIVING"}
 	if _mvp_spectator_enabled:
 		return _spectator_blocked()
 	return callback.call(args)

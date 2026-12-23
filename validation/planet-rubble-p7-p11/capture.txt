@@ -1,0 +1,9 @@
+Godot Engine v4.7.1.stable.double.custom_build.a13da4feb (2026-07-13 21:00:28 UTC) - https://godotengine.org
+
+CAPTURE 3 stone rows=42 walls=5
+CAPTURE 3 concrete rows=28 walls=5
+CAPTURE 3 steel rows=37 walls=5
+CAPTURE 5 stone rows=108 walls=9
+CAPTURE 5 concrete rows=43 walls=9
+CAPTURE 5 steel rows=48 walls=9
+LAYOUT failures=0

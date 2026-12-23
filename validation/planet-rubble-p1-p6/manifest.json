@@ -1,0 +1,72 @@
+{
+  "subject": "4602cfd233050f9a9ffea3042bb18a99f690d10d",
+  "benchmark": "ba412b7e4e6fd98d341f087368fd64703cb616ea",
+  "simple": "33e83ff2c8fa9b2993c006f6f99728dccb8a64da",
+  "local": "9efc638ea370be1668b9249b5ea816150d0b8b55",
+  "base": "495063d41ab8953be4c69504b573d72bcea2458b",
+  "godot": "4.7.1 double a13da4feb",
+  "default_controller_product_only": {
+    "Drive": {
+      "code": 0,
+      "checkpoint": "V0_PLAYABLE_SEAMLESS_PLANET_COMPOSITION_ACCEPTANCE",
+      "execution": "config/control/harness/executions/E2026-09-09-V0-MVP-R1"
+    },
+    "CloseRole": {
+      "code": 7,
+      "checkpoint": "V0_PLAYABLE_SEAMLESS_PLANET_COMPOSITION_ACCEPTANCE",
+      "execution": "config/control/harness/executions/E2026-09-09-V0-MVP-R1"
+    },
+    "Close": {
+      "code": 8,
+      "checkpoint": "V0_PLAYABLE_SEAMLESS_PLANET_COMPOSITION_ACCEPTANCE",
+      "execution": "config/control/harness/executions/E2026-09-09-V0-MVP-R1"
+    }
+  },
+  "sha256_git_blobs": {
+    "analyze.py": "8e7692865fde781c215556ad43f2ea688b9aefbfc6a05f641c9dd997a725dc0d",
+    "building-local.txt": "3d9019713e910817cd275128741d958b28f444e9635d9d2c5a027d4d731e78fc",
+    "building-optimized.txt": "62e015c77bd67b2338b17f782d4e8eaf0c860eae4689b9ac812c972e418e1f0a",
+    "building-simple.txt": "fa4f08e4e7985dec8addbd629e9a5a25de5bc3edcaa46c575ed41938166d10d5",
+    "building_fire.txt": "2c7a047fda70e7f7e3c60b3551c5ca9d8d511ddc5f520cfbe0c56a547187c409",
+    "building_rubble.txt": "c2d1d4308dcf124eaca6a44b366cfaca8b2316b3c885c6eeb29a21ecc3d6f7d7",
+    "edge-before.txt": "dd59090f5632938dccc7a2f1ff1348936b3f94ce26c6e3708ae522a2698b4735",
+    "final-building.txt": "0995a8e2be7154b9f37ec066e89537100dd4887f40f4ac297dcffad6a6e5707a",
+    "final-rubble_bench.txt": "c894647a202ddbc7af1bfa23ceb9a77bb160a6f27b89fca6c9cefc68be9abea7",
+    "highrise.txt": "f7600214cccb874c86f2b63aaee8d51bbc5e52761091cba4bc2c5c39eb33f0be",
+    "hit.png": "65edc13e54bb983e94d1150fd4b632b6b696aec30ec6bc14988bacbc173a1e7f",
+    "initial.png": "1a7df4a3e0049818e1bed0198f8a5633899e814a87809035c8141801aca0f581",
+    "local1.txt": "d20214dba4e1daa20d20681089a6ceb44d8ce6ac58d064ca6b35a630eec960ab",
+    "local2.txt": "114d63b2b3c20ccdac861bca6ff2a00d90e080b043c6d68df5e72b632eae8bb0",
+    "local3.txt": "2d5caa6b65ed5b58bbcabca19fbd7b74073e67e48a6b0ae62783e51af7fb20ab",
+    "local4.txt": "946f22c29026b0dc3fef7de03e7e36aa3d96cbede4244f9f9f34a11455ed5613",
+    "local5.txt": "0ff0d3c357a579290bf40fabf518c94cb5a2d5b834822d4475fd11db43224cad",
+    "local6.txt": "09b6d31bbaa72a6d05f55bf214dbcc4b9e309b2140126ff621d850cd512b6293",
+    "m8.txt": "4e2ec0d4ca305b40f9ff68de3ee2ef598f8677916fff7564e0437809c276beb7",
+    "m9.txt": "a3e1b748d02f2d4d138ea0bb70b626ec152dae502512b86737fe580ac2bde9b0",
+    "mcp.cjs": "e33a9582718a0103d68c1197aca439d9ec9ddec05198998e40df1d52344992e1",
+    "mcp.txt": "f49a5f03101145a55eb1de69267b44e38de6774f17546dd814ac12b9eccf48a6",
+    "mono.txt": "227c31d981adda81d02fc7c5e931f11f3683dba2363bfb5134bf2755cd9c0dd5",
+    "optimized1.txt": "e0e6c7a2f25b74ece314761d48b95b2cb538df995b5c8d8095b2a83dda03cac7",
+    "optimized2.txt": "28cdfcee9dbb2cdc6bd964e096a836d63291b201e5bc65f261814d876dcf4ec5",
+    "optimized3.txt": "397f318d00a3f23221382fc70a044e6c1d003903a3506c26b9c66e148f71b367",
+    "optimized4.txt": "3d5922e8a3202f4a29b156392d5262cc799f61925ce1b793a77d73ab44771085",
+    "optimized5.txt": "215a65febd8b8ba744189465d5ad8ff44ce8ab5e9377ffd48e01a1aef5c5edea",
+    "optimized6.txt": "7a850ddf064eb7e43f943ecc00dfc4fd92012c1e69505507b034d75872b76f20",
+    "pile.png": "00b78bf66474dd8a74d91e25b8e8dc4344f9377e214fb7c389cf0f016d348ab8",
+    "plates.png": "8dd6d03c898c9446ca8ea5f7e3aed5a6caa3b9d40eb8cbfd260ea010179accd6",
+    "README.md": "c75822740973455bdbdd51bbff4d77ce0f2e4f8408a6f0642b0029558cb48dc1",
+    "results.json": "689f4b9ae7ee41b40eb5025757fed05280d1518885b14f5977514102b19fb206",
+    "review.md": "4dabb514415583983f0f1db0d0efd6a246bca94b8c0eb5527110d3560c936472",
+    "rubble_contact.txt": "3a24458022dc0fa20e8f9b7974150d229c0532aa8dc405c522ef8d6e7c4e48ff",
+    "rubble_dense.txt": "54aa2e656da839362f91d2b3c4ec8df122be08a9882633345c5e5da556f2dc83",
+    "rubble_material.txt": "7f960e22b33d2fea7df8e56f251edb47694c0e2eda2983a18e4883f0dfc4ba31",
+    "rubble_optimization.txt": "e9c2f88a333030fcf816d14658834238cf383c7796a6dac0bd61ea18719e0c03",
+    "rubble_release.txt": "e9d6c5994432fb1fa3e55d3a16901b0ace3767adf04c543e789358c9defc2cdc",
+    "simple1.txt": "275bca7181d3530e73886cc96aa55e6d854d16ce47ed9f5956b8373db8237d4a",
+    "simple2.txt": "e2e11eaa1a19d0951e459f178053e1b77229db1cb748644780f220e1f791707f",
+    "simple3.txt": "d54a4ebd445e740dde9773292b59b05a2aa7dad7dd05cc889a1566d02278a491",
+    "simple4.txt": "a40f62e40ae8fce537d61ffd0a5a3c3096db4ea4c30dfd3008d91c716d546a22",
+    "simple5.txt": "a3e661f0522863ce7d1ce5e102773a109c8123356af92325fc91f1a7c937deba",
+    "simple6.txt": "0d8f5e23f3196be7edb2a1e183ec73f135dbed063c862bc14770e9fd97854ff2"
+  }
+}

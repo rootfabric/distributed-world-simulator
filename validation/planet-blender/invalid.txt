@@ -1,0 +1,5 @@
+00:01.515  blend            | Read blend: "C:\distributed-world-simulator\worktrees\codex-fabric-blender-r1\tools\research\fabric_blender\Lyra_GT.blend"
+PASS: rejected concave glass door-1_-1: side glass outline must be convex
+Blender 5.3.1 (hash 6dba84d904e6 built 2026-12-08 02:50:58)
+
+Blender quit

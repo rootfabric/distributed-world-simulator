@@ -21,7 +21,7 @@ func ensure_player(logical_player_id: String) -> void:
 	if player_id.is_empty():
 		return
 	var tool_id := "item/player/%s/p5-mining-tool" % player_id
-	if _items.has(tool_id):
+	if _items.has(tool_id) or _inventories[player_id].get("pick_destroyed", false):
 		return
 	# R31b P1: zero-revision P5 mining tool seeding must invalidate any cached
 	# durable item-graph chunk even though _revision does not move here.

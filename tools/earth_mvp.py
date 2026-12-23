@@ -46,6 +46,25 @@ def preflight(exe):
                            cwd=ROOT, check=True, stdout=log, stderr=subprocess.STDOUT)
 
 
+def copy_shader_cache(source, destination):
+    """Keep only GLES program binaries across otherwise private Windows sessions."""
+    for path in source.glob("Godot/app_userdata/*/shader_cache/*GLES3/*/*.cache"):
+        target = destination / path.relative_to(source)
+        try:
+            if target.exists() and target.stat().st_mtime_ns >= path.stat().st_mtime_ns:
+                continue
+            target.parent.mkdir(parents=True, exist_ok=True)
+            # Parallel launches must never read a partially written binary.
+            temp = target.with_suffix("." + secrets.token_hex(6) + ".tmp")
+            try:
+                shutil.copy2(path, temp)
+                temp.replace(target)
+            finally:
+                temp.unlink(missing_ok=True)
+        except OSError as error:
+            print(f"Skipping optional shader cache file {path.name}: {error}", flush=True)
+
+
 def free_port(kind):
     with socket.socket(socket.AF_INET, kind) as sock:
         sock.bind(("127.0.0.1", 0))
@@ -59,6 +78,7 @@ class RangeEarth(Earth):
         self.initial = {key: "A" if key == EAST else "B" for key in self.initial}
         self.initial[MOON] = "C"
         self.last_hands = {}
+        self.last_kart = {}
 
     def rebalance(self, row):
         # The Moon lease cannot be repurposed for Earth balancing.
@@ -68,6 +88,16 @@ class RangeEarth(Earth):
         super().frame(msg)
         states = self.directory.snapshot()
         routes = self.directory.routes()
+        cars = msg.get("vehicles", [msg["vehicle"]] if "vehicle" in msg else [])
+        require(len({car["id"] for car in cars}) == len(cars), "DUPLICATE_VEHICLE")
+        for car in cars:
+            keys = [k for k, cell in states.items() if car["id"] in cell.get("vehicles", {})]
+            require(keys == [cell_for(car)], "KART_NOT_UNIQUE")
+            role = owner(routes[keys[0]])
+            stamp = (role, car["driver"], car["epoch"], car["revision"])
+            if stamp != self.last_kart.get(car["id"]):
+                self.event("vehicle", role=role, pid=self.workers[role].proc.pid, **car)
+                self.last_kart[car["id"]] = stamp
         for actor, row in msg["actors"].items():
             if "carried" not in row:
                 continue
@@ -95,6 +125,8 @@ class Session:
         self.probe_key = secrets.token_hex(32)
         self.ports = {}
         self.processes = {}
+        self.shader_cache = ROOT / "artifacts" / "earth-shader-cache"
+        self.client_data = {}
         self.earth = RangeEarth(exe, self.folder / "spatial")
         print(self.folder, flush=True)
 
@@ -126,11 +158,16 @@ class Session:
             world = getattr(self, "world_root", data / "world")
             args += ["--role=dedicated-server", "--product-seam", f"--persistence-root={world}"]
         else:
+            if os.name == "nt":
+                copy_shader_cache(self.shader_cache, data)
+                self.client_data[role] = data
             left = "8,42" if role == "a" else "960,42"
             engine += ["--windowed", "--resolution", "944x600", "--position", left,
                        "--rendering-driver", "opengl3"]
             args += ["--role=game-client", "--player-identity="+role, "--connect-timeout-ms=120000"]
             if self.test:
+                if getattr(self, "trace_motion", False):
+                    engine += ["--script", "res://validation/earth-motion/observe.gd"]
                 self.ports[role] = free_port(socket.SOCK_STREAM)
                 args += ["--automation-control", f"--automation-control-token={self.token}",
                          f"--automation-control-port={self.ports[role]}", f"--automation-control-output-dir={data}"]
@@ -188,37 +225,81 @@ class Session:
             proc.wait(timeout=10)
         if self.earth.thread.ident is not None:
             self.earth.close()
+        for data in self.client_data.values():
+            if (data / "range-ready").is_file():
+                copy_shader_cache(data, self.shader_cache)
 
 
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--godot", default=GODOT)
     parser.add_argument("--test", action="store_true")
-    parser.add_argument("--test-houses", action="store_true")
-    parser.add_argument("--test-dig", action="store_true")
-    parser.add_argument("--test-moon", action="store_true")
-    parser.add_argument("--test-hill", action="store_true")
-    parser.add_argument("--test-support", action="store_true")
-    parser.add_argument("--station", choices=("deep","far","return","boundary","slope"))
-    parser.add_argument("--test-fabric", action="store_true")
-    parser.add_argument("--test-teleport", action="store_true")
-    parser.add_argument("--test-reset", action="store_true")
-    parser.add_argument("--test-probe", action="store_true")
+    vehicles = parser.add_mutually_exclusive_group()
+    vehicles.add_argument("--on-foot", action="store_true", help="start Earth without vehicles")
+    vehicles.add_argument("--duel", action="store_true", help="two buggies (default)")
+    parser.add_argument("--kart-start", nargs=2, type=float, metavar=("LAT","LON"))
+    vehicles.add_argument("--kart", action="store_true")
+    parser.add_argument("--kart-delay-ms", type=int, default=0)
+    parser.add_argument("--kart-drop", type=int, default=0)
+    trials = parser.add_mutually_exclusive_group()
+    trials.add_argument("--test-station", action="store_true", help="check tables and chests with both buggies")
+    trials.add_argument("--test-houses", action="store_true")
+    trials.add_argument("--test-dig", action="store_true")
+    trials.add_argument("--test-moon", action="store_true")
+    trials.add_argument("--test-hill", action="store_true")
+    trials.add_argument("--test-support", action="store_true")
+    trials.add_argument("--test-duel", action="store_true")
+    trials.add_argument("--test-kart", action="store_true")
+    trials.add_argument("--station", choices=("deep","far","return","boundary","slope"))
+    trials.add_argument("--test-fabric", action="store_true")
+    trials.add_argument("--test-teleport", action="store_true")
+    trials.add_argument("--test-reset", action="store_true")
+    trials.add_argument("--test-probe", action="store_true")
+    trials.add_argument("--test-border", action="store_true")
+    trials.add_argument("--test-towers", action="store_true")
     args = parser.parse_args()
-    args.test = args.test or args.test_moon or args.test_hill or args.test_houses or args.test_dig or args.test_support or args.test_fabric or args.test_probe or args.test_reset or args.test_teleport or bool(args.station)
+    # World probes set their own player spawn, which takes lower priority than duel spawn.
+    if (args.test_kart and (args.duel or args.on_foot)) or (args.test_duel and (args.kart or args.on_foot)):
+        parser.error("vehicle test and selected vehicle mode disagree")
+    single = args.kart or args.test_kart
+    duel = not (single or args.on_foot or args.station)
+    if args.station and args.duel:
+        parser.error("--station requires the world probe spawn")
+    if args.test_station and (not duel or args.kart_start):
+        parser.error("--test-station requires the default two buggies at the range")
+    if args.kart_start and (not duel or not -89.99 <= args.kart_start[0] <= 89.99 or not -180 <= args.kart_start[1] <= 180):
+        parser.error("--kart-start needs two buggies and a valid surface latitude/longitude away from the exact poles")
+    os.environ["DWS_DUEL"] = "1" if duel else "0"
+    os.environ["DWS_EARTH_KART"] = "1" if single or duel else "0"
+    args.test = args.test or args.test_duel or args.test_station
+    os.environ["DWS_KART_DELAY"] = str(max(0, min(240, args.kart_delay_ms)))
+    os.environ["DWS_KART_DROP"] = str(max(0, args.kart_drop))
+    args.test = args.test or args.test_kart
+    args.test = args.test or args.test_moon or args.test_border or args.test_towers or args.test_hill or args.test_houses or args.test_dig or args.test_support or args.test_fabric or args.test_probe or args.test_reset or args.test_teleport or bool(args.station)
     os.environ.pop("DWS_EARTH_TEST_START", None)
     preflight(args.godot)
     os.environ["DWS_EARTH_MVP"] = "1"  # inherited by both simulation processes
     game = Session(args.godot, args.test)
     try:
         game.moon = args.test_moon
+        game.border = args.test_border
+        game.duel = args.test_duel
+        if args.kart_start:
+            os.environ["DWS_KART_START"] = ",".join(map(str,args.kart_start))
+        else:
+            os.environ.pop("DWS_KART_START", None)
+        game.kart = args.test_kart
+        game.towers = args.test_towers
         game.hill = args.test_hill
         game.station = args.station
         if game.station:
             from earth_world_trial import prepare
             prepare(game)
         game.boot()
-        if args.test:
+        if args.test_station:
+            from earth_station_trial import run
+            run(game, check_fleet=True)
+        elif args.test:
             from earth_mvp_trial import run
             run(game, args.test_houses, args.test_dig, args.test_support, args.test_fabric, args.test_probe, args.test_reset, args.test_teleport)
             if args.test_moon:

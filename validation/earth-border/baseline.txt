@@ -1,0 +1,12 @@
+server 21856
+M3 ready
+a 33584
+a joined
+b 20700
+b joined
+avatars and tools visible
+spawn
+[('region/user1/a', 0, {'x': -5.0, 'y': 0.0, 'z': 0.0}), ('region/user1/a', 0, {'x': 5.0, 'y': 0.0, 'z': 0.0})]
+a b 1 {'x': -5.993935160000044, 'y': 0.0, 'z': 21.618092920000027}
+swing {}
+TimeoutError: ('cut tape/102', None)

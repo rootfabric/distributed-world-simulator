@@ -1,0 +1,10 @@
+Godot Engine v4.7.1.stable.double.custom_build.a13da4feb (2026-07-13 21:00:28 UTC) - https://godotengine.org
+
+lamp { "success": true, "kg": 0.38, "parts": 3, "bonds": 2, "min_stiffness_n_per_m": 43318385.6502242, "checksum": "b5dac41f7bcc527a6e7efc9f6884d84bb194b17cd1b57c2393f79664d114a86a" }
+shovel { "success": true, "kg": 1.64, "parts": 3, "bonds": 2, "min_stiffness_n_per_m": 15473887.8143133, "checksum": "a5ebee894410b55e592ca23596b2e361a618f06e204b95233b4fbd483fd3cced" }
+crate { "success": true, "kg": 4.0, "parts": 4, "bonds": 3, "min_stiffness_n_per_m": 21792492.2439929, "checksum": "b6e42d0dc5e2cd45a924aea4306a0d73a0c69e34f2e4085ecf6a65358b3154e7" }
+lamp y=0.03410776051841 speed=0.00004634061682
+shovel y=0.02111857435848 speed=0.000068402671
+crate y=0.14700372468853 speed=0.00006050541046
+crate to lamp peak speed=2.16507283587802
+EARTH_FABRIC_COMPILER PASS

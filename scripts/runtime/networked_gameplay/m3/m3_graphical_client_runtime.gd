@@ -5,6 +5,16 @@ signal product_seam_updated(state: Dictionary)
 signal earth_house_frame(packet: Dictionary)
 signal earth_swing(event: Dictionary)
 signal earth_probe_event(event: Dictionary)
+signal vehicle_packet(packet: Dictionary)
+
+
+func send_vehicle(kind: String,data: Dictionary) -> bool:
+	if not _joined or OS.get_environment("DWS_EARTH_KART")!="1":
+		return false
+	if kind=="KART_DRIVE":
+		return _send_on_channel(kind,data,RealtimeChannelPolicy.INPUT,"UNRELIABLE_SEQUENCED",false)
+	return _send_on_channel(kind,data,RealtimeChannelPolicy.CONTROL,"RELIABLE_ORDERED",false)
+
 const Probe = preload("res://scripts/world/earth/earth_probe.gd")
 var probe_mode := -1
 var probe_result := {}
@@ -17,11 +27,16 @@ signal earth_dig_event(event: Dictionary)
 const Reset = preload("res://scripts/world/earth/earth_reset.gd")
 var last_reset := {}
 var earth_soil = null
+const EarthMeter = preload("res://scripts/world/earth/earth_frame_meter.gd")
+var _earth_sample := {}
+var _sample_ms := 0
 const MoonSite = preload("res://scripts/world/moon_range/site.gd")
 var moon_soil = null
 var moon_hill := preload("res://scripts/world/earth/hill/hill_session.gd").new()
 var hill := preload("res://scripts/world/earth/hill/hill_session.gd").new()
 var earth_frames := {}
+const TowerStream = preload("res://scripts/world/earth/earth_tower_stream.gd")
+var _tower_retry := {}
 var _earth_strike_serial := 0
 
 
@@ -52,25 +67,25 @@ func request_earth_reset(scope: String) -> bool:
 		RealtimeChannelPolicy.CONTROL,"RELIABLE_ORDERED",false)
 
 
-func earth_probe(pitch: float, mode: int, fire: bool) -> bool:
+func earth_probe(pitch: float, mode: int, fire: bool, sight := []) -> bool:
 	if not _joined or OS.get_environment("DWS_EARTH_MVP") != "1":
 		return false
 	_earth_strike_serial += 1
 	var serial := _earth_strike_serial
 	pitch = snappedf(pitch,0.00001)
 	return _send_on_channel("EARTH_STRIKE", {"pitch":pitch,"serial":serial,
-		"tool":"probe","mode":mode,"fire":fire,"proof":Probe.proof(get_local_player_id(),serial,mode,fire,_transport_session_id,pitch)},
+		"tool":"probe","sight":sight,"mode":mode,"fire":fire,"proof":Probe.proof(get_local_player_id(),serial,mode,fire,_transport_session_id,pitch,sight)},
 		RealtimeChannelPolicy.CONTROL,"RELIABLE_ORDERED",false)
 
 
-func earth_strike(pitch: float, tool := "pickaxe") -> bool:
+func earth_strike(pitch: float, tool := "pickaxe", sight := []) -> bool:
 	if not _joined or OS.get_environment("DWS_EARTH_MVP") != "1":
 		return false
 	# The dot product at the horizon may leave a sub-ulp residue. Keep
 	# the wire value stable across the frame codec's JSON round trip.
 	pitch = 0.0 if absf(pitch) < 0.000001 else pitch
 	_earth_strike_serial += 1
-	return _send_on_channel("EARTH_STRIKE", {"pitch":pitch, "serial":_earth_strike_serial, "tool":tool},
+	return _send_on_channel("EARTH_STRIKE", {"pitch":pitch, "serial":_earth_strike_serial, "tool":tool,"sight":sight},
 		RealtimeChannelPolicy.CONTROL, "RELIABLE_ORDERED", false)
 
 
@@ -102,6 +117,8 @@ func _reset_extended_reconnect_replica_state() -> void:
 	last_teleport.clear()
 	_teleport_serial = 0
 	earth_frames.clear()
+	_earth_sample.clear()
+	_tower_retry.clear()
 	_resource_mining_snapshot.clear()
 	_resource_snapshot_updates = 0
 	_resource_delta_updates = 0
@@ -114,7 +131,11 @@ func _reset_extended_reconnect_replica_state() -> void:
 
 
 func setup(config: Dictionary) -> Dictionary:
-	if OS.get_environment("DWS_EARTH_MVP") == "1":
+	var earth_mvp := OS.get_environment("DWS_EARTH_MVP") == "1"
+	# At 60 Hz normal range snapshots are a few ticks apart. Bound speculative
+	# travel when the local server stalls, without throttling input packets.
+	_prediction_lead_limit_ticks = 8 if earth_mvp else 0
+	if earth_mvp:
 		earth_soil = preload("res://scripts/world/earth/earth_excavation.gd").new()
 		hill.setup(earth_soil)
 		moon_soil = preload("res://scripts/world/moon_range/terrain.gd").new()
@@ -147,9 +168,24 @@ func _accept_compact_snapshot(snapshot: Dictionary) -> void:
 		_last_error_code = ""
 
 
+func earth_performance() -> Dictionary:
+	if not _joined or Time.get_ticks_msec()-_sample_ms>=EarthMeter.STALE_MS:
+		return {}
+	return _earth_sample
+
+
 func _handle_message(payload: Dictionary) -> void:
 	var message_type := String(payload.get("type", ""))
 	match message_type:
+		"KART_FRAME","KART_BASE","KART_NOTE":
+			if _joined:
+				vehicle_packet.emit(payload)
+		"EARTH_PERF":
+			if earth_soil!=null and _joined:
+				_sample_ms = Time.get_ticks_msec()
+				_earth_sample = {"fps":int(payload.fps),"peak_ms":int(payload.peak_ms),
+					"active_bodies":int(payload.active_bodies),
+					"moving":int(payload.moving),"parked":int(payload.parked)}
 		"EARTH_TELEPORT_RESULT":
 			if earth_soil == null or _teleport_serial == 0 or payload.get("serial") != _teleport_serial:
 				return
@@ -187,10 +223,10 @@ func _handle_message(payload: Dictionary) -> void:
 		"EARTH_OBJECTS":
 			if earth_soil != null and payload.get("objects") is Dictionary:
 				earth_soil.receive_objects(payload.objects)
+				earth_soil.fixture_damage = payload.get("fixtures",{})
 		"EARTH_HOUSE_FRAME":
 			if OS.get_environment("DWS_EARTH_MVP") == "1" and payload.get("stats") is Dictionary:
-				earth_frames[int(payload.stats.site)] = payload
-				earth_house_frame.emit(payload)
+				_accept_house_frame(payload)
 		"EARTH_PROBE":
 			if OS.get_environment("DWS_EARTH_MVP") == "1":
 				if payload.kind == "mode":
@@ -440,3 +476,22 @@ func get_report() -> Dictionary:
 		"checksum": String(_resource_mining_snapshot.get("checksum", "")),
 	}
 	return report
+
+
+func _accept_house_frame(payload: Dictionary) -> void:
+	var site := int(payload.stats.site)
+	if payload.has("base"):
+		# Keep a bounded complete state even before the renderer connects.
+		var stream: TowerStream = earth_frames.get(site,{}).get("projection")
+		if stream==null:
+			stream = TowerStream.new()
+		if not stream.accept(payload):
+			var now := Time.get_ticks_msec()
+			if now>=_tower_retry.get(site,0):
+				_tower_retry[site] = now+1000
+				_send_on_channel("EARTH_HOUSE_RESYNC",{"site":site},
+					RealtimeChannelPolicy.RESYNC,"RELIABLE_ORDERED",false)
+			return
+		payload = {"stats":stream.stats,"projection":stream}
+	earth_frames[site] = payload
+	earth_house_frame.emit(payload)

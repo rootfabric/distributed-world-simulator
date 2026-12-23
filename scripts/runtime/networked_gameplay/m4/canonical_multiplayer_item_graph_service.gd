@@ -88,11 +88,21 @@ func lookup_replay(actor: String, epoch: int, operation: String, kind: String, p
 		return {"found": true, "conflict": false, "result": admitted}
 	return super.lookup_replay(actor, epoch, operation, kind, payload)
 
+# Set only around the synchronous M3 call following a real server ray hit.
+# Client command payloads are never copied to the authority context.
+var earth_contact_operation := ""
+var earth_probe_damage := 0
+
+
 func execute(actor: String, epoch: int, operation: String, kind: String, payload: Dictionary, context: Dictionary = {}) -> Dictionary:
 	var admitted := _live_epoch_admission6(actor, epoch, kind)
 	if not bool(admitted.get("success", false)): return admitted
 	var existed := _ledger.has(operation)
-	context = _earth_grip_context(kind, payload, context)
+	if kind == "item.strike" and not operation.is_empty() and operation == earth_contact_operation:
+		context = context.duplicate()
+		context["earth_contact"] = true
+		context["earth_probe_damage"] = earth_probe_damage
+	context = _earth_grip_context(actor, kind, payload, context)
 	if spatial_executor != null:
 		return spatial_executor.execute(actor, epoch, operation, kind, payload, context)
 	var result: Dictionary = super.execute(actor, epoch, operation, kind, payload, context)
@@ -377,7 +387,7 @@ func _execute(actor: String, kind: String, payload: Dictionary, context: Diction
 func _validate_world_item_interaction(item: Dictionary, context: Dictionary, maximum_distance: float) -> Dictionary:
 	# Both the grip reach check and the subsequent inventory transaction
 	# must see the same settled target, without mutating M4 on rejection.
-	if context.has("physical_target") and not Grips.kind(item).is_empty():
+	if context.has("physical_target") and not Materials.key(item).is_empty():
 		item = item.duplicate()
 		item.transform = context.physical_target
 	elif context.has("terrain_y") and not Grips.kind(item).is_empty():
@@ -401,7 +411,7 @@ func _validate_world_item_interaction(item: Dictionary, context: Dictionary, max
 		var forward := Vector3(view.x, 0.0, view.z)
 		if horizontal.length() > 0.25 and (forward.length_squared() <= 0.000001 or forward.normalized().dot(horizontal.normalized()) < SANDBOX_VISIBILITY_DOT_MIN): return _failure("ITEM_NOT_VISIBLE_TO_PLAYER")
 		if target.distance_to(origin + view * clampf(offset.dot(view), 0.0, maximum_distance)) > SANDBOX_TARGET_RAY_TOLERANCE_M: return _failure("ITEM_NOT_VISIBLE_TO_PLAYER")
-		if _has_world_item_occluder(String(item.get("item_id", "")), origin, target): return _failure("ITEM_INTERACTION_OCCLUDED")
+		if context.get("earth_clear_id") != item.get("item_id") and _has_world_item_occluder(String(item.get("item_id", "")), origin, target): return _failure("ITEM_INTERACTION_OCCLUDED")
 	return _success({"distance_m": offset.length(), "spatially_validated": true})
 
 func _server_world_transform(context: Dictionary, distance: float, ground_height: float) -> Dictionary:

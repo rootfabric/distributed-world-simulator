@@ -1,0 +1,45 @@
+extends "res://tests/characters/test_earth_pick_wait.gd"
+
+const Kart := preload("res://scripts/research/vehicles/earth_kart_server.gd")
+
+class Host extends Fixture:
+	func earth_hand_ids(_p):
+		return []
+	func get_player(actor):
+		var row: Dictionary = super.get_player(actor)
+		row["position"] = {"x":-5.0,"y":0.0,"z":3.0}
+		return row
+
+func _initialize():
+	run.call_deferred()
+
+func run():
+	var runtime := Host.new()
+	runtime._earth_houses = {"probes":{"ADMIN":"unused"}}
+	runtime._outpost = {"pending":{}}
+	runtime._spatial_link = {"teleport":{"pending":{}}}
+	runtime._service = runtime
+	runtime._peer_to_player["p"] = "a"
+	runtime._peer_to_session["p"] = "s"
+	runtime._p1b_item_async_enabled = true
+	runtime._p1b_item_async_owner = runtime
+	runtime._movement_checkpoint_writer = runtime
+	var kart := Kart.new()
+	root.add_child(kart)
+	kart.start(runtime)
+	runtime._kart_server = kart
+	var payload := {"type":"EARTH_STRIKE","tool":"pickaxe","pitch":0.0,"serial":1}
+	runtime._handle_v0_message("p","s",payload)
+	print("pending ",runtime._waiting_picks.size())
+	runtime._handle_v0_message("p","s",{"type":"KART_ENTER","epoch":kart.epoch})
+	print("driving ",kart.driving("s"))
+	runtime.busy = false
+	payload.serial = 2
+	runtime._handle_v0_message("p","s",payload)
+	print("direct after entry ",runtime.hits)
+	runtime._resume_picks()
+	print("after resume while driving ",kart.driving("s")," hits=",runtime.hits)
+	var fail := not kart.driving("s") or not runtime.hits.is_empty()
+	kart.free()
+	runtime.free()
+	quit(int(fail))

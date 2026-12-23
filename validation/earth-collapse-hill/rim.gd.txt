@@ -1,0 +1,47 @@
+extends SceneTree
+const Soil = preload("res://scripts/world/earth/earth_excavation.gd")
+const P = Vector3(-49.95,0,-12.2)
+func _initialize():
+	var soil = Soil.new()
+	var h = Soil.Hill.new()
+	h.seed()
+	soil.install_hill(h)
+	var feet = P+Vector3.BACK*2
+	for op in ["initial","dig","fill"]:
+		if op != "initial":
+			var point = soil.trace(P+Vector3.UP*2,Vector3.DOWN,4)
+			var edit = h.edit(point,Vector3.UP,feet,op=="fill")
+			if not edit.has("changed"):
+				printerr(edit)
+				quit(1)
+				return
+			var dirty = {}
+			for k in edit.tiles:
+				dirty[k]=true
+			soil.update_hill(h,dirty)
+			print(op," ",edit.changed," cells")
+		var edges={}
+		var seam={}
+		for k in soil.tiles:
+			var tile=soil.tiles[k]
+			var o=Vector3(k)*2
+			if o.distance_to(P)>6: continue
+			for j in range(0,tile.indices.size(),3):
+				for n in 3:
+					var a=o+tile.vertices[tile.indices[j+n]]
+					var b=o+tile.vertices[tile.indices[j+(n+1)%3]]
+					if maxf(a.distance_to(P),b.distance_to(P))>1.45: continue
+					a=(a*1000000).round()
+					b=(b*1000000).round()
+					var id=([a,b] if a<b else [b,a])
+					if edges.has(id) and seam[id]!=k: seam[id]=null
+					elif not edges.has(id): seam[id]=k
+					edges[id]=edges.get(id,0)+1
+		var split=seam.values().count(null)
+		print(op," edges=",edges.size()," shared=",split," open=",edges.values().count(1))
+		for k in edges:
+			if edges[k]==1: print(k)
+		if split==0 or edges.values().count(1)>0:
+			quit(1)
+			return
+	quit(0)

@@ -1,0 +1,39 @@
+C:\distributed-world-simulator\worktrees\inventory-start\artifacts\earth-pair-889b69a914
+server 26060
+M3 ready
+a 32548
+a joined
+b 26208
+b joined
+initial scene
+{'visible': False, 'pending': '', 'last': {}, 'player': ['item/player/a/beacons', 'item/player/a/mount-bases', 'item/player/a/battery', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', ''], 'hotbar': ['', '', '', '', '', '', '', '', 'item/player/a/p5-mining-tool', ''], 'external': [], 'chest': '', 'selected': 9}
+a character.grip pickup lamp
+both clients agree
+a character.grip pickup shovel
+both clients agree
+a character.grip pickup crate
+both clients agree
+a inventory.pack move hotbar 3 player 11
+both clients agree
+a inventory.pack move hotbar 1 hotbar 2
+both clients agree
+a inventory.pack move player 11 hotbar 10
+both clients agree
+a inventory.hotbar.select 10
+both clients agree
+a inventory.pack drop hotbar 2
+both clients agree
+a inventory.hotbar.select 1
+both clients agree
+a character.grip give b
+both clients agree
+a inventory.hotbar.select 10
+both clients agree
+b character.grip drop
+both clients agree
+a character.grip throw
+both clients agree
+P5 equip replicated
+a inventory.pack drop hotbar 9
+both clients agree
+EARTH_INVENTORY_PASS 0bee124cd10284c5dcea621bd17ae53609dc794a

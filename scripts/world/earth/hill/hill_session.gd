@@ -135,7 +135,9 @@ func _sync() -> void:
 	if not is_instance_valid(root):
 		return
 	for id in bodies.keys():
-		if not h.blocks.has(id):
+		if not is_instance_valid(bodies[id]):
+			bodies.erase(id)
+		elif not h.blocks.has(id):
 			bodies[id].free()
 			bodies.erase(id)
 	for id in h.blocks:
@@ -215,7 +217,8 @@ func receive(packet: Dictionary, soil) -> bool:
 			var q := Quaternion(a[i+3],a[i+4],a[i+5],a[i+6]).normalized()
 			var pose := Transform3D(Basis(q),Vector3(a[i],a[i+1],a[i+2]))
 			h.blocks[id].pose = pose
-			if bodies.has(id):
+			# The leave handshake may drain motion after the scene is gone.
+			if is_instance_valid(bodies.get(id)):
 				bodies[id].transform = pose
 			i += 7
 		return false

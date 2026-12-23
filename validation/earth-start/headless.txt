@@ -1,0 +1,21 @@
+14ef30b55d8059e6183135b3abd64093ebcfcb8a
+test_earth_grip_support code=0
+Godot Engine v4.7.1.stable.double.custom_build.a13da4feb (2026-07-13 21:00:28 UTC) - https://godotengine.org
+
+EARTH_GRIP height=-6.937 failures=0
+test_earth_mvp_perimeter code=0
+Godot Engine v4.7.1.stable.double.custom_build.a13da4feb (2026-07-13 21:00:28 UTC) - https://godotengine.org
+
+PASS Earth MVP perimeter: four sides, corner, hysteresis, 10 transfers, 3148 ticks
+test_earth_backpack code=0
+Godot Engine v4.7.1.stable.double.custom_build.a13da4feb (2026-07-13 21:00:28 UTC) - https://godotengine.org
+
+EARTH_BACKPACK failures=0
+test_earth_station code=0
+Godot Engine v4.7.1.stable.double.custom_build.a13da4feb (2026-07-13 21:00:28 UTC) - https://godotengine.org
+
+EARTH_STATION failures=0
+test_avatar_grip_graph code=0
+Godot Engine v4.7.1.stable.double.custom_build.a13da4feb (2026-07-13 21:00:28 UTC) - https://godotengine.org
+
+GRIP_GRAPH actions=16 failures=0

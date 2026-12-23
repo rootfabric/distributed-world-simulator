@@ -1,0 +1,15 @@
+Godot Engine v4.7.1.stable.double.custom_build.a13da4feb (2026-07-13 21:00:28 UTC) - https://godotengine.org
+
+style=0 parts=560 mass=3804.0 weak=0
+bounds=[P: (-2.56, 0.0, -2.36661318905862), S: (5.12, 3.58661213564619, 4.73322637811724)]
+lost=8 moving=23
+packed=1 phase=0 lost=8 direct=18 moving=0 bakes=3
+style=1 parts=275 mass=17760.89728 weak=0
+bounds=[P: (-4.32, 0.0, -3.32), S: (8.64, 6.18, 7.22)]
+lost=24 moving=27
+packed=1 phase=0 lost=24 direct=4 moving=0 bakes=9
+style=2 parts=699 mass=45728.94735 weak=0
+bounds=[P: (-3.92, 0.0, -3.32), S: (7.84, 16.2, 7.0)]
+lost=75 moving=78
+packed=1 phase=0 lost=75 direct=3 moving=0 bakes=2
+EARTH_BUILDING_PLAN PASS

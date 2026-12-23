@@ -155,22 +155,29 @@ static func slide_walls(before: Vector3, pos: Vector3) -> Vector3:
 	for center: Vector2 in earth_walls:
 		if absf(pos.x - center.x) > 6.0 or absf(pos.z - center.y) > 6.0:
 			continue
-		for box: AABB in earth_walls[center]:
-			# Regional workers supply planar travel before voxel projection.
-			# At depth their provisional y=0 must not collide with a wall above.
-			var feet := before.y if before.y < -CONTACT_M else pos.y
-			if feet + 1.78 <= box.position.y or feet + 0.24 >= box.end.y:
-				continue
-			if before.z > box.position.z and before.z < box.end.z:
-				if before.x <= box.position.x and pos.x > box.position.x:
-					pos.x = box.position.x
-				elif before.x >= box.end.x and pos.x < box.end.x:
-					pos.x = box.end.x
-			if pos.x > box.position.x and pos.x < box.end.x:
-				if before.z <= box.position.z and pos.z > box.position.z:
-					pos.z = box.position.z
-				elif before.z >= box.end.z and pos.z < box.end.z:
-					pos.z = box.end.z
+		pos = _slide_boxes(before,pos,earth_walls[center])
+	if earth_floor != null and "item_obstacles" in earth_floor:
+		pos = _slide_boxes(before,pos,earth_floor.item_obstacles)
+	return pos
+
+
+static func _slide_boxes(before: Vector3, pos: Vector3, boxes: Array) -> Vector3:
+	for box: AABB in boxes:
+		# Regional workers supply planar travel before voxel projection.
+		# At depth their provisional y=0 must not collide with a wall above.
+		var feet := before.y if before.y < -CONTACT_M else pos.y
+		if feet + 1.78 <= box.position.y or feet + 0.24 >= box.end.y:
+			continue
+		if before.z > box.position.z and before.z < box.end.z:
+			if before.x <= box.position.x and pos.x > box.position.x:
+				pos.x = box.position.x
+			elif before.x >= box.end.x and pos.x < box.end.x:
+				pos.x = box.end.x
+		if pos.x > box.position.x and pos.x < box.end.x:
+			if before.z <= box.position.z and pos.z > box.position.z:
+				pos.z = box.position.z
+			elif before.z >= box.end.z and pos.z < box.end.z:
+				pos.z = box.end.z
 	return pos
 
 

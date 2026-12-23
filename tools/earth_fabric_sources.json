@@ -1,7 +1,7 @@
 {
   "unified": {
-    "ref": "codex/fabric-unified-r1",
-    "commit": "4597f74ed42bfbeacfa9b44c038afa5036bd3a65",
+    "ref": "codex/fabric-physics-port",
+    "commit": "60d2d7b13ee28e08459560e51e2533cc0ae063a5",
     "paths": [
       "scripts/research/fabric_bake0",
       "scripts/research/fabric_planet",
@@ -38,6 +38,20 @@
       "scripts/research/fabric_planet/lamp_circuit.gd",
       "scripts/research/fabric_planet/lamp_body.gd",
       "tests/research/fabric_planet/lamp_test.gd"
+    ]
+  },
+  "cargo": {
+    "ref": "codex/fabric-lamp-r1",
+    "commit": "482a3f55a6589c5d2bf67de60da89ac01779435c",
+    "paths": [
+      "scripts/research/fabric_planet/cargo_box.gd",
+      "scripts/research/fabric_planet/cargo_model.gd",
+      "scripts/research/fabric_planet/cargo_range.gd",
+      "scripts/research/fabric_planet/cargo_range.tscn",
+      "scripts/research/fabric_planet/cargo_spill.gd",
+      "scripts/research/fabric_planet/lamp_stage.gd",
+      "tests/research/fabric_planet/cargo_spill_test.gd",
+      "tests/research/fabric_planet/cargo_test.gd"
     ]
   }
 }

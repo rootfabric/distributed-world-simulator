@@ -1,0 +1,5 @@
+Godot Engine v4.7.1.stable.double.custom_build.a13da4feb (2026-07-13 21:00:28 UTC) - https://godotengine.org
+
+wheel at -5.99999999538979 15.126915967967 hit 13 distance=3.53338196773211 wheels=[8, 10, 13, 15]
+wheel at -5.99999999538979 13.386915967967 hit 8 distance=3.90008515011002 wheels=[8, 10, 13, 15]
+WHEEL_AIM PASS [13, 8]

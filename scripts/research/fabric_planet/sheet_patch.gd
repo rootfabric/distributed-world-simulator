@@ -2,6 +2,7 @@ extends RefCounted
 ## One local render/collision resource. Coordinates stay in the panel frame.
 var origin: Vector2i
 var model := MeshInstance3D.new()
+var physical := false
 var collider := CollisionShape3D.new()
 var lines := MeshInstance3D.new()
 var mirror: MeshInstance3D
@@ -14,9 +15,10 @@ var chipped := 0.0
 var revisions := 0
 
 
-func _init(body: StaticBody3D,at: Vector2i,paint: ShaderMaterial) -> void:
+func _init(body: Node3D,at: Vector2i,paint: ShaderMaterial) -> void:
 	origin = at
 	model.material_override = paint
+	physical = body is CollisionObject3D
 	body.add_child(model)
 	body.add_child(collider)
 	body.add_child(lines)
@@ -64,6 +66,8 @@ func publish(points: PackedVector3Array,normals: PackedVector3Array,colors: Pack
 		collider.shape = null
 		return
 	bounds = model.mesh.get_aabb().grow(0.0001)
+	if not physical:
+		return
 	var shape := ConcavePolygonShape3D.new()
 	shape.backface_collision = true
 	shape.set_faces(faces)
