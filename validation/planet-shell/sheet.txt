@@ -1,0 +1,16 @@
+Godot Engine v4.7.1.stable.double.custom_build.a13da4feb (2026-07-13 21:00:28 UTC) - https://godotengine.org
+
+light 0 hits=1 peak_mm=41.46 lost_kg=0.0 bake_us=1210
+light 1 hits=1 peak_mm=0.0 lost_kg=0.0 bake_us=4
+medium 0 hits=1 peak_mm=141.05 lost_kg=0.0 bake_us=2001
+medium 1 hits=1 peak_mm=71.4 lost_kg=0.0 bake_us=1193
+repeat 0 hits=4 peak_mm=374.22 lost_kg=2.8332 bake_us=2559
+repeat 1 hits=4 peak_mm=159.38 lost_kg=0.0 bake_us=1325
+tear 0 hit=4
+tear 1 hit=7
+heavy 0 hits=1 peak_mm=491.62 lost_kg=35.5331 bake_us=3883
+heavy 1 hits=1 peak_mm=407.5 lost_kg=25.3163 bake_us=4235
+compact 0 hits=1 peak_mm=232.61 lost_kg=4.3679 bake_us=1153
+compact 1 hits=1 peak_mm=264.95 lost_kg=3.768 bake_us=974
+demo {"auto":false,"busy":false,"debug":false,"fired":14,"misses":0,"panels":[{"bakes":7,"depth":0.477086340331006,"hits":7,"lost":351,"rebuilt":65,"tiles":5},{"bakes":7,"depth":0.389185711449917,"hits":7,"lost":247,"rebuilt":65,"tiles":6}],"peak":2,"shots":14,"stage":8,"tool":6,"total":633.8304,"visits":479}
+SHEET_TEST checks 61 idle_visits 0 errors 0

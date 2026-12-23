@@ -1,0 +1,85 @@
+{
+  "head": "8930e847ee6f72b5fd83ab65708e848b6eaa9bc3",
+  "runs": [
+    {
+      "file": "trial1.txt",
+      "exit": 0,
+      "command": "GODOT_BIN --headless --fixed-fps 60 --path . --quit-after 50000 --log-file artifacts/ev/trial1.log --script res://tests/research/fabric_planet/ev_test.gd",
+      "BREAKPOINT_RUNTIME_DISABLED": 1
+    },
+    {
+      "file": "trial2.txt",
+      "exit": 0,
+      "command": "GODOT_BIN --headless --fixed-fps 60 --path . --quit-after 50000 --log-file artifacts/ev/trial2.log --script res://tests/research/fabric_planet/ev_test.gd",
+      "BREAKPOINT_RUNTIME_DISABLED": 1
+    },
+    {
+      "file": "trial3.txt",
+      "exit": 0,
+      "command": "GODOT_BIN --headless --fixed-fps 60 --path . --quit-after 50000 --log-file artifacts/ev/trial3.log --script res://tests/research/fabric_planet/ev_test.gd",
+      "BREAKPOINT_RUNTIME_DISABLED": 1
+    },
+    {
+      "file": "mcp.txt",
+      "exit": 0,
+      "command": "node artifacts/ev/mcp.cjs",
+      "port": 9524
+    },
+    {
+      "file": "salvo.txt",
+      "exit": 0,
+      "command": "GODOT_BIN --headless --fixed-fps 60 --path . --quit-after 50000 --log-file artifacts/ev/salvo.log --script res://tests/research/fabric_planet/salvo_test.gd",
+      "BREAKPOINT_RUNTIME_DISABLED": 1
+    },
+    {
+      "file": "crash_material.txt",
+      "exit": 0,
+      "command": "GODOT_BIN --headless --fixed-fps 60 --path . --quit-after 50000 --log-file artifacts/ev/crash_material.log --script res://tests/research/fabric_planet/crash_material_test.gd",
+      "BREAKPOINT_RUNTIME_DISABLED": 1
+    },
+    {
+      "file": "crash_layers.txt",
+      "exit": 0,
+      "command": "GODOT_BIN --headless --fixed-fps 60 --path . --quit-after 50000 --log-file artifacts/ev/crash_layers.log --script res://tests/research/fabric_planet/crash_layers_test.gd",
+      "BREAKPOINT_RUNTIME_DISABLED": 1
+    },
+    {
+      "file": "crash_payload.txt",
+      "exit": 0,
+      "command": "GODOT_BIN --headless --fixed-fps 60 --path . --quit-after 50000 --log-file artifacts/ev/crash_payload.log --script res://tests/research/fabric_planet/crash_payload_test.gd",
+      "BREAKPOINT_RUNTIME_DISABLED": 1
+    },
+    {
+      "file": "fracture.txt",
+      "exit": 0,
+      "command": "GODOT_BIN --headless --fixed-fps 60 --path . --quit-after 50000 --log-file artifacts/ev/fracture.log --script res://tests/research/fabric_planet/fracture_test.gd",
+      "BREAKPOINT_RUNTIME_DISABLED": 1
+    },
+    {
+      "file": "sheet.txt",
+      "exit": 0,
+      "command": "GODOT_BIN --headless --fixed-fps 60 --path . --quit-after 50000 --log-file artifacts/ev/sheet.log --script res://tests/research/fabric_planet/sheet_test.gd",
+      "BREAKPOINT_RUNTIME_DISABLED": 1
+    }
+  ],
+  "sha256": {
+    "trial1.txt": "5fa5138f1772c41ea316b26f0a3dacc72fc52b6c0d3c239f62d167292a7e297a",
+    "trial2.txt": "d01ead6f2578e21d8421d1c712f8585e67f66bdce132795c3dd175ee1f62bf31",
+    "trial3.txt": "6d0559c9a898ab97f653d4079dcb11fee0dc0874dd7c34c34e6333cdd286df01",
+    "mcp.txt": "dcfc887393548bff2b9ebb9e0628d7db69fd748ef4ab1caf719a4522f54d02b3",
+    "mcp.cjs": "8e5460251cd40b7466a445797ba059e4291bc2b1f284940d26e12df4db0acc85",
+    "salvo.txt": "0fc7b0013de5e3e7ddd18763e195e60fa7da1b4f779e541a2c986fff781d46b4",
+    "crash_material.txt": "75d8faa7dc2f43e72e539cf1c3f397bc8ab27f7cd767a4df4cc5ea90b5971118",
+    "crash_layers.txt": "5f4105d6a877b7806ffcff71b98dd08ce5ca324d1f7784faaf1482bb623e6d57",
+    "crash_payload.txt": "d88edaabd83cafbd6aa19f9b4a1c3ef56f818da1b1aa8ac9f6ab38e4c92219c9",
+    "fracture.txt": "87fcf7fe40c865e3bb29d02c81921c56bc991f970f6f9d98a6b6fdc0a249efb3",
+    "sheet.txt": "fbdaf36023cf267659cec1f960bf95a0e5e1a752d9c7c462b68f341fc6d18d22",
+    "start.png": "b5fe873ad00d5a378bdc96e791f4d0a797e3b64f818f4bda06c80a5c117317ef",
+    "drive.png": "f759d8651c2055b0670cffca88d9057ed9b181cc5d0e47d6f2dee70a95a41ef7",
+    "three.png": "1e5188e3e52c87cb32398861377e991e1c78f61f5e61c8bd83b65258d595456b",
+    "puncture.png": "301f66f3dd23b4dd32f5086cd5f3204b922e4d9250e3a48a765687012d9b5936",
+    "battery.png": "802ce7fc80f175570dc70d743cfbc5fed688063c5e60ad1e26b3b858b53297a2",
+    "heat.png": "fb189866a9f01a82b8de6d83b8c3b4910ee773f45230d97211c3c02360d97687",
+    "demo.png": "6d5cf9416ebbf484af371ff90e388c93f7512c71c257aa8554ce91162d75c0f4"
+  }
+}

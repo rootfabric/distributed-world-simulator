@@ -1,0 +1,44 @@
+{
+  "before_resume.txt": {
+    "subject": "9393624a3",
+    "exit": 1,
+    "sha256": "bcc0b109dc51bb55e28619f4cbb50cf1869b62feb8334d19440970bde4b6d686",
+    "command": "GODOT_BIN --headless --fixed-fps 60 --path . --quit-after 5500 --log-file artifacts/sedan/before_resume.log --script res://tests/research/fabric_planet/sedan_resume_test.gd"
+  },
+  "fix_sedan_resume.txt": {
+    "subject": "d5b04800a6c82a4aa763bd0b892aec16c2534e16",
+    "exit": 0,
+    "sha256": "d3b614b9d4fdeb1b049149b5d808b723946cb4bf1af48364114eed85e15001bb",
+    "command": "GODOT_BIN --headless --fixed-fps 60 --path . --quit-after 50000 --log-file artifacts/sedan/fix_sedan_resume.log --script res://tests/research/fabric_planet/sedan_resume_test.gd"
+  },
+  "fix_sedan_drive.txt": {
+    "subject": "d5b04800a6c82a4aa763bd0b892aec16c2534e16",
+    "exit": 0,
+    "sha256": "cba1118d1436bb15fd26fb639ea8c380fe03301489056f52a8af4a8e226bc13a",
+    "command": "GODOT_BIN --headless --fixed-fps 60 --path . --quit-after 50000 --log-file artifacts/sedan/fix_sedan_drive.log --script res://tests/research/fabric_planet/sedan_drive_test.gd"
+  },
+  "fix_restore.txt": {
+    "subject": "d5b04800a6c82a4aa763bd0b892aec16c2534e16",
+    "exit": 0,
+    "sha256": "b5c1a3a566a58fa34c8d5d1a54ee5667b8a299395ee929aa75681f0714dc7749",
+    "command": "GODOT_BIN --headless --fixed-fps 60 --path . --quit-after 50000 --log-file artifacts/sedan/fix_restore.log --script res://tests/research/fabric_planet/sedan_drive_test.gd -- --restore"
+  },
+  "fix_sedan_body.txt": {
+    "subject": "d5b04800a6c82a4aa763bd0b892aec16c2534e16",
+    "exit": 0,
+    "sha256": "a20467a38c761dfdebf98bb05cbaae13d42a5ffea96f509c6cb890d37bca7bcd",
+    "command": "GODOT_BIN --headless --fixed-fps 60 --path . --quit-after 50000 --log-file artifacts/sedan/fix_sedan_body.log --script res://tests/research/fabric_planet/sedan_body_test.gd"
+  },
+  "fix_sedan_crash.txt": {
+    "subject": "d5b04800a6c82a4aa763bd0b892aec16c2534e16",
+    "exit": 0,
+    "sha256": "6957891757000023d0c0e7ace5547a60392fc9a4e49301d8e04e48c0db2d502d",
+    "command": "GODOT_BIN --headless --fixed-fps 60 --path . --quit-after 50000 --log-file artifacts/sedan/fix_sedan_crash.log --script res://tests/research/fabric_planet/sedan_crash_test.gd"
+  },
+  "fix_door.txt": {
+    "subject": "d5b04800a6c82a4aa763bd0b892aec16c2534e16",
+    "exit": 0,
+    "sha256": "dd4b458ca426d3dd24a0a4e13728b225f383f47e0b3224429a6efe2d3753bd1c",
+    "command": "GODOT_BIN --headless --fixed-fps 60 --path . --quit-after 50000 --log-file artifacts/sedan/fix_door.log --script res://tests/research/fabric_planet/door_test.gd"
+  }
+}
