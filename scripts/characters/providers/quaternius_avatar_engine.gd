@@ -126,7 +126,7 @@ func _process(delta: float) -> void:
 	if head_suppressed:
 		_visual_yaw = _target_visual_yaw
 	if _model_yaw_root != null:
-		_model_yaw_root.rotation.y = _visual_yaw + model_yaw_offset_rad
+		_model_yaw_root.rotation.y = (0.0 if body_pose.targets.has("kart") else _visual_yaw) + model_yaw_offset_rad
 	if _source_skeleton != null and _target_skeleton != null and _source_skeleton != _target_skeleton:
 		_copy_animation_pose()
 		body_pose.advance(delta, _model_yaw_root, airborne, crouched, get_bone_socket)

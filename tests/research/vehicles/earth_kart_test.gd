@@ -1,0 +1,109 @@
+extends SceneTree
+const Server = preload("res://scripts/research/vehicles/earth_kart_server.gd")
+const Car = Server.Rig
+var failures := 0
+var checks := 0
+
+
+class Session:
+	var _peer_to_player := {"p":"a","q":"b"}
+	var _peer_to_session := {"p":"aa","q":"bb"}
+	var _service = self
+	var messages := []
+	const RealtimeChannelPolicy = preload("res://scripts/network/realtime/realtime_channel_policy.gd")
+	const Frame = preload("res://scripts/network/transports/v2/protocol_frame_v2.gd")
+	var _last_error_code := ""
+	func _send_on_channel(_peer,_kind,data,channel,delivery):
+		var frame := Frame.create("frame/test/1","transport-session/test/1",1,channel,delivery,"planet_simulator.kart",data)
+		var valid := Frame.validate(frame)
+		if not valid.success:
+			print(Frame.UtilsScript.canonicalize(data))
+			_last_error_code = valid.error_code
+		return valid.success
+
+	func get_player(who):
+		return {"connected":true,"transport_session_id":who+who}
+
+	func _is_peer_compatible(_p,_s):
+		return true
+
+	func _send(_peer,_kind,p):
+		messages.append(p)
+
+
+func check(ok: bool,label: String) -> void:
+	checks += 1
+	if not ok:
+		print("FAIL ",label)
+		failures += 1
+
+
+func _initialize() -> void:
+	call_deferred("run")
+
+
+func run() -> void:
+	var auth := Server.new()
+	root.add_child(auth)
+	var host := Session.new()
+	auth.start(host)
+	var car := auth.rig
+	var other := Car.new()
+	root.add_child(other)
+	check(car.bodies.size()==1 and car.rebuilds==1 and car.usable(),"compiled")
+	for i in 1000:
+		car.step(4)
+	check(not car.is_physics_processing() and car.steps==0 and car.state==Car.START,"idle")
+	auth.driver = "a"
+	auth.session = "aa"
+	auth.tick = 60
+	auth.epoch = 12
+	var payload := {"type":"KART_DRIVE","epoch":12,"keys":[5,5,5],"seq":3,"x":999,"z":-999,"h":1,"s":20}
+	auth.receive("q","bb",payload)
+	auth.receive("p","old",payload)
+	check(auth.seq==0 and car.steps==0,"non owner")
+	payload.epoch = 10
+	auth.receive("p","aa",payload)
+	check(auth.seq==0,"previous epoch")
+	payload.epoch = 12
+	auth.receive("p","aa",payload)
+	check(auth.seq==3 and auth.corrections==1 and absf(car.state.z-4)<.1,"forged position")
+	auth.receive("p","aa",payload)
+	check(car.steps==3,"duplicate")
+	payload.seq = 70
+	auth.receive("p","aa",payload)
+	check(auth.seq==3,"missing history")
+	payload.seq = 6
+	payload.keys = [5,10,5]
+	auth.receive("p","aa",payload)
+	check(auth.seq==3,"malformed control")
+	payload.keys = [5,5,5,5,5,5]
+	for i in 6:
+		other.step(5)
+	for key in ["x","z","h","s"]:
+		payload[key] = other.state[key]
+	auth.receive("p","aa",payload)
+	check(auth.seq==6 and auth.corrections==1 and car.state==other.state,"overlap")
+	check(car.state.q==Car.START.q-1440 and car.state.w==14400 and car.model.stores[car.model.battery].joules==car.state.q,"charge")
+	# A shot hits the front left motor-wheel assembly. Replay material coordinates
+	# on a second instance as on a newly joined client.
+	car.show_state(car.state)
+	var s := Car.pose(car.state)
+	var h := car.pick(s*Vector3(.87,.435,-3),s.basis.z)
+	check(h and h.id==car.model.ids.wheel_front_l,"ray")
+	var event := {"i":h.id,"p":Car.pack(h.point),"n":Car.pack(h.normal),"j":67600,"t":h.rubber}
+	for i in 3:
+		car.fracture(event)
+		other.fracture(event)
+		if car.bodies.size()>1:
+			break
+	check(car.bodies.size()>1 and car.model.graph.broken>0,"fracture")
+	check(car.model.owner==other.model.owner and car.model.graph.broken==other.model.graph.broken,"topology")
+	print("groups=",car.bodies.size()," breaks=",car.model.graph.broken," wheels=",car.model.wheels_live.size())
+	auth.send("p",true)
+	check(host._last_error_code=="","reliable protocol")
+	host._service = null
+	auth.free()
+	other.free()
+	print("EARTH_KART checks=",checks," failures=",failures)
+	quit(int(failures>0))
