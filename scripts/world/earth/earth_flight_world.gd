@@ -4,6 +4,7 @@ extends "res://scripts/world/earth/procedural_earth_world.gd"
 # Camera-relative rendering keeps local offsets precise anywhere on the planet.
 # Only the render mesh and its sky follow the active camera (including free flight).
 const Elevation = preload("res://scripts/research/earth_flight/elevation.gd")
+const Precipitation = preload("precipitation.gd")
 const LATITUDE := 46.61796054129612
 const LONGITUDE := 8.038282105516958
 const SITE_Z_M := -60.0
@@ -14,6 +15,8 @@ var render_enabled := true
 var _surface
 var _sky_environment: Environment
 var _solar_direction: Vector3
+var conditions := {}
+var _precipitation: Precipitation
 var _dig_anchor: Transform3D
 var _dig_material: ShaderMaterial
 
@@ -36,6 +39,10 @@ func setup(
 	surface_east = _make_east(surface_center_direction)
 	surface_north = surface_center_direction.cross(surface_east)
 	var site := surface_center_direction * (planet_radius_m + SITE_ELEVATION_M) - surface_north * SITE_Z_M
+	pipeline = EarthRulePipelineScript.new()
+	if not pipeline.setup():
+		return false
+	_solar_direction = (surface_east * 0.67 + surface_center_direction * 0.92 - surface_north * 0.32).normalized()
 	_surface = load("res://scripts/research/earth_flight/surface.gd").new() if render_enabled else Elevation.new()
 	_surface.name = "EarthFlight"
 	add_child(_surface)
@@ -58,12 +65,13 @@ func setup(
 
 func _setup_renderer() -> void:
 	_sky_environment = Environment.new()
-	_solar_direction = (surface_east * 0.67 + surface_center_direction * 0.92 - surface_north * 0.32).normalized()
 	_sky_environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	_sky_environment.ambient_light_color = Color(0.68, 0.75, 0.86)
 	_sky_environment.ambient_light_energy = 0.54
 	_sky_environment.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
 	_surface.setup(_sky_environment, false)
+	_precipitation = Precipitation.new()
+	_surface.add_child(_precipitation)
 	if OS.get_environment("DWS_EARTH_MVP") == "1":
 		_sky_environment.sky.sky_material.set_shader_parameter("moon_map",load("res://assets/lunar_flight/moon.jpg"))
 	earth_light = _surface.sun
@@ -106,7 +114,7 @@ func _project_dig_surface(absolute_eye: Vector3, frame: Basis) -> void:
 		material.set_shader_parameter("chart_tile", Vector3i(tile))
 		material.set_shader_parameter("chart_eye", residual)
 		material.set_shader_parameter("chart_frame", inverse * frame)
-	for key in [&"frame", &"eye", &"base", &"sunward", &"phase", &"pad_delta",
+	for key in [&"climate_snow", &"frame", &"eye", &"base", &"sunward", &"phase", &"pad_delta",
 			&"center_uv", &"cell", &"fraction", &"patch_origin", &"center0", &"center1", &"center2"]:
 		_dig_material.set_shader_parameter(key, ground.get_shader_parameter(key))
 
@@ -144,9 +152,12 @@ func _process(_delta: float) -> void:
 		var to_site := Site.TURN * anchor.transposed() * frame
 		sky.set_shader_parameter("moon_disc",Vector4(disc.x,disc.y,disc.z,Site.MOON_RADIUS/offset.length()))
 		sky.set_shader_parameter("moon_frame",Site.Chart.SITE * to_site)
-		sky.set_shader_parameter("moon_light",to_site.transposed()*Site.SUN.normalized())
+		sky.set_shader_parameter("moon_light",to_site.transposed() * (Site.Chart.SITE.transposed() * Site.Chart.sunlight(environment_seconds)))
 		sky.set_shader_parameter("pixel_angle",2.*tan(deg_to_rad(camera.fov)*.5)/get_viewport().get_visible_rect().size.y)
-	_surface.update_surface(frame, eye, ground, _solar_direction, phase)
+	var sun := Climate.sunlight(_solar_direction, environment_seconds, Climate.EARTH_DAY_S)
+	conditions = Climate.weather(pipeline.sample_dem(up, ground), sun, environment_seconds)
+	_surface.update_surface(frame, eye, ground, sun, phase, conditions)
+	_precipitation.show_weather(conditions.weather if eye >= 0.0 and eye < 500.0 else "none")
 	if _dig_material != null:
 		_project_dig_surface(absolute_eye, frame)
 
@@ -176,14 +187,13 @@ func find_biome_direction(_biome_name: String) -> Vector3:
 
 
 func get_biome_name_at(direction: Vector3) -> String:
-	var height := get_surface_height(direction)
-	if height <= 0.0:
-		return "ocean"
-	return "mountains" if height >= 1800.0 else "grassland"
+	return pipeline.biome_name(get_surface_state(direction).biome_code)
 
 
 func get_surface_state(direction: Vector3, _lod_level: int = 0) -> Dictionary:
-	return {"elevation_m": get_surface_height(direction)}
+	var up := direction.normalized()
+	var sun := Climate.sunlight(_solar_direction, environment_seconds, Climate.EARTH_DAY_S)
+	return Climate.weather(pipeline.sample_dem(up, get_surface_height(up)), sun, environment_seconds)
 
 
 func reload_rules() -> bool:

@@ -16,7 +16,7 @@ func get_requires() -> Array[String]:
 		"base_elevation_m",
 		"mountain_mask",
 		"rockiness",
-		"temperature_c",
+		"mean_temperature_c",
 		"moisture",
 		"polar_mask",
 		"aridity",
@@ -39,7 +39,7 @@ func apply(state: Dictionary) -> void:
 	var elevation: float = float(state["base_elevation_m"])
 	var mountain_mask: float = float(state["mountain_mask"])
 	var rockiness: float = float(state["rockiness"])
-	var temperature: float = float(state["temperature_c"])
+	var temperature: float = float(state["mean_temperature_c"])
 	var moisture: float = float(state["moisture"])
 	var polar_mask: float = float(state["polar_mask"])
 	var aridity: float = float(state["aridity"])
@@ -50,8 +50,8 @@ func apply(state: Dictionary) -> void:
 		float(get_parameter("snow_full_m", 4700.0)),
 		elevation
 	)
-	var cold_snow: float = 1.0 - smoothstep(-12.0, 2.0, temperature)
-	var snow_mask: float = clampf(maxf(altitude_snow, cold_snow * polar_mask), 0.0, 1.0)
+	var cold_snow := (1.0 - smoothstep(-7.0, 2.0, temperature)) * lerpf(0.55, 1.0, moisture)
+	var snow_mask := maxf(altitude_snow, cold_snow) if water_kind == 0 else 0.0
 
 	var biome_code: int = BIOME_GRASSLAND
 	if water_kind == 1:
@@ -60,7 +60,7 @@ func apply(state: Dictionary) -> void:
 		biome_code = BIOME_INLAND_WATER
 	elif (
 		polar_mask > float(get_parameter("tundra_polar_threshold", 0.48))
-		or temperature < float(get_parameter("tundra_temperature_c", -5.0))
+		or temperature < float(get_parameter("tundra_temperature_c", 0.0))
 	):
 		biome_code = BIOME_TUNDRA
 	elif (

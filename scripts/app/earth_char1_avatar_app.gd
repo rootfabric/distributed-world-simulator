@@ -906,6 +906,11 @@ func _dig_status(_args: Array[String]) -> Dictionary:
 		"tiles":soil.field.cuts.size(), "last":soil.last, "feedback":_dig_feedback,
 		"ground":soil.height(pos.x,pos.y,_mvp_local_vertical_offset_m), "local_y":_mvp_local_vertical_offset_m, "peers":peers,
 		"pitch":_body_pose.pitch}
+	var climate := _camera_climate()
+	if not climate.is_empty():
+		report["environment"] = {"temperature_c":climate.temperature_c,
+			"weather":climate.weather, "snow_mask":climate.snow_mask,
+			"seconds":earth_world.environment_seconds}
 	if _on_moon():
 		report["body"] = "moon"
 		report["pages"] = ceili(float(soil.revision)/32.)
@@ -1302,6 +1307,11 @@ func _command_char2_remote_visual(_arguments: Array[String]) -> Dictionary:
 
 func _on_m3_replica_updated(snapshot: Dictionary) -> void:
 	super._on_m3_replica_updated(snapshot)
+	if _mvp_free_camera and earth_world != null and snapshot.has("server_tick"):
+		# M3 fixed rate. Both views follow the same snapshot even after a teleport.
+		earth_world.environment_seconds = maxf(0.0, float(snapshot.server_tick) / 60.0)
+		if _moon_view != null:
+			_moon_view.environment_seconds = earth_world.environment_seconds
 	if (
 		char1_avatar_presentation == null
 		or m3_multiplayer_client_runtime == null
@@ -1691,6 +1701,12 @@ func _observer_distance(camera: Camera3D) -> float:
 	return points[0].distance_to(points[2])
 
 
+func _camera_climate() -> Dictionary:
+	if _seeing_moon():
+		return _moon_view.conditions if _moon_view != null else {}
+	return earth_world.conditions
+
+
 func _refresh_range_hud() -> void:
 	var client = m3_multiplayer_client_runtime
 	if client == null:
@@ -1751,6 +1767,7 @@ func _refresh_range_hud() -> void:
 	_range_hud.magnification = _zoom
 	_range_hud.lunar = _seeing_moon()
 	_range_hud.player_moon = _on_moon()
+	_range_hud.show_climate(_camera_climate())
 	_range_hud.operator = _is_operator()
 	_range_hud.refresh(client.get_local_player_id(), seam, peer_text, item,
 		_mvp_spectator_enabled, _observer_distance(camera) if _mvp_spectator_enabled else 0.,

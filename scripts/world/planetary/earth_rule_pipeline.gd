@@ -9,6 +9,7 @@ const INITIAL_FIELDS := [
 ]
 
 var rules: Array = []
+var _environment_rules: Array = []
 var validation_errors: Array[String] = []
 var seed: int = 0
 var sample_count: int = 0
@@ -21,6 +22,7 @@ var batch_started_sample_count: int = 0
 
 func setup(config_path: String = CONFIG_PATH) -> bool:
 	rules.clear()
+	_environment_rules.clear()
 	validation_errors.clear()
 	var config: Dictionary = _load_json(config_path)
 	if config.is_empty():
@@ -47,6 +49,8 @@ func setup(config_path: String = CONFIG_PATH) -> bool:
 		var rule = rule_script.new()
 		rule.setup(descriptor, seed)
 		rules.append(rule)
+		if rule.get_rule_id() in ["climate", "biomes"]:
+			_environment_rules.append(rule)
 	_validate_contracts()
 	return validation_errors.is_empty()
 
@@ -63,6 +67,25 @@ func sample(direction_value: Vector3, lod_level: int = 0) -> Dictionary:
 		if lod_level <= rule.get_lod_max():
 			rule.apply(state)
 	sample_count += 1
+	return state
+
+
+# Earth MVP supplies its own DEM. Never substitute the procedural height,
+# coasts or generated rivers for the terrain that the player stands on.
+func sample_dem(up: Vector3, height: float) -> Dictionary:
+	var land := 1.0 if height > 0.0 else 0.0
+	var mountain := smoothstep(900.0, 3300.0, height)
+	var state := {
+		"direction": up, "latitude_rad": asin(clampf(up.y, -1.0, 1.0)),
+		"longitude_rad": atan2(-up.z, up.x),
+		"base_elevation_m": height, "elevation_m": height,
+		"land_mask": land, "sea_mask": 1.0 - land, "water_kind": 0 if height > 0.0 else 1,
+		"continentalness": smoothstep(0.0, 1800.0, height),
+		"mountain_mask": mountain, "rockiness": mountain,
+		"lake_mask": 0.0, "river_mask": 0.0,
+	}
+	for rule in _environment_rules:
+		rule.apply(state)
 	return state
 
 

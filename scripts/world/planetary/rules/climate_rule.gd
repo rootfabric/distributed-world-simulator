@@ -1,11 +1,21 @@
 extends "res://scripts/world/planetary/rules/earth_rule_base.gd"
 
+const Climate = preload("res://scripts/world/planetary/surface_climate.gd")
+var means: PackedFloat64Array
 var temperature_noise := FastNoiseLite.new()
 var moisture_noise := FastNoiseLite.new()
 var rain_shadow_noise := FastNoiseLite.new()
 
 
 func configure() -> void:
+	means = PackedFloat64Array(get_parameter("mean_c_by_15_deg", []))
+	if means.size() != 7:
+		# Retain the previous endpoint settings for older rule packs.
+		means.clear()
+		for i in 7:
+			means.append(lerpf(float(get_parameter("equator_temperature_c", 31.0)),
+				float(get_parameter("pole_temperature_c", -31.0)),
+				pow(i / 6.0, float(get_parameter("latitude_exponent", 1.25)))))
 	temperature_noise.seed = world_seed + 307
 	temperature_noise.frequency = 1.0
 	temperature_noise.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
@@ -41,6 +51,8 @@ func get_requires() -> Array[String]:
 func get_writes() -> Array[String]:
 	return [
 		"temperature_c",
+		"mean_temperature_c",
+		"daily_amplitude_c",
 		"moisture",
 		"polar_mask",
 		"aridity",
@@ -62,11 +74,7 @@ func apply(state: Dictionary) -> void:
 		direction.y * 5.0,
 		direction.z * 5.0
 	) * 8.0
-	var temperature: float = lerpf(
-		float(get_parameter("equator_temperature_c", 31.0)),
-		float(get_parameter("pole_temperature_c", -31.0)),
-		pow(latitude, float(get_parameter("latitude_exponent", 1.25)))
-	)
+	var temperature := Climate.interpolate(means, state.latitude_rad)
 	temperature -= elevation * float(get_parameter("lapse_rate_c_per_m", 0.0062))
 	temperature += temp_variation
 
@@ -91,7 +99,10 @@ func apply(state: Dictionary) -> void:
 	var heat: float = smoothstep(-6.0, 28.0, temperature)
 	var aridity: float = clampf((1.0 - moisture) * 0.82 + heat * 0.22, 0.0, 1.0)
 
+	# Static samples retain temperature_c for the original generation consumers.
 	state["temperature_c"] = temperature
+	state["mean_temperature_c"] = temperature
+	state["daily_amplitude_c"] = float(get_parameter("daily_amplitude_c", 7.0)) * (1.0 - 0.65 * sea_mask)
 	state["moisture"] = moisture
 	state["polar_mask"] = polar_mask
 	state["aridity"] = aridity
