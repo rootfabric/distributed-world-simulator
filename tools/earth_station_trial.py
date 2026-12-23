@@ -8,7 +8,7 @@ from earth_mvp import GODOT, Session, preflight
 from live2.live2_automation_client import request
 
 
-def run(game):
+def run(game, *, check_fleet=False):
     def call(role, method, **params):
         reply = request(game.ports[role], game.token, method, params, 10)
         assert reply.get("ok"), (role, method, reply.get("error_code"))
@@ -66,6 +66,12 @@ def run(game):
         rows = grip(role)["items"]
         print(role, [rows[k]["mm"] for k in table], flush=True)
         assert all(.83 < rows[key]["height_m"] < 1.04 for key in table)
+    if check_fleet:
+        for role in "ab":
+            fleet = command("earth.kart", role)["details"]["fleet"]
+            vehicles = sorted(car["vehicle"] for car in fleet)
+            assert vehicles == ["earth/buggy/1", "earth/buggy/2"], (role, vehicles)
+            steps.append([role, vehicles])
     aim(0, .8, -3.2)
     capture("station")
     aim(-2.45, .4, -1.6)

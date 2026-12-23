@@ -233,32 +233,43 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--godot", default=GODOT)
     parser.add_argument("--test", action="store_true")
-    parser.add_argument("--duel", action="store_true")
-    parser.add_argument("--test-duel", action="store_true")
+    vehicles = parser.add_mutually_exclusive_group()
+    vehicles.add_argument("--on-foot", action="store_true", help="start Earth without vehicles")
+    vehicles.add_argument("--duel", action="store_true", help="two buggies (default)")
     parser.add_argument("--kart-start", nargs=2, type=float, metavar=("LAT","LON"))
-    parser.add_argument("--kart", action="store_true")
-    parser.add_argument("--test-kart", action="store_true")
+    vehicles.add_argument("--kart", action="store_true")
     parser.add_argument("--kart-delay-ms", type=int, default=0)
     parser.add_argument("--kart-drop", type=int, default=0)
-    parser.add_argument("--test-houses", action="store_true")
-    parser.add_argument("--test-dig", action="store_true")
-    parser.add_argument("--test-hill", action="store_true")
-    parser.add_argument("--test-support", action="store_true")
-    parser.add_argument("--station", choices=("deep","far","return","boundary","slope"))
-    parser.add_argument("--test-fabric", action="store_true")
-    parser.add_argument("--test-teleport", action="store_true")
-    parser.add_argument("--test-reset", action="store_true")
-    parser.add_argument("--test-probe", action="store_true")
-    parser.add_argument("--test-border", action="store_true")
-    parser.add_argument("--test-towers", action="store_true")
+    trials = parser.add_mutually_exclusive_group()
+    trials.add_argument("--test-station", action="store_true", help="check tables and chests with both buggies")
+    trials.add_argument("--test-houses", action="store_true")
+    trials.add_argument("--test-dig", action="store_true")
+    trials.add_argument("--test-hill", action="store_true")
+    trials.add_argument("--test-support", action="store_true")
+    trials.add_argument("--test-duel", action="store_true")
+    trials.add_argument("--test-kart", action="store_true")
+    trials.add_argument("--station", choices=("deep","far","return","boundary","slope"))
+    trials.add_argument("--test-fabric", action="store_true")
+    trials.add_argument("--test-teleport", action="store_true")
+    trials.add_argument("--test-reset", action="store_true")
+    trials.add_argument("--test-probe", action="store_true")
+    trials.add_argument("--test-border", action="store_true")
+    trials.add_argument("--test-towers", action="store_true")
     args = parser.parse_args()
-    duel = args.duel or args.test_duel
+    # World probes set their own player spawn, which takes lower priority than duel spawn.
+    if (args.test_kart and (args.duel or args.on_foot)) or (args.test_duel and (args.kart or args.on_foot)):
+        parser.error("vehicle test and selected vehicle mode disagree")
+    single = args.kart or args.test_kart
+    duel = not (single or args.on_foot or args.station)
+    if args.station and args.duel:
+        parser.error("--station requires the world probe spawn")
+    if args.test_station and (not duel or args.kart_start):
+        parser.error("--test-station requires the default two buggies at the range")
     if args.kart_start and (not duel or not -89.99 <= args.kart_start[0] <= 89.99 or not -180 <= args.kart_start[1] <= 180):
-        parser.error("--kart-start needs --duel and a valid surface latitude/longitude away from the exact poles")
+        parser.error("--kart-start needs two buggies and a valid surface latitude/longitude away from the exact poles")
     os.environ["DWS_DUEL"] = "1" if duel else "0"
-    args.kart = args.kart or duel
-    args.test = args.test or args.test_duel
-    os.environ["DWS_EARTH_KART"] = "1" if args.kart or args.test_kart else "0"
+    os.environ["DWS_EARTH_KART"] = "1" if single or duel else "0"
+    args.test = args.test or args.test_duel or args.test_station
     os.environ["DWS_KART_DELAY"] = str(max(0, min(240, args.kart_delay_ms)))
     os.environ["DWS_KART_DROP"] = str(max(0, args.kart_drop))
     args.test = args.test or args.test_kart
@@ -282,7 +293,10 @@ def main():
             from earth_world_trial import prepare
             prepare(game)
         game.boot()
-        if args.test:
+        if args.test_station:
+            from earth_station_trial import run
+            run(game, check_fleet=True)
+        elif args.test:
             from earth_mvp_trial import run
             run(game, args.test_houses, args.test_dig, args.test_support, args.test_fabric, args.test_probe, args.test_reset, args.test_teleport)
         else:
