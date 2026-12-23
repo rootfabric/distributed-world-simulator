@@ -7,7 +7,38 @@ const INTERVAL := 650
 const REACH := 3.4
 signal rebuilt(tiles: Dictionary)
 signal excavated(center: Vector3, radius: float)
+const Hill = preload("hill/hill_field.gd")
 var field := Field.new()
+var hill: Hill
+var hill_hash := ""
+
+
+func install_hill(source: Hill) -> void:
+	hill = source
+	field.hill = source
+	var dirty := {}
+	for x in range(Hill.LOW.x,Hill.HIGH.x):
+		for z in range(Hill.LOW.z,Hill.HIGH.z):
+			# Keep all columns crossing the pad and the crown, including
+			# empty floor cells which replace the original flat collider.
+			var crown := x > Hill.LOW.x and x < Hill.HIGH.x-1 and z > Hill.LOW.z and z < Hill.HIGH.z-1
+			for y in range(-1,6 if crown else 1):
+				dirty[Vector3i(x,y,z)] = true
+	for q in source.changes:
+		source._mark(q,dirty)
+	_rebuild(dirty)
+
+
+func update_hill(source: Hill, dirty: Dictionary) -> void:
+	hill = source
+	field.hill = source
+	_rebuild(dirty)
+
+
+func is_hill_tile(k: Vector3i) -> bool:
+	return hill != null and k.x >= Hill.LOW.x and k.x < Hill.HIGH.x \
+		and k.z >= Hill.LOW.z and k.z < Hill.HIGH.z and k.y >= Hill.LOW.y and k.y < Hill.HIGH.y
+
 var map = field.map
 var store := Pages.new()
 var sample_region: Callable
@@ -111,14 +142,20 @@ func height(x: float, z: float, at_y := 0.0) -> float:
 
 
 func _rebuild(dirty: Dictionary) -> void:
+	if hill != null:
+		hill.planet_cuts = field.cuts
+	field.clear_cache()
 	var updated := {}
 	for key in dirty:
-		if not field.cuts.has(key):
+		var local := is_hill_tile(key)
+		if not local and not field.cuts.has(key):
 			tiles.erase(key)
 			_digests.erase(key)
 			updated[key] = {}
 			continue
 		var data := SurfaceNet.new().build(field,key)
+		if local:
+			data.hill = hill.revision
 		tiles[key] = data
 		updated[key] = data
 		var digest := HashingContext.new()
@@ -133,8 +170,13 @@ func _rebuild(dirty: Dictionary) -> void:
 	var keys := _digests.keys()
 	keys.sort()
 	var hashes := PackedStringArray()
+	var local_hashes := PackedStringArray()
 	for key in keys:
-		hashes.append(_digests[key])
+		if is_hill_tile(key) and not tiles[key].indices.is_empty():
+			local_hashes.append(_digests[key])
+		if field.cuts.has(key):
+			hashes.append(_digests[key])
+	hill_hash = "".join(local_hashes).sha256_text() if not local_hashes.is_empty() else ""
 	checksum = "".join(hashes).sha256_text() if not hashes.is_empty() else ""
 	rebuilt.emit(updated)
 

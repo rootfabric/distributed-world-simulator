@@ -26,7 +26,12 @@ func setup(world, direction: Vector3, map_direction: Callable) -> void:
 	for i in CORNERS.size():
 		_edge(CORNERS[i], CORNERS[(i + 1) % CORNERS.size()])
 	# First visible from the start, off the line of sight to tools and peers.
-	_sign(_sample.call(Vector2(-17.2, -6.6)), Vector3.BACK, "ПОЛИГОН   B", "Земля за лентой")
+	_sign(_sample.call(Vector2(-20.0, -4.8)), Vector3.BACK, "ПОЛИГОН   B", "Земля за лентой")
+	var hill := preload("hill/hill_field.gd")
+	_sign(Vector3(-10.6,0,-3.8),Vector3.BACK,"←  ОБВАЛЫ","За домом слева   •   15 м")
+	for i in hill.CENTERS.size():
+		_sign(Vector3(hill.CENTERS[i]-2.0,0,-9.55),Vector3.BACK,"%d   %s" % [i+1,hill.TITLES[i]],hill.NAMES[i])
+	_sign(Vector3(-13.3,0,-8.5),Vector3.BACK,"ЛОПАТА","J  засыпка   •   K  трамбовка")
 	var material := StandardMaterial3D.new()
 	material.vertex_color_use_as_albedo = true
 	material.cull_mode = BaseMaterial3D.CULL_DISABLED

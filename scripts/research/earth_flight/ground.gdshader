@@ -14,6 +14,8 @@ uniform sampler2D dig_mask : filter_nearest, repeat_disable;
 uniform bool dig_active = false;
 uniform bool dig_tile = false;
 uniform ivec3 chart_tile;
+uniform vec3 hill_min;
+uniform vec3 hill_max;
 uniform vec3 chart_eye;
 varying float cut_depth;
 uniform mat3 chart_frame;
@@ -163,10 +165,18 @@ vec3 ocean(vec3 ray,vec3 up,float d,vec2 p,float light,float time) {
 
 void fragment() {
 	float d = max(.0001,length(ground));
+	float turf_coverage = 0.;
+	vec3 site = chart_position + vec3(chart_tile)*2.;
+	bool patch_surface = all(greaterThan(site,hill_min)) && all(lessThan(site,hill_max));
 	if (dig_active && d < 512.) {
 		if (dig_tile) {
-			if (!in_cut(chart_position,.29)) discard;
-		} else if (in_cut(chart_position,.085)) discard;
+			if (!patch_surface && !in_cut(chart_position,.29)) discard;
+		} else {
+			// The curved planet and the local net differ by a fraction of a
+			// pixel at grazing angles. Keep one quarter-cell of turf underlap.
+			bool inside = all(greaterThan(site,hill_min+.0625)) && all(lessThan(site,hill_max-.0625));
+			if (inside || in_cut(chart_position,.085)) discard;
+		}
 	} else if (dig_tile) discard;
 	vec3 ray = ground/d;
 	vec3 n = normalize(planet);
@@ -220,7 +230,21 @@ void fragment() {
 	}
 	if (dig_tile) {
 		vec3 stone_position = chart_position + 2.*vec3(chart_tile & ivec3(255));
-		color = excavation(color, stone_position, chart_frame * normal, COLOR);
+		// A roof above an open entrance does not expose a vertical slice of
+		// subsoil across the lawn. Blend only the level, unexcavated floor.
+		float floor_weight = smoothstep(.76,.98,(chart_frame*normal).y)
+			* (1.-smoothstep(.015,.14,abs(site.y)));
+		float mouth = -site.z - 10. + .32*sin(1.3*site.x) + .18*sin(3.7*site.x+site.z);
+		turf_coverage = patch_surface ? floor_weight*(1.-smoothstep(.3,4.2,mouth)) : 0.;
+		color = mix(excavation(color, stone_position, chart_frame * normal, COLOR),color,turf_coverage);
+		if (patch_surface && site.y > 0.) {
+			vec3 w = abs(chart_frame*normal);
+			w /= max(.001,w.x+w.y+w.z);
+			vec3 hard = triplanar(rock,site*.27,w);
+			float face = smoothstep(.08,.76,1.-abs((chart_frame*normal).y));
+			color = mix(color,hard*vec3(.92,.86,.77),.68*face*(1.-smoothstep(.15,.6,cut_depth)));
+			if (COLOR.a > .75) color = mix(color, COLOR.rgb*(.65 + hard.r),.65);
+		}
 	}
 	float diffuse = mix(max(0.,light),max(0.,dot(normal,sunward)),close);
 	float day = smoothstep(-.1,.12,light);
@@ -245,13 +269,18 @@ void fragment() {
 	if (dig_tile) {
 		// Soft local fill in shafts and galleries, fading with distance.
 		float fill = .18+.50*max(0.,dot(normal,-ray));
-		color += vec3(.19,.16,.14)*fill*smoothstep(.08,1.2,cut_depth)/(1.+d*d*.09);
+		color += vec3(.27,.23,.19)*fill*(1.-turf_coverage)*smoothstep(.08,1.2,cut_depth)/(1.+d*d*.09);
 	}
 	color = air(color,ray,d,light,incidence);
 	// Only the nearby part receives projected vegetation shadows.
 	float local_light = (1.-smoothstep(52.,100.,d))*day*.63*(1.-sea);
 	ALBEDO = color*local_light;
 	EMISSION = color*(1.-local_light);
+	if (dig_tile && UV2.x > .01) {
+		vec3 crack_pos = chart_position + vec3(chart_tile)*2.;
+		float line = abs(fract(crack_pos.x*2.1 + crack_pos.z*.35 + sin(crack_pos.z*16.+crack_pos.y*9.)*.075 + sin(crack_pos.y*55.+crack_pos.z*23.)*.04)-.5);
+		ALBEDO *= mix(.08,1.,smoothstep(.005,.012+UV2.x*.095,line));
+	}
 	NORMAL = normalize((VIEW_MATRIX*MODEL_MATRIX*vec4(dig_tile ? chart_frame * normal : normal,0.)).xyz);
 }
 void light() {

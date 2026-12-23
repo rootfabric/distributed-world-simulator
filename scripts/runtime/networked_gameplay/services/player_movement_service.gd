@@ -45,6 +45,10 @@ func _horizontal_step(feet: Vector3, up: Vector3, travel: Vector3, can_step: boo
 		target += up * lift
 	if not _body_fits(target, up):
 		return feet
+	if earth_floor.hill != null and not earth_floor.hill.blocks.is_empty():
+		var gap: float = earth_floor.hill.clearance(target)
+		if gap < 0.32 and gap < earth_floor.hill.clearance(feet):
+			return feet
 	return target
 
 
@@ -62,7 +66,7 @@ func project_excavation(old: Dictionary, next: Dictionary, input: Dictionary, dt
 	var up := local.y
 	var travel := local.x * dx + local.z * dz
 	var moving := travel.length_squared() > 1e-16
-	var edited: bool = earth_floor.revision > 0 and earth_floor.near(feet)
+	var edited: bool = earth_floor.near(feet)
 	var vy := float(old.get("velocity", {}).get("y", 0.0))
 	if not edited:
 		if moving and (absf(prev.x) > 120.0 or absf(prev.z) > 120.0):

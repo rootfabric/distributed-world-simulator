@@ -195,6 +195,7 @@ def main():
     parser.add_argument("--test", action="store_true")
     parser.add_argument("--test-houses", action="store_true")
     parser.add_argument("--test-dig", action="store_true")
+    parser.add_argument("--test-hill", action="store_true")
     parser.add_argument("--test-support", action="store_true")
     parser.add_argument("--station", choices=("deep","far","return","boundary","slope"))
     parser.add_argument("--test-fabric", action="store_true")
@@ -203,13 +204,14 @@ def main():
     parser.add_argument("--test-probe", action="store_true")
     parser.add_argument("--test-towers", action="store_true")
     args = parser.parse_args()
-    args.test = args.test or args.test_towers or args.test_houses or args.test_dig or args.test_support or args.test_fabric or args.test_probe or args.test_reset or args.test_teleport or bool(args.station)
+    args.test = args.test or args.test_towers or args.test_hill or args.test_houses or args.test_dig or args.test_support or args.test_fabric or args.test_probe or args.test_reset or args.test_teleport or bool(args.station)
     os.environ.pop("DWS_EARTH_TEST_START", None)
     preflight(args.godot)
     os.environ["DWS_EARTH_MVP"] = "1"  # inherited by both simulation processes
     game = Session(args.godot, args.test)
     try:
         game.towers = args.test_towers
+        game.hill = args.test_hill
         game.station = args.station
         if game.station:
             from earth_world_trial import prepare
