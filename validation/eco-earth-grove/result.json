@@ -1,0 +1,28 @@
+{
+  "source": "c1929b8151f23ed3fa34b77e6a8cc60d6b624e09",
+  "passed": true,
+  "trial_sha256": "c9da19a7104142035ddd74475e34c408e0af9d571633bcedb6b6b3509407af7c",
+  "clients": {
+    "a": {
+      "layout_log": "EarthGrove seed=64872 plants=[33, 44, 45, 47, 179, 159, 167, 173] layout=a8dbf2268fdeb0d43e182253cef9d696b848eabaed91cac3f183528b2a39128c",
+      "seam_crossings": 20,
+      "seam_roundtrips": 10,
+      "item_graph_checksum": "b68df75409e30c32904e94b0ec652af3ac64890ddbae47e980a514071cc89a28"
+    },
+    "b": {
+      "layout_log": "EarthGrove seed=64872 plants=[33, 44, 45, 47, 179, 159, 167, 173] layout=a8dbf2268fdeb0d43e182253cef9d696b848eabaed91cac3f183528b2a39128c",
+      "seam_crossings": 20,
+      "seam_roundtrips": 10,
+      "item_graph_checksum": "b68df75409e30c32904e94b0ec652af3ac64890ddbae47e980a514071cc89a28"
+    }
+  },
+  "regional_item_events": [
+    "B",
+    "A",
+    "A",
+    "A",
+    "A",
+    "A",
+    "B"
+  ]
+}

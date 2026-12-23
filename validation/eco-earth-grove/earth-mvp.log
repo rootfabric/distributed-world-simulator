@@ -1,0 +1,64 @@
+server 20456
+M3 ready
+a 27884
+a joined
+b 28996
+b joined
+avatars and tools visible
+spawn
+[('region/user1/a', 0, {'x': -4.9999984638749995, 'y': 0.0, 'z': 2.0756524719001135e-06}), ('region/user1/a', 0, {'x': 4.9999984639964765, 'y': 0.0, 'z': 2.0756524719001135e-06})]
+swing {'actor': 'a', 'item': 'tape/102', 'serial': 1.0, 'server_sent_at_ms': 159170.0, 'site': -1.0, 'type': 'EARTH_SWING'}
+cut tape/102
+a pickup shovel
+both see a
+a [[-0.10896382434752871, 'idle', False], [-0.10896382434752871, 'idle', False], [1.8910360956524714, 'run', True], [3.2243693756524716, 'run', True], [6.488069245104442, 'run', True], [8.039799183035374, 'run', True], [8.391035835652469, 'run', True], [9.17007247115765, 'run', True], [10.220045762492003, 'run', True], [11.83600903118696, 'run', True], [13.359232303591165, 'run', True], [14.905565575071364, 'run', True], [16.391035515652494, 'run', True], [17.568772135209564, 'run', True]]
+apart
+[('region/user1/b', 1, {'x': -4.999962603874944, 'y': 0.0, 'z': 23.849096035652543}), ('region/user1/a', 0, {'x': -2.8333345560035252, 'y': 0.0, 'z': 1.95652471900112e-07})]
+shovel across seam
+a drop
+both see ground
+b [[1.95652471900112e-07, 'idle', True], [2.3407803077053506, 'run', True], [4.15242653727495, 'run', True], [5.3171517301677325, 'run', True], [8.619738604407704, 'run', True], [10.994124571190072, 'run', True], [13.149292501074823, 'run', True], [15.365298961065122, 'run', True], [17.723155327212243, 'run', True], [19.631359223892634, 'run', True], [21.627264334993175, 'run', True], [23.832757715652416, 'run', False]]
+outside
+[('region/user1/b', 1, {'x': -4.999962603874944, 'y': 0.0, 'z': 23.849096035652543}), ('region/user1/b', 1, {'x': -2.998839896003523, 'y': 0.0, 'z': 23.832757715652416})]
+b pickup shovel
+both see b
+b give
+both see a
+a give
+both see b
+return
+[('region/user1/b', 1, {'x': -4.999962603874944, 'y': 0.0, 'z': 23.849096035652543}), ('region/user1/a', 2, {'x': -3.0000245360035285, 'y': 0.0, 'z': 15.832758035652386})]
+inside
+[('region/user1/a', 2, {'x': -5.0000008038749275, 'y': 0.0, 'z': 15.860582275652488}), ('region/user1/a', 2, {'x': -3.0000245360035285, 'y': 0.0, 'z': 15.832758035652386})]
+both see carried shovel inside
+a wheel down
+a wheel up
+light speed
+planet speed
+a SPACE
+a CTRL
+a spectator ok
+b wheel down
+b wheel up
+b spectator ok
+opposite
+[('region/user1/a', 4, {'x': -5.000000123874932, 'y': 0.0, 'z': 15.359932255652415}), ('region/user1/b', 3, {'x': -3.0000245360035285, 'y': 0.0, 'z': 24.232758035652505})]
+shovel after simultaneous crossing
+straddling
+[('region/user1/a', 4, {'x': -6.001142083874917, 'y': 0.0, 'z': 19.104272015652413}), ('region/user1/b', 3, {'x': -5.899135296003531, 'y': 0.0, 'z': 21.012053795652456})]
+b give
+both see a
+a give
+both see b
+finish
+[('region/user1/a', 4, {'x': -6.001142083874917, 'y': 0.0, 'z': 19.104272015652413}), ('region/user1/a', 4, {'x': -3.061913680000002, 'y': 0.0, 'z': 16.107036800000007})]
+Round trip 3
+Round trip 4
+Round trip 5
+Round trip 6
+Round trip 7
+Round trip 8
+Round trip 9
+Round trip 10
+repeated
+[('region/user1/a', 20, {'x': -6.001142083874917, 'y': 0.0, 'z': 17.243896683726106}), ('region/user1/a', 20, {'x': -3.061914, 'y': 0.0, 'z': 17.000000369344022})]
