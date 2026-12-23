@@ -1,0 +1,25 @@
+{
+  version: '4.7.1.stable.double.custom_build.a13da4feb',
+  raw: {
+    code: 0,
+    stdout: '4.7.1.stable.double.custom_build.a13da4feb\r\n',
+    stderr: '',
+    timedOut: false
+  }
+}
+managed godot-1
+{"message":"Одинаковый старт   •   1000 шт. в каждом ящике.     1 / 2 / 3   выбрать     E   открыть     D   сравнить","opened":false,"revision":0,"selected":0,"size":0,"sorted":false,"tilted":false,"units":1000}
+{"active":42,"broken":true,"groups":36,"kg":32.134,"released":1000,"settled":false,"taken":0,"total":1000}
+{"active":0,"broken":true,"groups":36,"kg":32.134,"released":1000,"settled":true,"taken":0,"total":1000}
+{"active":0,"broken":true,"groups":36,"kg":32.134,"released":1000,"settled":true,"taken":0,"total":1000}
+{"active":11,"broken":true,"groups":35,"kg":32.134,"released":1000,"settled":false,"taken":1,"total":1000}
+{"active":3,"broken":true,"groups":0,"kg":32.134,"released":1000,"settled":false,"taken":1000,"total":1000}
+{"message":"Пустой ящик А. Собранные вещи в рюкзаке, содержимое Б и В сохранено.","opened":true,"revision":1,"selected":0,"size":0,"sorted":false,"tilted":false,"units":0}
+{"message":"Одинаковый старт   •   1000 шт. в каждом ящике.     1 / 2 / 3   выбрать     E   открыть     D   сравнить","opened":false,"revision":0,"selected":0,"size":0,"sorted":false,"tilted":false,"units":1000}
+{"message":"Выберите предмет. Перенос по одной вещи или всей группой с Shift.","opened":true,"revision":0,"selected":0,"size":0,"sorted":false,"tilted":false,"units":1000}
+{"message":"Доска   × 1    →    А   /   Объём     •     масса ящика 38.534 кг","opened":true,"revision":1,"selected":0,"size":0,"sorted":false,"tilted":false,"units":1001}
+{"active":43,"broken":true,"groups":37,"kg":34.534,"released":1001,"settled":false,"taken":0,"total":1001}
+{"message":"Одинаковый старт   •   0 шт. в каждом ящике.     1 / 2 / 3   выбрать     E   открыть     D   сравнить","opened":false,"revision":0,"selected":0,"size":0,"sorted":false,"tilted":false,"units":0}
+{"active":0,"broken":true,"groups":0,"kg":0,"released":0,"settled":true,"taken":0,"total":0}
+INPUT_DONE
+errors []

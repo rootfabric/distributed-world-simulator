@@ -1,5 +1,7 @@
 # План переработки интерфейса инвентаря PlanetSimulator
 
+Связанные исследования FABRIC собраны в [сводке по инвентарям, размещению и разрушению](../network/PLANET_FABRIC_INVENTORY_RU.md). Базовый режим хранения для этих опытов — А, общий объём.
+
 Дата: 27 июля 2026 года
 Базовый checkpoint: `v16.3.0-r2-inventory-ux`
 Тип этапа: завершённый presentation scope, объединённый в `v16.4.1-foundation-inventory-merge`

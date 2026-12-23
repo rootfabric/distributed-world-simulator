@@ -1,0 +1,24 @@
+{
+  version: '4.7.1.stable.double.custom_build.a13da4feb',
+  raw: {
+    code: 0,
+    stdout: '4.7.1.stable.double.custom_build.a13da4feb\r\n',
+    stderr: '',
+    timedOut: false
+  }
+}
+managed godot-1
+{"message":"Одинаковый старт   •   1000 шт. в каждом ящике.     1 / 2 / 3   выбрать     E   открыть     D   сравнить","opened":false,"revision":0,"selected":0,"size":0,"sorted":false,"tilted":false,"units":1000}
+{"message":"Выберите предмет. Перенос по одной вещи или всей группой с Shift.","opened":true,"revision":0,"selected":0,"size":0,"sorted":false,"tilted":false,"units":1000}
+{"message":"Доска   × 1    →    А   /   Объём     •     масса ящика 38.534 кг","opened":true,"revision":1,"selected":0,"size":0,"sorted":false,"tilted":false,"units":1001}
+{"message":"Доска   × 1    →    рюкзак     •     масса ящика 36.134 кг","opened":true,"revision":2,"selected":0,"size":0,"sorted":false,"tilted":false,"units":1000}
+{"message":"Б   /   Сетка 5 см     •     Каждая вещь занимает ячейки","opened":true,"revision":0,"selected":1,"size":0,"sorted":false,"tilted":false,"units":1000}
+{"message":"Отказ   •   Доска не помещается по осям или нет опоры.   Состав сохранён.","opened":true,"revision":0,"selected":1,"size":0,"sorted":false,"tilted":false,"units":1000}
+{"message":"Ящик изменён, вещи уложены заново. Вместимость 300 л.","opened":true,"revision":1,"selected":1,"size":1,"sorted":false,"tilted":false,"units":1000}
+{"message":"Доска   × 1    →    Б   /   Сетка 5 см     •     масса ящика 38.534 кг","opened":true,"revision":2,"selected":1,"size":1,"sorted":false,"tilted":false,"units":1001}
+{"message":"Список по объёму одной вещи","opened":true,"revision":2,"selected":1,"size":1,"sorted":true,"tilted":false,"units":1001}
+{"message":"Наклон 18°   •   красная метка — проекция центра масс на фасад. Груз зафиксирован.","opened":true,"revision":0,"selected":2,"size":0,"sorted":true,"tilted":true,"units":1000}
+{"message":"Крышка закрыта. Внутренние модели удалены.","opened":false,"revision":0,"selected":2,"size":0,"sorted":true,"tilted":true,"units":1000}
+{"message":"Одинаковый старт   •   0 шт. в каждом ящике.     1 / 2 / 3   выбрать     E   открыть     D   сравнить","opened":false,"revision":0,"selected":0,"size":0,"sorted":false,"tilted":false,"units":0}
+INPUT_DONE
+errors []

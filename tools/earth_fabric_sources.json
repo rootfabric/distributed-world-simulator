@@ -39,5 +39,19 @@
       "scripts/research/fabric_planet/lamp_body.gd",
       "tests/research/fabric_planet/lamp_test.gd"
     ]
+  },
+  "cargo": {
+    "ref": "codex/fabric-lamp-r1",
+    "commit": "482a3f55a6589c5d2bf67de60da89ac01779435c",
+    "paths": [
+      "scripts/research/fabric_planet/cargo_box.gd",
+      "scripts/research/fabric_planet/cargo_model.gd",
+      "scripts/research/fabric_planet/cargo_range.gd",
+      "scripts/research/fabric_planet/cargo_range.tscn",
+      "scripts/research/fabric_planet/cargo_spill.gd",
+      "scripts/research/fabric_planet/lamp_stage.gd",
+      "tests/research/fabric_planet/cargo_spill_test.gd",
+      "tests/research/fabric_planet/cargo_test.gd"
+    ]
   }
 }
