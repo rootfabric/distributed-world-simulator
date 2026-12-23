@@ -520,6 +520,7 @@ class ProjectControlArchitectureCompatibilityTests(unittest.TestCase):
 
     PRE_EARTH_MAIN = "2f24e415d955eb1cccf8b64cc5bfb2395a2112a1"
     EARTH_MAIN = "185f80d21c55abea0a4694bad924f709cd5f9e25"
+    STATION_MAIN = "bdc5b8dfd23e0f996d1e7b6ee042b8436baa0621"
 
     def test_x_historical_r2_and_refreshed_r3_passports_use_correct_compatibility_mode(self):
         # Live passport and ownership checks remain strict. The Earth merge touched
@@ -544,11 +545,28 @@ class ProjectControlArchitectureCompatibilityTests(unittest.TestCase):
                     "earth_backpack.gd",
                 )
             }
-            self.assertLessEqual(paths, reviewed)
             changed = pc._core.git("diff", "--name-only", self.PRE_EARTH_MAIN, self.EARTH_MAIN)
             self.assertLessEqual(reviewed, set(changed.splitlines()))
-            subsequent = pc._core.git("diff", "--no-renames", "--name-only", self.EARTH_MAIN, "origin/main")
-            self.assertEqual(set(), paths.intersection(subsequent.splitlines()))
+
+            # PR #915 changed four reviewed files and added exactly two. Keep
+            # both review boundaries, including the interval between merges.
+            m4 = "scripts/runtime/networked_gameplay/m4/"
+            station = {m4 + name for name in (
+                "canonical_multiplayer_grip.gd",
+                "canonical_multiplayer_item_graph_service.gd",
+                "canonical_multiplayer_item_graph_service_base.gd",
+                "canonical_multiplayer_item_graph_service_p5.gd",
+                "earth_chests.gd",
+                "earth_chests.gd.uid",
+            )}
+            before_station = self.STATION_MAIN + "^1"
+            delta = pc._core.git("diff", "--no-renames", "--name-only",
+                                 before_station, self.STATION_MAIN, "--", m4)
+            self.assertEqual(station, set(delta.splitlines()))
+            self.assertLessEqual(paths, reviewed | station)
+            for start, end in ((self.EARTH_MAIN, before_station), (self.STATION_MAIN, "origin/main")):
+                subsequent = pc._core.git("diff", "--no-renames", "--name-only", start, end)
+                self.assertEqual(set(), paths.intersection(subsequent.splitlines()), (start, end))
 
     def test_x_pre_earth_r2_projection_has_no_blocking_red(self):
         # Reproduce the aggregate assertion on the exact refs before PR #892.
