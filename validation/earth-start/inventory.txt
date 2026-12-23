@@ -1,0 +1,39 @@
+14ef30b55d8059e6183135b3abd64093ebcfcb8a
+server 22660
+M3 ready
+a 18168
+a joined
+b 24620
+b joined
+initial scene
+a character.grip pickup lamp
+both clients agree
+a character.grip pickup shovel
+both clients agree
+a character.grip pickup crate
+both clients agree
+a inventory.pack move hotbar 3 player 11
+both clients agree
+a inventory.pack move hotbar 1 hotbar 2
+both clients agree
+a inventory.pack move player 11 hotbar 10
+both clients agree
+a inventory.hotbar.select 10
+both clients agree
+a inventory.pack drop hotbar 2
+both clients agree
+a inventory.hotbar.select 1
+both clients agree
+a character.grip give b
+both clients agree
+a inventory.hotbar.select 10
+both clients agree
+b character.grip drop
+both clients agree
+a character.grip throw
+both clients agree
+P5 equip replicated
+a inventory.pack drop hotbar 9
+both clients agree
+EARTH_INVENTORY_PASS 14ef30b55d8059e6183135b3abd64093ebcfcb8a
+{"command_type": "item.equip", "error_code": "P1A_WAIT_PRIOR_PERIODIC", "operation_id": "operation/m4/a/item-equip/async/18168/69086/941", "server_tick": 4074}

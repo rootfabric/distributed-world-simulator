@@ -1,0 +1,37 @@
+{
+  "head": "14ef30b55d8059e6183135b3abd64093ebcfcb8a",
+  "steps": [
+    [
+      "player.interact",
+      3.0
+    ],
+    [
+      "inventory.pack move external 1 player 11",
+      4
+    ],
+    [
+      "inventory.pack move player 3 external 4",
+      5
+    ],
+    [
+      "inventory.toggle",
+      6
+    ],
+    [
+      "player.primary",
+      7
+    ],
+    [
+      "player.primary",
+      8
+    ],
+    [
+      "character.grip pickup item/grip/crate/4",
+      9
+    ],
+    [
+      "player.interact",
+      10
+    ]
+  ]
+}
