@@ -12,11 +12,18 @@ func step(dt: float) -> void:
 		_compact()
 
 
-func _compact() -> void:
+func _trapped(_g: Dictionary) -> bool:
+	return false
+
+
+func _compact(early := false) -> void:
 	var count := 0
 	for i in range(debris.active.size()-1,-1,-1):
 		var g: Dictionary = debris.active[i]
 		var b: RigidBody3D = g.body
+		if early and (frames-g.born_at<18 or g.touch==0 or b.linear_velocity.length_squared()>0.16):
+			g.still = 0
+			continue
 		# A trapped shard can alternate between equal and opposite solver
 		# velocities without going anywhere. Require two seconds in a
 		# bounded pose, in persistent contact, before relying on pose alone.
@@ -30,6 +37,7 @@ func _compact() -> void:
 			g.bounded += 1
 			g.support_ticks += int(g.touch>0)
 		var settled: bool = g.bounded>=120 and g.support_ticks*5>=4*g.bounded and g.touch>0
+		var trapped := _trapped(g)
 		if g.touch==0 or (not settled and b.linear_velocity.length_squared()>9.0):
 			g.still = 0
 			continue
@@ -38,6 +46,8 @@ func _compact() -> void:
 			if other is StaticBody3D:
 				seat = true
 				break
+		if early and not seat:
+			continue
 		if not seat:
 			# Dissipate low-speed jitter in the dense contact pile and
 			# require twice the stability interval for indirect contacts.
@@ -51,12 +61,12 @@ func _compact() -> void:
 			g.origin = b.position
 			g.rotation = b.quaternion
 			g.still = 0
-		if not settled and (b.position.distance_to(g.origin)>0.085 or b.quaternion.angle_to(g.rotation)>0.19):
+		if not settled and not trapped and (b.position.distance_to(g.origin)>0.085 or b.quaternion.angle_to(g.rotation)>0.19):
 			g.still = 0
 			continue
 		g.still += 1
 		var quiet: bool = g.still>=(24 if seat else 48) and b.linear_velocity.length_squared()<0.16 and b.angular_velocity.length_squared()<0.5
-		if quiet or settled:
+		if quiet or settled or trapped:
 			# Preserve the direct reaction computed by _transfer before
 			# removing a body from the active contact monitors. _fail clears
 			# this ledger and wakes the load if the supporting deck is lost.

@@ -1,0 +1,195 @@
+{
+  "head": "89f5a0ae7e3936b262b9f7910f8f4043bc18d7af",
+  "passed": true,
+  "run": "earth-pair-aa0e5689f6",
+  "runtime_errors": 0,
+  "logs_checked": [
+    "a/runtime.log",
+    "b/runtime.log",
+    "server/runtime.log",
+    "spatial/A-1.log",
+    "spatial/B-1.log"
+  ],
+  "events": {
+    "ready": 1,
+    "outpost_bind": 3,
+    "presence": 3,
+    "movement": 2,
+    "region_item": 1,
+    "outpost_commit": 1,
+    "earth_cut": 3
+  },
+  "reset": [
+    {
+      "scope": "buildings",
+      "serial": 2.0,
+      "towers": [
+        {
+          "bends": 0.0,
+          "broken_joints": 0.0,
+          "count": 25.0,
+          "digest": "d308bb9530a211858b4f2d0bffd06a947de27ae026e7c7c4b7fa01e51f0bad4f",
+          "hits": 0.0,
+          "lost": 0.0,
+          "material": "stone",
+          "moving": 0.0,
+          "name": "Каменная пятиэтажка",
+          "packed": 0.0,
+          "phase": 0.0,
+          "reactivated": 0.0,
+          "removed": 0.0,
+          "revision": 2.0,
+          "site": 3.0
+        },
+        {
+          "bends": 0.0,
+          "broken_joints": 0.0,
+          "count": 25.0,
+          "digest": "4e728d63be5500d9cea97dbd7913dc912f66d5e12cfe1f26ba80d24f42fb253a",
+          "hits": 0.0,
+          "lost": 0.0,
+          "material": "concrete",
+          "moving": 0.0,
+          "name": "Бетонная пятиэтажка",
+          "packed": 0.0,
+          "phase": 0.0,
+          "reactivated": 0.0,
+          "removed": 0.0,
+          "revision": 2.0,
+          "site": 4.0
+        },
+        {
+          "bends": 0.0,
+          "broken_joints": 0.0,
+          "count": 25.0,
+          "digest": "3aa62573cb7f31b951643c8173399a3f48dabffc8767186e2cc3e67adddd09cd",
+          "hits": 0.0,
+          "lost": 0.0,
+          "material": "steel",
+          "moving": 0.0,
+          "name": "Стальная пятиэтажка",
+          "packed": 0.0,
+          "phase": 0.0,
+          "reactivated": 0.0,
+          "removed": 0.0,
+          "revision": 2.0,
+          "site": 5.0
+        }
+      ]
+    },
+    {
+      "scope": "voxels",
+      "serial": 3.0,
+      "towers": [
+        {
+          "bends": 0.0,
+          "broken_joints": 0.0,
+          "count": 25.0,
+          "digest": "d308bb9530a211858b4f2d0bffd06a947de27ae026e7c7c4b7fa01e51f0bad4f",
+          "hits": 0.0,
+          "lost": 0.0,
+          "material": "stone",
+          "moving": 0.0,
+          "name": "Каменная пятиэтажка",
+          "packed": 0.0,
+          "phase": 0.0,
+          "reactivated": 0.0,
+          "removed": 0.0,
+          "revision": 2.0,
+          "site": 3.0
+        },
+        {
+          "bends": 0.0,
+          "broken_joints": 0.0,
+          "count": 25.0,
+          "digest": "4e728d63be5500d9cea97dbd7913dc912f66d5e12cfe1f26ba80d24f42fb253a",
+          "hits": 0.0,
+          "lost": 0.0,
+          "material": "concrete",
+          "moving": 0.0,
+          "name": "Бетонная пятиэтажка",
+          "packed": 0.0,
+          "phase": 0.0,
+          "reactivated": 0.0,
+          "removed": 0.0,
+          "revision": 2.0,
+          "site": 4.0
+        },
+        {
+          "bends": 0.0,
+          "broken_joints": 0.0,
+          "count": 25.0,
+          "digest": "3aa62573cb7f31b951643c8173399a3f48dabffc8767186e2cc3e67adddd09cd",
+          "hits": 0.0,
+          "lost": 0.0,
+          "material": "steel",
+          "moving": 0.0,
+          "name": "Стальная пятиэтажка",
+          "packed": 0.0,
+          "phase": 0.0,
+          "reactivated": 0.0,
+          "removed": 0.0,
+          "revision": 2.0,
+          "site": 5.0
+        }
+      ]
+    },
+    {
+      "scope": "all",
+      "serial": 5.0,
+      "towers": [
+        {
+          "bends": 0.0,
+          "broken_joints": 0.0,
+          "count": 25.0,
+          "digest": "42577bd70c48ef2997c693e615a528de09b7fc420df8eea342bee4c8cc3db664",
+          "hits": 0.0,
+          "lost": 0.0,
+          "material": "stone",
+          "moving": 0.0,
+          "name": "Каменная пятиэтажка",
+          "packed": 0.0,
+          "phase": 0.0,
+          "reactivated": 0.0,
+          "removed": 0.0,
+          "revision": 3.0,
+          "site": 3.0
+        },
+        {
+          "bends": 0.0,
+          "broken_joints": 0.0,
+          "count": 25.0,
+          "digest": "94cb8147f89f59bfd84e9f5a1bf0475d15cdf4f12c673467260120953a852b83",
+          "hits": 0.0,
+          "lost": 0.0,
+          "material": "concrete",
+          "moving": 0.0,
+          "name": "Бетонная пятиэтажка",
+          "packed": 0.0,
+          "phase": 0.0,
+          "reactivated": 0.0,
+          "removed": 0.0,
+          "revision": 3.0,
+          "site": 4.0
+        },
+        {
+          "bends": 0.0,
+          "broken_joints": 0.0,
+          "count": 25.0,
+          "digest": "fef8e806e4ed1321573bd74c0f401cf32aadd116d549fc3d0b731d2ba890a1fd",
+          "hits": 0.0,
+          "lost": 0.0,
+          "material": "steel",
+          "moving": 0.0,
+          "name": "Стальная пятиэтажка",
+          "packed": 0.0,
+          "phase": 0.0,
+          "reactivated": 0.0,
+          "removed": 0.0,
+          "revision": 3.0,
+          "site": 5.0
+        }
+      ]
+    }
+  ]
+}

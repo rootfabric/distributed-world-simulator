@@ -1,0 +1,371 @@
+{
+  "run": "earth-pair-048347e974",
+  "server": {
+    "stone": {
+      "start": 60.503,
+      "stop": 66.503,
+      "n": 223,
+      "first": 59.91,
+      "fps": 36.9,
+      "p95": 105.03,
+      "p99": 149.43,
+      "max": 238.74,
+      "above_50": 21,
+      "blob_chars": 4470040,
+      "ms": {
+        "shot": 23.45,
+        "solve": 880.44,
+        "secondary": 652.79,
+        "encode": 406.93,
+        "send": 679.75,
+        "m3": 2391.41
+      }
+    },
+    "rubble": {
+      "start": 69.206,
+      "stop": 75.206,
+      "n": 354,
+      "first": 69.0,
+      "fps": 58.44,
+      "p95": 17.83,
+      "p99": 43.89,
+      "max": 69.0,
+      "above_50": 2,
+      "blob_chars": 1424264,
+      "ms": {
+        "shot": 29.97,
+        "solve": 15.79,
+        "secondary": 1.14,
+        "encode": 113.52,
+        "send": 202.19,
+        "m3": 2716.51
+      }
+    },
+    "concrete": {
+      "start": 75.868,
+      "stop": 81.868,
+      "n": 249,
+      "first": 55.1,
+      "fps": 41.19,
+      "p95": 72.87,
+      "p99": 138.17,
+      "max": 230.46,
+      "above_50": 18,
+      "blob_chars": 2988996,
+      "ms": {
+        "shot": 21.99,
+        "solve": 833.47,
+        "secondary": 669.5,
+        "encode": 272.09,
+        "send": 493.94,
+        "m3": 2508.32
+      }
+    },
+    "steel": {
+      "start": 85.216,
+      "stop": 91.216,
+      "n": 358,
+      "first": 39.32,
+      "fps": 59.46,
+      "p95": 26.16,
+      "p99": 38.26,
+      "max": 55.18,
+      "above_50": 2,
+      "blob_chars": 1161796,
+      "ms": {
+        "shot": 107.67,
+        "solve": 276.89,
+        "secondary": 195.74,
+        "encode": 208.17,
+        "send": 258.7,
+        "m3": 2751.18
+      }
+    }
+  },
+  "a": {
+    "stone": {
+      "start": 53.996,
+      "stop": 59.996,
+      "n": 335,
+      "first": 830.53,
+      "fps": 49.12,
+      "p95": 35.35,
+      "p99": 66.94,
+      "max": 830.53,
+      "above_50": 11,
+      "max_update_ms": 68.25
+    },
+    "rubble": {
+      "start": 61.861,
+      "stop": 67.861,
+      "n": 361,
+      "first": 41.6,
+      "fps": 59.92,
+      "p95": 16.76,
+      "p99": 31.52,
+      "max": 41.6,
+      "above_50": 0,
+      "max_update_ms": 25.52
+    },
+    "concrete": {
+      "start": 68.561,
+      "stop": 74.561,
+      "n": 336,
+      "first": 33.29,
+      "fps": 55.85,
+      "p95": 26.31,
+      "p99": 59.51,
+      "max": 82.87,
+      "above_50": 8,
+      "max_update_ms": 64.64
+    },
+    "steel": {
+      "start": 77.854,
+      "stop": 83.854,
+      "n": 355,
+      "first": 26.28,
+      "fps": 58.94,
+      "p95": 24.54,
+      "p99": 47.21,
+      "max": 60.86,
+      "above_50": 2,
+      "max_update_ms": 48.16
+    }
+  },
+  "b": {
+    "stone": {
+      "start": 37.836,
+      "stop": 43.836,
+      "n": 335,
+      "first": 847.6,
+      "fps": 49.0,
+      "p95": 29.07,
+      "p99": 73.12,
+      "max": 847.6,
+      "above_50": 11,
+      "max_update_ms": 89.05
+    },
+    "rubble": {
+      "start": 45.684,
+      "stop": 51.684,
+      "n": 359,
+      "first": 41.12,
+      "fps": 59.47,
+      "p95": 16.71,
+      "p99": 31.61,
+      "max": 45.59,
+      "above_50": 0,
+      "max_update_ms": 27.67
+    },
+    "concrete": {
+      "start": 52.381,
+      "stop": 58.381,
+      "n": 342,
+      "first": 35.68,
+      "fps": 56.72,
+      "p95": 28.58,
+      "p99": 62.66,
+      "max": 81.54,
+      "above_50": 7,
+      "max_update_ms": 64.27
+    },
+    "steel": {
+      "start": 61.666,
+      "stop": 67.666,
+      "n": 355,
+      "first": 24.11,
+      "fps": 59.08,
+      "p95": 24.29,
+      "p99": 43.58,
+      "max": 59.68,
+      "above_50": 2,
+      "max_update_ms": 45.78
+    }
+  },
+  "tested_sources": "8e30720041a446f78a2cba8f9aded0d415ea0c73",
+  "instrumentation_checkout": "8e30720041a446f78a2cba8f9aded0d415ea0c73",
+  "actors": [
+    "a",
+    "b"
+  ],
+  "shots": [
+    {
+      "id": 1.0,
+      "joules": 43008.0,
+      "at": [
+        32.173259883787146,
+        0.6465327834358315,
+        8.4
+      ],
+      "site": 3.0,
+      "target": "house"
+    },
+    {
+      "id": 2.0,
+      "joules": 43008.0,
+      "at": [
+        32.173274701336865,
+        1.4243334639899137,
+        10.438346301503984
+      ],
+      "site": 3.0,
+      "target": "debris"
+    },
+    {
+      "id": 3.0,
+      "joules": 43008.0,
+      "at": [
+        32.00012238824631,
+        0.6598999183440178,
+        -4.6000000000000005
+      ],
+      "site": 4.0,
+      "target": "house"
+    },
+    {
+      "id": 4.0,
+      "joules": 43008.0,
+      "at": [
+        36.000085838475215,
+        0.659960151558037,
+        -15.6
+      ],
+      "site": 5.0,
+      "target": "house"
+    },
+    {
+      "id": 5.0,
+      "joules": 67600.0,
+      "at": [
+        38.560076131085225,
+        0.6598927489189712,
+        -15.6
+      ],
+      "site": 5.0,
+      "target": "house"
+    },
+    {
+      "id": 6.0,
+      "joules": 67600.0,
+      "at": [
+        33.44007706466168,
+        0.6599130022365742,
+        -15.6
+      ],
+      "site": 5.0,
+      "target": "house"
+    },
+    {
+      "id": 7.0,
+      "joules": 67600.0,
+      "at": [
+        37.40008281941332,
+        0.6599230478151561,
+        -15.6
+      ],
+      "site": 5.0,
+      "target": "house"
+    },
+    {
+      "id": 8.0,
+      "joules": 67600.0,
+      "at": [
+        34.60008332905047,
+        0.6598488464386246,
+        -15.6
+      ],
+      "site": 5.0,
+      "target": "house"
+    },
+    {
+      "id": 9.0,
+      "joules": 67600.0,
+      "at": [
+        35.98290471152677,
+        0.6154240060864035,
+        -15.854249588222691
+      ],
+      "site": 5.0,
+      "target": "house"
+    }
+  ],
+  "settled": [
+    {
+      "bends": 0.0,
+      "broken_joints": 56.0,
+      "count": 116.0,
+      "digest": "d6b6308e7c2735e2c9a507bb7abeceea6b9fb92c9559a928a4a20696a97e53f0",
+      "hits": 1.0,
+      "lost": 5.0,
+      "material": "stone",
+      "moving": 0.0,
+      "name": "Каменная пятиэтажка",
+      "packed": 113.0,
+      "phase": 0.0,
+      "reactivated": 0.0,
+      "removed": 9.0,
+      "site": 3.0
+    },
+    {
+      "bends": 0.0,
+      "broken_joints": 57.0,
+      "count": 124.0,
+      "digest": "0e887372ce502591fc3a9670daa837bb7fd66f53a812d98b6a40e4cb07fbaf29",
+      "hits": 2.0,
+      "lost": 5.0,
+      "material": "stone",
+      "moving": 0.0,
+      "name": "Каменная пятиэтажка",
+      "packed": 121.0,
+      "phase": 0.0,
+      "reactivated": 2.0,
+      "removed": 9.0,
+      "site": 3.0
+    },
+    {
+      "bends": 0.0,
+      "broken_joints": 61.0,
+      "count": 64.0,
+      "digest": "39990408cc860cf513ce36499d31669a2662af368f70d1163300a41c09df5b97",
+      "hits": 1.0,
+      "lost": 5.0,
+      "material": "concrete",
+      "moving": 0.0,
+      "name": "Бетонная пятиэтажка",
+      "packed": 61.0,
+      "phase": 0.0,
+      "reactivated": 0.0,
+      "removed": 9.0,
+      "site": 4.0
+    },
+    {
+      "bends": 38.0,
+      "broken_joints": 4.0,
+      "count": 62.0,
+      "digest": "87d4d8971e4adea78e5ee1e73614eb74c46fa12437f1edd63b5b47276e12113f",
+      "hits": 6.0,
+      "lost": 5.0,
+      "material": "steel",
+      "moving": 0.0,
+      "name": "Стальная пятиэтажка",
+      "packed": 59.0,
+      "phase": 0.0,
+      "reactivated": 0.0,
+      "removed": 9.0,
+      "site": 5.0
+    }
+  ],
+  "sha256": {
+    "a/runtime.log": "61bca32c8f5a3985322d9dc866fd51b6e2a19ccec84f3e594952553c4a5b9c03",
+    "b/runtime.log": "099100634046fbdf38f3bd9bebad44ede7607dd0d23052cbbfc4bac6bd25f4d7",
+    "server/runtime.log": "5390378a08a05560b5fc19218b56ffbbd4136b424f67373d7f516b4db3fbb36c",
+    "spatial/A-1.log": "7e13b74061328cb38002de86c89b160a49fe4d3df65f763fc0d8c691893803c2",
+    "spatial/B-1.log": "7e13b74061328cb38002de86c89b160a49fe4d3df65f763fc0d8c691893803c2",
+    "spatial/A-1.stdout": "3a1e4b41e5cf244ccaa854caf403d987781d93e6b062106ae01e5807efb14a7f",
+    "spatial/B-1.stdout": "3a1e4b41e5cf244ccaa854caf403d987781d93e6b062106ae01e5807efb14a7f",
+    "a/frames.csv": "21bcd2e623326e77e4b3dc26b223e905388be905396333944c64b9d3753dc6b3",
+    "b/frames.csv": "df84e2b56acfb37159c548defaa43a3087651562adb4cce9769b9a5bc8b95b9b",
+    "server/frames.csv": "149d04c03bd7075fe65e20f4a3cd2019bb1864393d7047530dee2157216f3db3",
+    "trial.json": "30f9e86e70e2856586c661971f25e6d3fcad8d8117b6126376b7e5410b958692"
+  }
+}

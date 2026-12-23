@@ -8,6 +8,7 @@ const COUNT := 8
 const STRENGTH := 870000.0
 var slab := S.new()
 var tiles := []
+var shader: Shader = preload("res://scripts/research/fabric_planet/m8_finish.gdshader")
 var cracks := MeshInstance3D.new()
 var live := true
 var area := 0.0
@@ -29,6 +30,10 @@ func setup(cache: Dictionary) -> void:
 	measure()
 
 
+func _geometry(region: Rect2i) -> PackedVector3Array:
+	return Target.Surface.new().build(slab,region)
+
+
 func _replace(i: int,cache: Dictionary) -> void:
 	var region := Rect2i(i%4*TILE,i/4*TILE,TILE,TILE)
 	if tiles[i]!=null:
@@ -38,8 +43,7 @@ func _replace(i: int,cache: Dictionary) -> void:
 	tiles[i] = body
 	builds += 1
 	if not cache.has(i):
-		var geo := Target.Surface.new()
-		var pts := geo.build(slab,region)
+		var pts := _geometry(region)
 		if pts.is_empty():
 			return
 		var shape := ConcavePolygonShape3D.new()
@@ -47,7 +51,7 @@ func _replace(i: int,cache: Dictionary) -> void:
 		shape.set_faces(pts)
 		var mesh := Target._mesh(pts,Color("d6c7af"))
 		var finish := ShaderMaterial.new()
-		finish.shader = preload("res://scripts/research/fabric_planet/m8_finish.gdshader")
+		finish.shader = shader
 		mesh.surface_set_material(0,finish)
 		cache[i] = [shape,mesh]
 	var col := CollisionShape3D.new()

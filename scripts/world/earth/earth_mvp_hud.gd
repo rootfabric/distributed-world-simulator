@@ -10,12 +10,18 @@ var _peer: Label
 var _actions: Label
 var _reticle: Control
 var operator := false
+var _meter := preload("earth_frame_meter.gd").new()
+var _meter_panel: Control
+var _rates := []
+var _physics: Label
+var _pieces: Label
 var _teleport_notice := ""
 var _notice_until := 0
 
 
 func _ready() -> void:
 	layer = 92
+	_setup_meter()
 	var panel := _panel(self)
 	panel.position = Vector2(16, 16)
 	var stack := VBoxContainer.new()
@@ -114,3 +120,80 @@ func refresh(identity: String, seam: Dictionary, peer: String, item: String,
 		_actions.text = "1 – 0  Выбрать     E  Подобрать     Tab  Рюкзак     V  Камера     F3  Полёт"
 	if operator and not flight and item in ["","Кирка"]:
 		_actions.text += "     F4  Пистолет"
+
+
+func _setup_meter() -> void:
+	var corner := MarginContainer.new()
+	corner.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(corner)
+	corner.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	corner.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	corner.offset_top = 16
+	corner.offset_right = -16
+	_meter_panel = corner
+	var stack := VBoxContainer.new()
+	stack.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	stack.add_theme_constant_override("separation",2)
+	_panel(corner).add_child(stack)
+	var grid := GridContainer.new()
+	grid.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	grid.columns = 3
+	grid.add_theme_constant_override("h_separation",16)
+	grid.add_theme_constant_override("v_separation",0)
+	stack.add_child(grid)
+	for title in ["Клиент","Сервер M3"]:
+		_line(grid,19).text = title
+		var fps := _line(grid,20)
+		fps.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		fps.custom_minimum_size.x = 79
+		var peak := _line(grid,18)
+		peak.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		peak.custom_minimum_size.x = 105
+		_rates.append([fps,peak])
+	_physics = _line(stack,18)
+	_pieces = _line(stack,18)
+	_physics.add_theme_color_override("font_color",Color("e5f0f5"))
+	_pieces.add_theme_color_override("font_color",Color("e5f0f5"))
+	_draw_meter({})
+
+
+func _rate(index: int, data: Dictionary) -> void:
+	var fps: Label = _rates[index][0]
+	var peak: Label = _rates[index][1]
+	var rate := int(data.get("fps",-1))
+	var ms := int(data.get("peak_ms",-1))
+	fps.text = "%d FPS" % rate if rate>=0 else "— FPS"
+	peak.text = "пик %d мс" % ms if ms>=0 else "пик — мс"
+	fps.add_theme_color_override("font_color",MINT if rate>=50 else SAND)
+	peak.add_theme_color_override("font_color",Color("ff9379") if ms>=50 else Color("c2d2dd"))
+
+
+func _draw_meter(server: Dictionary) -> void:
+	_rate(0,_meter.sample)
+	_rate(1,server)
+	if server.is_empty():
+		_physics.text = "Нет данных сервера"
+		_pieces.text = "Обломки   —"
+	else:
+		_physics.text = "Активных физ. тел    %d" % int(server.active_bodies)
+		_pieces.text = "Обломки    %d движ.   ·   %d в покое" % [server.moving,server.parked]
+
+
+func sample_performance(client) -> void:
+	if _meter.tick(Time.get_ticks_usec()) and _meter_panel.visible:
+		_draw_meter(client.earth_performance())
+
+
+func meter_command(mode: String,client) -> Dictionary:
+	match mode:
+		"toggle": _meter_panel.visible = not _meter_panel.visible
+		"on": _meter_panel.show()
+		"off": _meter_panel.hide()
+		"status": pass
+		_:
+			return {"success":false,"error_code":"FPS_BAD_MODE","output":"fps [on|off|status]"}
+	var server: Dictionary = client.earth_performance()
+	_draw_meter(server)
+	var data := {"enabled":_meter_panel.visible,"client":_meter.sample,"server":server}
+	var message := "Показатели включены" if _meter_panel.visible else "Показатели скрыты"
+	return {"success":true,"details":data,"output":message if mode!="status" else JSON.stringify(data)}

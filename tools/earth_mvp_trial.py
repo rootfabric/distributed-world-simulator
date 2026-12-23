@@ -225,6 +225,11 @@ def run(game, houses=False, dig=False, support=False, fabric=False, probe=False,
             exercise(game, call, command, capture, walk, look, pos, act, trace)
             passed = True
             return
+        if getattr(game, "towers", False):
+            from earth_tower_trial import exercise
+            exercise(game, call, command, capture, walk, look, pos, trace)
+            passed = True
+            return
         if probe:
             from earth_probe_trial import exercise
             exercise(game, call, command, capture, walk, look, pos, trace)

@@ -45,6 +45,18 @@ var _earth_soil = null
 var _earth_reset := preload("res://scripts/world/earth/earth_reset.gd").new()
 
 
+var _earth_meter := preload("res://scripts/world/earth/earth_frame_meter.gd").new()
+
+
+func _process(delta: float) -> void:
+	super._process(delta)
+	if _earth_houses==null or not _earth_meter.tick(Time.get_ticks_usec()) or _peer_to_player.is_empty():
+		return
+	var sample := _earth_meter.server_sample(_earth_houses)
+	for peer in _peer_to_player:
+		_send_on_channel(peer,"EARTH_PERF",sample,RealtimeChannelPolicy.TELEMETRY,"UNRELIABLE_SEQUENCED")
+
+
 func _teleport_reply(peer: String, serial: int, result: Dictionary) -> void:
 	result["serial"] = serial
 	_send_on_channel(peer,"EARTH_TELEPORT_RESULT",result,RealtimeChannelPolicy.CONTROL,"RELIABLE_ORDERED")
@@ -520,8 +532,24 @@ func _handle_message(peer_id: String, session_id: String, payload: Dictionary) -
 	)
 
 
+var _tower_retry := {}
+
+
 func _handle_v0_message(peer_id: String, session_id: String, payload: Dictionary) -> void:
 	var message_type := String(payload.get("type", ""))
+	if message_type == "EARTH_HOUSE_RESYNC":
+		if _earth_houses==null or not _peer_to_player.has(peer_id) or not _is_peer_compatible(peer_id,session_id):
+			return
+		var site := int(payload.get("site",-1))
+		var i: int = site-_earth_houses.Row.FIRST
+		if i<0 or i>=_earth_houses.towers.frames.size():
+			return
+		var key := str(_peer_to_player[peer_id])+"/"+str(site)
+		var now := Time.get_ticks_msec()
+		if now>=_tower_retry.get(key,0):
+			_tower_retry[key] = now+900
+			_send_house_frame(peer_id,_earth_houses.towers.frames[i].stream.snapshot())
+		return
 	if message_type == "EARTH_TELEPORT":
 		_request_teleport(peer_id,session_id,payload)
 		return

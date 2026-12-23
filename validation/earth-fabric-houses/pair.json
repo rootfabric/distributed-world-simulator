@@ -1,0 +1,511 @@
+{
+  "head": "d9da954602ada57d298f4673e67097ee3a9f0e43",
+  "passed": true,
+  "run": "earth-pair-ad6d699084",
+  "runtime_errors": 0,
+  "logs_checked": [
+    "a/runtime.log",
+    "b/runtime.log",
+    "server/runtime.log",
+    "spatial/A-1.log",
+    "spatial/B-1.log"
+  ],
+  "events": {
+    "ready": 1,
+    "outpost_bind": 3,
+    "movement": 2,
+    "presence": 2
+  },
+  "clients": [
+    "a",
+    "b"
+  ],
+  "trace": [
+    {
+      "impacts": [
+        {
+          "actor": "a",
+          "at": [
+            32.020283518331134,
+            0.6551818825387136,
+            8.4
+          ],
+          "id": 1.0,
+          "joules": 43008.0,
+          "kind": "impact",
+          "mode": 2.0,
+          "part": 0.0,
+          "server_sent_at_ms": 71357.0,
+          "site": 3.0,
+          "target": "house",
+          "type": "EARTH_PROBE"
+        },
+        {
+          "actor": "a",
+          "at": [
+            32.020283518331134,
+            0.6551818825387136,
+            8.4
+          ],
+          "id": 1.0,
+          "joules": 43008.0,
+          "kind": "impact",
+          "mode": 2.0,
+          "part": 0.0,
+          "server_sent_at_ms": 71358.0,
+          "site": 3.0,
+          "target": "house",
+          "type": "EARTH_PROBE"
+        }
+      ]
+    },
+    {
+      "verified": [
+        {
+          "bends": 0.0,
+          "broken_joints": 65.0,
+          "count": 97.0,
+          "digest": "e401085ed2f7d2551f6a84f53e499af8d058d37850e106d460ecf6afded286ec",
+          "hits": 1.0,
+          "lost": 5.0,
+          "material": "stone",
+          "moving": 0.0,
+          "name": "Каменная пятиэтажка",
+          "packed": 94.0,
+          "phase": 0.0,
+          "reactivated": 1.0,
+          "removed": 9.0,
+          "site": 3.0
+        },
+        {
+          "bends": 0.0,
+          "broken_joints": 65.0,
+          "count": 97.0,
+          "digest": "e401085ed2f7d2551f6a84f53e499af8d058d37850e106d460ecf6afded286ec",
+          "hits": 1.0,
+          "lost": 5.0,
+          "material": "stone",
+          "moving": 0.0,
+          "name": "Каменная пятиэтажка",
+          "packed": 94.0,
+          "phase": 0.0,
+          "reactivated": 1.0,
+          "removed": 9.0,
+          "site": 3.0
+        }
+      ]
+    },
+    {
+      "impacts": [
+        {
+          "actor": "a",
+          "at": [
+            32.02030212444573,
+            1.4551854522139478,
+            11.143110069344822
+          ],
+          "id": 2.0,
+          "joules": 43008.0,
+          "kind": "impact",
+          "mode": 2.0,
+          "part": 66.0,
+          "server_sent_at_ms": 79453.0,
+          "site": 3.0,
+          "target": "debris",
+          "type": "EARTH_PROBE"
+        },
+        {
+          "actor": "a",
+          "at": [
+            32.02030212444573,
+            1.4551854522139478,
+            11.143110069344822
+          ],
+          "id": 2.0,
+          "joules": 43008.0,
+          "kind": "impact",
+          "mode": 2.0,
+          "part": 66.0,
+          "server_sent_at_ms": 79455.0,
+          "site": 3.0,
+          "target": "debris",
+          "type": "EARTH_PROBE"
+        }
+      ]
+    },
+    {
+      "verified": [
+        {
+          "bends": 0.0,
+          "broken_joints": 66.0,
+          "count": 108.0,
+          "digest": "2ba9636967ba9b01676b539ca747be03bb377e950119c4775d1bf734db9ba12c",
+          "hits": 2.0,
+          "lost": 5.0,
+          "material": "stone",
+          "moving": 0.0,
+          "name": "Каменная пятиэтажка",
+          "packed": 105.0,
+          "phase": 0.0,
+          "reactivated": 1.0,
+          "removed": 9.0,
+          "site": 3.0
+        },
+        {
+          "bends": 0.0,
+          "broken_joints": 66.0,
+          "count": 108.0,
+          "digest": "2ba9636967ba9b01676b539ca747be03bb377e950119c4775d1bf734db9ba12c",
+          "hits": 2.0,
+          "lost": 5.0,
+          "material": "stone",
+          "moving": 0.0,
+          "name": "Каменная пятиэтажка",
+          "packed": 105.0,
+          "phase": 0.0,
+          "reactivated": 1.0,
+          "removed": 9.0,
+          "site": 3.0
+        }
+      ]
+    },
+    {
+      "impacts": [
+        {
+          "actor": "a",
+          "at": [
+            32.0001223747022,
+            0.6598875029230384,
+            -4.6000000000000005
+          ],
+          "id": 3.0,
+          "joules": 43008.0,
+          "kind": "impact",
+          "mode": 2.0,
+          "part": 0.0,
+          "server_sent_at_ms": 87552.0,
+          "site": 4.0,
+          "target": "house",
+          "type": "EARTH_PROBE"
+        },
+        {
+          "actor": "a",
+          "at": [
+            32.0001223747022,
+            0.6598875029230384,
+            -4.6000000000000005
+          ],
+          "id": 3.0,
+          "joules": 43008.0,
+          "kind": "impact",
+          "mode": 2.0,
+          "part": 0.0,
+          "server_sent_at_ms": 87553.0,
+          "site": 4.0,
+          "target": "house",
+          "type": "EARTH_PROBE"
+        }
+      ]
+    },
+    {
+      "verified": [
+        {
+          "bends": 0.0,
+          "broken_joints": 52.0,
+          "count": 61.0,
+          "digest": "563fe7c3717e328ac71fb1579d2d6a4fce9f52732844b8d0863b37098f3c46a7",
+          "hits": 1.0,
+          "lost": 5.0,
+          "material": "concrete",
+          "moving": 0.0,
+          "name": "Бетонная пятиэтажка",
+          "packed": 58.0,
+          "phase": 0.0,
+          "reactivated": 0.0,
+          "removed": 9.0,
+          "site": 4.0
+        },
+        {
+          "bends": 0.0,
+          "broken_joints": 52.0,
+          "count": 61.0,
+          "digest": "563fe7c3717e328ac71fb1579d2d6a4fce9f52732844b8d0863b37098f3c46a7",
+          "hits": 1.0,
+          "lost": 5.0,
+          "material": "concrete",
+          "moving": 0.0,
+          "name": "Бетонная пятиэтажка",
+          "packed": 58.0,
+          "phase": 0.0,
+          "reactivated": 0.0,
+          "removed": 9.0,
+          "site": 4.0
+        }
+      ]
+    },
+    {
+      "impacts": [
+        {
+          "actor": "a",
+          "at": [
+            36.00008548540536,
+            0.6599172109939527,
+            -15.6
+          ],
+          "id": 4.0,
+          "joules": 43008.0,
+          "kind": "impact",
+          "mode": 2.0,
+          "part": 0.0,
+          "server_sent_at_ms": 96971.0,
+          "site": 5.0,
+          "target": "house",
+          "type": "EARTH_PROBE"
+        },
+        {
+          "actor": "a",
+          "at": [
+            36.00008548540536,
+            0.6599172109939527,
+            -15.6
+          ],
+          "id": 4.0,
+          "joules": 43008.0,
+          "kind": "impact",
+          "mode": 2.0,
+          "part": 0.0,
+          "server_sent_at_ms": 96972.0,
+          "site": 5.0,
+          "target": "house",
+          "type": "EARTH_PROBE"
+        }
+      ]
+    },
+    {
+      "impacts": [
+        {
+          "actor": "a",
+          "at": [
+            38.56007579509572,
+            0.6598864194945964,
+            -15.6
+          ],
+          "id": 5.0,
+          "joules": 67600.0,
+          "kind": "impact",
+          "mode": 3.0,
+          "part": 0.0,
+          "server_sent_at_ms": 97773.0,
+          "site": 5.0,
+          "target": "house",
+          "type": "EARTH_PROBE"
+        },
+        {
+          "actor": "a",
+          "at": [
+            38.56007579509572,
+            0.6598864194945964,
+            -15.6
+          ],
+          "id": 5.0,
+          "joules": 67600.0,
+          "kind": "impact",
+          "mode": 3.0,
+          "part": 0.0,
+          "server_sent_at_ms": 97774.0,
+          "site": 5.0,
+          "target": "house",
+          "type": "EARTH_PROBE"
+        }
+      ]
+    },
+    {
+      "impacts": [
+        {
+          "actor": "a",
+          "at": [
+            33.44007672818014,
+            0.6600032268905993,
+            -15.6
+          ],
+          "id": 6.0,
+          "joules": 67600.0,
+          "kind": "impact",
+          "mode": 3.0,
+          "part": 0.0,
+          "server_sent_at_ms": 98575.0,
+          "site": 5.0,
+          "target": "house",
+          "type": "EARTH_PROBE"
+        },
+        {
+          "actor": "a",
+          "at": [
+            33.44007672818014,
+            0.6600032268905993,
+            -15.6
+          ],
+          "id": 6.0,
+          "joules": 67600.0,
+          "kind": "impact",
+          "mode": 3.0,
+          "part": 0.0,
+          "server_sent_at_ms": 98576.0,
+          "site": 5.0,
+          "target": "house",
+          "type": "EARTH_PROBE"
+        }
+      ]
+    },
+    {
+      "impacts": [
+        {
+          "actor": "a",
+          "at": [
+            37.40008247184139,
+            0.6599083176313643,
+            -15.6
+          ],
+          "id": 7.0,
+          "joules": 67600.0,
+          "kind": "impact",
+          "mode": 3.0,
+          "part": 0.0,
+          "server_sent_at_ms": 99344.0,
+          "site": 5.0,
+          "target": "house",
+          "type": "EARTH_PROBE"
+        },
+        {
+          "actor": "a",
+          "at": [
+            37.40008247184139,
+            0.6599083176313643,
+            -15.6
+          ],
+          "id": 7.0,
+          "joules": 67600.0,
+          "kind": "impact",
+          "mode": 3.0,
+          "part": 0.0,
+          "server_sent_at_ms": 99345.0,
+          "site": 5.0,
+          "target": "house",
+          "type": "EARTH_PROBE"
+        }
+      ]
+    },
+    {
+      "impacts": [
+        {
+          "actor": "a",
+          "at": [
+            34.60008298114719,
+            0.6598833863060813,
+            -15.6
+          ],
+          "id": 8.0,
+          "joules": 67600.0,
+          "kind": "impact",
+          "mode": 3.0,
+          "part": 0.0,
+          "server_sent_at_ms": 100181.0,
+          "site": 5.0,
+          "target": "house",
+          "type": "EARTH_PROBE"
+        },
+        {
+          "actor": "a",
+          "at": [
+            34.60008298114719,
+            0.6598833863060813,
+            -15.6
+          ],
+          "id": 8.0,
+          "joules": 67600.0,
+          "kind": "impact",
+          "mode": 3.0,
+          "part": 0.0,
+          "server_sent_at_ms": 100182.0,
+          "site": 5.0,
+          "target": "house",
+          "type": "EARTH_PROBE"
+        }
+      ]
+    },
+    {
+      "impacts": [
+        {
+          "actor": "a",
+          "at": [
+            35.98379369264793,
+            0.6154231683664673,
+            -15.854249331012308
+          ],
+          "id": 9.0,
+          "joules": 67600.0,
+          "kind": "impact",
+          "mode": 3.0,
+          "part": 0.0,
+          "server_sent_at_ms": 100999.0,
+          "site": 5.0,
+          "target": "house",
+          "type": "EARTH_PROBE"
+        },
+        {
+          "actor": "a",
+          "at": [
+            35.98379369264793,
+            0.6154231683664673,
+            -15.854249331012308
+          ],
+          "id": 9.0,
+          "joules": 67600.0,
+          "kind": "impact",
+          "mode": 3.0,
+          "part": 0.0,
+          "server_sent_at_ms": 101001.0,
+          "site": 5.0,
+          "target": "house",
+          "type": "EARTH_PROBE"
+        }
+      ]
+    },
+    {
+      "verified": [
+        {
+          "bends": 29.0,
+          "broken_joints": 4.0,
+          "count": 62.0,
+          "digest": "2db9dd7adf9c7e53cae6da6a9d057b060c1d4f68398e393acc7fc8f16a3cff33",
+          "hits": 6.0,
+          "lost": 5.0,
+          "material": "steel",
+          "moving": 0.0,
+          "name": "Стальная пятиэтажка",
+          "packed": 59.0,
+          "phase": 0.0,
+          "reactivated": 1.0,
+          "removed": 9.0,
+          "site": 5.0
+        },
+        {
+          "bends": 29.0,
+          "broken_joints": 4.0,
+          "count": 62.0,
+          "digest": "2db9dd7adf9c7e53cae6da6a9d057b060c1d4f68398e393acc7fc8f16a3cff33",
+          "hits": 6.0,
+          "lost": 5.0,
+          "material": "steel",
+          "moving": 0.0,
+          "name": "Стальная пятиэтажка",
+          "packed": 59.0,
+          "phase": 0.0,
+          "reactivated": 1.0,
+          "removed": 9.0,
+          "site": 5.0
+        }
+      ]
+    }
+  ]
+}
