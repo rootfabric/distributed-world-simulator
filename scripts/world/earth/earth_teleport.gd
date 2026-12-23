@@ -86,12 +86,14 @@ func apply(actor: String, record: Dictionary, next: Dictionary) -> void:
 		var p: Vector3 = job.feet
 		var check := Movement.new()
 		check._floor_override = Movement.moon_floor
-		if not MoonSite.BOUNDS.has_point(Vector2(p.x,p.z)) or p.y < -7. or p.y > 100. \
-				or Movement.moon_floor.distance(p) < -Movement.CONTACT_M or not check._body_fits(p,Vector3.UP) \
+		var coords: Vector3 = Movement.moon_floor.map.inverse(p).snapped(Vector3.ONE*.000001)
+		var up: Vector3 = Movement.moon_floor.map.basis(coords.x,coords.z).y
+		if coords.y > 5000. or (p-Movement.moon_floor.map.center).length() < 1. \
+				or Movement.moon_floor.distance(p) < -Movement.CONTACT_M or not check._body_fits(p,up) \
 				or Movement.moon_floor.hill.clearance(p) < .32:
 			job.result = {"error":"TERRAIN"}
 		else:
-			job.result = {"position":{"x":MoonSite.X+p.x,"y":p.y,"z":p.z}}
+			job.result = {"position":{"x":coords.x,"y":coords.y,"z":coords.z}}
 	else:
 		job.result = destination(job.feet)
 	job.result["body"] = job.body

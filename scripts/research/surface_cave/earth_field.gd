@@ -13,6 +13,9 @@ const SOIL_DEPTH := 0.60
 const HALO := 0.75
 var map := PlanetMap.new()
 var hill
+var lunar_chart
+var cell := FINE
+var coarse_join := AABB()
 var cuts := {} # 2 m tile -> PackedVector4Array of overlapping cuts including meshing halo
 var pages := {} # 16 m chunk -> centres in integer mm
 var _natural := {}
@@ -77,8 +80,8 @@ func near(point: Vector3) -> bool:
 
 
 func natural(point: Vector3) -> float:
-	if hill != null and hill.lunar:
-		return point.y
+	if lunar_chart != null:
+		return lunar_chart.distance(point)
 	var radial := point - CENTER
 	var radius := radial.length()
 	var level := radius - SEA
@@ -91,9 +94,25 @@ func natural(point: Vector3) -> float:
 
 
 func material(depth: float) -> String:
+	if lunar_chart != null:
+		if depth < .5:
+			return Materials.LOOSE
+		if depth < 1.75:
+			return Materials.HARD
+		if depth < 3.5:
+			return Materials.BRECCIA
+		return Materials.ROCK
 	# This profile is shared by all biomes until regional profiles are authored.
 	var profile: Dictionary = _profiles.default
 	return profile.top if depth < profile.metres else profile.base
+
+
+# Lunar edits are ordered CSG strokes. Negative radii restore material.
+func lunar_density(point: Vector3, value: float) -> float:
+	for edit: Vector4 in cuts.get(tile_of(point),[]):
+		var r := point.distance_to(Vector3(edit.x,edit.y,edit.z))
+		value = maxf(value,edit.w-r) if edit.w > 0. else minf(value,r+edit.w)
+	return value
 
 
 func distance(point: Vector3) -> float:
@@ -108,6 +127,8 @@ func distance(point: Vector3) -> float:
 			d += sample(q+off)*weight.x*weight.y*weight.z
 		return d
 	var base := natural(point)
+	if lunar_chart != null:
+		return lunar_density(point,base)
 	var key := tile_of(point)
 	if not cuts.has(key) or base >= RADIUS:
 		return base
@@ -120,7 +141,7 @@ func distance(point: Vector3) -> float:
 func sample(q: Vector3i) -> float:
 	if _samples.has(q):
 		return _samples[q]
-	var point := Vector3(q) * FINE
+	var point := Vector3(q) * cell
 	if not _natural.has(q):
 		_natural[q] = natural(point)
 	var value: float = _natural[q]
@@ -128,7 +149,9 @@ func sample(q: Vector3i) -> float:
 		value = hill.local_value(q+hill.SHIFT)
 		if absf(value) < 0.00002:
 			value = _natural[q]
-	if value < RADIUS:
+	if lunar_chart != null:
+		value = lunar_density(point,value)
+	elif value < RADIUS:
 		var key := Vector3i(q.x >> 3, q.y >> 3, q.z >> 3)
 		if cuts.has(key):
 			var nearest := INF

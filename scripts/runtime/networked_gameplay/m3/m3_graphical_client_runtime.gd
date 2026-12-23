@@ -117,7 +117,7 @@ func setup(config: Dictionary) -> Dictionary:
 	if OS.get_environment("DWS_EARTH_MVP") == "1":
 		earth_soil = preload("res://scripts/world/earth/earth_excavation.gd").new()
 		hill.setup(earth_soil)
-		moon_soil = preload("res://scripts/world/earth/earth_excavation.gd").new()
+		moon_soil = preload("res://scripts/world/moon_range/terrain.gd").new()
 		MoonSite.configure(moon_hill,moon_soil)
 	_resource_mining_snapshot.clear()
 	_resource_snapshot_updates = 0
@@ -169,11 +169,16 @@ func _handle_message(payload: Dictionary) -> void:
 				last_reset = {"scope":payload.scope,"serial":payload.serial}
 			earth_reset_result.emit(payload)
 		"EARTH_DIG":
-			if earth_soil != null and payload.get("mode") in ["hill","hill_motion"]:
+			if moon_soil != null and payload.get("mode") in ["lunar_cut","lunar_page"]:
+				if not moon_soil.receive(payload):
+					push_error("MOON_EDIT_STREAM_INVALID")
+				elif payload.mode == "lunar_cut":
+					earth_dig_event.emit(moon_soil.last)
+			elif earth_soil != null and payload.get("mode") in ["hill","hill_motion"]:
 				var lunar: bool = payload.get("body","earth") == "moon"
 				var site = moon_hill if lunar else hill
 				if site.receive(payload,moon_soil if lunar else earth_soil):
-					earth_dig_event.emit(site.h.receipt)
+					earth_dig_event.emit(site.h.receipt.merged({"body":"moon" if lunar else "earth"}))
 			elif earth_soil != null and earth_soil.receive(payload) and payload.mode == "cut":
 				earth_dig_event.emit(earth_soil.last)
 		"EARTH_DIG_MISS":

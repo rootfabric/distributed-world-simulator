@@ -48,6 +48,10 @@ func _horizontal_step(feet: Vector3, up: Vector3, travel: Vector3, can_step: boo
 			return feet
 		var lift := STEP_M + _contact(target + up * STEP_M, up, 0.0, -STEP_M)
 		target += up * lift
+	# Follow shallow downhill slopes at walking speed. Otherwise lunar
+	# gravity keeps the walker airborne and prevents the next uphill step.
+	elif _floor_override != null and can_step and _floor.distance(target-up*.10) < 0.:
+		target += up * _contact(target,up,0.,-.10)
 	if not _body_fits(target, up):
 		return feet
 	if _floor.hill != null and not _floor.hill.blocks.is_empty():
@@ -62,11 +66,6 @@ func project_excavation(old: Dictionary, next: Dictionary, input: Dictionary, dt
 		_floor_override = moon_floor
 		_project_ground(old,next,input,dt,MoonSite.G)
 		_floor_override = null
-		if not MoonSite.BOUNDS.has_point(Vector2(next.position.x-MoonSite.X,next.position.z)):
-			next.position.x = old.position.x
-			next.position.z = old.position.z
-			next.velocity.x = 0.
-			next.velocity.z = 0.
 		return
 	_project_ground(old,next,input,dt,_gravity_mps2)
 
@@ -124,7 +123,7 @@ func _project_ground(old: Dictionary, next: Dictionary, input: Dictionary, dt: f
 			else:
 				feet += up * dy
 		if moving:
-			feet = _horizontal_step(feet, up, step, grounded)
+			feet = _horizontal_step(feet, up, step, grounded and (_floor_override == null or vy <= 0.))
 	if moving and (feet - initial).cross(up).length_squared() > 1e-16:
 		var target: Vector3 = map.inverse(feet)
 		pos.x = snappedf(target.x, 0.000001)

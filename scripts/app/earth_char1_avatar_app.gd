@@ -36,6 +36,8 @@ var _swing_at := 0
 const MoonView = preload("res://scripts/world/moon_range/view.gd")
 var _moon_view: MoonView
 var _camera_moon := false
+var _frame_start := 0
+var _intervals := PackedInt64Array()
 var _range: RangeView
 var _range_hud: RangeHud
 var _flight: FreeCamera
@@ -183,6 +185,13 @@ func attach_m3_multiplayer_client(runtime) -> Dictionary:
 		_i2s_prompt_label.add_theme_constant_override("outline_size", 4)
 	Buildings.Movement.earth_floor = runtime.earth_soil
 	Buildings.Movement.moon_floor = runtime.moon_soil
+	# Allocate clipmap, textures and the static hill during attachment, never
+	# in the middle of a flight or on the first frame of a teleport.
+	if _moon_view == null:
+		_moon_view = MoonView.new()
+		_moon_view.hide()
+		add_child(_moon_view)
+		_moon_view.setup(runtime)
 	runtime.hill.root = _range
 	runtime.hill._sync()
 	if not runtime.earth_soil.rebuilt.is_connected(_dig_view.update_tiles):
@@ -340,21 +349,19 @@ func _seeing_moon() -> bool:
 func _cross_space() -> void:
 	if not _mvp_spectator_enabled or _flight == null:
 		return
-	# Compare altitudes in the same metric. The mid-plane is shared by both charts.
-	if _flight.position.y > MoonSite.GAP * .5:
-		_flight.position = MoonSite.opposite(_flight.position)
-		_flight.basis = MoonSite.TURN * _flight.basis
+	var anchor := _lunar_anchor()
+	var world := anchor*_flight.transform if _camera_moon else _flight.transform
+	if world.origin.y > MoonSite.GAP*.5:
+		world.origin = MoonSite.opposite(world.origin)
+		world.basis = MoonSite.TURN*world.basis
 		_camera_moon = not _camera_moon
+		_flight.transform = anchor.affine_inverse()*world if _camera_moon else world
 		if not _camera_moon:
 			_flight._update_clearance()
 
 
 func _project_body(delta: float) -> void:
 	var lunar := _seeing_moon()
-	if lunar and _moon_view == null:
-		_moon_view = MoonView.new()
-		add_child(_moon_view)
-		_moon_view.setup(m3_multiplayer_client_runtime)
 	_range.visible = not lunar
 	earth_world._surface.visible = not lunar
 	if atmosphere_manager != null:
@@ -370,7 +377,7 @@ func _project_body(delta: float) -> void:
 		char1_avatar_presentation.visible = _on_moon() == lunar
 	var camera := get_viewport().get_camera_3d()
 	if lunar and camera != null:
-		_moon_view.global_transform = _range.global_transform
+		_moon_view.global_transform = _range.global_transform * _lunar_anchor().affine_inverse()
 		var altitude := _moon_view.render(camera,delta)
 		if camera == _flight:
 			_flight.clearance_m = altitude
@@ -378,6 +385,10 @@ func _project_body(delta: float) -> void:
 
 
 func _process(delta: float) -> void:
+	if _frame_start and _intervals.size() < 36000:
+		var now := Time.get_ticks_usec()
+		_intervals.append(now-_frame_start)
+		_frame_start = now
 	if _flight != null and _mvp_spectator_enabled and local_input_enabled and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		_flight.fly(delta)
 		_cross_space()
@@ -415,24 +426,34 @@ func _external_pick(presenter: Node3D) -> Pickaxe:
 const Reset = preload("res://scripts/world/earth/earth_reset.gd")
 
 
+func _valid_lunar_coordinates(args: Array[String]) -> bool:
+	for i in range(1,args.size()):
+		if not args[i].is_valid_float() or not is_finite(args[i].to_float()):
+			return false
+	return absf(args[1].to_float()) <= 90. and absf(args[2].to_float()) <= 180.
+
+
 func _command_teleport(args: Array[String]) -> Dictionary:
 	var body := "moon" if _seeing_moon() else "earth"
 	var feet: Vector3
 	if args.is_empty():
 		if not _mvp_spectator_enabled or _flight == null or get_viewport().get_camera_3d() != _flight:
 			return {"success":false,"error_code":"TP_SPECTATOR_REQUIRED","output":"Включите F3 или введите tp moon / tp earth."}
-		feet = _flight.position
+		feet = _lunar_anchor()*_flight.position if _camera_moon else _flight.position
 	elif args == ["earth"]:
 		body = "earth"
 		feet = MoonView.Hill.SPAWN
 	elif args == ["moon"]:
 		body = "moon"
 		feet = MoonSite.PAD
+	elif args.size() == 3 and args[0] == "moon" and _valid_lunar_coordinates(args) and _m3_attached:
+		body = "moon"
+		feet = m3_multiplayer_client_runtime.moon_soil.map.geographic(args[1].to_float(),args[2].to_float(),1.25).origin
 	elif args.size() == 2 and args[0] == "moon" and args[1] in ["1","2","3","4","5","6"]:
 		body = "moon"
 		feet = Vector3(MoonView.Hill.CENTERS[int(args[1])-1],.04,-13.5)
 	else:
-		return {"success":false,"error_code":"TP_USAGE","output":"tp | tp moon [1–6] | tp earth"}
+		return {"success":false,"error_code":"TP_USAGE","output":"tp | tp moon [1–6] | tp moon <lat> <lon> | tp earth"}
 	if not _m3_attached or not m3_multiplayer_client_runtime.request_earth_teleport(feet,body):
 		return {"success":false, "error_code":"TP_UNAVAILABLE", "output":"Ожидайте ответа или проверьте подключение к серверу."}
 	return {"success":true, "output":"Точка телепортации отправлена на сервер."}
@@ -598,6 +619,8 @@ func _command_live2_primary(args: Array[String]) -> Dictionary:
 
 
 func _on_dig_event(event: Dictionary) -> void:
+	if event.has("body") and (event.body == "moon") != _on_moon():
+		return
 	if event.has("notice"):
 		_dig_feedback = event.notice
 	elif event.has("reject"):
@@ -666,10 +689,20 @@ func _dig_status(_args: Array[String]) -> Dictionary:
 		if is_instance_valid(remote):
 			peers[id] = remote._presented_vertical_offset_m
 	var pos := _m3_local_planar_position
-	var report := {"revision":soil.hill.revision if _on_moon() else soil.revision, "geometry":soil.hill_hash if _on_moon() else soil.checksum, "cuts":soil.active_cuts, "pages":soil.field.pages.size(),
+	var report := {"revision":soil.revision,"geometry":soil.checksum,"cuts":soil.active_cuts,"pages":soil.field.pages.size(),
 		"tiles":soil.field.cuts.size(), "last":soil.last, "feedback":_dig_feedback,
 		"ground":soil.height(pos.x,pos.y,_mvp_local_vertical_offset_m), "local_y":_mvp_local_vertical_offset_m, "peers":peers,
 		"pitch":_body_pose.pitch}
+	if _on_moon():
+		report["body"] = "moon"
+		report["pages"] = ceili(float(soil.revision)/32.)
+		report["stock_m3"] = soil.inventory.get(m3_multiplayer_client_runtime.get_local_player_id(),0)/64.
+		report["lat"] = -rad_to_deg(pos.y/soil.map.datum)
+		report["lon"] = rad_to_deg((pos.x-MoonSite.X)/soil.map.datum)
+		report["hill_revision"] = soil.hill.revision
+		report["hill_geometry"] = soil.hill_hash
+		report["mesh_tiles"] = _moon_view.stream.current.size() if _moon_view != null else 0
+		report["mesh_ready"] = _moon_view != null and _moon_view.stream.last_revision == soil.revision and _moon_view.stream.pending.is_empty()
 	return {"success":true,"details":report,"output":JSON.stringify(report)}
 
 
@@ -849,7 +882,7 @@ func register_runtime_commands(registry, owner_id: String) -> void:
 		_register_command(registry, owner_id, {
 			"id":"player.teleport.spectator", "aliases":["tp","teleport"], "category":"earth",
 			"description":"Перенести своего персонажа в точку камеры спектатора и вернуться в тело.",
-			"usage":"tp | tp moon [1–6] | tp earth"
+			"usage":"tp | tp moon [1–6] | tp moon <lat> <lon> | tp earth"
 		}, _command_teleport)
 		_register_command(registry, owner_id, {
 			"id":"reset", "category":"earth", "description":"Восстановить строения, рельеф или оба слоя. Только игрок A.",
@@ -1417,16 +1450,45 @@ func _set_mvp_spectator_enabled(enabled: bool) -> void:
 	_refresh_range_hud()
 
 
+func _time_frames(args: Array[String]) -> Dictionary:
+	if args.size() != 2 or args[1] not in ["start","stop"]:
+		return {"success":false,"error_code":"TIMING_USAGE"}
+	if args[1] == "start":
+		_intervals.clear()
+		_frame_start = Time.get_ticks_usec()
+		return {"success":true,"output":"Начат замер времени кадров"}
+	_frame_start = 0
+	_intervals.sort()
+	var n := _intervals.size()
+	if n < 2:
+		return {"success":false,"error_code":"INSUFFICIENT_FRAMES"}
+	var report := {"frames":n,"median_ms":_intervals[n/2]*.001,
+		"p95_ms":_intervals[int(n*.95)]*.001,"p99_ms":_intervals[int(n*.99)]*.001,
+		"max_ms":_intervals[n-1]*.001,"over_50_ms":n-_intervals.bsearch(50001)}
+	return {"success":true,"output":JSON.stringify(report),"details":report}
+
+
 func _command_free_camera(args: Array[String]) -> Dictionary:
 	if _flight == null or char1_avatar_presentation == null or not _m3_attached:
 		return {"success": false, "error_code": "SPECTATOR_NOT_READY"}
 	var op := "status" if args.is_empty() else args[0]
 	match op:
+		"timing": return _time_frames(args)
 		"moon","earth":
+			if args.size() > 1 and (op != "moon" or args.size() not in [3,4] or not _valid_lunar_coordinates(args)
+					or (args.size() == 4 and absf(args[3].to_float()) > 150000000.)):
+				return {"success":false,"error_code":"SPECTATOR_BAD_DESTINATION","output":"spec moon <lat> <lon> [height]"}
 			_set_mvp_spectator_enabled(true)
 			_camera_moon = op == "moon"
 			_flight.position = Vector3(-30,8,6) if _camera_moon else Vector3(-5,7,5)
 			_flight.basis = Basis(Vector3.RIGHT,-.33)
+			if _camera_moon:
+				if args.size() >= 3:
+					var altitude := args[3].to_float() if args.size() == 4 else 6.
+					var site: Transform3D = m3_multiplayer_client_runtime.moon_soil.map.geographic(
+						args[1].to_float(),args[2].to_float(),altitude)
+					_flight.transform = site * Transform3D(Basis(Vector3.RIGHT,-1.2),Vector3.ZERO)
+				_flight.transform = _lunar_anchor().affine_inverse()*_flight.transform
 			_flight._update_clearance()
 		"on", "off":
 			_set_mvp_spectator_enabled(op == "on")
@@ -1445,6 +1507,10 @@ func _command_free_camera(args: Array[String]) -> Dictionary:
 	# reset can perturb a world-to-local round trip even for a parked camera.
 	var camera := _flight.position if active == _flight else _range.to_local(active.global_position)
 	var body := _range.to_local(char1_avatar_presentation.global_position)
+	if _seeing_moon():
+		camera = _lunar_anchor()*camera
+	if _on_moon():
+		body = _lunar_anchor()*body
 	var details := {"active": _mvp_spectator_enabled and active == _flight,
 		"view_world":"moon" if _seeing_moon() else "earth","player_world":"moon" if _on_moon() else "earth",
 		"teleport": m3_multiplayer_client_runtime.last_teleport,

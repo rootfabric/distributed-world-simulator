@@ -6,6 +6,7 @@ uniform mat3 render_to_tangent = mat3(1.);
 uniform bool pad_active;
 uniform vec3 pad_eye;
 uniform mat3 pad_frame;
+#include "res://scripts/research/lunar_flight/voxel_mask.gdshaderinc"
 uniform float span;
 uniform sampler2D stone_map : repeat_enable, filter_linear_mipmap_anisotropic;
 varying float tint;
@@ -38,6 +39,7 @@ void vertex() {
 			vec2 edge = abs(anchor.xz - vec2(-25.,-15.)) - vec2(38.,28.);
 			fade *= smoothstep(0.,5.,max(edge.x,edge.y));
 		}
+		if (dig_active && in_cut(chart_eye+pad_frame*shift,.18+size_m)) fade = 0.;
 		mat3 local_model = render_to_tangent * mat3(MODEL_MATRIX);
 		// Vary the fracture plane, tilt and burial separately on each fragment.
 		vec3 rock = VERTEX;
@@ -87,6 +89,7 @@ void fragment() {
 	float diffuse = max(0.,dot(n,sunward));
 	float power = (.103 + 1.48*sqrt(diffuse)) * mix(.43,1.,embedded);
 	power *= smoothstep(-.25,.1,sunward.y)*.94+.06;
+	power += headlamp(sunward.y,length(VERTEX),dot(n,render_to_tangent*mat3(INV_VIEW_MATRIX)*VIEW));
 	vec3 color = mix(vec3(.98,.96,.93),vec3(.94,.95,1.),embedded*.58);
 	ALBEDO = color * mix(tint,.34,(1.-embedded)*.62)*power*clamp(.44+strata*.52+flake*.66+fleck*1.37,.32,1.64);
 }

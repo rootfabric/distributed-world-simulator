@@ -57,7 +57,7 @@ func _setup_moon(path: String) -> bool:
 	var ground := preload("res://scripts/world/earth/earth_terrain_collider.gd").new()
 	parent.add_child(ground)
 	ground.setup()
-	_moon_soil = preload("res://scripts/world/earth/earth_excavation.gd").new()
+	_moon_soil = preload("res://scripts/world/moon_range/terrain.gd").new()
 	_moon_soil.rebuilt.connect(func(changes): ground.rebuild(changes,_moon_soil.tiles))
 	_earth_houses.Movement.moon_floor = _moon_soil
 	return MoonSite.configure(_moon_hill,_moon_soil,parent,path+".moon")
@@ -78,7 +78,7 @@ func _hill_players(lunar := false) -> Array:
 		if current.has("position"):
 			var p: Dictionary = current.position
 			if lunar == MoonSite.contains(p.x):
-				players.append(MoonSite.local(p) if lunar else _earth_soil.map.point(p.x,p.y,p.z))
+				players.append(_moon_soil.map.point(p.x,p.y,p.z) if lunar else _earth_soil.map.point(p.x,p.y,p.z))
 	return players
 
 
@@ -154,7 +154,14 @@ func _finish_teleports() -> void:
 			var distance: float = _service.range_distance(result.position.x, result.position.z)
 			var region: String = _spatial_link.teleport.confirmed_region(
 				_service.get_product_seam_state(actor), distance, _service.RANGE_MARGIN)
-			if region.is_empty() or row.get("position") != result.position:
+			var confirmed: bool = row.get("position") == result.position
+			if not confirmed and job.body == "moon" and row.has("position"):
+				# The authority transfer round-trips geographic doubles through JSON.
+				# Compare in metres, never use a relative tolerance on tagged X.
+				var delta := Vector3(row.position.x-result.position.x,
+					row.position.y-result.position.y,row.position.z-result.position.z)
+				confirmed = delta.length() < .0001
+			if region.is_empty() or not confirmed:
 				result = {"error":"BUSY"}
 			else:
 				result["region_id"] = region
@@ -298,7 +305,11 @@ func _earth_strike(peer: String, session: String, payload: Dictionary) -> void:
 		# On-site test tools. No Earth item is minted or consumed.
 		if tool in ["shovel","pickaxe","fill","ram"]:
 			if not _hill_action(actor,peer,row,pitch,int(serial),tool):
-				_send(peer,"EARTH_DIG_MISS",{"reject":"HILL","notice":"Копайте у шести входов лунного холма"})
+				var stroke: Dictionary = _moon_soil.excavate(actor,row,pitch,int(serial),tool,_hill_players(true))
+				if stroke.has("reject"):
+					_send(peer,"EARTH_DIG_MISS",stroke)
+				elif not stroke.is_empty():
+					_hill_broadcast([stroke])
 		return
 	if tool == "probe":
 		if hands.is_empty():
@@ -644,6 +655,8 @@ func _publish_join_replica_extensions(peer_id: String) -> void:
 			_send_house_frame(peer_id, frame)
 		for packet in _earth_soil.join_frames():
 			_send_dig(peer_id, packet)
+		for packet in _moon_soil.join_frames():
+			_send_dig(peer_id,packet)
 		if _moon_hill.h.revision > 0:
 			for packet in _moon_hill.frames():
 				_send_dig(peer_id,packet)

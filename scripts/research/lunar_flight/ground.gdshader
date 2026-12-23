@@ -5,6 +5,10 @@ render_mode cull_disabled, diffuse_lambert, specular_disabled;
 uniform sampler2D map_tex : source_color, filter_linear_mipmap, repeat_enable;
 uniform sampler2D grain : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D dust : filter_linear_mipmap_anisotropic, repeat_enable;
+#include "res://scripts/research/lunar_flight/voxel_mask.gdshaderinc"
+uniform bool dig_tile = false;
+varying vec3 chart_position;
+varying float excavation_depth;
 varying vec3 planet;
 uniform bool pad_active = false;
 uniform vec3 pad_eye;
@@ -38,6 +42,15 @@ vec2 grid_point(vec3 point) {
 }
 
 void vertex() {
+	excavation_depth = 0.;
+	if (dig_tile) {
+		chart_position = (CUSTOM0.xyz-vec3(chart_tile))*2. + VERTEX;
+		ground = transpose(pad_frame)*(chart_position-chart_eye);
+		planet = frame*normalize(ground+vec3(0.,radius+base+eye,0.));
+		slope = transpose(pad_frame)*NORMAL;
+		excavation_depth = CUSTOM0.w;
+		direct = 1.;
+	} else {
 	vec2 pos = grid_point(VERTEX);
 	float dist = length(pos);
 	float angle = dist/radius;
@@ -83,6 +96,8 @@ void vertex() {
 	}
 	VERTEX = ground;
 	NORMAL = slope;
+	chart_position = chart_eye + pad_frame*ground;
+	}
 }
 
 // Estimate short shadows from the actual sampled relief, independent of albedo.
@@ -109,10 +124,15 @@ float rock_contact(vec2 point, float d) {
 }
 
 void fragment() {
-	if (pad_active) {
-		vec3 pad_point = pad_eye + pad_frame * ground;
-		if (all(greaterThan(pad_point,patch_min)) && all(lessThan(pad_point,patch_max))) discard;
-	}
+	vec3 pad_point = chart_position+vec3(chart_tile)*2.;
+	bool on_pad = pad_active && all(greaterThan(pad_point,patch_min)) && all(lessThan(pad_point,patch_max));
+	bool replaced = dig_active && length(ground)<85. && in_cut(chart_position,dig_tile ? .32 : .085);
+	if (dig_tile) {
+		// Overlap by less than one coarse cell so rasterization at a grazing
+		// angle cannot expose the sky through a subpixel gap.
+		bool rim = pad_active && all(greaterThan(pad_point,patch_min-.09)) && all(lessThan(pad_point,patch_max+.09));
+		if (!rim && !replaced) discard;
+	} else if (on_pad || replaced) discard;
 	vec3 p = normalize(planet);
 	vec2 atlas = vec2(.5 + atan(-p.z, p.x)/TAU, acos(clamp(p.y,-1.,1.))/PI);
 	vec2 ax = dFdx(atlas); vec2 ay = dFdy(atlas);
@@ -146,6 +166,13 @@ void fragment() {
 	}
 	float local = 1.-smoothstep(58.,340.,d);
 	vec2 st = anchored + bed_phase;
+	// Project steep excavated faces onto a vertical plane. Use the same
+	// wrapped phase as the floor and a stable body-fixed height at the pad.
+	if (dig_tile && abs(slope.y) < .78) {
+		float side = 1.-smoothstep(.18,.78,abs(slope.y));
+		float vertical = pad_active ? pad_point.y : -excavation_depth;
+		st += side*vertical*normalize(slope.xz);
+	}
 	float footprint = max(length(dFdx(st)),length(dFdy(st)));
 	if (local > 0.) {
 		// Periods and rotations fit the 128 m phase wrap exactly.
@@ -176,13 +203,22 @@ void fragment() {
 			- textureLod(grit_map,detail_uv,grit_lod).b;
 		float shade = smoothstep(-.16,.14,incident.y-15.*delta/exp2(grit_lod));
 		lit *= mix(1.,shade,near*.61);
-		if (!pad_active) tone *= rock_contact(anchored,length(vec3(anchored,eye)));
+		if (!pad_active && !replaced) tone *= rock_contact(anchored,length(vec3(anchored,eye)));
 		float phase = max(0.,dot(-normalize(ground),sunward));
 		float scatter = 1.32 + .21*pow(phase,8.) + .21*pow(phase,80.);
 		tone *= mix(1., clamp(1.01+dust_tone*.54,.55,1.39) * scatter * mix(.23,1.,lit), local);
 	}
 	vec3 n = normalize(slope + vec3(bump.x,0.,bump.y));
-	NORMAL = normalize((VIEW_MATRIX * MODEL_MATRIX * vec4(n,0.)).xyz);
+	if (dig_tile) {
+		// Both passes shade the same position in the same tangent frame.
+		// Only exposed subsurface rock acquires a different mineral colour.
+		float exposed = smoothstep(.12,.64,excavation_depth);
+		float grey = dot(COLOR.rgb,vec3(.3,.55,.15));
+		tone *= mix(vec3(1.),clamp(mix(vec3(grey),COLOR.rgb,.24)*2.35,vec3(.53),vec3(.96)),exposed);
+		float gap = abs(fract(dot(pad_point,vec3(2.7,.65,-.28))+.41*mottling)-.5);
+		tone *= 1.-.93*smoothstep(.01,.18,UV2.x)*(1.-smoothstep(.008,.016+.064*UV2.x,gap));
+	}
+	NORMAL = normalize((VIEW_MATRIX * MODEL_MATRIX * vec4(dig_tile ? pad_frame*n : n,0.)).xyz);
 	// Preserve contrast on distant sunlit ridges without lifting the night side.
 	float distant = smoothstep(30.,360.,d) * (1.-smoothstep(20000.,120000.,d));
 	float incidence = max(0.,dot(n,sunward));
@@ -191,5 +227,7 @@ void fragment() {
 	ALBEDO = tone * exposure * shoulder * mix(.12,1.,direct);
 	EMISSION = vec3(.021,.020,.019) * smoothstep(-.08,.22,dot(sunward,normalize(transpose(frame)*p)))
 		* (1.-smoothstep(90.,2800.,d));
+	EMISSION += tone * vec3(2.5,2.65,2.85) * headlamp(sunward.y,d,dot(n,-normalize(ground)));
+	if (dig_tile) EMISSION += tone*.14*smoothstep(.16,1.,excavation_depth);
 	ROUGHNESS = 1.;
 }

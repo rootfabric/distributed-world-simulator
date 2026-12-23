@@ -24,7 +24,7 @@ float local_bed(vec2 pos) {
 	if (range_m >= 145.) { return 0.; }
 	float lod = log2(max(8.,range_m*.78));
 	float h = textureLod(bed, (bed_phase+pos)/16.,lod).b;
-	return (h-.5)*.39*(1.-smoothstep(48.,145.,range_m));
+	return (h-.5)*.39*smoothstep(12.,40.,range_m)*(1.-smoothstep(48.,145.,range_m));
 }
 
 // A texel of the broadest band spans 402 m. Fixed-point texture filtering
@@ -60,6 +60,13 @@ float elevation(vec3 offset, vec3 normal, float spacing) {
 	vec4 h = vec4(band(origin0 + offset/periods.x, w, f.x),
 		band(origin1 + offset/periods.y, w, f.y),
 		band(origin2 + offset/periods.z, w, f.z),
-		band(origin3 + offset/periods.w, w, f.w));
+		band(origin3 + offset/periods.w, w, mix(4./1024.,f.w,smoothstep(.19,.5,spacing))));
 	return dot(h * (1.-smoothstep(vec4(.02), vec4(.18), f)), amplitudes);
+}
+
+// Night fill in the existing terrain and rock passes. A camera light node
+// would force a new lit shader variant when descending into range.
+float headlamp(float sun_height, float dist, float facing) {
+	return (1.-smoothstep(-.15,.1,sun_height))*(1.-smoothstep(2.,19.,dist))
+		*(.14+.48*max(0.,facing))/(1.+.036*dist*dist);
 }

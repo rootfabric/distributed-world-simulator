@@ -354,7 +354,9 @@ func _get_mvp_surface_axes() -> Dictionary:
 
 func _map_m3_position_to_earth_direction(x: float, z: float) -> Vector3:
 	if _mvp_free_camera:
-		return EarthChart.direction(x-MoonSite.X if MoonSite.contains(x) else x, z)
+		if MoonSite.contains(x):
+			return EarthChart.direction(0.,0.)
+		return EarthChart.direction(x,z)
 	if earth_world == null:
 		return Vector3.UP
 	var axes := _get_mvp_surface_axes()
@@ -367,7 +369,19 @@ func _map_m3_position_to_earth_direction(x: float, z: float) -> Vector3:
 	return (surface + east * x - north * z).normalized()
 
 
+func _lunar_anchor() -> Transform3D:
+	var p := _m3_local_planar_position
+	if not _mvp_free_camera or not MoonSite.contains(p.x) or m3_multiplayer_client_runtime == null:
+		return Transform3D.IDENTITY
+	var chart = m3_multiplayer_client_runtime.moon_soil.map
+	return Transform3D(chart.basis(p.x,p.y),chart.point(p.x,0.,p.y))
+
+
 func _map_m3_position_to_earth_world(x: float, z: float) -> Vector3:
+	if _mvp_free_camera and MoonSite.contains(x) and m3_multiplayer_client_runtime != null:
+		var local: Vector3 = _lunar_anchor().affine_inverse()*m3_multiplayer_client_runtime.moon_soil.map.point(x,0.,z)
+		var dir := EarthChart.direction(local.x,local.z)
+		return earth_world.get_surface_point(dir) + dir*(local.y+MVP_SURFACE_EYE_ALTITUDE_M)
 	var direction: Vector3 = _map_m3_position_to_earth_direction(x, z)
 	return (
 		earth_world.get_surface_point(direction)

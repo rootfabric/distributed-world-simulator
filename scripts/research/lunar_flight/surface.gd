@@ -2,19 +2,18 @@ extends "res://scripts/world/moon_world.gd"
 
 # The flight scene uses the Moon radius, gravity and seed. Its
 # continuous height field is independent of the persistent world's generator.
-const SIDE := 1024
-const PERIODS := Vector4(412000.0, 18600.0, 740.0, 29.0)
-const HEIGHTS := Vector4(16200.0, 1010.0, 38.0, 1.05)
+const Chart = preload("res://scripts/world/moon_range/chart.gd")
+const SIDE := Chart.SIDE
+const PERIODS := Chart.PERIODS
+const HEIGHTS := Chart.HEIGHTS
+var chart: Chart
 const CONTACT_SIDE := 512
 const GRID_HALF := 48
 const LEVELS := 20
 const CELL := .125
-const RELIEF := "res://assets/lunar_flight/relief.bin"
 const MAP := preload("res://assets/lunar_flight/moon.jpg")
 const GROUND := preload("res://scripts/research/lunar_flight/ground.gdshader")
 const STONES := preload("res://scripts/research/lunar_flight/stones.gdshader")
-var samples := PackedFloat32Array()
-var walking_band := PackedFloat32Array()
 var terrain := MeshInstance3D.new()
 var stones := Node3D.new()
 var rock_layers: Array[MultiMeshInstance3D] = []
@@ -36,14 +35,9 @@ func _read_bed(path: String, side := SIDE) -> ImageTexture:
 	return ImageTexture.create_from_image(data)
 
 func setup(_logger = null) -> void:
-	var raw := FileAccess.get_file_as_bytes(RELIEF)
-	assert(raw.size() == SIDE * SIDE * 2)
-	var data := Image.create_from_data(SIDE, SIDE, false, Image.FORMAT_RH, raw)
-	data.convert(Image.FORMAT_RF)
-	samples = data.get_data().to_float32_array()
-	data.generate_mipmaps()
-	# Keep head height independent of centimetre-scale ripple and changing LOD.
-	walking_band = data.get_data().slice(data.get_mipmap_offset(2),data.get_mipmap_offset(3)).to_float32_array()
+	if chart == null:
+		chart = Chart.new()
+	var data := chart.image
 	field = ImageTexture.create_from_image(data)
 	regolith = _read_bed("res://assets/lunar_flight/regolith.bin")
 	grit = _read_bed("res://assets/lunar_flight/grit.bin")
@@ -183,31 +177,9 @@ func _scatter(variant: int, count: int, step: float, size_m: float) -> void:
 	rock_layers.append(node)
 	layer_ranges.append(.49 * step * count)
 
-func _sample(uv: Vector2, fine: bool) -> float:
-	var side := (SIDE >> 2) if fine else SIDE
-	var heights := walking_band if fine else samples
-	var p := uv * side - Vector2.ONE * 0.5
-	var x := floori(p.x)
-	var y := floori(p.y)
-	var a := x & (side-1)
-	var b := (x+1) & (side-1)
-	var c := (y & (side-1)) * side
-	var d := ((y+1) & (side-1)) * side
-	return lerpf(lerpf(heights[c+a], heights[c+b], p.x-x),
-		lerpf(heights[d+a], heights[d+b], p.x-x), p.y-y)
-
-# Same triplanar lookup as surface.gdshaderinc, including half-texel offsets.
 func get_surface_height(direction_value: Vector3) -> float:
-	var n := direction_value.normalized()
-	var w := n * n
-	w = w*w*w
-	w /= w.x + w.y + w.z
-	var result := 0.0
-	for i in range(4):
-		var p := n * (MOON_RADIUS / PERIODS[i])
-		var v := Vector3(_sample(Vector2(p.z,p.y),i==3), _sample(Vector2(p.x,p.z),i==3), _sample(Vector2(p.y,p.x),i==3))
-		result += w.dot(v) * HEIGHTS[i]
-	return result
+	return chart.get_surface_height(direction_value)
+
 
 # Reduce before conversion to GPU floats, including at negative coordinates.
 func grid_phases(travel: Vector2) -> PackedVector2Array:

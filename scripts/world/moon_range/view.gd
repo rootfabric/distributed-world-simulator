@@ -2,16 +2,25 @@ extends Node3D
 
 const Surface = preload("res://scripts/research/lunar_flight/surface.gd")
 const Hill = preload("res://scripts/world/earth/hill/hill_field.gd")
-const SITE := Basis(Vector3.FORWARD,Vector3.RIGHT,Vector3.DOWN)
+const SITE := Surface.Chart.SITE
 var surface := Surface.new()
 var sky := preload("res://scripts/research/lunar_flight/sky.gd").new()
 var env := Environment.new()
 var origin: Vector3
+var mesh := preload("res://scripts/world/earth/earth_dig_view.gd").new()
+var stream := preload("stream.gd").new()
+var soil
+var previous_up := Vector3.ZERO
+var travel := Vector2.ZERO
 
 
 func setup(runtime) -> void:
 	add_child(surface)
+	soil = runtime.moon_soil
+	surface.chart = soil.map
 	surface.setup()
+	surface.sun.shadow_bias = .09
+	surface.sun.shadow_normal_bias = .85
 	origin = SITE.y * (Surface.MOON_RADIUS + surface.get_surface_height(SITE.y))
 	var patch := Hill.PATCH.grow(-0.25)
 	surface.materials[0].set_shader_parameter("patch_min",patch.position)
@@ -21,9 +30,8 @@ func setup(runtime) -> void:
 	env.ambient_light_color = Color(.84,.87,.94)
 	env.ambient_light_energy = .26
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
-	var mesh := preload("res://scripts/world/earth/earth_dig_view.gd").new()
 	add_child(mesh)
-	mesh.setup_moon(surface.regolith,surface.grit)
+	mesh.setup_moon(surface)
 	runtime.moon_soil.rebuilt.connect(mesh.update_tiles)
 	mesh.update_tiles(runtime.moon_soil.tiles)
 	runtime.moon_hill.root = self
@@ -44,7 +52,11 @@ func render(camera: Camera3D, dt: float) -> float:
 	var eye := to_local(camera.global_position)
 	var radial := origin + SITE * eye
 	var up := radial.normalized() if radial.length_squared() > .01 else SITE.y
-	var frame := Basis(Quaternion(SITE.y,up)) * SITE
+	var east := Vector3.UP.cross(up)
+	if east.length_squared() < 1.e-16:
+		east = SITE.x
+	east = east.normalized()
+	var frame := Basis(east,up,east.cross(up))
 	var base := surface.get_surface_height(up)
 	var height := radial.length() - Surface.MOON_RADIUS - base
 	var sun := SITE * Vector3(-.55,.64,.47).normalized()
@@ -60,9 +72,22 @@ func render(camera: Camera3D, dt: float) -> float:
 	ground.set_shader_parameter("pad_active",nearby)
 	ground.set_shader_parameter("pad_eye",eye)
 	ground.set_shader_parameter("pad_frame",surface.basis)
-	surface.update_surface(frame,height,base,sun,Vector2(eye.x,eye.z))
+	# Accumulate true tangent metres. A degree of longitude shrinks towards the poles.
+	var arc := (up-previous_up)*Surface.MOON_RADIUS
+	if arc.length_squared() > 10000.:
+		travel = Vector2(atan2(-up.z,up.x),-asin(clampf(up.y,-1.,1.)))*Surface.MOON_RADIUS
+	else:
+		travel += Vector2(arc.dot(east),arc.dot(frame.z))
+	previous_up = up
+	surface.update_surface(frame,height,base,sun,travel)
+	stream.update(soil,mesh,eye)
+	mesh.project_moon(surface,eye)
 	sky.update(frame,radial.length(),sun,deg_to_rad(camera.fov)/get_viewport().size.y,dt)
 	sky.shader.set_shader_parameter("render_to_tangent",surface.global_basis.transposed())
 	camera.environment = env
 	camera.far = maxf(height,0.) + Surface.MOON_RADIUS * 2.6
-	return eye.y if Vector2(eye.x,eye.z).length() < 77. else height
+	return soil.map.distance(eye)
+
+
+func _exit_tree() -> void:
+	stream.finish()

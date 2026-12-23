@@ -221,6 +221,14 @@ def main():
         if args.test:
             from earth_mvp_trial import run
             run(game, args.test_houses, args.test_dig, args.test_support, args.test_fabric, args.test_probe, args.test_reset, args.test_teleport)
+            if args.test_moon:
+                from moon_trial import recover
+                saved = game.folder
+                game.close()
+                game = Session(args.godot, True)
+                game.ground_root = saved / "excavation"
+                game.boot()
+                recover(game, saved)
         else:
             for client in "ab":
                 game.start(client)
