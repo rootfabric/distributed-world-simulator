@@ -215,6 +215,11 @@ def run(game, houses=False, dig=False, support=False, fabric=False, probe=False,
             passed = True
             return
         checkpoint("spawn","aa")
+        if getattr(game, "hill", False):
+            from earth_hill_trial import exercise
+            exercise(game, call, command, capture, walk, look, pos, act, trace)
+            passed = True
+            return
         if teleport:
             from earth_teleport_trial import exercise
             exercise(game, call, command, status, capture, look, pos, act, check_grip, trace)
