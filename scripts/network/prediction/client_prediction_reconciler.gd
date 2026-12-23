@@ -98,9 +98,14 @@ func set_input(input_sequence: int, intent: Dictionary) -> Dictionary:
 	_current_intent = canonical
 	return _success({"input_sequence": input_sequence})
 
-func advance_frame(frame_delta_seconds: float) -> Dictionary:
+func advance_frame(frame_delta_seconds: float, max_lead_ticks: int = 0) -> Dictionary:
 	if not _configured:
 		return _failure("PREDICTION_NOT_CONFIGURED")
+	# Drop excess speculative time instead of replaying it as a burst once
+	# snapshots resume. The fixed scheduler retains only its fractional tick.
+	if max_lead_ticks > 0 and is_finite(frame_delta_seconds):
+		var remaining := maxi(0, _last_authoritative_tick + max_lead_ticks - _prediction_tick)
+		frame_delta_seconds = minf(frame_delta_seconds, remaining * FIXED_DELTA_SECONDS)
 	var scheduled: Dictionary = _scheduler.advance(frame_delta_seconds)
 	if not bool(scheduled.get("success", false)):
 		return scheduled

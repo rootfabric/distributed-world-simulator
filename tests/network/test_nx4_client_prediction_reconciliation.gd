@@ -14,6 +14,7 @@ func _init() -> void:
 
 func _run() -> void:
 	_test_immediate_prediction()
+	_test_bounded_lead()
 	_test_replay_matches_shared_kernel()
 	_test_visual_correction_policy()
 	_test_future_clock_only_snapshot()
@@ -38,6 +39,27 @@ func _test_immediate_prediction() -> void:
 	_assert(_position(predicted).z < -0.09, "same-frame prediction moves local player")
 	_assert(int(predicted.get("last_input_sequence", 0)) == 1, "prediction records input sequence")
 	_assert(int(reconciler.get_report().get("history_size", 0)) == 1, "prediction stores first tick")
+
+func _test_bounded_lead() -> void:
+	var client = Reconciler.new()
+	var seed := _player()
+	client.configure(seed, 100)
+	client.set_input(1, _intent(0.0, 1.0))
+	for i in 50:
+		client.advance_frame(1.0 / 60.0, 8)
+	_assert(client.get_prediction_tick() == 108, "stall limits speculative client ticks")
+	_assert(absf(_position(client.get_predicted_state()).z + 0.8) < 0.00001, "bounded travel")
+	var resumed: Dictionary = client.get_predicted_state()
+	client.reconcile(resumed, 108)
+	client.advance_frame(1.0 / 60.0, 8)
+	_assert(client.get_prediction_tick() == 109, "no deferred prediction burst")
+	client.advance_frame(0.2, 8)
+	_assert(client.get_prediction_tick() == 116, "long frame limited to remaining budget")
+	client.configure(seed, 200)
+	client.set_input(1, _intent(0.0, 1.0))
+	for i in 50:
+		client.advance_frame(1.0 / 60.0)
+	_assert(client.get_prediction_tick() == 250, "other profiles retain unrestricted prediction")
 
 func _test_replay_matches_shared_kernel() -> void:
 	var reconciler = Reconciler.new()
