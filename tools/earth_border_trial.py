@@ -61,11 +61,28 @@ def exercise(game, call, command, status, capture, walk, look, trace):
         game.wait(matches, f"{item} owner={owner} damage={damage} lit={lit}", 7)
         trace.append(dict(item=item, owner=owner, damage=damage, lit=lit))
 
-    def target(item):
-        game.wait(lambda: all(grip(r)["items"][item].get("rest") for r in "ab"), "rest "+item, 18)
-        rows = [grip(r)["items"][item]["mm"] for r in "ab"]
-        assert rows[0] == rows[1], rows
-        point = [v/1000 for v in rows[0]]
+    def target(item, after_hit=False):
+        # A struck crate can keep rocking without entering physics sleep.
+        # For pickup require two consistent positions across both clients.
+        previous = None
+
+        def ready():
+            nonlocal previous
+            rows = [grip(r)["items"][item] for r in "ab"]
+            if not all(row.get("mm") for row in rows):
+                return False
+            if not after_hit:
+                return all(row.get("rest") for row in rows) and rows[0]["mm"] == rows[1]["mm"]
+            points = [row["mm"] for row in rows]
+            still = (previous is not None and math.dist(*points) <= 20
+                     and all(math.dist(a,b) <= 20 for a,b in zip(points,previous))
+                     and all(row["speed_mm"] <= 50 for row in rows))
+            previous = points
+            return still
+
+        game.wait(ready, "position "+item, 18)
+        point = [v/1000 for v in grip()["items"][item]["mm"]]
+        print(item, "target", point, flush=True)
         _aim(status, command, look, point)
         return point
 
@@ -100,7 +117,7 @@ def exercise(game, call, command, status, capture, walk, look, trace):
     target(crate)
     act("player.primary")
     check_item(crate, "", 1)
-    point = target(crate)
+    point = target(crate, after_hit=True)
     if math.hypot(point[0]+5, point[2]) > 2.7:
         walk("a", point[0], point[2]+1.7)
         _aim(status, command, look, point)

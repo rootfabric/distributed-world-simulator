@@ -1,6 +1,6 @@
 # Инструменты по обе стороны границы Земли
 
-EARTH-BORDER-R1 продолжает EARTH-IMPACT-R1 от 1e6e1d0704dddd6064f608d16cd61a0692050825 в codex/inventory-start → feature/inventory. База main 212aec42be35eeb61d5b3b1053efbd8afcf1c8d5, реестр 82, E2026-09-09-V0-MVP-R1. Общая точка V0_PLAYABLE_SEAMLESS_PLANET_COMPOSITION_ACCEPTANCE не входит в приёмку игровой правки.
+EARTH-BORDER-R1 продолжает EARTH-IMPACT-R1 от 1e6e1d0704dddd6064f608d16cd61a0692050825 в codex/inventory-start → feature/inventory. Начальная база main 212aec42be35eeb61d5b3b1053efbd8afcf1c8d5. По решению владельца направление и кандидат синхронизированы с 351c31f7979651c0f4274c8aafa995e2e15fcde6, реестр 82, E2026-09-09-V0-MVP-R1. Общая точка V0_PLAYABLE_SEAMLESS_PLANET_COMPOSITION_ACCEPTANCE не входит в приёмку игровой правки.
 
 Поручение владельца — снять привязку кирки к региону, проверить инструменты, предметы и урон при переходе. Уровень HIGH из-за сетевого владения и разрушения. Область включает обработку инструментов и предметов в scripts/runtime/networked_gameplay, scripts/app и scripts/world/earth, тесты в tests и tools, документы docs/testing и свидетельства validation/earth-border. На двух клиентах и двух региональных процессах проверить переходы в обе стороны, совпадение владельца, прочности и исчезновения предмета. Независимые разбор и верификация на SHA кода. Продолжение по Git и журналам artifacts в C:/distributed-world-simulator/worktrees/inventory-start.
 
