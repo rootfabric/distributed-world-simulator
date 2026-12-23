@@ -1,0 +1,87 @@
+extends Node3D
+
+## Coordinates in the same tangent frame as the range. The server builds
+## contact shapes, both sides use the same padded player obstacles.
+const Movement = preload("res://scripts/runtime/networked_gameplay/services/player_movement_service.gd")
+const TABLE := Vector3(2.2, 0.84, 1.12)
+const TABLES := [Vector3(-1.87, 0, -4.45), Vector3(1.87, 0, -4.45)]
+const SIZE := Vector3(1.04, 0.8, 0.82)
+const CHESTS := [-2.45, -1.1, 1.1, 2.45]
+const DEFINITION := "item/earth/chest"
+const PREFIX := "container/earth/station/"
+const CAPACITY := 6
+const HITS := 2
+const CENTER := Vector2(0, -3)
+var _solids := {}
+var _authority := false
+var _active := -1
+
+
+static func chest_position(i: int) -> Vector3:
+	return Vector3(CHESTS[i], SIZE.y * 0.5, -1.6)
+
+
+static func container_id(i: int) -> String:
+	return PREFIX + str(i + 1)
+
+
+func setup(authority: bool) -> void:
+	_authority = authority
+	for p: Vector3 in TABLES:
+		if authority:
+			var top := _solid(p + Vector3.UP * (TABLE.y - 0.045), Vector3(TABLE.x, 0.09, TABLE.z))
+			for x in [-1, 1]:
+				for z in [-1, 1]:
+					_shape(top, Vector3(x * 0.96, -TABLE.y * 0.5, z * 0.43), Vector3(0.12, TABLE.y - 0.09, 0.12))
+		else:
+			var table: Node3D = preload("res://assets/earth/station/table.glb").instantiate()
+			table.scale = TABLE / Vector3(0.841488, 0.326734, 0.447373)
+			table.position = p + Vector3(-TABLE.x, 0, TABLE.z) * 0.5
+			add_child(table)
+	sync(0)
+
+
+func sync(mask: int) -> void:
+	if mask == _active:
+		return
+	_active = mask
+	var boxes := []
+	for p: Vector3 in TABLES:
+		boxes.append(_obstacle(p + Vector3.UP * TABLE.y * 0.5, TABLE))
+	for i in CHESTS.size():
+		if not (mask & (1 << i)):
+			if _solids.has(i):
+				_solids[i].free()
+				_solids.erase(i)
+			continue
+		boxes.append(_obstacle(chest_position(i), SIZE))
+		if _authority and not _solids.has(i):
+			_solids[i] = _solid(chest_position(i), SIZE)
+			_solids[i].set_meta("station_id", container_id(i))
+	Movement.earth_walls[CENTER] = boxes
+
+
+func _obstacle(center: Vector3, size: Vector3) -> AABB:
+	var padded := size + Vector3(0.5, 0, 0.5)
+	return AABB(center - padded * 0.5, padded)
+
+
+func _solid(center: Vector3, size: Vector3) -> StaticBody3D:
+	var body := StaticBody3D.new()
+	body.position = center
+	_shape(body, Vector3.ZERO, size)
+	add_child(body)
+	return body
+
+
+func _shape(body: StaticBody3D, at: Vector3, size: Vector3) -> void:
+	var shape := BoxShape3D.new()
+	shape.size = size
+	var collision := CollisionShape3D.new()
+	collision.position = at
+	collision.shape = shape
+	body.add_child(collision)
+
+
+func _exit_tree() -> void:
+	Movement.earth_walls.erase(CENTER)

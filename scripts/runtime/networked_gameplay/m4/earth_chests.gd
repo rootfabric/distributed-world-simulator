@@ -1,0 +1,151 @@
+extends "res://scripts/runtime/networked_gameplay/m4/earth_backpack.gd"
+
+const Station = preload("res://scripts/world/earth/earth_station.gd")
+const Profiles = preload("res://scripts/characters/grip_profiles.gd")
+
+
+func earth_shovel_selected(actor: String) -> bool:
+	return Profiles.kind(_items.get(_selected_id(actor), {})) == "shovel"
+
+
+func _seed_station() -> void:
+	var offsets := {"shovel": Vector3(-0.23, 0, 0.23), "lamp": Vector3(0.7, 0, 0.21),
+		"crate": Vector3(0.18, 0, -0.22)}
+	for i in Station.TABLES.size():
+		for key in offsets:
+			var profile: Dictionary = Profiles.PROFILES[key]
+			var id := "%s/%d" % [profile.definition, i + 2]
+			var p: Vector3 = Station.TABLES[i] + offsets[key]
+			p.y = Station.TABLE.y + profile.bounds.y * 0.5 + 0.005
+			_items[id] = _world_item(id, profile.definition, 1, p)
+	var loads := [["lamp", "crate"], [], ["shovel", "lamp", "crate"], []]
+	for i in Station.CHESTS.size():
+		var cid := Station.container_id(i)
+		var owner := Station.DEFINITION + "/" + str(i + 1)
+		_items[owner] = _world_item(owner, Station.DEFINITION, 1, Station.chest_position(i))
+		_items[owner]["hits_left"] = Station.HITS
+		var slots := []
+		_containers[cid] = {"container_id": cid, "owner_item_id": owner,
+			"capacity": Station.CAPACITY, "slots": slots}
+		for key in loads[i]:
+			var definition: String = Profiles.PROFILES[key].definition
+			var id := "%s/%d" % [definition, i + 4]
+			_items[id] = {"item_id": id, "definition_id": definition, "quantity": 1, "mounted": false,
+				"location": {"kind": "CONTAINER", "container_id": cid, "slot_index": slots.size()}}
+			slots.append(id)
+
+
+func earth_station_mask() -> int:
+	var mask := 0
+	for i in Station.CHESTS.size():
+		if _containers.has(Station.container_id(i)):
+			mask |= 1 << i
+	return mask
+
+
+func _chest_action(actor: String, action: String, payload: Dictionary, context: Dictionary) -> Dictionary:
+	var cid := str(payload.get("container_id", ""))
+	if not _containers.has(cid) or not cid.begins_with(Station.PREFIX):
+		return _failure("CONTAINER_NOT_FOUND")
+	var chest: Dictionary = _items[_containers[cid].owner_item_id]
+	if context.get("terrain_blocked", false):
+		return _failure("ITEM_INTERACTION_OCCLUDED")
+	var spatial := _validate_world_item_interaction(chest, context, 3.3 if action == "container.strike" else SANDBOX_INTERACTION_RANGE_M)
+	if not spatial.success:
+		return spatial
+	match action:
+		"container.open":
+			return _open_container(actor, cid, context)
+		"container.strike":
+			if not earth_pick_selected(actor):
+				return _failure("PICK_REQUIRED")
+			if payload.get("hits_left") != chest.hits_left:
+				return _failure("CHEST_CHANGED")
+			return _strike_chest(cid, chest)
+	if _open_containers.get(actor) != cid:
+		return _failure("EXTERNAL_CONTAINER_NOT_OPEN")
+	return _move_chest_slot(actor, cid, payload)
+
+
+func _move_chest_slot(actor: String, cid: String, payload: Dictionary) -> Dictionary:
+	var inv: Dictionary = _containers[cid]
+	var id := str(payload.get("item_id", ""))
+	if id.is_empty() or not _items.has(id):
+		return _failure("ITEM_NOT_FOUND")
+	var src := str(payload.get("source", ""))
+	var dst := str(payload.get("target", ""))
+	for end in [[src, payload.get("from_index"), id], [dst, payload.get("to_index"), ""]]:
+		var index = end[1]
+		if end[0] == "external":
+			if typeof(index) not in [TYPE_FLOAT, TYPE_INT] or not is_finite(index) or index < 0 or index >= inv.capacity or index != int(index):
+				return _failure("INVALID_SLOT_INDEX")
+			if _container_slot_occupant(cid, index) != end[2]:
+				return _failure("INVENTORY_SLOT_CHANGED")
+		elif not _valid_slot(end[0], index) or _occupant(actor, end[0], index) != end[2]:
+			return _failure("INVENTORY_SLOT_CHANGED")
+	if payload.get("expected") != "":
+		return _failure("TARGET_SLOT_OCCUPIED")
+	var item: Dictionary = _items[id]
+	var to := int(payload.to_index)
+	if dst == "external":
+		var moved := _transfer_to_container_slot(actor, id, item.quantity, cid, to)
+		if moved.success:
+			item.erase("lit")
+		return moved
+	if dst == "player":
+		return _transfer_to_inventory_slot(actor, id, item.quantity, to)
+	# P1 hotbar assignment normally accepts only WORLD or INVENTORY.
+	_remove_from_source(id, item.location)
+	item.location = {"kind": "INVENTORY", "player_id": actor}
+	_add_to_inventory(actor, id)
+	_write_slot(actor, "hotbar", to, id)
+	return _success({"item_id": id})
+
+
+func _strike_chest(cid: String, chest: Dictionary) -> Dictionary:
+	chest.hits_left -= 1
+	if chest.hits_left > 0:
+		return _success({"container_id": cid, "hits_left": chest.hits_left})
+	var center := PlayableStateCodec.transform_from_dto(chest.transform).origin
+	var slots: Array = _containers[cid].slots
+	# Stage distinct releases in this same M4 revision. Only committed WORLD
+	# rows create FABRIC bodies. The original IDs, quantities and ledger survive.
+	for i in slots.size():
+		var item: Dictionary = _items[slots[i]]
+		var p := center + Vector3((i % 2 - 0.5) * 0.64, 0.12 + 0.42 * floori(i / 2.0), 0)
+		var basis := Basis(Vector3.UP, PI * 0.5) if Profiles.kind(item) == "shovel" else Basis.IDENTITY
+		if Profiles.kind(item).is_empty():
+			p.y = 0.22
+			p.z += (floori(i / 2.0) - 1) * 0.52
+		item.location = {"kind": "WORLD"}
+		item["transform"] = PlayableStateCodec.create_transform_dto(Transform3D(basis, p))
+	for actor in _open_containers.keys():
+		if _open_containers[actor] == cid:
+			_open_containers.erase(actor)
+	_containers.erase(cid)
+	_items.erase(chest.item_id)
+	return _success({"container_id": cid, "hits_left": 0, "released": slots})
+
+
+func _valid_chests(snapshot: Dictionary) -> bool:
+	var rows := {}
+	for item in snapshot.items:
+		rows[item.item_id] = item
+	var owners := {}
+	for box in snapshot.containers:
+		var chest: Dictionary = rows.get(box.owner_item_id, {})
+		if chest.get("definition_id") != Station.DEFINITION or chest.location.kind != "WORLD":
+			return false
+		if (chest.get("hits_left") != 1 and chest.get("hits_left") != Station.HITS) or owners.has(chest.item_id) or box.capacity != Station.CAPACITY:
+			return false
+		owners[chest.item_id] = true
+		var used := {}
+		for id in box.slots:
+			var index = rows[id].location.get("slot_index")
+			if typeof(index) not in [TYPE_FLOAT, TYPE_INT] or index < 0 or index >= box.capacity or int(index) != index or used.has(int(index)):
+				return false
+			used[int(index)] = true
+	for item in snapshot.items:
+		if item.definition_id == Station.DEFINITION and not owners.has(item.item_id):
+			return false
+	return true

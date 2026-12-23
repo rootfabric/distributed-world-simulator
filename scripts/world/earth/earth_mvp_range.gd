@@ -9,6 +9,7 @@ const RED := Color("e63b20")
 const WHITE := Color("fff7e5")
 const GRAPHITE := Color("21383f")
 const MINT := Color("8de4c8")
+var station := preload("earth_station.gd").new()
 var anchor: Transform3D
 var post_count := 0
 var _geometry := SurfaceTool.new()
@@ -21,7 +22,11 @@ func setup(world, direction: Vector3, map_direction: Callable) -> void:
 	var inverse := anchor.affine_inverse()
 	_sample = func(point: Vector2) -> Vector3:
 		return inverse * world.get_surface_point(map_direction.call(point.x, point.y))
+	add_child(station)
+	station.setup(false)
 	_geometry.begin(Mesh.PRIMITIVE_TRIANGLES)
+	_sign(Vector3(-1.87, 0, -5.1), Vector3.BACK, "СНАРЯЖЕНИЕ", "E   Взять    ·    Tab   Рюкзак")
+	_sign(Vector3(1.87, 0, -5.1), Vector3.BACK, "СУНДУКИ", "E   Открыть    ·    ЛКМ   Кирка")
 	_geometry.set_smooth_group(-1)
 	for i in CORNERS.size():
 		_edge(CORNERS[i], CORNERS[(i + 1) % CORNERS.size()])

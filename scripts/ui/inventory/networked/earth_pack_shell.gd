@@ -24,6 +24,7 @@ var _open := false
 var _pending := ""
 var _last := {}
 var _next_key := -1
+var _close_after_move := false
 
 func setup(runtime, actor: String) -> Dictionary:
 	_actor = actor
@@ -54,7 +55,10 @@ func accept_snapshot(snapshot: Dictionary) -> void:
 	var view := projection.build_screen(_actor)
 	if not view.success:
 		return
-	board.apply_view(view.player.cells, view.hotbar.cells)
+	var lost_chest: bool = not board.chest_id.is_empty() and view.external_container_id.is_empty()
+	board.apply_view(view.player.cells, view.hotbar.cells, view.external_container_id, view.external.get("cells", []))
+	if lost_chest and _open:
+		set_inventory_visible(false)
 
 func set_inventory_visible(value: bool) -> void:
 	if value == _open:
@@ -62,6 +66,11 @@ func set_inventory_visible(value: bool) -> void:
 	_open = value
 	board.set_open(value)
 	inventory_visibility_changed.emit(value)
+	if not value and not board.chest_id.is_empty():
+		if _pending.is_empty():
+			_submit("container.close", {"container_id": board.chest_id})
+		else:
+			_close_after_move = true
 
 func is_inventory_visible() -> bool:
 	return _open
@@ -85,17 +94,30 @@ func completed(result: Dictionary) -> void:
 	_pending = ""
 	var failed: bool = result.status != "SUCCEEDED"
 	board.notify_user("Предмет не перемещён" if failed else "", failed)
+	if _close_after_move:
+		_close_after_move = false
+		if not board.chest_id.is_empty():
+			_submit("container.close", {"container_id": board.chest_id})
 	if _next_key >= 0:
 		var index := _next_key
 		_next_key = -1
 		select_hotbar(index)
 
 func move_item(source: Dictionary, target: Dictionary) -> Dictionary:
-	return _submit("inventory.move_slot", {"item_id": source.item_id, "expected": target.item_id,
+	var payload := {"item_id": source.item_id, "expected": target.item_id,
 		"source": source.area, "from_index": source.source_slot_index,
-		"target": target.area, "to_index": target.source_slot_index})
+		"target": target.area, "to_index": target.source_slot_index}
+	if "external" in [source.area, target.area]:
+		if not target.item_id.is_empty():
+			board.notify_user("Выберите свободную ячейку", true)
+			return {"success": false, "error_code": "TARGET_SLOT_OCCUPIED"}
+		payload["container_id"] = board.chest_id
+	return _submit("inventory.move_slot", payload)
 
 func drop_item(source: Dictionary) -> Dictionary:
+	if source.area == "external":
+		board.notify_user("Сначала заберите предмет из сундука", true)
+		return {"success": false, "error_code": "PLAYER_PERMISSION_DENIED"}
 	return _submit("item.drop", {"item_id": source.item_id, "quantity": -1,
 		"source": source.area, "from_index": source.source_slot_index})
 
@@ -112,8 +134,8 @@ func get_report() -> Dictionary:
 func command(args: Array[String]) -> Dictionary:
 	if args.is_empty() or args[0] == "status":
 		var data := {"visible": _open, "pending": _pending, "last": _last,
-			"player": [], "hotbar": [], "selected": -1}
-		for cell in board.bag + board.bar:
+			"player": [], "hotbar": [], "external": [], "chest": board.chest_id, "selected": -1}
+		for cell in board.bag + board.bar + board.external:
 			data[cell.area].append(cell.item_id)
 			if cell.selected:
 				data.selected = cell.source_slot_index + 1

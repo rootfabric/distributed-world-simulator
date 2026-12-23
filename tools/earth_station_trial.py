@@ -1,0 +1,105 @@
+"""Exercise the Earth starting station through the rendered LIVE.2 clients."""
+import json
+import math
+import os
+import time
+
+from earth_mvp import GODOT, Session, preflight
+from live2.live2_automation_client import request
+
+
+def run(game):
+    def call(role, method, **params):
+        reply = request(game.ports[role], game.token, method, params, 10)
+        assert reply.get("ok"), (role, method, reply.get("error_code"))
+        return reply["result"]
+
+    def command(line, role="a"):
+        result = call(role, "command.execute", line=line)["result"]
+        assert result["success"], (role, line, result)
+        return result
+
+    def player(role):
+        return call(role, "state.get", kind="automation")["automation"]["local_player"]
+
+    def grip(role="a"):
+        return command("character.grip", role)["details"]
+
+    def pack():
+        return command("inventory.pack")["details"]
+
+    def aim(x, y, z):
+        pos = player("a")["position"]
+        dx, dz = pos["x"] - x, pos["z"] - z
+        call("a", "movement.set", look_yaw=math.atan2(dx, dz),
+             look_pitch=math.atan2(y - 1.62, math.hypot(dx, dz)), ttl_ms=6000)
+        time.sleep(.65)
+
+    def capture(name):
+        call("a", "screenshot.capture", filename=name + ".png")
+
+    def act(line):
+        revision = grip()["revision"]
+        command(line)
+
+        def done():
+            views = [grip(r) for r in "ab"]
+            if not all(v["revision"] == revision + 1 for v in views):
+                return False
+            steps.append([line, revision + 1])
+            return True
+        game.wait(done, line)
+
+    steps = []
+    for role in "ab":
+        game.start(role)
+        game.wait(lambda: player(role).get("connected"), role + " joined", 130)
+    table = [f"item/grip/{kind}/{i}" for i in (2, 3) for kind in ("shovel", "lamp", "crate")]
+    for role in "ab":
+        game.wait(lambda: all(grip(role)["items"][key].get("rest") for key in table), "table rest", 35)
+        rows = grip(role)["items"]
+        print(role, [rows[k]["mm"] for k in table], flush=True)
+        assert all(.83 < rows[key]["height_m"] < 1.04 for key in table)
+    aim(0, .8, -3.2)
+    capture("station")
+    aim(-2.45, .4, -1.6)
+    capture("focus")
+    act("player.interact")
+    game.wait(lambda: pack()["visible"], "chest open")
+    print(pack(), flush=True)
+    assert pack()["chest"].endswith("/1")
+    capture("storage")
+    act("inventory.pack move external 1 player 11")
+    assert pack()["player"][10] == "item/grip/lamp/4"
+    act("inventory.pack move player 3 external 4")
+    assert pack()["external"][3] == "item/player/a/battery"
+    act("inventory.toggle")
+    game.wait(lambda: not pack()["chest"] and not pack()["visible"], "closed")
+    aim(-2.45, .4, -1.6)
+    act("player.primary")
+    time.sleep(.75)
+    capture("damage")
+    act("player.primary")
+    loot = "item/grip/crate/4"
+    game.wait(lambda: all(grip(r)["items"][loot].get("rest") for r in "ab"), "spill")
+    capture("spill")
+    for r in "ab":
+        rows = grip(r)["items"]
+        assert rows[loot]["world"] and rows["item/grip/lamp/4"]["owner"] == "a"
+    act("character.grip pickup " + loot)
+    assert all(grip(r)["items"][loot]["owner"] == "a" for r in "ab")
+    game.check()
+    (game.folder / "station.json").write_text(json.dumps(dict(head=game.head, steps=steps), indent=2))
+    print("EARTH_STATION_PASS", game.head, flush=True)
+
+
+if __name__ == "__main__":
+    os.environ.pop("DWS_EARTH_TEST_START", None)
+    preflight(GODOT)
+    os.environ["DWS_EARTH_MVP"] = "1"
+    session = Session(GODOT, True)
+    try:
+        session.boot()
+        run(session)
+    finally:
+        session.close()

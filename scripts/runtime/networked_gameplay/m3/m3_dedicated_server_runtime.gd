@@ -266,7 +266,6 @@ func _earth_strike(peer: String, session: String, payload: Dictionary) -> void:
 		return
 	if not _p1b_item_pending.is_empty() or not _outpost.pending.is_empty():
 		return
-	var hands: Array = _service.get_canonical_item_graph_port().earth_hand_ids(actor)
 	var pitch = payload.get("pitch")
 	var serial = payload.get("serial")
 	if typeof(pitch) not in [TYPE_FLOAT, TYPE_INT] or not is_finite(pitch) or absf(pitch) > 1.55:
@@ -275,13 +274,13 @@ func _earth_strike(peer: String, session: String, payload: Dictionary) -> void:
 		return
 	var tool = payload.get("tool", "")
 	if tool == "probe":
-		if hands.is_empty():
+		if _service.get_canonical_item_graph_port().earth_hand_ids(actor).is_empty():
 			_earth_houses.probes.request(actor,row,pitch,int(serial),payload,_earth_soil)
 		return
 	if actor == _earth_houses.probes.ADMIN and _earth_houses.probes.mode >= 0:
 		return
 	if tool in ["shovel","fill","ram"]:
-		if hands == ["item/grip/shovel/1"] and not _hill_action(actor,peer,row,pitch,int(serial),tool) and tool == "shovel":
+		if _service.get_canonical_item_graph_port().earth_shovel_selected(actor) and not _hill_action(actor,peer,row,pitch,int(serial),tool) and tool == "shovel":
 			_dig(actor, peer, row, pitch, int(serial))
 		return
 	if tool != "pickaxe" or not _service.get_canonical_item_graph_port().earth_pick_selected(actor) or _service.get_product_seam_state(actor).region_id != "region/user1/a":
@@ -349,6 +348,7 @@ func _run_fixed_tick(server_tick: int) -> void:
 		_finish_teleports()
 	if _earth_houses != null and _p1b_item_pending.is_empty() and _outpost.pending.is_empty():
 		var graph = _service.get_canonical_item_graph_port()
+		_earth_houses.objects.station.sync(graph.earth_station_mask())
 		_earth_houses.objects.reconcile(graph.earth_world_items())
 		var probes = _earth_houses.probes
 		if probes.mode >= 0:

@@ -179,6 +179,7 @@ func attach_m3_multiplayer_client(runtime) -> Dictionary:
 		_live2_action_label.offset_bottom = -184
 		_i2s_prompt_label.add_theme_color_override("font_outline_color", Color.BLACK)
 		_i2s_prompt_label.add_theme_constant_override("outline_size", 4)
+	_sync_chests(runtime.get_item_graph_snapshot())
 	Buildings.Movement.earth_floor = runtime.earth_soil
 	runtime.hill.root = _range
 	runtime.hill._sync()
@@ -501,6 +502,13 @@ func _update_picks() -> void:
 		if _dig_action and _carry_for(client.get_local_player_id()).grip == "shovel":
 			client.earth_strike(float(_body_pose.pitch), "shovel")
 		elif free and not _dig_action:
+			var target = _resolve_i2s_focus_target()
+			if is_instance_valid(target) and target.has_method("get_external_container_id"):
+				var cid: String = target.get_external_container_id()
+				if cid.begins_with(RangeStation.PREFIX):
+					var chest := _live2_item_by_id(target.get_canonical_item_id())
+					_submit_i2s_command_async("container.strike", {"container_id": cid, "hits_left": chest.hits_left})
+					return
 			client.earth_strike(float(_body_pose.pitch))
 
 
@@ -748,7 +756,7 @@ func _submit_i2s_command_async(kind: String, payload: Dictionary, operation_id: 
 		if is_instance_valid(target) and target.flight_fraction() < 1.0:
 			return _grip_error("GRIP_IN_FLIGHT", "Предмет ещё в полёте")
 	var result: Dictionary = super._submit_i2s_command_async(kind, payload, operation_id)
-	if result.success and (_carry_items.has(payload.get("item_id", "")) or (_mvp_free_camera and kind in ["inventory.move_slot", "inventory.select_hotbar", "item.drop"])):
+	if result.success and (_carry_items.has(payload.get("item_id", "")) or (_mvp_free_camera and kind in ["inventory.move_slot", "inventory.select_hotbar", "item.drop", "container.open", "container.close", "container.strike"])):
 		var pending: Dictionary = _live2_pending_actions[result.operation_id]
 		pending["grip_command"] = kind
 		pending["payload"] = payload.duplicate()
@@ -1137,10 +1145,30 @@ func _refresh_playtest_peer_hint() -> void:
 	_playtest_peer_hint.text = "DWS Playtest R1 · " + ("ожидание второго игрока" if rows.is_empty() else " | ".join(rows))
 
 
+const RangeStation = preload("res://scripts/world/earth/earth_station.gd")
+
+
+func _sync_chests(snapshot: Dictionary) -> void:
+	if _range == null or _i2s_world_runtime == null or snapshot.is_empty():
+		return
+	var mask := 0
+	for box in snapshot.containers:
+		if not box.container_id.begins_with(RangeStation.PREFIX):
+			continue
+		var index := int(box.container_id.get_file()) - 1
+		mask |= 1 << index
+		var target = _i2s_world_runtime.get_presentation(box.owner_item_id)
+		if is_instance_valid(target):
+			var chest := _live2_item_by_id(box.owner_item_id)
+			target.show_chest(box.slots.size(), box.container_id in snapshot.open_containers.values(), chest.hits_left)
+	_range.station.sync(mask)
+
+
 func _on_m4_item_graph_updated(snapshot: Dictionary) -> void:
 	super._on_m4_item_graph_updated(snapshot)
 	if snapshot.is_empty():
 		return
+	_sync_chests(snapshot)
 	_carry_items.clear()
 	_carriers.clear()
 	_pick_users.clear()
@@ -1256,6 +1284,8 @@ func _command_grip(args: Array[String]) -> Dictionary:
 
 
 func _display_name_for_definition(definition_id: String) -> String:
+	if definition_id == RangeStation.DEFINITION:
+		return "Сундук    ·    ЛКМ  Удар киркой"
 	var key := Grips.kind({"definition_id": definition_id})
 	return Grips.PROFILES[key].title if not key.is_empty() else super._display_name_for_definition(definition_id)
 

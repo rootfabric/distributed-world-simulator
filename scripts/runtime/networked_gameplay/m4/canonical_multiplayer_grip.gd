@@ -1,4 +1,4 @@
-extends "res://scripts/runtime/networked_gameplay/m4/earth_backpack.gd"
+extends "res://scripts/runtime/networked_gameplay/m4/earth_chests.gd"
 
 const Grips = preload("res://scripts/characters/grip_profiles.gd")
 const Support = preload("res://scripts/world/earth/earth_grip_support.gd")
@@ -7,6 +7,16 @@ const Support = preload("res://scripts/world/earth/earth_grip_support.gd")
 # M3 has the current voxel window. Its trusted spatial context travels to
 # the M4 owner with the command, separately from all client payload fields.
 func _earth_grip_context(command: String, payload: Dictionary, context: Dictionary) -> Dictionary:
+	if _earth_pack() and command in ["container.open", "container.strike", "inventory.move_slot"]:
+		var cid := str(payload.get("container_id", ""))
+		if _containers.has(cid) and Support.Movement.earth_floor != null and _validate_authority_context(context).success:
+			var chest: Dictionary = _items[_containers[cid].owner_item_id]
+			var center := PlayableStateCodec.transform_from_dto(chest.transform).origin
+			var eye := _context_vector(context, "interaction_origin")
+			if eye.distance_to(center) <= SANDBOX_INTERACTION_RANGE_M:
+				context = context.duplicate()
+				context["terrain_blocked"] = not Support.clear_segment(eye, center, cid)
+		return context
 	if Support.Movement.earth_floor == null or command not in ["item.pickup", "item.drop", "grip.throw", "grip.give"]:
 		return context
 	var item: Dictionary = _items.get(str(payload.get("item_id", "")), {})
@@ -71,6 +81,7 @@ func setup(owner: String, epoch: int, options: Dictionary = {}) -> Dictionary:
 		_items.clear()
 		_containers.clear()
 		_mounts.clear()
+	_seed_station()
 	var fixture_x := {"lamp": -5.0, "shovel": -4.0, "crate": -6.0}
 	var offset := Vector3.ZERO
 	var station := OS.get_environment("DWS_EARTH_TEST_START").split(",")
@@ -146,6 +157,17 @@ func _hands_busy(actor: String) -> bool:
 
 func _execute(actor: String, command: String, payload: Dictionary, context: Dictionary) -> Dictionary:
 	if _earth_pack():
+		if command in ["container.open", "container.strike"] or (command == "inventory.move_slot" and
+				(payload.get("source") == "external" or payload.get("target") == "external")):
+			return _chest_action(actor, command, payload, context)
+		# No legacy transfer or stack path may bypass the external slot checks.
+		for field in ["item_id", "source_item_id", "target_item_id"]:
+			var row: Dictionary = _items.get(str(payload.get(field, "")).strip_edges(), {})
+			if row.get("definition_id") == Station.DEFINITION or row.get("location", {}).get("kind") == "CONTAINER":
+				return _failure("STATION_SLOT_REQUIRED")
+		if command == "item.move_to_container" or (command == "item.transfer" and
+				str(payload.get("target_container_id", "")).strip_edges().begins_with(Station.PREFIX)):
+			return _failure("STATION_SLOT_REQUIRED")
 		# Mining tools are individual P5 instances even after pickup by a peer.
 		if command in ["item.stack", "item.transfer"]:
 			var target := str(payload.get("target_item_id", "")).strip_edges()
@@ -272,6 +294,8 @@ func validate_durable_state(value: Dictionary) -> Dictionary:
 		return result
 	var pack: bool = value.snapshot.get("playable_sandbox", false) and OS.get_environment("DWS_EARTH_MVP") == "1"
 	if pack:
+		if not _valid_chests(value.snapshot):
+			return _failure("INVALID_EARTH_CHEST")
 		var valid := _validate_pack_slots(value.snapshot)
 		if not valid.success:
 			return valid
@@ -279,6 +303,10 @@ func validate_durable_state(value: Dictionary) -> Dictionary:
 	for item in value.snapshot.items:
 		var key := Grips.kind(item)
 		if key.is_empty():
+			continue
+		if pack and item.location.kind == "CONTAINER":
+			if item.quantity != 1 or item.has("launch_ms") or item.has("lit"):
+				return _failure("INVALID_STORED_GRIP")
 			continue
 		if (item.quantity != 1 or item.location.kind not in ["WORLD", "INVENTORY"]
 				or typeof(item.get("lit", false)) != TYPE_BOOL or (key != "lamp" and item.has("lit"))):
