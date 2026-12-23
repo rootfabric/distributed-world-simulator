@@ -302,8 +302,10 @@ def run(game, houses=False, dig=False, support=False, fabric=False, probe=False,
         time.sleep(2.5)
         checkpoint("opposite","ab")
         game.wait(lambda: check_grip("b"), "shovel after simultaneous crossing")
-        walk("b",-4,20.9)
-        walk("a",-4,19.1)
+        # Pass through the gap between posts. X = -4 is the solid post
+        # tested separately by test_earth_border.gd.
+        walk("b",-6,20.9)
+        walk("a",-6,19.1)
         look("a",math.pi, -.15)
         look("b",0, -.15)
         checkpoint("straddling","ab")
