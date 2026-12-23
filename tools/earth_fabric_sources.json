@@ -1,7 +1,7 @@
 {
   "unified": {
-    "ref": "codex/fabric-physics-port",
-    "commit": "60d2d7b13ee28e08459560e51e2533cc0ae063a5",
+    "ref": "codex/fabric-blender-b2",
+    "commit": "a68c85f556caa7e25d8d796bea581d9cd74daa35",
     "paths": [
       "scripts/research/fabric_bake0",
       "scripts/research/fabric_planet",
