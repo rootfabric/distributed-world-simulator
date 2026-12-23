@@ -1,0 +1,218 @@
+--- mount5-pair.txt
+artifacts\earth-pair-f6a57b6c34
+server 30916
+M3 ready
+a 29104
+a joined
+b 23260
+b joined
+six replicated buildings
+editor save ack
+both rev 0
+mount preview ['put', 'copy', '500', '130', '-894', '0', '-2']  -2
+place ack
+both rev 1
+sign is a new support
+place ack
+both rev 2
+remove 29 ack
+both rev 2
+take 29 ack
+both rev 3
+remount on concrete
+place ack
+both rev 4
+remove 30 ack
+both rev 5
+remove 29 ack
+both rev 6
+MOUNTS_PASS 30a830ff66c4dec2c9b3e16db4ac72e92b3a374d artifacts\earth-pair-f6a57b6c34
+--- mount5-regression.txt
+artifacts\earth-pair-eae37f0a5b
+server 14296
+M3 ready
+a 27384
+a joined
+b 29668
+b joined
+preview ['put', 'plate', '1350', '0', '125', '0', '0']
+green ghost
+place ack
+both rev 1
+undo ack
+both rev 2
+put table 1200 0 0 0 0 ack
+both rev 3
+put cube 1272 0 32 0 0 ack
+both rev 3
+put cube 1200 0 0 0 0 ack
+both rev 4
+undo ack
+both rev 5
+put cube 1200 0 300 0 0 ack
+both rev 5
+put light 1200 90 0 0 30 ack
+both rev 6
+remove 30 ack
+both rev 6
+copy 32 ack
+both rev 6
+take 32 ack
+both rev 7
+put held 1400 0 0 1 0 ack
+both rev 8
+put copy 1200 90 0 0 30 ack
+both rev 9
+undo ack
+both rev 10
+remove 30 ack
+both rev 11
+remove 34 ack
+both rev 12
+editor save ack
+both rev 12
+put copy 1200 0 675 2 0 ack
+both rev 13
+undo ack
+both rev 14
+room preview
+place ack
+both rev 15
+undo ack
+both rev 16
+cabin 1300 675 2 2 2 ack
+both rev 17
+cabin 1300 675 2 2 2 ack
+both rev 17
+group double 56 58 ack
+both rev 17
+use double ack
+both rev 17
+forget double ack
+both rev 17
+editor save ack
+both rev 17
+put copy 1200 0 0 0 0 ack
+both rev 18
+editor save ack
+both rev 18
+put copy 1300 0 0 1 0 ack
+both rev 19
+editor save ack
+both rev 19
+put copy 1200 0 100 0 0 ack
+both rev 20
+editor save ack
+both rev 20
+put copy 1050 0 100 0 0 ack
+both rev 21
+WORKSHOP_PASS 30a830ff66c4dec2c9b3e16db4ac72e92b3a374d artifacts\earth-pair-eae37f0a5b
+--- mount5-final-pair.txt
+artifacts\earth-pair-8e567194ac
+server 12980
+M3 ready
+a 9184
+a joined
+b 16556
+b joined
+six replicated buildings
+editor save ack
+both rev 0
+mount preview ['put', 'copy', '500', '130', '-894', '0', '-2']  -2
+place ack
+both rev 1
+sign is a new support
+place ack
+both rev 2
+remove 29 ack
+both rev 2
+take 29 ack
+both rev 3
+remount on concrete
+place ack
+both rev 4
+remove 30 ack
+both rev 5
+remove 29 ack
+both rev 6
+MOUNTS_PASS ee2f8e16623b6e6721cebb264186bfcb3755b88a artifacts\earth-pair-8e567194ac
+--- mount5-final-regression.txt
+artifacts\earth-pair-43edb7dea5
+server 24428
+M3 ready
+a 30840
+a joined
+b 29624
+b joined
+preview ['put', 'plate', '1350', '0', '125', '0', '0']
+green ghost
+place ack
+both rev 1
+undo ack
+both rev 2
+put table 1200 0 0 0 0 ack
+both rev 3
+put cube 1272 0 32 0 0 ack
+both rev 3
+put cube 1200 0 0 0 0 ack
+both rev 4
+undo ack
+both rev 5
+put cube 1200 0 300 0 0 ack
+both rev 5
+put light 1200 90 0 0 30 ack
+both rev 6
+remove 30 ack
+both rev 6
+copy 32 ack
+both rev 6
+take 32 ack
+both rev 7
+put held 1400 0 0 1 0 ack
+both rev 8
+put copy 1200 90 0 0 30 ack
+both rev 9
+undo ack
+both rev 10
+remove 30 ack
+both rev 11
+remove 34 ack
+both rev 12
+editor save ack
+both rev 12
+put copy 1200 0 675 2 0 ack
+both rev 13
+undo ack
+both rev 14
+room preview
+place ack
+both rev 15
+undo ack
+both rev 16
+cabin 1300 675 2 2 2 ack
+both rev 17
+cabin 1300 675 2 2 2 ack
+both rev 17
+group double 56 58 ack
+both rev 17
+use double ack
+both rev 17
+forget double ack
+both rev 17
+editor save ack
+both rev 17
+put copy 1200 0 0 0 0 ack
+both rev 18
+editor save ack
+both rev 18
+put copy 1300 0 0 1 0 ack
+both rev 19
+editor save ack
+both rev 19
+put copy 1200 0 100 0 0 ack
+both rev 20
+editor save ack
+both rev 20
+put copy 1050 0 100 0 0 ack
+both rev 21
+WORKSHOP_PASS ee2f8e16623b6e6721cebb264186bfcb3755b88a artifacts\earth-pair-43edb7dea5
