@@ -75,7 +75,11 @@ func advance(delta: float, root: Node3D, airborne: bool, crouched: bool, mount: 
 	_rotate("spine_03", Vector3.BACK, lean * 0.17)
 	_rotate("neck_01", Vector3.RIGHT, -pitch * 0.52)
 	var forward := 0.0
-	if bones.has("Head"):
+	if targets.get("steady_view", false):
+		# Keep the eye clear of the torso without following the head bone
+		# through every idle breath, stride and locomotion blend.
+		forward = 0.05
+	elif bones.has("Head"):
 		var point := root.to_local(skeleton.to_global(_joint("Head")))
 		forward = clampf((point.z - 0.045) * 1.2, 0.0, 0.52)
 	forward *= 1.0 - crouch * 0.32
