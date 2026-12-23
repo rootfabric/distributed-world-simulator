@@ -25,9 +25,9 @@ func setup(world, direction: Vector3, map_direction: Callable) -> void:
 	add_child(station)
 	station.setup(false)
 	_geometry.begin(Mesh.PRIMITIVE_TRIANGLES)
+	_geometry.set_smooth_group(-1)
 	_sign(Vector3(-1.87, 0, -5.1), Vector3.BACK, "СНАРЯЖЕНИЕ", "E   Взять    ·    Tab   Рюкзак")
 	_sign(Vector3(1.87, 0, -5.1), Vector3.BACK, "СУНДУКИ", "E   Открыть    ·    ЛКМ   Кирка")
-	_geometry.set_smooth_group(-1)
 	for i in CORNERS.size():
 		_edge(CORNERS[i], CORNERS[(i + 1) % CORNERS.size()])
 	# First visible from the start, off the line of sight to tools and peers.

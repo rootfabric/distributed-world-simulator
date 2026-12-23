@@ -56,7 +56,10 @@ def run(game):
         game.wait(lambda: player(role).get("connected"), role + " joined", 130)
     table = [f"item/grip/{kind}/{i}" for i in (2, 3) for kind in ("shovel", "lamp", "crate")]
     for role in "ab":
-        game.wait(lambda: all(grip(role)["items"][key].get("rest") for key in table), "table rest", 35)
+        def resting():
+            items = grip(role)["items"]
+            return all(items[key].get("rest") for key in table)
+        game.wait(resting, "table rest", 35)
         rows = grip(role)["items"]
         print(role, [rows[k]["mm"] for k in table], flush=True)
         assert all(.83 < rows[key]["height_m"] < 1.04 for key in table)
@@ -88,6 +91,20 @@ def run(game):
         assert rows[loot]["world"] and rows["item/grip/lamp/4"]["owner"] == "a"
     act("character.grip pickup " + loot)
     assert all(grip(r)["items"][loot]["owner"] == "a" for r in "ab")
+    # Walk through the gap left by chest 1 and pick up a thin tabletop tool.
+    for _ in range(6):
+        p = player("a")["position"]
+        dx, dz = -2.45 - p["x"], -2.8 - p["z"]
+        if math.hypot(dx, dz) < .22:
+            break
+        seconds = max(.35, math.hypot(dx, dz) / 5)
+        call("a", "movement.set", move_x=dx / seconds / 6, move_z=-dz / seconds / 6,
+             ttl_ms=round(1000 * seconds), look_yaw=0, look_pitch=-.15)
+        time.sleep(seconds + .6)
+    aim(-2.1, .86, -4.22)
+    capture("table")
+    act("player.interact")
+    assert all(grip(r)["items"]["item/grip/shovel/2"]["owner"] == "a" for r in "ab")
     game.check()
     (game.folder / "station.json").write_text(json.dumps(dict(head=game.head, steps=steps), indent=2))
     print("EARTH_STATION_PASS", game.head, flush=True)

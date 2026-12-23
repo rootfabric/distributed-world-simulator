@@ -7,7 +7,8 @@ const Soil = preload("res://scripts/world/earth/earth_excavation.gd")
 const Section = preload("res://scripts/research/fabric_planet/falling_section.gd")
 const Field = Soil.Field
 const G := 9.81
-var station := preload("earth_station.gd").new()
+const Station = preload("earth_station.gd")
+var station: Station
 var soil: Soil
 var ground: StaticBody3D
 var bodies := {}
@@ -20,10 +21,9 @@ signal support_removed(center: Vector3, radius: float)
 func setup(source: Soil, collider: StaticBody3D) -> void:
 	soil = source
 	if OS.get_environment("DWS_EARTH_MVP") == "1":
+		station = Station.new()
 		add_child(station)
 		station.setup(true)
-	else:
-		station.free()
 	ground = collider
 	soil.rigid_items = true
 	soil.item_line_clear = line_clear
@@ -166,10 +166,8 @@ func line_clear(from: Vector3, to: Vector3, target: String) -> bool:
 	var ignored: Array[RID] = [ground.get_rid()]
 	if bodies.has(target):
 		ignored.append(bodies[target].body.get_rid())
-	if target.begins_with("container/earth/station/"):
-		for body in station._solids.values():
-			if body.get_meta("station_id") == target:
-				ignored.append(body.get_rid())
+	if station != null and target.begins_with(Station.PREFIX):
+		station.exclude_target(target, ignored)
 	query.exclude = ignored
 	var space := get_world_3d().direct_space_state
 	var fractions := space.cast_motion(query)

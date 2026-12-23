@@ -8,7 +8,12 @@ const BOX := "item/grip/crate/4"
 
 func _initialize() -> void:
 	OS.set_environment("DWS_EARTH_MVP", "1")
-	_check(graph.setup("authority/test", 1, {"playable_sandbox": true, "grip_fixtures": true}).success, "setup")
+	var options := {"playable_sandbox": true, "grip_fixtures": true}
+	var lab := Graph.new()
+	lab.setup("authority/lab", 1, options)
+	_check(lab.earth_station_mask() == 0 and lab.earth_world_items().size() == 3, "standalone lab unchanged")
+	options["station_fixtures"] = true
+	_check(graph.setup("authority/test", 1, options).success, "setup")
 	for actor in ["a", "b"]:
 		graph.ensure_player(actor)
 	_check(graph.earth_station_mask() == 15 and graph.earth_world_items().size() == 9, "four boxes, nine loose props")
@@ -43,6 +48,8 @@ func _initialize() -> void:
 	_check(graph.earth_world_items().has(BOX) and graph._occupant("a", "player", 8) == LIGHT, "spill only remaining contents")
 	_act("b", "container.strike", hit, "CONTAINER_NOT_FOUND", near)
 	_act("a", "item.pickup", {"item_id": BOX}, "", near)
+	_act("a", "item.drop", {"item_id": LIGHT}, "", near)
+	_check(graph.earth_world_items().has(LIGHT), "durable release from chest via pack")
 	var count := graph.earth_world_items().size()
 	hit.container_id = C2
 	for hits in [2, 1]:

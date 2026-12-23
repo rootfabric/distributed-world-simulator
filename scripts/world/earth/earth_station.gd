@@ -44,12 +44,15 @@ func setup(authority: bool) -> void:
 func sync(mask: int) -> void:
 	if mask == _active:
 		return
+	var _active_before := maxi(0, _active)
 	_active = mask
 	var boxes := []
 	for p: Vector3 in TABLES:
 		boxes.append(_obstacle(p + Vector3.UP * TABLE.y * 0.5, TABLE))
 	for i in CHESTS.size():
 		if not (mask & (1 << i)):
+			if not _authority and (_active_before & (1 << i)):
+				_splinters(chest_position(i))
 			if _solids.has(i):
 				_solids[i].free()
 				_solids.erase(i)
@@ -57,8 +60,40 @@ func sync(mask: int) -> void:
 		boxes.append(_obstacle(chest_position(i), SIZE))
 		if _authority and not _solids.has(i):
 			_solids[i] = _solid(chest_position(i), SIZE)
-			_solids[i].set_meta("station_id", container_id(i))
+
 	Movement.earth_walls[CENTER] = boxes
+
+
+func exclude_target(id: String, ignored: Array[RID]) -> void:
+	var index := int(id.get_file()) - 1
+	if _solids.has(index):
+		ignored.append(_solids[index].get_rid())
+
+
+# A short visual cue for both observers. Debris has no inventory identity.
+func _splinters(center: Vector3) -> void:
+	var chips := CPUParticles3D.new()
+	var mesh := BoxMesh.new()
+	mesh.size = Vector3(0.12, 0.04, 0.025)
+	var wood := StandardMaterial3D.new()
+	wood.albedo_color = Color("9d542c")
+	mesh.material = wood
+	chips.mesh = mesh
+	chips.position = center
+	chips.amount = 24
+	chips.lifetime = 0.52
+	chips.one_shot = true
+	chips.explosiveness = 1.0
+	chips.local_coords = true
+	chips.direction = Vector3.UP
+	chips.spread = 68
+	chips.initial_velocity_min = 1.8
+	chips.initial_velocity_max = 3.2
+	chips.angular_velocity_min = -540
+	chips.angular_velocity_max = 540
+	chips.finished.connect(chips.queue_free)
+	add_child(chips)
+	chips.restart()
 
 
 func _obstacle(center: Vector3, size: Vector3) -> AABB:

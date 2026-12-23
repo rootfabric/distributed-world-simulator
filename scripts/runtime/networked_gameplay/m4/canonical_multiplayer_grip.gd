@@ -48,7 +48,12 @@ func _earth_grip_context(command: String, payload: Dictionary, context: Dictiona
 		else:
 			pose.origin.y = Support.center_y(pose, bounds)
 		if origin.distance_to(pose.origin) <= 3.7:
-			resolved["terrain_blocked"] = not Support.clear_segment(origin, pose.origin, str(payload.item_id))
+			# The sweep radius (25 mm) exceeds a resting shovel shaft radius.
+			# Approach its upper surface so a tabletop is not an occluder.
+			var contact := pose.origin
+			if key == "shovel" and soil.rigid_items:
+				contact.y += 0.018
+			resolved["terrain_blocked"] = not Support.clear_segment(origin, contact, str(payload.item_id))
 	else:
 		var reach: float = Grips.PROFILES[key].range if command == "grip.throw" else SANDBOX_DROP_DISTANCE_M
 		var dynamic: bool = Support.Movement.earth_floor.rigid_items
@@ -75,13 +80,14 @@ func setup(owner: String, epoch: int, options: Dictionary = {}) -> Dictionary:
 	var result := super.setup(owner, epoch, options)
 	if not result.success or not _sandbox_mode or not options.get("grip_fixtures", false):
 		return result
-	# A fresh range has only the portable R3 props. Remove the old sandbox
-	# crate, test mount and links together, before any player is admitted.
+	# Replace the old sandbox crate and test mount only on Earth.
+	# The standalone avatar lab has no physical table supports.
 	if OS.get_environment("DWS_EARTH_MVP") == "1":
 		_items.clear()
 		_containers.clear()
 		_mounts.clear()
-	_seed_station()
+		if options.get("station_fixtures", false):
+			_seed_station()
 	var fixture_x := {"lamp": -5.0, "shovel": -4.0, "crate": -6.0}
 	var offset := Vector3.ZERO
 	var station := OS.get_environment("DWS_EARTH_TEST_START").split(",")
@@ -246,7 +252,7 @@ func _execute(actor: String, command: String, payload: Dictionary, context: Dict
 				landing.details.transform = PlayableStateCodec.create_transform_dto(pose)
 			_remove_from_inventory(actor, id)
 			item.location = {"kind": "WORLD"}
-			item.transform = landing.details.transform
+			item["transform"] = landing.details.transform
 			if command == "grip.throw":
 				item["launch_ms"] = Grips.now_ms()
 		_:
