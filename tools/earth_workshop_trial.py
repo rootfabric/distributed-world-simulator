@@ -42,8 +42,12 @@ def run(game):
     call("a", "movement.set", look_yaw=0, look_pitch=-.18, ttl_ms=4000)
     time.sleep(1)
     call("a", "screenshot.capture", filename="workshop.png")
-    call("a", "movement.set", look_yaw=-.39, look_pitch=-.48, ttl_ms=4000)
+    # Keep the entire 1 m plate clear of the half wall in front of the room.
+    call("a", "movement.set", look_yaw=-.75, look_pitch=-.70, ttl_ms=6000)
+    time.sleep(.7)
     cmd("a", "select plate")
+    selection = cmd("a")
+    print("preview", selection["preview"], selection["blocked"], flush=True)
     game.wait(lambda: not cmd("a")["blocked"], "green ghost")
     time.sleep(.5)
     call("a", "screenshot.capture", filename="preview.png")
