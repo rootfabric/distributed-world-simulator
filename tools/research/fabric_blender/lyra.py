@@ -86,7 +86,7 @@ def door(s, e):
 
     sheet(key, panel, (0, 0, s))
     # Flat tempered side glass with a rounded upper outline, in hinge order.
-    edge = [(1.59, belt(e*1.59)+.009)]
+    edge = [(1.57, belt(e*1.57)+.009)]
     edge.extend((pillar(e, i/14)[0]*e-.042, pillar(e, i/14)[1]-.019) for i in range(1, 15))
     edge += [(.81, 1.858), (.66, 1.868), (.39, 1.873), (.13, 1.874), (.072, 1.865), (.044, 1.839),
              (.041, belt(.041*e)+.002)]
@@ -311,6 +311,13 @@ def export():
             outline = groups[(key, "window", "glass")][0]
             if len(outline) < 3 or any(abs(abs(p[2])-1.04) > .0001 for p in outline):
                 raise ValueError("Side glass must stay in the door plane")
+            # The door uses a triangle fan for both rays and broken glass.
+            # Every other point must lie on the same side of each directed edge.
+            turns = [(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0])
+                     for a, b in zip(outline, outline[1:]+outline[:1])
+                     for c in outline if c != a and c != b]
+            if not turns or not (min(turns) > 1e-9 or max(turns) < -1e-9):
+                raise ValueError(key + ": side glass outline must be convex")
     if set(g[0] for g in groups) != expected or len(groups) != 63:
         raise ValueError("Unexpected parts or material groups: %s" % len(groups))
     body = bytearray(b"LYR1"+struct.pack("<I", len(groups)))

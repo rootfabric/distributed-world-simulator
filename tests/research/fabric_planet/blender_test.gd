@@ -41,6 +41,13 @@ func seams(c: Car) -> void:
 				var a: Vector3 = c.skins[wing].to_global(c.panels[wing].sheet.rest[65*i])
 				var b := d.leaf.to_global(d.outer.sheet.rest[65*i+(64 if e*s>0 else 0)])
 				door_gap = maxf(door_gap,a.distance_to(b))
+			var outline: Array = d.parts.window
+			var correct := true
+			for i in range(1,outline.size()-1):
+				var a: Vector3 = outline[i]-outline[0]
+				var b: Vector3 = outline[i+1]-outline[0]
+				correct = correct and a.cross(b).z < -1e-9
+			check(correct,"side glass fan follows local winding")
 			check(is_equal_approx(d.mass(),c.spec.parts[c.spec.ids["door%d_%d"%[s,e]]].kg),"door mass")
 	print("wing_deck_max_mm=",worst*1000," door_wing_max_mm=",door_gap*1000)
 	check(worst<0.00001 and door_gap<0.0061,"shared edges")
