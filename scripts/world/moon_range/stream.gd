@@ -120,6 +120,11 @@ func update(soil: Terrain, mesh, eye: Vector3) -> void:
 				pending.erase(k)
 				changes[k] = job.results[k]
 		job = null
+	# Retain one small completed neighbourhood during vertical flight.
+	# Distant meshes are culled, and revisiting the landing site no longer
+	# destroys and uploads identical geometry on the approach.
+	if desired.is_empty() and current.size() <= 32 and changes.is_empty():
+		return
 	for k in current.keys():
 		if not desired.has(k):
 			current.erase(k)

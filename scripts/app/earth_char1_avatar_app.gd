@@ -37,6 +37,8 @@ const MoonView = preload("res://scripts/world/moon_range/view.gd")
 var _moon_view: MoonView
 var _camera_moon := false
 var _frame_start := 0
+var _peak_interval := 0
+var _peak_altitude := 0.
 var _intervals := PackedInt64Array()
 var _range: RangeView
 var _range_hud: RangeHud
@@ -366,6 +368,8 @@ func _cross_space() -> void:
 func _project_body(delta: float) -> void:
 	var lunar := _seeing_moon()
 	_range.visible = not lunar
+	if is_instance_valid(_i2s_world_runtime):
+		_i2s_world_runtime.visible = not lunar
 	earth_world._surface.visible = not lunar
 	if atmosphere_manager != null:
 		for layer in atmosphere_manager.atmospheres.values():
@@ -376,7 +380,10 @@ func _project_body(delta: float) -> void:
 	# Keep the spectator camera and the nearby terrain close to the same
 	# render origin. Logical flight coordinates and teleport targets remain
 	# body-fixed doubles. This also preserves sub-metre precision in GLES.
-	var remote_flight := _mvp_spectator_enabled and lunar and _flight.position.length_squared() > 512.*512.
+	# On a vertical approach the landing site is already at the origin.
+	# Do not toggle the avatar and all its shadow casters mid-descent.
+	var lateral := Vector2(_flight.position.x,_flight.position.z)
+	var remote_flight := _mvp_spectator_enabled and lunar and (lateral.length_squared() > 512.*512. or _flight.position.y < -512.)
 	_flight_frame.position = -_flight.position if remote_flight else Vector3.ZERO
 	for peer in _m3_remote_presenters.values():
 		if is_instance_valid(peer):
@@ -395,6 +402,9 @@ func _project_body(delta: float) -> void:
 func _process(delta: float) -> void:
 	if _frame_start and _intervals.size() < 36000:
 		var now := Time.get_ticks_usec()
+		if now-_frame_start > _peak_interval:
+			_peak_interval = now-_frame_start
+			_peak_altitude = _flight.clearance_m
 		_intervals.append(now-_frame_start)
 		_frame_start = now
 	if _flight != null and _mvp_spectator_enabled and local_input_enabled and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
@@ -1482,6 +1492,7 @@ func _time_frames(args: Array[String]) -> Dictionary:
 		return {"success":false,"error_code":"TIMING_USAGE"}
 	if args[1] == "start":
 		_intervals.clear()
+		_peak_interval = 0
 		_frame_start = Time.get_ticks_usec()
 		return {"success":true,"output":"Начат замер времени кадров"}
 	_frame_start = 0
@@ -1491,7 +1502,7 @@ func _time_frames(args: Array[String]) -> Dictionary:
 		return {"success":false,"error_code":"INSUFFICIENT_FRAMES"}
 	var report := {"frames":n,"median_ms":_intervals[n/2]*.001,
 		"p95_ms":_intervals[int(n*.95)]*.001,"p99_ms":_intervals[int(n*.99)]*.001,
-		"max_ms":_intervals[n-1]*.001,"over_50_ms":n-_intervals.bsearch(50001)}
+		"peak_altitude_m":_peak_altitude,"max_ms":_intervals[n-1]*.001,"over_50_ms":n-_intervals.bsearch(50001)}
 	return {"success":true,"output":JSON.stringify(report),"details":report}
 
 

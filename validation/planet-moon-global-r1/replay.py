@@ -41,7 +41,7 @@ def replay(saved):
             return reply.get("details", {})
 
         results = {}
-        for place, dest in (("local", None), ("meridian", "moon 0 180"), ("earth", "earth")):
+        for place, dest in (("local", None), ("meridian", "moon 0 180"), ("earth", "earth"), ("return", "moon 32.5 151")):
             if dest:
                 command("tp " + dest)
                 time.sleep(2.4)
@@ -57,7 +57,7 @@ def replay(saved):
             call("screenshot.capture",filename=place+".png")
             count = black(game.folder/"a"/(place+".png"))
             distance = command("spec status")["distance_m"]
-            assert distance > {"local": 1, "meridian": 1200000, "earth": 300000000}[place]
+            assert distance > {"local": 1, "meridian": 1200000, "earth": 300000000, "return": 1}[place]
             results[place] = dict(black=count, approach=metrics, distance=distance)
             print(place, count, metrics,flush=True)
             command("spec off")
