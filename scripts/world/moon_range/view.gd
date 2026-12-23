@@ -72,6 +72,23 @@ func _prime_renderer() -> void:
 	preview.add_child(surface.sun.duplicate())
 	preview.add_child(surface.terrain.duplicate())
 	preview.add_child(surface.rock_layers[0].duplicate())
+	# The first billboard enters at 65 m. Warm its font/outline pipeline
+	# and a real excavated tile (custom vertex data and shadow pass) too.
+	for child in get_children():
+		if child is Label3D:
+			var caption := child.duplicate() as Label3D
+			caption.position = -camera.basis.z*3.
+			preview.add_child(caption)
+			break
+	var ground := surface.materials[0]
+	ground.set_shader_parameter("pad_active",true)
+	mesh.project_moon(surface,Vector3(-16.,2.,-6.))
+	for tile in mesh.get_children():
+		if tile is MeshInstance3D and tile.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_ON:
+			var chunk := tile.duplicate() as MeshInstance3D
+			chunk.position = -camera.basis.z*4. - chunk.get_aabb().get_center()
+			preview.add_child(chunk)
+			break
 	RenderingServer.frame_post_draw.connect(preview.queue_free,CONNECT_ONE_SHOT)
 
 
