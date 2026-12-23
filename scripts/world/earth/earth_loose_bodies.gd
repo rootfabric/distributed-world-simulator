@@ -11,6 +11,12 @@ var due := 0
 var sent := 0
 var received := 0
 var dirty := 0
+var published_frame := -1
+var publications := 0
+var packets := 0
+var publish_us := 0
+var nearby := {}
+var last_motion := true
 var shape := BoxShape3D.new()
 
 
@@ -23,7 +29,9 @@ func clear() -> void:
 		entry.body.free()
 	bodies.clear()
 	last.clear()
-	dirty = 12
+	dirty = 4
+	due = 0
+	last_motion = true
 
 
 func request(owner,row: Dictionary,mode: String) -> void:
@@ -60,7 +68,9 @@ func _spawn(owner,data: Dictionary) -> void:
 	body.transform = data.at
 	body.linear_velocity = data.velocity
 	body.angular_velocity = data.spin
-	body.continuous_cd = true
+	# Discrete at normal speed. Enable swept collision only if a step can
+	# travel farther than the narrow side of the block.
+	body.continuous_cd = body.linear_velocity.length_squared()>324.
 	owner.space.add_child(body)
 	bodies[data.id] = {"body":body,"expires":Time.get_ticks_msec()+data.ttl,"epoch":data.epoch}
 	last[data.id] = data.epoch
@@ -98,14 +108,24 @@ func step(owner,points: Array) -> void:
 			bodies.erase(id)
 			dirty = 12
 		else:
+			if not body.sleeping:
+				var fast := body.linear_velocity.length_squared()>324.
+				if body.continuous_cd!=fast:
+					body.continuous_cd = fast
 			points.append(body.position)
 	if not leaving.is_empty():
 		sent += leaving.size()
 		owner.send("loose",{"generation":generation,"rows":leaving})
-	if now >= due and (not bodies.is_empty() or dirty>0):
-		due = now+80
+	# A physics catch-up burst must never send multiple complete snapshots.
+	var frame := Engine.get_process_frames()
+	if now>=due and frame!=published_frame and (not bodies.is_empty() or dirty>0):
+		published_frame = frame
+		due = now+(90 if last_motion else 400)
 		dirty = maxi(0,dirty-1)
+		var started := Time.get_ticks_usec()
 		_publish(owner)
+		publish_us += Time.get_ticks_usec()-started
+		publications += 1
 
 
 # Fixed slots keep each datagram below the transport MTU, including the
@@ -152,12 +172,37 @@ func _publish(owner) -> void:
 		encode_pose(data,i,id,entry.epoch,body.transform)
 		i += 1
 	serial += 1
-	var pages := maxi(1,ceili(float(i)/PER_PAGE))
-	var packet := {"generation":generation,"seq":serial,"count":i,"moving":moving,"pages":pages,
-		"sent":sent,"received":received,"y":total.y/maxi(i,1),"z":total.z/maxi(i,1)}
-	for page in pages:
-		var chunk := data.slice(page*PER_PAGE*STRIDE,(page+1)*PER_PAGE*STRIDE)
-		packet["page"] = page
-		packet["poses"] = "" if chunk.is_empty() else Marshalls.raw_to_base64(chunk)
-		for peer in host._peer_to_player:
-			host._send_on_channel(peer,"EARTH_LOOSE",packet,host.RealtimeChannelPolicy.SNAPSHOT,"UNRELIABLE_SEQUENCED")
+	last_motion = moving>0
+	var center := total/maxi(i,1)
+	for peer in host._peer_to_player:
+		var actor: String = host._peer_to_player[peer]
+		var row: Dictionary = host._service.get_player(actor)
+		if not row.has("position"):
+			continue
+		var distance := Vector2(row.position.x-center.x,row.position.z-center.z).length()
+		var close: bool = distance<(60. if nearby.get(peer,true) else 50.)
+		var transition: bool = nearby.get(peer,true)!=close
+		nearby[peer] = close
+		var sample := data
+		var shown := i
+		if not close and i>PER_PAGE:
+			# One representative page at long range. Counters remain exact.
+			if not transition and serial%3!=1:
+				continue
+			shown = PER_PAGE
+			sample = PackedByteArray()
+			for j in shown:
+				var start := floori(float(i*j)/shown)*STRIDE
+				sample.append_array(data.slice(start,start+STRIDE))
+		var pages := maxi(1,ceili(float(shown)/PER_PAGE))
+		var packet := {"generation":generation,"seq":serial,"count":i,"shown":shown,"moving":moving,"pages":pages,
+			"sent":sent,"received":received,"y":center.y,"z":center.z}
+		for page in pages:
+			var chunk := sample.slice(page*PER_PAGE*STRIDE,(page+1)*PER_PAGE*STRIDE)
+			packet["page"] = page
+			packet["poses"] = "" if chunk.is_empty() else Marshalls.raw_to_base64(chunk)
+			# SNAPSHOT coalesces unsent frames on each stream, so every
+			# distinct page must leave the queue before the next one.
+			host._send_on_channel(peer,"EARTH_LOOSE",packet,host.RealtimeChannelPolicy.SNAPSHOT,
+				"UNRELIABLE_SEQUENCED")
+			packets += 1

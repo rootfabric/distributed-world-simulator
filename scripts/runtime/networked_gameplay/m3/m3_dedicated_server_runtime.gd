@@ -240,6 +240,7 @@ func _request_reset(peer: String, session: String, payload: Dictionary) -> void:
 			else:
 				var link = _earth_houses.region
 				if earth_regions != null and payload.scope != "buildings":
+					earth_regions.wire.send({"op":"terrain_reset"})
 					earth_regions.refresh_ground()
 				link.resetting = {"scope":payload.scope,"serial":payload.serial,"previous":previous,"peer":peer}
 				_earth_houses.probes.active.clear()
@@ -308,7 +309,7 @@ func _send_dig(peer: String, packet: Dictionary) -> void:
 
 
 func _dig(actor: String, peer: String, row: Dictionary, pitch: float, serial: int) -> void:
-	if not _earth_houses.region.ready or not _earth_houses.region.resetting.is_empty():
+	if _earth_houses!=null and (not _earth_houses.region.ready or not _earth_houses.region.resetting.is_empty()):
 		_send(peer,"EARTH_DIG_MISS",{"reject":"BUSY"})
 		return
 	var packet: Dictionary = _earth_soil.dig(actor, row, pitch, serial)
@@ -317,9 +318,13 @@ func _dig(actor: String, peer: String, row: Dictionary, pitch: float, serial: in
 	if packet.has("reject"):
 		_send(peer, "EARTH_DIG_MISS", packet)
 		return
-	_earth_houses.region.terrain(packet)
-	if earth_regions != null:
-		earth_regions.ground_change(packet)
+	if _earth_houses!=null:
+		_earth_houses.region.terrain(packet)
+	if earth_regions!=null:
+		if earth_regions.role=="A":
+			earth_regions.wire.send({"op":"outside_cut","packet":packet})
+		else:
+			earth_regions.ground_change(packet)
 	print("[earth_dig] ", JSON.stringify(_earth_soil.last), " mesh=", _earth_soil.checksum)
 	for other in _peer_to_player:
 		_send_dig(other, packet)
@@ -419,7 +424,8 @@ func _resume_picks() -> void:
 
 
 func _earth_strike(peer: String, session: String, payload: Dictionary) -> void:
-	if _earth_houses == null or not _is_peer_compatible(peer, session):
+	var outside_dig: bool = earth_regions!=null and earth_regions.role=="A" and payload.get("tool")=="shovel"
+	if (_earth_houses==null and not outside_dig) or not _is_peer_compatible(peer, session):
 		return
 	# A queued swing re-enters here without passing through the wire handler.
 	if _kart_server != null and _kart_server.driving(session):
@@ -439,6 +445,15 @@ func _earth_strike(peer: String, session: String, payload: Dictionary) -> void:
 	if typeof(serial) not in [TYPE_INT, TYPE_FLOAT] or not is_finite(serial) or serial < 1 or serial > 2147483647 or serial != int(serial):
 		return
 	var tool = payload.get("tool", "")
+	if earth_regions!=null and tool=="shovel":
+		if not earth_regions.owns(actor) or payload.get("m3_epoch")!=earth_regions.generations.get(actor,0):
+			return
+		if earth_regions.role=="A":
+			if (not MoonSite.contains(row.position.x) and not earth_regions.graph.busy()
+					and preload("res://scripts/world/earth/earth_sight.gd").valid(payload.get("sight",[]))
+					and _service.get_canonical_item_graph_port().earth_shovel_selected(actor)):
+				_dig(actor,peer,row,pitch,int(serial))
+			return
 	if MoonSite.contains(row.position.x):
 		# On-site test tools. No Earth item is minted or consumed.
 		if tool in ["shovel","pickaxe","fill","ram"]:
@@ -508,12 +523,20 @@ func _probe_contact(shot: Dictionary, id: String, amount: int) -> bool:
 
 
 func _commit_contact(peer: String, session: String, epoch: int, serial: int, id: String, damage: int) -> void:
+	var actor: String = _peer_to_player.get(peer,"")
+	if earth_regions!=null and not earth_regions.owns(actor):
+		if earth_regions._live(actor):
+			earth_regions.wire.send({"op":"graph","kind":"contact","actor":actor,
+				"epoch":earth_regions.generations.get(actor,0),"token":earth_regions.bindings[actor].token,
+				"serial":serial,"id":id,"damage":damage})
+		return
 	var graph = _service.get_canonical_item_graph_port()
 	var source := "probe" if damage else "strike"
 	var operation := "operation/earth/%s/%s/%d" % [source,session.sha256_text(),serial]
 	graph.earth_contact_operation = operation
 	graph.earth_probe_damage = damage
 	_handle_item_command(peer,session,{"operation_id":operation,"command_type":"item.strike",
+		"m3_epoch":earth_regions.generations.get(actor,0) if earth_regions!=null else 0,
 		"ownership_epoch":epoch,"payload":{"item_id":id}})
 	graph.earth_contact_operation = ""
 	graph.earth_probe_damage = 0
@@ -529,12 +552,18 @@ func setup(config: Dictionary) -> Dictionary:
 	var result := super.setup(config)
 	if result.success and not region.is_empty():
 		earth_regions = preload("res://scripts/world/earth/earth_regions.gd").new()
+		# Bound catch-up work of the local rigid-body solver. Network movement
+		# retains its independent fixed-tick clock.
+		Engine.max_physics_steps_per_frame = 2
+		earth_regions.folder = String(config.persistence_root)
 		if not earth_regions.open(self):
 			stop()
 			return _failure("EARTH_REGIONAL_LINK_FAILED")
 		if region == "A":
-			# Only B owns persistence of excavations. A reads projected pages.
-			_earth_soil = preload("res://scripts/world/earth/earth_excavation.gd").new()
+			_earth_soil = preload("res://scripts/world/earth/earth_regional_terrain.gd").new()
+			if not _earth_soil.start(OS.get_environment("DWS_EARTH_VOXEL_ROOT"),region):
+				stop()
+				return _failure("EARTH_VOXEL_STORE_INVALID")
 			earth_regions.Move.earth_floor = _earth_soil
 			earth_regions.setup_items(null)
 			_setup_earth_fleet()
@@ -565,10 +594,13 @@ func setup(config: Dictionary) -> Dictionary:
 			var path := OS.get_environment("DWS_EARTH_VOXEL_ROOT")
 			if path.is_empty():
 				path = String(config.persistence_root).path_join("earth-excavation")
-			if not _earth_soil.open(path):
+			if earth_regions!=null:
+				_earth_soil = preload("res://scripts/world/earth/earth_regional_terrain.gd").new()
+			if not (_earth_soil.start(path,region) if earth_regions!=null else _earth_soil.open(path)):
 				stop()
 				return _failure("EARTH_VOXEL_STORE_INVALID")
-			_earth_soil.sample_region = _sample_excavation
+			if earth_regions==null:
+				_earth_soil.sample_region = _sample_excavation
 			_earth_houses.Movement.earth_floor = _earth_soil
 			_earth_houses.bind_terrain(_earth_soil)
 			for packet in _earth_soil.join_frames():
@@ -671,7 +703,7 @@ func _focus_soil(focuses: Array) -> void:
 
 
 func _send_spatial_frame(server_tick: int) -> void:
-	if _p1b_item_pending.is_empty() and _outpost.pending.is_empty() and not _outpost.sync_sessions():
+	if earth_regions==null and _p1b_item_pending.is_empty() and _outpost.pending.is_empty() and not _outpost.sync_sessions():
 		_spatial_link.failed = true
 		return
 	var actors := {}
@@ -865,7 +897,12 @@ func _send_result(peer_id: String, operation_id: String, command_type: String, r
 	if _spatial_link != null and result.get("success", false) and command_type != "PLAYER_INPUT":
 		_spatial_link.projection_dirty = true
 	# Diagnostics never rewrite the canonical result or suppress its delivery.
-	return super._send_result(peer_id, operation_id, command_type, result, item_graph_delta)
+	return super._send_result(peer_id, operation_id, command_type, result, {} if earth_regions!=null else item_graph_delta)
+
+
+func _broadcast_item_delta(delta: Dictionary, excluded_peer_id: String, reason: String) -> void:
+	if earth_regions==null:
+		super._broadcast_item_delta(delta,excluded_peer_id,reason)
 
 
 func _handle_message(peer_id: String, session_id: String, payload: Dictionary) -> void:
@@ -883,6 +920,14 @@ var _tower_retry := {}
 func _handle_v0_message(peer_id: String, session_id: String, payload: Dictionary) -> void:
 	var message_type := String(payload.get("type", ""))
 	if earth_regions != null:
+		if earth_regions.role=="A" and message_type=="EARTH_STRIKE" and payload.get("tool")=="shovel":
+			if _is_peer_compatible(peer_id,session_id):
+				_earth_strike(peer_id,session_id,payload)
+			return
+		if message_type=="ITEM_COMMAND":
+			if _is_peer_compatible(peer_id,session_id):
+				_handle_item_command(peer_id,session_id,payload)
+			return
 		if message_type == "EARTH_LOAD":
 			earth_regions.items.request(peer_id, session_id, payload)
 			return
@@ -946,6 +991,7 @@ func _publish_join_replica_extensions(peer_id: String) -> void:
 	_send_resource_snapshot(peer_id, "PLAYER_JOINED")
 	if earth_regions != null:
 		earth_regions.items.fragments.join(earth_regions.items,peer_id)
+		earth_regions.graph.dirty = true
 	if _kart_server!=null:
 		_kart_server.send(peer_id,true)
 	if _earth_houses != null:
@@ -978,7 +1024,14 @@ func _reject_construction_id_collision(peer_id: String, operation_id: String, ki
 
 
 func _handle_item_command(peer_id: String, session_id: String, payload: Dictionary) -> void:
-	if _earth_houses != null and str(payload.get("command_type","")).strip_edges() == "container.strike":
+	if earth_regions != null:
+		earth_regions.graph.submit(peer_id,session_id,payload)
+		return
+	_regional_execute(peer_id,session_id,payload)
+
+
+func _regional_execute(peer_id: String,session_id: String,payload: Dictionary) -> void:
+	if str(payload.get("command_type","")).strip_edges() == "container.strike" and (_earth_houses != null or earth_regions != null):
 		_reject_uncommitted_command(peer_id,str(payload.get("operation_id","")),"ITEM_COMMAND","EARTH_CONTACT_REQUIRED")
 		return
 	if _peer_to_player.has(peer_id) and _peer_to_session.get(peer_id) == session_id:
@@ -1118,6 +1171,9 @@ func _handle_construction_command(peer_id: String, session_id: String, payload: 
 		if not previous.is_empty():
 			_replay_construction(peer_id, session_id, logical_id, epoch, operation_id, command_value)
 			return
+	if earth_regions!=null and not earth_regions.graph.capture_external(logical_id,operation_id):
+		_reject_uncommitted_command(peer_id,operation_id,"CONSTRUCTION_COMMAND","REGION_STATION_BUSY")
+		return
 	var stage_context := _stall_context(peer_id, operation_id, "CONSTRUCTION_COMMAND")
 	var before_probe := _stall_enter("CONSTRUCTION:BEFORE_ITEM_SNAPSHOT", stage_context)
 	var before_item_snapshot: Dictionary = _service.create_canonical_item_graph_snapshot()
@@ -1295,6 +1351,9 @@ func _handle_resource_command(peer_id: String, session_id: String, payload: Dict
 		return
 
 	var logical_id := String(_peer_to_player.get(peer_id, ""))
+	if earth_regions!=null and not earth_regions.graph.capture_external(logical_id,operation_id):
+		_reject_uncommitted_command(peer_id,operation_id,"resource.mine","REGION_STATION_BUSY")
+		return
 	var stage_context := _stall_context(peer_id, operation_id, "resource.mine")
 	var before_probe := _stall_enter("RESOURCE:BEFORE_SNAPSHOTS", stage_context)
 	var before_item_snapshot: Dictionary = _service.create_canonical_item_graph_snapshot()
@@ -1506,8 +1565,14 @@ func _persist_command_result(
 	if not super._persist_command_result(operation_id, command_type, logical_player_id,
 		result, peer_id, session_id, ownership_epoch):
 		return false
-	return _outpost == null or _outpost.confirm(operation_id)
+	if _outpost!=null and not _outpost.confirm(operation_id):
+		return false
+	if earth_regions!=null and result.get("success",false) and not _is_replay_result(result):
+		return earth_regions.graph.committed(operation_id)
+	return true
 
 
 func _on_item_durable_commit(operation: String) -> bool:
+	if earth_regions!=null and not earth_regions.graph.committed(operation):
+		return false
 	return _outpost == null or _outpost.confirm(operation)

@@ -166,14 +166,15 @@ func _setup_meter() -> void:
 	if OS.has_environment("DWS_M3_PAIR_CLIENT"):
 		titles = ["Клиент","M3 B","Здания B","M3 A"]
 	for title in titles:
-		_line(grid,19).text = title
+		var label := _line(grid,19)
+		label.text = title
 		var fps := _line(grid,20)
 		fps.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		fps.custom_minimum_size.x = 79
 		var peak := _line(grid,18)
 		peak.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		peak.custom_minimum_size.x = 105
-		_rates.append([fps,peak])
+		_rates.append([fps,peak,label])
 	_load_counts = _line(stack,18)
 	_load_counts.visible = false
 	_physics = _line(stack,18)
@@ -200,11 +201,20 @@ func _draw_meter(server: Dictionary) -> void:
 	_rate(2,{"fps":server.get("building_fps",-1),"peak_ms":server.get("building_peak_ms",-1)})
 	if _rates.size() == 4:
 		_rate(3,server.get("outside",{}))
+		for index in [1,3]:
+			var role := "B" if index==1 else "A"
+			var local: bool = server.get("region")==role
+			var label: Label = _rates[index][2]
+			label.text = "M3 "+role+(" · ваш" if local else "")
+			label.add_theme_color_override("font_color",MINT if local else Color("c2d2dd"))
 	var blocks: Dictionary = server.get("loose",{})
 	var a := int(blocks.get("A",{}).get("count",0))
 	var b := int(blocks.get("B",{}).get("count",0))
 	_load_counts.visible = a+b > 0
 	_load_counts.text = "Блоки    A  %d     ·     B  %d" % [a,b]
+	var shown := int(blocks.get("A",{}).get("shown",a))+int(blocks.get("B",{}).get("shown",b))
+	if shown<a+b:
+		_load_counts.text += "    ·    видно %d" % shown
 	if not server.has("active_bodies"):
 		_physics.text = "Нет данных B" if _rates.size() == 4 else "Нет данных сервера"
 		_pieces.text = "Обломки   —"

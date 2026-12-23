@@ -55,6 +55,7 @@ func _wake(center: Vector3, radius: float) -> void:
 		if body.position.distance_to(center) < radius + 1.5:
 			body.sleeping = false
 			entry.quiet = 0
+			entry.erase("settle_pose")
 
 
 func restore_contacts(scope: String, previous: Dictionary) -> void:
@@ -278,7 +279,22 @@ func _physics_process(_delta: float) -> void:
 				body.constant_force = -up*G*body.mass
 			var slow := body.linear_velocity.length_squared() < 0.0004 and body.angular_velocity.length_squared() < 0.004
 			entry.quiet = entry.quiet+1 if slow and body.get_contact_count() > 0 else 0
+			# A compound resting on a voxel seam can alternate between two
+			# contact normals. Measure drift as well as instantaneous speed.
+			if regional!=null and body.get_contact_count()>0 and body.linear_velocity.length_squared()<0.01:
+				var anchor: Transform3D = entry.get("settle_pose",body.transform)
+				if (anchor.origin.distance_squared_to(p)>0.000016
+						or anchor.basis.get_rotation_quaternion().angle_to(body.basis.get_rotation_quaternion())>0.04):
+					entry.erase("settle_pose")
+				if not entry.has("settle_pose"):
+					entry["settle_pose"] = body.transform
+					entry["settle_frame"] = _frame
+				elif _frame-entry.settle_frame>=90 and body.angular_velocity.length_squared()<0.09:
+					entry.quiet = 45
+			else:
+				entry.erase("settle_pose")
 			if entry.quiet >= 45:
+				entry.erase("settle_pose")
 				body.sleeping = true
 		if body.sleeping and entry.get("rest_at") == body.transform:
 			continue

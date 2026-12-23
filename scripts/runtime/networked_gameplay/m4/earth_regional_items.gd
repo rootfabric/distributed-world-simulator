@@ -72,6 +72,44 @@ func release_item(id: String) -> void:
 		_offer(id)
 
 
+func graph_changed(changes: Dictionary,local: bool,releases: Dictionary) -> Dictionary:
+	# A drop on A is born there even while B is suspended. A shadow on B
+	# participates only in ray queries, never in integration.
+	var world: Dictionary = regions.graph.graph.earth_world_items()
+	var created := {}
+	for id in changes:
+		if not world.has(id):
+			if space.bodies.has(id):
+				_erase(id)
+				remote.erase(id)
+				epochs[id] = epochs.get(id,0)+1
+			continue
+		if role=="A" and local and not space.bodies.has(id):
+			space._spawn(id,world[id])
+			epochs[id] = epochs.get(id,0)+1
+			created[id] = epochs[id]
+		elif role=="B" and not local and releases.has(id):
+			if space.bodies.has(id):
+				_erase(id)
+			space._spawn(id,world[id])
+			epochs[id] = releases[id]
+			_shadow(id)
+		elif space.bodies.has(id):
+			space.bodies[id].release = world[id]
+	return created
+
+
+func _shadow(id: String) -> void:
+	var entry: Dictionary = space.bodies[id]
+	var body: RigidBody3D = entry.body
+	remote[id] = true
+	body.freeze = true
+	body.collision_mask = 0
+	body.collision_layer = 2
+	body.contact_monitor = false
+	space.soil.item_poses[id] = space.soil.item_poses.get(id,entry.release.at)
+
+
 func _erase(id: String) -> void:
 	var entry: Dictionary = space.bodies[id]
 	var center: Vector3 = entry.body.position
@@ -90,12 +128,7 @@ func _offer(id: String) -> void:
 		state[key] = entry[key]
 	epochs[id] = state.epoch
 	if role == "B":
-		remote[id] = true
-		body.freeze = true
-		body.collision_mask = 0
-		body.collision_layer = 2
-		body.contact_monitor = false
-		space.soil.item_poses[id] = space.soil.item_poses.get(id,entry.release.at)
+		_shadow(id)
 	else:
 		_erase(id)
 	sent += 1
@@ -200,6 +233,8 @@ func step(points: Array) -> void:
 			points.append(entry.body.position)
 		return
 	for id in space.bodies.keys():
+		if regions is Object and regions.graph!=null and (regions.graph.loan.get("item")==id or regions.graph.pending.get("id")==id):
+			continue
 		if not remote.has(id) and crosses(space.soil.item_poses[id].origin):
 			_offer(id)
 	fragments.step(self,points)
@@ -218,4 +253,5 @@ func request(peer: String, session: String, payload: Dictionary) -> void:
 
 
 func stats() -> Dictionary:
-	return {"owned":space.bodies.size()-remote.size(),"received":received,"sent":sent,"loose":loose.bodies.size(),"rubble":fragments.bodies.size()}
+	return {"owned":space.bodies.size()-remote.size(),"received":received,"sent":sent,"loose":loose.bodies.size(),"rubble":fragments.bodies.size(),
+		"batches":loose.publications,"packets":loose.packets,"publish_us":loose.publish_us}

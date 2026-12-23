@@ -19,7 +19,7 @@ def exercise(game, command, capture, walk, look, trace):
     walk("b", -3, 0)
     walk("b", -3, 18)
     walk("b", 18, 18)
-    walk("b", 18, 32)
+    walk("b", 18, 86)
     look("b", 0, .25)
     game.wait(lambda: meter()["region"] == "A", "observer on A")
     walk("a", 18, 10)
@@ -34,10 +34,24 @@ def exercise(game, command, capture, walk, look, trace):
     game.wait(lambda: blocks("B").get("moving") == 192, "B simulating the cassette", 8)
     first = meter()
     assert first["loose"].get("A", {}).get("count", 0) == 0
+    assert first["loose"]["B"]["shown"] == 20 and first["loose"]["B"]["pages"] == 1, first
+    game.wait(lambda: command("a", "fps status")["details"]["server"]["loose"].get("B", {}).get("shown") == 192,
+              "near observer received every page", 6)
+    close = command("a", "fps status")["details"]["server"]["loose"]["B"]
+    assert close["count"] == close["shown"] == 192 and close["pages"] == 10, close
     print("LOCAL", first, flush=True)
     capture("a", "cassette-drop")
-    time.sleep(1.6)
+    samples = []
+    for _ in range(6):
+        time.sleep(.4)
+        local = command("a", "fps status")["details"]
+        far = command("b", "fps status")["details"]
+        samples.append((local["client"]["fps"], far["client"]["fps"], local["server"].get("fps"),
+                        far["server"]["outside"].get("fps")))
+    print("FPS near far B A", samples, flush=True)
     assert blocks("B")["count"] == 192
+    walk("b", 18, 32)
+    game.wait(lambda: blocks("B").get("shown") == 192, "near detail restored", 8)
     issue("throw")
     game.wait(lambda: blocks("A").get("count") == 192, "handoff to A", 8)
     source = psutil.Process(game.processes["server"].pid)

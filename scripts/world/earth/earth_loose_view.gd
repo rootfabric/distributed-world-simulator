@@ -4,11 +4,13 @@ const Blocks = preload("earth_loose_bodies.gd")
 var rubble := {}
 var revision := 0
 var generation := 0
+var interpolate_until := 0
 var poses := {}
 var leases := {}
 
 
 func _ready() -> void:
+	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var box := BoxMesh.new()
 	box.size = Blocks.BOX
 	var material := StandardMaterial3D.new()
@@ -28,9 +30,10 @@ func receive(role: String,packet: Dictionary) -> void:
 		poses.clear()
 		leases.clear()
 	var data := PackedByteArray() if packet.poses.is_empty() else Marshalls.base64_to_raw(packet.poses)
-	if data.size()!=Blocks.STRIDE*int(packet.count) or packet.count>Blocks.COUNT:
+	if data.size()!=Blocks.STRIDE*int(packet.get("shown",packet.count)) or packet.count>Blocks.COUNT:
 		return
 	var now := Time.get_ticks_msec()
+	interpolate_until = now+200
 	for i in range(0,data.size(),Blocks.STRIDE):
 		var id := data.decode_u16(i)
 		var epoch := data.decode_u16(i+2)
@@ -97,6 +100,10 @@ func fragments(packet: Dictionary) -> void:
 
 func _process(_delta: float) -> void:
 	var now := Time.get_ticks_msec()
+	if interpolate_until==0:
+		return
+	if now>interpolate_until:
+		interpolate_until = 0
 	var i := 0
 	for id in poses.keys():
 		var row: Dictionary = poses[id]

@@ -20,7 +20,13 @@ func _item_view(rows: Dictionary, from_a: bool) -> void:
 		_a_items = rows
 		rows = earth_soil.item_status.duplicate()
 	for id in _a_items:
-		if rows.has(id) and _a_items[id].lease >= rows[id].get("lease",0):
+		if not rows.has(id):
+			# Local releases on A must render before the B echo. An old pose
+			# cannot resurrect something already picked up or destroyed.
+			if not _item_graph_snapshot.get("items",[]).any(func(row):
+					return row.item_id==id and row.location.kind=="WORLD"):
+				continue
+		if _a_items[id].lease >= rows.get(id,{}).get("lease",0):
 			rows[id] = _a_items[id]
 	earth_soil.receive_objects(rows)
 
@@ -86,6 +92,15 @@ class Outside extends "res://scripts/runtime/networked_gameplay/m3/m3_graphical_
 
 	func _handle_message(payload: Dictionary) -> void:
 		match payload.get("type",""):
+			"EARTH_DIG","EARTH_DIG_MISS":
+				main._handle_message(payload)
+			"EARTH_GRAPH":
+				main._region_graph(payload)
+			"COMMAND_RESULT":
+				if main._async_pending_operations.has(payload.operation_id) or main._awaited_command_ids.has(payload.operation_id):
+					main._handle_message(payload)
+				else:
+					super._handle_message(payload)
 			"EARTH_FRAGMENTS":
 				main.fragment_frame.emit(payload)
 			"EARTH_A_ITEMS":
@@ -109,6 +124,7 @@ class Outside extends "res://scripts/runtime/networked_gameplay/m3/m3_graphical_
 
 
 var outside: Outside
+var m4_clock := {"A":0,"B":0}
 var exterior := false
 var owner_epoch := 0
 var _presentation_epoch := 0
@@ -145,6 +161,34 @@ func _accept_owner(packet: Dictionary, source: String) -> void:
 			row.last_input_sequence = packet.input
 	active._initialize_prediction_from_snapshot(seed)
 	print("[regions] client ", _logical_player_id, " on ", source, " epoch=", owner_epoch)
+
+
+func _send_on_channel(kind: String,data: Dictionary,channel: String,delivery: String,track: bool) -> bool:
+	if kind=="ITEM_COMMAND" and outside!=null:
+		data = data.duplicate()
+		data["m3_epoch"] = owner_epoch
+		if exterior:
+			data["ownership_epoch"] = outside._ownership_epoch
+			return outside._send_on_channel(kind,data,channel,delivery,false)
+	return super._send_on_channel(kind,data,channel,delivery,track)
+
+
+func _poll_blocking_once() -> void:
+	if exterior and outside!=null:
+		outside._poll_blocking_once()
+	super._poll_blocking_once()
+
+
+func _region_graph(packet: Dictionary) -> void:
+	if not _joined or outside==null:
+		return
+	for region in ["A","B"]:
+		if packet.clock[region]<m4_clock[region]:
+			return
+	if packet.clock==m4_clock and not _item_graph_snapshot.is_empty():
+		return
+	m4_clock = packet.clock
+	_accept_item_snapshot(packet.snapshot)
 
 
 func _vehicle(payload: Dictionary) -> void:
@@ -309,7 +353,8 @@ func earth_strike(pitch: float, tool := "pickaxe", sight := []) -> bool:
 	# the wire value stable across the frame codec's JSON round trip.
 	pitch = 0.0 if absf(pitch) < 0.000001 else pitch
 	_earth_strike_serial += 1
-	return _send_on_channel("EARTH_STRIKE", {"pitch":pitch, "serial":_earth_strike_serial, "tool":tool,"sight":sight},
+	var destination = outside if exterior and outside!=null and tool=="shovel" else self
+	return destination._send_on_channel("EARTH_STRIKE", {"pitch":pitch, "serial":_earth_strike_serial, "tool":tool,"sight":sight,"m3_epoch":owner_epoch},
 		RealtimeChannelPolicy.CONTROL, "RELIABLE_ORDERED", false)
 
 
@@ -341,6 +386,7 @@ func _reset_extended_reconnect_replica_state() -> void:
 	last_teleport.clear()
 	_teleport_serial = 0
 	earth_frames.clear()
+	m4_clock = {"A":0,"B":0}
 	_a_items.clear()
 	_loose_pending.clear()
 	loose_generation = 0
@@ -364,7 +410,7 @@ func setup(config: Dictionary) -> Dictionary:
 	# travel when the local server stalls, without throttling input packets.
 	_prediction_lead_limit_ticks = 8 if earth_mvp else 0
 	if earth_mvp:
-		earth_soil = preload("res://scripts/world/earth/earth_excavation.gd").new()
+		earth_soil = preload("res://scripts/world/earth/earth_regional_terrain.gd").new() if OS.has_environment("DWS_M3_PAIR_CLIENT") else preload("res://scripts/world/earth/earth_excavation.gd").new()
 		hill.setup(earth_soil)
 		moon_soil = preload("res://scripts/world/moon_range/terrain.gd").new()
 		MoonSite.configure(moon_hill,moon_soil)
@@ -420,6 +466,7 @@ func earth_performance() -> Dictionary:
 	var sample := _earth_sample.duplicate() if _joined and now-_sample_ms < EarthMeter.STALE_MS else {}
 	if outside != null:
 		sample["loose"] = loose_stats
+		sample["m4"] = m4_clock
 		sample["region"] = "A" if exterior else "B"
 		sample["epoch"] = owner_epoch
 		sample["outside"] = outside.meter if now-outside.sampled < EarthMeter.STALE_MS else {}
@@ -481,6 +528,8 @@ func _handle_message(payload: Dictionary) -> void:
 		"EARTH_DIG_MISS":
 			if earth_soil != null:
 				earth_dig_event.emit(payload)
+		"EARTH_GRAPH":
+			_region_graph(payload)
 		"EARTH_FRAGMENTS":
 			fragment_frame.emit(payload)
 		"EARTH_LOOSE":

@@ -27,18 +27,19 @@ var car_owners := {}
 var car_epochs := {}
 var pages := []
 var objects := {}
-var hands := {}
 var items
+var graph
+var folder := ""
 
 
 func setup_items(space) -> void:
 	items = preload("res://scripts/runtime/networked_gameplay/m4/earth_regional_items.gd").new()
 	items.setup(self,space)
+	graph = preload("res://scripts/runtime/networked_gameplay/m4/earth_regional_graph.gd").new()
+	graph.setup(self,folder)
 
 
 func hands_occupied(actor: String) -> bool:
-	if role == "A":
-		return Time.get_ticks_msec()-last_receive > FRESH_MS or hands.get(actor,true)
 	return not host._service.get_canonical_item_graph_port().earth_hand_ids(actor).is_empty()
 
 
@@ -94,6 +95,9 @@ func open(server) -> bool:
 
 
 func close() -> void:
+	if graph != null:
+		graph.close()
+		graph = null
 	if items != null:
 		items.close()
 		items = null
@@ -181,6 +185,8 @@ func _claim(msg: Dictionary) -> void:
 		return
 	activating.erase(actor)
 	generations[actor] = msg.pose.epoch + 1
+	if not graph.save(true):
+		return
 	var peer: String = bindings[actor].peer
 	host._peer_input_buffers.erase(peer)
 	for car in msg.cars:
@@ -207,6 +213,8 @@ func _offer(actor: String) -> void:
 			_release_car(car)
 	# Retire before enqueueing. No timeout can create a second writer.
 	departing[actor] = pose.epoch + 1
+	if not graph.save(true):
+		return
 	host._peer_input_buffers.erase(bindings[actor].peer)
 	wire.send({"op":"take", "actor":actor, "pose":pose, "cars":cars})
 	print("[regions] retire ", role, " ", actor, " epoch=", pose.epoch, " tick=", host._server_tick)
@@ -226,11 +234,12 @@ func _dispatch(msg: Dictionary) -> void:
 			other = msg.clients
 			contact_echo = msg.get("contact_ack",0)
 			if role == "A":
-				hands = msg.get("hands",{})
 				if msg.has("terrain") and not host._earth_soil.receive(msg.terrain):
 					wire.send({"op":"ground_resync"})
 				if msg.has("objects"):
 					items.obstacles(msg.objects)
+					if items.space.station!=null:
+						items.space.station.apply_damage(msg.fixtures)
 			elif msg.has("poses"):
 				items.project(msg.poses)
 			for actor in msg.players:
@@ -238,12 +247,21 @@ func _dispatch(msg: Dictionary) -> void:
 			for car in msg.cars:
 				_accept_car(car, false)
 			wire.send({"op":"ack", "serial":received})
+		"graph":
+			graph.accept(msg)
 		"m4":
 			items.accept(msg)
 		"vehicle_hit":
 			apply_hit(msg)
 		"contact":
 			apply_contact(msg)
+		"terrain_reset":
+			if role=="A" and not host._earth_soil.reset_terrain():
+				host._enter_persistence_failure("REGION_TERRAIN_RESET")
+		"outside_cut":
+			if role=="B" and host._earth_soil.receive(msg.packet):
+				msg.packet["revision"] = host._earth_soil.revision
+				host._earth_houses.region.terrain(msg.packet)
 		"ground_resync":
 			refresh_ground()
 		"ack":
@@ -255,6 +273,7 @@ func _dispatch(msg: Dictionary) -> void:
 			if departing.get(msg.actor) == msg.epoch:
 				generations[msg.actor] = msg.epoch
 				departing.erase(msg.actor)
+				graph.save(true)
 		_:
 			wire.failed = true
 
@@ -263,6 +282,9 @@ func poll() -> void:
 	if not ready and role == "B":
 		_accept()
 		return
+	# A broken projection link must not stop periodic local saves or the
+	# timeout of an outgoing reservation.
+	graph.poll()
 	if wire.failed:
 		return
 	wire.poll()
@@ -271,6 +293,9 @@ func poll() -> void:
 	for actor in notifications.keys():
 		_notify(actor)
 	for i in 8:
+		# Never merge a remote graph update into a tentative M6 transaction.
+		if graph.busy():
+			break
 		var msg := wire.receive()
 		if msg.is_empty():
 			break
@@ -295,7 +320,7 @@ func after_tick(tick: int) -> void:
 			continue
 		var seam: Dictionary = host._service.get_product_seam_state(actor)
 		var target := "A" if seam.region_id == "region/user1/b" else "B"
-		if target != role and not notifications.has(actor) and seam.transfer_state == "ACTIVE" and other.get(actor) == peers[actor] and now-last_receive < FRESH_MS:
+		if target != role and not graph.pinned(actor) and not notifications.has(actor) and seam.transfer_state == "ACTIVE" and other.get(actor) == peers[actor] and now-last_receive < FRESH_MS:
 			_offer(actor)
 		elif waiting == 0 and now >= due:
 			players[actor] = _pose(actor)
@@ -309,23 +334,19 @@ func after_tick(tick: int) -> void:
 				cars.append(_car_data(car, false))
 		var view := {"op":"view", "serial":sent, "clients":peers, "players":players, "cars":cars}
 		# At most one terrain page and the newest object projection per credit.
-		if role == "B":
-			var occupied := {}
-			for actor in peers:
-				occupied[actor] = hands_occupied(actor)
-			view["hands"] = occupied
-		elif items != null:
+		if role=="A" and items != null:
 			view["poses"] = items.poses()
 		view["contact_ack"] = contact_received
 		if not pages.is_empty():
 			view["terrain"] = pages.pop_front()
 		if objects.has("objects"):
 			view["objects"] = objects.objects
+			view["fixtures"] = objects.get("fixtures",{})
 			objects = {}
 		wire.send(view)
 	if tick % 60 == 0:
 		print("[regions] health ", JSON.stringify({"role":role,"ms":now,"tick":tick,"simulated":simulated,
-			"epochs":generations,"departing":departing,"views":received,"items":items.stats(),"fps":host._earth_meter.sample}))
+			"epochs":generations,"departing":departing,"views":received,"items":items.stats(),"m4":graph.clock,"saves":graph.saved,"fps":host._earth_meter.sample}))
 	wire.poll()
 
 
