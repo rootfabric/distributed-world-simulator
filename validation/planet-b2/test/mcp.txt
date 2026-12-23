@@ -1,0 +1,42 @@
+{
+  version: '4.7.1.stable.double.custom_build.a13da4feb',
+  raw: {
+    code: 0,
+    stdout: '4.7.1.stable.double.custom_build.a13da4feb\r\n',
+    stderr: '',
+    timedOut: false
+  }
+}
+managed godot-1
+{"angle":0,"bodies":1,"broken":0,"cells":10000,"crashes":0,"demo":0,"door":3,"heat":false,"hits":0,"holes":0,"impacts":0,"lights":false,"lost_faces":0,"parked":true,"parts":43,"pending":0,"pins":2,"revision":0,"speed":0,"tiles":0,"visits":0,"watts":0,"wire":true,"x":-0.120985820120904}
+{"angle":0,"bodies":1,"broken":0,"cells":10000,"crashes":0,"demo":0,"door":3,"heat":false,"hits":1,"holes":0,"impacts":1,"lights":false,"lost_faces":0,"parked":false,"parts":43,"pending":0,"pins":2,"revision":1,"speed":0,"tiles":4,"visits":0,"watts":0,"wire":true,"x":-0.120985820120904}
+{"angle":0,"bodies":1,"broken":0,"cells":10000,"crashes":0,"demo":0,"door":3,"heat":false,"hits":2,"holes":0,"impacts":2,"lights":false,"lost_faces":337,"parked":false,"parts":43,"pending":0,"pins":2,"revision":2,"speed":-0.0450457742329472,"tiles":9,"visits":66,"watts":0,"wire":true,"x":-0.13259281010606}
+{
+  angle: 0,
+  bodies: 1,
+  broken: 0,
+  cells: 10000,
+  crashes: 0,
+  demo: 0,
+  door: 3,
+  heat: false,
+  hits: 3,
+  holes: 0,
+  impacts: 3,
+  lights: false,
+  lost_faces: 668,
+  parked: false,
+  parts: 43,
+  pending: 0,
+  pins: 2,
+  revision: 3,
+  speed: -0.0927556110780787,
+  tiles: 15,
+  visits: 169,
+  watts: 0,
+  wire: true,
+  x: -0.265335749734516
+}
+{"angle":0,"bodies":9,"broken":10,"cells":10000,"crashes":1,"demo":0,"door":3,"heat":false,"hits":0,"holes":0,"impacts":8,"lights":false,"lost_faces":552,"parked":false,"parts":43,"pending":0,"pins":2,"revision":1,"speed":-0.00335290336371748,"tiles":13,"visits":49,"watts":0,"wire":true,"x":68.0008401004196}
+INPUT_DONE
+errors []
