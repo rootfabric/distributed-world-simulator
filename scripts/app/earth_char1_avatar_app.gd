@@ -1190,7 +1190,7 @@ func register_runtime_commands(registry, owner_id: String) -> void:
 		}, _command_render_distance)
 		_register_command(registry, owner_id, {
 			"id": "earth.spectator", "aliases":["spec"], "category": "character", "description": "Свободная камера над Землёй и Луной",
-			"usage": "earth.spectator [status|on|off|aim moon|fly moon|stop|zoom 1/12|moon|earth|move <right> <up> <forward>]"
+			"usage": "earth.spectator [status|forest|on|off|aim moon|fly moon|stop|zoom 1/12|moon|earth|move <right> <up> <forward>]"
 		}, _command_free_camera)
 		_register_command(registry, owner_id, {
 			"id": "inventory.pack", "category": "inventory", "description": "Рюкзак и быстрый доступ",
@@ -1835,6 +1835,9 @@ func _command_free_camera(args: Array[String]) -> Dictionary:
 	var op := "status" if args.is_empty() else args[0]
 	match op:
 		"timing": return _time_frames(args)
+		"forest":
+			var report := _grove.stream_status()
+			return {"success":true, "details":report, "output":JSON.stringify(report)}
 		"aim","fly":
 			if args.size() != 2 or args[1] != "moon" or _seeing_moon():
 				return {"success":false,"output":"С Земли используйте spec aim moon или spec fly moon"}

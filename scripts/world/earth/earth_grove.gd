@@ -99,6 +99,15 @@ func _process(_delta: float) -> void:
 		_advance(BUDGET_US)
 
 
+func stream_status() -> Dictionary:
+	var pending := _queue.size() + int(not _job.is_empty())
+	var detail := int(not _job.is_empty() and _job.lod <= TALL)
+	for request in _queue:
+		detail += int(request[1] <= TALL)
+	return {"pending":pending, "detail":detail, "loaded":_patches.size(),
+		"distance_m":_meters, "frame":Engine.get_process_frames()}
+
+
 func _center(point: Vector2) -> Vector3:
 	# Fixed grid in the immutable DEM. Dig updates are handled per root.
 	if not _centers.has(point):

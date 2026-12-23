@@ -2,6 +2,7 @@
 import json
 import math
 import os
+import sys
 import time
 
 import psutil
@@ -40,6 +41,51 @@ def run(game):
     for role in "ab":
         game.start(role)
         game.wait(lambda: connected(role), role+" joined", 150)
+    if "--stream" in sys.argv:
+        def settle(role, label):
+            start = time.perf_counter()
+            samples = []
+            while True:
+                state = camera(role, "forest")
+                elapsed = round(time.perf_counter() - start, 3)
+                samples.append(dict(t=elapsed, **state))
+                if len(samples) > 1 and not state["pending"] and state["loaded"]:
+                    break
+                assert elapsed < 60, (label, state)
+                time.sleep(.06)
+            detailed = next(s["t"] for s in samples if not s["detail"])
+            print(label, "pending", samples[0]["pending"], "detail_s", detailed,
+                  "all_s", elapsed, "loaded", state["loaded"], flush=True)
+            return samples
+
+        role = "a"
+        position(role, 0, 35, 150)
+        data = {"head":game.head, "start":settle(role, "start")}
+        camera(role, "timing start")
+        route = []
+        start = time.perf_counter()
+        for step in range(40):
+            at = move(role, 60, 0, 0)
+            move(role, 0, 150-at["clearance_m"], 0)
+            time.sleep(.10)
+            route.append(dict(step=step, t=time.perf_counter()-start, **camera(role, "forest")))
+        data["route"] = route
+        data["flight"] = settle(role, "flight")
+        data["timing"] = camera(role, "timing stop")
+        print("flight", round(route[-1]["t"], 2), "s, detail pending",
+              sum(bool(s["detail"]) for s in route), "/ 40", data["timing"], flush=True)
+        for label, dx, dz, height in [("descent", 0, -95, 18), ("return", -2335, 103, 12)]:
+            at = move(role, dx, 0, dz)
+            move(role, 0, height-at["clearance_m"], 0)
+            data[label] = settle(role, label)
+            call(role, "screenshot.capture", filename=label+".png")
+        assert all(connected(r) for r in "ab")
+        (game.folder / "stream.json").write_text(json.dumps(data, indent=2))
+        game.check()
+        for log in game.folder.glob("*/runtime.log"):
+            assert "ERROR:" not in log.read_text(errors="replace"), log
+        print("STREAM PASS", flush=True)
+        return
     data = {"head": game.head, "phases": {}}
     for label, x, z, height in [("edge", 65, 43, 12), ("flight", 0, 35, 150),
                                  ("forest", 2400, -60, 18), ("overview", 0, 900, 700),
