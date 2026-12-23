@@ -22,6 +22,7 @@ var packets := 0
 var publish_us := 0
 var views := {}
 var last_motion := true
+var can_publish := true
 var shape := BoxShape3D.new()
 
 
@@ -57,7 +58,11 @@ func request(owner,row: Dictionary,mode: String,pitch := 0.0) -> void:
 	var first := next_batch*COUNT
 	next_batch += 1
 	owner.send("batch",{"generation":generation,"next":next_batch})
-	var basis := Basis(Vector3.UP,row.orientation_yaw)
+	launch(owner,first,pos,row.orientation_yaw,mode,pitch)
+
+
+func launch(owner,first: int,pos: Vector3,yaw: float,mode: String,pitch: float) -> void:
+	var basis := Basis(Vector3.UP,yaw)
 	var direction := -(basis*Basis(Vector3.RIGHT,pitch)).z
 	var center := pos - basis.z*4.0 + Vector3.UP*10.0
 	if mode=="throw":
@@ -121,6 +126,7 @@ func step(owner,points: Array) -> void:
 		var entry: Dictionary = bodies[id]
 		var body: RigidBody3D = entry.body
 		if body.position.y < -80:
+			print("[cubes] below world id=",id," at=",body.position)
 			body.free()
 			bodies.erase(id)
 			dirty = 12
@@ -141,7 +147,7 @@ func step(owner,points: Array) -> void:
 		owner.send("loose",{"generation":generation,"rows":leaving})
 	# A physics catch-up burst must never send multiple complete snapshots.
 	var frame := Engine.get_process_frames()
-	if now>=due and frame!=published_frame and (not bodies.is_empty() or dirty>0):
+	if can_publish and now>=due and frame!=published_frame and (not bodies.is_empty() or dirty>0):
 		published_frame = frame
 		due = now+(90 if last_motion else 400)
 		dirty = maxi(0,dirty-1)
@@ -207,7 +213,7 @@ func _include(groups: Dictionary,id: int) -> void:
 
 
 func _publish(owner) -> void:
-	var host = owner.regions.host
+	var eyes: Dictionary = owner.observers()
 	var moving := 0
 	var total := Vector3.ZERO
 	var active := {}
@@ -222,14 +228,10 @@ func _publish(owner) -> void:
 	var center := total/maxi(bodies.size(),1)
 	var now := Time.get_ticks_msec()
 	for peer in views.keys():
-		if not host._peer_to_player.has(peer):
+		if not eyes.has(peer):
 			views.erase(peer)
-	for peer in host._peer_to_player:
-		var actor: String = host._peer_to_player[peer]
-		var row: Dictionary = host._service.get_player(actor)
-		if not row.has("position"):
-			continue
-		var groups := visible_groups(Vector2(row.position.x,row.position.z))
+	for peer in eyes:
+		var groups := visible_groups(eyes[peer])
 		var shown := 0
 		for ids in groups.values():
 			shown += ids.size()
@@ -242,7 +244,7 @@ func _publish(owner) -> void:
 		# Reliable retirement is sent once. Subsequent distant updates carry
 		# counters only, with no serialized poses.
 		for batch in old.keys():
-			if not groups.has(batch) and _send_group(host,peer,stats,batch,[],true):
+			if not groups.has(batch) and _send_group(owner,peer,stats,batch,[],true):
 				old.erase(batch)
 		var candidates := []
 		for batch in groups:
@@ -253,16 +255,16 @@ func _publish(owner) -> void:
 		# resting group occasionally to repair a lost final datagram.
 		candidates.sort_custom(func(a,b): return old.get(a,{}).get("ms",-1)<old.get(b,{}).get("ms",-1))
 		for batch in candidates.slice(0,2):
-			if _send_group(host,peer,stats,batch,groups[batch],false):
+			if _send_group(owner,peer,stats,batch,groups[batch],false):
 				var interval := 85 if active.has(batch) else 2500
 				old[batch] = {"ids":groups[batch],"active":active.has(batch),"ms":now,"due":now+interval}
 				view.heartbeat = now+400
 		if now>=view.heartbeat or bodies.is_empty():
-			_send_group(host,peer,stats,-1,[],bodies.is_empty() and dirty==3)
+			_send_group(owner,peer,stats,-1,[],bodies.is_empty() and dirty==3)
 			view.heartbeat = now+400
 
 
-func _send_group(host,peer: String,stats: Dictionary,batch: int,ids: Array,reliable: bool) -> bool:
+func _send_group(owner,peer: String,stats: Dictionary,batch: int,ids: Array,reliable: bool) -> bool:
 	var data := PackedByteArray()
 	data.resize(ids.size()*STRIDE)
 	for i in ids.size():
@@ -275,10 +277,7 @@ func _send_group(host,peer: String,stats: Dictionary,batch: int,ids: Array,relia
 		var chunk := data.slice(page*PER_PAGE*STRIDE,(page+1)*PER_PAGE*STRIDE)
 		packet["page"] = page
 		packet["poses"] = "" if chunk.is_empty() else Marshalls.raw_to_base64(chunk)
-		# SNAPSHOT coalesces unsent pages. Each page must leave the queue.
-		var channel = host.RealtimeChannelPolicy.RESYNC if reliable else host.RealtimeChannelPolicy.SNAPSHOT
-		if not host._send_on_channel(peer,"EARTH_LOOSE",packet,channel,
-				"RELIABLE_ORDERED" if reliable else "UNRELIABLE_SEQUENCED"):
+		if not owner.page(peer,packet,reliable):
 			return false
 		packets += 1
 	return true

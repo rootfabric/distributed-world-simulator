@@ -16,6 +16,19 @@ func pose(x: float,speed: float) -> Dictionary:
 
 
 func _initialize() -> void:
+	var server := Meter.new()
+	server.tick(0,100)
+	server.tick(250000,102)
+	server.tick(500000,104)
+	check(server.sample.fps==4 and server.sample.steps_hz==8,"catch-up steps vs frames")
+	var stream := Meter.Stream.new()
+	check(stream.read(0).age_ms==-1,"no world frame yet")
+	stream.record("GAMEPLAY_SNAPSHOT",20)
+	stream.record("COMPACT_GAMEPLAY_SNAPSHOT",70)
+	stream.record("GAMEPLAY_DELTA",120)
+	stream.record("EARTH_LOOSE",180)
+	check(stream.read(200).hz==3 and stream.read(200).age_ms==80,"world only")
+	check(stream.read(1120).hz==0 and stream.read(1120).age_ms==1000,"stalled stream")
 	var clock := Meter.new()
 	check(not clock.tick(0),"first frame")
 	for i in range(1,21):

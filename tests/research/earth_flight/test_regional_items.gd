@@ -250,6 +250,12 @@ func _check_batches() -> void:
 		b.loose.bodies[id].body.position.x = 100. if id>=192 else 0.
 	b.loose._publish(b)
 	check(o.client.loose_stats.B.shown==192,"per-block cutoff")
+	for pose in view.poses.values():
+		pose.ms -= 250
+	view._process(.016)
+	check(view.pending.is_empty() and view.slots.size()==192,"no repeated writes for stationary projections")
+	for i in view.slots.size():
+		check(view.poses[view.slots[i]].slot==i,"stable dense rendering slots")
 	o.eye = Vector3(-60,0,0)
 	b.loose._publish(b)
 	check(o.client.loose_stats.B.shown==20,"far budget")

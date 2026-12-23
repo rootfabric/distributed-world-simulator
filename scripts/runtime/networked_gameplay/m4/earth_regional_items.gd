@@ -252,6 +252,28 @@ func request(peer: String, session: String, payload: Dictionary) -> void:
 		loose.request(self,row,payload.scope,float(payload.get("pitch_mrad",0))*0.001)
 
 
+func observers() -> Dictionary:
+	var eyes := {}
+	var host = regions.host
+	for peer in host._peer_to_player:
+		var row: Dictionary = host._service.get_player(host._peer_to_player[peer])
+		if row.has("position"):
+			eyes[peer] = Vector2(row.position.x,row.position.z)
+	return eyes
+
+
+func page(peer: String,packet: Dictionary,reliable: bool) -> bool:
+	var host = regions.host
+	if not host._peer_to_player.has(peer):
+		return false
+	var channel = host.RealtimeChannelPolicy.RESYNC if reliable else host.RealtimeChannelPolicy.SNAPSHOT
+	return host._send_on_channel(peer,"EARTH_LOOSE",packet,channel,
+		"RELIABLE_ORDERED" if reliable else "UNRELIABLE_SEQUENCED")
+
+
 func stats() -> Dictionary:
-	return {"owned":space.bodies.size()-remote.size(),"received":received,"sent":sent,"loose":loose.bodies.size(),"rubble":fragments.bodies.size(),
+	var totals := {"owned":space.bodies.size()-remote.size(),"received":received,"sent":sent,"loose":loose.bodies.size(),"rubble":fragments.bodies.size(),
 		"batches":loose.publications,"packets":loose.packets,"publish_us":loose.publish_us}
+	if loose.has_method("metrics"):
+		totals.merge(loose.metrics(),true)
+	return totals

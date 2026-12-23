@@ -55,7 +55,8 @@ def exercise(game, command, capture, walk, look, trace):
     game.wait(lambda: blocks("B").get("count") == 384, "two persistent batches", 8)
     walk("b", 18, 122)
     game.wait(lambda: blocks("B").get("shown") == 0, "beyond 100 m", 8)
-    assert blocks("B")["count"] == 384 and not blocks("B")["size"]
+    culled = meter()["loose"]
+    assert culled["B"]["count"] == 384 and not culled["B"]["size"], culled
     time.sleep(.8)
     capture("b", "cassette-culled")
     walk("b", 18, 32)
@@ -64,7 +65,7 @@ def exercise(game, command, capture, walk, look, trace):
     walk("a", 18, 14)
     time.sleep(max(0, started+31-time.monotonic()))
     look("a", math.pi, .18)
-    assert blocks("B")["count"] == 384
+    assert blocks("B")["count"] == 384, meter()["loose"]
     issue("throw")
     game.wait(lambda: blocks("A").get("count") == 192, "handoff to A", 8)
     source = psutil.Process(game.processes["server"].pid)
@@ -83,9 +84,45 @@ def exercise(game, command, capture, walk, look, trace):
     time.sleep(1)
     issue("clear")
     game.wait(lambda: all(blocks(r).get("count") == 0 for r in "AB"), "clear")
+    walk("b", 18, 86)
+    look("a", 0, .4)
+    for _ in range(16):
+        issue("drop")
+        time.sleep(.76)
+    game.wait(lambda: meter().get("items", {}).get("loose", 0) >= 3000, "3072 blocks on B", 35)
+    game.wait(lambda: blocks("B").get("count", 0) >= 3000 and blocks("B").get("shown") == 20,
+              "limited detail for the other player", 12)
+    time.sleep(2)
+    loaded = command("a", "fps status")["details"]["server"]
+    print("STRESS", loaded, flush=True)
+    assert loaded["region"] == "B" and loaded["items"]["solver"], loaded
+    assert loaded["steps_hz"] >= 45 and meter()["outside"]["steps_hz"] >= 45, loaded
+    for region in "AB":
+        assert loaded["links"][region]["hz"] > 0 and loaded["links"][region]["rtt_ms"] >= 0, loaded
+    capture("a", "cassette-stress")
+    capture("b", "cassette-neighbor")
+    start_walk = time.monotonic()
+    walk("a", 10, 14)
+    elapsed = time.monotonic()-start_walk
+    print("WALK 8m", elapsed, flush=True)
+    assert elapsed < 4, elapsed
+    # A fully stalled local solver must not block input or keep reporting stale Hz.
+    worker = psutil.Process(game.workers["cubes-B"].pid)
+    worker.suspend()
+    try:
+        walk("a", 18, 14)
+        game.wait(lambda: meter()["items"].get("solver")=={}, "stale solver hidden", 6)
+        paused = command("a", "fps status")["details"]["server"]
+        assert paused["region"] == "B" and paused["steps_hz"] >= 45 and not paused["items"]["solver"], paused
+        print("WALK while solver suspended", paused["steps_hz"], flush=True)
+    finally:
+        worker.resume()
+    issue("clear")
+    game.wait(lambda: all(blocks(r).get("count") == 0 for r in "AB"), "clear stress", 15)
+    trace.append({"loaded": loaded, "walk_seconds": elapsed})
     for path in game.folder.glob("*/runtime.log"):
         log = path.read_text(errors="replace")
-        for issue in ("ERROR:", "REMOTE_SESSION_CHANGED_WITHOUT_EPOCH", "above the MTU"):
-            assert issue not in log, (path, issue)
+        for error in ("ERROR:", "REMOTE_SESSION_CHANGED_WITHOUT_EPOCH", "above the MTU"):
+            assert error not in log, (path, error)
     trace.append({"drop": first, "before": before, "after": after})
     print("EARTH_REGIONAL_ITEMS PASS", flush=True)

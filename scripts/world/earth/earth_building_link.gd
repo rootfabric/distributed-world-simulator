@@ -20,10 +20,10 @@ signal reset_done(payload: Dictionary)
 signal lost
 
 
-func open() -> bool:
-	var key := OS.get_environment("DWS_BUILDING_KEY")
-	expected_pid = int(OS.get_environment("DWS_BUILDING_PID"))
-	var port := int(OS.get_environment("DWS_BUILDING_PORT"))
+func open(prefix := "DWS_BUILDING_") -> bool:
+	var key := OS.get_environment(prefix+"KEY")
+	expected_pid = int(OS.get_environment(prefix+"PID"))
+	var port := int(OS.get_environment(prefix+"PORT"))
 	if key.length()!=64 or expected_pid<=0 or port<=0:
 		return false
 	var socket := StreamPeerTCP.new()

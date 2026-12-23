@@ -101,8 +101,18 @@ class Outside extends "res://scripts/runtime/networked_gameplay/m3/m3_graphical_
 	var main
 	var meter := {}
 	var sampled := 0
+	var stream := EarthMeter.Stream.new()
+
+	func link_stats(now: int) -> Dictionary:
+		return stream.read(now,_boundary,SERVER_PEER_ID)
+
+	func _reset_extended_reconnect_replica_state() -> void:
+		meter.clear()
+		stream = EarthMeter.Stream.new()
+		super._reset_extended_reconnect_replica_state()
 
 	func _handle_message(payload: Dictionary) -> void:
+		stream.record(payload.get("type",""),Time.get_ticks_msec())
 		match payload.get("type",""):
 			"EARTH_DIG","EARTH_DIG_MISS":
 				main._handle_message(payload)
@@ -124,7 +134,7 @@ class Outside extends "res://scripts/runtime/networked_gameplay/m3/m3_graphical_
 					main._accept_owner(payload, "A")
 			"EARTH_PERF":
 				sampled = Time.get_ticks_msec()
-				meter = {"fps":int(payload.fps),"peak_ms":int(payload.peak_ms),
+				meter = {"fps":int(payload.fps),"peak_ms":int(payload.peak_ms),"steps_hz":int(payload.get("steps_hz",-1)),
 					"items":payload.get("items",{}),"active_bodies":int(payload.get("active_bodies",-1))}
 			"KART_FRAME","KART_BASE","KART_NOTE":
 				if _joined and main.exterior:
@@ -309,6 +319,7 @@ var last_reset := {}
 var earth_soil = null
 const EarthMeter = preload("res://scripts/world/earth/earth_frame_meter.gd")
 var _earth_sample := {}
+var _world_stream := EarthMeter.Stream.new()
 var _sample_ms := 0
 const MoonSite = preload("res://scripts/world/moon_range/site.gd")
 var moon_soil = null
@@ -405,6 +416,7 @@ func _reset_extended_reconnect_replica_state() -> void:
 	_loose_sequences.clear()
 	loose_stats.clear()
 	_earth_sample.clear()
+	_world_stream = EarthMeter.Stream.new()
 	_tower_retry.clear()
 	_resource_mining_snapshot.clear()
 	_resource_snapshot_updates = 0
@@ -478,6 +490,7 @@ func earth_performance() -> Dictionary:
 	var now := Time.get_ticks_msec()
 	var sample := _earth_sample.duplicate() if _joined and now-_sample_ms < EarthMeter.STALE_MS else {}
 	if outside != null:
+		sample["links"] = {"A":outside.link_stats(now),"B":_world_stream.read(now,_boundary,SERVER_PEER_ID)}
 		sample["loose"] = loose_stats
 		sample["m4"] = m4_clock
 		sample["region"] = "A" if exterior else "B"
@@ -488,6 +501,8 @@ func earth_performance() -> Dictionary:
 
 func _handle_message(payload: Dictionary) -> void:
 	var message_type := String(payload.get("type", ""))
+	if outside!=null:
+		_world_stream.record(message_type,Time.get_ticks_msec())
 	match message_type:
 		"EARTH_OWNER":
 			if _joined:
@@ -501,7 +516,7 @@ func _handle_message(payload: Dictionary) -> void:
 		"EARTH_PERF":
 			if earth_soil!=null and _joined:
 				_sample_ms = Time.get_ticks_msec()
-				_earth_sample = {"fps":int(payload.fps),"peak_ms":int(payload.peak_ms),
+				_earth_sample = {"fps":int(payload.fps),"peak_ms":int(payload.peak_ms),"steps_hz":int(payload.get("steps_hz",-1)),
 					"building_fps":int(payload.get("building_fps",-1)),
 					"building_peak_ms":int(payload.get("building_peak_ms",-1)),
 					"items":payload.get("items",{}),"local_active":int(payload.get("local_active",-1)),

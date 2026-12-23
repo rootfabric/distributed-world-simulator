@@ -32,11 +32,15 @@ var graph
 var folder := ""
 
 
-func setup_items(space) -> void:
+func setup_items(space) -> bool:
 	items = preload("res://scripts/runtime/networked_gameplay/m4/earth_regional_items.gd").new()
 	items.setup(self,space)
+	items.loose = preload("earth_cube_link.gd").new()
+	if not items.loose.open(items):
+		return false
 	graph = preload("res://scripts/runtime/networked_gameplay/m4/earth_regional_graph.gd").new()
 	graph.setup(self,folder)
+	return true
 
 
 func hands_occupied(actor: String) -> bool:

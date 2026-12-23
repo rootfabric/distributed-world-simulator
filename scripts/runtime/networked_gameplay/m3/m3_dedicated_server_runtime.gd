@@ -108,16 +108,17 @@ func _process(delta: float) -> void:
 		earth_regions.poll()
 	super._process(delta)
 	if earth_regions != null and earth_regions.role == "A":
-		if _earth_meter.tick(Time.get_ticks_usec()):
+		if _earth_meter.tick(Time.get_ticks_usec(),_fixed_ticks_simulated):
 			var exterior: Dictionary = _earth_meter.sample.duplicate()
 			exterior["items"] = earth_regions.items.stats()
 			exterior["active_bodies"] = int(Performance.get_monitor(Performance.PHYSICS_3D_ACTIVE_OBJECTS))
 			for peer in _peer_to_player:
 				_send_on_channel(peer,"EARTH_PERF",exterior,RealtimeChannelPolicy.TELEMETRY,"UNRELIABLE_SEQUENCED")
 		return
-	if _earth_houses==null or not _earth_meter.tick(Time.get_ticks_usec()) or _peer_to_player.is_empty():
+	if _earth_houses==null or not _earth_meter.tick(Time.get_ticks_usec(),_fixed_ticks_simulated) or _peer_to_player.is_empty():
 		return
 	var sample := _earth_meter.server_sample(_earth_houses)
+	sample["steps_hz"] = _earth_meter.sample.steps_hz
 	if earth_regions != null:
 		sample["items"] = earth_regions.items.stats()
 		sample["local_active"] = sample.active_bodies
@@ -565,7 +566,9 @@ func setup(config: Dictionary) -> Dictionary:
 				stop()
 				return _failure("EARTH_VOXEL_STORE_INVALID")
 			earth_regions.Move.earth_floor = _earth_soil
-			earth_regions.setup_items(null)
+			if not earth_regions.setup_items(null):
+				stop()
+				return _failure("EARTH_CUBE_LINK_FAILED")
 			_setup_earth_fleet()
 			earth_regions.kart = _kart_server
 			return result
@@ -607,7 +610,9 @@ func setup(config: Dictionary) -> Dictionary:
 				link.terrain(packet)
 			_earth_houses.enable_objects()
 			if earth_regions != null:
-				earth_regions.setup_items(_earth_houses.objects)
+				if not earth_regions.setup_items(_earth_houses.objects):
+					stop()
+					return _failure("EARTH_CUBE_LINK_FAILED")
 				link.fragments.connect(earth_regions.items.export_fragments)
 				link.command({"op":"regional"})
 			if not _hill.setup(_earth_soil,_earth_houses.objects,path):

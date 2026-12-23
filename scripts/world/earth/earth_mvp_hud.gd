@@ -18,6 +18,9 @@ var operator := false
 var _meter := preload("earth_frame_meter.gd").new()
 var _meter_panel: Control
 var _rates := []
+var _links := []
+var _diagnosis: Label
+var _next_log := 0
 var _load_counts: Label
 var _physics: Label
 var _pieces: Label
@@ -158,23 +161,29 @@ func _setup_meter() -> void:
 	_panel(corner).add_child(stack)
 	var grid := GridContainer.new()
 	grid.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	grid.columns = 3
+	grid.columns = 4
 	grid.add_theme_constant_override("h_separation",16)
 	grid.add_theme_constant_override("v_separation",0)
 	stack.add_child(grid)
-	var titles := ["Клиент","Общий M3","Здания B"]
-	if OS.has_environment("DWS_M3_PAIR_CLIENT"):
-		titles = ["Клиент","M3 B","Здания B","M3 A"]
-	for title in titles:
-		var label := _line(grid,19)
-		label.text = title
-		var fps := _line(grid,20)
-		fps.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		fps.custom_minimum_size.x = 79
-		var peak := _line(grid,18)
-		peak.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		peak.custom_minimum_size.x = 105
-		_rates.append([fps,peak,label])
+	var paired := OS.has_environment("DWS_M3_PAIR_CLIENT")
+	for title in ["Узел","FPS","Шаг/с","Пик, мс"]:
+		var heading := _line(grid,17)
+		heading.text = title
+		if title!="Узел":
+			heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	for i in (6 if paired else 3):
+		var row := []
+		for col in 4:
+			var label := _line(grid,19)
+			if col>0:
+				label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+			label.custom_minimum_size.x = [140,45,58,73][col]
+			row.append(label)
+		_rates.append(row)
+	if paired:
+		_diagnosis = _line(stack,18)
+		for i in 2:
+			_links.append(_line(stack,17))
 	_load_counts = _line(stack,18)
 	_load_counts.visible = false
 	_physics = _line(stack,18)
@@ -184,29 +193,65 @@ func _setup_meter() -> void:
 	_draw_meter({})
 
 
-func _rate(index: int, data: Dictionary) -> void:
-	var fps: Label = _rates[index][0]
-	var peak: Label = _rates[index][1]
-	var rate := int(data.get("fps",-1))
-	var ms := int(data.get("peak_ms",-1))
-	fps.text = "%d FPS" % rate if rate>=0 else "— FPS"
-	peak.text = "пик %d мс" % ms if ms>=0 else "пик — мс"
-	fps.add_theme_color_override("font_color",MINT if rate>=50 else SAND)
-	peak.add_theme_color_override("font_color",Color("ff9379") if ms>=50 else Color("c2d2dd"))
+func _rate(index: int,title: String,data: Dictionary,show_row := true) -> void:
+	var row: Array = _rates[index]
+	for label in row:
+		label.visible = show_row
+	row[0].text = title
+	row[0].add_theme_color_override("font_color",MINT if index==1 else Color("e5f0f5"))
+	for i in 3:
+		var value := int(data.get(["fps","steps_hz","peak_ms"][i],-1))
+		row[i+1].text = str(value) if value>=0 else "—"
+		var low := value>=50 if i==2 else value<45
+		var normal := Color("c2d2dd") if i==2 or value<0 else MINT
+		row[i+1].add_theme_color_override("font_color",Color("ff9379") if low and value>=0 else normal)
+
+
+func _paired(server: Dictionary) -> void:
+	var here: String = server.get("region","B")
+	var other := "A" if here=="B" else "B"
+	var regions := {"A":server.get("outside",{}),"B":server}
+	var streams: Dictionary = server.get("links",{})
+	var warning := ""
+	if not regions[here].has("steps_hz"):
+		warning = "Нет замера M3 "+here
+	elif regions[here].steps_hz<45:
+		warning = "Замедлено движение на M3 "+here
+	elif _meter.sample.get("fps",60)<45:
+		warning = "Низкий FPS клиента"
+	elif streams.get(here,{}).get("age_ms",-1)<0:
+		warning = "Ожидание мира "+here
+	elif streams.get(here,{}).get("age_ms",-1)>250:
+		warning = "Давно нет обновлений от "+here
+	elif regions[other].get("steps_hz",60)<45:
+		warning = "Замедлен соседний M3 "+other
+	for i in 2:
+		var role: String = [here,other][i]
+		var data: Dictionary = regions[role]
+		_rate(i+1,("Ваш M3 " if i==0 else "Сосед M3 ")+role,data)
+		var link: Dictionary = streams.get(role,{})
+		var age := int(link.get("age_ms",-1))
+		var rtt := int(link.get("rtt_ms",-1))
+		_links[i].text = "Мир %s   %d/с   ·   %s мс назад   ·   RTT %s мс" % [
+			role,link.get("hz",0),str(age) if age>=0 else "—",str(rtt) if rtt>=0 else "—"]
+		_links[i].add_theme_color_override("font_color",SAND if age>250 else Color("c2d2dd"))
+		var solver: Dictionary = data.get("items",{}).get("solver",{})
+		var count := int(server.get("loose",{}).get(role,{}).get("count",0))
+		_rate(i+4,"Кубы "+role,solver,count>0)
+		if warning.is_empty() and count>0 and solver.get("steps_hz",0)<45:
+			warning = ("Нет замера кубов " if solver.is_empty() else "Замедлены кубы ")+role
+	_diagnosis.text = warning if not warning.is_empty() else "Движение M3 "+here+" в норме"
+	_diagnosis.add_theme_color_override("font_color",MINT if warning.is_empty() else SAND)
 
 
 func _draw_meter(server: Dictionary) -> void:
-	_rate(0,_meter.sample)
-	_rate(1,server)
-	_rate(2,{"fps":server.get("building_fps",-1),"peak_ms":server.get("building_peak_ms",-1)})
-	if _rates.size() == 4:
-		_rate(3,server.get("outside",{}))
-		for index in [1,3]:
-			var role := "B" if index==1 else "A"
-			var local: bool = server.get("region")==role
-			var label: Label = _rates[index][2]
-			label.text = "M3 "+role+(" · ваш" if local else "")
-			label.add_theme_color_override("font_color",MINT if local else Color("c2d2dd"))
+	_rate(0,"Клиент",_meter.sample)
+	if _links.is_empty():
+		_rate(1,"Общий M3",server)
+	else:
+		_paired(server)
+	_rate(2 if _links.is_empty() else 3,"Здания B",
+		{"fps":server.get("building_fps",-1),"peak_ms":server.get("building_peak_ms",-1)})
 	var blocks: Dictionary = server.get("loose",{})
 	var a := int(blocks.get("A",{}).get("count",0))
 	var b := int(blocks.get("B",{}).get("count",0))
@@ -216,12 +261,12 @@ func _draw_meter(server: Dictionary) -> void:
 	if shown<a+b:
 		_load_counts.text += "    ·    видно %d" % shown
 	if not server.has("active_bodies"):
-		_physics.text = "Нет данных B" if _rates.size() == 4 else "Нет данных сервера"
+		_physics.text = "Нет данных B" if not _links.is_empty() else "Нет данных сервера"
 		_pieces.text = "Обломки   —"
 	else:
 		_physics.text = "Активных физ. тел    %d" % int(server.active_bodies)
 		_pieces.text = "Обломки    %d движ.   ·   %d в покое" % [server.moving,server.parked]
-	if _rates.size() == 4:
+	if not _links.is_empty():
 		var outside: Dictionary = server.get("outside",{})
 		_physics.text = "Активные тела    A  %s     ·     B  %s" % [
 			outside.get("active_bodies","—"),server.get("local_active","—")]
@@ -235,7 +280,15 @@ func _draw_meter(server: Dictionary) -> void:
 
 func sample_performance(client) -> void:
 	if _meter.tick(Time.get_ticks_usec()) and _meter_panel.visible:
-		_draw_meter(client.earth_performance())
+		var server: Dictionary = client.earth_performance()
+		_draw_meter(server)
+		if not _links.is_empty() and Time.get_ticks_msec()>=_next_log:
+			_next_log = Time.get_ticks_msec()+2000
+			print("[earth-fps] ",JSON.stringify({"client":_meter.sample,"region":server.get("region"),
+				"links":server.get("links"),"B":server.get("steps_hz"),
+				"cubes_B":server.get("items",{}).get("solver",{}).get("steps_hz"),
+				"cubes_A":server.get("outside",{}).get("items",{}).get("solver",{}).get("steps_hz"),
+				"A":server.get("outside",{}).get("steps_hz")}))
 
 
 func meter_command(mode: String,client) -> Dictionary:

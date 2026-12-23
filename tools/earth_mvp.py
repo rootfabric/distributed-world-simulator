@@ -132,6 +132,7 @@ class Session:
         self.probe_key = secrets.token_hex(32)
         self.ports = {}
         self.processes = {}
+        self.workers = {}
         self.shader_cache = ROOT / "artifacts" / "earth-shader-cache"
         self.client_data = {}
         self.earth = RangeEarth(exe, self.folder / "spatial")
@@ -152,10 +153,11 @@ class Session:
         # The key is private to this session's server and the local operator.
         env.pop("DWS_EARTH_PROBE_KEY", None)
         for k in list(env):
-            if k.startswith("DWS_M3_PAIR_"):
+            if k.startswith(("DWS_M3_PAIR_", "DWS_CUBE_")):
                 del env[k]
         if self.regional:
             if server:
+                env.update(self.cube_env["A" if outside else "B"])
                 env.update(DWS_M3_PAIR_ROLE="A" if outside else "B",
                            DWS_M3_PAIR_PORT=str(self.bridge_port), DWS_M3_PAIR_KEY=self.admission)
             else:
@@ -204,8 +206,9 @@ class Session:
         print(role, proc.pid, flush=True)
 
     def check(self):
-        if hasattr(self, "buildings") and self.buildings.poll() is not None:
-            raise RuntimeError(f"Region B physics exited, see {self.folder / 'buildings-B' / 'runtime.log'}")
+        for name, proc in self.workers.items():
+            if proc.poll() is not None:
+                raise RuntimeError(f"Physics exited, see {self.folder / name / 'runtime.log'}")
         if self.earth.error:
             raise RuntimeError(self.earth.error)
         for role, proc in self.processes.items():
@@ -226,27 +229,31 @@ class Session:
             time.sleep(.12)
         raise TimeoutError((label, last))
 
-    def start_buildings(self):
-        data = self.folder / "buildings-B"
+    def start_worker(self, name, kind):
+        data = self.folder / name
         data.mkdir()
         ready = data / "port"
         key = secrets.token_hex(32)
         env = dict(os.environ, BREAKPOINT_RUNTIME_DISABLED="1", DWS_BUILDING_KEY=key,
-                   DWS_BUILDING_READY=str(ready), APPDATA=str(data), LOCALAPPDATA=str(data),
+                   DWS_BUILDING_READY=str(ready), DWS_WORKER_REGION=name[-1], APPDATA=str(data), LOCALAPPDATA=str(data),
                    USERPROFILE=str(data), HOME=str(data))
         env.pop("DWS_EARTH_PROBE_KEY", None)
         args = [self.exe, "--path", str(ROOT), "--headless", "--max-fps", "60",
-                "--audio-driver", "Dummy", "--script", "res://scripts/world/earth/earth_building_worker.gd"]
+                "--audio-driver", "Dummy", "--script", f"res://scripts/world/earth/earth_{kind}_worker.gd"]
         with (data/"runtime.log").open("wb") as log:
-            self.buildings = subprocess.Popen(args, cwd=ROOT, env=env, stdin=subprocess.DEVNULL,
+            self.workers[name] = subprocess.Popen(args, cwd=ROOT, env=env, stdin=subprocess.DEVNULL,
                                              stdout=log, stderr=subprocess.STDOUT,
                                              creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
-        self.wait(lambda: ready.exists() and ready.stat().st_size, "B physics ready", 120)
-        self.building_env = dict(DWS_BUILDING_KEY=key, DWS_BUILDING_PID=str(self.buildings.pid),
-                                 DWS_BUILDING_PORT=ready.read_text().strip())
+        self.wait(lambda: ready.exists() and ready.stat().st_size, name+" ready", 120)
+        prefix = "DWS_"+kind.upper()+"_"
+        return {prefix+"KEY": key, prefix+"PID": str(self.workers[name].pid),
+                prefix+"PORT": ready.read_text().strip()}
 
     def boot(self):
-        self.start_buildings()
+        self.building_env = self.start_worker("buildings-B", "building")
+        self.buildings = self.workers["buildings-B"]
+        if self.regional:
+            self.cube_env = {r: self.start_worker("cubes-"+r, "cube") for r in "BA"}
         self.start("server")
         log = self.folder / "server/runtime.log"
         self.wait(lambda: self.ready(log), "M3 ready", 120)
@@ -268,10 +275,10 @@ class Session:
             if proc.poll() is None:
                 proc.terminate()
             proc.wait(timeout=10)
-        if hasattr(self, "buildings"):
-            if self.buildings.poll() is None:
-                self.buildings.terminate()
-            self.buildings.wait(timeout=10)
+        for worker in self.workers.values():
+            if worker.poll() is None:
+                worker.terminate()
+            worker.wait(timeout=10)
         if self.earth.thread.ident is not None:
             self.earth.close()
         for data in self.client_data.values():

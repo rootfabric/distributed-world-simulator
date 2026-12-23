@@ -4,7 +4,10 @@ const Blocks = preload("earth_loose_bodies.gd")
 var rubble := {}
 var revision := 0
 var generation := 0
-var interpolate_until := 0
+# Keep the visible prefix dense. A page only updates its own slots, even
+# when thousands of other boxes are waiting for their next projection.
+var slots: Array[int] = []
+var pending := {}
 var poses := {}
 var leases := {}
 
@@ -30,7 +33,8 @@ func receive(role: String,packet: Dictionary) -> void:
 		poses.clear()
 		leases.clear()
 		multimesh.visible_instance_count = 0
-		interpolate_until = 0
+		slots.clear()
+		pending.clear()
 	var batch := int(packet.get("batch",0))
 	if batch<0:
 		return
@@ -38,7 +42,6 @@ func receive(role: String,packet: Dictionary) -> void:
 	if data.size()!=Blocks.STRIDE*int(packet.get("size",packet.count)):
 		return
 	var now := Time.get_ticks_msec()
-	interpolate_until = now+200
 	for i in range(0,data.size(),Blocks.STRIDE):
 		var id := data.decode_u16(i)
 		var epoch := data.decode_u16(i+2)
@@ -46,15 +49,24 @@ func receive(role: String,packet: Dictionary) -> void:
 			continue
 		var at := Blocks.decode_pose(data,i)
 		var previous := at
+		var slot := slots.size()
+		var recolor := true
 		if poses.has(id):
 			var old: Dictionary = poses[id]
-			previous = old.start.interpolate_with(old.at,clampf((now-old.ms)/80.,0.,1.))
-		poses[id] = {"role":role,"start":previous,"at":at,"ms":now,"serial":packet.seq}
+			slot = old.slot
+			recolor = old.recolor or old.role!=role
+			previous = old.at if now-old.ms>=80 else old.start.interpolate_with(old.at,(now-old.ms)/80.)
+		else:
+			slots.append(id)
+		poses[id] = {"role":role,"start":previous,"at":at,"ms":now,"serial":packet.seq,
+			"slot":slot,"recolor":recolor}
+		pending[id] = true
 		leases[id] = epoch
 	for id in range(batch*Blocks.COUNT,(batch+1)*Blocks.COUNT):
 		if poses.has(id) and poses[id].role == role and poses[id].serial != packet.seq:
 			# Hold one short publication gap while the new owner sends its pose.
 			poses[id]["retired"] = true
+			pending[id] = true
 
 
 func fragments(packet: Dictionary) -> void:
@@ -103,23 +115,40 @@ func fragments(packet: Dictionary) -> void:
 			rubble[id].node.transform = row[2]
 
 
+func _write(id: int,row: Dictionary,now: int) -> void:
+	var elapsed := now-int(row.ms)
+	var at: Transform3D = row.at
+	if elapsed<80 and row.start!=row.at:
+		at = row.start.interpolate_with(row.at,elapsed/80.)
+	elif not row.has("retired"):
+		pending.erase(id)
+	multimesh.set_instance_transform(row.slot,at)
+	if row.recolor:
+		var color := Color("ff9627") if row.role=="B" else Color("19cbe6")
+		multimesh.set_instance_color(row.slot,color.darkened(.25 if id%2 else 0.))
+		row.recolor = false
+
+
 func _process(_delta: float) -> void:
-	var now := Time.get_ticks_msec()
-	if interpolate_until==0:
+	if pending.is_empty():
 		return
-	if now>interpolate_until:
-		interpolate_until = 0
-	if poses.size()>multimesh.instance_count:
-		multimesh.instance_count = maxi(multimesh.instance_count*2,poses.size())
-	var i := 0
-	for id in poses.keys():
+	var now := Time.get_ticks_msec()
+	if slots.size()>multimesh.instance_count:
+		multimesh.instance_count = maxi(multimesh.instance_count*2,slots.size())
+		for id in slots:
+			poses[id].recolor = true
+			pending[id] = true
+	for id in pending.keys():
 		var row: Dictionary = poses[id]
-		if row.get("retired",false) and now-row.ms>180:
+		if row.has("retired") and now-row.ms>180:
 			poses.erase(id)
-			continue
-		var at: Transform3D = row.start.interpolate_with(row.at,clampf((now-row.ms)/80.,0.,1.))
-		multimesh.set_instance_transform(i,at)
-		var color := Color("ff9627") if row.role == "B" else Color("19cbe6")
-		multimesh.set_instance_color(i,color.darkened(.25 if id%2 else 0.))
-		i += 1
-	multimesh.visible_instance_count = i
+			pending.erase(id)
+			var last: int = slots.pop_back()
+			if last!=id:
+				slots[row.slot] = last
+				poses[last].slot = row.slot
+				poses[last].recolor = true
+				_write(last,poses[last],now)
+		else:
+			_write(id,row,now)
+	multimesh.visible_instance_count = slots.size()
