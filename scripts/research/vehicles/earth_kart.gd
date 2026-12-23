@@ -184,3 +184,23 @@ func locate_loose(map,plane: Transform3D,temporary := false) -> Dictionary:
 			restore[uid] = b.transform
 		b.transform = plane.affine_inverse()*anchors[uid]*settled.get(uid,b.transform)
 	return restore
+
+
+# V2 can serialise a payload multiple times. Keep moving records on an
+# integer lattice so minuscule angular and lateral velocities are stable.
+const FIELDS := ["x","z","h","s","side","r","spin","q","w","lock"]
+const SCALE := [1e7,1e7,1e11,1e7,1e7,1e7,1e7,1e4,1e4,1.0]
+
+
+static func encode_motion(s: Dictionary,count := 10) -> Array:
+	var out := []
+	for i in count:
+		out.append(roundi(s[FIELDS[i]]*SCALE[i]))
+	return out
+
+
+static func decode_motion(data: Array) -> Dictionary:
+	var out := {}
+	for i in data.size():
+		out[FIELDS[i]] = data[i]/SCALE[i]
+	return out

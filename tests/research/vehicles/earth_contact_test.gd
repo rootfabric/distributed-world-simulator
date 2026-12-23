@@ -139,6 +139,12 @@ func reorder() -> void:
 
 func run() -> void:
 	reorder()
+	var motion := Contact.Car.START.duplicate()
+	motion.x = 12000000.10000003
+	motion.side = 1.2e-16
+	var units := Contact.Car.encode_motion(motion)
+	var decoded := Contact.Car.decode_motion(JSON.parse_string(JSON.stringify(units)))
+	check(absf(motion.x-decoded.x)<1e-7 and decoded.side==0,"stable motion")
 	polar()
 	transfer()
 	for scenario in [[1,false],[5,false],[8,false],[11,false],[14,false],[14,true]]:

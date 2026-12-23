@@ -155,14 +155,14 @@ func _receive(p: Dictionary) -> void:
 				loose.append([part[0],[part[1]*.001,part[2]*.001,part[3]*.001],
 					[part[4]*.001,part[5]*.001,part[6]*.001]])
 			_receive({"type":p.type,"vehicle":rig.vehicle,"serial":x[0],"tick":x[1],"epoch":x[2],
-				"seq":x[3],"driver":x[4],"region":x[5],"crossings":x[6],"motion":x[7],
+				"seq":x[3],"driver":x[4],"region":x[5],"crossings":x[6],"motion":Rig.decode_motion(x[7]),
 				"damage":x[8],"impact":x[9],"loose":loose,"rejects":x[11],"landed":x[12]})
 			return
-		for row in p.fleet:
-			if row.vehicle==rig.vehicle:
-				row["type"] = p.type
-				row["contact_us"] = p.contact_us
-				_receive(row)
+		var row = JSON.parse_string(p.fleet[0 if rig.vehicle==Rig.ID else 1])
+		if row is Dictionary and row.get("vehicle")==rig.vehicle:
+			row["type"] = p.type
+			row["contact_us"] = p.contact_us
+			_receive(row)
 		return
 	if p.get("vehicle")!=rig.vehicle:
 		return
@@ -316,7 +316,7 @@ func _physics_process(_dt: float) -> void:
 			var codes := []
 			for item in history:
 				codes.append(item.code)
-			outbox.append([now+delay,{"vehicle":rig.vehicle,"epoch":epoch,"seq":seq,"keys":codes,"x":s.x,"z":s.z,"h":s.h,"s":s.s}])
+			outbox.append([now+delay,{"vehicle":rig.vehicle,"epoch":epoch,"seq":seq,"keys":codes,"pose":Rig.encode_motion(s,4)}])
 	while outbox and outbox[0][0]<=now:
 		net.send_vehicle("KART_DRIVE",outbox.pop_front()[1])
 

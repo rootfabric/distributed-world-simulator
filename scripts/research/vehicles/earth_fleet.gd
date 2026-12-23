@@ -69,7 +69,9 @@ func send(peer: String,base: bool) -> void:
 	for car in cars:
 		var shot := car.snapshot(base)
 		if base:
-			rows.append(shot)
+			# Encode the immutable detailed base once, without re-rounding
+			# its material-space floats at each outer transport hop.
+			rows.append(JSON.stringify(shot,"",true,true))
 		else:
 			# The reliable base carries fracture history and parked groups.
 			# Keep the sequenced packet comfortably under the ENet MTU.
@@ -81,7 +83,7 @@ func send(peer: String,base: bool) -> void:
 						part.append(roundi(value*1000))
 					flying.append(part)
 			rows.append([shot.serial,shot.tick,shot.epoch,shot.seq,shot.driver,shot.region,
-				shot.crossings,shot.motion,shot.damage,shot.crash.get("id",0),flying,shot.rejects,shot.landed])
+				shot.crossings,Contact.Car.encode_motion(shot.motion),shot.damage,shot.crash.get("id",0),flying,shot.rejects,shot.landed])
 	var frame := {"fleet":rows,"contact_us":last_collision_us}
 	if base:
 		if not host._send_on_channel(peer,"KART_BASE",frame,host.RealtimeChannelPolicy.RESYNC,"RELIABLE_ORDERED"):

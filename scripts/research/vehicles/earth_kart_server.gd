@@ -168,6 +168,13 @@ func _drive(p: Dictionary) -> void:
 	for code in codes:
 		if not Check.valid_integer(code,0,Rig.STOP):
 			return
+	if p.has("pose"):
+		if not p.pose is Array or p.pose.size()!=4:
+			return
+		for value in p.pose:
+			if not Check.valid_integer(value,-9007199254740991,9007199254740991):
+				return
+		p.merge(Rig.decode_motion(p.pose),true)
 	for key in ["x","z","h","s"]:
 		if typeof(p.get(key)) not in [TYPE_INT,TYPE_FLOAT] or not is_finite(p[key]):
 			return
@@ -220,6 +227,9 @@ func project(who: String,record: Dictionary,next: Dictionary) -> void:
 		exits.erase(who)
 	else:
 		return
+	# Player projection needs centimetre/sub-centimetre precision, not
+	# tiny trigonometric residuals at the edge of a contact.
+	at = at.snapped(Vector3.ONE/4096.0)
 	next.position = {"x":at.x,"y":at.y,"z":at.z}
 	next.velocity = {"x":0.0,"y":0.0,"z":0.0}
 
