@@ -198,6 +198,7 @@ func attach_m3_multiplayer_client(runtime) -> Dictionary:
 			_workshop = preload("res://scripts/construction/workshop/client.gd").new()
 			_range.add_child(_workshop)
 			_workshop.editor_changed.connect(_workshop_focus)
+		_workshop.model.surfaces.bind(_buildings)
 		_workshop.bind(runtime)
 	Buildings.Movement.earth_floor = runtime.earth_soil
 	runtime.hill.root = _range

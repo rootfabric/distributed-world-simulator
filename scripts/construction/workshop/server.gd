@@ -5,10 +5,22 @@ var model := Model.new()
 var seen := {}
 
 
-func start() -> void:
+func start(buildings: Node = null) -> void:
 	model.library.directory = OS.get_environment("DWS_WORKSHOP_LIBRARY")
+	if buildings!=null:
+		model.surfaces.bind(buildings)
+		model.surfaces.replaced.connect(_site_changed)
 	model.seed_room()
 	apply(model,true)
+
+
+func _site_changed(_site: int) -> void:
+	if not model.reconcile_mounts():
+		return
+	apply(model,true)
+	var host := get_parent()
+	for peer in host._peer_to_player:
+		publish(host,peer)
 
 
 func publish(host, peer: String, reason := "", ack := 0, joined := false) -> void:

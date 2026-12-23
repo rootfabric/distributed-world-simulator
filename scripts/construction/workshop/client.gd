@@ -235,6 +235,7 @@ func command(args: Array) -> Dictionary:
 		data["reason"] = net.workshop_frame.note
 		data["preview"] = preview
 		data["target"] = target
+		data["buildings"] = model.surfaces.anchors()
 		data["blocked"] = invalid
 		return {"success":true,"details":data,"output":"Мастерская · %d деталей · версия %d"%[model.rows.size(),model.revision]}
 	if args.size()>=2 and args[0]=="editor":
@@ -286,7 +287,7 @@ func input(event: InputEvent) -> bool:
 				_open_editor(key==KEY_L)
 				return true
 			KEY_H:
-				if not target:
+				if target<=0:
 					marked.clear()
 				elif target in marked:
 					marked.erase(target)
@@ -298,6 +299,9 @@ func input(event: InputEvent) -> bool:
 				anchored = not row.is_empty()
 				grid_origin = Vector3(row.x,row.y,row.z) if anchored else Vector3.ZERO
 				grid_turn = row.t if anchored else 0
+				if model.surfaces.sites.has(target):
+					grid_origin = model.surfaces.sites[target].origin*100
+					anchored = true
 				turn = grid_turn
 			KEY_K:
 				if selected=="copy" and net.workshop_frame.book.size()==1 and net.workshop_frame.book[0].k=="section":
@@ -360,6 +364,9 @@ func ray(origin: Vector3, direction: Vector3) -> Dictionary:
 			var axis := local.abs().max_axis_index()
 			normal = Vector3.ZERO
 			normal[axis] = signf(local[axis])
+	var support := model.surfaces.ray(origin,at)
+	if not support.is_empty():
+		return support
 	return {"at":at,"normal":normal,"id":id,"face":face}
 
 
@@ -380,7 +387,8 @@ func aim(camera: Camera3D, feet: Vector3) -> void:
 	snap_label = "Сетка детали" if anchored else "Сетка"
 	if kind=="section" and not seam:
 		snap_label += " без стыка"
-	if base.get("k")=="floor":
+	var ground_tile: bool = base.get("k")=="floor" and base.parent==0
+	if ground_tile:
 		normal = Vector3.UP
 	var parent := target
 	var angle := turn
@@ -398,10 +406,20 @@ func aim(camera: Camera3D, feet: Vector3) -> void:
 	if room:
 		parent = 0
 		snap_label = "Комната 2 × 2" if covered else "Контур 2 × 2"
-	elif kind=="section" and seam and base.get("k")=="section" and normal.y==0:
+	elif kind=="section" and seam and base.get("k")=="section" and normal.y==0 and base.parent==0 and base.get("title")==template[0].title and base.pieces==template[0].pieces:
 		point = Snap.join(base,template[0],at,angle)
 		parent = base.parent
 		snap_label = "Стык" if angle%2==base.t%2 else "Угол"
+	elif target!=0 and not ground_tile and (target<0 or normal.y<=0 or kind in ["floor","roof"]):
+		var supports: Array = model.surfaces.sites[target].boxes if target<0 else model.shapes[target]
+		step = 1 if fine else 5
+		if normal.y==0:
+			var facing := [Vector3.BACK,Vector3.RIGHT,Vector3.FORWARD,Vector3.LEFT].find(normal)
+			var initial: int = 0 if template.is_empty() else template[0].t
+			angle = posmod(facing+turn-initial,4)
+		var root: Dictionary = Model.expand({"k":selected,"x":0,"y":0,"z":0,"t":angle,"parent":target},model.serial,template)[0]
+		point = Snap.mount(root,at,normal,hit.face,supports,grid_origin if anchored else Vector3.ZERO,step)
+		snap_label = "Стена" if normal.y==0 else ("Потолок" if normal.y<0 else "Опора")
 	elif kind=="floor":
 		parent = 0
 	elif kind=="roof":
@@ -411,21 +429,6 @@ func aim(camera: Camera3D, feet: Vector3) -> void:
 			if row.k in ["wall","window","door","pillar","section"] and absf(row.x-point.x)<=100 and absf(row.z-point.z)<=100:
 				parent = row.id
 				break
-	elif kind in ["cube","block"] and normal.y==0:
-		parent = 0
-		var half := 25 if kind=="cube" else 50
-		if normal.x!=0:
-			point.x = roundi(at.x*100+half*normal.x)
-		else:
-			point.z = roundi(at.z*100+half*normal.z)
-	elif kind in Parts.MOUNT and normal.y==0:
-		angle = [Vector3.BACK,Vector3.RIGHT,Vector3.FORWARD,Vector3.LEFT].find(normal)
-		var offset := -Parts.bounds(kind).position.z*100
-		if normal.x!=0:
-			point.x = roundi(at.x*100+offset*normal.x)
-		else:
-			point.z = roundi(at.z*100+offset*normal.z)
-		point.y = snappedi(roundi((at.y-Parts.bounds(kind).size.y*.5)*100),step)
 	elif normal.y>0 and not base.is_empty() and base.k!="floor":
 		point.y = roundi(at.y*100)
 		if kind=="section" and seam:
@@ -441,6 +444,8 @@ func aim(camera: Camera3D, feet: Vector3) -> void:
 	var spec := {"x":int(point.x),"y":int(point.y),"z":int(point.z),"t":angle,"parent":parent,"k":selected}
 	var group := Blueprint.perimeter(spec,template[0],model.serial,2,2,covered) if room else Model.expand(spec,model.serial,template,selected=="held")
 	invalid = model.check(group,feet,[feet])
+	if hit.get("tilted",false):
+		invalid = "Выберите плоскую грань"
 	if room and covered and group.is_empty():
 		invalid = "Нужна ширина 200 см. K — только контур"
 	if target==0 and at.y>.02:
@@ -462,6 +467,8 @@ func aim(camera: Camera3D, feet: Vector3) -> void:
 		description = template[0].title
 	title.text = "МАСТЕРСКАЯ     /     %s     ·     %d°     ·     %s  %d см     ·     %d из %d"%[description,angle*90,snap_label,step,model.rows.size(),Model.LIMIT]
 	var focus := "Площадка" if base.is_empty() else "%s  №%d"%[Parts.LABELS.get(base.k,base.get("title","Секция")),target]
+	if target<0:
+		focus = model.surfaces.sites[target].title
 	if not marked.is_empty():
 		focus += "   •   Выбрано %d → N" % marked.size()
 	var status := "Можно установить" if invalid.is_empty() else invalid

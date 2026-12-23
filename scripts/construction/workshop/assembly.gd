@@ -4,6 +4,7 @@ const Parts = preload("parts.gd")
 const Blueprint = Parts.Blueprint
 const SOLID_LIMIT := 384
 var library := Blueprint.new()
+var surfaces := preload("building_surfaces.gd").new()
 const LIMIT := 144
 const REACH := 8.0
 const MIN_X := 7.0
@@ -102,11 +103,57 @@ static func occupied(box: AABB, players: Array) -> bool:
 
 
 # Coplanar faces must share area. Overlapping corners and point contacts cannot carry a mount.
-static func contact(a: AABB, b: AABB, side: bool) -> bool:
+static func contact(a: AABB, b: AABB, side: bool, tolerance := .001) -> bool:
 	var span := a.end.min(b.end)-a.position.max(b.position)
-	if absf(a.position.y-b.end.y)<.001 and span.x>.009 and span.z>.009:
+	if absf(a.position.y-b.end.y)<tolerance and span.x>.009 and span.z>.009:
 		return true
-	return side and span.y>.009 and ((absf(span.x)<.001 and span.z>.009) or (absf(span.z)<.001 and span.x>.009))
+	if not side:
+		return false
+	if absf(b.position.y-a.end.y)<tolerance and span.x>.009 and span.z>.009:
+		return true
+	for k in [0,2]:
+		if span.y>.009 and span[2-k]>.009 and (absf(a.position[k]-b.end[k])<tolerance or absf(b.position[k]-a.end[k])<tolerance):
+			return true
+	return false
+
+
+func attached(boxes: Array,parent: int,base: Array) -> bool:
+	if parent<0:
+		if not surfaces.sites.has(parent):
+			return false
+		base = surfaces.sites[parent].boxes
+	for box in boxes:
+		for support in base:
+			# Some FABRIC faces lie between whole centimetres. The snapped
+			# coordinate is rounded away from the solid by less than 1 cm.
+			if contact(box,support,true,.009999 if parent<0 else .001):
+				return true
+	return false
+
+
+func _lost_mount(row: Dictionary,boxes: Array) -> bool:
+	if row.parent<0 and not attached(boxes,row.parent,[]):
+		return true
+	for box in boxes:
+		if surfaces.blocked(box):
+			return true
+	return false
+
+
+# A missing wall cannot keep a floating sign or its fixtures alive. A reset
+# can also put solid material back into a previously open breach.
+func reconcile_mounts() -> bool:
+	var removed := {}
+	for row in rows:
+		if removed.has(row.parent) or _lost_mount(row,shapes[row.id]):
+			removed[row.id] = true
+	if removed.is_empty():
+		return false
+	rows = rows.filter(func(row):return not removed.has(row.id))
+	undo.clear()
+	revision += 1
+	rebuild()
+	return true
 
 
 func check(group: Array, feet: Vector3, players: Array) -> String:
@@ -126,11 +173,10 @@ func check(group: Array, feet: Vector3, players: Array) -> String:
 		var boxes := Parts.boxes(row)
 		var free: bool = row.parent==0
 		var supported: bool = free and row.y==0 and row.k!="roof"
-		if row.k=="floor" and (not free or row.y!=0):
-			return "Пол ставится на площадку"
 		var base: Array = added.get(row.parent,shapes.get(row.parent,[]))
 		for box: AABB in boxes:
-			if box.position.x<MIN_X-.001 or box.end.x>MAX_X+.001 or box.position.z<MIN_Z-.001 or box.end.z>MAX_Z+.001 or box.end.y>7.5 or (row.k!="floor" and box.position.y<-.001):
+			var outside := box.position.x<MIN_X-.001 or box.end.x>MAX_X+.001 or box.position.z<MIN_Z-.001 or box.end.z>MAX_Z+.001 or box.end.y>7.5
+			if (outside and not surfaces.contains(box)) or box.position.y<(-.081 if row.k=="floor" and free else -.001):
 				return "Граница мастерской"
 			if not near(box,feet):
 				return "Подойдите ближе"
@@ -141,9 +187,8 @@ func check(group: Array, feet: Vector3, players: Array) -> String:
 					for other in prior:
 						if box.grow(-.0005).intersects(other):
 							return "Секции пересекаются"
-			for other in base:
-				if contact(box,other,row.k in Parts.MOUNT):
-					supported = true
+			if surfaces.blocked(box):
+				return "Место занято зданием"
 			for existing in rows:
 				if existing.k in Parts.PANELS and row.k in Parts.PANELS and (existing.t+row.t)%2==1:
 					# Two wall ends share the corner post, but cannot cross in the middle.
@@ -153,7 +198,7 @@ func check(group: Array, feet: Vector3, players: Array) -> String:
 				for other: AABB in shapes[existing.id]:
 					if box.grow(-.0005).intersects(other):
 						return "Место занято"
-		if not supported:
+		if not supported and (free or not attached(boxes,row.parent,base)):
 			return "Нужна опора или крепление"
 		added[row.id] = boxes
 	return ""
@@ -193,7 +238,8 @@ static func valid(args: Array) -> bool:
 	for i in range(2,7):
 		if args[i].length()>8 or not args[i].is_valid_int():
 			return false
-	return int(args[5]) in range(4) and int(args[6])>=0
+	# Negative parents are dereferenced only against the authoritative site map.
+	return int(args[5]) in range(4)
 
 
 # Extract a snapshot in the first selected part's frame, without removing the
@@ -311,6 +357,8 @@ func execute(who: String, expected: int, args: Array, feet: Vector3, players: Ar
 				return "Можно отменить только своё последнее действие"
 			for old in undo.rows:
 				if get_part(old.id).is_empty():
+					if _lost_mount(old,Parts.boxes(old)):
+						return "Здание изменилось, отмена недоступна"
 					for box in Parts.boxes(old):
 						if occupied(box,players) or occupied(box,SPAWNS) or not near(box,feet):
 							return "Место занято или далеко"

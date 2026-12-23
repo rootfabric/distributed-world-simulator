@@ -405,7 +405,7 @@ func setup(config: Dictionary) -> Dictionary:
 			if OS.get_environment("DWS_EARTH_WORKSHOP")=="1":
 				_workshop = preload("res://scripts/construction/workshop/server.gd").new()
 				add_child(_workshop)
-				_workshop.start()
+				_workshop.start(_earth_houses)
 			if not _hill.setup(_earth_soil,_earth_houses.objects,path):
 				stop()
 				return _failure("EARTH_HILL_STORE_INVALID")

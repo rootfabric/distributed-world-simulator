@@ -1,13 +1,14 @@
 """Exercise the same workshop commands a user can issue in the Earth console."""
 import json
 import os
+import sys
 import time
 
 from earth_mvp import GODOT, Session, preflight
 from live2.live2_automation_client import request
 
 
-def run(game):
+def run(game, mounts=False):
     def call(role, method, **params):
         reply = request(game.ports[role], game.token, method, params, 15)
         assert reply.get("ok"), reply.get("error_code")
@@ -39,6 +40,49 @@ def run(game):
     steps = []
     initial = cmd("a")
     assert initial["rows"] == cmd("b")["rows"] and len(initial["rows"]) >= 25
+    if mounts:
+        def buildings_ready():
+            sites = cmd("a")["buildings"]
+            return len(sites) == 6 and all(s["surfaces"] for s in sites) and sites == cmd("b")["buildings"]
+
+        game.wait(buildings_ready, "six replicated buildings")
+        cmd("a", "editor open")
+        cmd("a", "editor digits")
+        action("a", "editor save", 0)
+        call("a", "movement.set", look_yaw=0, look_pitch=.035, ttl_ms=8000)
+        time.sleep(1)
+        aimed = cmd("a")
+        print("mount preview", aimed["preview"], aimed["blocked"], aimed["target"], flush=True)
+        assert aimed["target"] == -2 and not aimed["blocked"] and aimed["preview"][-1] == "-2"
+        call("a", "screenshot.capture", filename="mount-preview.png")
+        sign = action("a", "place")["rows"][-1]
+        assert sign["parent"] == -2 and sign["z"] == -894 and len(sign["pieces"]) == 11
+        cmd("a", "layout inspect")
+        cmd("b", "layout inspect")
+        call("b", "movement.set", look_yaw=.64, look_pitch=.025, ttl_ms=6000)
+        time.sleep(.8)
+        call("a", "screenshot.capture", filename="mount.png")
+        call("b", "screenshot.capture", filename="observer.png")
+        cmd("a", "layout single")
+        cmd("a", "select switch")
+        game.wait(lambda: cmd("a")["target"] == sign["id"] and not cmd("a")["blocked"], "sign is a new support")
+        child = action("a", "place")["rows"][-1]
+        assert child["parent"] == sign["id"]
+        action("b", f"remove {sign['id']}", 0, True)
+        held = action("a", f"take {sign['id']}")["held"]
+        assert len(held) == 2
+        game.wait(lambda: cmd("a")["target"] == -2 and not cmd("a")["blocked"], "remount on concrete")
+        restored = action("a", "place")
+        assert restored["rows"][-2:] == [sign, child]
+        action("b", f"remove {child['id']}")
+        action("b", f"remove {sign['id']}")
+        assert cmd("a")["rows"] == initial["rows"]
+        game.check()
+        (game.folder / "mounts.json").write_text(json.dumps(
+            dict(head=game.head, steps=steps, sites=aimed["buildings"], preview=aimed["preview"],
+                 sign=sign, child=child), ensure_ascii=False, indent=2), encoding="utf-8")
+        print("MOUNTS_PASS", game.head, game.folder, flush=True)
+        return
     call("a", "movement.set", look_yaw=0, look_pitch=-.18, ttl_ms=4000)
     time.sleep(1)
     call("a", "screenshot.capture", filename="workshop.png")
@@ -177,11 +221,12 @@ def run(game):
 
 if __name__ == "__main__":
     preflight(GODOT)
-    os.environ.update(DWS_EARTH_MVP="1", DWS_EARTH_WORKSHOP="1", DWS_EARTH_TEST_START="12,0,3",
+    mounts = "--mounts" in sys.argv
+    os.environ.update(DWS_EARTH_MVP="1", DWS_EARTH_WORKSHOP="1", DWS_EARTH_TEST_START="5,0,-6" if mounts else "12,0,3",
                       DWS_DUEL="0", DWS_EARTH_KART="0")
     session = Session(GODOT, True)
     try:
         session.boot()
-        run(session)
+        run(session, mounts)
     finally:
         session.close()

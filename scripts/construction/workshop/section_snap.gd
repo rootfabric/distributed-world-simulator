@@ -30,6 +30,36 @@ static func grid(at: Vector3, origin: Vector3, turn: int, step: int) -> Vector3:
 	return (origin+basis*local.snapped(Vector3.ONE*step)).round()
 
 
+# Place the root's actual rotated envelope on a bearing plane. Snap only the
+# two tangential coordinates, never the depth of a wall to the player's grid.
+static func mount(root: Dictionary,at: Vector3,normal: Vector3,face: AABB,supports: Array,origin: Vector3,step: int) -> Vector3:
+	var item := Parts.envelope(root)
+	var axis := normal.abs().max_axis_index()
+	var side := normal[axis]
+	var point := ((at-item.get_center())*100-origin).snapped(Vector3.ONE*step)+origin
+	# The projected face must still contain the cursor after snapping tiny parts.
+	for k in 3:
+		if k==axis:
+			continue
+		if point[k]+item.end[k]*100<=face.position[k]*100 or point[k]+item.position[k]*100>=face.end[k]*100:
+			point[k] = roundf((at[k]-item.get_center()[k])*100)
+	var plane := face.end[axis] if side>0 else face.position[axis]
+	var outer := plane
+	# A frame, jamb or trim can stand slightly proud of the clicked surface.
+	# Rest on that material instead of sinking a wide sign into it.
+	for support: AABB in supports:
+		var edge := support.end[axis] if side>0 else support.position[axis]
+		var gap := (edge-plane)*side
+		if gap<=(outer-plane)*side or gap>.21:
+			continue
+		var overlap := (item.end+point*.01).min(support.end)-(item.position+point*.01).max(support.position)
+		if overlap[(axis+1)%3]>.009 and overlap[(axis+2)%3]>.009:
+			outer = edge
+	var offset := outer-(item.position[axis] if side>0 else item.end[axis])
+	point[axis] = side*ceilf(offset*100*side-.00001)
+	return point.round()
+
+
 # Snap the nearest corner, edge midpoint or face centre of the moving footprint.
 static func features(point: Vector3, target: AABB, item: AABB, normal: Vector3, radius: float) -> Vector3:
 	for axis in 3:

@@ -22,6 +22,8 @@ var objects = null
 var probes = null
 var _undermined := [0,0,0]
 signal changed(packet: Dictionary)
+signal mounts_changed(site: int)
+var mount_masks: Array[PackedByteArray] = []
 var plans := []
 var houses := []
 var views := []
@@ -37,6 +39,7 @@ var _active := false
 func setup(authority: bool) -> void:
 	set_physics_process(authority)
 	if authority:
+		changed.connect(func(packet: Dictionary): mounts_changed.emit(int(packet.stats.site)))
 		_ground = Ground.new()
 		add_child(_ground)
 		_ground.set_meta("ground",true)
@@ -50,6 +53,7 @@ func setup(authority: bool) -> void:
 		var hp := PackedByteArray()
 		hp.resize(plan.count)
 		hp.fill(100)
+		mount_masks.append(hp)
 		if authority:
 			houses.append(_new_house(index))
 		else:
@@ -348,6 +352,7 @@ func _publish(i: int) -> void:
 	var home: Home = houses[i]
 	_dirty.erase(i)
 	var snapshot := home.snapshot()
+	mount_masks[i] = snapshot.hp
 	if home.phase == Home.SLEEP:
 		update_walls(i,snapshot.hp,snapshot.poses,snapshot.taken)
 	elif reports[i].phase == Home.SLEEP or reports[i].removed != snapshot.poses.size() / 2:
@@ -398,6 +403,7 @@ func receive(packet: Dictionary) -> void:
 	if index>=Row.FIRST and index<reports.size():
 		if towers.frames[index-Row.FIRST].receive(packet):
 			reports[index] = stats
+			mounts_changed.emit(index)
 		return
 	if index < 0 or index >= views.size():
 		return
@@ -437,3 +443,5 @@ func receive(packet: Dictionary) -> void:
 		update_walls(index,hp)
 	views[index].draw({"hp":hp, "poses":poses, "taken":taken})
 	reports[index] = stats
+	mount_masks[index] = hp
+	mounts_changed.emit(index)
