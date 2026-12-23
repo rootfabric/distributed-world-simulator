@@ -1385,6 +1385,23 @@ func _refresh_ux0_product_hud() -> void:
 			_ux0_hint_label.text += "    [F] Свет"
 
 
+# Logical positions are independent of the camera-relative render origin.
+func _observer_positions(camera: Camera3D) -> PackedVector3Array:
+	var eye := _flight.position if camera == _flight else _range.to_local(camera.global_position)
+	var body := _range.to_local(char1_avatar_presentation.global_position)
+	if _seeing_moon():
+		eye = _lunar_anchor()*eye
+	if _on_moon():
+		body = _lunar_anchor()*body
+	var target := MoonSite.opposite(body) if _seeing_moon() != _on_moon() else body
+	return PackedVector3Array([eye,body,target])
+
+
+func _observer_distance(camera: Camera3D) -> float:
+	var points := _observer_positions(camera)
+	return points[0].distance_to(points[2])
+
+
 func _refresh_range_hud() -> void:
 	var client = m3_multiplayer_client_runtime
 	if client == null:
@@ -1398,7 +1415,7 @@ func _refresh_range_hud() -> void:
 		if not is_instance_valid(remote):
 			continue
 		if not remote.visible:
-			peer_text = "Второй игрок на Земле" if _seeing_moon() else "Второй игрок на Луне"
+			peer_text = "Второй игрок на Луне" if MoonSite.contains(remote._presented_planar_position.x) else "Второй игрок на Земле"
 			continue
 		var offset: Vector3 = camera.to_local(remote.global_position)
 		var angle := rad_to_deg(atan2(offset.x, -offset.z))
@@ -1430,7 +1447,7 @@ func _refresh_range_hud() -> void:
 	_range_hud.player_moon = _on_moon()
 	_range_hud.operator = _is_operator()
 	_range_hud.refresh(client.get_local_player_id(), seam, peer_text, item,
-		_mvp_spectator_enabled, camera.global_position.distance_to(earth_explorer.global_position),
+		_mvp_spectator_enabled, _observer_distance(camera) if _mvp_spectator_enabled else 0.,
 		_char1_third_person, _flight.speed_mps(), _flight.clearance_m)
 
 
@@ -1515,12 +1532,9 @@ func _command_free_camera(args: Array[String]) -> Dictionary:
 	var active := get_viewport().get_camera_3d()
 	# Report the same coordinates as tp. A render-origin shift during a terrain
 	# reset can perturb a world-to-local round trip even for a parked camera.
-	var camera := _flight.position if active == _flight else _range.to_local(active.global_position)
-	var body := _range.to_local(char1_avatar_presentation.global_position)
-	if _seeing_moon():
-		camera = _lunar_anchor()*camera
-	if _on_moon():
-		body = _lunar_anchor()*body
+	var points := _observer_positions(active)
+	var camera := points[0]
+	var body := points[1]
 	var details := {"active": _mvp_spectator_enabled and active == _flight,
 		"view_world":"moon" if _seeing_moon() else "earth","player_world":"moon" if _on_moon() else "earth",
 		"teleport": m3_multiplayer_client_runtime.last_teleport,
@@ -1529,7 +1543,7 @@ func _command_free_camera(args: Array[String]) -> Dictionary:
 		"third_person": _char1_third_person, "posts": _range.post_count,
 		"body_visible": char1_avatar_presentation.is_visible_in_tree(),
 		"speed_mps": _flight.speed_mps(), "clearance_m": _flight.clearance_m,
-		"distance_m": camera.distance_to(MoonSite.opposite(body) if _seeing_moon() != _on_moon() else body)}
+		"distance_m": camera.distance_to(points[2])}
 	return {"success": true, "details": details, "output": JSON.stringify(details)}
 
 

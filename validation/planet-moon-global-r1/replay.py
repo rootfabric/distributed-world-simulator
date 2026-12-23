@@ -56,7 +56,9 @@ def replay(saved):
             time.sleep(.6)
             call("screenshot.capture",filename=place+".png")
             count = black(game.folder/"a"/(place+".png"))
-            results[place] = dict(black=count, approach=metrics)
+            distance = command("spec status")["distance_m"]
+            assert distance > {"local": 1, "meridian": 1200000, "earth": 300000000}[place]
+            results[place] = dict(black=count, approach=metrics, distance=distance)
             print(place, count, metrics,flush=True)
             command("spec off")
             time.sleep(.7)
