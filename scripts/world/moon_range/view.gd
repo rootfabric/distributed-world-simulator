@@ -11,6 +11,7 @@ var mesh := preload("res://scripts/world/earth/earth_dig_view.gd").new()
 var stream := preload("stream.gd").new()
 var soil
 var previous_up := Vector3.ZERO
+var previous_east := Vector3.ZERO
 var travel := Vector2.ZERO
 
 
@@ -53,6 +54,10 @@ func render(camera: Camera3D, dt: float) -> float:
 	var radial := origin + SITE * eye
 	var up := radial.normalized() if radial.length_squared() > .01 else SITE.y
 	var east := Vector3.UP.cross(up)
+	# Transport the texture and clipmap axes through the geographic poles.
+	var arc := (up-previous_up)*Surface.MOON_RADIUS
+	if arc.length_squared() <= 10000.:
+		east = previous_east.slide(up)
 	if east.length_squared() < 1.e-16:
 		east = SITE.x
 	east = east.normalized()
@@ -73,7 +78,7 @@ func render(camera: Camera3D, dt: float) -> float:
 	ground.set_shader_parameter("pad_eye",eye)
 	ground.set_shader_parameter("pad_frame",surface.basis)
 	# Accumulate true tangent metres. A degree of longitude shrinks towards the poles.
-	var arc := (up-previous_up)*Surface.MOON_RADIUS
+	previous_east = east
 	if arc.length_squared() > 10000.:
 		travel = Vector2(atan2(-up.z,up.x),-asin(clampf(up.y,-1.,1.)))*Surface.MOON_RADIUS
 	else:

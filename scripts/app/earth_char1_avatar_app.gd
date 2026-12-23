@@ -697,8 +697,9 @@ func _dig_status(_args: Array[String]) -> Dictionary:
 		report["body"] = "moon"
 		report["pages"] = ceili(float(soil.revision)/32.)
 		report["stock_m3"] = soil.inventory.get(m3_multiplayer_client_runtime.get_local_player_id(),0)/64.
-		report["lat"] = -rad_to_deg(pos.y/soil.map.datum)
-		report["lon"] = rad_to_deg((pos.x-MoonSite.X)/soil.map.datum)
+		var coords: Vector3 = soil.map.inverse(soil.map.point(pos.x,0.,pos.y))
+		report["lat"] = -rad_to_deg(coords.z/soil.map.datum)
+		report["lon"] = rad_to_deg((coords.x-MoonSite.X)/soil.map.datum)
 		report["hill_revision"] = soil.hill.revision
 		report["hill_geometry"] = soil.hill_hash
 		report["mesh_tiles"] = _moon_view.stream.current.size() if _moon_view != null else 0

@@ -28,7 +28,7 @@ func _initialize() -> void:
 	call_deferred("run")
 
 
-func check_rim(chart: Chart) -> void:
+func check_rim(chart: Chart, fill := false) -> void:
 	# Dig through the shared face between the last 25 cm hill tile and
 	# the first 12.5 cm streamed tile. Every internal edge must be paired.
 	var soil := Terrain.new()
@@ -38,16 +38,19 @@ func check_rim(chart: Chart) -> void:
 	soil.field.hill.lunar = true
 	var batch := Stream.Batch.new()
 	batch.field.lunar_chart = chart
-	var center := Vector3(-8.,.36,-21.)
-	var stroke := Vector4(center.x,center.y,center.z,1.)
+	var center := Vector3(-7.516,.116,-20.816) if fill else Vector3(-8.,.36,-21.)
+	var stroke := Vector4(center.x,center.y,center.z,-.5 if fill else 1.)
 	for k in Terrain.Field.affected(center):
 		soil.field.cuts[k] = PackedVector4Array([stroke])
 	batch.field.cuts = soil.field.cuts
 	var left := Vector3i(-5,-1,-11)
 	var right := Vector3i(-4,-1,-11)
-	batch.keys[right] = 1
+	var faces := {}
+	for step in [Vector3i.ZERO,Vector3i.UP]:
+		batch.keys[right+step] = 1
+		faces[left+step] = Stream.Net.new().build(soil.field,left+step)
 	batch.build()
-	var faces := {left:Stream.Net.new().build(soil.field,left),right:batch.results[right]}
+	faces.merge(batch.results)
 	var edges := {}
 	for key in faces:
 		var mesh: Dictionary = faces[key]
@@ -58,13 +61,39 @@ func check_rim(chart: Chart) -> void:
 				if a == b:
 					continue
 				var midpoint := Vector3(a+b)*.000005
-				if absf(midpoint.x-center.x) > .4 or absf(midpoint.z-center.z) > .66:
+				if absf(midpoint.x+8.) > .35 or absf(midpoint.z+21.) > .66:
 					continue
 				var edge := [a,b] if a<b else [b,a]
 				edges[edge] = edges.get(edge,0)+1
 	var missing := edges.values().count(1)
-	print("mixed LOD boundary edges=",edges.size()," unpaired=",missing)
+	print("mixed LOD fill=",fill," edges=",edges.size()," unpaired=",missing)
 	check(not edges.is_empty() and missing == 0,"sealed hill boundary")
+
+
+func check_deep(chart: Chart) -> void:
+	var ground := Terrain.new()
+	ground.map = chart
+	ground.field.lunar_chart = chart
+	var base := chart.geographic(-81.,-42.,0.)
+	var feet := base.origin
+	var actor := "test"
+	var layers := ""
+	var start := Time.get_ticks_msec()
+	for i in 7:
+		var local := chart.inverse(feet)
+		var row := {"position":{"x":local.x,"y":local.y,"z":local.z},"orientation_yaw":0.,"transport_session_id":actor}
+		ground._next_hit.clear() # Test soil layers independently of the tool cooldown.
+		var packet := ground.excavate(actor,row,-1.35,i+1,"shovel",[feet])
+		check(packet.has("notice"),"deep stroke")
+		layers += packet.get("notice","")
+		feet = ground.trace(feet+base.basis.y*.1,-base.basis.y,3.)
+		if not feet.is_finite():
+			check(false,"bottom")
+			return
+	print("shaft depth=",(base.origin-feet).dot(base.basis.y)," time ms=",Time.get_ticks_msec()-start)
+	check(chart.distance(feet)<-4.,"deep shaft")
+	for id in [Terrain.Materials.LOOSE,Terrain.Materials.HARD,Terrain.Materials.BRECCIA,Terrain.Materials.ROCK]:
+		check(layers.contains(Terrain.Materials.TYPES[id].label),"layer "+id)
 
 
 func run() -> void:
@@ -72,6 +101,8 @@ func run() -> void:
 	var soil := Terrain.new()
 	soil.map = Chart.new()
 	check_rim(soil.map)
+	check_rim(soil.map,true)
+	check_deep(soil.map)
 	soil.field.lunar_chart = soil.map
 	check(soil.open_lunar(path),"open")
 	var client := Terrain.new()
@@ -142,6 +173,22 @@ func run() -> void:
 	check(Site.contains(next.position.x) and next.position.x<Site.X,"antimeridian")
 	var step: Vector3 = soil.map.point(next.position.x,next.position.y,next.position.z)-soil.map.point(edge,0.,500.)
 	check(step.length()>.14 and step.length()<.3,"local stride")
+	for pole in [-1.,1.]:
+		var z: float = -pole*(PI*soil.map.datum*.5-.04)
+		var start: Vector3 = soil.map.point(Site.X,0.,z)
+		var heading: Vector3 = soil.map.basis(Site.X,z).z * -pole
+		var state := {"position":{"x":Site.X,"y":0.,"z":z},"velocity":{"x":0.,"y":0.,"z":0.}}
+		var progress := 0.
+		for i in 12:
+			var projected := state.duplicate(true)
+			projected.position.z -= pole*.1
+			Move.new().project_excavation(state,projected,{},.05)
+			state = projected
+			var at: Dictionary = state.position
+			var position: Vector3 = soil.map.point(at.x,at.y,at.z)
+			progress = (position-start).dot(heading)
+		print("pole ",pole," 12 strides forward=",progress)
+		check(progress>1.18 and progress<1.22,"pole transit")
 	Move.moon_floor = null
 	var restored := Terrain.new()
 	restored.map = soil.map

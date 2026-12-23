@@ -17,6 +17,28 @@ class Samples extends "res://scripts/research/surface_cave/earth_field.gd":
 	var tangent: Basis
 	var origin := Vector3.INF
 
+	# Interpolate the whole shared face, including its high edge. Otherwise
+	# a small fill could cross a fine edge when all coarse corners are air.
+	func sample(q: Vector3i) -> float:
+		if coarse_join.size.x == 0. or ((q.x|q.y|q.z)&1) == 0:
+			return super.sample(q)
+		if _samples.has(q):
+			return _samples[q]
+		var p := Vector3(q)*cell
+		if p != p.clamp(coarse_join.position,coarse_join.end):
+			return super.sample(q)
+		var lower := Vector3i(q.x & ~1,q.y & ~1,q.z & ~1)
+		var half := q-lower
+		var sum := 0.
+		var count := 0
+		for offset in Net.CORNERS:
+			if offset.x > half.x or offset.y > half.y or offset.z > half.z:
+				continue
+			sum += super.sample(lower+offset*2)
+			count += 1
+		_samples[q] = sum/count
+		return _samples[q]
+
 	func _level(x: int,z: int) -> float:
 		var key := Vector2i(x,z)
 		if not heights.has(key):

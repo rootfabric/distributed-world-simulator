@@ -115,6 +115,19 @@ def exercise(game, command, capture, walk, look, pos, trace, act, grip, shovel):
         current = soil("a")
         print("landing", lat, lon, current["lat"], current["lon"], pos("a"), flush=True)
         assert abs(current["lat"] - lat) < .001 and abs((current["lon"]-lon+180)%360-180) < .001
+        if i == 2:
+            # Keep walking in one direction across the longitude wrap.
+            command("a", "spec timing start")
+            sign = 1 if current["lon"] > 0 else -1
+            sent = request(game.ports["a"], game.token, "movement.set",
+                           dict(move_x=sign, move_z=0, look_yaw=0, look_pitch=-.1, ttl_ms=2000), 10)
+            assert sent.get("ok"), sent
+            time.sleep(2.8)
+            crossed = soil("a")
+            assert crossed["lon"] * sign < -179.99, crossed
+            metrics = command("a", "spec timing stop")["details"]
+            print("meridian walk", metrics, crossed["lon"], flush=True)
+            trace.append(dict(meridian_walk=metrics, crossed=crossed["lon"]))
         look("a", 0, -1.31)
         command("a", "hill dig")
         game.wait(lambda: soil("a")["cuts"] == i+1 and soil("b")["cuts"] == i+1, "replicated stroke", 12)
@@ -123,7 +136,7 @@ def exercise(game, command, capture, walk, look, pos, trace, act, grip, shovel):
         assert after["geometry"] == soil("b")["geometry"] and after["geometry"] != current["geometry"]
         game.wait(lambda: pos("a")["y"] < -.2, "player inside excavation", 6)
         capture("a", "moon-hole-"+str(i))
-        trace.append(dict(latitude=lat, longitude=lon, ground=after, inside=pos("a")))
+        trace.append(dict(latitude=after["lat"], longitude=after["lon"], ground=after, inside=pos("a")))
     command("a", "spec moon 32.5 151 500000")
     time.sleep(.5)
     command("a", "spec timing start")

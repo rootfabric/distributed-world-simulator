@@ -94,6 +94,16 @@ func inverse(pos: Vector3) -> Vector3:
 	return Vector3(X+lon*datum,distance(pos),-lat*datum)
 
 
+# A point beyond either pole also has a reflected representation. Keep the
+# tangent axes closest to the previous stride instead of flipping the camera.
+func inverse_step(pos: Vector3, previous: Basis) -> Vector3:
+	var result := inverse(pos)
+	if basis(result.x,result.z).x.dot(previous.x) < 0.:
+		result.x += PI*datum if result.x < X else -PI*datum
+		result.z = (PI*datum if result.z >= 0. else -PI*datum) - result.z
+	return result
+
+
 func geographic(lat: float,lon: float,height: float) -> Transform3D:
 	var x := X+datum*deg_to_rad(lon)
 	var z := -datum*deg_to_rad(lat)

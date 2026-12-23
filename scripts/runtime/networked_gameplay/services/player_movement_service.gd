@@ -125,7 +125,7 @@ func _project_ground(old: Dictionary, next: Dictionary, input: Dictionary, dt: f
 		if moving:
 			feet = _horizontal_step(feet, up, step, grounded and (_floor_override == null or vy <= 0.))
 	if moving and (feet - initial).cross(up).length_squared() > 1e-16:
-		var target: Vector3 = map.inverse(feet)
+		var target: Vector3 = map.inverse_step(feet,local) if _floor_override != null else map.inverse(feet)
 		pos.x = snappedf(target.x, 0.000001)
 		pos.z = snappedf(target.z, 0.000001)
 		pos.y = snappedf(target.y, 0.00001)
