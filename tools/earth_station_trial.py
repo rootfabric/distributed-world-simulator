@@ -74,6 +74,9 @@ def run(game):
     capture("storage")
     act("inventory.pack move external 1 player 11")
     assert pack()["player"][10] == "item/grip/lamp/4"
+    act("inventory.pack move player 1 external 3")
+    act("inventory.pack drop external 3")
+    assert not pack()["external"][2] and not pack()["player"][0]
     act("inventory.pack move player 3 external 4")
     assert pack()["external"][3] == "item/player/a/battery"
     act("inventory.toggle")
@@ -105,6 +108,30 @@ def run(game):
     capture("table")
     act("player.interact")
     assert all(grip(r)["items"]["item/grip/shovel/2"]["owner"] == "a" for r in "ab")
+    act("inventory.hotbar.select 9")
+    def break_fixture(key, coords):
+        aim(*coords)
+        for i in (1, 2):
+            command("player.primary")
+            game.wait(lambda: all(command("earth.spectator", r)["details"]["fixture_damage"].get(key) == i
+                                  for r in "ab"), key + " hit " + str(i), 8)
+            time.sleep(.75)
+    break_fixture("sign/1", (-1.87, 1.85, -5.1))
+    break_fixture("table/0", (-2.55, .80, -3.94))
+    game.wait(lambda: all(grip(r)["items"]["item/grip/lamp/2"]["height_m"] < .18
+                          for r in "ab"), "table items fell", 12)
+    capture("broken")
+    loose = "item/grip/crate/2"
+    for i in (1, 2):
+        game.wait(lambda: grip()["items"][loose].get("rest"), "settled crate", 15)
+        row = grip()["items"][loose]
+        assert row["material"] == "aluminum"
+        aim(*(v / 1000 for v in row["mm"]))
+        act("player.primary")
+        if i == 1:
+            game.wait(lambda: grip()["items"][loose]["strikes"] == 1, "loose hit")
+            time.sleep(.75)
+    assert all(loose not in grip(r)["items"] for r in "ab")
     game.check()
     (game.folder / "station.json").write_text(json.dumps(dict(head=game.head, steps=steps), indent=2))
     print("EARTH_STATION_PASS", game.head, flush=True)

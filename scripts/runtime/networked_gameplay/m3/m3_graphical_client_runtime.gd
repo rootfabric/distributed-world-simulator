@@ -194,6 +194,7 @@ func _handle_message(payload: Dictionary) -> void:
 		"EARTH_OBJECTS":
 			if earth_soil != null and payload.get("objects") is Dictionary:
 				earth_soil.receive_objects(payload.objects)
+				earth_soil.fixture_damage = payload.get("fixtures",{})
 		"EARTH_HOUSE_FRAME":
 			if OS.get_environment("DWS_EARTH_MVP") == "1" and payload.get("stats") is Dictionary:
 				_accept_house_frame(payload)

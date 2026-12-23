@@ -2,6 +2,7 @@ extends Node3D
 ## One authority for free objects. Inventory owns existence, FABRIC owns the
 ## compound shape, the shared Godot space owns motion, including at a handoff.
 const Compiler = preload("res://scripts/world/earth/earth_fabric_compiler.gd")
+const Materials = preload("earth_item_materials.gd")
 const Grips = preload("res://scripts/characters/grip_profiles.gd")
 const Soil = preload("res://scripts/world/earth/earth_excavation.gd")
 const Section = preload("res://scripts/research/fabric_planet/falling_section.gd")
@@ -21,9 +22,12 @@ signal support_removed(center: Vector3, radius: float)
 func setup(source: Soil, collider: StaticBody3D) -> void:
 	soil = source
 	if OS.get_environment("DWS_EARTH_MVP") == "1":
-		station = Station.new()
-		add_child(station)
-		station.setup(true)
+		var area := preload("earth_mvp_range.gd").new()
+		add_child(area)
+		area.setup_server(soil.map)
+		station = area.station
+		station.lost_support.connect(_wake)
+		station.lost_support.connect(support_removed.emit)
 	ground = collider
 	soil.rigid_items = true
 	soil.item_line_clear = line_clear
@@ -56,7 +60,7 @@ func restore_contacts(scope: String, previous: Dictionary) -> void:
 		var p: Vector3 = soil.map.inverse(body.position)
 		var radius: float = entry.radius
 		var restored := p
-		var size: Vector3 = Grips.PROFILES[entry.release.key].bounds
+		var size: Vector3 = Materials.bounds(entry.release.key)
 		var bounds: AABB = body.transform*AABB(-size*0.5,size)
 		var up: Vector3 = soil.map.basis(p.x,p.z).y
 		var extent := up.abs().dot(bounds.size)*0.5
@@ -122,7 +126,7 @@ func _spawn(id: String, item: Dictionary) -> void:
 		var speed: float = (Grips.PROFILES[item.key].range-0.55)/0.55
 		body.linear_velocity = -body.basis.z*speed + basis.y*1.1
 		body.angular_velocity = body.basis.x * -4.0
-	var size: Vector3 = Grips.PROFILES[item.key].bounds
+	var size: Vector3 = Materials.bounds(item.key)
 	bodies[id] = {"body":body,"release":item,"radius":size.length()*0.5,"quiet":0,
 		"terrain":0,"wall":0,"debris":0,"other":0,"strikes":0,"model":model,
 		"anchor":body.position,"stack":false}
@@ -179,6 +183,12 @@ func hit(from: Vector3, direction: Vector3, reach: float) -> String:
 	# be struck through the nearer obstacle.
 	var ray := PhysicsRayQueryParameters3D.create(from,from+direction*reach)
 	var result := get_world_3d().direct_space_state.intersect_ray(ray)
+	if not result.is_empty() and result.collider.has_meta("earth_fixture"):
+		var key: String = result.collider.get_meta("earth_fixture")
+		station.strike(key)
+		return key
+	if not result.is_empty() and result.collider.has_meta("earth_chest"):
+		return result.collider.get_meta("earth_chest")
 	if result.is_empty() or not result.collider.has_meta("earth_item"):
 		return ""
 	var id: String = result.collider.get_meta("earth_item")
@@ -227,6 +237,7 @@ func _physics_process(_delta: float) -> void:
 	if _frame % 3 == 0:
 		var packet := snapshot()
 		if packet != _last:
+			soil.update_item_obstacles(packet.objects,soil.item_poses)
 			_last = packet
 			changed.emit(packet)
 
@@ -242,8 +253,8 @@ func snapshot() -> Dictionary:
 		var p := (at.origin * 1000.0).round()
 		var q := at.basis.get_rotation_quaternion()
 		var model: Dictionary = entry.model
-		rows[id] = {"mm":[int(p.x),int(p.y),int(p.z)],"q":[roundi(q.x*100000),roundi(q.y*100000),
+		rows[id] = {"key":entry.release.key,"mm":[int(p.x),int(p.y),int(p.z)],"q":[roundi(q.x*100000),roundi(q.y*100000),
 			roundi(q.z*100000),roundi(q.w*100000)],"rest":body.sleeping,"speed_mm":roundi(body.linear_velocity.length()*1000),
 			"ground":entry.terrain,"wall":entry.wall,"debris":entry.debris,"other":entry.other,
-			"strikes":entry.strikes,"parts":model.parts,"bonds":model.bonds,"grams":roundi(model.kg*1000)}
-	return {"objects":rows}
+			"strikes":entry.strikes,"material":model.material,"parts":model.parts,"bonds":model.bonds,"grams":roundi(model.kg*1000)}
+	return {"objects":rows,"fixtures":station.damage if station != null else {}}

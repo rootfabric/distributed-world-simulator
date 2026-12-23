@@ -2,6 +2,7 @@ extends RefCounted
 
 ## Compile the portable assembly once per release. Its intact joints constrain
 ## all parts to a single body. The origin remains the M4 grip and drawing origin.
+const Materials = preload("earth_item_materials.gd")
 const Part = preload("res://scripts/construction/contracts/construction_part_record.gd")
 const Bond = preload("res://scripts/construction/contracts/construction_bond_record.gd")
 const Snapshot = preload("res://scripts/construction/contracts/construct_snapshot.gd")
@@ -59,6 +60,14 @@ static func _compile(key: String, recipe: Dictionary) -> Dictionary:
 
 
 static func build(key: String, body: RigidBody3D) -> Dictionary:
+	if Materials.SIMPLE.has(key) and body != null and body.get_shape_owners().is_empty():
+		var simple: Dictionary = Materials.SIMPLE[key]
+		body.mass = simple.kg
+		body.physics_material_override = Materials.surface(simple.material)
+		var shape := CollisionShape3D.new()
+		shape.shape = Materials.shape(key)
+		body.add_child(shape)
+		return {"success":true, "kg":simple.kg, "parts":1, "bonds":0, "material":simple.material}
 	if not RECIPES.has(key) or body == null or not body.get_shape_owners().is_empty():
 		return {"success":false,"error_code":"INVALID_PORTABLE_ASSEMBLY"}
 	var recipe: Dictionary = RECIPES[key]
@@ -98,5 +107,5 @@ static func build(key: String, body: RigidBody3D) -> Dictionary:
 			box.size = p.size
 			collision.shape = box
 		body.add_child(collision)
-	return {"success":true, "kg":mass, "parts":model.nodes.size(), "bonds":model.elements.size(),
+	return {"success":true, "kg":mass, "material":recipe.material, "parts":model.nodes.size(), "bonds":model.elements.size(),
 		"min_stiffness_n_per_m":weakest, "checksum":model.checksum}

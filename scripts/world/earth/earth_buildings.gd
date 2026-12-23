@@ -12,6 +12,7 @@ var towers := Row.new()
 const REACH := 3.3
 const INTERVAL_MS := 580
 const STRIDE := 18
+const CRUSHED := 255 # HP 1..100 attached, 0 loose with pose, 255 gone.
 const Ground = preload("res://scripts/world/earth/earth_terrain_collider.gd")
 const Excavation = preload("res://scripts/world/earth/earth_excavation.gd")
 var _ground: Ground
@@ -76,6 +77,8 @@ func _new_house(index: int) -> Home:
 	add_child(home)
 	home.setup(plans[index],false)
 	home.shell.set_meta("earth_wall",true)
+	home.shell.physics_material_override = preload("earth_item_materials.gd").surface("stone")
+	home.pile.physics_material_override = home.shell.physics_material_override
 	home.pile.set_meta("earth_pile",true)
 	if objects != null:
 		objects.watch_supports(home.pile)
@@ -237,14 +240,14 @@ func _exit_tree() -> void:
 		Movement.earth_floor = null
 
 
-func update_walls(index: int, hp: PackedByteArray, rest := PackedVector3Array()) -> void:
+func update_walls(index: int, hp: PackedByteArray, rest := PackedVector3Array(), taken := PackedInt32Array()) -> void:
 	var plan: Plan = plans[index]
 	var obstacles: Array[AABB] = []
 	var cursor := 0
 	for id in plan.count:
 		var at := plan.pose[id]
 		if not hp[id]:
-			if rest.is_empty():
+			if rest.is_empty() or id in taken:
 				continue
 			# Match the decoded frame on both prediction and authority.
 			var angles := (rest[cursor+1]*10000).round()/10000
@@ -281,7 +284,7 @@ func strike(actor: String, row: Dictionary, pitch: float, serial: int) -> Dictio
 			return swing
 	for i in houses.size():
 		var from: Vector3 = eye - SITES[i]
-		if absf(from.x) > 8.0 or absf(from.z) > 8.0:
+		if (absf(from.x) > 8.0 or absf(from.z) > 8.0) and houses[i].moving.is_empty() and houses[i].rest.is_empty():
 			continue
 		var house: Home = houses[i]
 		var hit := house.plan.intersect(from, from - look.z * REACH, house.hp, 0.035, house.debris())
@@ -298,7 +301,10 @@ func strike(actor: String, row: Dictionary, pitch: float, serial: int) -> Dictio
 		house.last_hit = -1
 		house.crossed.clear()
 		house.velocity = -look.z * (12.0 if i == 0 else 10.5)
-		house._impact(target)
+		if house.hp[target]:
+			house._impact(target)
+		else:
+			house.crush(target)
 		house.phase = Home.BREAK
 		swing.site = i
 		swing["target"] = target
@@ -341,7 +347,7 @@ func _publish(i: int) -> void:
 	_dirty.erase(i)
 	var snapshot := home.snapshot()
 	if home.phase == Home.SLEEP:
-		update_walls(i,snapshot.hp,snapshot.poses)
+		update_walls(i,snapshot.hp,snapshot.poses,snapshot.taken)
 	elif reports[i].phase == Home.SLEEP or reports[i].removed != snapshot.poses.size() / 2:
 		update_walls(i,snapshot.hp)
 	var packet := pack_state(i, snapshot)
@@ -362,6 +368,8 @@ func join_frames() -> Array:
 # reliable frame is retained for new clients. No serialized Godot objects.
 func pack_state(index: int, state: Dictionary) -> Dictionary:
 	var raw: PackedByteArray = state.hp.duplicate()
+	for id in state.taken:
+		raw[id] = CRUSHED
 	var n := raw.size()
 	var poses: PackedVector3Array = state.poses
 	var removed := poses.size() / 2
@@ -374,7 +382,7 @@ func pack_state(index: int, state: Dictionary) -> Dictionary:
 			raw.encode_s16(n+j*STRIDE+12+k*2,roundi(poses[2*j+1][k]*10000))
 	var blob := Marshalls.raw_to_base64(raw.compress(FileAccess.COMPRESSION_FASTLZ))
 	var stats := {"site":index, "name":TITLES[index], "count":n, "hits":state.hits,
-		"removed":removed, "moving":state.moving, "phase":state.phase, "lost":state.lost,
+		"removed":removed, "crushed_parts":state.taken.size(), "moving":state.moving, "phase":state.phase, "lost":state.lost,
 		"decks":state.decks, "roofs":state.roofs, "bakes":state.bakes, "packed":state.packed,
 		"broken_joints":houses[index].broken_joints,
 		"undermined":_undermined[index],"reactivated":state.wake,"lowest_m":lowest,
@@ -403,6 +411,15 @@ func receive(packet: Dictionary) -> void:
 	var hp := raw.slice(0, n)
 	if hp.count(0) != removed:
 		return
+	var taken := PackedInt32Array()
+	for id in n:
+		if hp[id] == CRUSHED:
+			hp[id] = 0
+			taken.append(id)
+		elif hp[id] > 100:
+			return
+	if taken.size() != int(stats.get("crushed_parts",0)):
+		return
 	var poses := PackedVector3Array()
 	poses.resize(removed*2)
 	var lowest := 0.0
@@ -413,8 +430,8 @@ func receive(packet: Dictionary) -> void:
 		lowest = minf(lowest,poses[j*2].y)
 	stats["lowest_m"] = lowest
 	if stats.phase == Home.SLEEP:
-		update_walls(index,hp,poses)
+		update_walls(index,hp,poses,taken)
 	elif reports[index].phase == Home.SLEEP or reports[index].removed != removed:
 		update_walls(index,hp)
-	views[index].draw({"hp":hp, "poses":poses, "taken":[]})
+	views[index].draw({"hp":hp, "poses":poses, "taken":taken})
 	reports[index] = stats

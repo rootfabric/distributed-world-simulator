@@ -34,6 +34,14 @@ func setup(first_person: bool, presenter: Node3D = null) -> void:
 	_process(0.0)
 
 
+func setup_loose() -> void:
+	set_process(false)
+	add_child(_model)
+	_build()
+	rotation.z = -PI/2
+	position = Vector3(-0.21,0,-0.032)
+
+
 func swing() -> void:
 	_elapsed = 0.0
 

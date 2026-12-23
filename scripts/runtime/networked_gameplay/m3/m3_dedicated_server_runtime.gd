@@ -289,6 +289,14 @@ func _earth_strike(peer: String, session: String, payload: Dictionary) -> void:
 		return
 	var event: Dictionary = _earth_houses.strike(actor, row, pitch, int(serial))
 	if not event.is_empty():
+		var id := str(event.get("item",""))
+		if id.begins_with("item/") or id.begins_with("container/earth/station/"):
+			var graph = _service.get_canonical_item_graph_port()
+			var operation := "operation/earth/strike/%s/%d" % [session.sha256_text(),int(serial)]
+			graph.earth_contact_operation = operation
+			_handle_item_command(peer,session,{"operation_id":operation,"command_type":"item.strike",
+				"ownership_epoch":row.ownership_epoch,"payload":{"item_id":id}})
+			graph.earth_contact_operation = ""
 		for other in _peer_to_player:
 			_send(other, "EARTH_SWING", event)
 
@@ -642,6 +650,9 @@ func _reject_construction_id_collision(peer_id: String, operation_id: String, ki
 
 
 func _handle_item_command(peer_id: String, session_id: String, payload: Dictionary) -> void:
+	if _earth_houses != null and str(payload.get("command_type","")).strip_edges() == "container.strike":
+		_reject_uncommitted_command(peer_id,str(payload.get("operation_id","")),"ITEM_COMMAND","EARTH_CONTACT_REQUIRED")
+		return
 	if _peer_to_player.has(peer_id) and _peer_to_session.get(peer_id) == session_id:
 		var id := String(payload.get("operation_id", "")).strip_edges()
 		if _reject_construction_id_collision(peer_id, id, "ITEM_COMMAND"):

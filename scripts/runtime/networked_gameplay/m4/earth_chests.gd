@@ -64,6 +64,23 @@ func _chest_action(actor: String, action: String, payload: Dictionary, context: 
 			return _strike_chest(cid, chest)
 	if _open_containers.get(actor) != cid:
 		return _failure("EXTERNAL_CONTAINER_NOT_OPEN")
+	if action == "item.drop":
+		var id := str(payload.get("item_id", ""))
+		var index = payload.get("from_index")
+		if (typeof(index) not in [TYPE_FLOAT, TYPE_INT] or not is_finite(index)
+				or index < 0 or index >= Station.CAPACITY or index != int(index)
+				or id.is_empty() or _container_slot_occupant(cid, int(index)) != id):
+			return _failure("INVENTORY_SLOT_CHANGED")
+		if payload.get("quantity", -1) != -1:
+			return _failure("INVALID_SPLIT_QUANTITY")
+		var landing := _server_world_transform(context, SANDBOX_DROP_DISTANCE_M, 0.35)
+		if not landing.success:
+			return landing
+		var item: Dictionary = _items[id]
+		_remove_from_source(id, item.location)
+		item.location = {"kind": "WORLD"}
+		item["transform"] = context.get("physical_release", landing.details.transform)
+		return _success({"item_id": id, "container_id": cid})
 	return _move_chest_slot(actor, cid, payload)
 
 

@@ -1,5 +1,6 @@
 extends Area3D
 
+const Materials = preload("res://scripts/world/earth/earth_item_materials.gd")
 const Grips = preload("res://scripts/characters/grip_profiles.gd")
 const Visual = preload("res://scripts/characters/providers/grip_visual.gd")
 const Support = preload("res://scripts/world/earth/earth_grip_support.gd")
@@ -77,7 +78,10 @@ func apply_canonical_record(item_record: Dictionary, container_id: String = "") 
 			_tag.visibility_range_end = 10
 			add_child(_tag)
 	elif key.is_empty():
-		_apply_primitive_shape()
+		if OS.get_environment("DWS_EARTH_MVP") == "1" and Materials.SIMPLE.has(definition_id):
+			_apply_solid_shape(definition_id)
+		else:
+			_apply_primitive_shape()
 	else:
 		_apply_carry_item(key, item_record)
 	return _success({
@@ -122,6 +126,8 @@ func _apply_carry_item(key: String, record: Dictionary) -> void:
 # Reproject the Area3D itself (including the pickup shape) when the
 # floating origin moves. The release transform remains an immutable M4 DTO.
 func supported_transform(pose: Transform3D) -> Transform3D:
+	if _profile.is_empty() and Support.Movement.earth_floor != null and Materials.SIMPLE.has(canonical_definition_id):
+		return Support.Movement.earth_floor.item_poses.get(canonical_item_id,pose)
 	if _profile.is_empty() or Support.Movement.earth_floor == null:
 		return pose
 	var terrain = Support.Movement.earth_floor
@@ -238,6 +244,25 @@ func _ensure_nodes() -> void:
 		_collision_shape = CollisionShape3D.new()
 		_collision_shape.name = "InteractionCollision"
 		add_child(_collision_shape)
+
+
+func _apply_solid_shape(key: String) -> void:
+	if has_meta("earth_shape"):
+		return
+	set_meta("earth_shape",true)
+	var recipe: Dictionary = Materials.SIMPLE[key]
+	if key in ["item/beacon","item/ore"]:
+		_apply_primitive_shape()
+	elif key == "item/tool/mining":
+		var pick := preload("res://scripts/world/earth/earth_pickaxe.gd").new()
+		add_child(pick)
+		pick.setup_loose()
+	else:
+		var mesh := BoxMesh.new()
+		mesh.size = recipe.size
+		_mesh_instance.mesh = mesh
+		_apply_material(recipe.color,false)
+	_collision_shape.shape = Materials.shape(key)
 
 
 func _apply_primitive_shape() -> void:

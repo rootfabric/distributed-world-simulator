@@ -88,10 +88,18 @@ func lookup_replay(actor: String, epoch: int, operation: String, kind: String, p
 		return {"found": true, "conflict": false, "result": admitted}
 	return super.lookup_replay(actor, epoch, operation, kind, payload)
 
+# Set only around the synchronous M3 call following a real server ray hit.
+# Client command payloads are never copied to the authority context.
+var earth_contact_operation := ""
+
+
 func execute(actor: String, epoch: int, operation: String, kind: String, payload: Dictionary, context: Dictionary = {}) -> Dictionary:
 	var admitted := _live_epoch_admission6(actor, epoch, kind)
 	if not bool(admitted.get("success", false)): return admitted
 	var existed := _ledger.has(operation)
+	if kind == "item.strike" and not operation.is_empty() and operation == earth_contact_operation:
+		context = context.duplicate()
+		context["earth_contact"] = true
 	context = _earth_grip_context(kind, payload, context)
 	if spatial_executor != null:
 		return spatial_executor.execute(actor, epoch, operation, kind, payload, context)
@@ -377,7 +385,7 @@ func _execute(actor: String, kind: String, payload: Dictionary, context: Diction
 func _validate_world_item_interaction(item: Dictionary, context: Dictionary, maximum_distance: float) -> Dictionary:
 	# Both the grip reach check and the subsequent inventory transaction
 	# must see the same settled target, without mutating M4 on rejection.
-	if context.has("physical_target") and not Grips.kind(item).is_empty():
+	if context.has("physical_target") and not Materials.key(item).is_empty():
 		item = item.duplicate()
 		item.transform = context.physical_target
 	elif context.has("terrain_y") and not Grips.kind(item).is_empty():

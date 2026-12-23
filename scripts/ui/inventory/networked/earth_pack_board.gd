@@ -13,7 +13,7 @@ const SUB := Color("aec1cc")
 const AMBER := Color("ffc572")
 const CELL := Color("21323e")
 const LINE := Color("405662")
-const DROP := Rect2(1068,518,294,58)
+const PANEL := Rect2(181,63,1238,776)
 const CLOSE := Rect2(1230,91,145,53)
 
 var bar: Array = []
@@ -118,7 +118,7 @@ func _quick(cell: Dictionary) -> void:
 func _place(target: Dictionary) -> void:
 	var source := cursor
 	_cancel()
-	if target.is_empty() and DROP.has_point(_pointer):
+	if target.is_empty() and not PANEL.has_point(_pointer):
 		drop_requested.emit(source)
 	elif not target.is_empty() and source.item_id != target.item_id:
 		move_requested.emit(source, target)
@@ -152,11 +152,6 @@ func _gui_input(event: InputEvent) -> void:
 		close_requested.emit()
 	elif not cursor.is_empty():
 		_place(cell)
-	elif DROP.has_point(_pointer):
-		for entry in bar:
-			if entry.selected and not entry.item_id.is_empty():
-				drop_requested.emit(entry)
-				return
 	elif not cell.get("item_id","").is_empty():
 		cursor = cell
 		_pressed = true
@@ -223,7 +218,7 @@ func _draw() -> void:
 		return
 	if _open:
 		draw_rect(Rect2(Vector2.ZERO,size),Color("050f19bb"))
-		_box(Rect2(181,63,1238,776),Color("10202afc"),LINE,24)
+		_box(PANEL,Color("10202afc"),LINE,24)
 		_box(Rect2(222,104,8,36),MINT)
 		_text("Рюкзак", Vector2(250,137),40)
 		var count := bag.filter(func(c): return not c.item_id.is_empty()).size()
@@ -233,11 +228,11 @@ func _draw() -> void:
 		for cell in bag:
 			_cell(cell)
 		var info := _at(_pointer) if cursor.is_empty() else cursor
-		if info.get("item_id","").is_empty():
+		if external.is_empty() and info.get("item_id","").is_empty():
 			for cell in bar:
 				if cell.selected:
 					info = cell
-		_box(Rect2(1046,184,338,414), Color("192d39"))
+		_box(Rect2(1046,184,338,392), Color("192d39"))
 		if not external.is_empty():
 			_text("Сундук  " + chest_id.get_file(), Vector2(1070, 231), 28, MINT)
 			var stored := external.filter(func(c): return not c.item_id.is_empty()).size()
@@ -257,14 +252,11 @@ func _draw() -> void:
 			_text(hint + "   ·   " + str(info.quantity) + " шт.",Vector2(1071,478),20,SUB)
 		else:
 			_text("Выберите предмет",Vector2(1071,379),24,SUB)
-		var over := DROP.has_point(_pointer)
-		_box(DROP,Color("653e30") if over else Color("332e2b"),AMBER if over else Color("805f46"))
-		_text("G   Выложить на землю",Vector2(1068,555),21,AMBER,294,HORIZONTAL_ALIGNMENT_CENTER)
 		_text("Быстрый доступ",Vector2(222,650),26)
 		_text("1 – 0    Выбрать слот",Vector2(1080,650),20,SUB,298,HORIZONTAL_ALIGNMENT_RIGHT)
 		var hint := "ЛКМ   Переместить      ·      ПКМ   Быстрый перенос      ·      G   Выложить      ·      Tab   Закрыть"
 		if not cursor.is_empty():
-			hint = "Выберите ячейку или нажмите цифру      ·      Esc   Отменить"
+			hint = "За рамку — бросить      ·      Цифра — быстрый доступ      ·      Esc — отменить"
 		_text(hint if _message.is_empty() else _message,Vector2(182,813),20,AMBER if _error else SUB,1236,HORIZONTAL_ALIGNMENT_CENTER)
 	for cell in bar:
 		_cell(cell)

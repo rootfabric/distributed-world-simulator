@@ -338,6 +338,8 @@ func _process(delta: float) -> void:
 		_range_hud.visible = not _mvp_inventory_visible
 		if _m3_attached:
 			_range_hud.sample_performance(m3_multiplayer_client_runtime)
+			if m3_multiplayer_client_runtime.earth_soil != null:
+				_range.station.apply_damage(m3_multiplayer_client_runtime.earth_soil.fixture_damage)
 	_refresh_playtest_peer_hint()
 	if (
 		char1_avatar_presentation == null
@@ -502,13 +504,6 @@ func _update_picks() -> void:
 		if _dig_action and _carry_for(client.get_local_player_id()).grip == "shovel":
 			client.earth_strike(float(_body_pose.pitch), "shovel")
 		elif free and not _dig_action:
-			var target = _resolve_i2s_focus_target()
-			if is_instance_valid(target) and target.has_method("get_external_container_id"):
-				var cid: String = target.get_external_container_id()
-				if cid.begins_with(RangeStation.PREFIX):
-					var chest := _live2_item_by_id(target.get_canonical_item_id())
-					_submit_i2s_command_async("container.strike", {"container_id": cid, "hits_left": chest.hits_left})
-					return
 			client.earth_strike(float(_body_pose.pitch))
 
 
@@ -763,7 +758,7 @@ func _submit_live2_item_action_async(kind: String, payload: Dictionary, context:
 	var result := super._submit_live2_item_action_async(kind, payload, context)
 	var backpack_action := _mvp_free_camera and kind in [
 		"inventory.move_slot", "inventory.select_hotbar", "item.drop", "item.equip",
-		"container.open", "container.close", "container.strike"]
+		"container.open", "container.close"]
 	if result.success and (backpack_action or _carry_items.has(payload.get("item_id", ""))):
 		var pending: Dictionary = _live2_pending_actions[result.operation_id]
 		pending["grip_command"] = kind
@@ -831,7 +826,7 @@ func register_runtime_commands(registry, owner_id: String) -> void:
 		}, _command_free_camera)
 		_register_command(registry, owner_id, {
 			"id": "inventory.pack", "category": "inventory", "description": "Рюкзак и быстрый доступ",
-			"usage": "inventory.pack [status|move <player|hotbar> N <player|hotbar> N|drop <player|hotbar> N]"
+			"usage": "inventory.pack [status|move <player|hotbar|external> N <player|hotbar|external> N|drop <player|hotbar|external> N]"
 		}, Callable(self, "_command_pack"))
 	_register_command(registry, owner_id, {
 		"id": "character.grip", "category": "character", "description": "Предмет в руках",
@@ -1350,8 +1345,17 @@ func _refresh_range_hud() -> void:
 	var seam: Dictionary = client.get_product_seam_state() if client.has_method("get_product_seam_state") else {}
 	if not _last_swing.is_empty() and Time.get_ticks_msec() - _swing_at < 1450:
 		var site := int(_last_swing.site)
-		peer_text = "Вне досягаемости   ·   Подойдите к стене" if site < 0 else "%s   ·   Отделено частей %d" % [
-			Buildings.TITLES[site], _buildings.reports[site].removed]
+		if _last_swing.has("item"):
+			var key: String = _last_swing.item
+			var names := {"table":"Стол","sign":"Табличка","tape":"Лента","post":"Столбик","container":"Сундук"}
+			var title: String = names.get(key.get_slice("/",0),"Предмет")
+			var broken: bool = _range.station.fixtures.has(key) and not _range.station.fixtures[key].node.visible
+			peer_text = title + ("   ·   Разрушено" if broken else "   ·   Попадание")
+		elif site >= 0:
+			var stats: Dictionary = _buildings.reports[site]
+			peer_text = "%s   ·   Обломков %d   ·   Разбито %d" % [Buildings.TITLES[site],stats.removed,stats.get("crushed_parts",0)]
+		else:
+			peer_text = "Вне досягаемости   ·   Подойдите ближе"
 	if _dig_feedback != "" and Time.get_ticks_msec() - _dig_feedback_ms < 2400:
 		peer_text = _dig_feedback
 	if _is_operator() and client.probe_mode >= 0:
@@ -1413,7 +1417,7 @@ func _command_free_camera(args: Array[String]) -> Dictionary:
 		"teleport": m3_multiplayer_client_runtime.last_teleport,
 		"forward": _vector_to_array(-_flight.basis.z), "up": _vector_to_array(_flight.basis.y),
 		"body": _vector_to_array(body), "camera": _vector_to_array(camera),
-		"third_person": _char1_third_person, "posts": _range.post_count,
+		"third_person": _char1_third_person, "posts": _range.post_count, "fixture_damage": _range.station.damage,
 		"body_visible": char1_avatar_presentation.is_visible_in_tree(),
 		"speed_mps": _flight.speed_mps(), "clearance_m": _flight.clearance_m,
 		"distance_m": camera.distance_to(body)}

@@ -166,7 +166,7 @@ func _drop(player_id: String, item_id: String, quantity: int, authority_context:
 	var transform_result := _server_world_transform(authority_context, SANDBOX_DROP_DISTANCE_M, 0.35)
 	if not bool(transform_result.get("success", false)):
 		return transform_result
-	var resolved_transform: Dictionary = transform_result.get("details", {}).get("transform", {})
+	var resolved_transform: Dictionary = authority_context.get("physical_release", transform_result.details.transform)
 	var item: Dictionary = _items[item_id]
 	var q := int(item.get("quantity",1))
 	var amount := q if quantity < 0 else quantity

@@ -64,6 +64,31 @@ func _initialize() -> void:
 		hit.hits_left = hits
 		_act("b", "container.strike", hit, "", near)
 	_check(graph.earth_world_items().size() == count, "no phantom loot")
+	var external := {"container_id": "container/earth/station/3", "source": "external",
+		"item_id": "item/grip/shovel/6", "from_index": 0, "quantity": -1}
+	var right := near.duplicate(true)
+	right.interaction_origin.x = 1.1
+	right.player_position.x = 1.1
+	_act("a", "item.drop", external, "EXTERNAL_CONTAINER_NOT_OPEN", right)
+	_act("a", "container.open", {"container_id": external.container_id}, "", right)
+	_act("a", "item.drop", external.merged({"from_index": 1}, true), "INVENTORY_SLOT_CHANGED", right)
+	_act("a", "item.drop", external, "ITEM_INTERACTION_OCCLUDED", right.merged({"terrain_blocked": true}))
+	_act("a", "item.drop", external, "", right)
+	_act("a", "item.drop", external, "INVENTORY_SLOT_CHANGED", right)
+	_check(graph.earth_world_items().has(external.item_id), "external release")
+	_act("a", "container.close", {"container_id": external.container_id})
+	var strike := {"item_id": external.item_id}
+	_act("b","item.strike",strike,"EARTH_CONTACT_REQUIRED")
+	var contact := right.merged({"earth_contact":true})
+	for i in 3:
+		_act("b","item.strike",strike,"",contact)
+		_check(graph.earth_world_items().has(external.item_id) == (i < 2), "steel damage")
+	var pick := {"item_id":"item/player/a/p5-mining-tool"}
+	_act("a","item.drop",pick,"",right)
+	for i in 3:
+		_act("b","item.strike",pick,"",contact)
+	graph.ensure_player("a")
+	_check(not graph._items.has(pick.item_id),"broken pick not re-seeded")
 	var restored := Graph.new()
 	restored.setup("authority/test", 1)
 	_check(restored.restore_durable_state(graph.export_durable_state()).success, "restore")

@@ -115,11 +115,11 @@ func move_item(source: Dictionary, target: Dictionary) -> Dictionary:
 	return _submit("inventory.move_slot", payload)
 
 func drop_item(source: Dictionary) -> Dictionary:
+	var payload := {"item_id": source.item_id, "quantity": -1,
+		"source": source.area, "from_index": source.source_slot_index}
 	if source.area == "external":
-		board.notify_user("Сначала заберите предмет из сундука", true)
-		return {"success": false, "error_code": "PLAYER_PERMISSION_DENIED"}
-	return _submit("item.drop", {"item_id": source.item_id, "quantity": -1,
-		"source": source.area, "from_index": source.source_slot_index})
+		payload["container_id"] = board.chest_id
+	return _submit("item.drop", payload)
 
 func select_hotbar(index: int) -> Dictionary:
 	if not _pending.is_empty():

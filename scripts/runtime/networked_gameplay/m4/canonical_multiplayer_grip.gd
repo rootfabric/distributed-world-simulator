@@ -1,13 +1,15 @@
 extends "res://scripts/runtime/networked_gameplay/m4/earth_chests.gd"
 
 const Grips = preload("res://scripts/characters/grip_profiles.gd")
+const Materials = preload("res://scripts/world/earth/earth_item_materials.gd")
 const Support = preload("res://scripts/world/earth/earth_grip_support.gd")
 
 
 # M3 has the current voxel window. Its trusted spatial context travels to
 # the M4 owner with the command, separately from all client payload fields.
 func _earth_grip_context(command: String, payload: Dictionary, context: Dictionary) -> Dictionary:
-	if _earth_pack() and command in ["container.open", "container.strike", "inventory.move_slot"]:
+	var external_drop: bool = command == "item.drop" and payload.get("source") == "external"
+	if _earth_pack() and (external_drop or command in ["container.open", "container.strike", "inventory.move_slot"]):
 		var cid := str(payload.get("container_id", ""))
 		if (cid.begins_with(Station.PREFIX) and _containers.has(cid) and Support.Movement.earth_floor != null
 				and _validate_authority_context(context).success):
@@ -17,14 +19,15 @@ func _earth_grip_context(command: String, payload: Dictionary, context: Dictiona
 			if eye.distance_to(center) <= SANDBOX_INTERACTION_RANGE_M:
 				context = context.duplicate()
 				context["terrain_blocked"] = not Support.clear_segment(eye, center, cid)
-		return context
+		if not external_drop or context.get("terrain_blocked", false):
+			return context
 	if Support.Movement.earth_floor == null or command not in ["item.pickup", "item.drop", "grip.throw", "grip.give"]:
 		return context
 	var item: Dictionary = _items.get(str(payload.get("item_id", "")), {})
-	var key := Grips.kind(item)
+	var key := Materials.key(item) if _earth_pack() and command in ["item.pickup", "item.drop"] else Grips.kind(item)
 	if key.is_empty() or not _validate_authority_context(context).success:
 		return context
-	var bounds: Vector3 = Grips.PROFILES[key].bounds
+	var bounds := Materials.bounds(key)
 	var origin := _context_vector(context, "interaction_origin")
 	var resolved := context.duplicate()
 	if command == "grip.give":
@@ -117,7 +120,7 @@ func earth_world_items() -> Dictionary:
 	var items := {}
 	for id in _items:
 		var item: Dictionary = _items[id]
-		var key := Grips.kind(item)
+		var key := Materials.key(item) if _earth_pack() else Grips.kind(item)
 		if not key.is_empty() and item.location.kind == "WORLD":
 			items[id] = {"key":key, "at":PlayableStateCodec.transform_from_dto(item.transform),
 				"launch":int(item.get("launch_ms",0))}
@@ -130,7 +133,7 @@ func add_earth_item_focus(points: Array) -> void:
 	var soil = Support.Movement.earth_floor
 	for id in _items:
 		var item: Dictionary = _items[id]
-		var key := Grips.kind(item)
+		var key := Materials.key(item) if _earth_pack() else Grips.kind(item)
 		if key.is_empty() or item.location.kind != "WORLD":
 			continue
 		var anchor := PlayableStateCodec.transform_from_dto(item.transform)
@@ -140,7 +143,7 @@ func add_earth_item_focus(points: Array) -> void:
 				p = soil.item_poses[id].origin
 			points.append(soil.map.point(p.x,p.y,p.z))
 			continue
-		var support := Support.center_y(anchor,Grips.PROFILES[key].bounds)
+		var support := Support.center_y(anchor,Materials.bounds(key))
 		var up: Vector3 = soil.map.basis(p.x,p.z).y
 		var top: Vector3 = soil.map.point(p.x,p.y,p.z)
 		for offset in range(0,ceili(maxf(0.0,p.y-support)),soil.Field.CHUNK):
@@ -162,10 +165,44 @@ func _hands_busy(actor: String) -> bool:
 			return true
 	return false
 
+func _contact_damage(actor: String, id: String, context: Dictionary) -> Dictionary:
+	if not context.get("earth_contact", false) or not earth_pick_selected(actor):
+		return _failure("EARTH_CONTACT_REQUIRED")
+	if id.begins_with(Station.PREFIX) and _containers.has(id):
+		return _strike_chest(id, _items[_containers[id].owner_item_id])
+	var item: Dictionary = _items.get(id, {})
+	var key := Materials.key(item)
+	if key.is_empty() or item.location.kind != "WORLD" or item.get("mounted",false):
+		return _failure("INVALID_STRIKE_TARGET")
+	var recipes := preload("res://scripts/world/earth/earth_fabric_compiler.gd").RECIPES
+	var material: String = Materials.SIMPLE[key].material if Materials.SIMPLE.has(key) else recipes[key].material
+	var hits := int(item.get("damage_hits",0)) + 1
+	var left := int(Materials.STRENGTH[material]) - hits
+	if left > 0:
+		item["damage_hits"] = hits
+	else:
+		if _mounts.has(item.get("mount_id","")):
+			var mounted: String = _mounts[item.mount_id].item_id
+			if not mounted.is_empty():
+				var release: Dictionary = _items[mounted]
+				release.location = {"kind":"WORLD"}
+				release.mounted = false
+				release["transform"] = item.transform
+			_mounts.erase(item.mount_id)
+		if item.definition_id == MINING_TOOL_DEFINITION_ID:
+			var owner := id.trim_prefix("item/player/").trim_suffix("/p5-mining-tool")
+			if _inventories.has(owner):
+				_inventories[owner]["pick_destroyed"] = true
+		_items.erase(id)
+	return _success({"item_id":id,"hits_left":left})
+
+
 func _execute(actor: String, command: String, payload: Dictionary, context: Dictionary) -> Dictionary:
 	if _earth_pack():
+		if command == "item.strike":
+			return _contact_damage(actor,str(payload.get("item_id","")),context)
 		var station_id := str(payload.get("container_id", "")).strip_edges().begins_with(Station.PREFIX)
-		if command == "container.strike" or (command == "container.open" and station_id) or (command == "inventory.move_slot" and
+		if (command == "item.drop" and payload.get("source") == "external") or command == "container.strike" or (command == "container.open" and station_id) or (command == "inventory.move_slot" and
 				(payload.get("source") == "external" or payload.get("target") == "external")):
 			return _chest_action(actor, command, payload, context)
 		# No legacy transfer or stack path may bypass the external slot checks.
@@ -201,6 +238,8 @@ func _execute(actor: String, command: String, payload: Dictionary, context: Dict
 	var item: Dictionary = _items.get(id, {})
 	var key := Grips.kind(item)
 	if key.is_empty():
+		if _earth_pack() and command in ["item.pickup", "item.drop"] and context.get("terrain_blocked", false):
+			return _failure("ITEM_INTERACTION_OCCLUDED")
 		return super._execute(actor, command, payload, context)
 	if not _sandbox_mode or not _validate_authority_context(context).success:
 		return _failure("GRIP_AUTHORITY_REQUIRED")
