@@ -1,0 +1,17 @@
+{
+  version: '4.7.1.stable.double.custom_build.a13da4feb',
+  raw: {
+    code: 0,
+    stdout: '4.7.1.stable.double.custom_build.a13da4feb\r\n',
+    stderr: '',
+    timedOut: false
+  }
+}
+managed godot-1
+{"bodies":1,"broken":0,"energy":140,"markers":false,"parts":12,"selected":"Выберите деталь ударом"}
+{"bodies":1,"broken":0,"energy":140,"markers":true,"parts":12,"selected":"Выберите деталь ударом"}
+{"bodies":1,"broken":0,"energy":140,"markers":false,"parts":12,"selected":"Guard   •   Стекло   •   6.00 мм   •   18.46 кг"}
+{"bodies":2,"broken":4,"energy":3600,"markers":false,"parts":12,"selected":"Guard   •   Стекло   •   6.00 мм   •   18.46 кг"}
+{"bodies":1,"broken":0,"energy":3600,"markers":false,"parts":12,"selected":"Выберите деталь ударом"}
+INPUT_DONE
+errors []
