@@ -52,14 +52,79 @@ func server_sample(buildings) -> Dictionary:
 		"moving":moving,"parked":parked}
 
 
+# Five-second rolling maxima. Keep only samples that can still win.
+class Peak:
+	var rows := []
+
+	func add(now: int,value: float) -> void:
+		while not rows.is_empty() and rows.back()[1]<=value:
+			rows.pop_back()
+		rows.append([now,value])
+		read(now)
+
+	func read(now: int) -> float:
+		while not rows.is_empty() and now-rows.front()[0]>=5000:
+			rows.pop_front()
+		return rows.front()[1] if not rows.is_empty() else 0.
+
+
+# The server can compact inputs. Time only the exact sequence confirmed
+# in the authoritative player state, never a skipped sequence or a retry.
+class Movement:
+	const Sequence = preload("res://scripts/network/simulation/input_sequence.gd")
+	var pending := {}
+	var order: Array[int] = []
+	var ack_ms := -1
+	var ack_at := -1
+	var ack_peak := Peak.new()
+	var correction := Peak.new()
+	var stops := 0
+	var capped := false
+
+	func queued(seq: int,now: int) -> void:
+		if pending.has(seq):
+			return
+		if order.size()>=256:
+			pending.erase(order.pop_front())
+		pending[seq] = now
+		order.append(seq)
+
+	func reconcile(seq: int,details: Dictionary,now: int) -> void:
+		if details.get("stale_snapshot",false):
+			return
+		if details.get("correction_mode","NONE")!="NONE":
+			correction.add(now,float(details.get("prediction_error_m",0.0))*100.)
+		if pending.has(seq):
+			ack_ms = now-int(pending[seq])
+			ack_at = now
+			ack_peak.add(now,ack_ms)
+		while not order.is_empty() and (order.front()==seq or Sequence.is_newer(seq,order.front())):
+			pending.erase(order.pop_front())
+
+	func prediction(blocked: bool,intent: Dictionary) -> void:
+		var moving: bool = intent.move_x!=0 or intent.move_z!=0 or intent.jump_pressed
+		if blocked and moving and not capped:
+			stops += 1
+		capped = blocked and moving
+
+	func read(now: int) -> Dictionary:
+		return {"ack_ms":ack_ms if now-ack_at<2000 else -1,
+			"ack_peak_ms":int(ack_peak.read(now)),
+			"waiting_ms":0 if order.is_empty() else now-int(pending[order.front()]),
+			"stops":stops,"capped":capped,"correction_cm":snappedf(correction.read(now),.1)}
+
+
 # Client clock only. Cube pages, telemetry and command replies do not count
 # as world updates and cannot conceal an interruption in the movement stream.
 class Stream:
 	var stamps: Array[int] = []
 	var last_ms := -1
+	var gaps := Peak.new()
 
 	func record(kind: String,now: int) -> void:
 		if kind in ["GAMEPLAY_SNAPSHOT","COMPACT_GAMEPLAY_SNAPSHOT","GAMEPLAY_DELTA"]:
+			if last_ms>=0:
+				gaps.add(now,now-last_ms)
 			last_ms = now
 			stamps.append(now)
 			if stamps.size()>128:
@@ -70,5 +135,7 @@ class Stream:
 			stamps.pop_front()
 		var runtime: Dictionary = boundary.get_snapshot().get("port_runtime",{}) if boundary!=null else {}
 		var stats: Dictionary = runtime.get("delegate",runtime).get("peer_statistics",{}).get(peer,{})
-		return {"hz":stamps.size(),"age_ms":now-last_ms if last_ms>=0 else -1,
+		var age := now-last_ms if last_ms>=0 else -1
+		return {"hz":stamps.size(),"age_ms":age,
+			"gap_ms":maxi(int(gaps.read(now)),age) if age>=0 else -1,
 			"rtt_ms":int(stats.get("rtt_ms",-1))}

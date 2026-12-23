@@ -5,7 +5,7 @@ import time
 import psutil
 
 
-def exercise(game, command, capture, walk, look, trace):
+def exercise(game, command, capture, walk, look, trace, call):
     def meter():
         return command("b", "fps status")["details"]["server"]
 
@@ -99,6 +99,12 @@ def exercise(game, command, capture, walk, look, trace):
     assert loaded["steps_hz"] >= 45 and meter()["outside"]["steps_hz"] >= 45, loaded
     for region in "AB":
         assert loaded["links"][region]["hz"] > 0 and loaded["links"][region]["rtt_ms"] >= 0, loaded
+    for sample in (loaded, meter()):
+        motion = sample["movement"]
+        queue = motion["queue"]
+        assert queue["epoch"] == sample["epoch"] and 0 <= queue["pending"] <= queue["capacity"], sample
+        assert motion["ack_ms"] >= 0 and motion["correction_cm"] >= 0, sample
+        assert sample["links"][sample["region"]]["gap_ms"] > 0, sample
     capture("a", "cassette-stress")
     capture("b", "cassette-neighbor")
     start_walk = time.monotonic()
@@ -119,7 +125,28 @@ def exercise(game, command, capture, walk, look, trace):
         worker.resume()
     issue("clear")
     game.wait(lambda: all(blocks(r).get("count") == 0 for r in "AB"), "clear stress", 15)
-    trace.append({"loaded": loaded, "walk_seconds": elapsed})
+    # Contrast a stalled physics worker with a real pause of the input owner.
+    def local():
+        return command("a", "fps status")["details"]["server"]
+
+    baseline = local()["movement"]["stops"]
+    source.suspend()
+    try:
+        call("a", "movement.set", move_x=-.4, move_z=0, sprint=False, ttl_ms=1800,
+             look_yaw=0, look_pitch=0)
+        time.sleep(.65)
+        stall = local()
+        print("INPUT STALL", stall["movement"], stall["links"], flush=True)
+        assert stall["links"]["B"]["gap_ms"] >= 400, stall
+        assert stall["movement"]["waiting_ms"] >= 400 and stall["movement"]["capped"], stall
+        assert stall["movement"]["stops"] == baseline + 1, stall
+        assert meter()["movement"]["queue"]["epoch"] == meter()["epoch"]
+        capture("a", "input-stall")
+    finally:
+        source.resume()
+    game.wait(lambda: not local()["movement"]["capped"] and local()["links"]["B"]["hz"] >= 10,
+              "prediction resumed", 8)
+    trace.append({"loaded": loaded, "walk_seconds": elapsed, "stall": stall})
     for path in game.folder.glob("*/runtime.log"):
         log = path.read_text(errors="replace")
         for error in ("ERROR:", "REMOTE_SESSION_CHANGED_WITHOUT_EPOCH", "above the MTU"):

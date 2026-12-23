@@ -109,6 +109,7 @@ class Outside extends "res://scripts/runtime/networked_gameplay/m3/m3_graphical_
 	func _reset_extended_reconnect_replica_state() -> void:
 		meter.clear()
 		stream = EarthMeter.Stream.new()
+		_movement_monitor = EarthMeter.Movement.new()
 		super._reset_extended_reconnect_replica_state()
 
 	func _handle_message(payload: Dictionary) -> void:
@@ -134,7 +135,7 @@ class Outside extends "res://scripts/runtime/networked_gameplay/m3/m3_graphical_
 					main._accept_owner(payload, "A")
 			"EARTH_PERF":
 				sampled = Time.get_ticks_msec()
-				meter = {"fps":int(payload.fps),"peak_ms":int(payload.peak_ms),"steps_hz":int(payload.get("steps_hz",-1)),
+				meter = {"input_queue":payload.get("input_queue",{}),"fps":int(payload.fps),"peak_ms":int(payload.peak_ms),"steps_hz":int(payload.get("steps_hz",-1)),
 					"items":payload.get("items",{}),"active_bodies":int(payload.get("active_bodies",-1))}
 			"KART_FRAME","KART_BASE","KART_NOTE":
 				if _joined and main.exterior:
@@ -172,6 +173,7 @@ func _accept_owner(packet: Dictionary, source: String) -> void:
 	owner_epoch = int(packet.epoch)
 	exterior = source == "A"
 	var active = outside if exterior else self
+	active._movement_monitor = EarthMeter.Movement.new()
 	active._adopt_authoritative_input_sequence(int(packet.input))
 	active._input_history.clear()
 	active._pending_input_batch_dirty = false
@@ -417,6 +419,8 @@ func _reset_extended_reconnect_replica_state() -> void:
 	loose_stats.clear()
 	_earth_sample.clear()
 	_world_stream = EarthMeter.Stream.new()
+	if OS.has_environment("DWS_M3_PAIR_CLIENT"):
+		_movement_monitor = EarthMeter.Movement.new()
 	_tower_retry.clear()
 	_resource_mining_snapshot.clear()
 	_resource_snapshot_updates = 0
@@ -451,9 +455,11 @@ func setup(config: Dictionary) -> Dictionary:
 	var started := super.setup(config)
 	var port := int(OS.get_environment("DWS_M3_PAIR_CLIENT"))
 	if started.success and port > 0 and earth_mvp:
+		_movement_monitor = EarthMeter.Movement.new()
 		pair_token = Crypto.new().generate_random_bytes(16).hex_encode()
 		outside = Outside.new()
 		outside.main = self
+		outside._movement_monitor = EarthMeter.Movement.new()
 		outside.prediction_updated.connect(_outside_prediction)
 		replica_updated.connect(_region_view.bind(false))
 		outside.replica_updated.connect(_region_view.bind(true))
@@ -496,6 +502,12 @@ func earth_performance() -> Dictionary:
 		sample["region"] = "A" if exterior else "B"
 		sample["epoch"] = owner_epoch
 		sample["outside"] = outside.meter if now-outside.sampled < EarthMeter.STALE_MS else {}
+		var active = outside if exterior else self
+		var movement: Dictionary = active._movement_monitor.read(now)
+		var queue: Dictionary = (sample.outside if exterior else sample).get("input_queue",{})
+		if queue.get("epoch",-1)==owner_epoch:
+			movement["queue"] = queue
+		sample["movement"] = movement
 	return sample
 
 
@@ -516,7 +528,7 @@ func _handle_message(payload: Dictionary) -> void:
 		"EARTH_PERF":
 			if earth_soil!=null and _joined:
 				_sample_ms = Time.get_ticks_msec()
-				_earth_sample = {"fps":int(payload.fps),"peak_ms":int(payload.peak_ms),"steps_hz":int(payload.get("steps_hz",-1)),
+				_earth_sample = {"input_queue":payload.get("input_queue",{}),"fps":int(payload.fps),"peak_ms":int(payload.peak_ms),"steps_hz":int(payload.get("steps_hz",-1)),
 					"building_fps":int(payload.get("building_fps",-1)),
 					"building_peak_ms":int(payload.get("building_peak_ms",-1)),
 					"items":payload.get("items",{}),"local_active":int(payload.get("local_active",-1)),

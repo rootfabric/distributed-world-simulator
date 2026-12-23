@@ -19,6 +19,10 @@ var _meter := preload("earth_frame_meter.gd").new()
 var _meter_panel: Control
 var _rates := []
 var _links := []
+var _gaps: Label
+var _ack: Label
+var _queue: Label
+var _prediction: Label
 var _diagnosis: Label
 var _next_log := 0
 var _load_counts: Label
@@ -184,6 +188,10 @@ func _setup_meter() -> void:
 		_diagnosis = _line(stack,18)
 		for i in 2:
 			_links.append(_line(stack,17))
+		_gaps = _line(stack,17)
+		_ack = _line(stack,17)
+		_queue = _line(stack,17)
+		_prediction = _line(stack,17)
 	_load_counts = _line(stack,18)
 	_load_counts.visible = false
 	_physics = _line(stack,18)
@@ -207,16 +215,50 @@ func _rate(index: int,title: String,data: Dictionary,show_row := true) -> void:
 		row[i+1].add_theme_color_override("font_color",Color("ff9379") if low and value>=0 else normal)
 
 
+func _ms(value: int) -> String:
+	return str(value) if value>=0 else "—"
+
+
+func _draw_movement(motion: Dictionary,streams: Dictionary,here: String,other: String) -> void:
+	var queue: Dictionary = motion.get("queue",{})
+	var gap := int(streams.get(here,{}).get("gap_ms",-1))
+	var remote := int(streams.get(other,{}).get("gap_ms",-1))
+	_gaps.text = "Макс. интервал за 5 с   %s %s  ·  %s %s мс" % [here,_ms(gap),other,_ms(remote)]
+	var ack := int(motion.get("ack_ms",-1))
+	var wait_ms := int(motion.get("waiting_ms",0))
+	var peak := int(motion.get("ack_peak_ms",0))
+	_ack.text = "Ввод %s   подтверждение %s мс" % [here,_ms(ack)]
+	if wait_ms>maxi(peak,133):
+		_ack.text += "  ·  ждём %d мс" % wait_ms
+	elif peak>0:
+		_ack.text += "  ·  пик %d" % peak
+	_queue.text = "Очередь ввода   —" if queue.is_empty() else "Очередь ввода   %d/%d   ·   отказов %d" % [
+		queue.pending,queue.capacity,queue.full]
+	_prediction.text = "Пауз прогноза  %d  ·  поправка за 5 с  %.1f см" % [
+		motion.get("stops",0),motion.get("correction_cm",0.)]
+	var normal := Color("c2d2dd")
+	_gaps.add_theme_color_override("font_color",SAND if gap>133 else normal)
+	_ack.add_theme_color_override("font_color",SAND if maxi(wait_ms,ack)>133 else normal)
+	_queue.add_theme_color_override("font_color",SAND if queue.get("pending",0)>=16 else normal)
+	_prediction.add_theme_color_override("font_color",SAND if motion.get("capped",false) else normal)
+
+
 func _paired(server: Dictionary) -> void:
 	var here: String = server.get("region","B")
 	var other := "A" if here=="B" else "B"
 	var regions := {"A":server.get("outside",{}),"B":server}
 	var streams: Dictionary = server.get("links",{})
+	var motion: Dictionary = server.get("movement",{})
+	_draw_movement(motion,streams,here,other)
 	var warning := ""
 	if not regions[here].has("steps_hz"):
 		warning = "Нет замера M3 "+here
 	elif regions[here].steps_hz<45:
 		warning = "Замедлено движение на M3 "+here
+	elif motion.get("capped",false):
+		warning = "Пауза прогноза · ждём M3 "+here
+	elif motion.get("queue",{}).get("pending",0)>=16:
+		warning = "Растёт очередь ввода M3 "+here
 	elif _meter.sample.get("fps",60)<45:
 		warning = "Низкий FPS клиента"
 	elif streams.get(here,{}).get("age_ms",-1)<0:
@@ -285,7 +327,7 @@ func sample_performance(client) -> void:
 		if not _links.is_empty() and Time.get_ticks_msec()>=_next_log:
 			_next_log = Time.get_ticks_msec()+2000
 			print("[earth-fps] ",JSON.stringify({"client":_meter.sample,"region":server.get("region"),
-				"links":server.get("links"),"B":server.get("steps_hz"),
+				"movement":server.get("movement"),"links":server.get("links"),"B":server.get("steps_hz"),
 				"cubes_B":server.get("items",{}).get("solver",{}).get("steps_hz"),
 				"cubes_A":server.get("outside",{}).get("items",{}).get("solver",{}).get("steps_hz"),
 				"A":server.get("outside",{}).get("steps_hz")}))

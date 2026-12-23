@@ -103,6 +103,17 @@ var _earth_reset := preload("res://scripts/world/earth/earth_reset.gd").new()
 var _earth_meter := preload("res://scripts/world/earth/earth_frame_meter.gd").new()
 
 
+func _send_earth_meter(peer: String,data: Dictionary) -> void:
+	var sample := data.duplicate()
+	var actor: String = _peer_to_player[peer]
+	if earth_regions!=null and earth_regions.owns(actor) and _peer_input_buffers.has(peer):
+		var report: Dictionary = _peer_input_buffers[peer].get_report(_server_tick)
+		sample["input_queue"] = {"epoch":earth_regions.generations.get(actor,0),
+			"pending":report.pending,"capacity":FixedTickInputBuffer.MAX_PENDING_INPUTS,
+			"full":report.queue_full_rejected,"oldest_ticks":report.oldest_queue_age_ticks}
+	_send_on_channel(peer,"EARTH_PERF",sample,RealtimeChannelPolicy.TELEMETRY,"UNRELIABLE_SEQUENCED")
+
+
 func _process(delta: float) -> void:
 	if earth_regions != null:
 		earth_regions.poll()
@@ -113,7 +124,7 @@ func _process(delta: float) -> void:
 			exterior["items"] = earth_regions.items.stats()
 			exterior["active_bodies"] = int(Performance.get_monitor(Performance.PHYSICS_3D_ACTIVE_OBJECTS))
 			for peer in _peer_to_player:
-				_send_on_channel(peer,"EARTH_PERF",exterior,RealtimeChannelPolicy.TELEMETRY,"UNRELIABLE_SEQUENCED")
+				_send_earth_meter(peer,exterior)
 		return
 	if _earth_houses==null or not _earth_meter.tick(Time.get_ticks_usec(),_fixed_ticks_simulated) or _peer_to_player.is_empty():
 		return
@@ -130,7 +141,7 @@ func _process(delta: float) -> void:
 		sample.moving = link.meter.moving
 		sample.parked = link.meter.parked
 	for peer in _peer_to_player:
-		_send_on_channel(peer,"EARTH_PERF",sample,RealtimeChannelPolicy.TELEMETRY,"UNRELIABLE_SEQUENCED")
+		_send_earth_meter(peer,sample)
 
 
 func _teleport_reply(peer: String, serial: int, result: Dictionary) -> void:
