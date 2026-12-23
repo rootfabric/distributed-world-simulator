@@ -7,7 +7,12 @@ const MeshTools = preload("shell_mesh.gd")
 const PIVOT := Vector3(0.82,0.95,0)
 const Glass = preload("blender_glass.gd")
 const Lyra = preload("blender_body.gd")
+const B2 = preload("blender_b2.gd")
+var b2 := false
 var lyra := false
+var hit_faces := 0
+var local_bakes := 0
+var impact_label := ""
 var spec: Sedan
 var gates := {}
 var panels := {}
@@ -24,14 +29,15 @@ var replaying := false
 var tick_origin := 0
 
 
-func _init(count := 10000,heavy := false,custom := false) -> void:
-	lyra = custom
-	super(Sedan.new(false,count,heavy,Lyra if lyra else null))
+func _init(count := 10000,heavy := false,custom := false,triangles := false) -> void:
+	b2 = triangles
+	lyra = custom or triangles
+	super(Sedan.new(false,count,heavy,B2 if b2 else (Lyra if lyra else null)))
 	spec = model
 
 
 func body_hash() -> String:
-	return Lyra.asset_hash if lyra else ""
+	return B2.asset_hash if b2 else (Lyra.asset_hash if lyra else "")
 
 
 func _skin(id: int,p: Dictionary) -> Node3D:
@@ -47,7 +53,7 @@ func _skin(id: int,p: Dictionary) -> Node3D:
 		door.pose_changed.connect(_pose.bind(id))
 		skin.add_child(door)
 	elif spec.shells.has(id):
-		panels[id] = Lyra.shape(skin,p) if lyra else Coach.shape(skin,p,spec.shells[id])
+		panels[id] = B2.shape(skin,p) if b2 else (Lyra.shape(skin,p) if lyra else Coach.shape(skin,p,spec.shells[id]))
 		if spec.shells[id]=="wing":
 			var rim := BoxShape3D.new()
 			rim.size = Vector3(1.32,0.19,0.14)
@@ -215,6 +221,22 @@ func _loose(piece: RigidBody3D,id: int,base: Transform3D) -> void:
 
 
 func _panel_hit(id: int,h: Dictionary,ray: Vector3,joules: float,spread: float) -> void:
+	if b2:
+		var sheet: B2.Sheet = panels[id]
+		var before_kg := sheet.mass
+		var direction: Vector3 = skins[id].global_basis.inverse()*ray
+		var n := sheet.lost
+		if sheet.strike(h,direction,joules,spread<1):
+			_shed(id,before_kg-sheet.mass)
+			hit_faces += sheet.lost-n
+			local_bakes += sheet.updated
+			impact_label = "%s  •  %.1f мм  •  %d / %d участков"%[sheet.last,sheet.depth*1000,sheet.updated,sheet.tiles.size()]
+			last_hit = impact_label
+			if sheet.lost==sheet.live.size():
+				forms[id].disabled = true
+				if spec.owner[id]==0:
+					release(id)
+		return
 	var panel: BodySheet = panels[id]
 	var s := panel.sheet
 	var pose: Transform3D = skins[id].global_transform

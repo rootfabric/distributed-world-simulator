@@ -2,6 +2,8 @@ extends "ev_range.gd"
 const Sedan = preload("sedan_car.gd")
 const Session = preload("sedan_session.gd")
 @export var lyra := false
+@export var b2 := false
+const B2_FILE := "user://fabric_b2_v1.bin"
 const LYRA_FILE := "user://fabric_lyra_v1.bin"
 var rig: Sedan
 var session: Session
@@ -22,7 +24,7 @@ func _hud() -> void:
 	for i in 4:
 		var x := 24+390*i
 		_box(x,20,382,103)
-		_label(x+20,34,["ЛИРА   /   GT" if lyra else "S10   /   СЕДАН","БАТАРЕЯ   /   СЕТЬ","ДВЕРЬ   /   ПЕТЛИ","FABRIC   /   СБОРКА"][i],17,GOLD if i==0 else MINT)
+		_label(x+20,34,["B2   /   ЛИРА GT" if b2 else "ЛИРА   /   GT" if lyra else "S10   /   СЕДАН","БАТАРЕЯ   /   СЕТЬ","ДВЕРЬ   /   ПЕТЛИ","FABRIC   /   СБОРКА"][i],17,GOLD if i==0 else MINT)
 		gauges.append(_label(x+20,66,"",21,Color.WHITE))
 	_box(24,737,1552,149)
 	for i in 5:
@@ -58,13 +60,13 @@ func _replace(vehicle: Sedan,room: Session) -> void:
 	pitch = 0.195 if lyra else 0.255
 	distance = 8.35 if lyra else 8.6
 	_select(0)
-	message.text = "Tab выбирает дверь. Клавиша E открывает её. Для столкновения разгонитесь до ограждения."
+	message.text = "B2    •    1 — вмятина, 2–5 — пробитие. Стреляйте в капот, крышу и крылья." if b2 else "Tab выбирает дверь. Клавиша E открывает её. Для столкновения разгонитесь до ограждения."
 	_follow()
 	_readout()
 
 
 func reset() -> void:
-	var v := Sedan.new(count,heavy,lyra)
+	var v := Sedan.new(count,heavy,lyra,b2)
 	add_child(v)
 	_replace(v,Session.new(v))
 
@@ -109,7 +111,9 @@ func _readout() -> void:
 	info.text = "Tab   Выбор двери     G   Фары     U   Выгрузить ящик     X   Разрез     K J I O   Удар     •     %s     •     %.0f кг     •     Последний удар %.2f мс"%["Усиленная балка" if heavy else "Штатная балка",rig.main.mass,rig.last_us/1000.0]
 	if rig.delta_ids:
 		last_delta = session.delta()
-	status = JSON.stringify({"cells":count,"parts":m.parts.size(),"door":selected,"angle":door.joint.angle,
+	if b2:
+		info.text = "B2   •   Капот, крыша, крылья     /     Удалено граней  %d     /     Обновлено участков  %d     /     Последний удар  %.2f мс"%[rig.hit_faces,rig.local_bakes,rig.last_us/1000.0]
+	status = JSON.stringify({"lost_faces":rig.hit_faces,"tiles":rig.local_bakes,"cells":count,"parts":m.parts.size(),"door":selected,"angle":door.joint.angle,
 		"pins":door.hinges(),"holes":door.outer.sheet.lost,"wire":m.wire_ok,"watts":m.watts,"lights":m.lights,
 		"bodies":rig.bodies.size(),"parked":rig.parked,"visits":rig.visits,"speed":rig.speed(),"heat":rig.heat,
 		"hits":hits,"demo":demo,"x":rig.main.position.x,"impacts":rig.impact_count,"revision":session.revision,"crashes":rig.crash.count,"pending":rig.crash.pending.size(),"broken":m.graph.broken})
@@ -143,11 +147,11 @@ func _input(event: InputEvent) -> void:
 			heavy = not heavy
 			reset()
 		KEY_F5:
-			message.text = "Состояние записано" if session.save_file(LYRA_FILE if lyra else Session.FILE) else "Ошибка записи"
+			message.text = "Состояние записано" if session.save_file(B2_FILE if b2 else (LYRA_FILE if lyra else Session.FILE)) else "Ошибка записи"
 		KEY_F9:
-			var data := Session.read_file(LYRA_FILE if lyra else Session.FILE)
+			var data := Session.read_file(B2_FILE if b2 else (LYRA_FILE if lyra else Session.FILE))
 			if data:
-				var v := Sedan.new(data.count,data.heavy,lyra)
+				var v := Sedan.new(data.count,data.heavy,lyra,b2)
 				add_child(v)
 				var room := Session.new(v)
 				if room.restore(data):

@@ -134,6 +134,14 @@ func _apply(car: Node3D,job: Dictionary) -> void:
 		if car.lyra:
 			h.point = _nearest(door.outer.sheet,door.leaf.to_local(pose*point))
 		h.world = door.leaf.to_global(h.point)
+	elif car.b2 and car.panels.has(id):
+		var near: Dictionary = car.panels[id].nearest(point-p.center)
+		if not near:
+			return
+		h.point = near.point
+		h.triangle = near.triangle
+		h.world = car.skins[id].to_global(h.point)
+		dir = (dir+pose.basis*Vector3.UP*0.52).normalized()
 	elif car.panels.has(id):
 		var sheet = car.panels[id].sheet
 		var x := 54 if point.x>p.center.x else 10

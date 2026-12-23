@@ -93,10 +93,11 @@ func _readout() -> void:
 		return
 	var graph := model.graph
 	meter.text = "%s     •     %d деталей     •     %d / %d связей     •     %d тел     •     %.2f кг"%[
-		source.get_file(),graph.parts.size(),graph.bonds.size()-graph.broken,graph.bonds.size(),model.bodies.size(),model.total]
+		source.get_file(),graph.parts.size(),graph.bonds.size()-graph.broken,graph.bonds.size(),model.bodies.size(),model.total-model.shed]
 	info.text = "%.0f Дж     /     %s"%[ENERGY[power],selected]
 	for i in pins.size():
-		pins[i].visible = markers and graph.bonds[i].damage<1
+		if is_instance_valid(pins[i]):
+			pins[i].visible = markers and graph.bonds[i].damage<1
 	status = JSON.stringify({"parts":graph.parts.size(),"bodies":model.bodies.size(),"broken":graph.broken,
 		"selected":selected,"markers":markers,"energy":ENERGY[power]})
 
@@ -129,6 +130,8 @@ func _input(event: InputEvent) -> void:
 			var p: Dictionary = model.graph.parts[hit.id]
 			model.strike(hit,ENERGY[power])
 			selected = "%s   •   %s   •   %s   •   %.2f кг"%[p.name,p.grade.name,"%.2f мм"%p.mm if p.mm else "Объём",p.kg]
+			if p.get("cell") is Assembly.TriangleSheet:
+				selected += "    •    %s   %.1f мм    •    удалено %d граней"%[p.cell.last,p.cell.depth*1000,p.cell.lost]
 			_readout()
 	if event is InputEventMouseMotion and orbit:
 		yaw -= event.relative.x*.01
