@@ -1504,6 +1504,32 @@ func _initial_seam_state(player_id: String) -> Dictionary:
 		"last_transfer_id": "",
 	}
 
+# Only the private M3 link calls this after checking the transport binding
+# and owner generation. Identity, ownership, inventory and revisions remain
+# local. Use the same registry gate and SM1 transfer as ordinary movement.
+func project_earth_motion(actor: String, motion: Dictionary, activate: bool) -> bool:
+	var row := get_player(actor)
+	if not row.get("connected", false) or not product_mutation_allowed(actor):
+		return false
+	var remote := _active_authority(actor) == _secondary_authority_id
+	var changed := false
+	for field in ["position", "velocity", "orientation_yaw", "last_input_sequence"]:
+		if row[field] != motion[field]:
+			row[field] = motion[field]
+			changed = true
+	if changed:
+		row.state_revision += 1
+		var registry = _secondary._players if remote else _players
+		if not registry.upsert(row).get("success", false):
+			return false
+		if remote:
+			_secondary._revision += 1
+		note_product_seam_projection_change()
+	if activate:
+		return _maybe_cross(actor).get("success", false)
+	return true
+
+
 func bind_spatial_link(link) -> void:
 	bind_spatial_movement(link.movement("A"))
 	_secondary.bind_spatial_movement(link.movement("B"))

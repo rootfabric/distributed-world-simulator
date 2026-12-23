@@ -881,7 +881,11 @@ func _house_status(_args: Array[String]) -> Dictionary:
 	if _buildings == null:
 		return {"success":false, "error_code":"EARTH_HOUSES_NOT_READY"}
 	var client = m3_multiplayer_client_runtime
-	var report := {"pending_meshes":_buildings.towers.pending_count(),"buildings":_buildings.reports, "swing":_last_swing, "pitch":_body_pose.pitch,
+	var previews := 0
+	for frame in _buildings.towers.frames:
+		if frame.preview!=null and frame.preview.visible:
+			previews += 1
+	var report := {"previews":previews,"pending_meshes":_buildings.towers.pending_count(),"buildings":_buildings.reports, "swing":_last_swing, "pitch":_body_pose.pitch,
 		"reset":client.last_reset,"probe":client.probe_mode,"impact":client.probe_result,"rounds":_rounds.flying.size(),
 		"operator":_is_operator(),"first_probe":_first_probe.visible}
 	return {"success":true, "details":report, "output":JSON.stringify(report)}
