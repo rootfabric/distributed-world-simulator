@@ -1,0 +1,29 @@
+bef2ae838
+test_avatar_grip_graph   GRIP_GRAPH actions=16 failures=0
+test_earth_backpack   EARTH_BACKPACK failures=0
+test_earth_demolition   EARTH_DEMOLITION PASS
+test_earth_excavation   EARTH_EXCAVATION PASS
+test_earth_fabric_compiler   EARTH_FABRIC_COMPILER PASS
+test_earth_fabric_space   EARTH_FABRIC_SPACE PASS
+test_earth_grip_support   EARTH_GRIP height=-6.937 failures=0
+test_earth_impacts   EARTH_IMPACTS actions=24 failures=0
+test_earth_mvp_camera   EARTH_MVP_CAMERA PASS
+test_earth_mvp_terrain   EARTH_MVP_TERRAIN PASS
+test_earth_pick_wait   EARTH_PICK_WAIT PASS
+test_earth_pickaxe   EARTH_PICKAXE PASS
+test_earth_probe   EARTH_PROBE PASS
+test_earth_reset   EARTH_RESET PASS
+test_earth_shovel   EARTH_SHOVEL PASS
+test_earth_solids   EARTH_SOLIDS failures=0
+test_earth_station   EARTH_STATION failures=0
+test_earth_support   EARTH_SUPPORT PASS
+test_earth_world_motion   EARTH_WORLD_MOTION PASS
+
+441636e58
+test_earth_fabric_space   EARTH_FABRIC_SPACE PASS
+test_earth_hill   reload, replica, mass and gravity checked, failed=false
+test_earth_impacts   EARTH_IMPACTS actions=24 failures=0
+test_earth_pickaxe   EARTH_PICKAXE PASS
+test_earth_probe   EARTH_PROBE PASS
+test_earth_solids   EARTH_SOLIDS failures=0
+test_earth_station   EARTH_STATION failures=0

@@ -1,0 +1,27 @@
+server 7976
+M3 ready
+a 8028
+a joined
+b 29196
+b joined
+avatars and tools visible
+spawn
+[('region/user1/a', 0, {'x': -5.0, 'y': 0.0, 'z': 0.0}), ('region/user1/a', 0, {'x': 5.0, 'y': 0.0, 'z': 0.0})]
+mode -1
+mode 2
+shot 1
+{'actor': 'a', 'at': [-4.999999159679856, -7.16618037090444e-05, -1.0120064652783125], 'id': 1.0, 'joules': 43008.0, 'kind': 'impact', 'mode': 2.0, 'object_id': '', 'part': -1.0, 'server_sent_at_ms': 91618.0, 'site': -1.0, 'target': 'soil', 'type': 'EARTH_PROBE'}
+mode 3
+shot 2
+{'actor': 'a', 'at': [-4.999999145564683, -7.16618037035488e-05, -1.0290064652783069], 'id': 2.0, 'joules': 67600.0, 'kind': 'impact', 'mode': 3.0, 'object_id': '', 'part': -1.0, 'server_sent_at_ms': 92351.0, 'site': -1.0, 'target': 'soil', 'type': 'EARTH_PROBE'}
+mode 0
+mode 1
+mode 2
+shot 3
+{'actor': 'a', 'at': [-4.999994098390833, 0.8170807898147915, -7.88], 'id': 3.0, 'joules': 43008.0, 'kind': 'impact', 'mode': 2.0, 'object_id': '', 'part': 57.0, 'server_sent_at_ms': 97620.0, 'site': 0.0, 'target': 'house', 'type': 'EARTH_PROBE'}
+brick damage
+settled
+spectator
+mode 2
+mode -1
+EARTH_PROBE_PAIR PASS
