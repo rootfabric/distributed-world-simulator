@@ -221,17 +221,30 @@ func _advance(budget_us: int) -> void:
 				continue
 			WorkerThreadPool.wait_for_task_completion(builder.task)
 			builder.task = -1
-			_ready_patches.append_array(builder.jobs)
+			for job in builder.jobs:
+				if job.lod <= TALL:
+					_ready_patches.push_front(job)
+				else:
+					_ready_patches.append(job)
 			builder.jobs.clear()
-		if _queue.is_empty() or _ready_patches.size() >= BUILDERS * PATCHES_PER_TASK:
+		if _queue.is_empty():
 			continue
-		for i in mini(_queue.size(), PATCHES_PER_TASK):
+		# Nearby jobs include up to eight extra plants per tree. Split them
+		# across workers and leave headroom to bypass queued distant uploads.
+		var urgent: bool = _queue.back()[1] <= TALL
+		var limit := 4 if urgent else PATCHES_PER_TASK
+		var capacity := BUILDERS * PATCHES_PER_TASK
+		if _ready_patches.size() >= capacity and not urgent:
+			continue
+		var available := 2 * capacity - _scheduled.size()
+		for i in mini(_queue.size(), mini(limit, available)):
 			var request: Array = _queue.pop_back()
 			var key: Vector3i = request[0]
 			var id := Vector4i(key.x, key.y, key.z, request[1])
 			_scheduled[id] = true
 			builder.jobs.append({"id":id, "key":key, "lod":request[1], "groups":{}})
-		builder.task = WorkerThreadPool.add_task(builder.build)
+		if not builder.jobs.is_empty():
+			builder.task = WorkerThreadPool.add_task(builder.build)
 	while not _ready_patches.is_empty() and Time.get_ticks_usec() < end:
 		var job: Dictionary = _ready_patches.pop_front()
 		_scheduled.erase(job.id)
