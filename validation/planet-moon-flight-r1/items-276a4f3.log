@@ -1,0 +1,35 @@
+earth-pair-dfc1746a2a head=dbbbcf89c02aea476af8b323a88b13c35e2682a6 passed=False
+start [('a', 'earth', ['item/grip/crate/1', 'item/grip/lamp/1', 'item/grip/shovel/1'], 2.0), ('b', 'earth', ['item/grip/crate/1', 'item/grip/lamp/1', 'item/grip/shovel/1'], 2.0)]
+mooncam [('a', 'moon', ['item/grip/crate/1', 'item/grip/lamp/1', 'item/grip/shovel/1'], 2.0), ('b', 'earth', ['item/grip/crate/1', 'item/grip/lamp/1', 'item/grip/shovel/1'], 2.0)]
+onmoon [('a', 'moon', ['item/grip/crate/1', 'item/grip/lamp/1', 'item/grip/shovel/1'], 2.0), ('b', 'earth', ['item/grip/crate/1', 'item/grip/lamp/1', 'item/grip/shovel/1'], 2.0)]
+presence ('a', 'B', [])
+presence ('b', 'B', [])
+presence ('a', 'C', [])
+
+earth-pair-12e2a27988 head=276a4f338ed59e48573b88d2fa9c64fabd66d879 passed=True
+start [('a', 'earth', ['item/grip/crate/1', 'item/grip/lamp/1', 'item/grip/shovel/1'], 2.0), ('b', 'earth', ['item/grip/crate/1', 'item/grip/lamp/1', 'item/grip/shovel/1'], 2.0)]
+mooncam [('a', 'moon', [], 2.0), ('b', 'earth', ['item/grip/crate/1', 'item/grip/lamp/1', 'item/grip/shovel/1'], 2.0)]
+onmoon [('a', 'moon', [], 2.0), ('b', 'earth', ['item/grip/crate/1', 'item/grip/lamp/1', 'item/grip/shovel/1'], 2.0)]
+blocked player.interact ok=False
+blocked character.grip pickup shovel ok=False MOON_WORLD_ITEM_UNAVAILABLE
+earthcam [('a', 'earth', ['item/grip/crate/1', 'item/grip/lamp/1', 'item/grip/shovel/1'], 2.0), ('b', 'earth', ['item/grip/crate/1', 'item/grip/lamp/1', 'item/grip/shovel/1'], 2.0)]
+backmoon [('a', 'moon', [], 2.0), ('b', 'earth', ['item/grip/crate/1', 'item/grip/lamp/1', 'item/grip/shovel/1'], 2.0)]
+home [('a', 'earth', ['item/grip/crate/1', 'item/grip/lamp/1', 'item/grip/shovel/1'], 2.0), ('b', 'earth', ['item/grip/crate/1', 'item/grip/lamp/1', 'item/grip/shovel/1'], 2.0)]
+a pickup shovel
+both see a
+held shovel retained on Moon
+server blocked drop
+server blocked throw
+EARTH VISIBILITY LEAK False False
+presence ('a', 'B', [])
+presence ('b', 'B', [])
+presence ('a', 'C', [])
+presence ('a', 'B', [])
+presence ('a', 'B', ['item/grip/shovel/1'])
+presence ('a', 'C', ['item/grip/shovel/1'])
+
+item-test_earth_grip_support.log EARTH_GRIP height=-6.937 failures=0
+item-test_moon_items.log MOON ITEM ISOLATION failures=0
+item-test_moon_speed.log speed=299792458.0 time=1.25517049033166 crossings=1 arrival=(-16.0, 2.49999982630834, -6.0) failures=0
+item-test_v0_p1_world_items_containers.log V0-P1 canonical world items + containers: 67 assertions, 0 failures
+item-server.log M3 lunar pickup: MOON_WORLD_ITEM_UNAVAILABLE

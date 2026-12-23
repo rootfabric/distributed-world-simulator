@@ -26,6 +26,7 @@ const MAX_Y := int((HIGH.y * 2.0 - ORIGIN.y - 0.5) / FINE)
 const TITLES := ["Колонна","Консоль","Тонкий свод","Слои","Насыпь","Две опоры"]
 const CENTERS := [-16,-22,-28,-34,-40,-46]
 const NAMES := ["Подкопайте основание","Ударьте снизу","Проверьте прогиб","Вскройте жилу","Уплотните грунт","Снимайте по одной"]
+var lunar := false
 var gravity := 9.81
 var revision := 0
 var stock := 0
@@ -50,6 +51,21 @@ static func room(x: float) -> int:
 
 static func contains(p: Vector3) -> bool:
 	return PATCH.has_point(p)
+
+
+# Movement uses the same centres as the rigid hulls. Allow a trapped
+# character to step out when the pile settles over their previous position.
+func clearance(feet: Vector3) -> float:
+	var closest := 0.32
+	for b in blocks.values():
+		var pose: Transform3D = b.pose
+		if pose.origin.distance_squared_to(feet) > 16.0:
+			continue
+		for cell in b.cells:
+			var p: Vector3 = pose * (Vector3(cell)*FINE - b.center)
+			var dy := clampf(p.y-feet.y,0.26,1.52)
+			closest = minf(closest,p.distance_to(feet + Vector3.UP*dy))
+	return closest
 
 
 # Project each occupied cell separately so openings in a fractured assembly
@@ -136,6 +152,11 @@ func seed() -> void:
 						if foot <= 1 and absi(z) <= 1 and y <= 9:
 							id = Materials.ROCK
 					if not id.is_empty():
+						if lunar:
+							match id:
+								Materials.SOIL: id = Materials.LOOSE
+								Materials.COAL: id = Materials.HARD
+								Materials.IRON: id = Materials.BRECCIA
 						var q := Vector3i(CENTERS[i]*4+x,40+y,-68+z)
 						placed[q] = id
 						changes[q] = -0.125
@@ -171,6 +192,17 @@ func material_at(q: Vector3i) -> String:
 		return placed[q]
 	var p := ORIGIN + Vector3(q)*FINE
 	var depth := height_at(p.x,p.z)-p.y
+	if lunar:
+		# The open adits have a regolith bed of their own below the vault.
+		if p.y <= 0. and p.z >= -21.1 and absf(p.x-CENTERS[room(p.x)]) < 2.36:
+			depth = -p.y
+		if depth < .5:
+			return Materials.LOOSE
+		if depth < 1.75:
+			return Materials.HARD
+		if depth < 3.5 or (room(p.x) == 3 and p.y < 2.5):
+			return Materials.BRECCIA
+		return Materials.ROCK
 	if depth < 0.55:
 		return Materials.SNOW if p.y > 9.6 else Materials.SOIL
 	if room(p.x) == 3:

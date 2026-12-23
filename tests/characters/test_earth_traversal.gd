@@ -163,6 +163,12 @@ func _run() -> void:
 		var desired := app._range.to_global(Vector3(0.85,y,0.19))
 		var limited := app._range.to_local(app._range_eye(origin,desired,0.145))
 		check(limited.x > 0.49 and limited.x + 0.145 < 0.75,"lean and near plane")
+	# The lunar landing pad shares local coordinates with the Earth range.
+	app._m3_local_planar_position.x = App.MoonSite.X
+	var lunar_eye := app._range.to_global(Vector3(0.85,1.60,0))
+	var lunar_origin := app._range.to_global(Vector3(0.49,1.60,0))
+	check(app._range_eye(lunar_origin,lunar_eye,0.145) == lunar_eye,"ignore Earth walls on Moon")
+	app._m3_local_planar_position = Vector2.ZERO
 	var ledge := actor(0.01,0.4)
 	Movement.earth_walls[Vector2.ZERO] = [AABB(Vector3(-1,2.06,-1),Vector3(1,0.15,2))]
 	check(app._guard_body(ledge,actor(-0.2,0.4)) == ledge, "near plane below an overhang")
@@ -192,7 +198,14 @@ func _run() -> void:
 	state = advance(state,0.7,21)
 	state = advance(state,0,12)
 	check(state.position.x > -14.7 and state.position.y < 0.02,"descend voxel fold")
+	var lunar := App.Excavation.new()
+	var session := preload("res://scripts/world/earth/hill/hill_session.gd").new()
+	check(App.MoonSite.configure(session,lunar),"lunar soil")
+	Movement.moon_floor = lunar
+	var landing := advance(actor(App.MoonSite.X - 16,1.5,-6),0.7,6)
+	check(is_equal_approx(landing.velocity.y,-0.162) and landing.position.x > App.MoonSite.X - 15.7,"lunar walk and gravity")
 	check_opening()
+	Movement.moon_floor = null
 	Movement.earth_floor = null
 	app._range.station.free()
 	app._range.free()

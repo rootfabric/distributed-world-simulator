@@ -24,10 +24,13 @@ from .world import WEST, owner
 # One connected pair of bins around the outpost, a western approach and the
 # original SM1 secondary. SM1 hysteresis (10m out, 0m back) precedes partitioning.
 EAST = "6-1"
+MOON = "7-1"
 INITIAL = {"1-1": "A", OUTPOST: "A", "3-1": "A", EAST: "B"}
 
 
 def cell_for(actor):
+    if actor.get("body") == "moon":
+        return MOON
     require(actor["region"] in ("A", "B"), "UNBOUND_ACTOR")
     if actor["region"] == "B":
         return EAST
@@ -210,13 +213,16 @@ class Earth:
             self.counts["0-1"] = 1  # A keeps the western approach lease.
             self.counts[OUTPOST] -= 1
             pages = self.districts.bootstrap(self.directory)
-        for role in ("A", "B"):
+        if self.initial.get(MOON) == "C":
+            self.counts[MOON] = 1
+            self.counts[OUTPOST] -= 1
+        for role in sorted(set(self.initial.values())):
             self.workers[role] = self.spawn(role)
         for role, proc in self.workers.items():
             proc.wait()
             require(proc.build == self.build, "ENGINE_MISMATCH")
             counts = {k: self.counts[k] for k, r in self.initial.items() if r == role}
-            states.update(proc.request("seed", counts=counts, districts=pages if role == "A" else {})["cells"])
+            states.update(proc.request("seed", counts=counts, planet="moon" if MOON in counts else "earth", districts=pages if role == "A" else {})["cells"])
         return states
 
     def seed_world(self, states):

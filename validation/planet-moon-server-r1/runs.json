@@ -1,0 +1,672 @@
+[
+  {
+    "run": "earth-pair-971495c6bd",
+    "head": "d301dd0e860de1b269e09ddab51aef9bcc88aec9",
+    "passed": true,
+    "workers": {
+      "A": 1692,
+      "B": 8796,
+      "C": 20452
+    },
+    "movement": [
+      {
+        "actor": "a",
+        "role": "B",
+        "pid": 8796,
+        "key": "2-1",
+        "server_tick": 1660
+      },
+      {
+        "actor": "b",
+        "role": "B",
+        "pid": 8796,
+        "key": "2-1",
+        "server_tick": 3737
+      },
+      {
+        "actor": "a",
+        "role": "C",
+        "pid": 20452,
+        "key": "7-1",
+        "server_tick": 4444
+      },
+      {
+        "actor": "b",
+        "role": "C",
+        "pid": 20452,
+        "key": "7-1",
+        "server_tick": 4720
+      },
+      {
+        "actor": "a",
+        "role": "B",
+        "pid": 8796,
+        "key": "2-1",
+        "server_tick": 5017
+      }
+    ],
+    "observations": [
+      {
+        "player": "a",
+        "target": "moon 1",
+        "worker": "C",
+        "pose": {
+          "x": 23999984.0,
+          "y": 0.0049,
+          "z": -13.5
+        }
+      },
+      {
+        "player": "b",
+        "target": "moon 2",
+        "worker": "C",
+        "pose": {
+          "x": 23999978.0,
+          "y": 0.0049,
+          "z": -13.5
+        }
+      },
+      {
+        "lunar": {
+          "revision": 1,
+          "bodies": 0,
+          "mass": 0.0,
+          "cracks": 0,
+          "packed": 0,
+          "geometry": "b959c9d9748373402ddcfa27e2db282ecee82ddf156622003cb1f4751d567c25",
+          "body": "moon",
+          "last": {
+            "actor": "a",
+            "room": 1,
+            "notice": "Добыто Плотный реголит  0.656 м³  1246.9 кг\nДобыто Рыхлый реголит  1.031 м³  1546.9 кг",
+            "revision": 1
+          },
+          "accounts": {
+            "a/0": {
+              "matter/regolith-compacted": 42,
+              "matter/regolith-loose": 66
+            }
+          },
+          "gravity": 1.62
+        }
+      },
+      {
+        "player": "a",
+        "target": "earth",
+        "worker": "B",
+        "pose": {
+          "x": -4.999999999944172,
+          "y": 0.0,
+          "z": 2.075601584605735e-06
+        }
+      }
+    ],
+    "sha256": {
+      "trial.json": "b3b77bd66f69f566a523a14459f496049f19282c769feacd37d9d8f0884e55bb",
+      "spatial/events.jsonl": "e623e4747dff803aa51106c408065ab0c9805df519f1b300ca3d99037b5d3fef",
+      "a/runtime.log": "162668b6623177556e1d5a4ecbacfb4ed5b2e02d547185493f925bd108a9aecc",
+      "b/runtime.log": "65fb1bf112b43ce06a16237c8faa926f446eae27d4579bd92dd5f8728ea8138d",
+      "server/runtime.log": "c138118c65829a9660ae344fb57f460d0614062591a0517782cb1856e7c83958"
+    }
+  },
+  {
+    "run": "earth-pair-366bed0791",
+    "head": "d301dd0e860de1b269e09ddab51aef9bcc88aec9",
+    "passed": true,
+    "workers": {
+      "A": 25128,
+      "B": 8416,
+      "C": 30764
+    },
+    "movement": [
+      {
+        "actor": "a",
+        "role": "B",
+        "pid": 8416,
+        "key": "2-1",
+        "server_tick": 1948
+      },
+      {
+        "actor": "b",
+        "role": "B",
+        "pid": 8416,
+        "key": "2-1",
+        "server_tick": 3905
+      },
+      {
+        "actor": "a",
+        "role": "A",
+        "pid": 25128,
+        "key": "6-1",
+        "server_tick": 4516
+      },
+      {
+        "actor": "a",
+        "role": "B",
+        "pid": 8416,
+        "key": "2-1",
+        "server_tick": 4710
+      },
+      {
+        "actor": "a",
+        "role": "A",
+        "pid": 25128,
+        "key": "6-1",
+        "server_tick": 4876
+      },
+      {
+        "actor": "a",
+        "role": "B",
+        "pid": 8416,
+        "key": "2-1",
+        "server_tick": 5059
+      },
+      {
+        "actor": "b",
+        "role": "A",
+        "pid": 25128,
+        "key": "6-1",
+        "server_tick": 5365
+      },
+      {
+        "actor": "b",
+        "role": "B",
+        "pid": 8416,
+        "key": "2-1",
+        "server_tick": 5564
+      },
+      {
+        "actor": "b",
+        "role": "A",
+        "pid": 25128,
+        "key": "6-1",
+        "server_tick": 5736
+      },
+      {
+        "actor": "b",
+        "role": "B",
+        "pid": 8416,
+        "key": "2-1",
+        "server_tick": 5918
+      }
+    ],
+    "observations": [
+      {
+        "blocked": "a",
+        "target": [
+          -4.999987364877345,
+          -3.924969865367785,
+          -11.508176886386654
+        ],
+        "reply": {
+          "body": "earth",
+          "error": "TERRAIN",
+          "serial": 1.0,
+          "server_sent_at_ms": 96469.0,
+          "type": "EARTH_TELEPORT_RESULT"
+        },
+        "via": "F2"
+      },
+      {
+        "blocked": "a",
+        "target": [
+          18.000008471760975,
+          8.25001611888321,
+          -17.9999830094286
+        ],
+        "reply": {
+          "body": "earth",
+          "error": "WALL",
+          "serial": 2.0,
+          "server_sent_at_ms": 97437.0,
+          "type": "EARTH_TELEPORT_RESULT"
+        },
+        "via": "F2"
+      },
+      {
+        "teleport": "a",
+        "index": 1,
+        "via": "F2",
+        "target": [
+          -5.00002830057703,
+          5.081045999444648,
+          29.282651472952544
+        ],
+        "reply": {
+          "body": "earth",
+          "position": {
+            "x": -4.9999716992211045,
+            "y": 5.0810692477971315,
+            "z": 29.28297872556764
+          },
+          "region_id": "region/user1/b",
+          "serial": 3.0,
+          "server_sent_at_ms": 99228.0,
+          "type": "EARTH_TELEPORT_RESULT",
+          "worker": "A"
+        },
+        "region": "region/user1/b",
+        "local": {
+          "x": -4.9999716992211045,
+          "y": 0.0,
+          "z": 29.28297872556764
+        },
+        "remote": [
+          -4.9999716992211045,
+          29.28297872556764
+        ],
+        "observer": {
+          "x": 5.0,
+          "y": 0.0,
+          "z": 0.0
+        }
+      },
+      {
+        "teleport": "a",
+        "index": 2,
+        "via": "F2",
+        "target": [
+          -4.999980133546014,
+          3.3731291438152664,
+          6.970268972768018
+        ],
+        "reply": {
+          "body": "earth",
+          "position": {
+            "x": -4.99999156595868,
+            "y": 3.373005773872137,
+            "z": 6.969998386068195
+          },
+          "region_id": "region/user1/a",
+          "serial": 4.0,
+          "server_sent_at_ms": 102462.0,
+          "type": "EARTH_TELEPORT_RESULT",
+          "worker": "B"
+        },
+        "region": "region/user1/a",
+        "local": {
+          "x": -4.99999156595868,
+          "y": 0.0,
+          "z": 6.969998386068195
+        },
+        "remote": [
+          -4.99999156595868,
+          6.969998386068195
+        ],
+        "observer": {
+          "x": 5.0,
+          "y": 0.0,
+          "z": 0.0
+        }
+      },
+      {
+        "teleport": "a",
+        "index": 3,
+        "via": "console",
+        "target": [
+          -5.000025653804817,
+          5.081010156863002,
+          36.2526554174079
+        ],
+        "reply": {
+          "body": "earth",
+          "position": {
+            "x": -4.999965912085054,
+            "y": 5.081105091609061,
+            "z": 36.25297316700242
+          },
+          "region_id": "region/user1/b",
+          "serial": 5.0,
+          "server_sent_at_ms": 105230.0,
+          "type": "EARTH_TELEPORT_RESULT",
+          "worker": "A"
+        },
+        "region": "region/user1/b",
+        "local": {
+          "x": -4.999965912085054,
+          "y": 0.0,
+          "z": 36.25297316700242
+        },
+        "remote": [
+          -4.999965912085054,
+          36.25297316700242
+        ],
+        "observer": {
+          "x": 5.0,
+          "y": 0.0,
+          "z": 0.0
+        }
+      },
+      {
+        "teleport": "a",
+        "index": 4,
+        "via": "console",
+        "target": [
+          -4.999980133669278,
+          3.3731177080198207,
+          13.940267104128441
+        ],
+        "reply": {
+          "body": "earth",
+          "position": {
+            "x": -4.999985778701154,
+            "y": 3.3730172095820308,
+            "z": 13.939994696534804
+          },
+          "region_id": "region/user1/a",
+          "serial": 6.0,
+          "server_sent_at_ms": 108277.0,
+          "type": "EARTH_TELEPORT_RESULT",
+          "worker": "B"
+        },
+        "region": "region/user1/a",
+        "local": {
+          "x": -4.999985778701154,
+          "y": 0.0,
+          "z": 13.939994696534804
+        },
+        "remote": [
+          -4.999985778701154,
+          13.939994696534804
+        ],
+        "observer": {
+          "x": 5.0,
+          "y": 0.0,
+          "z": 0.0
+        }
+      },
+      {
+        "teleport": "b",
+        "index": 1,
+        "via": "F2",
+        "target": [
+          5.000028300478036,
+          5.08104599936864,
+          29.282651472872118
+        ],
+        "reply": {
+          "body": "earth",
+          "position": {
+            "x": 4.999971699342581,
+            "y": 5.0810692477971315,
+            "z": 29.28297872556764
+          },
+          "region_id": "region/user1/b",
+          "serial": 1.0,
+          "server_sent_at_ms": 113378.0,
+          "type": "EARTH_TELEPORT_RESULT",
+          "worker": "A"
+        },
+        "region": "region/user1/b",
+        "local": {
+          "x": 4.999971699342581,
+          "y": 0.0,
+          "z": 29.28297872556764
+        },
+        "remote": [
+          4.999971699342581,
+          29.28297872556764
+        ],
+        "observer": {
+          "x": -4.999985778701154,
+          "y": 0.0,
+          "z": 13.939994696534804
+        }
+      },
+      {
+        "teleport": "b",
+        "index": 2,
+        "via": "F2",
+        "target": [
+          4.999980133547222,
+          3.373129144193926,
+          6.970268973168686
+        ],
+        "reply": {
+          "body": "earth",
+          "position": {
+            "x": 4.999991566080157,
+            "y": 3.373005773872137,
+            "z": 6.969998386068195
+          },
+          "region_id": "region/user1/a",
+          "serial": 2.0,
+          "server_sent_at_ms": 116701.0,
+          "type": "EARTH_TELEPORT_RESULT",
+          "worker": "B"
+        },
+        "region": "region/user1/a",
+        "local": {
+          "x": 4.999991566080157,
+          "y": 0.0,
+          "z": 6.969998386068195
+        },
+        "remote": [
+          4.999991566080157,
+          6.969998386068195
+        ],
+        "observer": {
+          "x": -4.999985778701154,
+          "y": 0.0,
+          "z": 13.939994696534804
+        }
+      },
+      {
+        "teleport": "b",
+        "index": 3,
+        "via": "console",
+        "target": [
+          5.000025653725013,
+          5.081010156281042,
+          36.25265541679211
+        ],
+        "reply": {
+          "body": "earth",
+          "position": {
+            "x": 4.9999659124494835,
+            "y": 5.081105091609061,
+            "z": 36.25297316700242
+          },
+          "region_id": "region/user1/b",
+          "serial": 3.0,
+          "server_sent_at_ms": 119566.0,
+          "type": "EARTH_TELEPORT_RESULT",
+          "worker": "A"
+        },
+        "region": "region/user1/b",
+        "local": {
+          "x": 4.9999659124494835,
+          "y": 0.0,
+          "z": 36.25297316700242
+        },
+        "remote": [
+          4.9999659124494835,
+          36.25297316700242
+        ],
+        "observer": {
+          "x": -4.999985778701154,
+          "y": 0.0,
+          "z": 13.939994696534804
+        }
+      },
+      {
+        "teleport": "b",
+        "index": 4,
+        "via": "console",
+        "target": [
+          4.999980133750638,
+          3.3731177070993774,
+          13.9402671045104
+        ],
+        "reply": {
+          "body": "earth",
+          "position": {
+            "x": 4.999985778944107,
+            "y": 3.3730172095820308,
+            "z": 13.939994696534804
+          },
+          "region_id": "region/user1/a",
+          "serial": 4.0,
+          "server_sent_at_ms": 122602.0,
+          "type": "EARTH_TELEPORT_RESULT",
+          "worker": "B"
+        },
+        "region": "region/user1/a",
+        "local": {
+          "x": 4.999985778944107,
+          "y": 0.0,
+          "z": 13.939994696534804
+        },
+        "remote": [
+          4.999985778944107,
+          13.939994696534804
+        ],
+        "observer": {
+          "x": -4.999985778701154,
+          "y": 0.0,
+          "z": 13.939994696534804
+        }
+      }
+    ],
+    "sha256": {
+      "trial.json": "ebfc7e21255df56e9d811b8917ab140b3f238115bb1e5c804e879ac8cadc6554",
+      "spatial/events.jsonl": "727064d2a6e0075129d3d9c8fe33c0c376bee1269e9679b64ca7e85153eecb09",
+      "a/runtime.log": "4f04bc79e9eb7be51fdd4304e369cd935a2b69cb829f70ddc486f21fb14d94ce",
+      "b/runtime.log": "e393bf1345a4d0575e382ed912ab4d2855e3addd072a3ad140ae1816faed398d",
+      "server/runtime.log": "bf7fa79861b1645d3656e7876d91d9f7248f6b27c78b2cb6f7eadebefe2c7356"
+    }
+  },
+  {
+    "run": "earth-pair-d533d58074",
+    "head": "0ac44599401eabcda8b62252f9e532e7fa296e4f",
+    "passed": true,
+    "workers": {
+      "A": 25840,
+      "B": 28768,
+      "C": 17528
+    },
+    "movement": [
+      {
+        "actor": "a",
+        "role": "B",
+        "pid": 28768,
+        "key": "2-1",
+        "server_tick": 2206
+      },
+      {
+        "actor": "b",
+        "role": "B",
+        "pid": 28768,
+        "key": "2-1",
+        "server_tick": 4663
+      },
+      {
+        "actor": "a",
+        "role": "C",
+        "pid": 17528,
+        "key": "7-1",
+        "server_tick": 5525
+      },
+      {
+        "actor": "b",
+        "role": "C",
+        "pid": 17528,
+        "key": "7-1",
+        "server_tick": 5860
+      },
+      {
+        "actor": "a",
+        "role": "B",
+        "pid": 28768,
+        "key": "2-1",
+        "server_tick": 6192
+      }
+    ],
+    "observations": [
+      {
+        "player": "a",
+        "target": "moon",
+        "worker": "C",
+        "pose": {
+          "x": 23999984.0,
+          "y": 0.0,
+          "z": -6.0
+        }
+      },
+      {
+        "blocked": "drop",
+        "result": {
+          "operation_id": "operation/m4/a/item-drop/async/12712/93621/1080",
+          "status": "REJECTED",
+          "error_code": "MOON_WORLD_ITEM_UNAVAILABLE"
+        }
+      },
+      {
+        "blocked": "throw",
+        "result": {
+          "operation_id": "operation/m4/a/grip-throw/async/12712/93790/1085",
+          "status": "REJECTED",
+          "error_code": "MOON_WORLD_ITEM_UNAVAILABLE"
+        }
+      },
+      {
+        "player": "b",
+        "target": "moon 2",
+        "worker": "C",
+        "pose": {
+          "x": 23999978.0,
+          "y": 0.0049,
+          "z": -13.5
+        }
+      },
+      {
+        "lunar": {
+          "revision": 1,
+          "bodies": 0,
+          "mass": 0.0,
+          "cracks": 0,
+          "packed": 0,
+          "geometry": "eee8d24d68577e22fef275589bccee9331aefe8fe3f72df0213f8deb3eb3fa72",
+          "body": "moon",
+          "last": {
+            "actor": "a",
+            "room": 1,
+            "notice": "Добыто Плотный реголит  0.781 м³  1484.4 кг\nДобыто Рыхлый реголит  1.156 м³  1734.4 кг",
+            "revision": 1
+          },
+          "accounts": {
+            "a/0": {
+              "matter/regolith-compacted": 50,
+              "matter/regolith-loose": 74
+            }
+          },
+          "gravity": 1.62
+        }
+      },
+      {
+        "player": "a",
+        "target": "earth",
+        "worker": "B",
+        "pose": {
+          "x": -4.999999999944172,
+          "y": 0.0,
+          "z": 2.075601584605735e-06
+        }
+      }
+    ],
+    "sha256": {
+      "trial.json": "d1f945f0d4424dc4e8f20e60e8d3d689d54fefc0e7a540e48ba612f81496d7fa",
+      "spatial/events.jsonl": "6adcc0819e2dd8ee578d3da2e58864e38b11e23adeca3b92da8a4c6226a40bfe",
+      "a/runtime.log": "3c2fa1360f55886ca6490181a5f5e858682799247fe102befd877905fff41c5e",
+      "b/runtime.log": "c7883d18d2bcdec7cd59e0e245ce760755f1ceb5fcab0df7939c484928253e7d",
+      "server/runtime.log": "60944c5f9a88b530910ca0aaac86edf1529d00673bff2e0238234244ed3ed2ac",
+      "a/earth-return.png": "3c1748c6bfa82c0cf1f3d65351a1fd4fad86475603bdde93d6ee84b11720ddec",
+      "a/moon-chamber.png": "f79f13575c8b68054c22746a4bf7ad361a5e6a53af516419c8be47e21b2541b5",
+      "a/moon-dig.png": "2a69299655286163dc7693b97597ad332e1fbb4461eeb281b5038c0bd7b95a0c",
+      "a/moon-overview.png": "f82c80cf02504f83dad8973056fb61bd751a9427fb227f4009123e172d88358e",
+      "a/moon-pad.png": "3b68c78e5aee0f482bb0be84e4481ef9c5b571fa89e81424a9adff402b57c8a4",
+      "a/spawn.png": "59d38d35820dc2bb48b692ff270a1c07f00cecd4feeb31cf52721f3ffc7bc232",
+      "excavation.moon.hill-v1": "81036a25e16bf379782bb3b07f2157fff44dc895e7f661b899c6da4b04fce635"
+    }
+  }
+]

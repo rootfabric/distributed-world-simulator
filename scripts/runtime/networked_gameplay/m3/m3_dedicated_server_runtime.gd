@@ -43,6 +43,26 @@ var _spatial_link = null
 var _earth_houses = null
 var _earth_soil = null
 var _kart_server = null
+const MoonSite = preload("res://scripts/world/moon_range/site.gd")
+var _moon_soil = null
+var _moon_hill := preload("res://scripts/world/earth/hill/hill_session.gd").new()
+
+func _setup_moon(path: String) -> bool:
+	# Separate physics space prevents contacts between the two test ranges.
+	var space := SubViewport.new()
+	space.own_world_3d = true
+	space.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	add_child(space)
+	var parent := Node3D.new()
+	space.add_child(parent)
+	var ground := preload("res://scripts/world/earth/earth_terrain_collider.gd").new()
+	parent.add_child(ground)
+	ground.setup()
+	_moon_soil = preload("res://scripts/world/moon_range/terrain.gd").new()
+	_moon_soil.rebuilt.connect(func(changes): ground.rebuild(changes,_moon_soil.tiles))
+	_earth_houses.Movement.moon_floor = _moon_soil
+	return MoonSite.configure(_moon_hill,_moon_soil,parent,path+".moon")
+
 var _hill := preload("res://scripts/world/earth/hill/hill_session.gd").new()
 
 
@@ -52,25 +72,28 @@ func _hill_broadcast(frames: Array) -> void:
 			_send_dig(peer,packet)
 
 
-func _hill_players() -> Array:
+func _hill_players(lunar := false) -> Array:
 	var players := []
 	for player in _peer_to_player.values():
 		var current: Dictionary = _service.get_player(player)
 		if current.has("position"):
 			var p: Dictionary = current.position
-			players.append(_earth_soil.map.point(p.x,p.y,p.z))
+			if lunar == MoonSite.contains(p.x):
+				players.append(_moon_soil.map.point(p.x,p.y,p.z) if lunar else _earth_soil.map.point(p.x,p.y,p.z))
 	return players
 
 
 func _hill_action(actor: String, peer: String, row: Dictionary, pitch: float, serial: int, tool: String) -> bool:
-	var result := _hill.act(_earth_soil,actor,row,pitch,serial,tool,_hill_players())
+	var lunar := MoonSite.contains(row.position.x)
+	var session = _moon_hill if lunar else _hill
+	var result: Dictionary = session.act(_moon_soil if lunar else _earth_soil,actor,row,pitch,serial,tool,_hill_players(lunar))
 	if result.is_empty():
 		return false
 	if result.has("reject"):
 		_send(peer,"EARTH_DIG_MISS",{"reject":"HILL","notice":result.reject})
 		return true
 	print("[hill] ",result)
-	_hill_broadcast(_hill.frames())
+	_hill_broadcast(session.frames())
 	return true
 
 
@@ -121,13 +144,13 @@ func _prepare_teleports() -> void:
 		elif not _service.product_mutation_allowed(actor) or not _p1b_item_pending.is_empty() or not _outpost.pending.is_empty():
 			_teleport_reply(job.peer, job.serial, {"error":"BUSY"})
 			pending.erase(actor)
-		else:
+		elif job.body == "earth":
 			focuses.append(job.feet)
 	if focuses.is_empty():
 		return
 	for actor in _peer_to_player.values():
 		var row: Dictionary = _service.get_player(actor)
-		if not row.is_empty():
+		if not row.is_empty() and not MoonSite.contains(row.position.x):
 			focuses.append(_earth_soil.map.point(row.position.x,row.position.y,row.position.z))
 	_focus_soil(focuses)
 
@@ -144,10 +167,18 @@ func _finish_teleports() -> void:
 			var distance: float = _service.range_distance(result.position.x, result.position.z)
 			var region: String = _spatial_link.teleport.confirmed_region(
 				_service.get_product_seam_state(actor), distance, _service.RANGE_MARGIN)
-			if region.is_empty() or row.get("position") != result.position:
+			var confirmed: bool = row.get("position") == result.position
+			if not confirmed and job.body == "moon" and row.has("position"):
+				# The authority transfer round-trips geographic doubles through JSON.
+				# Compare in metres, never use a relative tolerance on tagged X.
+				var delta := Vector3(row.position.x-result.position.x,
+					row.position.y-result.position.y,row.position.z-result.position.z)
+				confirmed = delta.length() < .0001
+			if region.is_empty() or not confirmed:
 				result = {"error":"BUSY"}
 			else:
 				result["region_id"] = region
+				result["worker"] = "C" if job.body == "moon" else ("A" if region.ends_with("/b") else "B")
 		_teleport_reply(job.peer, job.serial, result)
 	pending.clear()
 
@@ -170,10 +201,16 @@ func _request_reset(peer: String, session: String, payload: Dictionary) -> void:
 		if _fatal_persistence_failure or not _service.product_mutation_allowed(actor) or not _p1b_item_pending.is_empty() or not _outpost.pending.is_empty():
 			error = "BUSY"
 		elif String(payload.scope).begins_with("hill"):
-			if not _hill.reset(_earth_soil,payload.scope,_hill_players()):
-				error = "OCCUPIED" if _hill.occupied else "STORE"
+			var lunar := MoonSite.contains(row.position.x)
+			var site = _moon_hill if lunar else _hill
+			if lunar and site.Reset.GRAVITY.has(payload.scope):
+				error = "DENIED"
+			elif not site.reset(_moon_soil if lunar else _earth_soil,payload.scope,_hill_players(lunar)):
+				error = "OCCUPIED" if site.occupied else "STORE"
 			else:
-				_hill_broadcast(_hill.frames())
+				_hill_broadcast(site.frames())
+		elif MoonSite.contains(row.position.x):
+			error = "DENIED"
 		elif not _earth_houses.reset_range(payload.scope):
 			error = "STORE"
 	if not error.is_empty():
@@ -183,7 +220,9 @@ func _request_reset(peer: String, session: String, payload: Dictionary) -> void:
 	# dig is delivered after this barrier, starting again with revision one.
 	for other in _peer_to_player:
 		if not String(payload.scope).begins_with("hill"):
-			_spatial_link.reset_actors[_peer_to_player[other]] = payload.scope
+			var target: Dictionary = _service.get_player(_peer_to_player[other])
+			if target.has("position") and not MoonSite.contains(target.position.x):
+				_spatial_link.reset_actors[_peer_to_player[other]] = payload.scope
 		_reset_result(other,{"scope":payload.scope,"serial":payload.serial})
 	print("[earth_reset] ",actor," ",payload.scope," ",payload.serial)
 
@@ -277,7 +316,9 @@ func _resume_picks() -> void:
 			continue
 		_waiting_picks.erase(peer)
 		var row: Dictionary = _service.get_player(request.actor)
-		if row.get("ownership_epoch") == request.epoch and row.get("orientation_yaw") == request.yaw:
+		# Only Earth swings can enter this queue. A transfer can preserve yaw and epoch.
+		if (row.get("ownership_epoch") == request.epoch and row.get("orientation_yaw") == request.yaw
+				and not MoonSite.contains(row.position.x)):
 			_earth_strike(peer,request.session,request.payload)
 
 
@@ -302,6 +343,16 @@ func _earth_strike(peer: String, session: String, payload: Dictionary) -> void:
 	if typeof(serial) not in [TYPE_INT, TYPE_FLOAT] or not is_finite(serial) or serial < 1 or serial > 2147483647 or serial != int(serial):
 		return
 	var tool = payload.get("tool", "")
+	if MoonSite.contains(row.position.x):
+		# On-site test tools. No Earth item is minted or consumed.
+		if tool in ["shovel","pickaxe","fill","ram"]:
+			if not _hill_action(actor,peer,row,pitch,int(serial),tool):
+				var stroke: Dictionary = _moon_soil.excavate(actor,row,pitch,int(serial),tool,_hill_players(true))
+				if stroke.has("reject"):
+					_send(peer,"EARTH_DIG_MISS",stroke)
+				elif not stroke.is_empty():
+					_hill_broadcast([stroke])
+		return
 	var sight = payload.get("sight",[])
 	if not preload("res://scripts/world/earth/earth_sight.gd").valid(sight):
 		return
@@ -404,6 +455,9 @@ func setup(config: Dictionary) -> Dictionary:
 			if not _hill.setup(_earth_soil,_earth_houses.objects,path):
 				stop()
 				return _failure("EARTH_HILL_STORE_INVALID")
+			if not _setup_moon(path):
+				stop()
+				return _failure("MOON_HILL_STORE_INVALID")
 			_spatial_link.teleport.objects = _earth_houses.objects
 			_earth_houses.probes.authorize = _authorize_round
 			_earth_houses.probes.commit_hit = _probe_contact
@@ -441,12 +495,13 @@ func _run_fixed_tick(server_tick: int) -> void:
 		var probes = _earth_houses.probes
 		if probes.mode >= 0:
 			var owner: Dictionary = _service.get_player(probes.ADMIN)
-			if not owner.get("connected",false) or owner.get("transport_session_id") != probes.session or not graph.earth_hand_ids(probes.ADMIN).is_empty():
+			if not owner.get("connected",false) or MoonSite.contains(owner.position.x) or owner.get("transport_session_id") != probes.session or not graph.earth_hand_ids(probes.ADMIN).is_empty():
 				probes.stow()
 	if not _waiting_picks.is_empty() and not _fatal_persistence_failure and not _spatial_link.failed:
 		_resume_picks()
 	if server_tick % 4 == 0 and _earth_houses != null:
 		_hill_broadcast(_hill.motion())
+		_hill_broadcast(_moon_hill.motion())
 	if _kart_server!=null:
 		_kart_server.advance(server_tick)
 	if server_tick % 6 == 0 and not _spatial_link.failed:
@@ -486,7 +541,10 @@ func _send_spatial_frame(server_tick: int) -> void:
 			"entity": row.player_entity_id, "session_epoch": row.ownership_epoch,
 		}
 		if OS.get_environment("DWS_EARTH_MVP") == "1":
-			focuses.append(_earth_soil.map.point(row.position.x,row.position.y,row.position.z))
+			if MoonSite.contains(row.position.x):
+				actors[logical_id]["body"] = "moon"
+			else:
+				focuses.append(_earth_soil.map.point(row.position.x,row.position.y,row.position.z))
 			actors[logical_id]["crossings"] = seam.get("crossings", 0)
 			if _p1b_item_pending.is_empty() and _outpost.pending.is_empty():
 				actors[logical_id]["carried"] = _service.get_canonical_item_graph_port().earth_carried_ids(logical_id)
@@ -735,6 +793,11 @@ func _publish_join_replica_extensions(peer_id: String) -> void:
 			_send_house_frame(peer_id, frame)
 		for packet in _earth_soil.join_frames():
 			_send_dig(peer_id, packet)
+		for packet in _moon_soil.join_frames():
+			_send_dig(peer_id,packet)
+		if _moon_hill.h.revision > 0:
+			for packet in _moon_hill.frames():
+				_send_dig(peer_id,packet)
 		if _hill.h.revision > 0:
 			for packet in _hill.frames():
 				_send_dig(peer_id,packet)
@@ -757,6 +820,15 @@ func _handle_item_command(peer_id: String, session_id: String, payload: Dictiona
 		var id := String(payload.get("operation_id", "")).strip_edges()
 		if _reject_construction_id_collision(peer_id, id, "ITEM_COMMAND"):
 			return
+		# WORLD poses, mounts and station containers are Earth-only.
+		# Personal inventory and lunar voxel stock remain available on C.
+		var kind := String(payload.get("command_type","")).strip_edges()
+		if _moon_soil != null and kind in ["item.drop","grip.throw","item.pickup",
+				"item.place","item.mount","item.detach","container.open"]:
+			var row: Dictionary = _service.get_player(_peer_to_player[peer_id])
+			if row.has("position") and MoonSite.contains(row.position.x):
+				_reject_uncommitted_command(peer_id,id,"ITEM_COMMAND","MOON_WORLD_ITEM_UNAVAILABLE")
+				return
 		if _spatial_link != null and OS.get_environment("DWS_EARTH_DISTRICTS") == "1" and payload.get("command_type") == "item.district":
 			_handle_district(peer_id, id, payload)
 			return

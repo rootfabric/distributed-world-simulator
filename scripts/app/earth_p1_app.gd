@@ -72,6 +72,10 @@ func _process(delta: float) -> void:
 	super._process(delta)
 	if _i2s_world_runtime == null or not is_instance_valid(_i2s_world_runtime):
 		return
+	_update_i2s_projection()
+
+
+func _update_i2s_projection() -> void:
 	# Earth updates render_origin in super._process(). Reproject afterwards so
 	# presentation follows the floating frame without mutating canonical state.
 	var refreshed: Dictionary = _i2s_world_runtime.refresh_spatial_projection()
@@ -119,8 +123,10 @@ func _ensure_i2s_runtime(runtime) -> Dictionary:
 	_i2s_world_runtime = CanonicalWorldItemRuntimeScript.new()
 	_i2s_world_runtime.name = "V0P1CanonicalWorldItems"
 	add_child(_i2s_world_runtime)
+	# The identity frame owns every Earth WORLD visual and its Area3D,
+	# including targets created by snapshots while viewing another body.
 	var setup_result: Dictionary = _i2s_world_runtime.setup(
-		self,
+		_i2s_world_runtime,
 		String(runtime.get_local_player_id()),
 		Callable(self, "_submit_i2s_command_async"),
 		_i2s_spatial_projector

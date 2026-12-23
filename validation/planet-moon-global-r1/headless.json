@@ -1,0 +1,20 @@
+{
+  "head": "32d507c3ffc8a92d684dd1a5d5a921e895ebc2ae",
+  "tests": {
+    "moon_global": {
+      "stdout": "62bd17d4c5b522d148414c2f3ea7569a9494224da89020c40386aa81a33e2e96",
+      "exit": 0,
+      "last": "GLOBAL MOON failures=0"
+    },
+    "moon_range": {
+      "stdout": "0fd9248d90e684ef033ff2a74912e630de4c5f5075084a50f721565079fa59a9",
+      "exit": 0,
+      "last": "MOON RANGE PASS"
+    },
+    "earth_hill": {
+      "stdout": "54dbf98b15f01ffe92a9834b96b07fc2ed272c2cf34a8f082c7402370c8fb8de",
+      "exit": 0,
+      "last": "reload, replica, mass and gravity checked, failed=false"
+    }
+  }
+}

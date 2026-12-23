@@ -12,6 +12,9 @@ const GOLD := "matter/gold-ore"
 const SILVER := "matter/silver-ore"
 # Linear albedo. Alpha controls surface treatment (soil 0, matte 0.5, mineral 1).
 # Declaration order is also the automatic backfill order.
+const LOOSE := "matter/regolith-loose"
+const HARD := "matter/regolith-compacted"
+const BRECCIA := "matter/fractured-basalt"
 const TYPES := {
 	SOIL: {"cohesion_pa": 10000, "yield_pa": 320000, "loose": true, "profile": "matter/regolith-loose",
 		"label": "Земля", "density_kg_m3": 1500, "tint": Color(0.31, 0.145, 0.061, 0)},
@@ -27,6 +30,12 @@ const TYPES := {
 		"label": "Серебряная руда", "density_kg_m3": 3300, "tint": Color(0.43, 0.69, 0.91, 1)},
 	GOLD: {"cohesion_pa": 95000, "hardness_pa": 3500000000.0, "mining_energy_j_kg": 340000.0,
 		"label": "Золотая руда", "density_kg_m3": 3100, "tint": Color(0.88, 0.56, 0.09, 1)},
+	LOOSE: {"cohesion_pa": 1000, "yield_pa": 180000, "loose": true, "profile": LOOSE,
+		"label":"Рыхлый реголит","density_kg_m3":1500,"tint":Color(.42,.41,.39,.5)},
+	HARD: {"cohesion_pa": 35000, "profile": HARD,
+		"label":"Плотный реголит","density_kg_m3":1900,"tint":Color(.26,.25,.24,.5)},
+	BRECCIA: {"cohesion_pa": 95000, "profile": BRECCIA,
+		"label":"Трещиноватый базальт","density_kg_m3":2400,"tint":Color(.16,.17,.18,.5)},
 }
 # Exposed seams on both sides of the gallery, continued into the hillside.
 # Each vein has a centre, dimensions in metres and a dip along X and Z.
@@ -74,7 +83,7 @@ static func excavation(counts: Dictionary, cell_volume: float, profiles: Diction
 			var specific: float = profile.mining_energy_j_kg
 			if packed:
 				hardness = packed_hardness(id, profiles)
-				specific = profiles.packed.mining_energy_j_kg if id == SOIL else specific * 1.5
+				specific = profiles.packed.mining_energy_j_kg if id in [SOIL,LOOSE] else specific * 1.5
 			var energy := mass_kg(id, count, cell_volume) * specific
 			var resistance := sqrt(hardness / TOOL_HARDNESS_PA)
 			work += energy
@@ -84,7 +93,7 @@ static func excavation(counts: Dictionary, cell_volume: float, profiles: Diction
 
 
 static func packed_hardness(id: String, profiles: Dictionary) -> float:
-	return profiles.packed.hardness_pa if id == SOIL else profiles[id].hardness_pa * 2.0
+	return profiles.packed.hardness_pa if id in [SOIL,LOOSE] else profiles[id].hardness_pa * 2.0
 
 
 static func bedrock(p: Vector3, noise: FastNoiseLite) -> String:

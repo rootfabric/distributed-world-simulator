@@ -41,6 +41,10 @@ static func offset(a: Dictionary,b: Dictionary) -> Vector2:
 
 
 static func distance(a: Dictionary,b: Dictionary) -> float:
+	# A lunar longitude can alias an Earth parking spot after wrapping.
+	const MoonSite = preload("res://scripts/world/moon_range/site.gd")
+	if MoonSite.contains(a.x) or MoonSite.contains(b.x):
+		return INF
 	return Map.direction(a.x,a.z).distance_to(Map.direction(b.x,b.z))*Map.SEA_R
 
 

@@ -77,7 +77,7 @@ func handle(req: Dictionary) -> Dictionary:
 	match req.op:
 		"seed":
 			for key in req.counts:
-				active[key] = Model.seed(key, int(req.counts[key]), {})
+				active[key] = Model.seed(key, int(req.counts[key]), {},req.get("planet","earth"))
 				generations[key] = 1
 			districts = req.get("districts", {})
 			for key in districts:

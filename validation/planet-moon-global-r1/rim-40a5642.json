@@ -1,0 +1,59 @@
+{
+  "head": "40a564275e410a6ca9114531aef530fc770ea126",
+  "saved": "earth-pair-c921c5f6d1",
+  "session": "earth-pair-3a6027aa6a",
+  "results": {
+    "local": {
+      "black": 2,
+      "approach": {
+        "frames": 194,
+        "median_ms": 16.701,
+        "p95_ms": 21.454,
+        "p99_ms": 35.418,
+        "peak_altitude_m": 500000.0,
+        "max_ms": 222.654,
+        "over_50_ms": 1
+      },
+      "distance": 4.6407032280621845
+    },
+    "meridian": {
+      "black": 2,
+      "approach": {
+        "frames": 193,
+        "median_ms": 16.664,
+        "p95_ms": 20.531,
+        "p99_ms": 22.611,
+        "peak_altitude_m": 7.999999999301508,
+        "max_ms": 24.78,
+        "over_50_ms": 0
+      },
+      "distance": 1258459.1575387113
+    },
+    "earth": {
+      "black": 2,
+      "approach": {
+        "frames": 183,
+        "median_ms": 16.694,
+        "p95_ms": 23.028000000000002,
+        "p99_ms": 65.266,
+        "peak_altitude_m": 12000.000000000233,
+        "max_ms": 65.776,
+        "over_50_ms": 4
+      },
+      "distance": 379311315.9692087
+    },
+    "return": {
+      "black": 2,
+      "approach": {
+        "frames": 194,
+        "median_ms": 16.643,
+        "p95_ms": 20.52,
+        "p99_ms": 22.406,
+        "peak_altitude_m": 3.9999999995343387,
+        "max_ms": 24.528000000000002,
+        "over_50_ms": 0
+      },
+      "distance": 4.6407032280621845
+    }
+  }
+}
