@@ -20,7 +20,8 @@ var net
 var active := true
 var selected := "cube"
 var turn := 0
-var fine := false
+const GRID_STEPS := [0,1,2,5,10,25,50]
+var grid_cm := 0
 var target := 0
 var preview := []
 var invalid := ""
@@ -61,7 +62,7 @@ func _ready() -> void:
 	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	overlay.add_child(center)
 	center.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
-	center.offset_top = -214
+	center.offset_top = -235
 	center.offset_bottom = -18
 	var panel := PanelContainer.new()
 	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -79,10 +80,33 @@ func _ready() -> void:
 	var keys := _label(stack,15,Color("ffda93"))
 	keys.text = "1  Пол     2  Стена     3  Вход     4  Окно     5  Крыша     6  Куб     7  Верстак     8  Стенд     9  Свет"
 	tips = _label(stack,15,Color("cae0e8"))
-	tips.text = "N  Конструктор     L  Заготовки     H  Выделить     K  Контур     Shift+K  С полом и крышей\nКолесо  Деталь     R  Поворот     G  Шаг     J  Стык     U  Сетка от детали     ЛКМ  Поставить     ПКМ  Убрать\nX  Снять узел     C  Копировать     Z  Отмена     B  Выйти"
+	tips.text = "N  Конструктор     L  Заготовки     H  Выделить     K  Контур     Shift+K  С полом и крышей\nPgUp/PgDn  X     Ins/Del  Y     Home/End  Z     Backspace  Сброс     G  Шаг     U  Сетка     J  Стык\nКолесо  Деталь     ЛКМ  Поставить     ПКМ  Убрать     X  Снять     C  Копия     Z  Отмена     B  Выйти\nCtrl+C  Постройка в редактор     Shift+C  Узел в редактор     B → Кирка  Испытать"
 	overlay.add_child(board)
 	board.spatial = true
 	board.action.connect(_editor_action)
+
+
+func _capture_editor(id: int,whole: bool) -> bool:
+	if pending!="" or board.visible or not active or id<=0 or model.get_part(id).is_empty():
+		_say("Наведите на установленную деталь мастерской")
+		return false
+	var ids := model.connected_ids(id) if whole else model.subtree(id).map(func(row):return row.id)
+	var pieces := model.capture(ids.map(func(n):return str(n)),last_feet)
+	if pieces.is_empty() or not Blueprint.fits(pieces):
+		_say("Подойдите ближе или выделите меньшую часть через H → N")
+		return false
+	marked.clear()
+	_open_editor(false)
+	board.spatial = true
+	board.replace(pieces)
+	board.message = "Копия · %d деталей. Исходная постройка останется на месте."%pieces.size()
+	return true
+
+
+func _turn(axis: int,steps: int) -> void:
+	if room_mode and axis!=1:
+		room_mode = false
+	turn = Parts.pose_id(Basis(Blueprint.Geo.UNITS[axis],steps*PI*.5)*Parts.rotation(turn))
 
 
 func _open_editor(shelf: bool) -> void:
@@ -91,7 +115,7 @@ func _open_editor(shelf: bool) -> void:
 	if not shelf and not marked.is_empty():
 		var tokens := marked.map(func(id):return str(id))
 		var pieces := model.capture(tokens,last_feet)
-		if pieces.is_empty():
+		if pieces.is_empty() or not Blueprint.fits(pieces):
 			board.message = "Нельзя выделить эту группу. Проверьте дальность и число деталей."
 		else:
 			board.replace(pieces)
@@ -225,6 +249,8 @@ func command(args: Array) -> Dictionary:
 		data["book"] = net.workshop_frame.book
 		data["held"] = net.workshop_frame.held
 		data["catalog"] = choices()
+		data["colors"] = Blueprint.COLORS
+		data["materials"] = Blueprint.Stock.IDS
 		data["plans"] = net.workshop_frame.get("plans",[])
 		data["editor"] = board.visible
 		if board.visible:
@@ -235,13 +261,30 @@ func command(args: Array) -> Dictionary:
 		data["reason"] = net.workshop_frame.note
 		data["preview"] = preview
 		data["target"] = target
+		data["grid_cm"] = grid_cm
+		data["orientation"] = Blueprint.Geo.POSES[turn]
 		data["buildings"] = model.surfaces.anchors()
 		data["blocked"] = invalid
 		return {"success":true,"details":data,"output":"Мастерская · %d деталей · версия %d"%[model.rows.size(),model.revision]}
+	if args.size()==2 and args[0]=="grid" and args[1].is_valid_int() and int(args[1]) in GRID_STEPS:
+		grid_cm = int(args[1])
+		_resample()
+		return {"success":true,"output":str(grid_cm)}
+	if args==["rotate","reset"]:
+		turn = 0
+		_resample()
+		return {"success":true,"output":"xy"}
+	if args.size()==3 and args[0]=="rotate" and args[1].to_lower() in ["x","y","z"] and args[2] in ["90","-90","180"]:
+		_turn("xyz".find(args[1].to_lower()),int(args[2])/90)
+		_resample()
+		return {"success":true,"output":Blueprint.Geo.POSES[turn]}
 	if args.size()>=2 and args[0]=="editor":
 		if board.waiting or not active:
 			return {"success":false,"error_code":"WORKSHOP_BUSY"}
-		if args.size()==2 and args[1] in ["open","library"]:
+		if args[1] in ["capture","node"] and (args.size()==2 or (args.size()==3 and args[2].is_valid_int())):
+			if not _capture_editor(target if args.size()==2 else int(args[2]),args[1]=="capture"):
+				return {"success":false,"error_code":"WORKSHOP_CAPTURE_REJECTED"}
+		elif args.size()==2 and args[1] in ["open","library"]:
 			_open_editor(args[1]=="library")
 		elif not board.visible or not board.agent_edit(args.slice(1)):
 			return {"success":false,"error_code":"WORKSHOP_EDITOR_REJECTED","output":board.message}
@@ -282,6 +325,9 @@ func input(event: InputEvent) -> bool:
 			return true
 		if not active:
 			return false
+		if key==KEY_C and (event.ctrl_pressed or event.shift_pressed):
+			_capture_editor(target,event.ctrl_pressed)
+			return true
 		match key:
 			KEY_N,KEY_L:
 				_open_editor(key==KEY_L)
@@ -298,7 +344,7 @@ func input(event: InputEvent) -> bool:
 				var row := model.get_part(target)
 				anchored = not row.is_empty()
 				grid_origin = Vector3(row.x,row.y,row.z) if anchored else Vector3.ZERO
-				grid_turn = row.t if anchored else 0
+				grid_turn = row.t if anchored and row.t<4 else 0
 				if model.surfaces.sites.has(target):
 					grid_origin = model.surfaces.sites[target].origin*100
 					anchored = true
@@ -309,8 +355,11 @@ func input(event: InputEvent) -> bool:
 					covered = event.shift_pressed
 				else:
 					_say("Сначала выберите секцию в библиотеке L")
-			KEY_R: turn = (turn+1)%4
-			KEY_G: fine = not fine
+			KEY_PAGEUP,KEY_PAGEDOWN: _turn(0,1 if key==KEY_PAGEUP else -1)
+			KEY_R,KEY_INSERT,KEY_DELETE: _turn(1,-1 if key==KEY_DELETE else 1)
+			KEY_HOME,KEY_END: _turn(2,1 if key==KEY_HOME else -1)
+			KEY_BACKSPACE: turn = 0
+			KEY_G: grid_cm = GRID_STEPS[posmod(GRID_STEPS.find(grid_cm)+(-1 if event.shift_pressed else 1),GRID_STEPS.size())]
 			KEY_X,KEY_C: command(["take" if key==KEY_X else "copy",str(target)])
 			KEY_Z: command(["undo"])
 			_:
@@ -338,36 +387,13 @@ func input(event: InputEvent) -> bool:
 	return true
 
 
-func ray(origin: Vector3, direction: Vector3) -> Dictionary:
-	var at := origin+direction*Model.REACH
-	var normal := Vector3.UP
-	var id := 0
-	var face := AABB()
-	if direction.y<-.001:
-		at = origin+direction*minf(Model.REACH,-origin.y/direction.y)
-	for key in model.shapes:
-		for i in model.shapes[key].size():
-			var box: AABB = model.shapes[key][i]
-			var hit = box.intersects_ray(origin,direction)
-			if hit==null or origin.distance_squared_to(hit)>=origin.distance_squared_to(at)+.000001:
-				continue
-			var row := model.get_part(key)
-			if row.get("k")=="section" and row.pieces[i][0] in Catalog.NAMES:
-				var piece: Array = row.pieces[i]
-				hit = Catalog.hit(piece[0],box,Parts.rotation(row.t)*Blueprint.Geo.orientation(piece),origin,direction)
-			if hit==null or origin.distance_squared_to(hit)>=origin.distance_squared_to(at)+.000001:
-				continue
-			at = hit
-			id = key
-			face = box
-			var local := (at-box.get_center())/box.size
-			var axis := local.abs().max_axis_index()
-			normal = Vector3.ZERO
-			normal[axis] = signf(local[axis])
-	var support := model.surfaces.ray(origin,at)
-	if not support.is_empty():
-		return support
-	return {"at":at,"normal":normal,"id":id,"face":face}
+func ray(origin: Vector3,direction: Vector3) -> Dictionary:
+	return model.ray(origin,direction)
+
+
+static func _axis_label(vector: Vector3) -> String:
+	var axis := vector.abs().max_axis_index()
+	return ("+" if vector[axis]>0 else "−")+"XYZ"[axis]
 
 
 func aim(camera: Camera3D, feet: Vector3) -> void:
@@ -387,16 +413,14 @@ func aim(camera: Camera3D, feet: Vector3) -> void:
 	snap_label = "Сетка детали" if anchored else "Сетка"
 	if kind=="section" and not seam:
 		snap_label += " без стыка"
-	var ground_tile: bool = base.get("k")=="floor" and base.parent==0
+	var ground_tile: bool = base.get("k")=="floor" and base.parent==0 and base.t<4
 	if ground_tile:
 		normal = Vector3.UP
 	var parent := target
 	var angle := turn
-	var step := 5 if fine else 25
-	if kind in ["floor","roof"]:
-		step = 5 if fine else 200
-	elif kind in Parts.PANELS and not fine:
-		step = 100
+	var step := grid_cm
+	if not step:
+		step = 200 if kind in ["floor","roof"] else (100 if kind in Parts.PANELS else 25)
 	var point := Vector3(snappedi(roundi(at.x*100),step),0,snappedi(roundi(at.z*100),step))
 	if anchored:
 		point = Snap.grid(at,grid_origin,grid_turn,step)
@@ -404,19 +428,20 @@ func aim(camera: Camera3D, feet: Vector3) -> void:
 	elif step==200:
 		point.z = snappedi(roundi(at.z*100)+100,200)-100
 	if room:
+		angle = turn if turn<4 else 0
 		parent = 0
 		snap_label = "Комната 2 × 2" if covered else "Контур 2 × 2"
-	elif kind=="section" and seam and base.get("k")=="section" and normal.y==0 and base.parent==0 and base.get("title")==template[0].title and base.pieces==template[0].pieces:
+	elif kind=="section" and seam and base.get("k")=="section" and normal.y==0 and turn<4 and base.t<4 and base.parent==0 and base.get("title")==template[0].title and base.pieces==template[0].pieces:
 		point = Snap.join(base,template[0],at,angle)
 		parent = base.parent
 		snap_label = "Стык" if angle%2==base.t%2 else "Угол"
-	elif target!=0 and not ground_tile and (target<0 or normal.y<=0 or base.k=="floor" or kind in ["floor","roof"]):
+	elif target!=0 and not ground_tile and (target<0 or angle>=4 or normal.y<=0 or base.k=="floor" or kind in ["floor","roof"]):
 		var supports: Array = model.surfaces.sites[target].boxes if target<0 else model.shapes[target]
-		step = 1 if fine else 5
+		step = grid_cm if grid_cm else 5
 		if normal.y==0:
 			var facing := [Vector3.BACK,Vector3.RIGHT,Vector3.FORWARD,Vector3.LEFT].find(normal)
-			var initial: int = 0 if template.is_empty() else template[0].t
-			angle = posmod(facing+turn-initial,4)
+			var initial: int = 0 if template.is_empty() or template[0].t>=4 else template[0].t
+			angle = Parts.pose_id(Parts.rotation(facing)*Parts.rotation(turn)*Parts.rotation(initial).transposed())
 		var root: Dictionary = Model.expand({"k":selected,"x":0,"y":0,"z":0,"t":angle,"parent":target},model.serial,template)[0]
 		point = Snap.mount(root,at,normal,hit.face,supports,grid_origin if anchored else Vector3.ZERO,step)
 		snap_label = "Стена" if normal.y==0 else ("Потолок" if normal.y<0 else "Опора")
@@ -436,12 +461,18 @@ func aim(camera: Camera3D, feet: Vector3) -> void:
 			sample.merge({"x":0,"y":0,"z":0,"t":angle},true)
 			point = Snap.features(point,hit.face,Parts.envelope(sample),normal,step*.55)
 			snap_label = "Грань"
-		if not fine and base.k in ["cube","block","pillar","board"]:
+		if not grid_cm and base.k in ["cube","block","pillar","board"]:
 			point.x = base.x
 			point.z = base.z
 	else:
 		parent = 0
 	var spec := {"x":int(point.x),"y":int(point.y),"z":int(point.z),"t":angle,"parent":parent,"k":selected}
+	if parent==0 and angle>=4 and kind!="roof":
+		var sample: Dictionary = Model.expand(spec,model.serial,template)[0]
+		var bounds := Parts.envelope(sample)
+		spec.x -= roundi(bounds.get_center().x*100)-int(point.x)
+		spec.z -= roundi(bounds.get_center().z*100)-int(point.z)
+		spec.y -= roundi(bounds.position.y*100)
 	var group := Blueprint.perimeter(spec,template[0],model.serial,2,2,covered) if room else Model.expand(spec,model.serial,template,selected=="held")
 	invalid = model.check(group,feet,[feet])
 	if hit.get("tilted",false):
@@ -450,7 +481,7 @@ func aim(camera: Camera3D, feet: Vector3) -> void:
 		invalid = "Нужна ширина 200 см. K — только контур"
 	if target==0 and at.y>.02:
 		invalid = "Наведите на площадку"
-	preview = ["put",selected,str(spec.x),str(spec.y),str(spec.z),str(angle),str(parent)]
+	preview = ["put",selected,str(spec.x),str(spec.y),str(spec.z),Parts.turn_token(angle),str(parent)]
 	if room:
 		preview = ["cabin" if covered else "room",str(spec.x),str(spec.z),str(angle),"2","2"]
 	var key := [preview,invalid]
@@ -465,7 +496,7 @@ func aim(camera: Camera3D, feet: Vector3) -> void:
 	var description: String = Parts.LABELS.get(selected,"Чертёж" if selected=="copy" else "Снятый узел")
 	if kind=="section":
 		description = template[0].title
-	title.text = "МАСТЕРСКАЯ     /     %s     ·     %d°     ·     %s  %d см     ·     %d из %d"%[description,angle*90,snap_label,step,model.rows.size(),Model.LIMIT]
+	title.text = "МАСТЕРСКАЯ     /     %s     ·     %s     ·     %s  %d см     ·     %d из %d"%[description,("%d°"%(angle*90) if angle<4 else "Верх "+_axis_label(Parts.rotation(angle).y)+" · Фасад "+_axis_label(Parts.rotation(angle).z)),snap_label,step,model.rows.size(),Model.LIMIT]
 	var focus := "Площадка" if base.is_empty() else "%s  №%d"%[Parts.LABELS.get(base.k,base.get("title","Секция")),target]
 	if target<0:
 		focus = model.surfaces.sites[target].title

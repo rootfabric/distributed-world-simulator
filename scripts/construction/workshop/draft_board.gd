@@ -19,7 +19,8 @@ const GUIDES := [
 	["panel",0,200,0,200,50,20,"paint",""]
 ]
 const FIELDS := ["Слева","Снизу","В глубину","Ширина","Высота","Толщина"]
-const FINISHES := ["Краска","Бирюза","Дерево","Каркас","Сигнал","Цинк","Дуб","Настил","Линза","Резина","Заряд"]
+const FINISHES := ["Краска","Бирюза","Дерево","Каркас","Сигнал","Цинк","Дуб","Настил","Линза","Резина","Заряд",
+	"Белый","Чёрный","Алый","Апельсин","Лимон","Лайм","Хвоя","Небо","Синий","Индиго","Фиолетовый","Роза","Песок"]
 const BATTERY := [
 	["box",0,0,0,60,5,30,"rubber","base"],
 	["box",2,5,2,56,32,26,"trim","case"],
@@ -38,6 +39,7 @@ var marked := []
 var history := []
 var part_kind := 0
 var finish := 0
+var stock := "sheet"
 var step := 25
 var thickness := 20
 var title := "Секция 1"
@@ -125,7 +127,7 @@ func insert(value: Array) -> void:
 	var result := pieces.duplicate(true)
 	for p in value.duplicate(true):
 		p[1] += offset
-		p[8] = "n%d_" % group_id + p[8]
+		p[8] = ("n%d_" % group_id + p[8]).left(24)
 		result.append(p)
 	replace(result)
 
@@ -216,17 +218,23 @@ func _draw_draft() -> void:
 	else:
 		for i in Plan.SHAPES.size():
 			_button(Rect2(30,153+i*53,250,47),("+  " if spatial else "")+Plan.TITLES[i],"kind:"+str(i),not spatial and part_kind==i)
-	_label(Vector2(32,453),"ОТДЕЛКА   ·   "+FINISHES[finish],19,SUB)
+	_label(Vector2(32,438),"ЦВЕТ   ·   "+FINISHES[finish],19,SUB)
 	for i in Plan.COLORS.size():
-		var r := Rect2(31+(i%4)*64,469+floori(i/4.0)*43,54,33)
+		var r := Rect2(33+(i%6)*42,451+floori(i/6.0)*31,33,22)
 		buttons.append([r,"color:"+str(i)])
 		draw_rect(r,Color(Parts.PALETTE[Plan.COLORS[i]]))
 		if finish==i:
 			draw_rect(r.grow(4),MINT,false,3)
-	_button(Rect2(30,602,250,45),"Окно по шагам","guide",guide)
-	_button(Rect2(30,652,250,45),"Аккумулятор","battery")
-	_button(Rect2(30,702,250,45),"Чистый лист","new")
-	_button(Rect2(30,752,250,45),"Отменить","undo")
+	var current := Plan.Stock.of(pieces[chosen]) if chosen>=0 else stock
+	var law = Plan.Stock.profile(current)
+	_label(Vector2(32,596),"МАТЕРИАЛ",19,SUB)
+	for i in Plan.Stock.IDS.size():
+		_button(Rect2(30+(i%3)*85,606+floori(i/3.0)*40,81,36),Plan.Stock.TITLES[i],"stock:"+str(i),Plan.Stock.IDS[i]==current)
+	_label(Vector2(32,703),"Смятие %d · Разрыв %d Дж/кг"%[law.dent,law.tear],16,GOLD,249)
+	_button(Rect2(30,715,110,39),"Окно","guide",guide)
+	_button(Rect2(145,715,135,39),"Аккумулятор","battery")
+	_button(Rect2(30,760,110,39),"Очистить","new")
+	_button(Rect2(145,760,135,39),"Отменить","undo")
 	if spatial:
 		space.draw(self)
 		_button(Rect2(1090,755,180,44),"Шаг %d см"%step,"pitch")
@@ -255,10 +263,10 @@ func _draw_elevation() -> void:
 	draw_rect(AREA,Color("0b1c28"))
 	var px := pixels()
 	var pitch := maxi(5,step)
-	for x in range(0,mini(600,floori(700/px))+1,pitch):
+	for x in range(0,mini(Plan.EXTENT,floori(700/px))+1,pitch):
 		var a := base()+Vector2(x*px,0)
 		draw_line(a,a-Vector2(0,500),Color("345467") if x%50==0 else WELL,1.0)
-	for y in range(0,mini(600,floori(500/px))+1,pitch):
+	for y in range(0,mini(Plan.EXTENT,floori(500/px))+1,pitch):
 		var a := base()-Vector2(0,y*px)
 		draw_line(a,a+Vector2(700,0),Color("345467") if y%50==0 else WELL,1.0)
 	for i in pieces.size():
@@ -336,7 +344,10 @@ func add_piece(p: Array) -> void:
 		return
 	remember()
 	chosen = pieces.size()
-	pieces.append(p.duplicate())
+	var fresh_piece := p.duplicate()
+	if not guide and p.size()<11:
+		Plan.Stock.assign(fresh_piece,stock)
+	pieces.append(fresh_piece)
 	finish = Plan.COLORS.find(p[7])
 	marked.clear()
 	if guide and pieces.size()==4:
@@ -355,7 +366,7 @@ func _remove() -> void:
 
 
 func _set_value(i: int,value: int) -> void:
-	value = clampi(value,0 if i<4 else 1,600)
+	value = clampi(value,0 if i<4 else 1,Plan.EXTENT)
 	if i==6:
 		thickness = maxi(value,1)
 	if chosen>=0:
@@ -469,7 +480,14 @@ func click(key: String) -> void:
 			finish = i
 			if chosen>=0:
 				remember()
-				pieces[chosen][7] = Plan.COLORS[i]
+				var p: Array = pieces[chosen]
+				Plan.Stock.assign(p,Plan.Stock.of(p))
+				p[7] = Plan.COLORS[i]
+		"stock":
+			stock = Plan.Stock.IDS[i]
+			if chosen>=0:
+				remember()
+				Plan.Stock.assign(pieces[chosen],stock)
 		"plus","minus":
 			if chosen>=0 or i==6:
 				var v: int = pieces[chosen][i] if chosen>=0 else thickness
@@ -516,6 +534,7 @@ func duplicate_part() -> void:
 	if chosen<0:
 		return
 	var copy: Array = pieces[chosen].duplicate()
+	Plan.Stock.assign(copy,Plan.Stock.of(copy))
 	copy[1] += copy[4]
 	add_piece(copy)
 	space.frame(pieces)
@@ -547,6 +566,12 @@ func agent_edit(args: Array) -> bool:
 	if not space.original.is_empty() or dragging:
 		return false
 	var op: String = args[0]
+	if args.size()==2 and op in ["color","material"] and not shelf:
+		var index := Plan.COLORS.find(args[1]) if op=="color" else Plan.Stock.IDS.find(args[1])
+		if index<0:
+			return false
+		click(("color:" if op=="color" else "stock:")+str(index))
+		return true
 	if args.size()==2 and op=="mesh" and args[1] in Plan.Catalog.NAMES and not shelf:
 		click("mesh:"+str(Plan.Catalog.NAMES.find(args[1])))
 		return true
@@ -576,7 +601,7 @@ func agent_edit(args: Array) -> bool:
 		return false
 	var axis := ["X","Y","Z"].find(args[1].to_upper())
 	var n := int(args[2])
-	if axis<0 or n < -600 or n>600 or (op=="size" and n<1) or (op=="rotate" and n%90!=0):
+	if axis<0 or n < -Plan.EXTENT or n>Plan.EXTENT or (op=="size" and n<1) or (op=="rotate" and n%90!=0):
 		return false
 	space.begin(self,"scale" if op=="size" else op,axis,false)
 	space.numeric = str(n)

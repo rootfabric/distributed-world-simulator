@@ -1,15 +1,17 @@
 extends RefCounted
 
 # Coordinates are integer centimetres from the lower left rear of a design.
-# [shape, left, bottom, back, width, height, depth, finish, group, optional signed axes]
+# [shape, left, bottom, back, width, height, depth, finish, group, optional signed axes, optional stock]
+const Stock = preload("stock.gd")
 const Geo = preload("design_geometry.gd")
 const Catalog = preload("mesh_catalog.gd")
-const LIMIT := 32
+const LIMIT := 128
 const LIBRARY_SIZE := 16
-const EXTENT := 600
+const EXTENT := Geo.EXTENT
 const SHAPES := ["box","beam","panel","cylinder","wedge"]
 const TITLES := ["Блок","Балка","Панель","Цилиндр","Клин"]
-const COLORS := ["paint","trim","timber","frame","safety","zinc","oak","deck","lens","rubber","charge"]
+const COLORS := ["paint","trim","timber","frame","safety","zinc","oak","deck","lens","rubber","charge",
+	"white","black","scarlet","orange","lemon","lime","forest","sky","blue","navy","violet","rose","sand"]
 const Utils = preload("res://scripts/network/contracts/network_contract_utils.gd")
 
 
@@ -30,7 +32,7 @@ static func decode(token: String) -> Array:
 	var values := Array(token.split(","))
 	if values.size()==8:
 		values.append("")
-	if values.size() not in [9,10]:
+	if values.size() not in [9,10,11]:
 		return []
 	for i in range(1,7):
 		if values[i].length()>4 or not values[i].is_valid_int():
@@ -44,6 +46,11 @@ static func size_cm(pieces: Array) -> Vector3i:
 	for p in pieces:
 		high = high.max(Vector3i(p[1]+p[4],p[2]+p[5],p[3]+p[6]))
 	return high
+
+
+static func fits(pieces: Array) -> bool:
+	var size := size_cm(pieces)
+	return size[size.max_axis_index()]<=EXTENT
 
 
 static func normalize(pieces: Array) -> Array:
@@ -62,9 +69,11 @@ static func validate(pieces: Array) -> String:
 		return "В заготовке нужно от 1 до %d деталей" % LIMIT
 	var boxes := []
 	for p in pieces:
-		if not p is Array or p.size() not in [9,10] or (p[0] not in SHAPES and p[0] not in Catalog.NAMES) or not p[7] in COLORS or not p[8] is String:
+		if not p is Array or p.size() not in [9,10,11] or (p[0] not in SHAPES and p[0] not in Catalog.NAMES) or not p[7] in COLORS or not p[8] is String:
 			return "Неизвестная деталь"
-		if p.size()==10 and (not p[9] is String or not Geo.valid(p[9])):
+		if p.size()==11 and p[10] not in Stock.IDS:
+			return "Неизвестный материал"
+		if p.size()>=10 and (not p[9] is String or not Geo.valid(p[9])):
 			return "Некорректный поворот"
 		if p[8].length()>24 or not p[8].is_valid_ascii_identifier() and p[8]!="":
 			return "Некорректная группа"
@@ -77,7 +86,7 @@ static func validate(pieces: Array) -> String:
 				return "У цилиндра должно быть круглое сечение"
 		var box := AABB(Vector3(p[1],p[2],p[3]),Vector3(p[4],p[5],p[6]))
 		if box.end[box.end.max_axis_index()]>EXTENT:
-			return "Максимальный габарит 6 м"
+			return "Максимальный габарит 12 м"
 		boxes.append(box)
 	# The editor can hold a work in progress. A saved unit needs one connected island.
 	var connected := [0]
@@ -109,7 +118,7 @@ static func solids(row: Dictionary) -> Array:
 	var result := []
 	for p in row.pieces:
 		var box := AABB((origin+Vector3(p[1],p[2],p[3]))*.01,Vector3(p[4],p[5],p[6])*.01)
-		result.append([box,p[7],p[0],Geo.orientation(p)])
+		result.append([box,p[7],p[0],Geo.orientation(p),Stock.of(p)])
 	return result
 
 
@@ -174,7 +183,7 @@ func list_for(who: String) -> Dictionary:
 		return catalog[who]
 	broken[who] = true
 	var file := FileAccess.open(_path(who),FileAccess.READ)
-	if file==null or file.get_length()>131072:
+	if file==null or file.get_length()>524288:
 		return {}
 	var data = JSON.parse_string(file.get_as_text())
 	if not data is Dictionary or data.get("schema")!="workshop.v1" or not data.get("plans") is Dictionary or data.plans.size()>LIBRARY_SIZE:

@@ -19,9 +19,10 @@ func clear_bins() -> void:
 	bins.clear()
 
 
-func material(key: String) -> StandardMaterial3D:
-	if materials.has(key):
-		return materials[key]
+func material(key: String,stock := "") -> StandardMaterial3D:
+	var cache_key := key+"/"+stock
+	if materials.has(cache_key):
+		return materials[cache_key]
 	var m := StandardMaterial3D.new()
 	m.roughness = .7
 	if key in ["yes","no"]:
@@ -36,7 +37,9 @@ func material(key: String) -> StandardMaterial3D:
 			m.emission_energy_multiplier = 1.5
 		if key in ["zinc","frame"]:
 			m.metallic = .32
-	materials[key] = m
+		if not stock.is_empty():
+			Parts.Blueprint.Stock.shade(m,stock)
+	materials[cache_key] = m
 	return m
 
 
@@ -46,7 +49,7 @@ func _wedge(size: Vector3) -> PackedVector3Array:
 		Vector3(-v.x,-v.y,v.z),Vector3(v.x,-v.y,v.z),Vector3(-v.x,v.y,-v.z),Vector3(v.x,v.y,-v.z)])
 
 
-func mesh(parent: Node3D, box: AABB, color: String, kind := "box", axes := Basis.IDENTITY) -> void:
+func mesh(parent: Node3D, box: AABB, color: String, kind := "box", axes := Basis.IDENTITY,stock := "") -> void:
 	var instance := MeshInstance3D.new()
 	if kind in Catalog.NAMES:
 		instance.mesh = Catalog.mesh(kind)
@@ -69,7 +72,7 @@ func mesh(parent: Node3D, box: AABB, color: String, kind := "box", axes := Basis
 		var shape := BoxMesh.new()
 		shape.size = box.size
 		instance.mesh = shape
-	instance.material_override = material(color)
+	instance.material_override = material(color,stock)
 	instance.basis = axes*Basis.from_scale(box.size) if kind in Catalog.NAMES else axes
 	instance.position = box.get_center()
 	parent.add_child(instance)
@@ -78,7 +81,7 @@ func mesh(parent: Node3D, box: AABB, color: String, kind := "box", axes := Basis
 func part(row: Dictionary, server: bool, ghost := "") -> Node3D:
 	var node := StaticBody3D.new() if server else Node3D.new()
 	node.transform = Parts.pose(row)
-	if row.k=="floor" and row.parent==0 and not ghost.is_empty():
+	if row.k=="floor" and row.parent==0 and row.t<4 and not ghost.is_empty():
 		node.position.y += .02
 	for item in Parts.solids(row):
 		var box: AABB = item[0]
@@ -107,8 +110,8 @@ func part(row: Dictionary, server: bool, ghost := "") -> Node3D:
 			collider.basis = axes
 			node.add_child(collider)
 		else:
-			mesh(node,box,item[1] if ghost.is_empty() else ghost,kind,axes)
-	if server or not ghost.is_empty():
+			mesh(node,box,item[1] if ghost.is_empty() else ghost,kind,axes,item[4] if item.size()>4 else "")
+	if server or not ghost.is_empty() or row.has("damage"):
 		return node
 	match row.k:
 		"wall","half":

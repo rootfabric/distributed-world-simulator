@@ -8,7 +8,7 @@ from earth_mvp import GODOT, Session, preflight
 from live2.live2_automation_client import request
 
 
-def run(game, mounts=False):
+def run(game, mounts=False, materials=False):
     def call(role, method, **params):
         reply = request(game.ports[role], game.token, method, params, 15)
         assert reply.get("ok"), reply.get("error_code")
@@ -40,6 +40,77 @@ def run(game, mounts=False):
     steps = []
     initial = cmd("a")
     assert initial["rows"] == cmd("b")["rows"] and len(initial["rows"]) >= 25
+    if materials:
+        pillar = action("a", "put pillar 1200 0 100 0 0")["rows"][-1]["id"]
+        cube = action("a", "put cube 1235 0 100 0 0")["rows"][-1]["id"]
+        cmd("a", f"editor capture {pillar}")
+        assert len(cmd("a")["draft"]["pieces"]) == 2
+        cmd("a", "editor pick 1")
+        cmd("a", "editor color scarlet")
+        cmd("a", "editor material sheet")
+        time.sleep(.8)
+        call("a", "screenshot.capture", filename="materials.png")
+        plan = action("a", "editor save", 0)["book"][0]["pieces"]
+        assert plan[0][7] == "scarlet" and plan[0][10] == "sheet"
+        action("a", f"remove {pillar}")
+        action("a", f"remove {cube}")
+        cmd("a", "grid 1")
+        for axis in "xzy":
+            cmd("a", f"rotate {axis} 90")
+        call("a", "movement.set", look_yaw=0, look_pitch=-.61, ttl_ms=6000)
+        game.wait(lambda: not cmd("a")["blocked"] and cmd("a")["preview"][1]=="copy", "3-axis preview")
+        preview = cmd("a")["preview"]
+        assert not preview[5].isdigit()
+        rotated = action("a", "place")["rows"][-1]
+        assert rotated["t"] >= 4
+        action("a", "undo")
+        cmd("a", "rotate reset")
+        row = action("a", "put copy 1225 0 100 0 0")["rows"][-1]
+        cmd("a", "layout inspect")
+        cmd("b", "layout inspect")
+        call("a", "movement.set", look_yaw=0, look_pitch=0, ttl_ms=8000)
+        call("b", "movement.set", look_yaw=.88, look_pitch=-.14, ttl_ms=8000)
+        time.sleep(.85)
+        call("b", "screenshot.capture", filename="intact.png")
+        impacts = []
+        for i in range(3):
+            before = cmd("a")["rev"]
+            for pressed in (True,False):
+                call("a","input.pointer_button", x=472, y=265, button="left", pressed=pressed)
+            game.wait(lambda: cmd("a")["rev"]==before+1 and cmd("b")["rev"]==before+1, "strike "+str(i+1), 7)
+            a, b = cmd("a"), cmd("b")
+            assert a["rows"]==b["rows"] and a["book"][0]["pieces"]==plan
+            damage = a["rows"][-1]["damage"]["0"]
+            print("impact", damage, flush=True)
+            assert damage["material"]=="sheet" and a["rows"][-1]["id"]==row["id"]
+            impacts.append(damage)
+            time.sleep(.7)
+            call("b", "screenshot.capture", filename=f"hit-{i+1}.png")
+        assert impacts[0]["depth"] and impacts[-1]["stage"]=="broken"
+        action("b", f"remove {row['id']}")
+        assert initial["rows"]==cmd("a")["rows"]
+        # Move close enough that even the far corners fit in the 8 m reach.
+        call("a", "movement.set", move_z=1, look_yaw=0, look_pitch=0, ttl_ms=380)
+        time.sleep(1.0)
+        cmd("a","layout single")
+        time.sleep(.4)
+        cmd("a","editor capture 1")
+        full = cmd("a")["draft"]["pieces"]
+        assert len(full)==104
+        time.sleep(.6)
+        call("a","screenshot.capture",filename="room-editor.png")
+        saved = action("a","editor save",0)["book"][0]
+        assert saved["pieces"]==full
+        clone = action("a","put copy 1200 0 553 0 0")["rows"][-1]
+        assert clone["pieces"]==full
+        action("a","undo")
+        assert initial["rows"]==cmd("b")["rows"]
+        game.check()
+        (game.folder / "materials.json").write_text(json.dumps(
+            dict(head=game.head, steps=steps, plan=plan, preview=preview, impacts=impacts, cloned_parts=len(full)),
+            ensure_ascii=False, indent=2), encoding="utf-8")
+        print("MATERIALS_PASS", game.head, game.folder, flush=True)
+        return
     if mounts:
         def buildings_ready():
             sites = cmd("a")["buildings"]
@@ -227,6 +298,6 @@ if __name__ == "__main__":
     session = Session(GODOT, True)
     try:
         session.boot()
-        run(session, mounts)
+        run(session, mounts, "--materials" in sys.argv)
     finally:
         session.close()

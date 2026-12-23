@@ -16,7 +16,10 @@ const PANELS := ["wall","door","window","half"]
 const PALETTE := {
 	"frame":"244456", "zinc":"8198a2", "paint":"dde4dd", "timber":"ba7946",
 	"oak":"e6ac68", "deck":"75848a", "trim":"3da49c", "safety":"ffac36",
-	"lens":"fff0ae", "rubber":"25313c", "charge":"9ce98f"
+	"lens":"fff0ae", "rubber":"25313c", "charge":"9ce98f",
+	"white":"fafcff", "black":"10131b", "scarlet":"d64143", "orange":"fa7634",
+	"lemon":"f6d95a", "lime":"a8ce44", "forest":"257443", "sky":"46c7ed",
+	"blue":"3977d5", "navy":"243971", "violet":"9356be", "rose":"e4679a", "sand":"d3c1a0"
 }
 static var cache := {}
 
@@ -103,8 +106,25 @@ static func recipe(kind: String) -> Array:
 	return r
 
 
+const Geo = Blueprint.Geo
+
+
 static func rotation(turn: int) -> Basis:
-	return Basis(Vector3.UP,turn*PI*0.5).orthonormalized()
+	return Geo.axes(Geo.POSES[turn])
+
+
+static func pose_id(basis: Basis) -> int:
+	return Geo.POSES.find(Geo.encode(basis))
+
+
+static func turn_token(turn: int) -> String:
+	return str(turn) if turn<4 else Geo.POSES[turn]
+
+
+static func parse_turn(token: String) -> int:
+	if token in ["0","1","2","3"]:
+		return int(token)
+	return Geo.POSES.find(token)
 
 
 static func pose(row: Dictionary) -> Transform3D:
@@ -119,8 +139,34 @@ static func boxes(row: Dictionary) -> Array:
 	return result
 
 
-static func solids(row: Dictionary) -> Array:
+static func original(row: Dictionary) -> Array:
 	return Blueprint.solids(row) if row.k=="section" else recipe(row.k)
+
+
+static func solids(row: Dictionary) -> Array:
+	var source := original(row)
+	if not row.has("damage"):
+		return source
+	var result := []
+	for i in source.size():
+		var state: Dictionary = row.damage.get(str(i),{})
+		if state.get("stage")=="broken":
+			continue
+		var item: Array = source[i].duplicate()
+		item[0] = Blueprint.Stock.compressed(item,state)
+		result.append(item)
+	return result
+
+
+# Map a visible shape back to its stable source index after a fracture.
+static func source_index(row: Dictionary,index: int) -> int:
+	if row.has("damage"):
+		for i in original(row).size():
+			if row.damage.get(str(i),{}).get("stage")=="broken":
+				index += 1
+			elif index==i:
+				break
+	return index
 
 
 static func envelope(row: Dictionary) -> AABB:

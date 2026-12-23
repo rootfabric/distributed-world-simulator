@@ -9,6 +9,8 @@ func start(buildings: Node = null) -> void:
 	model.library.directory = OS.get_environment("DWS_WORKSHOP_LIBRARY")
 	if buildings!=null:
 		model.surfaces.bind(buildings)
+		buildings.workshop_pick = _pick
+		buildings.workshop_strike = _strike
 		model.surfaces.replaced.connect(_site_changed)
 	model.seed_room()
 	apply(model,true)
@@ -17,6 +19,21 @@ func start(buildings: Node = null) -> void:
 func _site_changed(_site: int) -> void:
 	if not model.reconcile_mounts():
 		return
+	_broadcast()
+
+
+func _pick(eye: Vector3,ray: Vector3,reach: float) -> Dictionary:
+	var hit := model.ray(eye,ray,reach)
+	return hit if hit.id>0 else {}
+
+
+func _strike(hit: Dictionary,joules: float) -> Dictionary:
+	var event := model.impact(hit,joules)
+	_broadcast()
+	return event
+
+
+func _broadcast() -> void:
 	apply(model,true)
 	var host := get_parent()
 	for peer in host._peer_to_player:

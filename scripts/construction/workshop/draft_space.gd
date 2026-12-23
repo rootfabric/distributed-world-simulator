@@ -124,7 +124,7 @@ func sync(pieces: Array,step: int) -> void:
 		var box := Geo.bounds(p)
 		var axes := Geo.orientation(p)
 		var dim := (axes.transposed()*box.size).abs()
-		factory.mesh(model,AABB(box.get_center()-dim*.5,dim),p[7],p[0],axes)
+		factory.mesh(model,AABB(box.get_center()-dim*.5,dim),p[7],p[0],axes,Plan.Stock.of(p))
 	viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
 
 
@@ -268,7 +268,7 @@ func preview(board,value: int) -> void:
 		"rotate":
 			Geo.rotate(p,axis,roundi(value/90.0))
 		"move":
-			p[1+axis] = clampi(p[1+axis]+value,-600,600)
+			p[1+axis] = clampi(p[1+axis]+value,-Geo.EXTENT,Geo.EXTENT)
 			if sticking and numeric=="":
 				Geo.snap_axis(p,board.pieces,board.chosen,axis,board.step*.5+.01)
 			amount = p[1+axis]-original[board.chosen][1+axis]

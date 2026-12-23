@@ -23,6 +23,8 @@ var probes = null
 var _undermined := [0,0,0]
 signal changed(packet: Dictionary)
 signal mounts_changed(site: int)
+var workshop_pick: Callable
+var workshop_strike: Callable
 var mount_masks: Array[PackedByteArray] = []
 var plans := []
 var houses := []
@@ -283,11 +285,21 @@ func strike(actor: String, row: Dictionary, pitch: float, serial: int, sight := 
 	var ray: Vector3 = aim.ray
 	var reach: float = aim.limit
 	var swing := {"actor":actor, "site":-1, "serial":serial}
+	# Keep the existing session, serial, cooldown, sight and terrain gates.
+	var mount := {}
+	if workshop_pick.is_valid() and workshop_strike.is_valid():
+		mount = workshop_pick.call(eye,ray,reach)
+		if not mount.is_empty():
+			reach = eye.distance_to(mount.at)
 	if objects != null:
 		var object_id: String = objects.hit(eye,ray,reach)
 		if not object_id.is_empty():
 			swing["item"] = object_id
 			return swing
+	if not mount.is_empty():
+		if _soil==null or not _soil.trace(eye,ray,reach).is_finite():
+			swing["workshop"] = workshop_strike.call(mount,Row.TOOL_J)
+		return swing
 	for i in houses.size():
 		var from: Vector3 = eye - SITES[i]
 		if (absf(from.x) > 8.0 or absf(from.z) > 8.0) and houses[i].moving.is_empty() and houses[i].rest.is_empty():

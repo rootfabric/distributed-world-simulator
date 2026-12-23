@@ -69,8 +69,7 @@ static func expand(spec: Dictionary, start: int, template: Array = [], preserve 
 		row["id"] = start+1
 		return [row]
 	var root: Dictionary = template[0]
-	var delta := posmod(int(spec.t)-int(root.t),4)
-	var basis := Parts.rotation(delta)
+	var basis := Parts.rotation(spec.t)*Parts.rotation(root.t).transposed()
 	var mapping := {}
 	var result := []
 	for old in template:
@@ -79,7 +78,7 @@ static func expand(spec: Dictionary, start: int, template: Array = [], preserve 
 		mapping[old.id] = id
 		var moved: Dictionary = old.duplicate(true)
 		moved.merge({"k":old.k,"id":id,"x":spec.x+roundi(offset.x),"y":spec.y+roundi(offset.y),
-			"z":spec.z+roundi(offset.z),"t":posmod(old.t+delta,4),
+			"z":spec.z+roundi(offset.z),"t":Parts.pose_id(basis*Parts.rotation(old.t)),
 			"parent":spec.parent if old.id==root.id else mapping[old.parent]},true)
 		result.append(moved)
 	return result
@@ -131,6 +130,101 @@ func attached(boxes: Array,parent: int,base: Array) -> bool:
 	return false
 
 
+func ray(origin: Vector3, direction: Vector3, reach := REACH) -> Dictionary:
+	var at := origin+direction*reach
+	var normal := Vector3.UP
+	var id := 0
+	var index := -1
+	var face := AABB()
+	if direction.y<-.001:
+		at = origin+direction*minf(reach,-origin.y/direction.y)
+	for key in shapes:
+		for i in shapes[key].size():
+			var box: AABB = shapes[key][i]
+			var hit = box.intersects_ray(origin,direction)
+			if hit==null or origin.distance_squared_to(hit)>=origin.distance_squared_to(at)+.000001:
+				continue
+			var row := get_part(key)
+			var source := Parts.source_index(row,i)
+			if row.get("k")=="section" and row.pieces[source][0] in Blueprint.Catalog.NAMES:
+				var piece: Array = row.pieces[source]
+				hit = Blueprint.Catalog.hit(piece[0],box,Parts.rotation(row.t)*Blueprint.Geo.orientation(piece),origin,direction)
+			if hit==null or origin.distance_squared_to(hit)>=origin.distance_squared_to(at)+.000001:
+				continue
+			at = hit
+			index = source
+			id = key
+			face = box
+			var local := (at-box.get_center())/box.size
+			var axis := local.abs().max_axis_index()
+			normal = Vector3.ZERO
+			normal[axis] = signf(local[axis])
+	var support := surfaces.ray(origin,at)
+	if not support.is_empty():
+		return support
+	return {"at":at,"normal":normal,"id":id,"face":face,"index":index}
+
+
+# A strike is a server event, never a client-supplied damage amount.
+# Rebuild the physical projection and prune dependent mounts in one revision.
+func impact(hit: Dictionary,joules: float) -> Dictionary:
+	var row := get_part(hit.id).duplicate(true)
+	if row.is_empty():
+		return {}
+	var source: Array = Parts.original(row)[hit.index]
+	var key := str(hit.index)
+	var damage: Dictionary = row.get("damage",{})
+	var normal: Vector3 = Parts.rotation(row.t).transposed()*hit.normal
+	var state := Blueprint.Stock.impact(source,damage.get(key,{}),normal,joules)
+	damage[key] = state
+	row["damage"] = damage
+	if state.stage=="broken":
+		_detach_fragments(row)
+	var surviving := Parts.boxes(row)
+	var removed := {}
+	var kept := []
+	for old in rows:
+		var current: Dictionary = row if old.id==row.id else old
+		var unsupported := removed.has(current.parent)
+		if current.id==row.id:
+			unsupported = surviving.is_empty() or (row.parent!=0 and not attached(surviving,row.parent,shapes.get(row.parent,[])))
+		elif current.parent==row.id:
+			unsupported = unsupported or not attached(shapes[current.id],row.id,surviving)
+		if unsupported:
+			removed[current.id] = true
+			continue
+		kept.append(current)
+	rows = kept
+	undo.clear()
+	revision += 1
+	rebuild()
+	return {"row":row.id,"piece":hit.index+1,"stage":state.stage,"material":state.material,"work":state.work}
+
+
+# Retain islands with a path to ground or to the original mounting face.
+# A broken stem cannot hold a floating top inside a single saved section.
+func _detach_fragments(row: Dictionary) -> void:
+	var boxes := Parts.boxes(row)
+	var supported := []
+	var loose := {}
+	for i in boxes.size():
+		var box: AABB = boxes[i]
+		if (row.parent==0 and box.position.y<.001) or (row.parent!=0 and attached([box],row.parent,shapes.get(row.parent,[]))):
+			supported.append(i)
+		else:
+			loose[i] = Parts.source_index(row,i)
+	var cursor := 0
+	while cursor<supported.size() and not loose.is_empty():
+		var index: int = supported[cursor]
+		cursor += 1
+		for i in loose.keys():
+			if _touches([boxes[index]],[boxes[i]]):
+				supported.append(i)
+				loose.erase(i)
+	for index in loose.values():
+		row.damage[str(index)] = {"stage":"broken"}
+
+
 func _lost_mount(row: Dictionary,boxes: Array) -> bool:
 	if row.parent<0 and not attached(boxes,row.parent,[]):
 		return true
@@ -172,11 +266,13 @@ func check(group: Array, feet: Vector3, players: Array) -> String:
 	for row in group:
 		var boxes := Parts.boxes(row)
 		var free: bool = row.parent==0
-		var supported: bool = free and row.y==0 and row.k!="roof"
+		var supported: bool = free and row.k!="roof" and absf(Parts.envelope(row).position.y)<.001
+		var ground_tile: bool = row.k=="floor" and free and row.t<4 and row.y==0
+		supported = supported or ground_tile
 		var base: Array = added.get(row.parent,shapes.get(row.parent,[]))
 		for box: AABB in boxes:
 			var outside := box.position.x<MIN_X-.001 or box.end.x>MAX_X+.001 or box.position.z<MIN_Z-.001 or box.end.z>MAX_Z+.001 or box.end.y>7.5
-			if (outside and not surfaces.contains(box)) or box.position.y<(-.081 if row.k=="floor" and free else -.001):
+			if (outside and not surfaces.contains(box)) or box.position.y<(-.081 if ground_tile else -.001):
 				return "Граница мастерской"
 			if not near(box,feet):
 				return "Подойдите ближе"
@@ -190,7 +286,7 @@ func check(group: Array, feet: Vector3, players: Array) -> String:
 			if surfaces.blocked(box):
 				return "Место занято зданием"
 			for existing in rows:
-				if existing.k in Parts.PANELS and row.k in Parts.PANELS and (existing.t+row.t)%2==1:
+				if row.t<4 and existing.t<4 and existing.k in Parts.PANELS and row.k in Parts.PANELS and (existing.t+row.t)%2==1:
 					# Two wall ends share the corner post, but cannot cross in the middle.
 					var gap := (Parts.pose(row).origin-Parts.pose(existing).origin).abs()
 					if absf(gap.x-1)<.001 and absf(gap.z-1)<.001:
@@ -235,11 +331,43 @@ static func valid(args: Array) -> bool:
 		return args[0] in ["copy","take","remove"] and args[1].is_valid_int()
 	if args.size()!=7 or args[0]!="put" or not (Parts.LABELS.has(args[1]) or args[1] in ["copy","held"]):
 		return false
-	for i in range(2,7):
+	for i in [2,3,4,6]:
 		if args[i].length()>8 or not args[i].is_valid_int():
 			return false
 	# Negative parents are dereferenced only against the authoritative site map.
-	return int(args[5]) in range(4)
+	return Parts.parse_turn(args[5])>=0
+
+
+# Traverse actual shared faces as well as explicit mounts. Independent floor
+# tiles and adjoining wall sections do not necessarily share a parent id.
+func connected_ids(start: int) -> Array:
+	if start<=0 or not shapes.has(start):
+		return []
+	var ids := [start]
+	var visited := {start:true}
+	var cursor := 0
+	while cursor<ids.size():
+		var id: int = ids[cursor]
+		var current := get_part(id)
+		cursor += 1
+		for row in rows:
+			if visited.has(row.id):
+				continue
+			if current.parent==row.id or row.parent==id or _touches(shapes[id],shapes[row.id]):
+				visited[row.id] = true
+				ids.append(row.id)
+	return ids
+
+
+static func _touches(a: Array,b: Array) -> bool:
+	for left: AABB in a:
+		for right: AABB in b:
+			var span := left.end.min(right.end)-left.position.max(right.position)
+			if span[span.min_axis_index()]<-.00001:
+				continue
+			if int(span.x>.00001)+int(span.y>.00001)+int(span.z>.00001)>=2:
+				return true
+	return false
 
 
 # Extract a snapshot in the first selected part's frame, without removing the
@@ -265,11 +393,14 @@ func capture(ids: Array, feet: Vector3) -> Array:
 			var s := (box.size*100).round()
 			var kind: String = solids[i][2] if solids[i].size()>2 else "box"
 			var path := "g%d" % seen.size()
-			if row.k=="section" and row.pieces[i][8]!="":
-				path += "_"+row.pieces[i][8]
+			if row.k=="section":
+				var old_path: String = row.pieces[Parts.source_index(row,i)][8]
+				if not old_path.is_empty():
+					path = (path+"_"+old_path).left(24)
 			var piece := [kind,int(p.x),int(p.y),int(p.z),int(s.x),int(s.y),int(s.z),solids[i][1],path]
-			if solids[i].size()>3:
-				Blueprint.Geo.orient(piece,local.basis*solids[i][3])
+			var axes: Basis = solids[i][3] if solids[i].size()>3 else Basis.IDENTITY
+			Blueprint.Geo.orient(piece,local.basis*axes)
+			Blueprint.Stock.assign(piece,solids[i][4] if solids[i].size()>4 else Blueprint.Stock.inferred(piece[7]))
 			result.append(piece)
 			if result.size()>Blueprint.LIMIT:
 				return []
@@ -325,7 +456,7 @@ func execute(who: String, expected: int, args: Array, feet: Vector3, players: Ar
 				template = (held if args[1]=="held" else books).get(who,[])
 				if template.is_empty():
 					return "Сначала выберите сборку"
-			var spec := {"k":args[1],"x":int(args[2]),"y":int(args[3]),"z":int(args[4]),"t":int(args[5]),"parent":int(args[6])}
+			var spec := {"k":args[1],"x":int(args[2]),"y":int(args[3]),"z":int(args[4]),"t":Parts.parse_turn(args[5]),"parent":int(args[6])}
 			var group := expand(spec,serial,template,args[1]=="held")
 			var reason := check(group,feet,players)
 			if not reason.is_empty():

@@ -10,16 +10,33 @@ static func valid(code: String) -> bool:
 	return code.length()==2 and code[0] in AXES and code[1] in AXES and code[0].to_lower()!=code[1].to_lower()
 
 
+# The first four entries preserve v1 yaw. The remaining faces each have
+# four possible rolls. The wire uses signed axes for those extra poses.
+const POSES := ["xy","Zy","Xy","zy","xY","zY","XY","ZY",
+	"yx","zx","Yx","Zx","yX","zX","YX","ZX",
+	"xz","yz","Xz","Yz","xZ","yZ","XZ","YZ"]
+const EXTENT := 1200
+
+
 static func orientation(p: Array) -> Basis:
-	if p.size()==9:
-		return Basis.IDENTITY
-	var x: Vector3 = UNITS[AXES.find(p[9][0])]
-	var y: Vector3 = UNITS[AXES.find(p[9][1])]
+	return axes(p[9]) if p.size()>=10 else Basis.IDENTITY
+
+
+static func axes(code: String) -> Basis:
+	var x: Vector3 = UNITS[AXES.find(code[0])]
+	var y: Vector3 = UNITS[AXES.find(code[1])]
 	return Basis(x,y,x.cross(y))
 
 
+static func encode(basis: Basis) -> String:
+	return AXES[UNITS.find(basis.x.round())]+AXES[UNITS.find(basis.y.round())]
+
+
 static func orient(p: Array,basis: Basis) -> void:
-	var code := AXES[UNITS.find(basis.x.round())]+AXES[UNITS.find(basis.y.round())]
+	var code := encode(basis)
+	if p.size()>10:
+		p[9] = code
+		return
 	p.resize(9)
 	if code!="xy":
 		p.append(code)
@@ -34,7 +51,7 @@ static func radial_axis(p: Array) -> int:
 
 
 static func resize(p: Array,axis: int,value: int) -> void:
-	p[4+axis] = clampi(value,1,600)
+	p[4+axis] = clampi(value,1,EXTENT)
 	if p[0]=="cylinder" and axis!=radial_axis(p):
 		p[4+3-axis-radial_axis(p)] = p[4+axis]
 
