@@ -100,7 +100,24 @@ func run() -> void:
 	a.accept(b.regions.wire.messages.pop_front())
 	a.accept(msg)
 	check(b.fragments.bodies.is_empty() and a.fragments.bodies.is_empty(),"reset fences old fragment")
+	var range_row := Row.new()
+	var floor_body := Items.Ground.new()
+	root.add_child(floor_body)
+	floor_body.setup()
+	floor_body.set_meta("ground",true)
+	tower.sample_box("stone",Vector3.ONE*.1,Vector3(15,.052,3),false)
+	tower.sample_box("stone",Vector3.ONE*.1,Vector3(15,5,3),false)
+	tower.debris.frames = 400
+	for i in 22:
+		tower.frames = 600+i*6
+		for g in tower.debris.active:
+			g.body.angular_velocity = Vector3.RIGHT*(-2. if i%2 else 2.)
+		range_row._settle_supported(tower)
+	check(tower.debris.parked.size()==1 and tower.debris.active.size()==1 and
+		tower.debris.active[0].body.position.y==5.,"only supported oscillation may settle")
+	range_row.free()
 	tower.free()
+	floor_body.free()
 	var home := preload("res://scripts/world/earth/earth_fabric_house.gd").new()
 	root.add_child(home)
 	home.setup(preload("res://scripts/world/earth/earth_building_plan.gd").new(0),false)
