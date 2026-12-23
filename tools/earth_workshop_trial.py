@@ -43,11 +43,12 @@ def run(game):
     time.sleep(1)
     call("a", "screenshot.capture", filename="workshop.png")
     call("a", "movement.set", look_yaw=-.39, look_pitch=-.48, ttl_ms=4000)
-    cmd("a", "select cube")
+    cmd("a", "select plate")
     game.wait(lambda: not cmd("a")["blocked"], "green ghost")
     time.sleep(.5)
     call("a", "screenshot.capture", filename="preview.png")
-    action("a", "place")
+    placed = action("a", "place")
+    assert placed["rows"][-1]["k"] == "plate"
     action("a", "undo")
     desk = action("a", "put table 1200 0 0 0 0")["serial"]
     action("b", "put cube 1272 0 32 0 0", 0, True)  # right front leg

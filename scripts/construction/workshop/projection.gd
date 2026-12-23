@@ -52,6 +52,8 @@ func mesh(parent: Node3D, box: AABB, color: String) -> void:
 func part(row: Dictionary, server: bool, ghost := "") -> Node3D:
 	var node := StaticBody3D.new() if server else Node3D.new()
 	node.transform = Parts.pose(row)
+	if row.k=="floor" and not ghost.is_empty():
+		node.position.y += .02
 	for item in Parts.recipe(row.k):
 		var box: AABB = item[0]
 		if server:

@@ -21,6 +21,8 @@ var until := 0
 var pending := ""
 var last_draw := []
 var tick := 0
+var last_camera: Camera3D
+var last_feet := Vector3.ZERO
 
 
 func _label(parent: Node, size: int, color: Color) -> Label:
@@ -82,6 +84,23 @@ func _say(message: String) -> void:
 	until = Time.get_ticks_msec()+1800
 
 
+func _invalidate() -> void:
+	preview = []
+	target = 0
+	invalid = "Наведите на площадку"
+	last_draw = []
+	tick = 0
+	if ghost!=null:
+		ghost.hide()
+
+
+# Console commands can follow one another while the scene process is paused.
+func _resample() -> void:
+	_invalidate()
+	if active and overlay.visible and is_instance_valid(last_camera):
+		aim(last_camera,last_feet)
+
+
 func _sync() -> void:
 	var state: Dictionary = net.workshop_frame
 	if state.ack==0 and state.get("joined",false):
@@ -89,8 +108,7 @@ func _sync() -> void:
 		selected = "cube"
 	model.load_frame(state)
 	apply(model,false)
-	last_draw = []
-	tick = 0
+	_invalidate()
 	if state.ack>0:
 		if state.note!="":
 			_say(state.note)
@@ -134,10 +152,10 @@ func command(args: Array) -> Dictionary:
 		return {"success":true,"details":data,"output":"Мастерская · %d деталей · версия %d"%[model.rows.size(),model.revision]}
 	if args.size()==2 and args[0]=="select" and args[1] in choices():
 		selected = args[1]
-		tick = 0
+		_resample()
 		return {"success":true,"output":selected}
 	if args==["place"]:
-		if not invalid.is_empty():
+		if not active or not overlay.visible or preview.is_empty() or not invalid.is_empty():
 			return {"success":false,"error_code":"WORKSHOP_BLOCKED","output":invalid}
 		args = preview
 	if pending!="" or not Model.valid(args) or not net.workshop_edit(args,model.revision):
@@ -153,7 +171,7 @@ func input(event: InputEvent) -> bool:
 		var key: int = event.physical_keycode if event.physical_keycode else event.keycode
 		if key==KEY_B:
 			active = not active
-			tick = 0
+			_invalidate()
 			return true
 		if not active:
 			return false
@@ -166,7 +184,7 @@ func input(event: InputEvent) -> bool:
 				if key<KEY_1 or key>KEY_9:
 					return false
 				selected = SHORTCUTS[key-KEY_1]
-		tick = 0
+		_resample()
 		return true
 	if not active or not event is InputEventMouseButton or Input.mouse_mode!=Input.MOUSE_MODE_CAPTURED:
 		return false
@@ -181,7 +199,7 @@ func input(event: InputEvent) -> bool:
 			MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN:
 				var list := choices()
 				selected = list[posmod(list.find(selected)+(1 if event.button_index==MOUSE_BUTTON_WHEEL_DOWN else -1),list.size())]
-				tick = 0
+				_resample()
 	return true
 
 
@@ -206,6 +224,8 @@ func ray(origin: Vector3, direction: Vector3) -> Dictionary:
 
 
 func aim(camera: Camera3D, feet: Vector3) -> void:
+	last_camera = camera
+	last_feet = feet
 	var tr := global_transform.affine_inverse()*camera.global_transform
 	var hit := ray(tr.origin,-tr.basis.z)
 	target = hit.id
@@ -216,6 +236,8 @@ func aim(camera: Camera3D, feet: Vector3) -> void:
 	var at: Vector3 = hit.at
 	var normal: Vector3 = hit.normal
 	var base := model.get_part(target)
+	if base.get("k")=="floor":
+		normal = Vector3.UP
 	var parent := target
 	var angle := turn
 	var step := 5 if fine else 25
@@ -282,6 +304,8 @@ func aim(camera: Camera3D, feet: Vector3) -> void:
 
 func refresh(camera: Camera3D, enabled: bool) -> void:
 	overlay.visible = active and enabled and not net.workshop_frame.is_empty()
+	if not overlay.visible and not preview.is_empty():
+		_invalidate()
 	if ghost!=null:
 		ghost.visible = overlay.visible
 	if not overlay.visible or camera==null or Time.get_ticks_msec()<tick:

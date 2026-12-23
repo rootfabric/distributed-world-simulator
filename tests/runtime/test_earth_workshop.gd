@@ -9,6 +9,16 @@ var errors := 0
 var total := 0
 
 
+class CameraNet:
+	signal workshop_changed
+	var workshop_frame := {"book":[],"held":[]}
+	var sent := []
+
+	func workshop_edit(args,_version):
+		sent.append(args)
+		return true
+
+
 class Host:
 	var _peer_to_player := {"p":"a","q":"b"}
 	var _peer_to_session := {"p":"s","q":"t"}
@@ -133,6 +143,30 @@ func test() -> void:
 	var world := View.Movement
 	check(world.slide_walls(Vector3(10,0,-.5),Vector3(10,0,-1.2)).z< -1.1,"walk through door")
 	check(world.slide_walls(Vector3(10.8,0,-.5),Vector3(10.8,0,-1.2)).z> -1,"stop at jamb")
+	var camera := Camera3D.new()
+	root.add_child(camera)
+	var actor := Vector3(12,0,-2)
+	camera.position = actor+Vector3.UP*1.68
+	camera.look_at(Vector3(13,0,-3))
+	view.net = CameraNet.new()
+	view.selected = "board"
+	view.aim(camera,actor)
+	check(view.preview[3]=="0" and view.invalid=="","mount at tile seam")
+	camera.look_at(Vector3(12,0,0))
+	view.command(["select","cube"])
+	check(view.invalid=="","green cube")
+	view.command(["select","table"])
+	check(view.command(["place"]).success and view.net.sent[0][1]=="table","same frame selection")
+	view.pending = ""
+	var event := InputEventKey.new()
+	event.pressed = true
+	event.keycode = KEY_B
+	view.input(event)
+	check(not view.command(["place"]).success and view.preview.is_empty(),"disabled preview")
+	var floor_ghost := view.part(view.model.rows[0],false,"yes")
+	check(floor_ghost.position.y>0,"floor ghost above ground")
+	floor_ghost.free()
+	camera.free()
 	view.free()
 	check(world.earth_walls.is_empty(),"clean bins")
 	print("WORKSHOP ",total," checks, ",errors," failures")
