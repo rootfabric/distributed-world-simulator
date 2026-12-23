@@ -1,0 +1,6 @@
+Godot Engine v4.7.1.stable.double.custom_build.a13da4feb (2026-07-13 21:00:28 UTC) - https://godotengine.org
+
+{ "actor": "a", "room": 1, "notice": "Добыто Камень  0.844 м³  2446.9 кг\nОбвал 9832.8 кг   •   глыб 14", "revision": 1 } pieces=14
+mass kg=9832.8125 contacts=115 updated=true
+extracted=143 placed=78 remaining=65
+LUNAR MECHANICS PASS

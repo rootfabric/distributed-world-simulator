@@ -29,6 +29,7 @@ var pairs := 0
 
 func setup(soil, parent: Node3D = null, folder := "") -> bool:
 	stone.shader = Stone
+	stone.set_shader_parameter("lunar",h.lunar)
 	authoritative = parent != null
 	root = parent
 	h.seed()
@@ -44,7 +45,7 @@ func setup(soil, parent: Node3D = null, folder := "") -> bool:
 
 
 func _encode() -> PackedByteArray:
-	var state := {"format":"earth-hill-v1"}
+	var state := {"format":"moon-hill-v1" if h.lunar else "earth-hill-v1"}
 	for key in KEYS:
 		state[key] = h.get(key)
 	return var_to_bytes(state).compress(FileAccess.COMPRESSION_DEFLATE)
@@ -55,11 +56,13 @@ func _decode(bytes: PackedByteArray) -> bool:
 		return false
 	var raw := bytes.decompress_dynamic(LIMIT,FileAccess.COMPRESSION_DEFLATE)
 	var state = bytes_to_var(raw)
-	if not state is Dictionary or state.get("format") != "earth-hill-v1" or not state.has_all(KEYS):
+	if not state is Dictionary or state.get("format") != ("moon-hill-v1" if h.lunar else "earth-hill-v1") or not state.has_all(KEYS):
 		return false
 	for key in KEYS:
 		if typeof(h.get(key)) != typeof(state[key]):
 			return false
+	if h.lunar and state.gravity != 1.62:
+		return false
 	if state.revision < 0 or state.gravity not in Reset.GRAVITY.values():
 		return false
 	for q in state.changes:
@@ -166,7 +169,7 @@ func frames() -> Array:
 func _split(data: PackedByteArray, mode: String) -> Array:
 	var frames := []
 	for i in range(0,data.size(),SLICE):
-		frames.append({"mode":mode,"revision":h.revision,"start":i,
+		frames.append({"mode":mode,"body":"moon" if h.lunar else "earth","revision":h.revision,"start":i,
 			"end":i+SLICE >= data.size(),"data":Marshalls.raw_to_base64(data.slice(i,i+SLICE))})
 	return frames
 
@@ -285,6 +288,8 @@ func reset(soil, scope: String, players := []) -> bool:
 	if not bodies.is_empty():
 		print("[hill] fragments=",bodies.size()," contacts=",contacts," rock_contacts=",pairs)
 	if Reset.GRAVITY.has(scope):
+		if h.lunar:
+			return false
 		h.gravity = Reset.GRAVITY[scope]
 		h.reload_spans(Hill.SPAWN)
 		for b in h.blocks.values():
@@ -294,6 +299,8 @@ func reset(soil, scope: String, players := []) -> bool:
 	var before := _obstructions(soil,players)
 	var room := int(scope.get_slice(" ",1))-1
 	var initial := Hill.new()
+	initial.lunar = h.lunar
+	initial.gravity = 1.62 if h.lunar else 9.81
 	initial.seed()
 	for key in ["changes","placed","packing","cracks","flex"]:
 		var target: Dictionary = h.get(key)

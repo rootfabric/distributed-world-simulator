@@ -124,7 +124,7 @@ func reset_terrain() -> bool:
 
 
 func near(p: Vector3) -> bool:
-	return field.near(p)
+	return (hill != null and hill.lunar) or field.near(p)
 
 
 func distance(p: Vector3) -> float:

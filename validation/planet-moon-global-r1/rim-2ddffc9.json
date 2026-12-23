@@ -1,0 +1,43 @@
+{
+  "head": "2ddffc935ac6252cfdfe591e8f5534bfdf38e45e",
+  "saved": "earth-pair-c921c5f6d1",
+  "session": "earth-pair-98a6ff7660",
+  "results": {
+    "local": {
+      "black": 2,
+      "approach": {
+        "frames": 135,
+        "median_ms": 21.621000000000002,
+        "p95_ms": 38.298,
+        "p99_ms": 53.102000000000004,
+        "max_ms": 503.14300000000003,
+        "over_50_ms": 3
+      },
+      "distance": 4.6407032280621845
+    },
+    "meridian": {
+      "black": 2,
+      "approach": {
+        "frames": 158,
+        "median_ms": 20.162,
+        "p95_ms": 28.812,
+        "p99_ms": 33.015,
+        "max_ms": 33.14,
+        "over_50_ms": 0
+      },
+      "distance": 1258459.1575387113
+    },
+    "earth": {
+      "black": 2,
+      "approach": {
+        "frames": 174,
+        "median_ms": 18.141000000000002,
+        "p95_ms": 24.949,
+        "p99_ms": 28.183,
+        "max_ms": 30.164,
+        "over_50_ms": 0
+      },
+      "distance": 379311315.9692087
+    }
+  }
+}

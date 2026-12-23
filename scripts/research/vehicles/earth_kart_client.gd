@@ -397,7 +397,7 @@ func _process(_dt: float) -> void:
 				var side := "впереди" if absf(angle)<25 else ("слева" if angle<0 else "справа")
 				who = "%.1f м   •   %s"%[local.length(),"позади" if absf(angle)>135 else side]
 				hud.visible = true
-	hud.visible = hud.visible and not app._mvp_inventory_visible and (pool==null or pool.selected()==self)
+	hud.visible = hud.visible and is_visible_in_tree() and not app._mvp_inventory_visible and (pool==null or pool.selected()==self)
 	var title := ("ОХРА" if rig.vehicle==Rig.ID else "ЛАЗУРЬ") if pool!=null else "БАГГИ"
 	hud.text = title+"   •   %d км/ч   •   %.1f %%   •   %d кол.\n%s"%[roundi(absf(shown.s)*3.6),shown.q/14400.0,rig.model.wheels_live.size(),notice if now<until else who]
 

@@ -2,7 +2,9 @@ extends Camera3D
 
 # The parent is the polygon's tangent frame. Only the camera travels.
 const SPEED := 9.0
-const MAX_SPEED := 7800000.0
+const MAX_SPEED := 299_792_458.0 # m/s, including boost
+const MAX_WHEEL_STEPS := 25.0 # 9 * 2^24 < c < 9 * 2^25
+const CRUISE_LIMIT := 7_800_000.0
 const ROLL_SPEED := 1.35
 const MOUSE_SCALE := 0.0018
 var clearance_m := 0.0
@@ -37,7 +39,7 @@ func enter(body: Node3D, eye: Camera3D, anchor: Transform3D, world) -> void:
 
 
 func adjust_speed(steps: float) -> void:
-	_wheel_steps = clampf(_wheel_steps + steps, -5.0, 20.0)
+	_wheel_steps = clampf(_wheel_steps + steps, -5.0, MAX_WHEEL_STEPS)
 
 
 func speed_mps() -> float:
