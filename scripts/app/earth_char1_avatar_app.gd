@@ -35,6 +35,8 @@ var _last_swing := {}
 var _swing_at := 0
 var _range: RangeView
 var _range_hud: RangeHud
+var _last_step_height := NAN
+var _step_offset := 0.0
 var _local_motion := preload("res://scripts/world/earth/earth_local_motion.gd").new()
 var _flight: FreeCamera
 var char1_avatar_presentation
@@ -193,6 +195,8 @@ func attach_m3_multiplayer_client(runtime) -> Dictionary:
 		_i2s_prompt_label.add_theme_constant_override("outline_size", 4)
 	_sync_chests(runtime.get_item_graph_snapshot())
 	Buildings.Movement.earth_floor = runtime.earth_soil
+	if char1_avatar_presentation != null:
+		char1_avatar_presentation.range_clearance = _range_eye
 	runtime.hill.root = _range
 	runtime.hill._sync()
 	if not runtime.earth_soil.rebuilt.is_connected(_dig_view.update_tiles):
@@ -377,6 +381,8 @@ func _process(delta: float) -> void:
 	if not _m3_attached:
 		char1_avatar_presentation.apply_explorer_motion()
 	_update_body_pose()
+	if _range != null:
+		_update_step_view(_mvp_local_vertical_offset_m, delta)
 	char1_avatar_presentation.refresh_projection()
 	if _buildings != null and _m3_attached:
 		_update_picks()
@@ -509,6 +515,52 @@ func _on_probe(packet: Dictionary) -> void:
 	elif is_instance_valid(_m3_remote_presenters.get(Probe.ADMIN)):
 		gun = _external_probe(_m3_remote_presenters[Probe.ADMIN])
 	_rounds.receive(packet,gun)
+
+
+# Absorb short changes of support at the eye only. Keep the body and
+# collision at the simulated position and the reported sight within bounds.
+func _update_step_view(height: float, delta: float) -> void:
+	var rise := height - _last_step_height
+	_last_step_height = height
+	var vy := float(_mvp_latest_local_record.get("velocity", {}).get("y", 0.0))
+	if not is_finite(rise) or absf(rise) > 0.55 or _mvp_spectator_enabled:
+		_step_offset = 0
+	elif is_zero_approx(vy):
+		_step_offset -= rise
+	_step_offset = clampf(_step_offset * exp(-16.0 * delta), -0.48, 0.05)
+
+
+# Render batches (brickwork, tower fragments and voxel surfaces) need
+# not own a PhysicsBody on the client. Sweep against their shared data too.
+func _range_eye(origin: Vector3, desired: Vector3, radius: float) -> Vector3:
+	var soil = Buildings.Movement.earth_floor
+	if soil == null or not is_instance_valid(_range):
+		return desired
+	var start := _range.to_local(origin)
+	var end := _range.to_local(desired)
+	var up: Vector3 = (start - soil.map.CENTER).normalized()
+	end += up * maxf(_step_offset, -0.64 - (end - start).dot(up))
+	var solids := Buildings.Movement.nearby_solids(AABB(start, Vector3.ZERO).expand(end).grow(radius))
+	solids.append_array(soil.item_obstacles)
+	for box in solids:
+		var padding := Vector3.ONE * (radius + 0.004) - Vector3(0.25, 0, 0.25)
+		var wall := AABB(box.position - padding, box.size + 2 * padding)
+		if wall.has_point(start):
+			return origin
+		var hit = wall.intersects_segment(start, end)
+		if hit != null:
+			end = hit
+	if soil.near(start):
+		var length := start.distance_to(end)
+		var axis := start.direction_to(end)
+		var travel := 0.0
+		while travel < length:
+			var clearance: float = soil.distance(start + axis * travel) - radius
+			if clearance < 0.002:
+				end = start + axis * travel
+				break
+			travel += minf(0.04, clearance * 0.5)
+	return _range.to_global(end)
 
 
 func _sight_mm() -> Array:
@@ -685,12 +737,15 @@ func _shape_keyboard_intent(intent: Dictionary, delta: float) -> void:
 		intent.sprint = false
 		_keyboard_velocity = Vector2.ZERO
 		return
-	var speed := 1.2 if _body_pose.crouch else (6.0 if intent.sprint else 2.1)
+	var speed := 1.5 if _body_pose.crouch else (7.0 if intent.sprint else 4.2)
 	var desired := Vector2(intent.move_x, intent.move_z).limit_length() * speed
-	var acceleration := 32.0 if desired.is_zero_approx() else 22.0
+	var braking := desired.is_zero_approx() or desired.dot(_keyboard_velocity) < 0.0
+	var acceleration := 76.0 if braking else 54.0
 	_keyboard_velocity = _keyboard_velocity.move_toward(desired, acceleration * delta)
 	intent.sprint = intent.sprint and not _body_pose.crouch
-	var maximum := 12.0 if intent.sprint else 6.0
+	var maximum := Buildings.Movement.PLAYGROUND_RUN_SPEED_MPS if intent.sprint else Buildings.Movement.PLAYGROUND_WALK_SPEED_MPS
+	# A released sprint must fit in the walking input envelope on this very tick.
+	_keyboard_velocity = _keyboard_velocity.limit_length(maximum)
 	intent.move_x = _keyboard_velocity.x / maximum
 	intent.move_z = _keyboard_velocity.y / maximum
 
@@ -783,6 +838,30 @@ func _command_lamp(_args: Array[String]) -> Dictionary:
 	return result
 
 
+# A smoothed correction can otherwise put the start of the camera sweep
+# inside a corner, even when both the simulation and the eye obey the wall.
+func _guard_body(predicted: Dictionary, shown: Dictionary) -> Dictionary:
+	var soil = Buildings.Movement.earth_floor
+	if soil == null or not predicted.has("position") or not shown.has("position"):
+		return shown
+	var p: Dictionary = shown.position
+	var q: Dictionary = predicted.position
+	var from := Vector3(q.x,q.y,q.z)
+	var to := Vector3(p.x,p.y,p.z)
+	if from.is_equal_approx(to):
+		return shown
+	var head := to + Vector3.UP * 1.60
+	var boxes := Buildings.Movement.nearby_solids(AABB(head, Vector3.ZERO).grow(0.16))
+	boxes.append_array(soil.item_obstacles)
+	for box in boxes:
+		if box.has_point(head):
+			return predicted
+	var point: Vector3 = soil.map.point(to.x, head.y, to.z)
+	if soil.near(point) and soil.distance(point) < 0.16:
+		return predicted
+	return shown
+
+
 func _on_mvp_prediction_updated(
 	predicted_state: Dictionary,
 	presentation_state: Dictionary,
@@ -791,6 +870,7 @@ func _on_mvp_prediction_updated(
 	if _range!=null and _m3_attached and not _mvp_spectator_enabled:
 		presentation_state = _local_motion.present(
 			presentation_state,report,Engine.get_process_frames(),get_process_delta_time())
+		presentation_state = _guard_body(predicted_state, presentation_state)
 	super._on_mvp_prediction_updated(predicted_state, presentation_state, report)
 	if char1_avatar_presentation != null and not presentation_state.is_empty():
 		char1_avatar_presentation.apply_player_record(presentation_state)

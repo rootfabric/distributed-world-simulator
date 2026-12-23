@@ -52,19 +52,19 @@ static func contains(p: Vector3) -> bool:
 	return PATCH.has_point(p)
 
 
-# Movement uses the same centres as the rigid hulls. Allow a trapped
-# character to step out when the pile settles over their previous position.
-func clearance(feet: Vector3) -> float:
-	var closest := 0.32
+# Project each occupied cell separately so openings in a fractured assembly
+# stay open. Use the same horizontal player padding as the building frames.
+func append_obstacles(bounds: AABB, boxes: Array[AABB]) -> void:
+	var half := Vector3.ONE * (FINE * 0.5)
+	var padding := Vector3(0.25, 0, 0.25)
 	for b in blocks.values():
 		var pose: Transform3D = b.pose
-		if pose.origin.distance_squared_to(feet) > 16.0:
-			continue
+		var extent := (pose * AABB(-half, half * 2)).size * 0.5 + padding
 		for cell in b.cells:
-			var p: Vector3 = pose * (Vector3(cell)*FINE - b.center)
-			var dy := clampf(p.y-feet.y,0.26,1.52)
-			closest = minf(closest,p.distance_to(feet + Vector3.UP*dy))
-	return closest
+			var center: Vector3 = pose * (Vector3(cell) * FINE - b.center)
+			var box := AABB(center - extent, extent * 2)
+			if bounds.intersects(box):
+				boxes.append(box)
 
 
 func _inside(q: Vector3i, margin: float) -> bool:

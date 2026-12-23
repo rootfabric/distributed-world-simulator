@@ -138,7 +138,7 @@ func _apply_avatar_sample() -> void:
 	var record := {
 		"schema": Contract.MOTION_SCHEMA,
 		"velocity": {"x": velocity.x, "y": velocity.y, "z": velocity.z},
-		"grounded": _presented_vertical_offset_m <= 0.01 and absf(velocity.y) < 0.05,
+		"grounded": absf(velocity.y) < 0.05,
 		# Movement uses -Z forward. Providers use +Z in the tangent frame.
 		"facing_yaw": wrapf(_delegate.target_orientation_yaw + PI, -PI, PI),
 		"state_revision": maxi(0, int(_delegate.replica_revision)),

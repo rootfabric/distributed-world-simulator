@@ -9,14 +9,15 @@ static var earth_floor = null
 # use the same radial frame, body clearance and sweep through the CSG field.
 const CLIMB_SPEED_MPS := 6.0
 const HEAD_M := 1.82
-const STEP_M := 0.34
+const STEP_M := 0.52
+const SNAP_M := STEP_M + 0.002
 const CONTACT_M := 0.001
 
 
 func _body_fits(feet: Vector3, up: Vector3) -> bool:
 	if earth_floor.distance(feet + up * HEAD_M) < -CONTACT_M:
 		return false
-	for h in [0.25, 0.58, 0.91, 1.24, 1.57]:
+	for h in [0.25, 0.58, 0.91, 1.24, 1.57, 1.65]:
 		if earth_floor.distance(feet + up * h) < 0.16:
 			return false
 	return true
@@ -27,7 +28,7 @@ func _body_fits(feet: Vector3, up: Vector3) -> bool:
 func _contact(feet: Vector3, up: Vector3, height: float, dy: float) -> float:
 	var clear := 0.0
 	var solid := dy
-	for i in 9:
+	for i in 12:
 		var mid := (clear + solid) * 0.5
 		if earth_floor.distance(feet + up * (height + mid)) < 0.0:
 			solid = mid
@@ -36,19 +37,83 @@ func _contact(feet: Vector3, up: Vector3, height: float, dy: float) -> float:
 	return clear
 
 
-func _horizontal_step(feet: Vector3, up: Vector3, travel: Vector3, can_step: bool) -> Vector3:
+# Boxes on the range already include 25 cm of horizontal body clearance.
+# Gather once per tick, including for vertical-only motion after a collapse.
+static func nearby_solids(bounds: AABB) -> Array[AABB]:
+	var boxes: Array[AABB] = []
+	var center := bounds.get_center()
+	for key: Vector2 in earth_walls:
+		if absf(center.x - key.x) > 6 + bounds.size.x or absf(center.z - key.y) > 6 + bounds.size.z:
+			continue
+		for box: AABB in earth_walls[key]:
+			if bounds.intersects(box):
+				boxes.append(box)
+	if earth_floor != null and earth_floor.hill != null and not earth_floor.hill.blocks.is_empty():
+		earth_floor.hill.append_obstacles(bounds, boxes)
+	return boxes
+
+
+static func _over(p: Vector3, box: AABB) -> bool:
+	return p.x > box.position.x and p.x < box.end.x and p.z > box.position.z and p.z < box.end.z
+
+
+# Limit the vertical sweep to the first support or ceiling, independent
+# of fragment order. The chart and the range differ by <1 mm locally.
+static func _vertical(p: Vector3, dy: float, boxes: Array[AABB]) -> float:
+	for box in boxes:
+		# The last horizontal substep is rounded to micrometres in the record.
+		var at_edge := dy < 0 and absf(p.y - box.end.y) < CONTACT_M and _over(p, box.grow(CONTACT_M))
+		if not at_edge and not _over(p, box):
+			continue
+		if dy < 0 and box.end.y <= p.y + CONTACT_M:
+			dy = maxf(dy, box.end.y - p.y)
+		elif dy > 0 and box.position.y >= p.y + HEAD_M - CONTACT_M:
+			dy = minf(dy, box.position.y - p.y - HEAD_M)
+	return dy
+
+
+func _horizontal_step(feet: Vector3, up: Vector3, travel: Vector3, chart: Vector3,
+		boxes: Array[AABB], edited: bool, can_step: bool) -> Vector3:
+	var goal := (chart + Vector3(travel.x, 0, travel.z)).snapped(Vector3.ONE * 0.000001)
 	var target := feet + travel
-	if earth_floor.distance(target) < -CONTACT_M:
-		if not can_step or earth_floor.distance(target + up * STEP_M) < 0.0:
+	var lift := 0.0
+	for box in boxes:
+		if not _over(goal, box) or box.position.y >= chart.y + HEAD_M - CONTACT_M:
+			continue
+		var rise := box.end.y - chart.y
+		if rise <= CONTACT_M:
+			continue
+		if not can_step or rise > STEP_M + CONTACT_M:
+			# A newly fallen fragment may already cover the player. Permit escape.
+			if _over(chart, box):
+				continue
 			return feet
-		var lift := STEP_M + _contact(target + up * STEP_M, up, 0.0, -STEP_M)
-		target += up * lift
-	if not _body_fits(target, up):
+		lift = maxf(lift, rise)
+	if edited:
+		# Test the leading edge of the foot as well as its centre. Otherwise
+		# the shin meets a vertical fold before the centre can step onto it.
+		for probe: Vector3 in [target, target + travel.normalized() * 0.19]:
+			if earth_floor.distance(probe + up * lift) >= -CONTACT_M:
+				continue
+			if not can_step or earth_floor.distance(probe + up * STEP_M) < 0.0:
+				return feet
+			lift = STEP_M + _contact(probe + up * STEP_M, up, 0.0, lift - STEP_M)
+	if lift > 0:
+		if _vertical(chart, lift, boxes) < lift or _vertical(goal, lift, boxes) < lift:
+			return feet
+		if edited and not _body_fits(feet + up * lift, up):
+			return feet
+	target += up * lift
+	if edited and not _body_fits(target, up):
 		return feet
-	if earth_floor.hill != null and not earth_floor.hill.blocks.is_empty():
-		var gap: float = earth_floor.hill.clearance(target)
-		if gap < 0.32 and gap < earth_floor.hill.clearance(feet):
-			return feet
+	if can_step and lift == 0.0:
+		var drop := _vertical(goal, -SNAP_M, boxes)
+		if not edited:
+			drop = maxf(drop, -chart.y)
+		elif earth_floor.distance(target + up * drop) <= 0.0:
+			drop = _contact(target, up, 0.0, drop)
+		if drop > -SNAP_M and (not edited or _body_fits(target + up * drop, up)):
+			target += up * drop
 	return target
 
 
@@ -68,7 +133,10 @@ func project_excavation(old: Dictionary, next: Dictionary, input: Dictionary, dt
 	var moving := travel.length_squared() > 1e-16
 	var edited: bool = earth_floor.near(feet)
 	var vy := float(old.get("velocity", {}).get("y", 0.0))
-	if not edited:
+	var start := Vector3(prev.x, prev.y, prev.z)
+	var bounds := AABB(start, Vector3.UP * HEAD_M).expand(start + Vector3(dx, 0, dz))
+	var boxes := nearby_solids(bounds.grow(maxf(STEP_M, absf(vy) * dt) + 0.1))
+	if not edited and (boxes.is_empty() or prev.y < -CONTACT_M):
 		if moving and (absf(prev.x) > 120.0 or absf(prev.z) > 120.0):
 			var dest: Vector3 = map.inverse(feet + travel)
 			pos.x = snappedf(dest.x, 0.000001)
@@ -83,7 +151,12 @@ func project_excavation(old: Dictionary, next: Dictionary, input: Dictionary, dt
 		return
 
 	var initial := feet
-	var grounded: bool = earth_floor.distance(feet) <= CONTACT_M and vy <= 0.0
+	var floor_gap: float = earth_floor.distance(feet) if edited else prev.y
+	if edited and moving and floor_gap > CONTACT_M:
+		var toe: float = earth_floor.distance(feet + travel.normalized() * 0.19)
+		if absf(toe) <= CONTACT_M:
+			floor_gap = toe
+	var grounded := vy <= 0.0 and (floor_gap <= CONTACT_M or _vertical(start, -0.002, boxes) >= -CONTACT_M)
 	if input.get("jump_pressed", false) and prev.y < -CONTACT_M:
 		vy = CLIMB_SPEED_MPS
 	elif grounded:
@@ -96,16 +169,32 @@ func project_excavation(old: Dictionary, next: Dictionary, input: Dictionary, dt
 	var step := travel / steps
 	dy /= steps
 	for i in steps:
+		var chart := start + local.transposed() * (feet - initial)
 		if dy != 0.0:
 			var height := HEAD_M if dy > 0.0 else 0.0
-			if earth_floor.distance(feet + up * (height + dy)) < 0.0:
-				feet += up * _contact(feet, up, height, dy)
+			var allowed := _vertical(chart, dy, boxes)
+			if edited and earth_floor.distance(feet + up * (height + allowed)) < 0.0:
+				allowed = _contact(feet, up, height, allowed)
+			elif not edited:
+				allowed = maxf(allowed, -chart.y)
+			feet += up * allowed
+			chart.y += allowed
+			if allowed != dy:
 				vy = 0.0
 				dy = 0.0
-			else:
-				feet += up * dy
 		if moving:
-			feet = _horizontal_step(feet, up, step, grounded)
+			var can_step: bool = grounded and vy == 0.0 and not input.get("jump_pressed", false)
+			var moved := _horizontal_step(feet, up, step, chart, boxes, edited, can_step)
+			if moved == feet and dx != 0 and dz != 0:
+				# Keep the tangential component when walking into a wall.
+				var along_x := local.x * (dx / steps)
+				moved = _horizontal_step(feet, up, along_x, chart, boxes, edited, can_step)
+				if moved == feet:
+					moved = _horizontal_step(feet, up, step - along_x, chart, boxes, edited, can_step)
+					next.velocity.x = 0.0
+				else:
+					next.velocity.z = 0.0
+			feet = moved
 	if moving and (feet - initial).cross(up).length_squared() > 1e-16:
 		var target: Vector3 = map.inverse(feet)
 		pos.x = snappedf(target.x, 0.000001)
@@ -138,6 +227,10 @@ static func slide_walls(before: Vector3, pos: Vector3) -> Vector3:
 		if absf(pos.x - center.x) > 6.0 or absf(pos.z - center.y) > 6.0:
 			continue
 		pos = _slide_boxes(before,pos,earth_walls[center])
+	return slide_items(before, pos)
+
+
+static func slide_items(before: Vector3, pos: Vector3) -> Vector3:
 	if earth_floor != null and "item_obstacles" in earth_floor:
 		pos = _slide_boxes(before,pos,earth_floor.item_obstacles)
 	return pos
@@ -293,8 +386,8 @@ func _apply_movement(
 	else:
 		velocity.y -= _gravity_mps2 * delta_seconds
 	position += velocity * delta_seconds
-	if not earth_walls.is_empty():
-		var allowed := slide_walls(previous_position, position)
+	if not earth_walls.is_empty() or earth_floor != null:
+		var allowed := slide_items(previous_position, position) if earth_floor != null else slide_walls(previous_position, position)
 		if position.x != allowed.x:
 			velocity.x = 0
 		if position.z != allowed.z:
@@ -326,7 +419,7 @@ func _apply_movement(
 		"server_simulation": {
 			"delta_seconds": delta_seconds,
 			"look_pitch": look_pitch,
-			"grounded": position.y <= PLAYGROUND_GROUND_HEIGHT_M + PLAYGROUND_GROUND_EPSILON_M and (earth_floor == null or is_zero_approx(velocity.y)),
+			"grounded": is_zero_approx(velocity.y) if earth_floor != null else position.y <= PLAYGROUND_GROUND_HEIGHT_M + PLAYGROUND_GROUND_EPSILON_M,
 			"fixed_tick": not require_new_sequence,
 		},
 	})
