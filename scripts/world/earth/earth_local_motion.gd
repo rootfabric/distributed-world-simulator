@@ -20,8 +20,6 @@ func present(state: Dictionary, report: Dictionary, frame: int, dt: float) -> Di
 	var vel: Dictionary = state.velocity
 	var target := Vector2(pos.x, pos.z)
 	var velocity := Vector2(vel.x, vel.z)
-	if report.get("prediction_capped", false):
-		velocity = Vector2.ZERO
 	var hard := int(report.get("hard_corrections", 0))
 	if frame != _frame:
 		_origin = _shown
@@ -32,6 +30,11 @@ func present(state: Dictionary, report: Dictionary, frame: int, dt: float) -> Di
 
 	# Follow the new heading immediately. Damp only the discrepancy between
 	# that step and the network pose, including the residual at zero speed.
+	if report.get("prediction_capped", false) and dt > 0.0:
+		# Consume any remaining fraction of a step, but do not advance
+		# past the last predicted pose if the next snapshot is late.
+		var ahead := (target - _origin).dot(velocity.normalized())
+		velocity = velocity.limit_length(maxf(ahead, 0.0) / dt)
 	var offset := _origin + velocity * dt - target
 	if _reset_frame or offset.length_squared() > RESET_DISTANCE_M * RESET_DISTANCE_M:
 		_shown = target

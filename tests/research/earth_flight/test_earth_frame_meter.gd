@@ -78,5 +78,8 @@ func _initialize() -> void:
 	for frame in range(2,42):
 		check(capped.present(moving,{"prediction_capped":true},frame,1.0/60) == moving,
 			"no camera drift while waiting for server")
+	var remaining := pose(1.06,6)
+	var finish := capped.present(remaining,{"prediction_capped":true},42,1.0/60)
+	check(finish.position.x > 1.05 and finish.position.x <= 1.06,"finish remaining partial step")
 	print("EARTH_FRAME_METER failures=",failures)
 	quit(int(failures>0))

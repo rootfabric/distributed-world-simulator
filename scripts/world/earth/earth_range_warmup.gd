@@ -3,7 +3,7 @@ extends Camera3D
 ## this temporary camera moves. The explorer and player heading stay intact.
 
 
-func start(player: Camera3D) -> void:
+func start(player: Camera3D, towers: Node3D) -> void:
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	var panel := CanvasLayer.new()
 	panel.layer = 110
@@ -32,7 +32,12 @@ func start(player: Camera3D) -> void:
 	await RenderingServer.frame_post_draw
 	if current and is_instance_valid(player):
 		player.make_current()
-	await RenderingServer.frame_post_draw
+	# First-person rebinding and staged tower meshes may still be pending.
+	# Bound the wait even if construction continues while joining.
+	for frame in 24:
+		await RenderingServer.frame_post_draw
+		if frame >= 1 and (not is_instance_valid(towers) or towers.pending_count() == 0):
+			break
 	var folder := OS.get_environment("DWS_PLAYTEST_DATA_ROOT")
 	if not folder.is_empty():
 		var ready := FileAccess.open(folder.path_join("range-ready"), FileAccess.WRITE)

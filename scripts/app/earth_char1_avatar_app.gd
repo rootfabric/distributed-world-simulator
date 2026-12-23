@@ -170,7 +170,7 @@ func attach_m3_multiplayer_client(runtime) -> Dictionary:
 		if DisplayServer.get_name() != "headless":
 			var warmup := preload("res://scripts/world/earth/earth_range_warmup.gd").new()
 			_range.add_child(warmup)
-			warmup.start(earth_explorer.get_camera())
+			warmup.start(earth_explorer.get_camera(), _buildings.towers)
 		_range_hud = RangeHud.new()
 		_range_hud.name = "EarthRangeHUD"
 		add_child(_range_hud)
