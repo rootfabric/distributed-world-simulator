@@ -23,13 +23,14 @@ def exercise(game, command, capture, walk, look, trace):
     look("b", 0, .25)
     game.wait(lambda: meter()["region"] == "A", "observer on A")
     walk("a", 18, 10)
-    look("a", math.pi, .70)
+    look("a", 0, .70)
     try:
         command("b", "cassette throw")
     except RuntimeError as exc:
         assert exc.args[0] == ("b", "command.execute", "CASSETTE_DENIED"), exc
     else:
         raise AssertionError("observer allowed to spawn load")
+    started = time.monotonic()
     issue("drop")
     game.wait(lambda: blocks("B").get("moving") == 192, "B simulating the cassette", 8)
     first = meter()
@@ -50,8 +51,20 @@ def exercise(game, command, capture, walk, look, trace):
                         far["server"]["outside"].get("fps")))
     print("FPS near far B A", samples, flush=True)
     assert blocks("B")["count"] == 192
+    issue("drop")
+    game.wait(lambda: blocks("B").get("count") == 384, "two persistent batches", 8)
+    walk("b", 18, 122)
+    game.wait(lambda: blocks("B").get("shown") == 0, "beyond 100 m", 8)
+    assert blocks("B")["count"] == 384 and not blocks("B")["size"]
+    time.sleep(.8)
+    capture("b", "cassette-culled")
     walk("b", 18, 32)
-    game.wait(lambda: blocks("B").get("shown") == 192, "near detail restored", 8)
+    game.wait(lambda: blocks("B").get("shown") == 384, "near detail restored", 8)
+    capture("b", "cassette-accumulated")
+    walk("a", 18, 14)
+    time.sleep(max(0, started+31-time.monotonic()))
+    look("a", math.pi, .18)
+    assert blocks("B")["count"] == 384
     issue("throw")
     game.wait(lambda: blocks("A").get("count") == 192, "handoff to A", 8)
     source = psutil.Process(game.processes["server"].pid)
@@ -66,7 +79,7 @@ def exercise(game, command, capture, walk, look, trace):
         capture("b", "cassette-arrival")
     finally:
         source.resume()
-    game.wait(lambda: blocks("B").get("sent") == 192 and blocks("B")["count"] == 0, "B retired")
+    game.wait(lambda: blocks("B").get("sent") == 192 and blocks("B")["count"] == 384, "B retained first two batches")
     time.sleep(1)
     issue("clear")
     game.wait(lambda: all(blocks(r).get("count") == 0 for r in "AB"), "clear")

@@ -5,6 +5,22 @@ const Row = preload("res://scripts/world/earth/earth_tower_row.gd")
 const Seam = preload("res://scripts/runtime/networked_gameplay/user1/user1_product_seam_gameplay_service.gd")
 var failures := 0
 
+class Observer:
+	const RealtimeChannelPolicy = preload("res://scripts/network/realtime/realtime_channel_policy.gd")
+	var _peer_to_player := {"peer":"b"}
+	var _service
+	var client
+	var eye := Vector3.ZERO
+	var pose_packets := 0
+	func get_player(_actor):
+		return {"position":eye}
+	func _send_on_channel(_peer,kind,packet,_channel,_delivery):
+		if not packet.poses.is_empty():
+			pose_packets += 1
+		client._loose_frame("B",packet)
+		return kind=="EARTH_LOOSE"
+
+
 class Queue:
 	var failed := false
 	var messages := []
@@ -167,7 +183,8 @@ func run() -> void:
 		view.poses[20].at.basis.z.distance_to(Basis(Vector3.UP,.43).z)<.001,"out of order pages reassemble")
 	view.free()
 	client.free()
-	b.loose.request(b,{"position":{"x":18,"y":0,"z":10},"orientation_yaw":PI},"throw")
+	_check_batches()
+	b.loose.request(b,{"position":{"x":18,"y":8,"z":10},"orientation_yaw":PI},"throw")
 	var first: Dictionary = b.regions.wire.messages.pop_front()
 	a.accept(first)
 	for i in 70:
@@ -185,7 +202,7 @@ func run() -> void:
 	a.accept(b.regions.wire.messages.pop_front())
 	check(a.loose.bodies.is_empty(),"explicit clear")
 	a.regions.generations["a"] = 1
-	a.loose.request(a,{"position":{"x":18,"y":0,"z":28},"orientation_yaw":0},"throw")
+	a.loose.request(a,{"position":{"x":18,"y":8,"z":28},"orientation_yaw":0},"throw")
 	b.accept(a.regions.wire.messages.pop_front())
 	for i in 45:
 		await physics_frame
@@ -199,3 +216,72 @@ func run() -> void:
 	b.close()
 	print("REGIONAL_ITEMS failures=",failures)
 	quit(int(failures>0))
+
+
+func _check_batches() -> void:
+	var b = make("B")
+	var a = make("A")
+	var o := Observer.new()
+	o._service = o
+	o.client = preload("res://scripts/runtime/networked_gameplay/m3/m3_graphical_client_runtime.gd").new()
+	var view := preload("res://scripts/world/earth/earth_loose_view.gd").new()
+	root.add_child(view)
+	o.client.loose_frame.connect(view.receive)
+	var row := {"position":Vector3(0,5,4),"orientation_yaw":0.0}
+	b.loose.request(b,row,"drop")
+	var first = b.loose.bodies[0].body
+	row.position.x = 10.0
+	b.loose.request(b,row,"throw",0.4)
+	check(b.loose.bodies.size()==384 and b.loose.bodies[0].body==first,"keep earlier bodies")
+	var launch: Vector3 = b.loose.bodies[192].body.linear_velocity
+	check(launch.is_equal_approx(Vector3(0,sin(.4),-cos(.4))*16.),"pitch determines velocity")
+	while not b.regions.wire.messages.is_empty():
+		a.accept(b.regions.wire.messages.pop_front())
+	a.loose.request(a,{"position":Vector3(0,0,25),"orientation_yaw":PI/2},"throw",-.3)
+	b.accept(a.regions.wire.messages.pop_front())
+	check(a.loose.bodies.has(384) and a.loose.bodies[384].body.linear_velocity.y<0 and
+			a.loose.bodies[384].body.linear_velocity.x<0,"operator migration and downward throw")
+	b.regions.host = o
+	b.loose._publish(b)
+	view._process(.016)
+	check(view.poses.size()==384 and view.multimesh.visible_instance_count==384,"both batches drawn")
+	# One group remains close while the other is culled. No centroid culling.
+	for id in b.loose.bodies:
+		b.loose.bodies[id].body.position.x = 100. if id>=192 else 0.
+	b.loose._publish(b)
+	check(o.client.loose_stats.B.shown==192,"per-block cutoff")
+	o.eye = Vector3(-60,0,0)
+	b.loose._publish(b)
+	check(o.client.loose_stats.B.shown==20,"far budget")
+	o.eye.x = -100.
+	o.pose_packets = 0
+	b.loose._publish(b)
+	for pose in view.poses.values():
+		pose.ms -= 250
+	view._process(.016)
+	check(o.pose_packets==0 and view.multimesh.visible_instance_count==0,"no poses or rendering at 100 m")
+	o.eye.x = 50.
+	b.loose._publish(b)
+	view._process(.016)
+	check(view.multimesh.visible_instance_count==384,"all blocks visible on return")
+	a.loose.request(a,row,"clear")
+	b.accept(a.regions.wire.messages.pop_front())
+	b.loose._publish(b)
+	check(a.loose.bodies.is_empty() and b.loose.bodies.is_empty() and view.poses.is_empty(),"clear all batches on both servers")
+	b.loose.accept(b,"loose",{"generation":0,"rows":[{"id":1,"epoch":2}]})
+	check(b.loose.bodies.is_empty(),"late handoff after clear")
+	# A large stationary set must get through the per-update packet budget.
+	for batch in 10:
+		row.position.x = batch*4.
+		b.loose.request(b,row,"drop")
+		b.loose._publish(b)
+	view._process(.016)
+	check(view.multimesh.visible_instance_count==1920 and b.loose.bodies.size()==1920,"ten batches")
+	b.loose.request(b,row,"clear")
+	b.loose._publish(b)
+	check(view.multimesh.visible_instance_count==0 and b.loose.bodies.is_empty(),"clear ten batches")
+	view.free()
+	o.client.free()
+	o._service = null
+	a.close()
+	b.close()

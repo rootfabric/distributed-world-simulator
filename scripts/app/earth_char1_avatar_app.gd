@@ -614,7 +614,7 @@ func _on_teleport(packet: Dictionary) -> void:
 func _command_load(args: Array[String]) -> Dictionary:
 	if args.size()!=1 or args[0] not in ["drop","throw","clear"]:
 		return {"success":false,"output":"cassette drop | throw | clear"}
-	if not _m3_attached or _on_moon() or not _is_operator() or not m3_multiplayer_client_runtime.request_load(args[0]):
+	if not _m3_attached or _on_moon() or not _is_operator() or not m3_multiplayer_client_runtime.request_load(args[0],_body_pose.pitch):
 		return {"success":false,"error_code":"CASSETTE_DENIED","output":"Нужен игрок A в региональном режиме на Земле."}
 	return {"success":true,"output":"Запрос отправлен. Счётчики блоков на панели FPS."}
 
@@ -1092,7 +1092,7 @@ func register_runtime_commands(registry, owner_id: String) -> void:
 			"usage":"tp | tp moon [1–6] | tp moon <lat> <lon> | tp earth"
 		}, _command_teleport)
 		_register_command(registry, owner_id, {
-			"id":"cassette", "category":"earth", "description":"Кассета из 192 блоков. Только игрок A.",
+			"id":"cassette", "category":"earth", "description":"Alt+1 добавить 192 блока, Alt+2 бросить по взгляду, Alt+3 убрать все. Только игрок A.",
 			"usage":"cassette drop | throw | clear"
 		}, _command_load)
 		_register_command(registry, owner_id, {

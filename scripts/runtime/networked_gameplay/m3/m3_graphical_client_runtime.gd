@@ -7,6 +7,7 @@ signal fragment_frame(packet: Dictionary)
 signal loose_frame(role: String, packet: Dictionary)
 var loose_stats := {}
 var _loose_pending := {}
+var _loose_sequences := {}
 var loose_generation := 0
 
 
@@ -31,36 +32,45 @@ func _item_view(rows: Dictionary, from_a: bool) -> void:
 	earth_soil.receive_objects(rows)
 
 
-func request_load(mode: String) -> bool:
+func request_load(mode: String,pitch := 0.0) -> bool:
 	if outside == null or not _joined:
 		return false
 	var client = outside if exterior else self
 	_earth_strike_serial += 1
-	var proof := Reset.proof(get_local_player_id(),client._transport_session_id,_earth_strike_serial,mode,true)
+	var angle := clampi(roundi(pitch*1000.),-1550,1550) if mode=="throw" else 0
+	var proof := Reset.proof(get_local_player_id(),client._transport_session_id,_earth_strike_serial,mode,true,angle)
 	if proof.is_empty():
 		return false
-	return client._send_on_channel("EARTH_LOAD",{"scope":mode,"serial":_earth_strike_serial,"proof":proof},
+	return client._send_on_channel("EARTH_LOAD",{"scope":mode,"serial":_earth_strike_serial,"proof":proof,"pitch_mrad":angle},
 		RealtimeChannelPolicy.CONTROL,"RELIABLE_ORDERED",false)
 
 
 func _loose_frame(role: String, packet: Dictionary) -> void:
-	if packet.generation < loose_generation:
+	const Blocks = preload("res://scripts/world/earth/earth_loose_bodies.gd")
+	var batch := int(packet.get("batch",0))
+	var pages := int(packet.pages)
+	var index := int(packet.page)
+	var size := int(packet.get("size",packet.count))
+	if batch < -1 or batch>=Blocks.MAX_BATCHES or size<0 or size>Blocks.COUNT or (batch<0 and size!=0):
 		return
-	if packet.generation > loose_generation:
+	if pages!=maxi(1,ceili(float(size)/Blocks.PER_PAGE)) or index<0 or index>=pages:
+		return
+	var entries := mini(Blocks.PER_PAGE,size-index*Blocks.PER_PAGE)
+	if packet.poses.length()!=entries*24 or packet.generation<loose_generation:
+		return
+	if packet.generation>loose_generation:
 		loose_generation = packet.generation
 		loose_stats.clear()
 		_loose_pending.clear()
-	if packet.seq <= loose_stats.get(role,{}).get("seq",0):
+		_loose_sequences.clear()
+	# A busy batch cannot invalidate the pages of another one.
+	var key := role+str(batch)
+	if packet.seq<=_loose_sequences.get(key,0):
 		return
-	# Keep only the most recent in-flight sample from either process.
-	var pages := int(packet.pages)
-	var index := int(packet.page)
-	if pages<1 or pages>10 or index<0 or index>=pages or packet.poses.length()>480:
-		return
-	if not _loose_pending.has(role) or packet.seq > _loose_pending[role].seq:
-		_loose_pending[role] = {"seq":packet.seq,"chunks":{}}
-	var current: Dictionary = _loose_pending[role]
-	if current.seq != packet.seq:
+	if not _loose_pending.has(key) or packet.seq>_loose_pending[key].seq:
+		_loose_pending[key] = {"seq":packet.seq,"chunks":{}}
+	var current: Dictionary = _loose_pending[key]
+	if current.seq!=packet.seq:
 		return
 	current.chunks[index] = packet.poses
 	if current.chunks.size()!=pages:
@@ -68,12 +78,14 @@ func _loose_frame(role: String, packet: Dictionary) -> void:
 	var joined := ""
 	for page in pages:
 		joined += current.chunks[page]
-	_loose_pending.erase(role)
+	_loose_pending.erase(key)
+	_loose_sequences[key] = packet.seq
 	packet = packet.duplicate()
-	packet.poses = joined
-	var stats := packet.duplicate()
-	stats.erase("poses")
-	loose_stats[role] = stats
+	packet["poses"] = joined
+	if packet.seq>=loose_stats.get(role,{}).get("seq",0):
+		var stats := packet.duplicate()
+		stats.erase("poses")
+		loose_stats[role] = stats
 	loose_frame.emit(role,packet)
 
 
@@ -390,6 +402,7 @@ func _reset_extended_reconnect_replica_state() -> void:
 	_a_items.clear()
 	_loose_pending.clear()
 	loose_generation = 0
+	_loose_sequences.clear()
 	loose_stats.clear()
 	_earth_sample.clear()
 	_tower_retry.clear()

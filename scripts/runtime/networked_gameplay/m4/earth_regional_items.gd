@@ -193,7 +193,7 @@ func accept(msg: Dictionary) -> void:
 				space.apply_hit(data.contact,data.direction,data.damage,data.mass,data.speed)
 		"fragments":
 			fragments.accept(self,data)
-		"loose","clear":
+		"loose","clear","batch":
 			loose.accept(self,msg.kind,data)
 
 
@@ -249,7 +249,7 @@ func request(peer: String, session: String, payload: Dictionary) -> void:
 		return
 	var row: Dictionary = host._service.get_player("a")
 	if auth.authorize("a",session,payload,true).is_empty():
-		loose.request(self,row,payload.scope)
+		loose.request(self,row,payload.scope,float(payload.get("pitch_mrad",0))*0.001)
 
 
 func stats() -> Dictionary:

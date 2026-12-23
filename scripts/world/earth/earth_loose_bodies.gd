@@ -2,7 +2,12 @@ extends RefCounted
 ## Bounded temporary load. Only the owner inserts rigid bodies in its space.
 const BOX := Vector3(.44,.33,.38)
 const COUNT := 192
-const TTL := 30000
+# One 16-bit slot per block on the wire. Only an explicit clear reuses slots.
+const MAX_BATCHES := 341
+const DETAIL_M := 60.0
+const CULL_M := 100.0
+const THROW_SPEED := 16.0
+var next_batch := 0
 var bodies := {}
 var generation := 0
 var last := {}
@@ -15,7 +20,7 @@ var published_frame := -1
 var publications := 0
 var packets := 0
 var publish_us := 0
-var nearby := {}
+var views := {}
 var last_motion := true
 var shape := BoxShape3D.new()
 
@@ -29,32 +34,45 @@ func clear() -> void:
 		entry.body.free()
 	bodies.clear()
 	last.clear()
+	next_batch = 0
+	sent = 0
+	received = 0
+	views.clear()
 	dirty = 4
 	due = 0
 	last_motion = true
 
 
-func request(owner,row: Dictionary,mode: String) -> void:
+func request(owner,row: Dictionary,mode: String,pitch := 0.0) -> void:
+	if mode=="clear":
+		generation += 1
+		clear()
+		owner.send("clear",{"generation":generation})
+		return
 	var pos := Vector3(row.position.x,row.position.y,row.position.z)
-	if mode != "clear" and (absf(pos.x)>52.0 or absf(pos.z)>52.0 or absf(pos.y)>40.0):
+	if absf(pos.x)>52.0 or absf(pos.z)>52.0 or absf(pos.y)>40.0 or next_batch>=MAX_BATCHES:
 		return
-	generation = maxi(generation+1,owner.regions.generations.get("a",0)*1000000+1)
-	clear()
-	owner.send("clear",{"generation":generation})
-	if mode == "clear":
-		return
+	# The operator changes servers on this same ordered stream. Advance the
+	# allocator on the peer even if none of these blocks ever cross the seam.
+	var first := next_batch*COUNT
+	next_batch += 1
+	owner.send("batch",{"generation":generation,"next":next_batch})
 	var basis := Basis(Vector3.UP,row.orientation_yaw)
+	var direction := -(basis*Basis(Vector3.RIGHT,pitch)).z
 	var center := pos - basis.z*4.0 + Vector3.UP*10.0
-	# Close to the tape, release on this side even when looking across.
-	if owner.crosses(center,0.0):
-		center.z = 18.5 if owner.role == "B" else 21.5
+	if mode=="throw":
+		center = pos + Vector3.UP*1.7 + direction*4.
+		center.y = maxf(center.y,pos.y+1.35)
+	# A launch that starts beyond the border is handed off on the next step.
 	for i in COUNT:
-		var offset := Vector3((i%8-3.5)*.49,(floori(i/48.)-1.5)*.39,(floori(i/8.)%6-2.5)*.43)
+		var offset := basis*Vector3((i%8-3.5)*.49,(floori(i/48.)-1.5)*.39,(floori(i/8.)%6-2.5)*.43)
 		var v := offset*0.65 - Vector3.UP*0.5
-		if mode == "throw":
-			v.z -= 12.0
-		_spawn(owner,{"id":i,"epoch":0,"at":Transform3D(basis,center+basis*offset),
-			"velocity":basis*v,"spin":basis*Vector3(offset.z,.35,offset.x),"ttl":TTL})
+		if mode=="throw":
+			v = direction*THROW_SPEED
+		_spawn(owner,{"id":first+i,"epoch":0,"at":Transform3D(basis,center+offset),
+			"velocity":v,"spin":Vector3(offset.z,.35,offset.x)})
+	due = 0
+	last_motion = true
 
 
 func _spawn(owner,data: Dictionary) -> void:
@@ -72,7 +90,7 @@ func _spawn(owner,data: Dictionary) -> void:
 	# travel farther than the narrow side of the block.
 	body.continuous_cd = body.linear_velocity.length_squared()>324.
 	owner.space.add_child(body)
-	bodies[data.id] = {"body":body,"expires":Time.get_ticks_msec()+data.ttl,"epoch":data.epoch}
+	bodies[data.id] = {"body":body,"epoch":data.epoch}
 	last[data.id] = data.epoch
 
 
@@ -84,7 +102,12 @@ func accept(owner,kind: String,data: Dictionary) -> void:
 		return
 	if data.generation != generation:
 		return
+	if kind=="batch":
+		next_batch = maxi(next_batch,data.next)
+		return
 	for row in data.rows:
+		if row.id<0 or row.id>=next_batch*COUNT:
+			continue
 		if last.get(row.id,-1) >= row.epoch or bodies.has(row.id):
 			continue
 		_spawn(owner,row)
@@ -97,13 +120,13 @@ func step(owner,points: Array) -> void:
 	for id in bodies.keys():
 		var entry: Dictionary = bodies[id]
 		var body: RigidBody3D = entry.body
-		if entry.expires <= now or body.position.y < -80:
+		if body.position.y < -80:
 			body.free()
 			bodies.erase(id)
 			dirty = 12
 		elif owner.crosses(body.position):
 			leaving.append({"id":id,"epoch":entry.epoch+1,"at":body.transform,"velocity":body.linear_velocity,
-				"spin":body.angular_velocity,"ttl":entry.expires-now})
+				"spin":body.angular_velocity})
 			body.free()
 			bodies.erase(id)
 			dirty = 12
@@ -156,53 +179,106 @@ static func decode_pose(data: PackedByteArray,base: int) -> Transform3D:
 	return Transform3D(Basis(Quaternion(q.x,q.y,q.z,q.w).normalized()),p)
 
 
+# Evaluate distance per block. A pile behind the player must not drag a
+# distant pile back into interest by shifting a shared centre.
+func visible_groups(eye: Vector2) -> Dictionary:
+	var groups := {}
+	var far := []
+	for id in bodies:
+		var p: Vector3 = bodies[id].body.position
+		var d := eye.distance_squared_to(Vector2(p.x,p.z))
+		if d>=CULL_M*CULL_M:
+			continue
+		if d>=DETAIL_M*DETAIL_M:
+			far.append(id)
+			continue
+		_include(groups,id)
+	var n := mini(PER_PAGE,far.size())
+	for j in n:
+		_include(groups,far[floori(float(j*far.size())/n)])
+	return groups
+
+
+func _include(groups: Dictionary,id: int) -> void:
+	var batch := floori(float(id)/COUNT)
+	if not groups.has(batch):
+		groups[batch] = []
+	groups[batch].append(id)
+
+
 func _publish(owner) -> void:
 	var host = owner.regions.host
-	var data := PackedByteArray()
-	data.resize(bodies.size()*STRIDE)
 	var moving := 0
 	var total := Vector3.ZERO
-	var i := 0
+	var active := {}
 	for id in bodies:
-		var entry: Dictionary = bodies[id]
-		var body: RigidBody3D = entry.body
+		var body: RigidBody3D = bodies[id].body
 		total += body.position
 		if not body.sleeping:
 			moving += 1
-		encode_pose(data,i,id,entry.epoch,body.transform)
-		i += 1
+			active[floori(float(id)/COUNT)] = true
 	serial += 1
 	last_motion = moving>0
-	var center := total/maxi(i,1)
+	var center := total/maxi(bodies.size(),1)
+	var now := Time.get_ticks_msec()
+	for peer in views.keys():
+		if not host._peer_to_player.has(peer):
+			views.erase(peer)
 	for peer in host._peer_to_player:
 		var actor: String = host._peer_to_player[peer]
 		var row: Dictionary = host._service.get_player(actor)
 		if not row.has("position"):
 			continue
-		var distance := Vector2(row.position.x-center.x,row.position.z-center.z).length()
-		var close: bool = distance<(60. if nearby.get(peer,true) else 50.)
-		var transition: bool = nearby.get(peer,true)!=close
-		nearby[peer] = close
-		var sample := data
-		var shown := i
-		if not close and i>PER_PAGE:
-			# One representative page at long range. Counters remain exact.
-			if not transition and serial%3!=1:
-				continue
-			shown = PER_PAGE
-			sample = PackedByteArray()
-			for j in shown:
-				var start := floori(float(i*j)/shown)*STRIDE
-				sample.append_array(data.slice(start,start+STRIDE))
-		var pages := maxi(1,ceili(float(shown)/PER_PAGE))
-		var packet := {"generation":generation,"seq":serial,"count":i,"shown":shown,"moving":moving,"pages":pages,
-			"sent":sent,"received":received,"y":center.y,"z":center.z}
-		for page in pages:
-			var chunk := sample.slice(page*PER_PAGE*STRIDE,(page+1)*PER_PAGE*STRIDE)
-			packet["page"] = page
-			packet["poses"] = "" if chunk.is_empty() else Marshalls.raw_to_base64(chunk)
-			# SNAPSHOT coalesces unsent frames on each stream, so every
-			# distinct page must leave the queue before the next one.
-			host._send_on_channel(peer,"EARTH_LOOSE",packet,host.RealtimeChannelPolicy.SNAPSHOT,
-				"UNRELIABLE_SEQUENCED")
-			packets += 1
+		var groups := visible_groups(Vector2(row.position.x,row.position.z))
+		var shown := 0
+		for ids in groups.values():
+			shown += ids.size()
+		var stats := {"generation":generation,"seq":serial,"count":bodies.size(),"shown":shown,
+			"moving":moving,"sent":sent,"received":received,"y":center.y,"z":center.z}
+		if not views.has(peer):
+			views[peer] = {"groups":{},"heartbeat":0}
+		var view: Dictionary = views[peer]
+		var old: Dictionary = view.groups
+		# Reliable retirement is sent once. Subsequent distant updates carry
+		# counters only, with no serialized poses.
+		for batch in old.keys():
+			if not groups.has(batch) and _send_group(host,peer,stats,batch,[],true):
+				old.erase(batch)
+		var candidates := []
+		for batch in groups:
+			var previous: Dictionary = old.get(batch,{})
+			if previous.get("ids")!=groups[batch] or previous.get("active")!=active.has(batch) or now>=previous.get("due",0):
+				candidates.append(batch)
+		# Bound work on a spike and rotate older batches fairly. Re-send a
+		# resting group occasionally to repair a lost final datagram.
+		candidates.sort_custom(func(a,b): return old.get(a,{}).get("ms",-1)<old.get(b,{}).get("ms",-1))
+		for batch in candidates.slice(0,2):
+			if _send_group(host,peer,stats,batch,groups[batch],false):
+				var interval := 85 if active.has(batch) else 2500
+				old[batch] = {"ids":groups[batch],"active":active.has(batch),"ms":now,"due":now+interval}
+				view.heartbeat = now+400
+		if now>=view.heartbeat or bodies.is_empty():
+			_send_group(host,peer,stats,-1,[],bodies.is_empty() and dirty==3)
+			view.heartbeat = now+400
+
+
+func _send_group(host,peer: String,stats: Dictionary,batch: int,ids: Array,reliable: bool) -> bool:
+	var data := PackedByteArray()
+	data.resize(ids.size()*STRIDE)
+	for i in ids.size():
+		var id: int = ids[i]
+		var entry: Dictionary = bodies[id]
+		encode_pose(data,i,id,entry.epoch,entry.body.transform)
+	var pages := maxi(1,ceili(float(ids.size())/PER_PAGE))
+	var packet := stats.merged({"batch":batch,"size":ids.size(),"pages":pages})
+	for page in pages:
+		var chunk := data.slice(page*PER_PAGE*STRIDE,(page+1)*PER_PAGE*STRIDE)
+		packet["page"] = page
+		packet["poses"] = "" if chunk.is_empty() else Marshalls.raw_to_base64(chunk)
+		# SNAPSHOT coalesces unsent pages. Each page must leave the queue.
+		var channel = host.RealtimeChannelPolicy.RESYNC if reliable else host.RealtimeChannelPolicy.SNAPSHOT
+		if not host._send_on_channel(peer,"EARTH_LOOSE",packet,channel,
+				"RELIABLE_ORDERED" if reliable else "UNRELIABLE_SEQUENCED"):
+			return false
+		packets += 1
+	return true

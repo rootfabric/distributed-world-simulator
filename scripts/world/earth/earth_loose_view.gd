@@ -29,15 +29,20 @@ func receive(role: String,packet: Dictionary) -> void:
 		generation = packet.generation
 		poses.clear()
 		leases.clear()
+		multimesh.visible_instance_count = 0
+		interpolate_until = 0
+	var batch := int(packet.get("batch",0))
+	if batch<0:
+		return
 	var data := PackedByteArray() if packet.poses.is_empty() else Marshalls.base64_to_raw(packet.poses)
-	if data.size()!=Blocks.STRIDE*int(packet.get("shown",packet.count)) or packet.count>Blocks.COUNT:
+	if data.size()!=Blocks.STRIDE*int(packet.get("size",packet.count)):
 		return
 	var now := Time.get_ticks_msec()
 	interpolate_until = now+200
 	for i in range(0,data.size(),Blocks.STRIDE):
 		var id := data.decode_u16(i)
 		var epoch := data.decode_u16(i+2)
-		if epoch < leases.get(id,0):
+		if id<batch*Blocks.COUNT or id>=(batch+1)*Blocks.COUNT or epoch < leases.get(id,0):
 			continue
 		var at := Blocks.decode_pose(data,i)
 		var previous := at
@@ -46,8 +51,8 @@ func receive(role: String,packet: Dictionary) -> void:
 			previous = old.start.interpolate_with(old.at,clampf((now-old.ms)/80.,0.,1.))
 		poses[id] = {"role":role,"start":previous,"at":at,"ms":now,"serial":packet.seq}
 		leases[id] = epoch
-	for id in poses.keys():
-		if poses[id].role == role and poses[id].serial != packet.seq:
+	for id in range(batch*Blocks.COUNT,(batch+1)*Blocks.COUNT):
+		if poses.has(id) and poses[id].role == role and poses[id].serial != packet.seq:
 			# Hold one short publication gap while the new owner sends its pose.
 			poses[id]["retired"] = true
 
@@ -104,6 +109,8 @@ func _process(_delta: float) -> void:
 		return
 	if now>interpolate_until:
 		interpolate_until = 0
+	if poses.size()>multimesh.instance_count:
+		multimesh.instance_count = maxi(multimesh.instance_count*2,poses.size())
 	var i := 0
 	for id in poses.keys():
 		var row: Dictionary = poses[id]
