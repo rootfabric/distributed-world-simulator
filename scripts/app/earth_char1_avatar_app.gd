@@ -854,7 +854,7 @@ func _guard_body(predicted: Dictionary, shown: Dictionary) -> Dictionary:
 	var boxes := Buildings.Movement.nearby_solids(AABB(head, Vector3.ZERO).grow(0.16))
 	boxes.append_array(soil.item_obstacles)
 	for box in boxes:
-		if box.has_point(head):
+		if AABB(box.position - Vector3.UP * 0.16, box.size + Vector3.UP * 0.32).has_point(head):
 			return predicted
 	var point: Vector3 = soil.map.point(to.x, head.y, to.z)
 	if soil.near(point) and soil.distance(point) < 0.16:

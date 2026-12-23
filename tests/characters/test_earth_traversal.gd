@@ -102,6 +102,16 @@ func _run() -> void:
 	check(state.position.x <= 0.5 and state.position.z < -1.6,"slide diagonally along wall")
 	state = advance(actor(),1,35,0,true)
 	check(state.position.x <= 0.5, "no wall climbing")
+	var distant := AABB(Vector3(0.5,0,-64),Vector3(0.65,3,8))
+	Movement.earth_walls[Vector2(0,-60)] = [distant]
+	state = advance(actor(0.4,0,-60),1,15)
+	print("distant wall ",state.position)
+	check(state.position.x <= 0.5,"geographic rounding at wall")
+	state = advance(actor(0.51,0,-60),1,15)
+	check(state.position.x <= 0.51,"a shifted wall cannot be crossed")
+	state = advance(state,-1,4)
+	check(state.position.x < 0.25,"escape from a shifted fragment")
+	Movement.earth_walls.erase(Vector2(0,-60))
 	var step := AABB(Vector3(0.5,0,-1),Vector3(1,0.48,2))
 	Movement.earth_walls[Vector2.ZERO] = [step,AABB(Vector3(-1,2,-1),Vector3(3,0.2,2))]
 	state = advance(actor(),1,15)
@@ -126,6 +136,9 @@ func _run() -> void:
 		var desired := app._range.to_global(Vector3(0.85,y,0.19))
 		var limited := app._range.to_local(app._range_eye(origin,desired,0.145))
 		check(limited.x > 0.49 and limited.x + 0.145 < 0.75,"lean and near plane")
+	var ledge := actor(0.01,0.4)
+	Movement.earth_walls[Vector2.ZERO] = [AABB(Vector3(-1,2.06,-1),Vector3(1,0.15,2))]
+	check(app._guard_body(ledge,actor(-0.2,0.4)) == ledge, "near plane below an overhang")
 	Movement.earth_walls.clear()
 	var hill := App.Excavation.Hill.new()
 	soil.field.hill = hill

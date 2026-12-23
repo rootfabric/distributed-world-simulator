@@ -57,6 +57,18 @@ static func _over(p: Vector3, box: AABB) -> bool:
 	return p.x > box.position.x and p.x < box.end.x and p.z > box.position.z and p.z < box.end.z
 
 
+static func _depth(p: Vector3, box: AABB) -> float:
+	return minf(minf(p.x - box.position.x, box.end.x - p.x),
+		minf(p.z - box.position.z, box.end.z - p.z))
+
+
+# Use the exact longitude/latitude and rounding that will be published.
+# Away from spawn, one tangent metre need not be one chart metre.
+static func _chart(feet: Vector3) -> Vector3:
+	var p: Vector3 = earth_floor.map.inverse(feet)
+	return p.snapped(Vector3(0.000001, 0.00001, 0.000001))
+
+
 # Limit the vertical sweep to the first support or ceiling, independent
 # of fragment order. The chart and the range differ by <1 mm locally.
 static func _vertical(p: Vector3, dy: float, boxes: Array[AABB]) -> float:
@@ -74,8 +86,8 @@ static func _vertical(p: Vector3, dy: float, boxes: Array[AABB]) -> float:
 
 func _horizontal_step(feet: Vector3, up: Vector3, travel: Vector3, chart: Vector3,
 		boxes: Array[AABB], edited: bool, can_step: bool) -> Vector3:
-	var goal := (chart + Vector3(travel.x, 0, travel.z)).snapped(Vector3.ONE * 0.000001)
 	var target := feet + travel
+	var goal := _chart(target) if not boxes.is_empty() else chart
 	var lift := 0.0
 	for box in boxes:
 		if not _over(goal, box) or box.position.y >= chart.y + HEAD_M - CONTACT_M:
@@ -85,7 +97,7 @@ func _horizontal_step(feet: Vector3, up: Vector3, travel: Vector3, chart: Vector
 			continue
 		if not can_step or rise > STEP_M + CONTACT_M:
 			# A newly fallen fragment may already cover the player. Permit escape.
-			if _over(chart, box):
+			if _depth(goal, box) < _depth(chart, box):
 				continue
 			return feet
 		lift = maxf(lift, rise)
@@ -169,7 +181,7 @@ func project_excavation(old: Dictionary, next: Dictionary, input: Dictionary, dt
 	var step := travel / steps
 	dy /= steps
 	for i in steps:
-		var chart := start + local.transposed() * (feet - initial)
+		var chart := _chart(feet) if not boxes.is_empty() else start + local.transposed() * (feet - initial)
 		if dy != 0.0:
 			var height := HEAD_M if dy > 0.0 else 0.0
 			var allowed := _vertical(chart, dy, boxes)
@@ -196,10 +208,10 @@ func project_excavation(old: Dictionary, next: Dictionary, input: Dictionary, dt
 					next.velocity.z = 0.0
 			feet = moved
 	if moving and (feet - initial).cross(up).length_squared() > 1e-16:
-		var target: Vector3 = map.inverse(feet)
-		pos.x = snappedf(target.x, 0.000001)
-		pos.z = snappedf(target.z, 0.000001)
-		pos.y = snappedf(target.y, 0.00001)
+		var target := _chart(feet)
+		pos.x = target.x
+		pos.z = target.z
+		pos.y = target.y
 	else:
 		pos.x = prev.x
 		pos.z = prev.z
