@@ -117,3 +117,19 @@ func tree(kind: int, key: int, gene: int) -> Mesh:
 				var mid := c.lerp(tip,0.65)+Vector3.UP*0.055
 				quad(c,mid+across,tip,mid-across,tint.lightened(0.11))
 	return mesh.commit()
+
+# Distant crowns use the same footprint and height as the detailed templates.
+func canopy(spire: bool, distant: bool) -> Mesh:
+	var tone := Color("386647") if spire else Color("638537")
+	var sides := 4 if distant else 6
+	tube(Vector3.DOWN * 0.06, Vector3.UP * 0.55, 0.055, 0.025, Color("614b33"), 3)
+	var lower := Vector3.UP * (0.32 if spire else 0.48)
+	tube(Vector3.UP * 0.19, lower, 0.08, 0.83, tone.darkened(0.23), sides)
+	if distant:
+		tube(lower, Vector3.UP, 0.83, 0.05, tone, sides)
+	else:
+		var upper := Vector3.UP * 0.77
+		var radius := 0.44 if spire else 0.72
+		tube(lower, upper, 0.83, radius, tone, sides)
+		tube(upper, Vector3.UP, radius, 0.04, tone.lightened(0.07), sides)
+	return mesh.commit()

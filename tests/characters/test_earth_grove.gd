@@ -16,6 +16,40 @@ func _initialize() -> void:
 	_run.call_deferred()
 
 
+func _visit(grove: Grove, x: float, z: float) -> Dictionary:
+	var point := grove._ground(Vector2(x, z))
+	var start := Time.get_ticks_usec()
+	grove._plan(point + Vector3.UP * 2)
+	var peak_us := 0
+	var steps := 0
+	while not grove._queue.is_empty() or not grove._job.is_empty():
+		var tick := Time.get_ticks_usec()
+		grove._advance(Grove.BUDGET_US)
+		peak_us = maxi(peak_us, Time.get_ticks_usec() - tick)
+		steps += 1
+	var plants := [0, 0, 0]
+	var poses := {}
+	var layers := 0
+	for patch in grove._patches.values():
+		layers += patch.layers.size()
+		for entry in patch.entries:
+			var pose: Transform3D = entry.pose
+			var group: int = entry.group
+			var kind := 0 if group < 4 or group >= 8 else (1 if group < 6 else 2)
+			plants[kind] += 1
+			_check(not poses.has(pose.origin), "overlapping LOD")
+			poses[pose.origin] = pose
+	_check(grove._patches.size() <= 29*29, "unbounded patch count")
+	var indexed := 0
+	for entries in grove._roots.values():
+		indexed += entries.size()
+	_check(indexed == poses.size(), "stale tile index")
+	print("point=", Vector2(x, z), " patches=", grove._patches.size(), " layers=", layers,
+		" trees/shrubs/herbs=", plants, " steps=", steps, " peak_us=", peak_us,
+		" total_ms=", (Time.get_ticks_usec()-start)/1000)
+	return poses
+
+
 func _run() -> void:
 	var soil := Soil.new()
 	var a := Grove.new()
@@ -25,21 +59,15 @@ func _run() -> void:
 	a.bind(soil)
 	a.bind(soil)
 	b.bind(Soil.new())
-	_check(a.get_child_count() == 8 and b.get_child_count() == 8, "unique batches")
-	var sides := [0, 0, 0, 0]
-	var plants := 0
 	var rendered := DisplayServer.get_name() != "headless"
+	var original := _visit(a, 65, 43)
+	var second := _visit(b, 65, 43)
+	_check(original == second and original.size() > 2000, "client layout")
+	var sides := [0, 0, 0, 0]
 	var first := {}
-	for layer in a.get_children():
-		var batch: MultiMesh = layer.multimesh
-		_check(batch.instance_count > 0 and batch.mesh.get_aabb().size.y > 0.5, "empty layer")
-		plants += batch.instance_count
-	_check(a._roots.keys() == b._roots.keys(), "client tiles")
-	for tile in a._roots:
-		for i in a._roots[tile].size():
-			var entry: Dictionary = a._roots[tile][i]
+	for entries in a._roots.values():
+		for entry in entries:
 			var pose: Transform3D = entry.pose
-			_check(pose == b._roots[tile][i].pose and not entry.hidden, "client layout")
 			if rendered:
 				_check(pose.is_equal_approx(entry.batch.get_instance_transform(entry.index)), "upload")
 			var p: Vector3 = soil.map.inverse(pose.origin)
@@ -47,15 +75,18 @@ func _run() -> void:
 			var delta := Vector2(p.x, p.z + 60.0)
 			var axis := delta.abs().max_axis_index()
 			var depth := absf(delta[axis]) - 80.0
-			_check(depth > 3.4 and depth < 50.0, "outside planted belt")
-			_check(absf(delta.x) > 11.0 and absf(delta.y) > 7.0, "blocked lane")
-			if pose.basis.y.length() > 5:
-				sides[2 * axis + int(delta[axis] > 0)] += 1
-			if entry.batch == a.get_child(0).multimesh and entry.index == 0:
-				first = entry
-	_check(sides.min() > 0, "trees missing along one edge")
-
-	var trees: MultiMesh = first.batch
+			_check(depth > 3.4, "inside range")
+			if depth < 50:
+				_check(absf(delta.x) > 11.0 and absf(delta.y) > 7.0, "blocked lane")
+				if pose.basis.y.length() > 5:
+					sides[2 * axis + int(delta[axis] > 0)] += 1
+					if first.is_empty() and entry.group < 4:
+						first = entry
+	_check(sides.min() > 0, "empty edge")
+	_check(not first.is_empty(), "missing detailed trees")
+	if first.is_empty():
+		quit(1)
+		return
 	var mm: Vector3 = (first.pose.origin * 1000).round()
 	var key := Soil.Pages.key_for(mm)
 	var data := Soil.Pages.encode(key, [mm])
@@ -63,17 +94,28 @@ func _run() -> void:
 		"data":Marshalls.raw_to_base64(data), "actor":"a", "removed":{}, "depth_mm":0}), "cut")
 	_check(first.hidden, "floating tree")
 	b.bind(soil)
-	_check(b._roots[Soil.Field.tile_of(first.pose.origin)][0].hidden, "late join")
+	var tile := Soil.Field.tile_of(first.pose.origin)
+	_check(b._roots[tile].any(func(e): return e.hidden and e.pose == first.pose), "late join")
 	if rendered:
-		_check(trees.get_instance_transform(0).basis.y.is_zero_approx(), "visible in hole")
-		_check(trees.get_instance_transform(1).basis.y.length() > 5, "unrelated tree removed")
-		_check(b.get_child(0).multimesh.get_instance_transform(0).basis.y.is_zero_approx(), "join upload")
+		_check(first.batch.get_instance_transform(first.index).basis.y.is_zero_approx(), "visible in hole")
+	b.free()
+	var remote := _visit(a, 2400, -60)
+	_check(remote.size() > 2000 and not a._roots.has(tile), "remote forest")
+	var near := [0, 0, 0]
+	for patch in a._patches.values():
+		for entry in patch.entries:
+			if patch.lod == Grove.NEAR:
+				near[int(entry.group >= 4) + int(entry.group >= 6)] += 1
+			var p: Vector3 = soil.map.inverse(entry.pose.origin)
+			_check(absf(p.y) < 0.001 and Vector2(p.x, p.z + 60).length() <= 3000, "terrain/radius")
+	_check(near.min() > 0, "missing remote undergrowth")
+	print("remote near=", near, " edge trees=", sides)
+	_check(_visit(a, 4500, -60).is_empty() and a._roots.is_empty(), "unload")
+	_check(_visit(a, 65, 43) == original, "changed layout on return")
+	_check(a._roots[tile].any(func(e): return e.hidden and e.pose == first.pose), "cut lost on return")
 	for mode in ["begin", "end"]:
 		_check(soil.receive({"mode":mode, "revision":2}), "reset")
-	_check(not first.hidden, "missing tree after reset")
-	if rendered:
-		_check(first.pose.is_equal_approx(trees.get_instance_transform(0)), "reset upload")
-	print("Earth grove plants=", plants, " trees by edge=", sides, " failures=", failures)
+	_check(a._roots[tile].all(func(e): return not e.hidden), "missing tree after reset")
+	print("Earth grove failures=", failures)
 	a.free()
-	b.free()
 	quit(int(failures > 0))

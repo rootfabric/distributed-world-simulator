@@ -213,7 +213,7 @@ func attach_m3_multiplayer_client(runtime) -> Dictionary:
 		_live2_action_label.offset_bottom = -184
 		_i2s_prompt_label.add_theme_color_override("font_outline_color", Color.BLACK)
 		_i2s_prompt_label.add_theme_constant_override("outline_size", 4)
-	_grove.bind(runtime.earth_soil)
+	_grove.bind(runtime.earth_soil, earth_world.get_surface_height)
 	_sync_chests(runtime.get_item_graph_snapshot())
 	Buildings.Movement.earth_floor = runtime.earth_soil
 	if char1_avatar_presentation != null:
