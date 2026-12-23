@@ -1,0 +1,50 @@
+C:\distributed-world-simulator\worktrees\fabric-verify-60d2\artifacts\earth-pair-01b4dee826
+server 19708
+M3 ready
+a 32796
+a joined
+b 24684
+b joined
+avatars and tools visible
+spawn
+[('region/user1/a', 0, {'x': -5.0, 'y': 0.0, 'z': 0.0}), ('region/user1/a', 0, {'x': 5.0, 'y': 0.0, 'z': 0.0})]
+new houses
+server meter
+FPS startup {'a': {'enabled': True, 'client': {'fps': 30, 'peak_ms': 1374}, 'server': {'fps': 60, 'peak_ms': 34, 'active_bodies': 0, 'moving': 0, 'parked': 0}}, 'b': {'enabled': True, 'client': {'fps': 38, 'peak_ms': 207}, 'server': {'fps': 61, 'peak_ms': 32, 'active_bodies': 0, 'moving': 0, 'parked': 0}}}
+typed fps
+free view
+exit free view
+probe
+impact
+[{'actor': 'a', 'at': [32.020283518331134, 0.6551818825387136, 8.4], 'id': 1.0, 'joules': 43008.0, 'kind': 'impact', 'mode': 2.0, 'part': 0.0, 'server_sent_at_ms': 119568.0, 'site': 3.0, 'target': 'house', 'type': 'EARTH_PROBE'}, {'actor': 'a', 'at': [32.020283518331134, 0.6551818825387136, 8.4], 'id': 1.0, 'joules': 43008.0, 'kind': 'impact', 'mode': 2.0, 'part': 0.0, 'server_sent_at_ms': 119570.0, 'site': 3.0, 'target': 'house', 'type': 'EARTH_PROBE'}]
+moving debris
+FPS collapse {'a': {'enabled': True, 'client': {'fps': 40, 'peak_ms': 197}, 'server': {'fps': 39, 'peak_ms': 98, 'active_bodies': 49, 'moving': 49, 'parked': 0}}, 'b': {'enabled': True, 'client': {'fps': 38, 'peak_ms': 205}, 'server': {'fps': 39, 'peak_ms': 98, 'active_bodies': 49, 'moving': 49, 'parked': 0}}}
+settled on both peers
+impact
+[{'actor': 'a', 'at': [32.020292650873735, 1.3864842604657095, 9.426388447552611], 'id': 2.0, 'joules': 43008.0, 'kind': 'impact', 'mode': 2.0, 'part': 112.0, 'server_sent_at_ms': 126805.0, 'site': 3.0, 'target': 'debris', 'type': 'EARTH_PROBE'}, {'actor': 'a', 'at': [32.020292650873735, 1.3864842604657095, 9.426388447552611], 'id': 2.0, 'joules': 43008.0, 'kind': 'impact', 'mode': 2.0, 'part': 112.0, 'server_sent_at_ms': 126806.0, 'site': 3.0, 'target': 'debris', 'type': 'EARTH_PROBE'}]
+second hit on both peers
+impact
+[{'actor': 'a', 'at': [32.00012641233081, 0.6599508631581941, -4.6000000000000005], 'id': 3.0, 'joules': 43008.0, 'kind': 'impact', 'mode': 2.0, 'part': 0.0, 'server_sent_at_ms': 135810.0, 'site': 4.0, 'target': 'house', 'type': 'EARTH_PROBE'}, {'actor': 'a', 'at': [32.00012641233081, 0.6599508631581941, -4.6000000000000005], 'id': 3.0, 'joules': 43008.0, 'kind': 'impact', 'mode': 2.0, 'part': 0.0, 'server_sent_at_ms': 135812.0, 'site': 4.0, 'target': 'house', 'type': 'EARTH_PROBE'}]
+concrete settled
+impact
+[{'actor': 'a', 'at': [36.00009417693854, 0.6599425602341779, -15.6], 'id': 4.0, 'joules': 43008.0, 'kind': 'impact', 'mode': 2.0, 'part': 0.0, 'server_sent_at_ms': 142788.0, 'site': 5.0, 'target': 'house', 'type': 'EARTH_PROBE'}, {'actor': 'a', 'at': [36.00009417693854, 0.6599425602341779, -15.6], 'id': 4.0, 'joules': 43008.0, 'kind': 'impact', 'mode': 2.0, 'part': 0.0, 'server_sent_at_ms': 142789.0, 'site': 5.0, 'target': 'house', 'type': 'EARTH_PROBE'}]
+high energy
+impact
+[{'actor': 'a', 'at': [38.56008406688594, 0.659901062255942, -15.6], 'id': 5.0, 'joules': 67600.0, 'kind': 'impact', 'mode': 3.0, 'part': 0.0, 'server_sent_at_ms': 143717.0, 'site': 5.0, 'target': 'house', 'type': 'EARTH_PROBE'}, {'actor': 'a', 'at': [38.56008406688594, 0.659901062255942, -15.6], 'id': 5.0, 'joules': 67600.0, 'kind': 'impact', 'mode': 3.0, 'part': 0.0, 'server_sent_at_ms': 143718.0, 'site': 5.0, 'target': 'house', 'type': 'EARTH_PROBE'}]
+steel impact
+impact
+[{'actor': 'a', 'at': [33.44008505936933, 0.6598713239220259, -15.6], 'id': 6.0, 'joules': 67600.0, 'kind': 'impact', 'mode': 3.0, 'part': 0.0, 'server_sent_at_ms': 144619.0, 'site': 5.0, 'target': 'house', 'type': 'EARTH_PROBE'}, {'actor': 'a', 'at': [33.44008505936933, 0.6598713239220259, -15.6], 'id': 6.0, 'joules': 67600.0, 'kind': 'impact', 'mode': 3.0, 'part': 0.0, 'server_sent_at_ms': 144621.0, 'site': 5.0, 'target': 'house', 'type': 'EARTH_PROBE'}]
+steel impact
+impact
+[{'actor': 'a', 'at': [37.40009103006208, 0.6599112887543022, -15.6], 'id': 7.0, 'joules': 67600.0, 'kind': 'impact', 'mode': 3.0, 'part': 0.0, 'server_sent_at_ms': 145422.0, 'site': 5.0, 'target': 'house', 'type': 'EARTH_PROBE'}, {'actor': 'a', 'at': [37.40009103006208, 0.6599112887543022, -15.6], 'id': 7.0, 'joules': 67600.0, 'kind': 'impact', 'mode': 3.0, 'part': 0.0, 'server_sent_at_ms': 145425.0, 'site': 5.0, 'target': 'house', 'type': 'EARTH_PROBE'}]
+steel impact
+impact
+[{'actor': 'a', 'at': [34.60009157288374, 0.6598963923531468, -15.6], 'id': 8.0, 'joules': 67600.0, 'kind': 'impact', 'mode': 3.0, 'part': 0.0, 'server_sent_at_ms': 146271.0, 'site': 5.0, 'target': 'house', 'type': 'EARTH_PROBE'}, {'actor': 'a', 'at': [34.60009157288374, 0.6598963923531468, -15.6], 'id': 8.0, 'joules': 67600.0, 'kind': 'impact', 'mode': 3.0, 'part': 0.0, 'server_sent_at_ms': 146273.0, 'site': 5.0, 'target': 'house', 'type': 'EARTH_PROBE'}]
+steel impact
+impact
+[{'actor': 'a', 'at': [35.96316892046371, 0.6136645406460737, -15.853709368556578], 'id': 9.0, 'joules': 67600.0, 'kind': 'impact', 'mode': 3.0, 'part': 0.0, 'server_sent_at_ms': 147119.0, 'site': 5.0, 'target': 'house', 'type': 'EARTH_PROBE'}, {'actor': 'a', 'at': [35.96316892046371, 0.6136645406460737, -15.853709368556578], 'id': 9.0, 'joules': 67600.0, 'kind': 'impact', 'mode': 3.0, 'part': 0.0, 'server_sent_at_ms': 147121.0, 'site': 5.0, 'target': 'house', 'type': 'EARTH_PROBE'}]
+steel impact
+steel settled
+packed debris
+FPS settled {'a': {'enabled': True, 'client': {'fps': 43, 'peak_ms': 46}, 'server': {'fps': 59, 'peak_ms': 45, 'active_bodies': 0, 'moving': 0, 'parked': 229}}, 'b': {'enabled': True, 'client': {'fps': 55, 'peak_ms': 44}, 'server': {'fps': 59, 'peak_ms': 45, 'active_bodies': 0, 'moving': 0, 'parked': 229}}}
+EARTH_TOWER_PAIR PASS

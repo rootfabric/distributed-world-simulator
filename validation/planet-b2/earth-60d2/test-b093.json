@@ -1,0 +1,384 @@
+{
+ "commit": "b0931e26753e654c45a28eb0848022126bc99a4b",
+ "tree": "318ccd7d6b03fab148fd84777a8ec8fa144af4cf",
+ "tests": {
+  "test-b093.log": {
+   "session": "earth-pair-aec61c3bbd",
+   "source_sha256": "7a2b040a8fee853141f827c9a009c4a0b4bdd6d74609ab5612e776ab018949c8",
+   "runner_sha256": "34240b82bdb0a4cb6fe2d66b03a9a27bddbbabd18d7cee9d0340e5f4c7c8e48e",
+   "passed": true,
+   "clients": {
+    "a": 31252,
+    "b": 20208
+   },
+   "m3": 33880,
+   "regions": {
+    "A": 27480,
+    "B": 22740
+   },
+   "logs": {
+    "a/runtime.log": {
+     "sha256": "a2e5a372e44eb40a8e7ac886d8f1dbfd04b06fe0331d216046ea74724dc2fce1",
+     "errors": 0,
+     "warnings": 0
+    },
+    "b/runtime.log": {
+     "sha256": "2f0369a11084319b81e62674f81bcb2af84935e581dcfd4679321244fb22d755",
+     "errors": 0,
+     "warnings": 0
+    },
+    "server/runtime.log": {
+     "sha256": "ea84dd7d415daf4a865dcaf03cb2ae65aeb0737cf737845cda9059cbf24c81f0",
+     "errors": 0,
+     "warnings": 0
+    },
+    "spatial/A-1.log": {
+     "sha256": "7e13b74061328cb38002de86c89b160a49fe4d3df65f763fc0d8c691893803c2",
+     "errors": 0,
+     "warnings": 0
+    },
+    "spatial/B-1.log": {
+     "sha256": "7e13b74061328cb38002de86c89b160a49fe4d3df65f763fc0d8c691893803c2",
+     "errors": 0,
+     "warnings": 0
+    }
+   },
+   "visibility": [
+    {
+     "actor": "a",
+     "observer": "b",
+     "moving_in_frame": 4,
+     "range_m": 9.333
+    },
+    {
+     "actor": "b",
+     "observer": "a",
+     "moving_in_frame": 4,
+     "range_m": 16.5
+    }
+   ],
+   "actions": [
+    [
+     "a",
+     "pickup shovel",
+     "SUCCEEDED"
+    ],
+    [
+     "a",
+     "drop",
+     "SUCCEEDED"
+    ],
+    [
+     "b",
+     "pickup shovel",
+     "SUCCEEDED"
+    ],
+    [
+     "b",
+     "give",
+     "SUCCEEDED"
+    ],
+    [
+     "a",
+     "give",
+     "SUCCEEDED"
+    ],
+    [
+     "b",
+     "give",
+     "SUCCEEDED"
+    ],
+    [
+     "a",
+     "give",
+     "SUCCEEDED"
+    ]
+   ],
+   "presence": {
+    "a": [
+     [
+      0,
+      "B",
+      false
+     ],
+     [
+      0,
+      "B",
+      true
+     ],
+     [
+      1,
+      "A",
+      true
+     ],
+     [
+      1,
+      "A",
+      false
+     ],
+     [
+      1,
+      "A",
+      true
+     ],
+     [
+      1,
+      "A",
+      false
+     ],
+     [
+      2,
+      "B",
+      false
+     ],
+     [
+      3,
+      "A",
+      false
+     ],
+     [
+      4,
+      "B",
+      false
+     ],
+     [
+      4,
+      "B",
+      true
+     ],
+     [
+      4,
+      "B",
+      false
+     ],
+     [
+      5,
+      "A",
+      false
+     ],
+     [
+      6,
+      "B",
+      false
+     ],
+     [
+      7,
+      "A",
+      false
+     ],
+     [
+      8,
+      "B",
+      false
+     ],
+     [
+      9,
+      "A",
+      false
+     ],
+     [
+      10,
+      "B",
+      false
+     ],
+     [
+      11,
+      "A",
+      false
+     ],
+     [
+      12,
+      "B",
+      false
+     ],
+     [
+      13,
+      "A",
+      false
+     ],
+     [
+      14,
+      "B",
+      false
+     ],
+     [
+      15,
+      "A",
+      false
+     ],
+     [
+      16,
+      "B",
+      false
+     ],
+     [
+      17,
+      "A",
+      false
+     ],
+     [
+      18,
+      "B",
+      false
+     ],
+     [
+      19,
+      "A",
+      false
+     ],
+     [
+      20,
+      "B",
+      false
+     ]
+    ],
+    "b": [
+     [
+      0,
+      "B",
+      false
+     ],
+     [
+      1,
+      "A",
+      false
+     ],
+     [
+      1,
+      "A",
+      true
+     ],
+     [
+      1,
+      "A",
+      false
+     ],
+     [
+      1,
+      "A",
+      true
+     ],
+     [
+      2,
+      "B",
+      true
+     ],
+     [
+      3,
+      "A",
+      true
+     ],
+     [
+      3,
+      "A",
+      false
+     ],
+     [
+      3,
+      "A",
+      true
+     ],
+     [
+      4,
+      "B",
+      true
+     ],
+     [
+      5,
+      "A",
+      true
+     ],
+     [
+      6,
+      "B",
+      true
+     ],
+     [
+      7,
+      "A",
+      true
+     ],
+     [
+      8,
+      "B",
+      true
+     ],
+     [
+      9,
+      "A",
+      true
+     ],
+     [
+      10,
+      "B",
+      true
+     ],
+     [
+      11,
+      "A",
+      true
+     ],
+     [
+      12,
+      "B",
+      true
+     ],
+     [
+      13,
+      "A",
+      true
+     ],
+     [
+      14,
+      "B",
+      true
+     ],
+     [
+      15,
+      "A",
+      true
+     ],
+     [
+      16,
+      "B",
+      true
+     ],
+     [
+      17,
+      "A",
+      true
+     ],
+     [
+      18,
+      "B",
+      true
+     ],
+     [
+      19,
+      "A",
+      true
+     ],
+     [
+      20,
+      "B",
+      true
+     ]
+    ]
+   },
+   "final": {
+    "a": {
+     "region_id": "region/user1/a",
+     "seam_crossings": 20,
+     "seam_roundtrips": 10,
+     "item_graph_checksum": "0c3bc8eeeae3b0d1127f2ac65f81b334475bf65d0cb1bdaadd50c3e7b82b9a8c"
+    },
+    "b": {
+     "region_id": "region/user1/a",
+     "seam_crossings": 20,
+     "seam_roundtrips": 10,
+     "item_graph_checksum": "0c3bc8eeeae3b0d1127f2ac65f81b334475bf65d0cb1bdaadd50c3e7b82b9a8c"
+    }
+   }
+  }
+ }
+}
