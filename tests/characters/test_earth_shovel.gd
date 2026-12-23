@@ -59,6 +59,7 @@ func _test() -> void:
 		var clearance := INF
 		var depth := INF
 		for phase in 6:
+			grip["steady_view"] = phase < 3
 			host.set_first_person_mode(phase < 3)
 			engine._animation_player.advance(0.11)
 			var start := Transform3D.IDENTITY

@@ -76,6 +76,11 @@ func _ready() -> void:
 		return
 	char1_avatar_presentation = EarthLocalAvatarPresenterScript.new()
 	char1_avatar_presentation.name = "CHAR1LocalAvatar"
+	# The range projects the body and camera together every render frame.
+	# Interpolating only the mesh replays the previous floating origin.
+	_mvp_free_camera = runtime_role == "game-client" and OS.get_environment("DWS_EARTH_MVP") == "1"
+	if _mvp_free_camera:
+		char1_avatar_presentation.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	add_child(char1_avatar_presentation)
 	var options: Dictionary = runtime_world_definition.get("options", {})
 	var setup_result: Dictionary = char1_avatar_presentation.setup(
@@ -102,7 +107,6 @@ func _ready() -> void:
 		_char1_third_person_camera.far = earth_explorer.get_camera().far
 		earth_explorer.add_child(_char1_third_person_camera)
 		set_char1_camera_third_person(false)
-	_mvp_free_camera = runtime_role == "game-client" and OS.get_environment("DWS_EARTH_MVP") == "1"
 	if not _mvp_free_camera and OS.get_environment("DWS_PLAYTEST_PROFILE") == "PLAYTEST_R1_SAFE60":
 		_playtest_peer_layer = CanvasLayer.new()
 		_playtest_peer_layer.layer = 92
@@ -169,6 +173,11 @@ func attach_m3_multiplayer_client(runtime) -> Dictionary:
 		_first_probe.setup(true,char1_avatar_presentation)
 		_rounds = Rounds.new()
 		_range.add_child(_rounds)
+		_body_pose["steady_view"] = true
+		if DisplayServer.get_name() != "headless":
+			var warmup := preload("res://scripts/world/earth/earth_range_warmup.gd").new()
+			_range.add_child(warmup)
+			warmup.start(earth_explorer.get_camera(), _buildings.towers)
 		_range_hud = RangeHud.new()
 		_range_hud.name = "EarthRangeHUD"
 		add_child(_range_hud)

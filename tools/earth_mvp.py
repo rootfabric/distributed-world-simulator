@@ -46,6 +46,25 @@ def preflight(exe):
                            cwd=ROOT, check=True, stdout=log, stderr=subprocess.STDOUT)
 
 
+def copy_shader_cache(source, destination):
+    """Keep only GLES program binaries across otherwise private Windows sessions."""
+    for path in source.glob("Godot/app_userdata/*/shader_cache/*GLES3/*/*.cache"):
+        target = destination / path.relative_to(source)
+        try:
+            if target.exists() and target.stat().st_mtime_ns >= path.stat().st_mtime_ns:
+                continue
+            target.parent.mkdir(parents=True, exist_ok=True)
+            # Parallel launches must never read a partially written binary.
+            temp = target.with_suffix("." + secrets.token_hex(6) + ".tmp")
+            try:
+                shutil.copy2(path, temp)
+                temp.replace(target)
+            finally:
+                temp.unlink(missing_ok=True)
+        except OSError as error:
+            print(f"Skipping optional shader cache file {path.name}: {error}", flush=True)
+
+
 def free_port(kind):
     with socket.socket(socket.AF_INET, kind) as sock:
         sock.bind(("127.0.0.1", 0))
@@ -105,6 +124,8 @@ class Session:
         self.probe_key = secrets.token_hex(32)
         self.ports = {}
         self.processes = {}
+        self.shader_cache = ROOT / "artifacts" / "earth-shader-cache"
+        self.client_data = {}
         self.earth = RangeEarth(exe, self.folder / "spatial")
         print(self.folder, flush=True)
 
@@ -136,11 +157,16 @@ class Session:
             world = getattr(self, "world_root", data / "world")
             args += ["--role=dedicated-server", "--product-seam", f"--persistence-root={world}"]
         else:
+            if os.name == "nt":
+                copy_shader_cache(self.shader_cache, data)
+                self.client_data[role] = data
             left = "8,42" if role == "a" else "960,42"
             engine += ["--windowed", "--resolution", "944x600", "--position", left,
                        "--rendering-driver", "opengl3"]
             args += ["--role=game-client", "--player-identity="+role, "--connect-timeout-ms=120000"]
             if self.test:
+                if getattr(self, "trace_motion", False):
+                    engine += ["--script", "res://validation/earth-motion/observe.gd"]
                 self.ports[role] = free_port(socket.SOCK_STREAM)
                 args += ["--automation-control", f"--automation-control-token={self.token}",
                          f"--automation-control-port={self.ports[role]}", f"--automation-control-output-dir={data}"]
@@ -198,6 +224,9 @@ class Session:
             proc.wait(timeout=10)
         if self.earth.thread.ident is not None:
             self.earth.close()
+        for data in self.client_data.values():
+            if (data / "range-ready").is_file():
+                copy_shader_cache(data, self.shader_cache)
 
 
 def main():
