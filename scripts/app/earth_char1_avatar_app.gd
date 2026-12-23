@@ -180,6 +180,8 @@ func attach_m3_multiplayer_client(runtime) -> Dictionary:
 		_i2s_prompt_label.add_theme_color_override("font_outline_color", Color.BLACK)
 		_i2s_prompt_label.add_theme_constant_override("outline_size", 4)
 	Buildings.Movement.earth_floor = runtime.earth_soil
+	runtime.hill.root = _range
+	runtime.hill._sync()
 	if not runtime.earth_soil.rebuilt.is_connected(_dig_view.update_tiles):
 		runtime.earth_soil.rebuilt.connect(_dig_view.update_tiles)
 		runtime.earth_dig_event.connect(_on_dig_event)
@@ -299,6 +301,10 @@ func _unhandled_input(event: InputEvent) -> void:
 			and not _mvp_spectator_enabled and event is InputEventKey and event.pressed and not event.echo):
 		var actions := {KEY_C: "crouch", KEY_Z: "left", KEY_X: "right", KEY_L: "draw"}
 		var key: int = event.physical_keycode if event.physical_keycode else event.keycode
+		if _m3_attached and key in [KEY_J,KEY_K] and not _live2_build_mode and _carry_for(m3_multiplayer_client_runtime.get_local_player_id()).grip == "shovel":
+			m3_multiplayer_client_runtime.earth_strike(_body_pose.pitch,"fill" if key == KEY_J else "ram")
+			get_viewport().set_input_as_handled()
+			return
 		if not _carry_items.is_empty() and key in [KEY_T, KEY_Y]:
 			_command_grip(["throw" if key == KEY_T else "give"])
 			get_viewport().set_input_as_handled()
@@ -387,19 +393,20 @@ func _command_fps(args: Array[String]) -> Dictionary:
 func _command_reset(args: Array[String]) -> Dictionary:
 	if args.is_empty() or args == ["help"]:
 		return {"success":true,"output":Reset.HELP}
-	if args.size() != 1 or args[0].to_lower() not in Reset.SCOPES:
+	var scope := " ".join(args).to_lower()
+	if scope not in Reset.SCOPES:
 		return {"success":false,"error_code":"RESET_BAD_SCOPE","output":Reset.HELP}
 	if not _m3_attached:
 		return {"success":false,"error_code":"NOT_ATTACHED","output":"Нет подключения к серверу."}
 	if not _is_operator():
 		return {"success":false,"error_code":"RESET_DENIED","output":"Сброс доступен только игроку A."}
-	if not m3_multiplayer_client_runtime.request_earth_reset(args[0].to_lower()):
+	if not m3_multiplayer_client_runtime.request_earth_reset(scope):
 		return {"success":false,"error_code":"RESET_SEND_FAILED","output":"Не удалось отправить запрос."}
 	return {"success":true,"output":"Запрос отправлен на сервер."}
 
 
 func _on_reset(packet: Dictionary) -> void:
-	if not packet.has("error"):
+	if not packet.has("error") and not String(packet.scope).begins_with("hill"):
 		if packet.scope != "buildings":
 			_dig_feedback = ""
 		_last_swing.clear()
@@ -529,7 +536,9 @@ func _command_live2_primary(args: Array[String]) -> Dictionary:
 
 
 func _on_dig_event(event: Dictionary) -> void:
-	if event.has("reject"):
+	if event.has("notice"):
+		_dig_feedback = event.notice
+	elif event.has("reject"):
 		_dig_feedback = {"AIM_DOWN":"Направьте лопату вниз",
 			"TOO_FAR":"Подойдите ближе", "SAVE_FAILED":"Ошибка сохранения грунта"}.get(event.reject, "Не удалось выкопать")
 	elif event.actor == m3_multiplayer_client_runtime.get_local_player_id():
@@ -540,6 +549,47 @@ func _on_dig_event(event: Dictionary) -> void:
 			remote.swing_shovel()
 		return
 	_dig_feedback_ms = Time.get_ticks_msec()
+
+
+func _hill_status(args: Array[String]) -> Dictionary:
+	if not _m3_attached:
+		return {"success":false,"error_code":"NOT_ATTACHED"}
+	var state = m3_multiplayer_client_runtime.hill
+	var h = state.h
+	var mass := 0.0
+	for b in h.blocks.values():
+		mass += b.mass
+	var report := {"revision":h.revision,"bodies":h.blocks.size(),"mass":mass,"cracks":h.cracks.size(),
+		"packed":h.packing.size(),"geometry":m3_multiplayer_client_runtime.earth_soil.hill_hash,
+		"last":h.receipt,"accounts":h.accounts,"gravity":h.gravity}
+	var mode := args[0] if args.size() else "info"
+	var output := "Холм · g %.3f м/с² · глыб %d (%.1f кг) · трещин %d · уплотнено ячеек %d" % [
+		h.gravity,h.blocks.size(),mass,h.cracks.size(),h.packing.size()]
+	match mode:
+		"gravity":
+			if args.size() != 2 or not Reset.GRAVITY.has("hill "+args[1]):
+				return {"success":false,"output":"hill gravity earth | moon | asteroid | zero"}
+			var selection: Array[String] = ["hill",args[1]]
+			return _command_reset(selection)
+		"fill","ram":
+			if _mvp_spectator_enabled or _mvp_inventory_visible or _live2_build_mode:
+				return _spectator_blocked()
+			m3_multiplayer_client_runtime.earth_strike(_body_pose.pitch,mode)
+		"stress":
+			var peak := 0.0
+			for mm in h.flex.values():
+				peak = maxf(peak,absf(mm)*1000.0)
+			report["deflection_mm"] = peak
+			output = "Максимальный прогиб %.2f мм" % peak
+		"cracks":
+			report["peak"] = h.cracks.values().max() if not h.cracks.is_empty() else 0
+			output = "Повреждено ячеек %d · максимум %.1f %%" % [h.cracks.size(),100.0*report.peak]
+		"bodies":
+			var poses := {}
+			for id in h.blocks:
+				poses[id] = str(h.blocks[id].pose)
+			report["poses"] = poses
+	return {"success":true,"details":report,"output":output}
 
 
 func _dig_status(_args: Array[String]) -> Dictionary:
@@ -553,7 +603,7 @@ func _dig_status(_args: Array[String]) -> Dictionary:
 			peers[id] = remote._presented_vertical_offset_m
 	var pos := _m3_local_planar_position
 	var report := {"revision":soil.revision, "geometry":soil.checksum, "cuts":soil.active_cuts, "pages":soil.field.pages.size(),
-		"tiles":_dig_view.get_child_count(), "last":soil.last, "feedback":_dig_feedback,
+		"tiles":soil.field.cuts.size(), "last":soil.last, "feedback":_dig_feedback,
 		"ground":soil.height(pos.x,pos.y,_mvp_local_vertical_offset_m), "local_y":_mvp_local_vertical_offset_m, "peers":peers,
 		"pitch":_body_pose.pitch}
 	return {"success":true,"details":report,"output":JSON.stringify(report)}
@@ -745,8 +795,12 @@ func register_runtime_commands(registry, owner_id: String) -> void:
 		}, _command_fps)
 		_register_command(registry, owner_id, {
 			"id":"reset", "category":"earth", "description":"Восстановить строения, рельеф или оба слоя. Только игрок A.",
-			"usage":"reset buildings | reset voxels | reset all"
+			"usage":"reset buildings | reset voxels | reset all | reset hill [1–6]"
 		}, _command_reset)
+		_register_command(registry, owner_id, {
+			"id":"hill", "category":"earth","description":"Испытательный холм",
+			"usage":"hill info | stress | cracks | bodies | fill | ram | gravity earth/moon/asteroid/zero"
+		}, _hill_status)
 		_register_command(registry, owner_id, {
 			"id": "earth.dig", "category": "character", "description": "Состояние воксельной поверхности",
 			"usage": "earth.dig"
