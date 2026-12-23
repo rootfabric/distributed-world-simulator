@@ -178,29 +178,54 @@ func line_clear(from: Vector3, to: Vector3, target: String) -> bool:
 	return fractions.size() == 2 and fractions[0] >= 1.0
 
 
-func hit(from: Vector3, direction: Vector3, reach: float) -> String:
-	# Intersect real shapes, so neither masonry nor a buried object can
-	# be struck through the nearer obstacle.
-	var ray := PhysicsRayQueryParameters3D.create(from,from+direction*reach)
+# Identify the nearest physical collider once for both tools. A probe also
+# compares this contact with terrain and the detailed FABRIC house plans.
+func trace_object(from: Vector3, to: Vector3) -> Dictionary:
+	var ray := PhysicsRayQueryParameters3D.create(from,to)
+	ray.hit_from_inside = true
 	var result := get_world_3d().direct_space_state.intersect_ray(ray)
-	if not result.is_empty() and result.collider.has_meta("earth_fixture"):
-		var key: String = result.collider.get_meta("earth_fixture")
-		station.strike(key)
-		return key
-	if not result.is_empty() and result.collider.has_meta("earth_chest"):
-		return result.collider.get_meta("earth_chest")
-	if result.is_empty() or not result.collider.has_meta("earth_item"):
-		return ""
-	var id: String = result.collider.get_meta("earth_item")
+	if result.is_empty():
+		return {}
+	var body: Node = result.collider
+	for tag in ["earth_fixture","earth_chest","earth_item"]:
+		if not body.has_meta(tag):
+			continue
+		var id: String = body.get_meta(tag)
+		var target := "item"
+		if tag == "earth_fixture":
+			target = id.get_slice("/",0)
+		elif tag == "earth_chest":
+			target = "chest"
+		return {"id":id,"target":target,"point":result.position}
+	return {}
+
+
+func apply_hit(contact: Dictionary, direction: Vector3, damage: int, mass := 0.0, speed := 0.0) -> void:
+	var id: String = contact.id
+	if contact.target == "chest":
+		return # The item graph owns storage and the lifetime of the chest.
+	if contact.target != "item":
+		station.strike(id,damage)
+		return
 	if not bodies.has(id):
-		return ""
+		return
 	var entry: Dictionary = bodies[id]
 	var body: RigidBody3D = entry.body
 	body.sleeping = false
-	body.apply_impulse((direction+Vector3.UP*0.27)*body.mass*4.2,result.position-body.position)
+	var impulse := (direction+Vector3.UP*0.27)*4.2
+	if mass > 0:
+		impulse = direction*minf(mass*speed/(mass+body.mass),12.0)
+	body.apply_impulse(impulse*body.mass,contact.point-body.position)
 	entry.strikes += 1
 	entry.quiet = 0
-	return id
+
+
+func hit(from: Vector3, direction: Vector3, reach: float) -> String:
+	var contact := trace_object(from,from+direction*reach)
+	if contact.is_empty() or soil.trace(from,direction,from.distance_to(contact.point)).is_finite():
+		return ""
+	apply_hit(contact,direction,1)
+	return contact.id
 
 
 func _physics_process(_delta: float) -> void:

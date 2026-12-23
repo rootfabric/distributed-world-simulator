@@ -469,15 +469,29 @@ func _on_probe(packet: Dictionary) -> void:
 		if _char1_third_person:
 			gun = _external_probe(char1_avatar_presentation)
 		if packet.kind == "impact":
-			var labels := {"item":"Предмет","soil":"Грунт","miss":"Мимо","debris":"Обломок"}
+			var labels := {"chest":"Сундук","table":"Стол","sign":"Табличка","post":"Столбик","tape":"Лента",
+				"item":"Предмет","soil":"Грунт","miss":"Мимо","debris":"Обломок"}
 			var target := str(labels.get(packet.target,""))
 			if packet.target == "house":
 				target = Buildings.TITLES[int(packet.site)]
+			if packet.target == "item" and str(packet.get("object_id","")).begins_with("item/grip/"):
+				target = Grips.PROFILES.get(packet.object_id.get_slice("/",2),{}).get("title",target)
 			_probe_notice = "%s    ·    %d Дж" % [target,packet.joules]
 			_probe_until = Time.get_ticks_msec()+1400
 	elif is_instance_valid(_m3_remote_presenters.get(Probe.ADMIN)):
 		gun = _external_probe(_m3_remote_presenters[Probe.ADMIN])
 	_rounds.receive(packet,gun)
+
+
+func _sight_mm() -> Array:
+	if _char1_third_person or char1_avatar_presentation == null:
+		return []
+	var up: Vector3 = char1_avatar_presentation.global_basis.y
+	var right: Vector3 = earth_explorer.global_basis.x
+	var frame := Basis(right,up,right.cross(up)).orthonormalized()
+	var offset: Vector3 = earth_explorer.get_camera().global_position - char1_avatar_presentation.global_position
+	var mm := (frame.transposed() * offset * 1000).round()
+	return [int(mm.x),int(mm.y),int(mm.z)]
 
 
 func _update_picks() -> void:
@@ -504,7 +518,7 @@ func _update_picks() -> void:
 		if _dig_action and _carry_for(client.get_local_player_id()).grip == "shovel":
 			client.earth_strike(float(_body_pose.pitch), "shovel")
 		elif free and not _dig_action:
-			client.earth_strike(float(_body_pose.pitch))
+			client.earth_strike(float(_body_pose.pitch),"pickaxe",_sight_mm())
 
 
 func _command_live2_primary(args: Array[String]) -> Dictionary:
@@ -518,7 +532,7 @@ func _command_live2_primary(args: Array[String]) -> Dictionary:
 		var ms := Time.get_ticks_msec()
 		if ms >= _probe_next:
 			_probe_next = ms+roundi(Probe.TestRange.INTERVAL*1000)
-			m3_multiplayer_client_runtime.earth_probe(_body_pose.pitch,m3_multiplayer_client_runtime.probe_mode,true)
+			m3_multiplayer_client_runtime.earth_probe(_body_pose.pitch,m3_multiplayer_client_runtime.probe_mode,true,_sight_mm())
 		return {"success":true,"output":""}
 	var held := _carry_for(m3_multiplayer_client_runtime.get_local_player_id())
 	if held.grip != "shovel" and not _pick_users.has(m3_multiplayer_client_runtime.get_local_player_id()):
@@ -1288,6 +1302,8 @@ func _command_grip(args: Array[String]) -> Dictionary:
 
 func _display_name_for_definition(definition_id: String) -> String:
 	if definition_id == RangeStation.DEFINITION:
+		if m3_multiplayer_client_runtime != null and _is_operator() and m3_multiplayer_client_runtime.probe_mode >= 0:
+			return "Сундук    ·    ЛКМ  Выстрел"
 		return "Сундук    ·    ЛКМ  Удар киркой"
 	var key := Grips.kind({"definition_id": definition_id})
 	return Grips.PROFILES[key].title if not key.is_empty() else super._display_name_for_definition(definition_id)
@@ -1350,6 +1366,11 @@ func _refresh_range_hud() -> void:
 			var names := {"table":"Стол","sign":"Табличка","tape":"Лента","post":"Столбик","container":"Сундук"}
 			var title: String = names.get(hit_key.get_slice("/",0),"Предмет")
 			var broken: bool = _range.station.fixtures.has(hit_key) and not _range.station.fixtures[hit_key].node.visible
+			if hit_key.begins_with("item/grip/"):
+				title = Grips.PROFILES.get(hit_key.get_slice("/",2),{}).get("title",title)
+				broken = not _carry_items.has(hit_key)
+			elif hit_key.begins_with(RangeStation.PREFIX):
+				broken = _live2_item_by_id(RangeStation.DEFINITION+"/"+hit_key.get_file()).is_empty()
 			peer_text = title + ("   ·   Разрушено" if broken else "   ·   Попадание")
 		elif site >= 0:
 			var stats: Dictionary = _buildings.reports[site]

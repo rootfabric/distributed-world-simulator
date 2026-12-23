@@ -188,18 +188,29 @@ func _hands_busy(actor: String) -> bool:
 	return false
 
 func _contact_damage(actor: String, id: String, context: Dictionary) -> Dictionary:
-	if not context.get("earth_contact", false) or not earth_pick_selected(actor):
+	# Only the local server can bind a probe contact to this operation.
+	# A client-supplied field in the item command never authorizes damage.
+	if not context.get("earth_contact",false):
+		return _failure("EARTH_CONTACT_REQUIRED")
+	var amount := int(context.get("earth_probe_damage",0))
+	if amount == 0:
+		if not earth_pick_selected(actor):
+			return _failure("EARTH_CONTACT_REQUIRED")
+		amount = 1
+	elif actor != preload("res://scripts/world/earth/earth_probe.gd").ADMIN or amount not in [1,3] or not earth_hand_ids(actor).is_empty():
 		return _failure("EARTH_CONTACT_REQUIRED")
 	if id.begins_with(Station.PREFIX) and _containers.has(id):
-		return _strike_chest(id, _items[_containers[id].owner_item_id])
+		return _strike_chest(id, _items[_containers[id].owner_item_id],amount)
 	var item: Dictionary = _items.get(id, {})
 	var key := Materials.key(item)
 	if key.is_empty() or item.location.kind != "WORLD" or item.get("mounted",false):
 		return _failure("INVALID_STRIKE_TARGET")
 	var recipes := preload("res://scripts/world/earth/earth_fabric_compiler.gd").RECIPES
 	var material: String = Materials.SIMPLE[key].material if Materials.SIMPLE.has(key) else recipes[key].material
-	var hits := int(item.get("damage_hits",0)) + 1
-	var left := int(Materials.STRENGTH[material]) - hits
+	var hits := int(item.get("damage_hits",0)) + amount
+	# A broken lens disables the whole lamp even if the aluminium shell survives.
+	var strength := 1 if key == "lamp" else int(Materials.STRENGTH[material])
+	var left := maxi(0,strength-hits)
 	if left > 0:
 		item["damage_hits"] = hits
 	else:

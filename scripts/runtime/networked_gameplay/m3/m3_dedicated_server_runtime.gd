@@ -298,18 +298,21 @@ func _earth_strike(peer: String, session: String, payload: Dictionary) -> void:
 	if typeof(serial) not in [TYPE_INT, TYPE_FLOAT] or not is_finite(serial) or serial < 1 or serial > 2147483647 or serial != int(serial):
 		return
 	var tool = payload.get("tool", "")
+	var sight = payload.get("sight",[])
+	if not preload("res://scripts/world/earth/earth_sight.gd").valid(sight):
+		return
 	if tool == "pickaxe" and _pick_busy():
 		if (_service.get_canonical_item_graph_port().earth_pick_selected(actor)
 				and (not _waiting_picks.has(peer) or serial > _waiting_picks[peer].payload.serial)):
 			_waiting_picks[peer] = {"session":session,"actor":actor,"epoch":row.ownership_epoch,
 				"yaw":row.orientation_yaw,"until":Time.get_ticks_msec()+580,
-				"payload":{"pitch":pitch,"serial":serial,"tool":tool}}
-		return
-	if not _p1b_item_pending.is_empty() or not _outpost.pending.is_empty():
+				"payload":{"pitch":pitch,"serial":serial,"tool":tool,"sight":sight}}
 		return
 	if tool == "probe":
 		if _service.get_canonical_item_graph_port().earth_hand_ids(actor).is_empty():
 			_earth_houses.probes.request(actor,row,pitch,int(serial),payload,_earth_soil)
+		return
+	if not _p1b_item_pending.is_empty() or not _outpost.pending.is_empty():
 		return
 	if actor == _earth_houses.probes.ADMIN and _earth_houses.probes.mode >= 0:
 		return
@@ -321,18 +324,44 @@ func _earth_strike(peer: String, session: String, payload: Dictionary) -> void:
 		return
 	if _hill_action(actor,peer,row,pitch,int(serial),tool):
 		return
-	var event: Dictionary = _earth_houses.strike(actor, row, pitch, int(serial))
+	var event: Dictionary = _earth_houses.strike(actor, row, pitch, int(serial), sight)
 	if not event.is_empty():
 		var id := str(event.get("item",""))
 		if id.begins_with("item/") or id.begins_with("container/earth/station/"):
-			var graph = _service.get_canonical_item_graph_port()
-			var operation := "operation/earth/strike/%s/%d" % [session.sha256_text(),int(serial)]
-			graph.earth_contact_operation = operation
-			_handle_item_command(peer,session,{"operation_id":operation,"command_type":"item.strike",
-				"ownership_epoch":row.ownership_epoch,"payload":{"item_id":id}})
-			graph.earth_contact_operation = ""
+			_commit_contact(peer,session,row.ownership_epoch,int(serial),id,0)
 		for other in _peer_to_player:
 			_send(other, "EARTH_SWING", event)
+
+
+func _authorize_round(shot: Dictionary) -> bool:
+	var actor: String = _earth_houses.probes.ADMIN
+	var row: Dictionary = _service.get_player(actor)
+	return (not _fatal_persistence_failure and row.get("connected",false)
+			and row.get("transport_session_id") == shot.session and row.get("ownership_epoch") == shot.epoch
+			and _service.product_mutation_allowed(actor)
+			and _service.get_canonical_item_graph_port().earth_hand_ids(actor).is_empty())
+
+
+func _probe_contact(shot: Dictionary, id: String, amount: int) -> bool:
+	if _pick_busy():
+		return false
+	for peer in _peer_to_player:
+		if _peer_to_player[peer] == _earth_houses.probes.ADMIN and _peer_to_session.get(peer) == shot.session:
+			_commit_contact(peer,shot.session,shot.epoch,shot.serial,id,amount)
+			return true
+	return false
+
+
+func _commit_contact(peer: String, session: String, epoch: int, serial: int, id: String, damage: int) -> void:
+	var graph = _service.get_canonical_item_graph_port()
+	var source := "probe" if damage else "strike"
+	var operation := "operation/earth/%s/%s/%d" % [source,session.sha256_text(),serial]
+	graph.earth_contact_operation = operation
+	graph.earth_probe_damage = damage
+	_handle_item_command(peer,session,{"operation_id":operation,"command_type":"item.strike",
+		"ownership_epoch":epoch,"payload":{"item_id":id}})
+	graph.earth_contact_operation = ""
+	graph.earth_probe_damage = 0
 
 
 func setup(config: Dictionary) -> Dictionary:
@@ -370,6 +399,8 @@ func setup(config: Dictionary) -> Dictionary:
 				stop()
 				return _failure("EARTH_HILL_STORE_INVALID")
 			_spatial_link.teleport.objects = _earth_houses.objects
+			_earth_houses.probes.authorize = _authorize_round
+			_earth_houses.probes.commit_hit = _probe_contact
 			_earth_houses.probes.event.connect(_broadcast_probe)
 			_earth_houses.objects.changed.connect(_broadcast_objects)
 	return result

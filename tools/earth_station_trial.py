@@ -31,9 +31,12 @@ def run(game):
     def aim(x, y, z):
         pos = player("a")["position"]
         dx, dz = pos["x"] - x, pos["z"] - z
-        call("a", "movement.set", look_yaw=math.atan2(dx, dz),
-             look_pitch=math.atan2(y - 1.62, math.hypot(dx, dz)), ttl_ms=6000)
-        time.sleep(.65)
+        pitch = math.atan2(y - 1.75, math.hypot(dx, dz))
+        for _ in range(3):
+            call("a", "movement.set", look_yaw=math.atan2(dx, dz), look_pitch=pitch, ttl_ms=6000)
+            time.sleep(.4)
+            eye = command("earth.spectator")["details"]["camera"]
+            pitch = math.atan2(y - eye[1], math.hypot(eye[0]-x, eye[2]-z))
 
     def capture(name):
         call("a", "screenshot.capture", filename=name + ".png")

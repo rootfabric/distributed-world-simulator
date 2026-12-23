@@ -1,6 +1,7 @@
 extends Node3D
 
 # A single drawing is shared by picking, collision and both client projections.
+const Sight = preload("earth_sight.gd")
 const Plan = preload("res://scripts/world/earth/earth_building_plan.gd")
 const MeshBatch = preload("res://scripts/research/fabric_planet/house_mesh.gd")
 const Home = preload("res://scripts/world/earth/earth_fabric_house.gd")
@@ -263,9 +264,8 @@ func update_walls(index: int, hp: PackedByteArray, rest := PackedVector3Array(),
 	Movement.earth_walls[Vector2(site.x, site.z)] = obstacles
 
 
-# Only the server picks a wall. The request supplies pitch, never a target,
-# position, damage amount, object transform or authority.
-func strike(actor: String, row: Dictionary, pitch: float, serial: int) -> Dictionary:
+# Only the server picks a wall. The request supplies pitch and bounded eye offset.
+func strike(actor: String, row: Dictionary, pitch: float, serial: int, sight := []) -> Dictionary:
 	var now := Time.get_ticks_msec()
 	var session: String = row.transport_session_id
 	if serial <= int(_sequence.get(session, 0)):
@@ -274,11 +274,13 @@ func strike(actor: String, row: Dictionary, pitch: float, serial: int) -> Dictio
 	if now - int(_last_ms.get(actor, -1000)) < INTERVAL_MS - 50:
 		return {}
 	_last_ms[actor] = now
-	var eye := Vector3(row.position.x, row.position.y + 1.65, row.position.z)
-	var look := Basis(Vector3.UP, float(row.orientation_yaw)) * Basis(Vector3.RIGHT, pitch)
+	var aim := Sight.cast(row,pitch,sight,_soil,REACH)
+	var eye: Vector3 = aim.eye
+	var ray: Vector3 = aim.ray
+	var reach: float = aim.limit
 	var swing := {"actor":actor, "site":-1, "serial":serial}
 	if objects != null:
-		var object_id: String = objects.hit(eye,-look.z,REACH)
+		var object_id: String = objects.hit(eye,ray,reach)
 		if not object_id.is_empty():
 			swing["item"] = object_id
 			return swing
@@ -287,10 +289,10 @@ func strike(actor: String, row: Dictionary, pitch: float, serial: int) -> Dictio
 		if (absf(from.x) > 8.0 or absf(from.z) > 8.0) and houses[i].moving.is_empty() and houses[i].rest.is_empty():
 			continue
 		var house: Home = houses[i]
-		var hit := house.plan.intersect(from, from - look.z * REACH, house.hp, 0.035, house.debris())
+		var hit := house.plan.intersect(from, from + ray * reach, house.hp, 0.035, house.debris())
 		if hit.x < 0:
 			continue
-		if _soil != null and _soil.trace(eye,-look.z,REACH*hit.y).is_finite():
+		if _soil != null and _soil.trace(eye,ray,reach*hit.y).is_finite():
 			continue
 		var target := int(hit.x)
 		house.shots += 1
@@ -300,7 +302,7 @@ func strike(actor: String, row: Dictionary, pitch: float, serial: int) -> Dictio
 		house.preset = 2
 		house.last_hit = -1
 		house.crossed.clear()
-		house.velocity = -look.z * (12.0 if i == 0 else 10.5)
+		house.velocity = ray * (12.0 if i == 0 else 10.5)
 		if house.hp[target]:
 			house._impact(target)
 		else:
@@ -312,9 +314,9 @@ func strike(actor: String, row: Dictionary, pitch: float, serial: int) -> Dictio
 		print("[earth_house] ", JSON.stringify(swing))
 		break
 	if swing.site<0:
-		var contact := towers.intersect(eye,eye-look.z*REACH)
-		if not contact.is_empty() and (_soil==null or not _soil.trace(eye,-look.z,eye.distance_to(contact.at)).is_finite()):
-			swing.site = towers.impact(contact,-look.z,Row.TOOL_J)
+		var contact := towers.intersect(eye,eye+ray*reach)
+		if not contact.is_empty() and (_soil==null or not _soil.trace(eye,ray,eye.distance_to(contact.at)).is_finite()):
+			swing.site = towers.impact(contact,ray,Row.TOOL_J)
 			swing["target"] = contact.key
 	return swing
 

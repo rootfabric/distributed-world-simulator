@@ -2,6 +2,7 @@ extends RefCounted
 ## Server-side test rounds. Only the loopback playtest host issues a capability.
 const TestRange = preload("res://scripts/research/fabric_planet/breach_range.gd")
 const Salvo = preload("res://scripts/research/fabric_planet/salvo_flights.gd")
+const Sight = preload("earth_sight.gd")
 const KEY := "DWS_EARTH_PROBE_KEY"
 const REACH := 45.0
 const ADMIN := "a"
@@ -9,16 +10,21 @@ signal event(packet: Dictionary)
 var mode := -1
 var session := ""
 var active := []
+# Only M3 binds these callbacks. Standalone physics labs have no M4 owner.
+var authorize: Callable
+var commit_hit: Callable
 var _serial := 0
 var _last := -1000
 var _next := 0
 
 
-static func proof(actor: String, serial: int, setting: int, fire: bool, connection: String, pitch: float) -> String:
+static func proof(actor: String, serial: int, setting: int, fire: bool, connection: String, pitch: float, sight := []) -> String:
 	var key := OS.get_environment(KEY)
 	if key.length() != 64:
 		return ""
 	var data := "%s/%s/%d/%d/%d/%d" % [connection,actor,serial,setting,int(fire),roundi(pitch*100000)]
+	if not sight.is_empty():
+		data += "/%d/%d/%d" % sight
 	return Crypto.new().hmac_digest(HashingContext.HASH_SHA256,key.to_utf8_buffer(),data.to_utf8_buffer()).hex_encode()
 
 
@@ -48,7 +54,10 @@ func request(actor: String, row: Dictionary, pitch: float, serial: int, payload:
 		return false
 	if not is_finite(index) or index < -1 or index >= TestRange.WEIGHT.size() or index != int(index):
 		return false
-	var expected := proof(actor,serial,int(index),fire,row.transport_session_id,pitch)
+	var sight = payload.get("sight",[])
+	if not Sight.valid(sight):
+		return false
+	var expected := proof(actor,serial,int(index),fire,row.transport_session_id,pitch,sight)
 	if expected.is_empty() or payload.get("proof") != expected:
 		return false
 	if session != row.transport_session_id:
@@ -66,12 +75,12 @@ func request(actor: String, row: Dictionary, pitch: float, serial: int, payload:
 	if mode < 0 or index != mode or now-_last < roundi(TestRange.INTERVAL*1000) or active.size() >= Salvo.MAX_ACTIVE:
 		return false
 	_last = now
-	var p: Dictionary = row.position
-	var from: Vector3 = soil.map.point(p.x,p.y+1.65,p.z)
-	var basis: Basis = soil.map.basis(p.x,p.z)*Basis(Vector3.UP,row.orientation_yaw)*Basis(Vector3.RIGHT,pitch)
-	var ray := -basis.z
+	var aim := Sight.cast(row,pitch,sight,soil,REACH)
+	var from: Vector3 = aim.eye
+	var ray: Vector3 = aim.ray
 	_next += 1
-	active.append({"id":_next,"at":from,"ray":ray,"mode":mode,"left":REACH})
+	active.append({"id":_next,"at":from,"ray":ray,"mode":mode,"left":aim.limit,
+		"session":session,"epoch":row.get("ownership_epoch",0),"serial":serial})
 	event.emit({"kind":"launch","id":_next,"mode":mode,"actor":actor,
 		"at":[from.x,from.y,from.z],"ray":[ray.x,ray.y,ray.z]})
 	return true
@@ -82,7 +91,15 @@ func step(buildings, delta: float) -> void:
 	# again for each round. No target ID is retained between frames.
 	for shot: Dictionary in active.duplicate():
 		var length := minf(shot.left,TestRange.SPEED[shot.mode]*delta)
-		var result := _contact(buildings,shot,length)
+		var allowed: bool = not authorize.is_valid() or authorize.call(shot)
+		var result := _contact(buildings,shot,length) if allowed else {"target":"miss","point":shot.at}
+		if result.has("wait"):
+			# Recast the same segment while waiting for the writer. Never
+			# keep a target ID or leave a suspended round in the world.
+			shot["wait_s"] = float(shot.get("wait_s",0.0)) + delta
+			if shot.wait_s < 2.0:
+				continue
+			result = {"target":"miss","point":shot.at}
 		shot.left -= length
 		if result.is_empty() and shot.left > 0:
 			shot.at += shot.ray*length
@@ -91,7 +108,8 @@ func step(buildings, delta: float) -> void:
 		var at: Vector3 = result.get("point",shot.at+shot.ray*length)
 		event.emit({"kind":"impact","actor":ADMIN,"id":shot.id,"mode":shot.mode,
 			"at":[at.x,at.y,at.z],"target":result.get("target","miss"),
-			"site":result.get("site",-1),"part":result.get("part",-1),"joules":energy(shot.mode)})
+			"site":result.get("site",-1),"part":result.get("part",-1),"object_id":result.get("id",""),
+			"joules":energy(shot.mode)})
 
 
 func _contact(buildings, shot: Dictionary, length: float) -> Dictionary:
@@ -104,14 +122,10 @@ func _contact(buildings, shot: Dictionary, length: float) -> Dictionary:
 	if ground.is_finite():
 		best = start.distance_to(ground)
 		result = {"target":"soil","point":ground}
-	var item: RigidBody3D
-	var query := PhysicsRayQueryParameters3D.create(start,end)
-	query.hit_from_inside = true
-	var contact: Dictionary = buildings.get_world_3d().direct_space_state.intersect_ray(query)
-	if contact and contact.collider.has_meta("earth_item") and start.distance_to(contact.position) < best:
-		item = contact.collider
-		best = start.distance_to(contact.position)
-		result = {"target":"item","point":contact.position}
+	var contact: Dictionary = buildings.objects.trace_object(start,end)
+	if not contact.is_empty() and (result.is_empty() or start.distance_to(contact.point)<best):
+		best = start.distance_to(contact.point)
+		result = contact
 	for i in buildings.houses.size():
 		var home = buildings.houses[i]
 		var local := start - Vector3(home.position)
@@ -141,11 +155,18 @@ func _contact(buildings, shot: Dictionary, length: float) -> Dictionary:
 		house.crossed.clear()
 		house.velocity = ray*speed
 		var spread := 0.21 if index == 3 else 1.0
-		house._impact_round(result.part,mass,(diameter(index)*0.5+0.11)*spread)
+		if house.hp[result.part]:
+			house._impact_round(result.part,mass,(diameter(index)*0.5+0.11)*spread)
+		else:
+			house.crush(result.part)
 		house.phase = house.BREAK
 		buildings._dirty[result.site] = true
-	elif item != null:
-		item.sleeping = false
-		var transfer := mass/(mass+item.mass)
-		item.apply_impulse(ray*item.mass*minf(transfer*speed,12.0),contact.position-item.position)
+	elif result.has("id"):
+		# The two high-energy rounds break any portable material. The
+		# lighter rounds share the pick's single damage step.
+		var amount := 3 if index in [2,3] else 1
+		if result.target in ["item","chest"] and commit_hit.is_valid():
+			if not commit_hit.call(shot,result.id,amount):
+				return {"wait":true}
+		buildings.objects.apply_hit(result,ray,amount,mass,speed)
 	return result

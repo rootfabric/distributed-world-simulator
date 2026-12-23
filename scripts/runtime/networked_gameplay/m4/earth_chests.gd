@@ -119,8 +119,8 @@ func _move_chest_slot(actor: String, cid: String, payload: Dictionary) -> Dictio
 	return _success({"item_id": id})
 
 
-func _strike_chest(cid: String, chest: Dictionary) -> Dictionary:
-	chest.hits_left -= 1
+func _strike_chest(cid: String, chest: Dictionary, amount := 1) -> Dictionary:
+	chest.hits_left = maxi(0,chest.hits_left-amount)
 	if chest.hits_left > 0:
 		return _success({"container_id": cid, "hits_left": chest.hits_left})
 	var center := PlayableStateCodec.transform_from_dto(chest.transform).origin

@@ -19,7 +19,10 @@ func _test() -> void:
 	root.add_child(authority)
 	authority.setup(true)
 	var row := {"transport_session_id":"first", "position":{"x":16.4,"y":0,"z":-13.1}, "orientation_yaw":0.0}
-	check(authority.join_frames().is_empty(), "no traffic for undamaged buildings")
+	var initial := authority.join_frames()
+	check(initial.size() == Buildings.Row.SITES.size() and initial.all(
+		func(frame): return frame.stats.site >= Buildings.Row.FIRST and frame.stats.hits == 0
+	), "only initial tower projections before damage")
 	for strike in [1,2]:
 		if strike == 2:
 			row.position.x = 19.6
@@ -41,12 +44,14 @@ func _test() -> void:
 	root.add_child(replica)
 	replica.setup(false)
 	var frames := authority.join_frames()
-	check(frames.size() == 1, "one affected building")
+	var damaged := frames.filter(func(packet): return packet.stats.site < Buildings.Row.FIRST)
+	check(frames.size() == initial.size()+1 and damaged.size() == 1 and damaged.front().stats.site == 2,
+		"only the affected house joins the initial tower projections")
 	for frame in frames:
 		replica.receive(frame)
 	check(replica.reports == authority.reports, "late replica agrees")
 	check(replica.views[2].last_hp == authority.houses[2].hp, "part health")
-	var bad: Dictionary = frames.front().duplicate(true)
+	var bad: Dictionary = damaged.front().duplicate(true)
 	bad.blob = "invalid"
 	bad.stats.hits = 10
 	replica.receive(bad)

@@ -91,6 +91,7 @@ func lookup_replay(actor: String, epoch: int, operation: String, kind: String, p
 # Set only around the synchronous M3 call following a real server ray hit.
 # Client command payloads are never copied to the authority context.
 var earth_contact_operation := ""
+var earth_probe_damage := 0
 
 
 func execute(actor: String, epoch: int, operation: String, kind: String, payload: Dictionary, context: Dictionary = {}) -> Dictionary:
@@ -100,6 +101,7 @@ func execute(actor: String, epoch: int, operation: String, kind: String, payload
 	if kind == "item.strike" and not operation.is_empty() and operation == earth_contact_operation:
 		context = context.duplicate()
 		context["earth_contact"] = true
+		context["earth_probe_damage"] = earth_probe_damage
 	context = _earth_grip_context(actor, kind, payload, context)
 	if spatial_executor != null:
 		return spatial_executor.execute(actor, epoch, operation, kind, payload, context)

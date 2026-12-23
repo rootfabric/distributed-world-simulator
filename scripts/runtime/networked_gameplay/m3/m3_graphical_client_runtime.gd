@@ -54,25 +54,25 @@ func request_earth_reset(scope: String) -> bool:
 		RealtimeChannelPolicy.CONTROL,"RELIABLE_ORDERED",false)
 
 
-func earth_probe(pitch: float, mode: int, fire: bool) -> bool:
+func earth_probe(pitch: float, mode: int, fire: bool, sight := []) -> bool:
 	if not _joined or OS.get_environment("DWS_EARTH_MVP") != "1":
 		return false
 	_earth_strike_serial += 1
 	var serial := _earth_strike_serial
 	pitch = snappedf(pitch,0.00001)
 	return _send_on_channel("EARTH_STRIKE", {"pitch":pitch,"serial":serial,
-		"tool":"probe","mode":mode,"fire":fire,"proof":Probe.proof(get_local_player_id(),serial,mode,fire,_transport_session_id,pitch)},
+		"tool":"probe","sight":sight,"mode":mode,"fire":fire,"proof":Probe.proof(get_local_player_id(),serial,mode,fire,_transport_session_id,pitch,sight)},
 		RealtimeChannelPolicy.CONTROL,"RELIABLE_ORDERED",false)
 
 
-func earth_strike(pitch: float, tool := "pickaxe") -> bool:
+func earth_strike(pitch: float, tool := "pickaxe", sight := []) -> bool:
 	if not _joined or OS.get_environment("DWS_EARTH_MVP") != "1":
 		return false
 	# The dot product at the horizon may leave a sub-ulp residue. Keep
 	# the wire value stable across the frame codec's JSON round trip.
 	pitch = 0.0 if absf(pitch) < 0.000001 else pitch
 	_earth_strike_serial += 1
-	return _send_on_channel("EARTH_STRIKE", {"pitch":pitch, "serial":_earth_strike_serial, "tool":tool},
+	return _send_on_channel("EARTH_STRIKE", {"pitch":pitch, "serial":_earth_strike_serial, "tool":tool,"sight":sight},
 		RealtimeChannelPolicy.CONTROL, "RELIABLE_ORDERED", false)
 
 

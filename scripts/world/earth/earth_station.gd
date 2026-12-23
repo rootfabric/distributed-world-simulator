@@ -97,9 +97,9 @@ func register(key: String, node: Node3D, material: String, boxes: Array) -> void
 	fixtures[key] = {"node":node, "material":material, "boxes":boxes}
 
 
-func strike(key: String) -> void:
+func strike(key: String, amount := 1) -> void:
 	var next := damage.duplicate()
-	next[key] = int(next.get(key,0)) + 1
+	next[key] = mini(int(next.get(key,0)) + amount,Materials.STRENGTH[fixtures[key].material])
 	if key.begins_with("post/") and next[key] >= Materials.STRENGTH.wood:
 		var index := int(key.get_file())
 		next["tape/" + str(index)] = 1

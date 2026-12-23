@@ -47,6 +47,16 @@ func run() -> void:
 	row.transport_session_id = "new"
 	check(not probes.request("a",row,0,3,fire,soil),"old session")
 	row.transport_session_id = "pair"
+	check(not probes.request("a",row,0,3,fire.merged({"sight":[0,1750,-320]}),soil),"changed viewpoint")
+	for bad in [[0,1750,-800],[0,500,0],[0,1750,0.1],[220,1650,0],[0,0],["0",1700,0],null]:
+		check(not Probe.Sight.valid(bad),"invalid view rejected")
+	var eye := Probe.Sight.cast(row,0,[0,1750,-320],soil,3.3)
+	var base: Vector3 = soil.map.point(-5,1.65,0)
+	check((eye.eye+eye.ray*eye.limit).distance_to(base) <= 3.30001,"no extra reach")
+	var query := soil.item_line_clear
+	soil.item_line_clear = func(_from,_to,_id): return false
+	check(Probe.Sight.cast(row,0,[0,1750,-320],soil,3.3).eye.is_equal_approx(base),"eye blocked")
+	soil.item_line_clear = query
 	check(probes.request("a",row,0,3,fire,soil),"fire")
 	check(not probes.request("a",row,0,3,fire,soil),"replay")
 	check(not probes.request("a",row,0,4,command(4,2,true),soil),"rate")
@@ -73,6 +83,20 @@ func run() -> void:
 		await physics_frame
 	print("ground ",events.back())
 	check(events.back().get("target") == "soil" and server.houses[0].hits == 1,"terrain blocks shot")
+	var before: int = server.objects.bodies.crate.strikes
+	var body: RigidBody3D = server.objects.bodies.crate.body
+	var shot := {"at":body.position+Vector3.UP,"ray":Vector3.DOWN,"mode":1,"left":3.0,"id":42}
+	probes.active.append(shot)
+	probes.commit_hit = func(_shot,_id,_damage): return false
+	probes.step(server,0.15)
+	check(probes.active.size()==1 and server.objects.bodies.crate.strikes==before,"busy, no impulse")
+	probes.commit_hit = func(_shot,id,damage): return id == "crate" and damage == 1
+	probes.step(server,0.15)
+	check(probes.active.is_empty() and server.objects.bodies.crate.strikes==before+1,"resume once")
+	probes.authorize = func(_shot): return false
+	probes.active.append(shot)
+	probes.step(server,0.15)
+	check(probes.active.is_empty() and events.back().target=="miss","stale session cannot strike")
 	probes.stow()
 	check(probes.mode == -1,"stow")
 	OS.unset_environment(Probe.KEY)
