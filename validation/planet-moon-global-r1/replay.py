@@ -53,6 +53,7 @@ def replay(saved):
                 command(f"spec moon 32.5 151 {height}")
                 time.sleep(.2)
             metrics = command("spec timing stop")
+            assert 3.9 <= metrics["peak_altitude_m"] <= 500000.1, metrics
             time.sleep(.6)
             call("screenshot.capture",filename=place+".png")
             count = black(game.folder/"a"/(place+".png"))

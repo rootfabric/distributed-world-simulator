@@ -39,6 +39,7 @@ var _camera_moon := false
 var _frame_start := 0
 var _peak_interval := 0
 var _peak_altitude := 0.
+var _rendered_altitude := 0.
 var _intervals := PackedInt64Array()
 var _range: RangeView
 var _range_hud: RangeHud
@@ -404,7 +405,7 @@ func _process(delta: float) -> void:
 		var now := Time.get_ticks_usec()
 		if now-_frame_start > _peak_interval:
 			_peak_interval = now-_frame_start
-			_peak_altitude = _flight.clearance_m
+			_peak_altitude = _rendered_altitude
 		_intervals.append(now-_frame_start)
 		_frame_start = now
 	if _flight != null and _mvp_spectator_enabled and local_input_enabled and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
@@ -414,6 +415,10 @@ func _process(delta: float) -> void:
 	if _range != null:
 		_range.project(earth_world)
 		_project_body(delta)
+		# Sample the interval against the previous rendered view, never the
+		# provisional Earth height written between frames by a camera command.
+		if _flight != null:
+			_rendered_altitude = _flight.clearance_m
 		if is_instance_valid(_mvp_inventory_shell):
 			_mvp_inventory_shell.visible = not _mvp_spectator_enabled
 		_range_hud.visible = not _mvp_inventory_visible
@@ -1527,7 +1532,10 @@ func _command_free_camera(args: Array[String]) -> Dictionary:
 						args[1].to_float(),args[2].to_float(),altitude)
 					_flight.transform = site * Transform3D(Basis(Vector3.RIGHT,-1.2),Vector3.ZERO)
 				_flight.transform = _lunar_anchor().affine_inverse()*_flight.transform
-			_flight._update_clearance()
+			if _camera_moon:
+				_flight.clearance_m = m3_multiplayer_client_runtime.moon_soil.map.distance(_lunar_anchor()*_flight.position)
+			else:
+				_flight._update_clearance()
 		"on", "off":
 			_set_mvp_spectator_enabled(op == "on")
 		"move":
