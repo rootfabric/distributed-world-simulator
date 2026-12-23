@@ -301,14 +301,6 @@ func _input(event: InputEvent) -> void:
 	if _flight == null or not local_input_enabled or not _mvp_spectator_enabled:
 		return
 	if event is InputEventKey and event.pressed and not event.echo and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
-		if event.physical_keycode == KEY_M and not _camera_moon:
-			_aim_moon(false)
-			get_viewport().set_input_as_handled()
-			return
-		if event.physical_keycode == KEY_Z:
-			_set_zoom(1. if _zoom > 1. else 12.)
-			get_viewport().set_input_as_handled()
-			return
 		if event.physical_keycode in [KEY_W,KEY_A,KEY_S,KEY_D,KEY_Q,KEY_E,KEY_SPACE,KEY_CTRL]:
 			_cruising = false
 	if event is InputEventMouseButton and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
@@ -1549,8 +1541,6 @@ func _refresh_range_hud() -> void:
 		item = "Проба    %d кг   ·   %d м/с   ·   %d Дж" % [Probe.TestRange.WEIGHT[n],Probe.TestRange.SPEED[n],Probe.energy(n)]
 	if Time.get_ticks_msec() < _probe_until:
 		peer_text = _probe_notice
-	if _moon_view != null:
-		_range_hud.navigation(camera,_moon_vector(camera),_moon_distance(camera),_mvp_spectator_enabled)
 	_range_hud.cruising = _cruising
 	_range_hud.cruise_speed = _cruise_speed
 	_range_hud.magnification = _zoom
