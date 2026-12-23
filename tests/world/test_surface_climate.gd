@@ -22,7 +22,10 @@ func _run() -> void:
 	root.add_child(world)
 	world.render_enabled = false
 	check(world.setup(), "Earth MVP setup")
-	var pipeline = world.pipeline
+	var anchor := world.surface_center_direction
+	world.prepare_surface_region(Vector3.RIGHT)
+	check(world.pipeline == null and world.surface_center_direction == anchor, "MVP keeps its DEM anchor")
+	var pipeline = world._environment_pipeline
 	for n in [Vector3.UP, Vector3.DOWN, Vector3.RIGHT]:
 		var state: Dictionary = pipeline.sample(n, 0)
 		var far: Dictionary = pipeline.sample(n, 2)

@@ -15,6 +15,8 @@ var render_enabled := true
 var _surface
 var _sky_environment: Environment
 var _solar_direction: Vector3
+# A non-null inherited pipeline would activate procedural terrain on teleport.
+var _environment_pipeline := EarthRulePipelineScript.new()
 var conditions := {}
 var _precipitation: Precipitation
 var _dig_anchor: Transform3D
@@ -39,8 +41,7 @@ func setup(
 	surface_east = _make_east(surface_center_direction)
 	surface_north = surface_center_direction.cross(surface_east)
 	var site := surface_center_direction * (planet_radius_m + SITE_ELEVATION_M) - surface_north * SITE_Z_M
-	pipeline = EarthRulePipelineScript.new()
-	if not pipeline.setup():
+	if not _environment_pipeline.setup():
 		return false
 	_solar_direction = (surface_east * 0.67 + surface_center_direction * 0.92 - surface_north * 0.32).normalized()
 	_surface = load("res://scripts/research/earth_flight/surface.gd").new() if render_enabled else Elevation.new()
@@ -155,7 +156,7 @@ func _process(_delta: float) -> void:
 		sky.set_shader_parameter("moon_light",to_site.transposed() * (Site.Chart.SITE.transposed() * Site.Chart.sunlight(environment_seconds)))
 		sky.set_shader_parameter("pixel_angle",2.*tan(deg_to_rad(camera.fov)*.5)/get_viewport().get_visible_rect().size.y)
 	var sun := Climate.sunlight(_solar_direction, environment_seconds, Climate.EARTH_DAY_S)
-	conditions = Climate.weather(pipeline.sample_dem(up, ground), sun, environment_seconds)
+	conditions = Climate.weather(_environment_pipeline.sample_dem(up, ground), sun, environment_seconds)
 	_surface.update_surface(frame, eye, ground, sun, phase, conditions)
 	_precipitation.show_weather(conditions.weather if eye >= 0.0 and eye < 500.0 else "none")
 	if _dig_material != null:
@@ -187,13 +188,13 @@ func find_biome_direction(_biome_name: String) -> Vector3:
 
 
 func get_biome_name_at(direction: Vector3) -> String:
-	return pipeline.biome_name(get_surface_state(direction).biome_code)
+	return _environment_pipeline.biome_name(get_surface_state(direction).biome_code)
 
 
 func get_surface_state(direction: Vector3, _lod_level: int = 0) -> Dictionary:
 	var up := direction.normalized()
 	var sun := Climate.sunlight(_solar_direction, environment_seconds, Climate.EARTH_DAY_S)
-	return Climate.weather(pipeline.sample_dem(up, get_surface_height(up)), sun, environment_seconds)
+	return Climate.weather(_environment_pipeline.sample_dem(up, get_surface_height(up)), sun, environment_seconds)
 
 
 func reload_rules() -> bool:
