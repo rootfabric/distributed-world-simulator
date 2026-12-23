@@ -5,13 +5,14 @@ const Field = preload("res://scripts/research/surface_cave/earth_field.gd")
 const SIDE := Field.CHUNK / Field.TILE
 const OFFSET := Field.FINE * 0.5
 var _shapes := {}
+var _flat: CollisionShape3D
 var _stamps := {}
 var _outer := {}
 var _centers := {}
 const SurfaceNet = preload("res://scripts/research/surface_cave/adaptive_mesh.gd")
 
 
-func setup() -> void:
+func setup(merge_flat := false) -> void:
 	for z in range(-4,4):
 		for x in range(-4,4):
 			var key := Vector2i(x,z)
@@ -19,6 +20,26 @@ func setup() -> void:
 			add_child(shape)
 			_shapes[key] = shape
 			_build(key,[])
+	if merge_flat:
+		# A pile straddling the edge of two adjacent boxes can force a
+		# small rigid body down the shared face. Use one uninterrupted top
+		# until excavation needs the per-column collision meshes.
+		var box := BoxShape3D.new()
+		box.size = Vector3(8,1,8)*Field.CHUNK
+		_flat = CollisionShape3D.new()
+		_flat.shape = box
+		_flat.position = Vector3(-OFFSET,-Field.CHUNK*.5,-OFFSET)
+		add_child(_flat)
+		_flat.disabled = true
+		_sync_flat()
+
+
+func _sync_flat() -> void:
+	if _flat==null or _flat.disabled==(not _stamps.is_empty()):
+		return
+	_flat.disabled = not _stamps.is_empty()
+	for node in _shapes.values():
+		node.disabled = not _flat.disabled
 
 
 func rebuild(updated: Dictionary, tiles: Dictionary) -> void:
@@ -50,6 +71,7 @@ func rebuild(updated: Dictionary, tiles: Dictionary) -> void:
 			blocks[block].append([key,tiles[key]])
 	for block in blocks:
 		_build(block,blocks[block])
+	_sync_flat()
 
 
 func _build(block: Vector2i, edits: Array) -> void:

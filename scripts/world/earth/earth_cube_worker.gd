@@ -14,7 +14,7 @@ func _setup_world() -> void:
 	Engine.max_physics_steps_per_frame = 1
 	root.add_child(space)
 	root.add_child(ground)
-	ground.setup()
+	ground.setup(true)
 	soil.rebuilt.connect(func(updated): ground.rebuild(updated,soil.tiles))
 	print("EARTH_CUBE_OWNER ",role," pid=",OS.get_process_id())
 

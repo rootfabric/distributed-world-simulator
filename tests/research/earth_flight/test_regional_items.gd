@@ -219,6 +219,17 @@ func run() -> void:
 
 
 func _check_batches() -> void:
+	var ground := Items.Ground.new()
+	root.add_child(ground)
+	ground.setup(true)
+	var key := Vector3i(8,-1,3)
+	var tile := {"cuts":[Vector3.ZERO],"indices":[],"vertices":[]}
+	check(not ground._flat.disabled and ground._shapes[Vector2i(1,0)].disabled,"continuous floor across x=15.875")
+	ground.rebuild({key:tile},{key:tile})
+	check(ground._flat.disabled and not ground._shapes[Vector2i(1,0)].disabled,"keep excavations open")
+	ground.rebuild({key:{}},{})
+	check(not ground._flat.disabled,"restore continuous floor")
+	ground.free()
 	var b = make("B")
 	var a = make("A")
 	var o := Observer.new()
