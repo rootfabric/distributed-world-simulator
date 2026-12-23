@@ -5,6 +5,23 @@ const CRATE := "item/shared/crate/1"
 var failures := 0
 
 
+class ServerRig extends "res://scripts/runtime/networked_gameplay/m3/m3_dedicated_server_runtime.gd":
+	var rejected := ""
+	var swung := false
+
+	func get_player(_id: String) -> Dictionary:
+		return {"position":{"x":MoonSite.X}, "ownership_epoch":1, "orientation_yaw":0.}
+
+	func _reject_uncommitted_command(_peer: String, _id: String, _kind: String, code: String) -> void:
+		rejected = code
+
+	func _pick_busy() -> bool:
+		return false
+
+	func _earth_strike(_peer: String, _session: String, _payload: Dictionary) -> void:
+		swung = true
+
+
 class ItemRig extends "res://scripts/app/earth_char1_avatar_app.gd":
 	var eye := Camera3D.new()
 
@@ -41,7 +58,26 @@ func _initialize() -> void:
 	call_deferred("run")
 
 
+func check_server_transfer() -> void:
+	var server := ServerRig.new()
+	server._service = server
+	server._peer_to_player["peer"] = "a"
+	server._peer_to_session["peer"] = "session"
+	server._moon_soil = true
+	for kind in ["item.pickup","item.drop","grip.throw","item.place","item.mount","item.detach","container.open"]:
+		server.rejected = ""
+		server._handle_item_command("peer","session",{"command_type":kind,"operation_id":"test","payload":{}})
+		check(server.rejected == "MOON_WORLD_ITEM_UNAVAILABLE",kind)
+	server._waiting_picks["peer"] = {"session":"session","actor":"a","epoch":1,"yaw":0.,
+		"until":Time.get_ticks_msec()+580,"payload":{}}
+	server._resume_picks()
+	check(not server.swung and server._waiting_picks.is_empty(), "cancel delayed Earth strike")
+	server._service = null
+	server.free()
+
+
 func run() -> void:
+	check_server_transfer()
 	const Road = preload("res://scripts/research/vehicles/earth_road.gd")
 	var parked := {"x":-5., "z":1.85}
 	var alias_position := {"x":parked.x + TAU * Road.Map.PARALLEL, "z":parked.z}

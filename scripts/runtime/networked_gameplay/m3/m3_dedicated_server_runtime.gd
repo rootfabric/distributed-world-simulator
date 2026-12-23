@@ -820,10 +820,11 @@ func _handle_item_command(peer_id: String, session_id: String, payload: Dictiona
 		var id := String(payload.get("operation_id", "")).strip_edges()
 		if _reject_construction_id_collision(peer_id, id, "ITEM_COMMAND"):
 			return
-		# WORLD item poses belong to Earth. A lunar site has only the per-room
-		# voxel stock. Never turn a tagged position into an Earth drop.
+		# WORLD poses, mounts and station containers are Earth-only.
+		# Personal inventory and lunar voxel stock remain available on C.
 		var kind := String(payload.get("command_type","")).strip_edges()
-		if _moon_soil != null and kind in ["item.drop","grip.throw","item.pickup"]:
+		if _moon_soil != null and kind in ["item.drop","grip.throw","item.pickup",
+				"item.place","item.mount","item.detach","container.open"]:
 			var row: Dictionary = _service.get_player(_peer_to_player[peer_id])
 			if row.has("position") and MoonSite.contains(row.position.x):
 				_reject_uncommitted_command(peer_id,id,"ITEM_COMMAND","MOON_WORLD_ITEM_UNAVAILABLE")
