@@ -42,6 +42,12 @@ func _initialize() -> void:
 
 
 func run() -> void:
+	const Road = preload("res://scripts/research/vehicles/earth_road.gd")
+	var parked := {"x":-5., "z":1.85}
+	var alias_position := {"x":parked.x + TAU * Road.Map.PARALLEL, "z":parked.z}
+	check(Road.distance(parked,parked) == 0., "Earth vehicle range")
+	check(is_inf(Road.distance(alias_position,parked)), "no boarding from Moon")
+	check(is_inf(Road.distance(parked,alias_position)), "Moon cannot block Earth exit")
 	var graph := Graph.new()
 	check(graph.setup("authority/v0-p1", 1, {"playable_sandbox":true}).success,"graph")
 	graph.ensure_player("a")

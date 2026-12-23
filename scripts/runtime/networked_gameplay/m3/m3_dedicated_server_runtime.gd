@@ -316,7 +316,9 @@ func _resume_picks() -> void:
 			continue
 		_waiting_picks.erase(peer)
 		var row: Dictionary = _service.get_player(request.actor)
-		if row.get("ownership_epoch") == request.epoch and row.get("orientation_yaw") == request.yaw:
+		# Only Earth swings can enter this queue. A transfer can preserve yaw and epoch.
+		if (row.get("ownership_epoch") == request.epoch and row.get("orientation_yaw") == request.yaw
+				and not MoonSite.contains(row.position.x)):
 			_earth_strike(peer,request.session,request.payload)
 
 

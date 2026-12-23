@@ -13,7 +13,9 @@ def run(game, houses=False, dig=False, support=False, fabric=False, probe=False,
     identities = {}
 
     def call(role, method, **params):
-        reply = request(game.ports[role], game.token, method, params, 10)
+        # A newly joined client may still be loading the station and both terrains.
+        timeout = 45 if role not in identities and method == "state.get" else 10
+        reply = request(game.ports[role], game.token, method, params, timeout)
         if not reply.get("ok"):
             raise RuntimeError((role, method, reply.get("error_code")))
         return reply["result"]
