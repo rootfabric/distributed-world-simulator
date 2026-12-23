@@ -10,6 +10,8 @@ var _frame := -1
 var _origin := Vector2.ZERO
 var _hard := -1
 var _reset_frame := false
+var _stop_tick := -1
+var _stop_frame := -1
 
 
 func present(state: Dictionary, report: Dictionary, frame: int, dt: float) -> Dictionary:
@@ -28,6 +30,15 @@ func present(state: Dictionary, report: Dictionary, frame: int, dt: float) -> Di
 	_reset_frame = _reset_frame or _hard != hard or dt <= 0.0 or dt >= 0.1
 	_hard = hard
 
+	# The last movement tick may still be in flight. Wait for the stop
+	# snapshot before consuming the small reserve, or the camera advances
+	# into the unconfirmed step and then slides back as the offset decays.
+	if _reset_frame or not velocity.is_zero_approx():
+		_stop_tick = -1
+	elif _stop_tick < 0:
+		_stop_tick = int(report.get("prediction_tick", -1))
+		_stop_frame = frame
+
 	# Follow the new heading immediately. Damp only the discrepancy between
 	# that step and the network pose, including the residual at zero speed.
 	if report.get("prediction_capped", false) and dt > 0.0:
@@ -43,7 +54,12 @@ func present(state: Dictionary, report: Dictionary, frame: int, dt: float) -> Di
 	# Leave one simulation step for a late stop acknowledgement. Blend it
 	# in instead of delaying the response to the first movement input.
 	var reserve := -velocity * float(report.get("fixed_delta_seconds", 0.0))
-	offset = reserve.lerp(offset, exp(-response * dt)).limit_length(MAX_OFFSET_M)
+	var waiting := _stop_tick >= 0 and _stop_frame >= 0 and frame - _stop_frame < 10 and (
+		int(report.get("last_authoritative_tick", _stop_tick)) < _stop_tick
+		or float(report.get("visual_offset_m", 0.0)) > 0.005)
+	if not waiting or offset.length_squared() > 0.12 * 0.12:
+		_stop_frame = -1
+		offset = reserve.lerp(offset, exp(-response * dt)).limit_length(MAX_OFFSET_M)
 	if offset.length_squared() < 0.00000025:
 		_shown = target
 		return state

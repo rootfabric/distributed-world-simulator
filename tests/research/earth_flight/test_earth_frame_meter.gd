@@ -81,5 +81,18 @@ func _initialize() -> void:
 	var remaining := pose(1.06,6)
 	var finish := capped.present(remaining,{"prediction_capped":true},42,1.0/60)
 	check(finish.position.x > 1.05 and finish.position.x <= 1.06,"finish remaining partial step")
+	var brake := Motion.new()
+	brake.present(moving,{},1,1.0/60)
+	var pending := {"prediction_tick":88,"last_authoritative_tick":82}
+	for frame in range(2,7):
+		pending.prediction_tick += 1
+		var held := brake.present(pose(1.1,0),pending,frame,1.0/60)
+		check(is_equal_approx(held.position.x,1.0),"do not spend unconfirmed stop step")
+	pending.last_authoritative_tick = 90
+	pending.visual_offset_m = 0.06
+	check(brake.present(pose(1.06,0),pending,7,1.0/60).position.x == 1.0,"wait for residual decay")
+	pending.visual_offset_m = 0.0
+	check(brake.present(pose(1.0,0),pending,8,1.0/60).position.x == 1.0,"no backward stop step")
+	check(brake.present(pose(1.1,0),pending,9,1.0/60).position.x > 1.0,"confirmed stop correction")
 	print("EARTH_FRAME_METER failures=",failures)
 	quit(int(failures>0))
