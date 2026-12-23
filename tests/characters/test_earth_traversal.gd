@@ -62,6 +62,33 @@ func advance(state: Dictionary, x: float, ticks: int, z := 0.0, jump := false) -
 	return state
 
 
+func check_opening() -> void:
+	# Open the partition between two galleries using overlapping shovel cuts.
+	# Keep the intact sill first, then remove it without widening the crown.
+	var hill := App.Excavation.Hill.new()
+	hill.seed()
+	soil.field.hill = hill
+	soil.hill = hill
+	for height in [1.86, 0.55]:
+		for side in [-1, 1]:
+			var hit := Vector3(-19 + side * 0.64, height, -13.1)
+			var feet := Vector3(-19 + side * 1.8, 0, -13.1)
+			var result := hill.edit(hit, Vector3.RIGHT * side, feet, false)
+			check(result.has("changed"), "cut gallery partition")
+		soil.field.clear_cache()
+		var state := advance(actor(-20.5, 0.005, -13.1), 0.7, 45)
+		if height > 1:
+			check(state.position.x < -19.6, "intact sill blocks passage")
+			continue
+		check(state.position.x > -17.5, "cross overlapping cuts")
+		state = advance(state, -0.7, 45)
+		check(state.position.x < -20.4, "return through opening")
+		var edge := advance(actor(-20.5, 0.005, -12.5), 0.7, 45)
+		check(edge.position.x < -19.5, "solid rim blocks the body")
+		var low := advance(actor(-20.5, 0.005, -13.4), 0.7, 45)
+		check(low.position.x < -19.0, "low side of opening blocks the head")
+
+
 func _run() -> void:
 	remote = Link.RemoteMovement.new()
 	remote.link = Worker.new()
@@ -165,6 +192,7 @@ func _run() -> void:
 	state = advance(state,0.7,21)
 	state = advance(state,0,12)
 	check(state.position.x > -14.7 and state.position.y < 0.02,"descend voxel fold")
+	check_opening()
 	Movement.earth_floor = null
 	app._range.station.free()
 	app._range.free()

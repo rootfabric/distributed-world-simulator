@@ -12,14 +12,44 @@ const HEAD_M := 1.82
 const STEP_M := 0.52
 const SNAP_M := STEP_M + 0.002
 const CONTACT_M := 0.001
+const BODY_RADIUS_M := 0.16
+
+
+# Adjacent scoops can leave a small positive value in the middle of
+# empty space. Only the sign is meaningful there. A trilinear cell
+# attains its extrema at corners, including after clipping to the body.
+static func _knots(lo: float, hi: float, pitch: float) -> PackedFloat64Array:
+	var points := PackedFloat64Array([lo])
+	for i in range(floori(lo / pitch) + 1, ceili(hi / pitch)):
+		points.append(i * pitch)
+	points.append(hi)
+	return points
+
+
+func _hill_fits(feet: Vector3) -> bool:
+	var pitch: float = earth_floor.hill.FINE
+	# Leave room for the existing step probes below the shins. The
+	# upper section includes the entire starting sphere of the eye.
+	var xs := _knots(feet.x - BODY_RADIUS_M, feet.x + BODY_RADIUS_M, pitch)
+	var ys := _knots(feet.y + 0.20, feet.y + 1.65 + BODY_RADIUS_M, pitch)
+	var zs := _knots(feet.z - BODY_RADIUS_M, feet.z + BODY_RADIUS_M, pitch)
+	for x in xs:
+		for z in zs:
+			for y in ys:
+				if earth_floor.distance(Vector3(x, y, z)) < 0.0:
+					return false
+	return true
 
 
 func _body_fits(feet: Vector3, up: Vector3) -> bool:
 	if earth_floor.distance(feet + up * HEAD_M) < -CONTACT_M:
 		return false
 	for h in [0.25, 0.58, 0.91, 1.24, 1.57, 1.65]:
-		if earth_floor.distance(feet + up * h) < 0.16:
-			return false
+		var gap: float = earth_floor.distance(feet + up * h)
+		if gap < BODY_RADIUS_M:
+			if gap <= 0.0 or earth_floor.hill == null or not earth_floor.hill.contains(feet):
+				return false
+			return _hill_fits(feet)
 	return true
 
 
