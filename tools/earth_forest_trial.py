@@ -4,6 +4,8 @@ import math
 import os
 import time
 
+import psutil
+
 from earth_mvp import GODOT, Session, preflight
 from live2.live2_automation_client import request
 
@@ -39,7 +41,7 @@ def run(game):
         game.start(role)
         game.wait(lambda: connected(role), role+" joined", 150)
     data = {"head": game.head, "phases": {}}
-    for label, x, z, height in [("edge", 65, 43, 12), ("flight", 0, 35, 600),
+    for label, x, z, height in [("edge", 65, 43, 12), ("flight", 0, 35, 150),
                                  ("forest", 2400, -60, 18), ("overview", 0, 900, 700),
                                  ("return", 65, 43, 12)]:
         for role in "ab":
@@ -50,7 +52,9 @@ def run(game):
         if label == "flight":
             for _ in range(40):
                 for role in "ab":
-                    move(role, 60, 0, 0)
+                    at = move(role, 60, 0, 0)
+                    assert at["clearance_m"] > 0, at
+                    move(role, 0, height-at["clearance_m"], 0)
                 time.sleep(.12)
         else:
             time.sleep(8)
@@ -58,6 +62,7 @@ def run(game):
         for role in "ab":
             metrics = camera(role, "timing stop")
             assert metrics["frames"] > 2 and connected(role)
+            metrics["rss_mib"] = round(psutil.Process(game.processes[role].pid).memory_info().rss / 2**20)
             phase[role] = metrics
         for role in "ab":
             phase[role]["camera"] = camera(role, "status")["camera"]
