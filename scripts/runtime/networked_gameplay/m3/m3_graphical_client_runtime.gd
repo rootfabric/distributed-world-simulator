@@ -6,6 +6,15 @@ signal earth_house_frame(packet: Dictionary)
 signal earth_swing(event: Dictionary)
 signal earth_probe_event(event: Dictionary)
 signal vehicle_packet(packet: Dictionary)
+signal workshop_changed
+var workshop_frame := {}
+
+
+func workshop_edit(args: Array, revision: int) -> bool:
+	if not _joined or workshop_frame.is_empty():
+		return false
+	return _send_on_channel("WORKSHOP_EDIT",{"args":args,"rev":revision},
+		RealtimeChannelPolicy.CONTROL,"RELIABLE_ORDERED",false)
 
 
 func send_vehicle(kind: String,data: Dictionary) -> bool:
@@ -108,6 +117,7 @@ var _product_seam_rejections := 0
 
 
 func _reset_extended_reconnect_replica_state() -> void:
+	workshop_frame.clear()
 	probe_mode = -1
 	probe_result.clear()
 	last_reset.clear()
@@ -172,6 +182,10 @@ func earth_performance() -> Dictionary:
 func _handle_message(payload: Dictionary) -> void:
 	var message_type := String(payload.get("type", ""))
 	match message_type:
+		"WORKSHOP_STATE":
+			if _joined and OS.get_environment("DWS_EARTH_WORKSHOP")=="1":
+				workshop_frame = preload("res://scripts/network/contracts/network_contract_utils.gd").canonicalize(payload).value
+				workshop_changed.emit()
 		"KART_FRAME","KART_BASE","KART_NOTE":
 			if _joined:
 				vehicle_packet.emit(payload)

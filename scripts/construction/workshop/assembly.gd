@@ -1,0 +1,250 @@
+extends RefCounted
+
+const Parts = preload("parts.gd")
+const LIMIT := 144
+const REACH := 8.0
+const MIN_X := 7.0
+const MAX_X := 23.0
+const MIN_Z := -6.0
+const MAX_Z := 10.0
+const SPAWNS := [Vector3(12,0,3),Vector3(14.8,0,3)]
+const LIGHT := [
+	{"id":1,"k":"board","x":0,"y":0,"z":0,"t":0,"parent":0},
+	{"id":2,"k":"lamp","x":0,"y":82,"z":11,"t":0,"parent":1},
+	{"id":3,"k":"battery","x":-19,"y":16,"z":13,"t":0,"parent":1},
+	{"id":4,"k":"switch","x":30,"y":27,"z":7,"t":0,"parent":1}
+]
+var rows := []
+var revision := 0
+var serial := 0
+var books := {}
+var held := {}
+var undo := {}
+var shapes := {}
+
+
+func rebuild() -> void:
+	shapes.clear()
+	for row in rows:
+		shapes[row.id] = Parts.boxes(row)
+
+
+func load_frame(frame: Dictionary) -> void:
+	rows = frame.rows
+	revision = frame.rev
+	serial = frame.serial
+	rebuild()
+
+
+func snapshot() -> Dictionary:
+	return {"rev":revision,"serial":serial,"rows":rows.duplicate(true)}
+
+
+func get_part(id: int) -> Dictionary:
+	for row in rows:
+		if row.id == id:
+			return row
+	return {}
+
+
+func subtree(id: int) -> Array:
+	var result := []
+	var ids := {id:true}
+	for row in rows:
+		if row.id == id or ids.has(row.parent):
+			ids[row.id] = true
+			result.append(row)
+	return result
+
+
+static func expand(spec: Dictionary, start: int, template: Array = [], preserve := false) -> Array:
+	if spec.k=="light":
+		template = LIGHT
+	if template.is_empty():
+		var row := spec.duplicate()
+		row["id"] = start+1
+		return [row]
+	var root: Dictionary = template[0]
+	var delta := posmod(int(spec.t)-int(root.t),4)
+	var basis := Parts.rotation(delta)
+	var mapping := {}
+	var result := []
+	for old in template:
+		var offset := basis * Vector3(old.x-root.x,old.y-root.y,old.z-root.z)
+		var id: int = old.id if preserve else start+result.size()+1
+		mapping[old.id] = id
+		result.append({"k":old.k,"id":id,"x":spec.x+roundi(offset.x),"y":spec.y+roundi(offset.y),
+			"z":spec.z+roundi(offset.z),"t":posmod(old.t+delta,4),
+			"parent":spec.parent if old.id==root.id else mapping[old.parent]})
+	return result
+
+
+static func near(box: AABB, feet: Vector3) -> bool:
+	var eye := feet+Vector3.UP*1.5
+	return eye.distance_to(eye.clamp(box.position,box.end)) <= REACH
+
+
+static func padded(box: AABB) -> AABB:
+	return AABB(box.position-Vector3(.29,0,.29),box.size+Vector3(.58,0,.58))
+
+
+static func occupied(box: AABB, players: Array) -> bool:
+	var b := padded(box)
+	for p: Vector3 in players:
+		if p.y+.03 < b.end.y and p.y+1.78 > b.position.y and p.x>b.position.x and p.x<b.end.x and p.z>b.position.z and p.z<b.end.z:
+			return true
+	return false
+
+
+# Coplanar faces must share area. Overlapping corners and point contacts cannot carry a mount.
+static func contact(a: AABB, b: AABB, side: bool) -> bool:
+	var span := a.end.min(b.end)-a.position.max(b.position)
+	if absf(a.position.y-b.end.y)<.001 and span.x>.009 and span.z>.009:
+		return true
+	return side and span.y>.009 and ((absf(span.x)<.001 and span.z>.009) or (absf(span.z)<.001 and span.x>.009))
+
+
+func check(group: Array, feet: Vector3, players: Array) -> String:
+	if rows.size()+group.size()>LIMIT:
+		return "Достигнут предел деталей"
+	var added := {}
+	for row in group:
+		var boxes := Parts.boxes(row)
+		var free: bool = row.parent==0
+		var supported: bool = free and row.y==0 and row.k!="roof"
+		if row.k=="floor" and (not free or row.y!=0):
+			return "Пол ставится на площадку"
+		var base: Array = added.get(row.parent,shapes.get(row.parent,[]))
+		for box: AABB in boxes:
+			if box.position.x<MIN_X-.001 or box.end.x>MAX_X+.001 or box.position.z<MIN_Z-.001 or box.end.z>MAX_Z+.001 or box.end.y>7.5 or (row.k!="floor" and box.position.y<-.001):
+				return "Граница мастерской"
+			if not near(box,feet):
+				return "Подойдите ближе"
+			if occupied(box,players) or occupied(box,SPAWNS):
+				return "Здесь стоит игрок"
+			for other in base:
+				if contact(box,other,row.k in Parts.MOUNT):
+					supported = true
+			for existing in rows:
+				if existing.k in Parts.PANELS and row.k in Parts.PANELS and (existing.t+row.t)%2==1:
+					# Two wall ends share the corner post, but cannot cross in the middle.
+					var gap := (Parts.pose(row).origin-Parts.pose(existing).origin).abs()
+					if absf(gap.x-1)<.001 and absf(gap.z-1)<.001:
+						continue
+				for other: AABB in shapes[existing.id]:
+					if box.grow(-.0005).intersects(other):
+						return "Место занято"
+		if not supported:
+			return "Нужна опора или крепление"
+		added[row.id] = boxes
+	return ""
+
+
+func _reachable(group: Array, feet: Vector3) -> bool:
+	for row in group:
+		for box in shapes[row.id]:
+			if not near(box,feet):
+				return false
+	return true
+
+
+static func valid(args: Array) -> bool:
+	for value in args:
+		if not value is String or value.length()>24:
+			return false
+	if args.size()==1:
+		return args[0]=="undo"
+	if args.size()==2:
+		return args[0] in ["copy","take","remove"] and args[1].is_valid_int()
+	if args.size()!=7 or args[0]!="put" or not (Parts.LABELS.has(args[1]) or args[1] in ["copy","held"]):
+		return false
+	for i in range(2,7):
+		if args[i].length()>8 or not args[i].is_valid_int():
+			return false
+	return int(args[5]) in range(4) and int(args[6])>=0
+
+
+func execute(who: String, expected: int, args: Array, feet: Vector3, players: Array) -> String:
+	if expected!=revision:
+		return "Состояние изменилось, повторите"
+	if not valid(args):
+		return "Некорректная команда"
+	var before := {"rows":rows.duplicate(),"held":held.get(who,[]),"actor":who}
+	match args[0]:
+		"put":
+			var template: Array = []
+			if args[1] in ["held","copy"]:
+				template = (held if args[1]=="held" else books).get(who,[])
+				if template.is_empty():
+					return "Сначала выберите сборку"
+			var spec := {"k":args[1],"x":int(args[2]),"y":int(args[3]),"z":int(args[4]),"t":int(args[5]),"parent":int(args[6])}
+			var group := expand(spec,serial,template,args[1]=="held")
+			var reason := check(group,feet,players)
+			if not reason.is_empty():
+				return reason
+			rows.append_array(group)
+			if args[1]=="held":
+				held.erase(who)
+			else:
+				serial += group.size()
+		"take","remove","copy":
+			var group := subtree(int(args[1]))
+			if group.is_empty() or int(args[1])<=0:
+				return "Выберите деталь"
+			if not _reachable(group,feet):
+				return "Подойдите ближе"
+			if args[0]=="copy":
+				books[who] = group
+				return ""
+			if args[0]=="take":
+				if not held.get(who,[]).is_empty():
+					return "Сначала установите снятый узел"
+				held[who] = group
+			elif group.size()>1:
+				return "Есть крепления · X снимает узел целиком"
+			for row in group:
+				rows.erase(row)
+		"undo":
+			if undo.get("actor")!=who:
+				return "Можно отменить только своё последнее действие"
+			for old in undo.rows:
+				if get_part(old.id).is_empty():
+					for box in Parts.boxes(old):
+						if occupied(box,players) or occupied(box,SPAWNS) or not near(box,feet):
+							return "Место занято или далеко"
+			for current in rows:
+				if not undo.rows.has(current) and not _reachable([current],feet):
+					return "Подойдите ближе"
+			rows = undo.rows
+			held[who] = undo.held
+			before = {}
+	undo = before
+	revision += 1
+	rebuild()
+	return ""
+
+
+func seed_room() -> void:
+	var add := func(kind: String,x: int,z: int,turn:=0,y:=0,parent:=0) -> int:
+		var group := expand({"k":kind,"x":x,"y":y,"z":z,"t":turn,"parent":parent},serial)
+		rows.append_array(group)
+		serial += group.size()
+		return group[0].id
+	for x in [1000,1200,1400]:
+		for z in [-400,-200]:
+			add.call("floor",x,z)
+		var back: int = add.call("window" if x!=1200 else "wall",x,-500)
+		add.call("roof",x,-400,0,250,back)
+	for z in [-400,-200]:
+		add.call("wall",900,z,1)
+		add.call("window",1500,z,3)
+	add.call("door",1000,-100)
+	add.call("half",1400,-100)
+	var desk: int = add.call("table",1200,-440)
+	add.call("light",1200,-445,0,90,desk)
+	add.call("chair",1200,-343)
+	add.call("rack",990,-458)
+	add.call("crate",990,-458,0,12,serial)
+	var cube: int = add.call("cube",1390,-370)
+	add.call("cube",1390,-370,0,50,cube)
+	rebuild()

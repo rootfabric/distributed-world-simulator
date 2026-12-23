@@ -68,6 +68,7 @@ var _r3c2_visual_reuses := 0
 
 
 var _kart_view = null
+var _workshop = null
 
 
 func _ready() -> void:
@@ -192,6 +193,11 @@ func attach_m3_multiplayer_client(runtime) -> Dictionary:
 		_i2s_prompt_label.add_theme_color_override("font_outline_color", Color.BLACK)
 		_i2s_prompt_label.add_theme_constant_override("outline_size", 4)
 	_sync_chests(runtime.get_item_graph_snapshot())
+	if OS.get_environment("DWS_EARTH_WORKSHOP")=="1":
+		if _workshop==null:
+			_workshop = preload("res://scripts/construction/workshop/client.gd").new()
+			_range.add_child(_workshop)
+		_workshop.bind(runtime)
 	Buildings.Movement.earth_floor = runtime.earth_soil
 	runtime.hill.root = _range
 	runtime.hill._sync()
@@ -294,6 +300,10 @@ func set_char1_camera_third_person(enabled: bool) -> Dictionary:
 
 
 func _input(event: InputEvent) -> void:
+	if _workshop!=null and _m3_attached and local_input_enabled and not _mvp_spectator_enabled and not _mvp_inventory_visible:
+		if (get("developer_console")==null or not get("developer_console").is_open()) and _workshop.input(event):
+			get_viewport().set_input_as_handled()
+			return
 	if _buildings != null and _m3_attached and local_input_enabled and not _mvp_spectator_enabled and not _mvp_inventory_visible and not _live2_build_mode:
 		if _kart_view!=null and _kart_view.mine and (event is InputEventMouseButton or event is InputEventMouseMotion):
 			get_viewport().set_input_as_handled()
@@ -364,6 +374,12 @@ func _process(delta: float) -> void:
 		if is_instance_valid(_mvp_inventory_shell):
 			_mvp_inventory_shell.visible = not _mvp_spectator_enabled
 		_range_hud.visible = not _mvp_inventory_visible
+		if _workshop!=null:
+			_workshop.refresh(get_viewport().get_camera_3d(),_m3_attached and not _mvp_spectator_enabled and not _mvp_inventory_visible)
+			if _workshop.overlay.visible:
+				_range_hud.hide()
+				if is_instance_valid(_mvp_inventory_shell):
+					_mvp_inventory_shell.hide()
 		if _m3_attached:
 			_range_hud.sample_performance(m3_multiplayer_client_runtime)
 			if m3_multiplayer_client_runtime.earth_soil != null:
@@ -532,6 +548,9 @@ func _update_picks() -> void:
 	external.aim_pitch = _body_pose.pitch
 	external.visible = drawn and (_mvp_spectator_enabled or _char1_third_person)
 	_first_pick.visible = free and not (_mvp_spectator_enabled or _char1_third_person or _mvp_inventory_visible or _live2_build_mode)
+	if _workshop!=null and _workshop.overlay.visible:
+		_first_pick.hide()
+		_first_probe.hide()
 	_external_pick(char1_avatar_presentation).visible = free and (_mvp_spectator_enabled or _char1_third_person)
 	for id in _m3_remote_presenters:
 		var remote = _m3_remote_presenters[id]
@@ -844,6 +863,9 @@ func _on_live2_async_command_result(result: Dictionary) -> void:
 
 func register_runtime_commands(registry, owner_id: String) -> void:
 	super.register_runtime_commands(registry, owner_id)
+	if OS.get_environment("DWS_EARTH_WORKSHOP")=="1":
+		_register_command(registry,owner_id,{"id":"workshop","category":"construction",
+			"description":"Мастерская и монтаж деталей","usage":"workshop status|select|place|put|remove|take|copy|undo"},_workshop_command)
 	if _mvp_free_camera and OS.get_environment("DWS_EARTH_KART")=="1":
 		_register_command(registry,owner_id,{"id":"earth.kart","category":"earth",
 			"description":"Состояние сетевого багги","usage":"earth.kart"},_kart_status)
@@ -1504,6 +1526,12 @@ func _kart_status(_args: Array[String]) -> Dictionary:
 	if _kart_view==null:
 		return {"success":false,"error_code":"KART_NOT_READY"}
 	return _kart_view.report()
+
+
+func _workshop_command(args: Array[String]) -> Dictionary:
+	if _workshop==null or _mvp_spectator_enabled:
+		return {"success":false,"error_code":"WORKSHOP_NOT_READY"}
+	return _workshop.command(args)
 
 
 func _command_body_action(args: Array[String], callback: Callable) -> Dictionary:

@@ -41,6 +41,7 @@ var _live2_diagnostics = Live2Diagnostics.new()
 var _outpost = null
 var _spatial_link = null
 var _earth_houses = null
+var _workshop = null
 var _earth_soil = null
 var _kart_server = null
 var _hill := preload("res://scripts/world/earth/hill/hill_session.gd").new()
@@ -401,6 +402,10 @@ func setup(config: Dictionary) -> Dictionary:
 			_earth_houses.Movement.earth_floor = _earth_soil
 			_earth_houses.bind_terrain(_earth_soil)
 			_earth_houses.enable_objects()
+			if OS.get_environment("DWS_EARTH_WORKSHOP")=="1":
+				_workshop = preload("res://scripts/construction/workshop/server.gd").new()
+				add_child(_workshop)
+				_workshop.start()
 			if not _hill.setup(_earth_soil,_earth_houses.objects,path):
 				stop()
 				return _failure("EARTH_HILL_STORE_INVALID")
@@ -678,6 +683,10 @@ var _tower_retry := {}
 
 func _handle_v0_message(peer_id: String, session_id: String, payload: Dictionary) -> void:
 	var message_type := String(payload.get("type", ""))
+	if message_type=="WORKSHOP_EDIT":
+		if _workshop!=null:
+			_workshop.receive(self,peer_id,session_id,payload)
+		return
 	if _kart_server!=null:
 		if message_type in ["KART_ENTER","KART_LEAVE","KART_SYNC","KART_DRIVE"]:
 			_kart_server.receive(peer_id,session_id,payload)
@@ -726,6 +735,8 @@ func _publish_join_replica_extensions(peer_id: String) -> void:
 	# Admission may complete from the deferred queue, outside this dispatcher.
 	# Keep resources on the same reliable RESYNC stream after a successful ACK.
 	_send_resource_snapshot(peer_id, "PLAYER_JOINED")
+	if _workshop!=null:
+		_workshop.publish(self,peer_id,"",0,true)
 	if _kart_server!=null:
 		_kart_server.send(peer_id,true)
 	if _earth_houses != null:
@@ -1191,6 +1202,9 @@ func _send_resource_snapshot(peer_id: String, reason: String) -> bool:
 # Drop session-scoped read-only resync waiters on an explicit shutdown.
 # Canonical replay/outbox is separate and remains durable.
 func stop() -> Dictionary:
+	if is_instance_valid(_workshop):
+		_workshop.free()
+		_workshop = null
 	_p1b_resource_resync_waiters.clear()
 	# Drain the M6 writer before closing the worker's commit channel.
 	var stopped := super.stop()

@@ -275,6 +275,8 @@ def main():
     args.test = args.test or args.test_kart
     args.test = args.test or args.test_border or args.test_towers or args.test_hill or args.test_houses or args.test_dig or args.test_support or args.test_fabric or args.test_probe or args.test_reset or args.test_teleport or bool(args.station)
     os.environ.pop("DWS_EARTH_TEST_START", None)
+    if os.getenv("DWS_EARTH_WORKSHOP") == "1" and args.on_foot and not args.test:
+        os.environ["DWS_EARTH_TEST_START"] = "12,0,3"
     preflight(args.godot)
     os.environ["DWS_EARTH_MVP"] = "1"  # inherited by both simulation processes
     game = Session(args.godot, args.test)

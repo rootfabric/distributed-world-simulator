@@ -1,0 +1,114 @@
+extends Node3D
+
+const Model = preload("assembly.gd")
+const Parts = Model.Parts
+const Movement = preload("res://scripts/runtime/networked_gameplay/services/player_movement_service.gd")
+var bins := []
+var nodes := {}
+var materials := {}
+
+
+func _exit_tree() -> void:
+	clear_bins()
+
+
+func clear_bins() -> void:
+	for key in bins:
+		Movement.earth_walls.erase(key)
+	bins.clear()
+
+
+func material(key: String) -> StandardMaterial3D:
+	if materials.has(key):
+		return materials[key]
+	var m := StandardMaterial3D.new()
+	m.roughness = .7
+	if key in ["yes","no"]:
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.albedo_color = Color(.15,1,.68,.52) if key=="yes" else Color(1,.22,.13,.55)
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	else:
+		m.albedo_color = Color(Parts.PALETTE[key])
+		if key in ["lens","charge"]:
+			m.emission_enabled = true
+			m.emission = m.albedo_color
+			m.emission_energy_multiplier = 1.5
+		if key in ["zinc","frame"]:
+			m.metallic = .32
+	materials[key] = m
+	return m
+
+
+func mesh(parent: Node3D, box: AABB, color: String) -> void:
+	var shape := BoxMesh.new()
+	shape.size = box.size
+	shape.material = material(color)
+	var instance := MeshInstance3D.new()
+	instance.mesh = shape
+	instance.position = box.get_center()
+	parent.add_child(instance)
+
+
+func part(row: Dictionary, server: bool, ghost := "") -> Node3D:
+	var node := StaticBody3D.new() if server else Node3D.new()
+	node.transform = Parts.pose(row)
+	for item in Parts.recipe(row.k):
+		var box: AABB = item[0]
+		if server:
+			var collider := CollisionShape3D.new()
+			var shape := BoxShape3D.new()
+			shape.size = box.size
+			collider.shape = shape
+			collider.position = box.get_center()
+			node.add_child(collider)
+		else:
+			mesh(node,box,item[1] if ghost.is_empty() else ghost)
+	if server or not ghost.is_empty():
+		return node
+	match row.k:
+		"wall","half":
+			for i in range(-3,4):
+				mesh(node,AABB(Vector3(.24*i-.006,.01,.05),Vector3(.012,2.38 if row.k=="wall" else 1.08,.003)),"zinc")
+		"floor","roof":
+			var y := .003 if row.k=="floor" else .08
+			for i in range(-4,4):
+				mesh(node,AABB(Vector3(i*.25+.002,y,-.995),Vector3(.246,.009,1.99)),"timber" if row.k=="floor" else "zinc")
+		"cube","block":
+			var side := 1.0 if row.k=="block" else .5
+			for y in [.025,side-.055]:
+				mesh(node,AABB(Vector3(-side*.5-.002,y,-side*.5-.002),Vector3(side+.004,.03,side+.004)),"frame")
+		"table":
+			for i in range(4):
+				mesh(node,AABB(Vector3(-.797,.9,-.396+.2*i),Vector3(1.594,.006,.193)),"timber")
+		"board":
+			for x in [-.47,.43]:
+				mesh(node,AABB(Vector3(x,.11,.04),Vector3(.04,1.07,.004)),"trim")
+			for x in [-.32,.02]:
+				mesh(node,AABB(Vector3(x,.63,.04),Vector3(.30,.016,.004)),"safety")
+		"crate":
+			mesh(node,AABB(Vector3(-.115,.28,.25),Vector3(.23,.06,.025)),"rubber")
+	return node
+
+
+func apply(model: Model, server: bool) -> void:
+	clear_bins()
+	var next := {}
+	for row in model.rows:
+		var id: int = row.id
+		if nodes.has(id) and nodes[id].row==row:
+			next[id] = nodes[id]
+			nodes.erase(id)
+		else:
+			var node := part(row,server)
+			add_child(node)
+			next[id] = {"node":node,"row":row}
+		for box: AABB in model.shapes[id]:
+			var p := box.get_center()
+			var key := Vector2(p.x,p.z).snapped(Vector2(5,5))+Vector2(.042,.042)
+			if not Movement.earth_walls.has(key):
+				Movement.earth_walls[key] = []
+				bins.append(key)
+			Movement.earth_walls[key].append(Model.padded(box))
+	for entry in nodes.values():
+		entry.node.free()
+	nodes = next
