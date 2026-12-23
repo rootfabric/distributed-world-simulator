@@ -5,6 +5,16 @@ signal product_seam_updated(state: Dictionary)
 signal earth_house_frame(packet: Dictionary)
 signal earth_swing(event: Dictionary)
 signal earth_probe_event(event: Dictionary)
+signal vehicle_packet(packet: Dictionary)
+
+
+func send_vehicle(kind: String,data: Dictionary) -> bool:
+	if not _joined or OS.get_environment("DWS_EARTH_KART")!="1":
+		return false
+	if kind=="KART_DRIVE":
+		return _send_on_channel(kind,data,RealtimeChannelPolicy.INPUT,"UNRELIABLE_SEQUENCED",false)
+	return _send_on_channel(kind,data,RealtimeChannelPolicy.CONTROL,"RELIABLE_ORDERED",false)
+
 const Probe = preload("res://scripts/world/earth/earth_probe.gd")
 var probe_mode := -1
 var probe_result := {}
@@ -162,6 +172,9 @@ func earth_performance() -> Dictionary:
 func _handle_message(payload: Dictionary) -> void:
 	var message_type := String(payload.get("type", ""))
 	match message_type:
+		"KART_FRAME","KART_BASE","KART_NOTE":
+			if _joined:
+				vehicle_packet.emit(payload)
 		"EARTH_PERF":
 			if earth_soil!=null and _joined:
 				_sample_ms = Time.get_ticks_msec()

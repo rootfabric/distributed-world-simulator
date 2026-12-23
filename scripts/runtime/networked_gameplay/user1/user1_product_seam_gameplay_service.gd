@@ -203,6 +203,9 @@ func setup(
 
 
 func _spawn_position(logical_player_id: String) -> Dictionary:
+	if _earth_range and OS.get_environment("DWS_DUEL")=="1":
+		var home := preload("res://scripts/research/vehicles/earth_road.gd").spawn(0 if logical_player_id=="a" else 1)
+		return {"x":home.x,"y":0.0,"z":home.z-1.85}
 	var station := OS.get_environment("DWS_EARTH_TEST_START").split(",")
 	if _earth_range and station.size() == 3:
 		return {"x":float(station[0]) + (0.0 if logical_player_id == "a" else 2.8),

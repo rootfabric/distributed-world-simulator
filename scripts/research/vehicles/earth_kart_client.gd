@@ -1,0 +1,415 @@
+extends Node3D
+## One rendered vehicle. The predicted state is never overwritten by an old
+## echo. A passenger elsewhere on the network uses a separate delayed timeline.
+const Rig = preload("earth_kart.gd")
+const BUFFER_MS := 100
+const NOTES := {"owner":"Управляет другой игрок","taken":"Кресло занято","hands":"Освободите руки",
+	"speed":"Сначала остановитесь","blocked":"Нет места для выхода","unavailable":"Багги недоступен",
+	"far":"Подойдите к багги","stale":"Управление уже передано"}
+var pool
+var impact_id := 0
+var impact_wall_us := 0
+var replay_us := 0
+var collision_us := 0
+var prior := {}
+var app
+var net
+var rig := Rig.new()
+var camera := Camera3D.new()
+var hud := Label.new()
+var serial := 0
+var epoch := 0
+var ack := 0
+var seq := 0
+var driver := ""
+var mine := false
+var held := {}
+var history := []
+var frames := []
+var clock_offset := 0
+var shown := Rig.START.duplicate()
+var confirmed := {}
+var previous_camera := false
+var cabin := false
+var rider
+var saved := Transform3D.IDENTITY
+var retry := 0
+var inbox := []
+var outbox := []
+var notice := ""
+var until := 0
+var delay := OS.get_environment("DWS_KART_DELAY").to_int()
+var loss := OS.get_environment("DWS_KART_DROP").to_int()
+var sent := 0
+var dropped := 0
+var rebases := 0
+var key_time := -1
+var first_local := -1
+var first_ack := -1
+var first_visual := -1
+var max_step := 0.0
+var last_frame_time := 0
+var max_gap := 0
+var inputs_at_start := 0
+
+
+func start(world,client) -> void:
+	app = world
+	net = client
+	add_child(rig)
+	add_child(camera)
+	camera.near = .05
+	camera.far = 4500
+	camera.current = false
+	camera.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	process_priority = 50
+	var ui := CanvasLayer.new()
+	ui.layer = 95
+	add_child(ui)
+	ui.add_child(hud)
+	hud.position = Vector2(22,139)
+	hud.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hud.add_theme_font_size_override("font_size",18)
+	hud.add_theme_color_override("font_color",Color("95ffdf"))
+	var bg := StyleBoxFlat.new()
+	bg.bg_color = Color("0e202eeb")
+	bg.set_corner_radius_all(8)
+	bg.set_content_margin_all(10)
+	hud.add_theme_stylebox_override("normal",bg)
+	bind(client)
+
+
+func bind(client) -> void:
+	if net!=client:
+		if is_instance_valid(net) and net.vehicle_packet.is_connected(_receive):
+			net.vehicle_packet.disconnect(_receive)
+		_change("",0)
+		serial = 0
+		inbox.clear()
+	net = client
+	if not net.vehicle_packet.is_connected(_receive):
+		net.vehicle_packet.connect(_receive)
+	net.send_vehicle("KART_SYNC",{"vehicle":rig.vehicle})
+
+
+func has_driver(id: String) -> bool:
+	return driver==id
+
+
+func _near() -> bool:
+	var p: Dictionary = net.get_local_player_record().get("position",{})
+	return p and absf(p.y)<.45 and Rig.Road.distance(p,shown)<=2.35
+
+
+func _tell(text: String) -> void:
+	notice = text
+	until = Time.get_ticks_msec()+1400
+
+
+func key(event: InputEvent) -> bool:
+	if not event is InputEventKey:
+		return false
+	var code: int = event.physical_keycode if event.physical_keycode else event.keycode
+	if not event.pressed:
+		held.erase(code)
+		return false
+	if code==KEY_E and (mine or _near()):
+		if not event.echo:
+			if driver!="" and not mine:
+				_tell(NOTES.taken)
+			if mine and Rig.velocity(rig.state).length()>.42:
+				_tell(NOTES.speed)
+			else:
+				net.send_vehicle("KART_LEAVE" if mine else "KART_ENTER",{"epoch":epoch,"vehicle":rig.vehicle})
+		return true
+	if not mine:
+		return false
+	if code in [KEY_C,KEY_V]:
+		if not event.echo:
+			cabin = not cabin
+			app.char1_avatar_presentation.set_first_person_mode(cabin)
+		return true
+	if code in [KEY_W,KEY_S,KEY_A,KEY_D,KEY_SPACE]:
+		if code in [KEY_W,KEY_S] and key_time<0:
+			key_time = Time.get_ticks_usec()
+			inputs_at_start = seq
+		held[code] = true
+	return code not in [KEY_ESCAPE,KEY_F1,KEY_QUOTELEFT]
+
+
+func _notification(what: int) -> void:
+	if what==NOTIFICATION_APPLICATION_FOCUS_OUT:
+		held.clear()
+
+
+func _receive(p: Dictionary) -> void:
+	if p.has("fleet"):
+		if p.fleet.size()!=2:
+			return
+		if p.type=="KART_FRAME":
+			var x: Array = p.fleet[0 if rig.vehicle==Rig.ID else 1]
+			if x.size()!=13:
+				return
+			var loose := []
+			for part in x[10]:
+				loose.append([part[0],[part[1]*.001,part[2]*.001,part[3]*.001],
+					[part[4]*.001,part[5]*.001,part[6]*.001]])
+			_receive({"type":p.type,"vehicle":rig.vehicle,"serial":x[0],"tick":x[1],"epoch":x[2],
+				"seq":x[3],"driver":x[4],"region":x[5],"crossings":x[6],"motion":Rig.decode_motion(x[7]),
+				"damage":x[8],"impact":x[9],"loose":loose,"rejects":x[11],"landed":x[12]})
+			return
+		var row = JSON.parse_string(p.fleet[0 if rig.vehicle==Rig.ID else 1])
+		if row is Dictionary and row.get("vehicle")==rig.vehicle:
+			row["type"] = p.type
+			row["contact_us"] = p.contact_us
+			_receive(row)
+		return
+	if p.get("vehicle")!=rig.vehicle:
+		return
+	if p.type=="KART_BASE" and p.damage>0:
+		print("[kart] damage received ",p.serial," ",p.damage)
+	if p.type=="KART_NOTE":
+		_tell(NOTES.get(p.reason,p.reason))
+	else:
+		inbox.append([Time.get_ticks_msec()+delay,p])
+
+
+func _clear_rider() -> void:
+	if is_instance_valid(rider):
+		rider.vehicle_pose = {}
+		rider.transform = saved
+	rider = null
+
+
+func _change(who: String,generation: int) -> void:
+	_clear_rider()
+	if mine:
+		camera.current = false
+		app.set_char1_camera_third_person(previous_camera)
+	driver = who
+	mine = who!="" and who==net.get_local_player_id()
+	epoch = generation
+	cabin = false
+	held.clear()
+	outbox.clear()
+	history.clear()
+	frames.clear()
+	seq = 0
+	ack = 0
+	max_step = 0
+	max_gap = 0
+	last_frame_time = 0
+	if mine:
+		key_time = -1
+		first_local = -1
+		first_ack = -1
+		first_visual = -1
+		previous_camera = app._char1_third_person
+		app._automation_movement_enabled = false
+		app._submit_mvp_neutral_input()
+		app.char1_avatar_presentation.set_first_person_mode(false)
+		camera.current = true
+
+
+func _apply(p: Dictionary,now: int) -> void:
+	if p.serial<=serial or p.epoch<epoch or p.vehicle!=rig.vehicle:
+		return
+	# SNAPSHOT and RESYNC have independent delivery order. A frame
+	# omitting a newly parked part cannot supersede its landing pose.
+	var missed_landing: bool = p.has("impact") and p.landed>confirmed.get("landed",0)
+	if (missed_landing or p.damage>rig.impacts.size() or p.get("impact",0)>impact_id) and not p.has("journal"):
+		if now>retry:
+			net.send_vehicle("KART_SYNC",{"vehicle":rig.vehicle})
+			retry = now+600
+		return
+	if p.has("impact"):
+		p["crash"] = confirmed.get("crash",{})
+	var begin := Time.get_ticks_usec()
+	var incoming := int(p.crash.get("id",0))
+	var collision := incoming>impact_id
+	var damaged: bool = p.damage>rig.impacts.size()
+	while rig.impacts.size()<p.damage:
+		var h: Dictionary = p.journal[rig.impacts.size()].duplicate()
+		h.i = int(h.i)
+		rig.fracture(h)
+	rig.show_loose(p.loose)
+	serial = int(p.serial)
+	var change: bool = p.epoch!=epoch or p.driver!=driver
+	if change:
+		_change(p.driver,int(p.epoch))
+		rig.state = p.motion.duplicate()
+		shown = p.motion.duplicate()
+		seq = int(p.seq)
+	ack = int(p.seq)
+	confirmed = p
+	if collision or damaged:
+		frames.clear()
+		impact_id = incoming
+		collision_us = int(p.get("contact_us",0))
+		shown = p.motion.duplicate()
+		rig.state = p.motion.duplicate()
+		if mine:
+			while history and history.front().seq<=ack:
+				history.pop_front()
+			for item in history:
+				rig.step(item.code)
+				item.motion = rig.state.duplicate()
+				item.rev = p.damage
+			rebases += 1
+		if collision:
+			impact_wall_us = roundi(Time.get_unix_time_from_system()*1e6)
+			_tell("Удар   %.1f кДж   •   %.1f м/с"%[p.crash.energy*.001,p.crash.closing])
+		replay_us = Time.get_ticks_usec()-begin
+	if mine:
+		if key_time>=0 and first_ack<0 and ack>inputs_at_start and absf(p.motion.s)>.001:
+			first_ack = Time.get_ticks_usec()-key_time
+		while history and history.front().seq<=ack:
+			var old: Dictionary = history.pop_front()
+			if old.seq==ack and (absf(old.motion.x-p.motion.x)+absf(old.motion.z-p.motion.z)>0.0002 or absf(old.motion.s-p.motion.s)>.0002 or absf(old.motion.q-p.motion.q)>.01 or old.rev!=p.damage):
+				rig.state = p.motion.duplicate()
+				for item in history:
+					rig.step(item.code)
+					item.motion = rig.state.duplicate()
+					item.rev = p.damage
+				rebases += 1
+	else:
+		# Space poses by simulated driver time. A recovered six-tick gap
+		# must not look like an instantaneous jump on the next packet.
+		if frames and frames.back().seq==ack and frames.back().s==p.motion:
+			return
+		var stamp := roundi(ack*Rig.DT*1000.0)
+		if not frames:
+			clock_offset = now-stamp
+		else:
+			clock_offset += clampi(now-stamp-clock_offset,-3,3)
+		frames.append({"time":stamp,"seq":ack,"s":p.motion})
+		if frames.size()>15:
+			frames.pop_front()
+
+
+func _physics_process(_dt: float) -> void:
+	var now := Time.get_ticks_msec()
+	while inbox and inbox[0][0]<=now:
+		_apply(inbox.pop_front()[1],now)
+	if not mine:
+		return
+	if not net.get_local_player_record().get("connected",false):
+		_change("",epoch)
+		return
+	if not app.local_input_enabled or app._mvp_inventory_visible or app._mvp_spectator_enabled or (app.get("developer_console")!=null and app.developer_console.is_open()):
+		held.clear()
+	var gas := int(held.has(KEY_W))-int(held.has(KEY_S))
+	var turn := int(held.has(KEY_A))-int(held.has(KEY_D))
+	var code := Rig.STOP if held.has(KEY_SPACE) else gas+1+(turn+1)*3
+	if history.size()<48:
+		rig.step(code)
+		seq += 1
+		history.append({"seq":seq,"code":code,"motion":rig.state.duplicate(),"rev":rig.impacts.size()})
+		if key_time>=0 and first_local<0 and absf(rig.state.s)>.001:
+			first_local = Time.get_ticks_usec()-key_time
+	if seq%3==0 or history.size()==48:
+		sent += 1
+		if loss>1 and sent%loss==0:
+			dropped += 1
+		else:
+			var s := rig.state
+			var codes := []
+			for item in history:
+				codes.append(item.code)
+			outbox.append([now+delay,{"vehicle":rig.vehicle,"epoch":epoch,"seq":seq,"keys":codes,"pose":Rig.encode_motion(s,4)}])
+	while outbox and outbox[0][0]<=now:
+		net.send_vehicle("KART_DRIVE",outbox.pop_front()[1])
+
+
+func _sample(now: int) -> void:
+	if mine:
+		shown = rig.state.duplicate()
+		return
+	if not frames:
+		return
+	var t := now-BUFFER_MS-clock_offset
+	while frames.size()>1 and frames[1].time<=t:
+		frames.pop_front()
+	var a: Dictionary = frames[0]
+	shown = a.s.duplicate()
+	if frames.size()>1:
+		var b: Dictionary = frames[1]
+		var weight := clampf(float(t-a.time)/maxi(1,b.time-a.time),0,1)
+		Rig.Road.interpolate(shown,a.s,b.s,weight)
+		for field in ["s","r","side"]:
+			shown[field] = lerpf(a.s[field],b.s[field],weight)
+		for field in ["spin","h"]:
+			shown[field] = lerp_angle(a.s[field],b.s[field],weight)
+	elif driver!="":
+		Rig.Road.move(shown,Rig.velocity(shown)*clampi(t-a.time,0,80)*.001)
+
+
+func _process(_dt: float) -> void:
+	if not serial or not app._m3_attached:
+		return
+	var now := Time.get_ticks_msec()
+	_sample(now)
+	if mine and pool!=null:
+		pool.limit_view(self,now)
+	var at := Rig.pose(shown)
+	if last_frame_time>0 and driver!="":
+		max_step = maxf(max_step,Rig.Road.distance(shown,prior))
+		max_gap = maxi(max_gap,now-last_frame_time)
+	last_frame_time = now
+	prior = shown.duplicate()
+	var map = net.earth_soil.map
+	transform = Rig.Road.surface(map,shown).translated_local(-at.origin)
+	rig.show_state(shown)
+	if rig.bodies.size()>1:
+		rig.locate_loose(map,transform)
+	if mine and key_time>=0 and first_visual<0 and absf(shown.s)>.001:
+		first_visual = Time.get_ticks_usec()-key_time
+	if driver!="":
+		var presenter = app.char1_avatar_presentation if mine else app._m3_remote_presenters.get(driver)
+		if is_instance_valid(presenter):
+			var avatar = presenter._host if mine else presenter._avatar_host
+			if is_instance_valid(avatar):
+				if avatar!=rider:
+					_clear_rider()
+					rider = avatar
+					saved = rider.transform
+				var seat := at.translated_local(Rig.SEAT-Vector3.UP*.91)
+				rider.global_transform = global_transform*seat.rotated_local(Vector3.UP,PI/2)
+				rider.vehicle_pose = {"kart":true,"grips":rig.grips}
+	if mine:
+		var eye := Vector3(-.07,1.46,0) if cabin else Vector3(-5.2,2.65,0)
+		camera.transform = at.translated_local(eye)
+		camera.look_at(to_global(at*Vector3(1.5,1,0)),global_basis.y)
+		camera.fov = 82 if cabin else 64
+		camera.current = true
+	var who := "Водитель "+driver.to_upper() if driver!="" else "E   Сесть за руль"
+	if not rig.usable():
+		who = "Багги повреждён"
+	if mine:
+		who = "Электропривод    %.1f кВт"%[shown.w/1000.0]
+	hud.visible = mine or _near() or now<until
+	if not hud.visible and not app._mvp_spectator_enabled:
+		var eye := get_viewport().get_camera_3d()
+		if eye!=null:
+			var local := eye.to_local(to_global(at.origin))
+			if local.length()<40:
+				var angle := rad_to_deg(atan2(local.x,-local.z))
+				var side := "впереди" if absf(angle)<25 else ("слева" if angle<0 else "справа")
+				who = "%.1f м   •   %s"%[local.length(),"позади" if absf(angle)>135 else side]
+				hud.visible = true
+	hud.visible = hud.visible and not app._mvp_inventory_visible and (pool==null or pool.selected()==self)
+	var title := ("ОХРА" if rig.vehicle==Rig.ID else "ЛАЗУРЬ") if pool!=null else "БАГГИ"
+	hud.text = title+"   •   %d км/ч   •   %.1f %%   •   %d кол.\n%s"%[roundi(absf(shown.s)*3.6),shown.q/14400.0,rig.model.wheels_live.size(),notice if now<until else who]
+
+
+func report() -> Dictionary:
+	var details := {"vehicle":rig.vehicle,"crash":confirmed.get("crash",{}),"replay_us":replay_us,
+		"travel_m":Rig.Road.distance(Rig.Road.spawn(0 if rig.vehicle==Rig.ID else 1),shown),
+		"landed":confirmed.get("landed",0),"impact_wall_us":impact_wall_us,"contact_us":collision_us,"groups":rig.model.owner.values(),"driver":driver,"mine":mine,"epoch":epoch,"seq":seq,"ack":ack,"serial":serial,
+		"shown":shown,"server":confirmed.get("motion",{}),"region":confirmed.get("region",""),
+		"crossings":confirmed.get("crossings",0),"damage":rig.impacts.size(),"bodies":rig.bodies.size(),
+		"wheels":rig.model.wheels_live.size(),"broken":rig.model.graph.broken,"usable":rig.usable(),
+		"builds":rig.rebuilds,"steps":rig.steps,"rider":is_instance_valid(rider),"cabin":cabin,
+		"dropped":dropped,"delay":delay,"rebases":rebases,"max_step":max_step,"max_gap":max_gap,
+		"visual_us":first_visual,"local_us":first_local,"ack_us":first_ack,"note":notice,"rejects":confirmed.get("rejects",0)}
+	return {"success":true,"output":JSON.stringify(details),"details":details}

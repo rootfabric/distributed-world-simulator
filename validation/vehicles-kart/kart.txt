@@ -1,0 +1,4 @@
+Godot Engine v4.7.1.stable.double.custom_build.a13da4feb (2026-07-13 21:00:28 UTC) - https://godotengine.org
+
+drive x=5.24232172614576 z=-0.44582317193699 used_j=16080.0 bodies=1
+KART checks=24 errors=0
