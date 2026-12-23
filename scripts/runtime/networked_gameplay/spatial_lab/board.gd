@@ -43,6 +43,9 @@ func _draw() -> void:
 	label_at(20, 386, "Сервер %s   •   Руда %d   Комплекты %d   Крафт %d   Постройки %d   Предметы %d" %
 		[me.owner, frame.ore, frame.kits, frame.timer, frame.walls, frame.count], 15)
 	label_at(20, 418, "WASD  идти     E  добыть     R  крафт     B  строить     Q  ящик     F  автопилот", 14)
+	if frame.get("mode") == "baseline":
+		label_at(20, 451, "Серверы A и B     •     Автовыделение отключено", 14, COLORS.A)
+		return
 	if frame.has("placement"):
 		var load_info: Dictionary = frame.placement
 		var demand := "Руда активна" if frame.hot else "Обычный режим"

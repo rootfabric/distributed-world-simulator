@@ -25,18 +25,19 @@ def engine_path(binary):
     return binary
 
 
-def parse():
+def parse(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--godot", default=os.getenv("GODOT_BIN") or shutil.which("godot") or
                         r"C:\Godot\godot\bin\godot.windows.editor.double.x86_64.exe")
-    parser.add_argument("--mode", choices=["dynamic", "baseline", "static", "manual", "auto"], default="dynamic")
+    parser.add_argument("--mode", choices=["dynamic", "baseline", "static", "manual", "auto"], default="baseline",
+                        help="Keep A+B by default. Select dynamic for timed C or auto for load-based C")
     parser.add_argument("--graphics", action="store_true", help="Two visible Godot clients")
     parser.add_argument("--compare", action="store_true", help="Replay identical inputs on A+B and static A+B+C")
     parser.add_argument("--scenario", choices=["wave", "spike", "idle", "live"],
                         help="Ore processing demand. Auto defaults to a sustained wave")
     parser.add_argument("--substeps", type=int, default=60, help="Steps per hot ore particle during demand")
     parser.add_argument("--fast", action="store_true", help="Short experimental pressure and cooldown windows")
-    parser.add_argument("--max-servers", type=int, choices=[2, 3], default=3)
+    parser.add_argument("--max-servers", type=int, choices=[2, 3])
     parser.add_argument("--items", type=int, default=10000, help="Total moving ore particles")
     parser.add_argument("--cells", default="2-1,2-2,3-1,3-2", help="Connected western cells x-y,x-y,...")
     parser.add_argument("--fault", choices=["before", "after"], default="")
@@ -47,7 +48,9 @@ def parse():
     parser.add_argument("--pre", type=int, default=45, help="A+B ticks before each launch and after last return")
     parser.add_argument("--hold", type=int, help="High-demand ticks in auto, otherwise ABC duration")
     parser.add_argument("--ticks", type=int, help="Run length for auto and fixed topologies")
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
+    if args.max_servers is None:
+        args.max_servers = 2 if args.mode == "baseline" else 3
     args.policy = Policy.fast() if args.fast else Policy()
     configure(args, args.policy)
     if args.mode not in ("auto", "dynamic") and (args.fault or args.compare):
@@ -56,8 +59,10 @@ def parse():
         parser.error("Live load control requires --mode auto --graphics")
     if not 1 <= args.substeps <= 256:
         parser.error("--substeps must be in the range 1..256")
-    if args.mode != "auto" and args.max_servers != 3:
-        parser.error("--max-servers is a capacity limit for auto placement only")
+    if args.mode == "baseline" and args.max_servers != 2:
+        parser.error("Baseline runs A+B only. Select an explicit --mode to enable C")
+    if args.mode not in ("auto", "baseline") and args.max_servers != 3:
+        parser.error("This mode requires capacity for C")
     if args.compare and args.max_servers == 2:
         parser.error("Comparison against static ABC requires capacity for C")
     if args.mode == "manual" and not args.graphics:

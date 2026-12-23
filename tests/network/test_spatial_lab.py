@@ -1,12 +1,13 @@
-"""Fast offline checks. RUN_SPATIAL_LAB.py --compare exercises native processes."""
+"""Fast offline checks. RUN_SPATIAL_LAB.py --mode dynamic --compare exercises native processes."""
 from concurrent.futures import ThreadPoolExecutor
 from copy import deepcopy
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from threading import Barrier
+import sys
 import unittest
 
-from RUN_SPATIAL_LAB import engine_path
+from RUN_SPATIAL_LAB import engine_path, parse
 from tools.spatial_lab.directory import Directory, LEASE_MS, Rejected, instance
 from tools.spatial_lab.world import initial, region, views
 
@@ -26,6 +27,24 @@ class EnginePathTests(unittest.TestCase):
     def test_linux_engine_is_unchanged(self):
         binary = "/opt/godot.linuxbsd.editor.double.x86_64"
         self.assertEqual(engine_path(binary), binary)
+
+
+class LaunchModeTests(unittest.TestCase):
+    def test_no_implicit_third_server(self):
+        for flags in ([], ["--graphics"], ["--scenario", "wave", "--fast"]):
+            with self.subTest(flags=flags):
+                args = parse(["--godot", sys.executable, *flags])
+                self.assertEqual((args.mode, args.max_servers), ("baseline", 2))
+
+    def test_explicit_third_server_modes(self):
+        for mode in ("auto", "dynamic", "static", "manual"):
+            with self.subTest(mode=mode):
+                args = parse(["--godot", sys.executable, "--graphics", "--mode", mode])
+                self.assertEqual((args.mode, args.max_servers), (mode, 3))
+
+    def test_explicit_auto_can_still_be_capacity_limited(self):
+        args = parse(["--godot", sys.executable, "--mode", "auto", "--max-servers", "2"])
+        self.assertEqual(args.max_servers, 2)
 
 
 class DirectoryTests(unittest.TestCase):
