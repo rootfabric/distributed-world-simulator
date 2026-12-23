@@ -342,8 +342,15 @@ func ray(origin: Vector3, direction: Vector3) -> Dictionary:
 	if direction.y<-.001:
 		at = origin+direction*minf(Model.REACH,-origin.y/direction.y)
 	for key in model.shapes:
-		for box: AABB in model.shapes[key]:
+		for i in model.shapes[key].size():
+			var box: AABB = model.shapes[key][i]
 			var hit = box.intersects_ray(origin,direction)
+			if hit==null or origin.distance_squared_to(hit)>=origin.distance_squared_to(at)+.000001:
+				continue
+			var row := model.get_part(key)
+			if row.get("k")=="section" and row.pieces[i][0] in Catalog.NAMES:
+				var piece: Array = row.pieces[i]
+				hit = Catalog.hit(piece[0],box,Parts.rotation(row.t)*Blueprint.Geo.orientation(piece),origin,direction)
 			if hit==null or origin.distance_squared_to(hit)>=origin.distance_squared_to(at)+.000001:
 				continue
 			at = hit

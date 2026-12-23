@@ -145,6 +145,30 @@ def run(game):
     turned = action("a", "editor save", 0)["book"][0]["pieces"][0]
     assert turned[4:7] == [75, 50, 50] and turned[9] == "yX"
     action("a", "put copy 1300 0 0 1 0")
+    cmd("a", "editor open")
+    cmd("a", "editor digits")
+    time.sleep(.7)
+    call("a", "screenshot.capture", filename="digits.png")
+    sign = action("a", "editor save", 0)["book"][0]["pieces"]
+    assert len(sign) == 11 and [p[0] for p in sign[1:]] == ["digit_"+str(i) for i in range(10)]
+    assert all(p[3] == sign[0][6]-1 for p in sign[1:])
+    placed = action("a", "put copy 1200 0 100 0 0")
+    assert placed["rows"][-1]["pieces"] == sign
+    cmd("a", "layout inspect")
+    call("a", "movement.set", look_yaw=0, look_pitch=-.48, ttl_ms=5000)
+    time.sleep(.9)
+    call("a", "screenshot.capture", filename="sign.png")
+    cmd("a", "layout single")
+    cmd("a", "editor open")
+    cmd("a", "editor new")
+    cmd("a", "editor mesh gear")
+    cmd("a", "editor mesh star")
+    cmd("a", "editor move X -8")
+    time.sleep(.6)
+    call("a", "screenshot.capture", filename="shapes.png")
+    custom = action("a", "editor save", 0)["book"][0]["pieces"]
+    assert custom[0][0] == "gear" and custom[1][0] == "star" and custom[1][1] == 40
+    action("a", "put copy 1050 0 100 0 0")
     game.check()
     (game.folder / "workshop.json").write_text(json.dumps(
         dict(head=game.head, steps=steps, initial=len(initial["rows"])), ensure_ascii=False, indent=2), encoding="utf-8")

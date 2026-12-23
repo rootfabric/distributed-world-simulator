@@ -58,6 +58,7 @@ var waiting := false
 var group_id := 0
 var space := preload("draft_space.gd").new()
 var spatial := false
+var mesh_tab := false
 signal action(op: String, value: String)
 
 
@@ -201,9 +202,20 @@ func _draw_shelf() -> void:
 
 
 func _draw_draft() -> void:
-	_label(Vector2(32,130),"ДОБАВИТЬ ДЕТАЛЬ" if spatial else "ДЕТАЛЬ",20,SUB)
-	for i in Plan.SHAPES.size():
-		_button(Rect2(30,153+i*53,250,47),("+  " if spatial else "")+Plan.TITLES[i],"kind:"+str(i),not spatial and part_kind==i)
+	if spatial:
+		_button(Rect2(30,101,115,42),"Детали","parts",not mesh_tab)
+		_button(Rect2(151,101,129,42),"Цифры +","meshes",mesh_tab)
+	else:
+		_label(Vector2(32,130),"ДЕТАЛЬ",20,SUB)
+	if spatial and mesh_tab:
+		for i in 10:
+			_button(Rect2(30+(i%5)*51,154+floori(i/5.0)*55,46,49),str(i),"mesh:"+str(i))
+		_button(Rect2(30,266,250,45),"+  Шестерня","mesh:10")
+		_button(Rect2(30,317,250,45),"+  Звезда","mesh:11")
+		_button(Rect2(30,368,250,45),"Табло  0–9","digits")
+	else:
+		for i in Plan.SHAPES.size():
+			_button(Rect2(30,153+i*53,250,47),("+  " if spatial else "")+Plan.TITLES[i],"kind:"+str(i),not spatial and part_kind==i)
 	_label(Vector2(32,453),"ОТДЕЛКА   ·   "+FINISHES[finish],19,SUB)
 	for i in Plan.COLORS.size():
 		var r := Rect2(31+(i%4)*64,469+floori(i/4.0)*43,54,33)
@@ -221,7 +233,7 @@ func _draw_draft() -> void:
 		_button(Rect2(1280,755,190,44),"Магнит","sticking",space.sticking)
 	else:
 		_draw_elevation()
-	var ext := Plan.size_cm(pieces)
+	var ext := Plan.size_cm(Plan.normalize(pieces))
 	_label(Vector2(315,698),"%d деталей     /     %d × %d × %d см" % [pieces.size(),ext.x,ext.y,ext.z],22,MINT)
 	if guide and not guide_piece().is_empty():
 		_button(Rect2(774,672,280,51),"Добавить   %d / 4" % (pieces.size()+1),"next",false,true)
@@ -365,6 +377,47 @@ func _save(subset: bool) -> void:
 		action.emit("save",title)
 
 
+func _insert_mesh(i: int) -> void:
+	var kind: String = Plan.Catalog.NAMES[i]
+	var dim := Plan.Catalog.dimensions(kind)
+	var p := [kind,Plan.size_cm(pieces).x,0,0,dim.x,dim.y,dim.z,Plan.COLORS[finish],""]
+	if chosen>=0:
+		var base: Array = pieces[chosen]
+		if base[0] in Plan.Catalog.NAMES:
+			p[1] = base[1]+base[4]
+			p[2] = base[2]
+			p[3] = base[3]
+		else:
+			Plan.Geo.mate(p,base,Vector3.BACK,true)
+			p[3] -= 1
+	spatial = true
+	mesh_tab = true
+	guide = false
+	step = 1
+	add_piece(p)
+	space._positive(self)
+	space.frame(pieces)
+
+
+func _number_board() -> void:
+	# One shared panel, with each numeral embedded 1 cm into its front.
+	var result := [["panel",0,0,0,182,108,6,"frame",""]]
+	for i in 10:
+		var kind: String = Plan.Catalog.NAMES[i]
+		var d := Plan.Catalog.dimensions(kind)
+		var x := 23+34*(i%5)-floori(d.x*.5)
+		result.append([kind,x,59 if i<5 else 9,5,d.x,d.y,d.z,"paint" if i<5 else "safety",""])
+	replace(result)
+	chosen = -1
+	finish = 0
+	spatial = true
+	mesh_tab = true
+	step = 1
+	space.yaw = .32
+	space.pitch = -.18
+	space.frame(pieces)
+
+
 func click(key: String) -> void:
 	var was_mating := space.mating
 	space.finish(self,false)
@@ -375,6 +428,9 @@ func click(key: String) -> void:
 	if key!=confirm:
 		confirm = ""
 	match op:
+		"parts","meshes": mesh_tab = op=="meshes"
+		"mesh": _insert_mesh(i)
+		"digits": _number_board()
 		"close": action.emit("close","")
 		"shelf": shelf = true
 		"draft","spatial":
@@ -424,6 +480,7 @@ func click(key: String) -> void:
 				Plan.Geo.rotate(pieces[chosen],2 if op=="rotate" else i,1)
 				space._positive(self)
 		"battery":
+			mesh_tab = false
 			replace(BATTERY)
 			step = 1
 			spatial = true
@@ -490,7 +547,10 @@ func agent_edit(args: Array) -> bool:
 	if not space.original.is_empty() or dragging:
 		return false
 	var op: String = args[0]
-	if args.size()==1 and op in ["close","guide","next","save","draft","spatial","battery","frame",
+	if args.size()==2 and op=="mesh" and args[1] in Plan.Catalog.NAMES and not shelf:
+		click("mesh:"+str(Plan.Catalog.NAMES.find(args[1])))
+		return true
+	if args.size()==1 and op in ["close","guide","next","save","draft","spatial","battery","frame","digits",
 			"new","kind:0","kind:1","kind:2","kind:3","kind:4","undo","remove","duplicate"]:
 		click(op)
 		return op!="save" or waiting
@@ -589,7 +649,7 @@ func handle(event: InputEvent) -> void:
 				if _rect(pieces[i]).has_point(at):
 					chosen = i
 					finish = Plan.COLORS.find(pieces[i][7])
-					part_kind = Plan.SHAPES.find(pieces[i][0])
+					part_kind = maxi(0,Plan.SHAPES.find(pieces[i][0]))
 					break
 			if event.button_index==MOUSE_BUTTON_RIGHT:
 				_remove()

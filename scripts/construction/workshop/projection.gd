@@ -2,6 +2,7 @@ extends Node3D
 
 const Model = preload("assembly.gd")
 const Parts = Model.Parts
+const Catalog = Parts.Blueprint.Catalog
 const Movement = preload("res://scripts/runtime/networked_gameplay/services/player_movement_service.gd")
 var bins := []
 var nodes := {}
@@ -47,7 +48,9 @@ func _wedge(size: Vector3) -> PackedVector3Array:
 
 func mesh(parent: Node3D, box: AABB, color: String, kind := "box", axes := Basis.IDENTITY) -> void:
 	var instance := MeshInstance3D.new()
-	if kind=="cylinder":
+	if kind in Catalog.NAMES:
+		instance.mesh = Catalog.mesh(kind)
+	elif kind=="cylinder":
 		var cylinder := CylinderMesh.new()
 		cylinder.height = box.size.y
 		cylinder.top_radius = box.size.x*.5
@@ -67,7 +70,7 @@ func mesh(parent: Node3D, box: AABB, color: String, kind := "box", axes := Basis
 		shape.size = box.size
 		instance.mesh = shape
 	instance.material_override = material(color)
-	instance.basis = axes
+	instance.basis = axes*Basis.from_scale(box.size) if kind in Catalog.NAMES else axes
 	instance.position = box.get_center()
 	parent.add_child(instance)
 
@@ -85,7 +88,9 @@ func part(row: Dictionary, server: bool, ghost := "") -> Node3D:
 		var kind: String = item[2] if item.size()>2 else "box"
 		if server:
 			var collider := CollisionShape3D.new()
-			if kind=="cylinder":
+			if kind in Catalog.NAMES:
+				collider.shape = Catalog.collider(kind,box.size)
+			elif kind=="cylinder":
 				var cylinder := CylinderShape3D.new()
 				cylinder.radius = box.size.x*.5
 				cylinder.height = box.size.y

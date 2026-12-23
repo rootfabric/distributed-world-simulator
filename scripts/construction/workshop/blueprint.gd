@@ -3,6 +3,7 @@ extends RefCounted
 # Coordinates are integer centimetres from the lower left rear of a design.
 # [shape, left, bottom, back, width, height, depth, finish, group, optional signed axes]
 const Geo = preload("design_geometry.gd")
+const Catalog = preload("mesh_catalog.gd")
 const LIMIT := 32
 const LIBRARY_SIZE := 16
 const EXTENT := 600
@@ -61,7 +62,7 @@ static func validate(pieces: Array) -> String:
 		return "В заготовке нужно от 1 до %d деталей" % LIMIT
 	var boxes := []
 	for p in pieces:
-		if not p is Array or p.size() not in [9,10] or not p[0] in SHAPES or not p[7] in COLORS or not p[8] is String:
+		if not p is Array or p.size() not in [9,10] or (p[0] not in SHAPES and p[0] not in Catalog.NAMES) or not p[7] in COLORS or not p[8] is String:
 			return "Неизвестная деталь"
 		if p.size()==10 and (not p[9] is String or not Geo.valid(p[9])):
 			return "Некорректный поворот"
@@ -77,9 +78,6 @@ static func validate(pieces: Array) -> String:
 		var box := AABB(Vector3(p[1],p[2],p[3]),Vector3(p[4],p[5],p[6]))
 		if box.end[box.end.max_axis_index()]>EXTENT:
 			return "Максимальный габарит 6 м"
-		for other in boxes:
-			if box.intersects(other):
-				return "Детали пересекаются"
 		boxes.append(box)
 	# The editor can hold a work in progress. A saved unit needs one connected island.
 	var connected := [0]
@@ -92,7 +90,9 @@ static func validate(pieces: Array) -> String:
 				continue
 			var b: AABB = boxes[i]
 			var overlap := a.end.min(b.end)-a.position.max(b.position)
-			if minf(overlap.x,minf(overlap.y,overlap.z))==0 and overlap.x*overlap.y+overlap.y*overlap.z+overlap.x*overlap.z>0:
+			# Both shared volume and shared face area connect parts. A lone
+			# edge or vertex is still insufficient to join separate islands.
+			if minf(overlap.x,minf(overlap.y,overlap.z))>=0 and overlap.x*overlap.y+overlap.y*overlap.z+overlap.x*overlap.z>0:
 				connected.append(i)
 	if connected.size()!=pieces.size():
 		return "Соедините детали по грани"

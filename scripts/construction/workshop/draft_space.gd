@@ -18,6 +18,8 @@ var focus := Vector3(50,50,25)
 var span := 240.0
 var ortho := false
 var orbit := false
+var right_orbit := false
+var right_turn := false
 var previous := []
 var previous_step := 0
 var pointer := Vector2.ZERO
@@ -141,6 +143,8 @@ func pick(pieces: Array,at: Vector2,exclude := -1) -> Dictionary:
 			continue
 		var box := Geo.bounds(pieces[i])
 		var hit = box.intersects_ray(eye,ray)
+		if hit!=null and pieces[i][0] in Plan.Catalog.NAMES:
+			hit = Plan.Catalog.hit(pieces[i][0],box,Geo.orientation(pieces[i]),eye,ray)
 		if hit==null or eye.distance_squared_to(hit)>=distance:
 			continue
 		var offset: Vector3 = (hit-box.get_center())/box.size
@@ -235,8 +239,8 @@ func draw(board) -> void:
 		board._button(Rect2(315+i*147,95,142,36),["G  Сдвиг","R  Поворот","S  Размер"][i],"tool:"+str(i),mode==["move","rotate","scale"][i] and not mating)
 	board._button(Rect2(756,95,155,36),"J  К грани","mate",mating)
 	board._button(Rect2(916,95,139,36),"F  Фокус","focus")
-	board._label(Vector2(315,755),"СКМ  Обзор    Shift + СКМ  Сдвиг    Колесо  Зум    1 / 3 / 7  Виды    5  Проекция",18,board.SUB)
-	board._label(Vector2(315,787),"Тяните ось или G / R / S → X / Y / Z. Enter — принять, Esc — отменить.",19,board.SUB)
+	board._label(Vector2(315,755),"ПКМ  Обзор    Shift + ПКМ  Поворот детали    Колесо  Зум    Shift + СКМ  Сдвиг",18,board.SUB)
+	board._label(Vector2(315,787),"G / R / S → X / Y / Z     1 / 3 / 7  Виды     5  Проекция     Enter  Принять     Esc  Отмена",17,board.SUB)
 
 
 func begin(board,tool: String,k: int,drag: bool) -> void:
@@ -275,6 +279,8 @@ func preview(board,value: int) -> void:
 
 func finish(board,accept: bool) -> void:
 	orbit = false
+	right_orbit = false
+	right_turn = false
 	mating = false
 	hovered = {}
 	if not original.is_empty():
@@ -390,8 +396,14 @@ func key(board,event: InputEventKey) -> bool:
 func handle(board,event: InputEventMouse,at: Vector2) -> bool:
 	pointer = at
 	if event is InputEventMouseMotion:
-		if orbit:
-			if event.shift_pressed:
+		if right_turn:
+			var drag := at-initial
+			var horizontal := absf(drag.x)>=absf(drag.y)
+			axis = 1 if horizontal else 0
+			preview(board,90*roundi((drag.x if horizontal else drag.y)/60.0))
+			return true
+		if orbit or right_orbit:
+			if not right_orbit and event.shift_pressed:
 				focus += (camera.basis.y*event.relative.y-camera.basis.x*event.relative.x)*span/(SIZE.y*board._scale())
 			else:
 				yaw -= event.relative.x*.009
@@ -417,6 +429,13 @@ func handle(board,event: InputEventMouse,at: Vector2) -> bool:
 	if not event is InputEventMouseButton:
 		return false
 	var button: int = event.button_index
+	if button==MOUSE_BUTTON_RIGHT and not event.pressed:
+		if right_turn:
+			finish(board,true)
+		right_orbit = false
+		return true
+	if right_turn or right_orbit:
+		return true
 	if button==MOUSE_BUTTON_MIDDLE:
 		orbit = event.pressed and AREA.has_point(at)
 		return true
@@ -438,8 +457,27 @@ func handle(board,event: InputEventMouse,at: Vector2) -> bool:
 		update_camera()
 		return true
 	if button==MOUSE_BUTTON_RIGHT:
+		if mating:
+			finish(board,false)
+			board.message = ""
+			return true
 		finish(board,false)
 		board.message = ""
+		if event.shift_pressed and board.chosen>=0:
+			begin(board,"rotate",1,true)
+			right_turn = true
+		else:
+			# Re-centre without changing the current zoom. Right-drag on the
+			# background inspects the entire model, on a part it orbits that part.
+			var span_before := span
+			var hit_part := pick(board.pieces,at)
+			if not hit_part.is_empty():
+				focus = Geo.bounds(board.pieces[hit_part.index]).get_center()
+			elif not board.pieces.is_empty():
+				frame(board.pieces)
+				span = span_before
+			right_orbit = true
+			update_camera()
 		return true
 	if button!=MOUSE_BUTTON_LEFT:
 		return true
