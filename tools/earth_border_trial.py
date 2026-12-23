@@ -76,7 +76,7 @@ def exercise(game, call, command, status, capture, walk, look, trace):
             points = [row["mm"] for row in rows]
             still = (previous is not None and math.dist(*points) <= 20
                      and all(math.dist(a,b) <= 20 for a,b in zip(points,previous))
-                     and all(row["speed_mm"] <= 50 for row in rows))
+                     and all(row["strikes"] == 1 and row["speed_mm"] <= 50 for row in rows))
             previous = points
             return still
 

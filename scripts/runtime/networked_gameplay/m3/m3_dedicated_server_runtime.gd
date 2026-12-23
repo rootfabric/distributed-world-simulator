@@ -284,6 +284,9 @@ func _resume_picks() -> void:
 func _earth_strike(peer: String, session: String, payload: Dictionary) -> void:
 	if _earth_houses == null or not _is_peer_compatible(peer, session):
 		return
+	# A queued swing re-enters here without passing through the wire handler.
+	if _kart_server != null and _kart_server.driving(session):
+		return
 	if not _peer_to_player.has(peer) or _peer_to_session.get(peer) != session:
 		return
 	var actor: String = _peer_to_player[peer]
@@ -678,8 +681,11 @@ func _handle_v0_message(peer_id: String, session_id: String, payload: Dictionary
 	if _kart_server!=null:
 		if message_type in ["KART_ENTER","KART_LEAVE","KART_SYNC","KART_DRIVE"]:
 			_kart_server.receive(peer_id,session_id,payload)
+			if (message_type == "KART_ENTER" and _kart_server.driving(session_id)
+					and _waiting_picks.get(peer_id,{}).get("session") == session_id):
+				_waiting_picks.erase(peer_id)
 			return
-		if _kart_server.driving(session_id) and message_type in ["EARTH_STRIKE","EARTH_TELEPORT"]:
+		if message_type == "EARTH_TELEPORT" and _kart_server.driving(session_id):
 			return
 	if message_type == "EARTH_HOUSE_RESYNC":
 		if _earth_houses==null or not _peer_to_player.has(peer_id) or not _is_peer_compatible(peer_id,session_id):

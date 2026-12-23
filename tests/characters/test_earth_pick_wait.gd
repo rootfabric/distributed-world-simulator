@@ -5,11 +5,24 @@ const Server = preload("res://scripts/runtime/networked_gameplay/m3/m3_dedicated
 
 class Fixture extends Server:
 	var busy := true
+	var driver := ""
+	var can_enter := false
+
 	var region := "region/user1/a"
 	var allowed := true
 	var selected := true
 	var yaw := 0.0
 	var hits := []
+
+	func driving(session: String) -> bool:
+		return driver == session and not driver.is_empty()
+
+	func receive(_peer: String, session: String, payload: Dictionary) -> void:
+		if payload.type == "KART_ENTER" and can_enter:
+			driver = session
+		elif payload.type == "KART_LEAVE" and driving(session):
+			driver = ""
+
 
 	func _is_peer_compatible(_peer: String, _session: String) -> bool:
 		return true
@@ -89,6 +102,35 @@ func _initialize() -> void:
 		assert(runtime.hits.size() == before)
 		runtime._earth_strike("p","s",input)
 		assert(runtime.hits.size() == before+1 and runtime.hits.back() == input.serial)
+	# A rejected request preserves the queued swing. Entering the seat
+	# cancels it even if the driver leaves before the writer is ready.
+	runtime._kart_server = runtime
+	var count := runtime.hits.size()
+	runtime.busy = true
+	input.serial += 1
+	runtime._earth_strike("p","s",input)
+	runtime._handle_v0_message("p","s",{"type":"KART_ENTER"})
+	assert(runtime._waiting_picks.has("p"))
+	runtime.can_enter = true
+	runtime._handle_v0_message("p","s",{"type":"KART_ENTER"})
+	runtime.busy = false
+	runtime._resume_picks()
+	assert(runtime.hits.size() == count and runtime._waiting_picks.is_empty())
+	input.serial += 1
+	runtime._earth_strike("p","s",input)
+	assert(runtime.hits.size() == count)
+	runtime._handle_v0_message("p","s",{"type":"KART_LEAVE"})
+	runtime.busy = true
+	runtime._earth_strike("p","s",input)
+	assert(runtime._waiting_picks.has("p"))
+	runtime._handle_v0_message("p","s",{"type":"KART_ENTER"})
+	runtime._handle_v0_message("p","s",{"type":"KART_LEAVE"})
+	runtime.busy = false
+	runtime._resume_picks()
+	assert(runtime.hits.size() == count)
+	input.serial += 1
+	runtime._earth_strike("p","s",input)
+	assert(runtime.hits.size() == count+1)
 	runtime.free()
 	print("EARTH_PICK_WAIT PASS")
 	quit()
