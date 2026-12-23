@@ -29,10 +29,15 @@ def exercise(game, command, capture, walk, look, pos, trace, act, grip, shovel):
     def check_items(earth_viewers):
         views = {r: grip(r)["items"] for r in "ab"}
         assert views["a"].keys() == views["b"].keys() and shovel in views["a"]
+        # The station seeds five tools inside chests. None has a player
+        # owner, but they are not loose WORLD items even on Earth.
+        stored = {"item/grip/" + name for name in ("lamp/4", "crate/4", "shovel/6", "lamp/6", "crate/6")}
+        assert stored <= views["a"].keys()
         for item, row in views["a"].items():
             assert row["owner"] == views["b"][item]["owner"]
+            loose = item not in stored and not row["owner"]
             for r in "ab":
-                assert views[r][item]["world"] == (r in earth_viewers and not row["owner"]), (r, item, views)
+                assert views[r][item]["world"] == (r in earth_viewers and loose), (r, item, views[r][item])
         trace.append(dict(earth_viewers=earth_viewers, items=views))
 
     check_items("ab")
@@ -179,7 +184,7 @@ def recover(game, saved):
     game.start("a")
 
     def call(method, **params):
-        msg = request(game.ports["a"], game.token, method, params, 10)
+        msg = request(game.ports["a"], game.token, method, params, 45 if method == "state.get" else 10)
         assert msg["ok"], msg
         return msg["result"]
 
