@@ -35,6 +35,8 @@ var _last_swing := {}
 var _swing_at := 0
 const MoonView = preload("res://scripts/world/moon_range/view.gd")
 var _moon_view: MoonView
+var _environment_tick := -1
+var _environment_at_ms := 0
 var _camera_moon := false
 var _cruising := false
 var _cruise_speed := 0.
@@ -528,6 +530,13 @@ func _process(delta: float) -> void:
 		_cross_space()
 	super._process(delta)
 	if _range != null:
+		# Idle compact clock updates need not emit replica_updated. Advance both
+		# views from the last M3 timestamp even while all players stand still.
+		if _environment_tick >= 0:
+			var elapsed := (Time.get_ticks_msec() - _environment_at_ms) * 0.001
+			earth_world.environment_seconds = _environment_tick / 60.0 + elapsed
+			if _moon_view != null:
+				_moon_view.environment_seconds = earth_world.environment_seconds
 		_range.project(earth_world)
 		_project_body(delta)
 		# Sample the interval against the previous rendered view, never the
@@ -1307,11 +1316,9 @@ func _command_char2_remote_visual(_arguments: Array[String]) -> Dictionary:
 
 func _on_m3_replica_updated(snapshot: Dictionary) -> void:
 	super._on_m3_replica_updated(snapshot)
-	if _mvp_free_camera and earth_world != null and snapshot.has("server_tick"):
-		# M3 fixed rate. Both views follow the same snapshot even after a teleport.
-		earth_world.environment_seconds = maxf(0.0, float(snapshot.server_tick) / 60.0)
-		if _moon_view != null:
-			_moon_view.environment_seconds = earth_world.environment_seconds
+	if _mvp_free_camera and int(snapshot.get("server_tick", -1)) > _environment_tick:
+		_environment_tick = int(snapshot.server_tick)
+		_environment_at_ms = Time.get_ticks_msec()
 	if (
 		char1_avatar_presentation == null
 		or m3_multiplayer_client_runtime == null
