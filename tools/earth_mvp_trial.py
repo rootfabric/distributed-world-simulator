@@ -265,6 +265,13 @@ def run(game, houses=False, dig=False, support=False, fabric=False, probe=False,
             exercise(game, call, command, status, capture, toggle, walk, look, pos, act, trace)
             passed = True
             return
+        # Clear the actual transfer path before picking up the shovel.
+        # Walking through flexible tape does not make it transparent to tools.
+        from earth_border_trial import cut_ribbon
+        walk("a", -6, 18.25)
+        cut_ribbon(game, status, command, look, capture)
+        walk("a", -5, 0)
+        look("a", 0, -.8)
         act("a","pickup shovel","a")
         walk("b",-3,0)
         look("b",math.pi/2)

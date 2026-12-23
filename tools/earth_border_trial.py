@@ -3,6 +3,29 @@ import math
 import time
 
 
+def _aim(status, command, look, point):
+    x, y, z = point
+    p = status("a")["local_player"]["position"]
+    yaw = math.atan2(p["x"]-x, p["z"]-z)
+    pitch = -.4
+    for _ in range(4):
+        look("a", yaw, pitch)
+        eye = command("a", "earth.spectator")["details"]["camera"]
+        pitch = math.atan2(y-eye[1], math.hypot(eye[0]-x, eye[2]-z))
+
+
+def cut_ribbon(game, status, command, look, capture):
+    key = "tape/102"
+    _aim(status, command, look, (-6, 1.01, 20))
+    capture("a", "ribbon")
+    result = command("a", "player.primary")
+    assert result["success"], result
+    time.sleep(.9)
+    print("swing", command("a", "earth.houses")["details"]["swing"], flush=True)
+    game.wait(lambda: all(command(r, "earth.spectator")["details"]["fixture_damage"].get(key) == 1
+                          for r in "ab"), "cut "+key, 5)
+
+
 def exercise(game, call, command, status, capture, walk, look, trace):
     def cmd(line, role="a"):
         result = command(role, line)
@@ -19,29 +42,10 @@ def exercise(game, call, command, status, capture, walk, look, trace):
         print(role, side, crossings, point, flush=True)
         trace.append(dict(actor=role, region=side, crossings=crossings, position=point))
 
-    def aim(point, role="a"):
-        x, y, z = point
-        p = status(role)["local_player"]["position"]
-        yaw = math.atan2(p["x"]-x, p["z"]-z)
-        pitch = -.4
-        for _ in range(4):
-            look(role, yaw, pitch)
-            eye = cmd("earth.spectator", role)["camera"]
-            pitch = math.atan2(y-eye[1], math.hypot(eye[0]-x, eye[2]-z))
-
     def act(line, role="a"):
         revision = grip(role)["revision"]
         cmd(line, role)
         game.wait(lambda: all(grip(r)["revision"] == revision+1 for r in "ab"), role+" "+line, 8)
-
-    def cut(role, x, key):
-        aim((x, 1.01, 20), role)
-        capture(role, "ribbon")
-        cmd("player.primary", role)
-        time.sleep(.9)
-        print("swing", cmd("earth.houses", role)["swing"], flush=True)
-        game.wait(lambda: all(cmd("earth.spectator", r)["fixture_damage"].get(key) == 1
-                              for r in "ab"), "cut "+key, 5)
 
     crate = "item/grip/crate/1"
     lamp = "item/grip/lamp/1"
@@ -62,7 +66,7 @@ def exercise(game, call, command, status, capture, walk, look, trace):
         rows = [grip(r)["items"][item]["mm"] for r in "ab"]
         assert rows[0] == rows[1], rows
         point = [v/1000 for v in rows[0]]
-        aim(point)
+        _aim(status, command, look, point)
         return point
 
     def gone(item):
@@ -84,7 +88,7 @@ def exercise(game, call, command, status, capture, walk, look, trace):
     # the swing here, even though the same actor could cut it from inside.
     walk("a", -6, 21.75)
     region("a", "b", 1)
-    cut("a", -6, "tape/102")
+    cut_ribbon(game, status, command, look, capture)
 
     walk("a", -5, 0)
     region("a", "a", 2)
@@ -99,7 +103,7 @@ def exercise(game, call, command, status, capture, walk, look, trace):
     point = target(crate)
     if math.hypot(point[0]+5, point[2]) > 2.7:
         walk("a", point[0], point[2]+1.7)
-        aim(point)
+        _aim(status, command, look, point)
     act("character.grip pickup "+crate)
     check_item(crate, "a", 1)
 
