@@ -120,7 +120,8 @@ def exercise(game, call, command, status, capture, walk, look, pos, trace):
     mark("damage")
     a,b = pair().values()
     assert a["damage"]==b["damage"]==1 and a["broken"]==b["broken"] and a["wheels"]==b["wheels"]<4
-    assert a["builds"]==b["builds"]==2 and a["bodies"]==b["bodies"]==2
+    # One original compilation plus the two new groups produced by the split.
+    assert a["builds"]==b["builds"]==3 and a["bodies"]==b["bodies"]==2
     tap("b","E")
     game.wait(lambda: all(v["driver"]=="b" for v in pair().values()),"drive with three wheels")
     look("a",math.atan2(p["x"]+4.12,p["z"]-z+.87),-math.atan2(1.65-.435,math.hypot(p["x"]+4.12,p["z"]-z+.87)))
@@ -129,7 +130,7 @@ def exercise(game, call, command, status, capture, walk, look, pos, trace):
     time.sleep(.7)
     mark("destroyed")
     for v in pair().values():
-        assert not v["usable"] and not v["rider"] and v["wheels"]==2 and v["bodies"]==3
+        assert not v["usable"] and not v["rider"] and v["wheels"]==2 and v["bodies"]==3 and v["builds"]==5
     for role in "ab":
         rows = [e for e in game.earth.events if e["event"]=="vehicle" and e["driver"]==role]
         assert {e["role"] for e in rows}=={"A","B"}
