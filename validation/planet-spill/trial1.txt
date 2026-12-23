@@ -1,0 +1,10 @@
+Godot Engine v4.7.1.stable.double.custom_build.a13da4feb (2026-07-13 21:00:28 UTC) - https://godotengine.org
+
+SPILL {"active_us":[106,211,433],"break_us":686,"collect_us":21,"groups":0,"issued":1,"kg":4.0,"n":0,"peak_batch":0,"pieces":6,"rest_us":[4,4,9],"settled":96}
+SPILL {"active_us":[103,236,507],"break_us":719,"collect_us":27,"groups":1,"issued":6,"kg":6.2,"n":1,"peak_batch":1,"pieces":6,"rest_us":[4,4,10],"settled":96}
+SPILL {"active_us":[119,311,901],"break_us":845,"collect_us":171,"groups":10,"issued":10,"kg":7.245,"n":10,"peak_batch":3,"pieces":6,"rest_us":[4,4,11],"settled":174}
+SPILL {"active_us":[174,540,1104],"break_us":723,"collect_us":505,"groups":31,"issued":17,"kg":9.989,"n":100,"peak_batch":3,"pieces":6,"rest_us":[4,5,18],"settled":174}
+SPILL {"active_us":[176,537,973],"break_us":736,"collect_us":473,"groups":36,"issued":20,"kg":36.134,"n":1000,"peak_batch":3,"pieces":6,"rest_us":[4,4,11],"settled":168}
+SPILL {"active_us":[112,522,1161],"break_us":804,"collect_us":756,"groups":55,"issued":38,"kg":118.634,"n":2157,"peak_batch":3,"pieces":6,"rest_us":[4,5,12],"settled":474}
+SPILL {"active_us":[247,621,1131],"break_us":780,"collect_us":975,"groups":61,"issued":45,"kg":98.096,"n":61,"peak_batch":3,"pieces":6,"rest_us":[4,5,97],"settled":174}
+SPILL_END checks=686 errors=0

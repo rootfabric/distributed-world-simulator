@@ -1,0 +1,56 @@
+{
+  "base": "1fd75248d7701b3f879b5c3ad976cd94f6986d65",
+  "implementation": "c944b6c19e164bd0493f3fe732c31fe296e25c4d",
+  "godot": "4.7.1.stable.double.custom_build.a13da4feb",
+  "system": "Windows, Intel Core i9-13900H",
+  "renderer": "OpenGL compatibility (MCP)",
+  "headless": "--headless --fixed-fps 60 --path . --quit-after 80000 --script res://tests/research/fabric_planet/{suite}_test.gd",
+  "suites": {
+    "trial1": {
+      "suite": "cargo",
+      "exit": 0
+    },
+    "trial2": {
+      "suite": "cargo",
+      "exit": 0
+    },
+    "trial3": {
+      "suite": "cargo",
+      "exit": 0
+    },
+    "menu": {
+      "suite": "menu",
+      "exit": 0
+    },
+    "toolbox": {
+      "suite": "toolbox",
+      "exit": 0
+    },
+    "chest": {
+      "suite": "chest",
+      "exit": 0
+    },
+    "mcp": {
+      "suite": "mcp",
+      "exit": 0
+    }
+  },
+  "sha256": {
+    "chest.txt": "caf489a6b969c31df7e5dbb677194f6849cc1cd58577969622426c6ef40ede77",
+    "closed.png": "381547ffd86a334a20f7507519b0bbdaff43b702c2a59582ccfeb5cecce69e80",
+    "control.json": "b55e21d17a520f9abecbbad11f94b53f1d51ad307822a8a8be243a3b01ec2fc1",
+    "grid.png": "0bcb6318f6728813ea135efd4a59dec22ccdb43c481dcabf0c2bd648b407b648",
+    "mcp.cjs": "c46fc1032872b333d9b95c8803d686b64ea693ed67a1573fd7d876d62d8c9332",
+    "mcp.txt": "15648f27c27678e0f3f144bf20c83ce679dc365d051eee050ebaac46232fbfba",
+    "menu.png": "63c568e5ef3f378cac153a619b70632afbc4fbf43c666826e91441683ad299de",
+    "menu.txt": "e5f1027779ea807e20efdc6958464521494dd25f14df9c6698ed522d8cf593f9",
+    "probe.png": "5eb682e6382de57843ab1a3ebe4c4a23ca25890d4322e04a31d22fea7052c08f",
+    "README.md": "7ba8aa94354e11d851b3bcc85807d477ae5cbabcad35628a2cdd35a1f09a6e82",
+    "review-c944b6c19.md": "95304e3527daf0401f1053f22a6b5453a4918a819a8d3d74e1722a14a23e17af",
+    "tilt.png": "0833e05f47e34e288ca923e87940bbcb1d5a38aaedfa7a5b09d5f8e0cf95a591",
+    "toolbox.txt": "3aaea63b277a23baff624032a670b54465398d3341abdd93c180b3bbe2ac397a",
+    "trial1.txt": "80b9fc44e09ea06342a4500c2c786e1e885efc022b89ec10dbaed12694d80e15",
+    "trial2.txt": "e4e634e12d599ead7759e4a4844060029f6fe722a28982ec3e0f5be07e2da9f6",
+    "trial3.txt": "b1b16d6f6b5f05e2a18906095388a696220e3a99f75a367e1eaf6aeaba949906"
+  }
+}
