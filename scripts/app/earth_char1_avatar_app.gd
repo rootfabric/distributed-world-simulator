@@ -67,6 +67,9 @@ var _r3c2_prewarm_ms := 0.0
 var _r3c2_visual_reuses := 0
 
 
+var _kart_view = null
+
+
 func _ready() -> void:
 	super._ready()
 	if not initialized or not presentation_enabled:
@@ -186,6 +189,16 @@ func attach_m3_multiplayer_client(runtime) -> Dictionary:
 		runtime.earth_soil.rebuilt.connect(_dig_view.update_tiles)
 		runtime.earth_dig_event.connect(_on_dig_event)
 		_dig_view.update_tiles(runtime.earth_soil.tiles)
+	if OS.get_environment("DWS_EARTH_KART")=="1":
+		if _kart_view==null:
+			if OS.get_environment("DWS_DUEL")=="1":
+				_kart_view = preload("res://scripts/research/vehicles/earth_fleet_view.gd").new()
+			else:
+				_kart_view = preload("res://scripts/research/vehicles/earth_kart_client.gd").new()
+			_range.add_child(_kart_view)
+			_kart_view.start(self,runtime)
+		else:
+			_kart_view.bind(runtime)
 	if not runtime.earth_house_frame.is_connected(_buildings.receive):
 		runtime.earth_house_frame.connect(_buildings.receive)
 		runtime.earth_swing.connect(_on_earth_swing)
@@ -272,6 +285,12 @@ func set_char1_camera_third_person(enabled: bool) -> Dictionary:
 
 func _input(event: InputEvent) -> void:
 	if _buildings != null and _m3_attached and local_input_enabled and not _mvp_spectator_enabled and not _mvp_inventory_visible and not _live2_build_mode:
+		if _kart_view!=null and _kart_view.mine and (event is InputEventMouseButton or event is InputEventMouseMotion):
+			get_viewport().set_input_as_handled()
+			return
+		if _kart_view!=null and (get("developer_console")==null or not get("developer_console").is_open()) and _kart_view.key(event):
+			get_viewport().set_input_as_handled()
+			return
 		if _probe_input(event):
 			get_viewport().set_input_as_handled()
 			return
@@ -479,8 +498,9 @@ func _on_probe(packet: Dictionary) -> void:
 
 func _update_picks() -> void:
 	var client = m3_multiplayer_client_runtime
-	var drawn: bool = client.probe_mode >= 0 and _is_operator()
-	var free := not drawn and _pick_users.has(client.get_local_player_id())
+	var driving: bool = _kart_view!=null and _kart_view.mine
+	var drawn: bool = not driving and client.probe_mode >= 0 and _is_operator()
+	var free: bool = not driving and not drawn and _pick_users.has(client.get_local_player_id())
 	_first_probe.visible = drawn and not (_mvp_spectator_enabled or _char1_third_person or _mvp_inventory_visible or _live2_build_mode)
 	var external := _external_probe(char1_avatar_presentation)
 	external.aim_pitch = _body_pose.pitch
@@ -490,8 +510,9 @@ func _update_picks() -> void:
 	for id in _m3_remote_presenters:
 		var remote = _m3_remote_presenters[id]
 		if is_instance_valid(remote):
-			var remote_drawn: bool = id == Probe.ADMIN and client.probe_mode >= 0
-			_external_pick(remote).visible = not remote_drawn and _pick_users.has(id)
+			var seated: bool = _kart_view!=null and _kart_view.has_driver(id)
+			var remote_drawn: bool = not seated and id == Probe.ADMIN and client.probe_mode >= 0
+			_external_pick(remote).visible = not seated and not remote_drawn and _pick_users.has(id)
 			if id == Probe.ADMIN:
 				_external_probe(remote).visible = remote_drawn
 	if _pick_due and Time.get_ticks_msec() >= _pick_due:
@@ -631,6 +652,13 @@ func _house_status(_args: Array[String]) -> Dictionary:
 # Shape only the local keyboard stick. Replicated movement still comes from
 # the ordinary fixed-tick service, including airborne motion and gravity.
 func _shape_keyboard_intent(intent: Dictionary, delta: float) -> void:
+	if _kart_view!=null and _kart_view.mine:
+		intent.move_x = 0.0
+		intent.move_z = 0.0
+		intent.jump_pressed = false
+		intent.sprint = false
+		_keyboard_velocity = Vector2.ZERO
+		return
 	var speed := 1.2 if _body_pose.crouch else (6.0 if intent.sprint else 2.1)
 	var desired := Vector2(intent.move_x, intent.move_z).limit_length() * speed
 	var acceleration := 32.0 if desired.is_zero_approx() else 22.0
@@ -782,6 +810,9 @@ func _on_live2_async_command_result(result: Dictionary) -> void:
 
 func register_runtime_commands(registry, owner_id: String) -> void:
 	super.register_runtime_commands(registry, owner_id)
+	if _mvp_free_camera and OS.get_environment("DWS_EARTH_KART")=="1":
+		_register_command(registry,owner_id,{"id":"earth.kart","category":"earth",
+			"description":"Состояние сетевого багги","usage":"earth.kart"},_kart_status)
 	if _mvp_free_camera:
 		_register_command(registry, owner_id, {
 			"id":"player.teleport.spectator", "aliases":["tp","teleport"], "category":"earth",
@@ -1325,6 +1356,8 @@ func _refresh_range_hud() -> void:
 	_range_hud.refresh(client.get_local_player_id(), seam, peer_text, item,
 		_mvp_spectator_enabled, camera.global_position.distance_to(earth_explorer.global_position),
 		_char1_third_person, _flight.speed_mps(), _flight.clearance_m)
+	if _kart_view!=null:
+		_range_hud.set_driver(_kart_view.mine, _kart_view._near())
 
 
 func _set_mvp_spectator_enabled(enabled: bool) -> void:
@@ -1393,7 +1426,15 @@ func _register_command(registry, owner_id: String, definition: Dictionary, callb
 		super._register_command(registry, owner_id, definition, callback)
 
 
+func _kart_status(_args: Array[String]) -> Dictionary:
+	if _kart_view==null:
+		return {"success":false,"error_code":"KART_NOT_READY"}
+	return _kart_view.report()
+
+
 func _command_body_action(args: Array[String], callback: Callable) -> Dictionary:
+	if _kart_view!=null and _kart_view.mine:
+		return {"success":false,"error_code":"KART_DRIVING"}
 	if _mvp_spectator_enabled:
 		return _spectator_blocked()
 	return callback.call(args)

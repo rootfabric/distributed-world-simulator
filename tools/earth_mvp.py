@@ -58,6 +58,7 @@ class RangeEarth(Earth):
         super().__init__(godot, folder, 100, 1)
         self.initial = {key: "A" if key == EAST else "B" for key in self.initial}
         self.last_hands = {}
+        self.last_kart = {}
 
     def rebalance(self, row):
         # Do not allocate an automatic third simulation process in this profile.
@@ -67,6 +68,16 @@ class RangeEarth(Earth):
         super().frame(msg)
         states = self.directory.snapshot()
         routes = self.directory.routes()
+        cars = msg.get("vehicles", [msg["vehicle"]] if "vehicle" in msg else [])
+        require(len({car["id"] for car in cars}) == len(cars), "DUPLICATE_VEHICLE")
+        for car in cars:
+            keys = [k for k, cell in states.items() if car["id"] in cell.get("vehicles", {})]
+            require(keys == [cell_for(car)], "KART_NOT_UNIQUE")
+            role = owner(routes[keys[0]])
+            stamp = (role, car["driver"], car["epoch"], car["revision"])
+            if stamp != self.last_kart.get(car["id"]):
+                self.event("vehicle", role=role, pid=self.workers[role].proc.pid, **car)
+                self.last_kart[car["id"]] = stamp
         for actor, row in msg["actors"].items():
             if "carried" not in row:
                 continue
@@ -193,6 +204,13 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--godot", default=GODOT)
     parser.add_argument("--test", action="store_true")
+    parser.add_argument("--duel", action="store_true")
+    parser.add_argument("--test-duel", action="store_true")
+    parser.add_argument("--kart-start", nargs=2, type=float, metavar=("LAT","LON"))
+    parser.add_argument("--kart", action="store_true")
+    parser.add_argument("--test-kart", action="store_true")
+    parser.add_argument("--kart-delay-ms", type=int, default=0)
+    parser.add_argument("--kart-drop", type=int, default=0)
     parser.add_argument("--test-houses", action="store_true")
     parser.add_argument("--test-dig", action="store_true")
     parser.add_argument("--test-hill", action="store_true")
@@ -204,12 +222,28 @@ def main():
     parser.add_argument("--test-probe", action="store_true")
     parser.add_argument("--test-towers", action="store_true")
     args = parser.parse_args()
+    duel = args.duel or args.test_duel
+    if args.kart_start and (not duel or not -89.99 <= args.kart_start[0] <= 89.99 or not -180 <= args.kart_start[1] <= 180):
+        parser.error("--kart-start needs --duel and a valid surface latitude/longitude away from the exact poles")
+    os.environ["DWS_DUEL"] = "1" if duel else "0"
+    args.kart = args.kart or duel
+    args.test = args.test or args.test_duel
+    os.environ["DWS_EARTH_KART"] = "1" if args.kart or args.test_kart else "0"
+    os.environ["DWS_KART_DELAY"] = str(max(0, min(240, args.kart_delay_ms)))
+    os.environ["DWS_KART_DROP"] = str(max(0, args.kart_drop))
+    args.test = args.test or args.test_kart
     args.test = args.test or args.test_towers or args.test_hill or args.test_houses or args.test_dig or args.test_support or args.test_fabric or args.test_probe or args.test_reset or args.test_teleport or bool(args.station)
     os.environ.pop("DWS_EARTH_TEST_START", None)
     preflight(args.godot)
     os.environ["DWS_EARTH_MVP"] = "1"  # inherited by both simulation processes
     game = Session(args.godot, args.test)
     try:
+        game.duel = args.test_duel
+        if args.kart_start:
+            os.environ["DWS_KART_START"] = ",".join(map(str,args.kart_start))
+        else:
+            os.environ.pop("DWS_KART_START", None)
+        game.kart = args.test_kart
         game.towers = args.test_towers
         game.hill = args.test_hill
         game.station = args.station

@@ -1,0 +1,19 @@
+Godot Engine v4.7.1.stable.double.custom_build.a13da4feb (2026-07-13 21:00:28 UTC) - https://godotengine.org
+
+compile parts=27 layers=90 joints=31 mass_kg=746.357
+same_216J iron_mm=69.811128604898 steel_mm=0.0 rim_mm=66.04416
+frame split groups=7 wheels=2 watts=12000.0
+parked n=300 p50_us=8 p95_us=30 max_us=162
+driving n=300 p50_us=331 p95_us=641 max_us=949
+drive m=36.5010723761608 speed_mps=10.5689641443858 charge_j=1320400.0 builds=1 dispatch=2
+tyre leaks=1 hits=1 last=Резина   /   3072 Дж   /   207 мм   /   разрывов 0
+split bodies=3 rebuilds=4 impact_us=3530
+after_split n=300 p50_us=34 p95_us=537 max_us=815
+uid=0 pos=(-0.23144372591594, 0.64549500518204, -0.04766563052351) asleep=false
+uid=21 pos=(0.9774462053632, 0.93904264808685, -0.03179033924921) asleep=true
+uid=19 pos=(1.21882361406895, 0.33202355665341, 0.9916610986665) asleep=true
+sleep=true debris=0 visits=151
+three drive m=3.29148609559412 speed_mps=4.31890837005327 watts=18000.0
+battery Батарея   /   43008 Дж   /   403 мм   /   разрывов 3 true 1440000.0 -0.36349670081709
+wheel_impact n=32 p50_us=2817 p95_us=5053 max_us=5215
+EV_TEST checks=58 failures=0
