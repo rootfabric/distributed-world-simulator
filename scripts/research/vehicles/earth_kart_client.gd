@@ -144,6 +144,16 @@ func _notification(what: int) -> void:
 
 func _receive(p: Dictionary) -> void:
 	if p.has("fleet"):
+		if p.type=="KART_FRAME":
+			var x: Array = p.fleet[0 if rig.vehicle==Rig.ID else 1]
+			var loose := []
+			for part in x[10]:
+				loose.append([part[0],[part[1]*.001,part[2]*.001,part[3]*.001],
+					[part[4]*.001,part[5]*.001,part[6]*.001]])
+			_receive({"type":p.type,"vehicle":rig.vehicle,"serial":x[0],"tick":x[1],"epoch":x[2],
+				"seq":x[3],"driver":x[4],"region":x[5],"crossings":x[6],"motion":x[7],
+				"damage":x[8],"impact":x[9],"loose":loose,"rejects":x[11]})
+			return
 		for row in p.fleet:
 			if row.vehicle==rig.vehicle:
 				row["type"] = p.type
@@ -200,11 +210,13 @@ func _change(who: String,generation: int) -> void:
 func _apply(p: Dictionary,now: int) -> void:
 	if p.serial<=serial or p.epoch<epoch or p.vehicle!=rig.vehicle:
 		return
-	if p.damage>rig.impacts.size() and not p.has("journal"):
+	if (p.damage>rig.impacts.size() or p.get("impact",0)>impact_id) and not p.has("journal"):
 		if now>retry:
 			net.send_vehicle("KART_SYNC",{"vehicle":rig.vehicle})
 			retry = now+600
 		return
+	if p.has("impact"):
+		p["crash"] = confirmed.get("crash",{})
 	var begin := Time.get_ticks_usec()
 	var incoming := int(p.crash.get("id",0))
 	var collision := incoming>impact_id

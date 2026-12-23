@@ -67,7 +67,21 @@ func regional_rows() -> Array:
 func send(peer: String,base: bool) -> void:
 	var rows := []
 	for car in cars:
-		rows.append(car.snapshot(base))
+		var shot := car.snapshot(base)
+		if base:
+			rows.append(shot)
+		else:
+			# The reliable base carries fracture history and parked groups.
+			# Keep the sequenced packet comfortably under the ENet MTU.
+			var flying := []
+			for loose in shot.loose:
+				if car.flying.has(loose[0]) and flying.size()<2:
+					var part := [loose[0]]
+					for value in loose[1]+loose[2]:
+						part.append(roundi(value*1000))
+					flying.append(part)
+			rows.append([shot.serial,shot.tick,shot.epoch,shot.seq,shot.driver,shot.region,
+				shot.crossings,shot.motion,shot.damage,shot.crash.get("id",0),flying,shot.rejects])
 	var frame := {"fleet":rows,"contact_us":last_collision_us}
 	if base:
 		if not host._send_on_channel(peer,"KART_BASE",frame,host.RealtimeChannelPolicy.RESYNC,"RELIABLE_ORDERED"):
@@ -96,8 +110,19 @@ func advance(now: int) -> void:
 	# Normal packets contain three ticks. Replay recovered history in bounded
 	# lockstep substeps, testing overlap before accepting another increment.
 	for i in mini(2 if budget>7 else 1,budget):
+		# The second vehicle must never write the body of a driver whose
+		# SM1 transfer has committed but not activated. A distant driver
+		# may continue, bounded well outside the swept envelopes.
+		var writable := true
+		for car in cars:
+			if car.driver!="" and not host._service.product_mutation_allowed(car.driver):
+				writable = false
+		if not writable and Contact.Road.distance(cars[0].rig.state,cars[1].rig.state)<5:
+			break
 		for car in cars:
 			car.consume()
+		if not writable:
+			continue
 		var before := Time.get_ticks_usec()
 		if contact.solve(cars[0],cars[1]):
 			last_collision_us = Time.get_ticks_usec()-before

@@ -22,7 +22,13 @@ static func overlap(a: Dictionary,b: Dictionary,margin := 0.0) -> Dictionary:
 	if delta.length_squared()>16:
 		return {}
 	var u := axis(a)
-	var v := axis(b)
+	# Express both bodies in A's tangent frame. Longitude may differ by
+	# half a turn even at a separation of two metres across a pole.
+	var fa := Road.frame(a)
+	var fb := Road.frame(b)
+	var east := Quaternion(fb.y,fa.y)*fb.x
+	var angle := atan2(east.dot(fa.z),east.dot(fa.x))
+	var v := axis(b).rotated(angle)
 	var depth := INF
 	var normal := Vector2.ZERO
 	for n: Vector2 in [u,u.orthogonal(),v,v.orthogonal()]:
@@ -32,7 +38,7 @@ static func overlap(a: Dictionary,b: Dictionary,margin := 0.0) -> Dictionary:
 		if d<depth:
 			depth = d
 			normal = n if n.dot(delta)>0 else -n
-	return {"n":normal,"depth":depth,"delta":delta}
+	return {"n":normal,"depth":depth,"delta":delta,"angle":angle}
 
 
 static func part_at(rig: Car,outward: Vector2,offset: Vector2) -> Dictionary:
@@ -68,18 +74,26 @@ func solve(a,b) -> bool:
 	if ia+ib==0:
 		return false
 	var va := Car.velocity(sa)
-	var vb := Car.velocity(sb)
+	var vb := Car.velocity(sb).rotated(c.angle)
 	var n: Vector2 = c.n
 	var closing := (va-vb).dot(n)
 	var correction: Vector2 = n*(c.depth+.002)/(ia+ib)
+	var n_b := n.rotated(-c.angle)
+	var angle_a: float = sa.h
+	var angle_b: float = sb.h
+	var ha := {}
+	var hb := {}
+	if not touching and closing>=.5:
+		ha = part_at(a.rig,n,c.delta)
+		hb = part_at(b.rig,-n_b,-c.delta.rotated(-c.angle))
 	Road.move(sa,-correction*ia)
-	Road.move(sb,correction*ib)
+	Road.move(sb,correction.rotated(-c.angle)*ib)
 	if closing<=0:
 		return false
 	var e := RESTITUTION if not touching else 0.0
 	var impulse := (1+e)*closing/(ia+ib)
-	var post_a := (va-n*impulse*ia).rotated(sa.h)
-	var post_b := (vb+n*impulse*ib).rotated(sb.h)
+	var post_a := (va-n*impulse*ia).rotated(angle_a)
+	var post_b := (vb+n*impulse*ib).rotated(angle_b-c.angle)
 	sa.s = post_a.x
 	sa.side = post_a.y
 	sb.s = post_b.x
@@ -89,14 +103,12 @@ func solve(a,b) -> bool:
 	touching = true
 	count += 1
 	var work := .5*closing*closing*(1-e*e)/(ia+ib)
-	var ha := part_at(a.rig,n,c.delta)
-	var hb := part_at(b.rig,-n,-c.delta)
 	last = {"id":count,"wall_us":roundi(Time.get_unix_time_from_system()*1e6),"tick":a.tick,"closing":closing,"impulse":impulse,"energy":work,
 		"parts":[ha.id,hb.id],"drivers":[a.driver,b.driver],"seq":[a.seq,b.seq]}
 	for car in [a,b]:
 		var first: bool = car==a
 		var h := ha if first else hb
-		var force := -n if first else n
+		var force := -n if first else n_b
 		car.crash = last
 		car.rig.state.lock = 18
 		car.rig.show_state(car.rig.state)

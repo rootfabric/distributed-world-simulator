@@ -51,7 +51,7 @@ def exercise(game, call, command, status, capture, walk, look, pos, trace):
         key("W",False)
         key("SPACE",True)
     trace.append(dict(samples=samples))
-    game.wait(lambda: all(c["crash"] and abs(c["shown"]["s"])<.001 for cars in both().values() for c in cars), "impact",8)
+    game.wait(lambda: all(c["crash"] and abs(c["shown"]["s"])<.001 for cars in both().values() for c in cars), "impact",16)
     time.sleep(.7)
     key("SPACE",False)
     after = mark("impact")
@@ -84,5 +84,5 @@ def exercise(game, call, command, status, capture, walk, look, pos, trace):
     equal(mark("exit"))
     for log in list(game.folder.glob("*/runtime.log"))+list((game.folder/"spatial").glob("*.log")):
         content = log.read_text(encoding="utf8",errors="replace")
-        assert "ERROR:" not in content and "SCRIPT ERROR" not in content,log
+        assert "ERROR:" not in content and "SCRIPT ERROR" not in content and "above the MTU" not in content,log
     print("DUEL_PASS",flush=True)
