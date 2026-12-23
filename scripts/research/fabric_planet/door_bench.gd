@@ -1,4 +1,5 @@
 extends Node3D
+const Glass = preload("blender_glass.gd")
 const PanelLayer = preload("door_panel.gd")
 const Parts = preload("door_parts.gd")
 const Paint = preload("ev_skin.gd")
@@ -60,10 +61,7 @@ func _ready() -> void:
 	inner = PanelLayer.new(leaf,false,Callable(),0.0,"inner" if mounted else "")
 	parts = Parts.new(leaf,reverse_window,outline)
 	if finish:
-		var glass := ShaderMaterial.new()
-		glass.shader = finish
-		glass.set_shader_parameter("glass",true)
-		parts.glass.material_override = glass
+		parts.glass.material_override = Glass.material()
 		for item in trim:
 			var node := Paint.mesh(leaf,item.mesh,Vector3(Parts.WIDTH/2,0.95,0),item.color)
 			node.rotation.y = PI if item.side<0 else 0.0
@@ -209,7 +207,11 @@ func _glass_hit(point: Vector3,energy: float) -> void:
 		add_child(chips)
 		chips.emitting = true
 	elif glazing.records[0].glass>0:
-		parts.crack(point)
+		if finish:
+			if energy/Parts.GLASS_KG>=glazing.records[0].seal_limit:
+				Glass.mark(parts.glass.material_override,point,Vector3.BACK,glazing.records[0].glass)
+		else:
+			parts.crack(point)
 		last = "Трещина в стекле"
 	else:
 		last = "Стекло выдержало удар"

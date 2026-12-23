@@ -5,6 +5,7 @@ const Door = preload("door_bench.gd")
 const BodySheet = preload("door_panel.gd")
 const MeshTools = preload("shell_mesh.gd")
 const PIVOT := Vector3(0.82,0.95,0)
+const Glass = preload("blender_glass.gd")
 const Lyra = preload("blender_body.gd")
 var lyra := false
 var spec: Sedan
@@ -34,7 +35,7 @@ func body_hash() -> String:
 
 
 func _skin(id: int,p: Dictionary) -> Node3D:
-	var skin := CarSkin.SkinPanel.new()
+	var skin := Glass.new() if lyra and p.style=="screen" else CarSkin.SkinPanel.new()
 	if id in spec.doors:
 		var door := Door.new()
 		door.mounted = true
@@ -53,6 +54,8 @@ func _skin(id: int,p: Dictionary) -> Node3D:
 			forms[id].shape = rim
 	elif lyra and Lyra.pieces.has(p.key):
 		var custom_shape := Lyra.fit(skin,p,spec.cells[id])
+		if skin is Glass:
+			skin.install(spec.cells[id])
 		if custom_shape:
 			if p.key not in ["front","rear"]:
 				forms[id].shape = custom_shape
@@ -265,8 +268,26 @@ func impact(hit: Dictionary,ray: Vector3,joules: float,spread: float) -> bool:
 	elif panels.has(id):
 		_panel_hit(id,hit,ray,joules,spread)
 	else:
+		var previous := {}
+		var direct := {}
+		if lyra:
+			for pane in spec.layers.panes:
+				previous[pane] = spec.layers.records[pane].glass
+			if id in previous:
+				var state := Lyra.refit(skins[id],spec.cells[id])
+				direct = Glass.anchor(hit.point-spec.parts[id].center,state.faces,state.rest)
 		if not super.impact(hit,ray,joules,spread):
 			return false
+		for pane in previous:
+			var work: float = spec.layers.records[pane].glass
+			if work<=previous[pane] and not (id==pane and joules>=9.0*spec.parts[id].kg and work>0):
+				continue
+			var mark := direct
+			if pane!=id:
+				var rest: PackedVector3Array = hulls[pane]
+				mark = Glass.anchor(hit.point-spec.parts[pane].center,rest,rest)
+			if mark:
+				Glass.mark(skins[pane].paints[0],mark.point,mark.axis,work)
 		_lighting()
 	delta_ids[id] = true
 	impact_count += 1
