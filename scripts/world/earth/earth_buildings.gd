@@ -32,6 +32,8 @@ var _clock := 0
 var _last_ms := {}
 var _sequence := {}
 var _active := false
+const BuildingLink = preload("earth_building_link.gd")
+var region: BuildingLink
 
 
 func setup(authority: bool) -> void:
@@ -50,7 +52,9 @@ func setup(authority: bool) -> void:
 		var hp := PackedByteArray()
 		hp.resize(plan.count)
 		hp.fill(100)
-		if authority:
+		if region!=null:
+			region.home(self,index,hp,PackedVector3Array(),PackedInt32Array())
+		elif authority:
 			houses.append(_new_house(index))
 		else:
 			var model := MeshBatch.new()
@@ -66,8 +70,10 @@ func setup(authority: bool) -> void:
 	for i in Row.SITES.size():
 		reports.append({})
 	add_child(towers)
-	towers.setup(authority)
-	if authority:
+	towers.setup(authority and region==null)
+	if region!=null:
+		towers.set_process(false)
+	elif authority:
 		towers.flush()
 	_active = true
 
@@ -87,14 +93,17 @@ func _new_house(index: int) -> Home:
 	return home
 
 
-func reset_range(scope: String) -> bool:
+func reset_range(scope: String, replica := false) -> bool:
 	if scope not in ["voxels","buildings","all"]:
 		return false
 	var previous: Dictionary = _soil.field.cuts
 	var ground := scope != "buildings"
 	var rebuild := scope != "voxels"
-	if ground and not _soil.reset_terrain():
-		return false
+	if ground:
+		if replica:
+			_soil._replace({},0)
+		elif not _soil.reset_terrain():
+			return false
 	if probes != null:
 		probes.active.clear()
 	if rebuild:
@@ -131,7 +140,12 @@ func enable_objects() -> void:
 	objects = preload("res://scripts/world/earth/earth_fabric_space.gd").new()
 	add_child(objects)
 	objects.setup(_soil,_ground)
-	towers.watch_items(objects)
+	if region!=null:
+		for live in region.supports.values():
+			for body in live.values():
+				objects.watch_supports(body)
+	else:
+		towers.watch_items(objects)
 	objects.support_removed.connect(_wake_debris)
 	for home: Home in houses:
 		objects.watch_supports(home.pile)
@@ -204,6 +218,9 @@ func _activate(i: int) -> void:
 
 
 func _wake_debris(center: Vector3, radius: float) -> void:
+	if region!=null:
+		region.command({"op":"wake","center":center,"radius":radius})
+		return
 	towers.disturb(center,radius)
 	# Only new edits wake piles. Streaming a previously visited page is
 	# not a second impact. Recheck the load graph if a pile was a prop.
@@ -284,6 +301,13 @@ func strike(actor: String, row: Dictionary, pitch: float, serial: int, sight := 
 		if not object_id.is_empty():
 			swing["item"] = object_id
 			return swing
+	if region!=null:
+		region.command({"op":"pick","until":Time.get_unix_time_from_system()+0.58,"swing":swing,"eye":eye,"ray":ray,"reach":reach})
+		return {}
+	return strike_segment(swing,eye,ray,reach)
+
+
+func strike_segment(swing: Dictionary, eye: Vector3, ray: Vector3, reach: float) -> Dictionary:
 	for i in houses.size():
 		var from: Vector3 = eye - SITES[i]
 		if (absf(from.x) > 8.0 or absf(from.z) > 8.0) and houses[i].moving.is_empty() and houses[i].rest.is_empty():
@@ -322,8 +346,12 @@ func strike(actor: String, row: Dictionary, pitch: float, serial: int, sight := 
 
 
 func _physics_process(delta: float) -> void:
+	if region!=null:
+		region.process_frame(self)
 	if probes != null:
 		probes.step(self,delta)
+	if region!=null:
+		return
 	towers.step(delta)
 	_clock += 1
 	for i in houses.size():
@@ -399,7 +427,7 @@ func receive(packet: Dictionary) -> void:
 		if towers.frames[index-Row.FIRST].receive(packet):
 			reports[index] = stats
 		return
-	if index < 0 or index >= views.size():
+	if index < 0 or index >= plans.size():
 		return
 	var n: int = plans[index].count
 	var removed := int(stats.removed)
@@ -435,5 +463,9 @@ func receive(packet: Dictionary) -> void:
 		update_walls(index,hp,poses,taken)
 	elif reports[index].phase == Home.SLEEP or reports[index].removed != removed:
 		update_walls(index,hp)
-	views[index].draw({"hp":hp, "poses":poses, "taken":taken})
+	if region!=null:
+		if stats.phase==Home.SLEEP or reports[index].removed!=removed or reports[index].phase==Home.SLEEP:
+			region.home(self,index,hp,poses if stats.phase==Home.SLEEP else PackedVector3Array(),taken)
+	else:
+		views[index].draw({"hp":hp, "poses":poses, "taken":taken})
 	reports[index] = stats

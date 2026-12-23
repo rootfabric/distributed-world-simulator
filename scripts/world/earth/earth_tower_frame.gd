@@ -12,6 +12,8 @@ var stream := Stream.new()
 var pending := []
 var full := true
 var visuals := {}
+const Preview = preload("earth_building_preview.gd")
+var preview: Preview
 var _geometry := {}
 var _cells := {}
 
@@ -125,6 +127,23 @@ func publish(tower: Tower,site: int,title: String,hits: int) -> Dictionary:
 func receive(packet: Dictionary) -> bool:
 	if packet.stats.material!=material_id:
 		return false
+	if packet.has("preview"):
+		if preview==null:
+			preview = Preview.new()
+			preview.setup(material_id)
+			add_child(preview)
+		if not preview.draw(packet.preview):
+			return false
+		_clear_cells()
+		pending.clear()
+		for pair in visuals.values():
+			pair[0].queue_free()
+		visuals.clear()
+		stream = Stream.new()
+		preview.show()
+		return true
+	if preview!=null:
+		preview.hide()
 	# M3 caches the decoded stream so a late presenter needs no delta replay.
 	if packet.get("projection") is Stream:
 		stream = packet.projection

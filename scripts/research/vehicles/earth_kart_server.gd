@@ -5,6 +5,7 @@ const Rig = preload("earth_kart.gd")
 const Check = preload("res://scripts/world/earth/earth_teleport.gd")
 var rig := Rig.new()
 var host
+var regions
 var pool
 var queue := []
 var crash := {}
@@ -30,6 +31,7 @@ var last_note := {}
 
 func start(server) -> void:
 	host = server
+	regions = host.get("earth_regions") if host != null else null
 	add_child(rig)
 	rig.name = "EarthBuggy"
 
@@ -73,7 +75,8 @@ func _exit_point() -> Variant:
 			Rig.Road.move(q,Vector2(-.13,side*z).rotated(-q.h))
 			at = Vector3(q.x,0,q.z)
 			var feet: Vector3 = host._earth_soil.map.point(q.x,.02,q.z)
-			var place: Dictionary = host._spatial_link.teleport.destination(feet)
+			var landing = regions.teleport if regions != null and regions.role == "A" else host._spatial_link.teleport
+			var place: Dictionary = landing.destination(feet)
 			if not place.has("position") or (pool!=null and pool.occupied(self,q)):
 				allowed = false
 			else:
@@ -93,6 +96,8 @@ func receive(peer: String,sid: String,p: Dictionary) -> void:
 	var row: Dictionary = host._service.get_player(who)
 	if not row.get("connected",false) or row.transport_session_id!=sid:
 		return
+	if regions != null and not regions.owns_car(self) and p.type != "KART_SYNC":
+		return
 	if p.type=="KART_SYNC":
 		if tick>=last_note.get(peer,0):
 			last_note[peer] = tick+30
@@ -109,10 +114,12 @@ func receive(peer: String,sid: String,p: Dictionary) -> void:
 		if driver!="" or exits.has(who) or (pool!=null and pool.busy(who)):
 			_note(peer,"taken")
 			return
-		if not rig.usable() or not host._service.product_mutation_allowed(who) or host._spatial_link.teleport.pending.has(who):
+		var landing = regions.teleport if regions != null and regions.role == "A" else host._spatial_link.teleport
+		if not rig.usable() or not host._service.product_mutation_allowed(who) or landing.pending.has(who):
 			_note(peer,"unavailable")
 			return
-		if not host._service.get_canonical_item_graph_port().earth_hand_ids(who).is_empty():
+		var full: bool = regions.hands_occupied(who) if regions != null else not host._service.get_canonical_item_graph_port().earth_hand_ids(who).is_empty()
+		if full:
 			_note(peer,"hands")
 			return
 		var pos: Dictionary = row.position
@@ -264,6 +271,12 @@ func send(peer: String,base: bool) -> void:
 
 func advance(now: int) -> void:
 	tick = now
+	if regions != null and not regions.owns_car(self):
+		if pool == null and (dirty or tick % 3 == 0):
+			for peer in host._peer_to_player:
+				send(peer,dirty)
+			dirty = false
+		return
 	for who in exits.keys():
 		if tick>exits[who].until:
 			exits.erase(who)
@@ -327,7 +340,11 @@ func hit(start: Vector3,ray: Vector3,reach: float,joules: float) -> Dictionary:
 
 
 func apply_shot(h: Dictionary,start: Vector3,ray: Vector3,joules: float) -> Dictionary:
-	break_part(h.id,h.point,h.normal,h.rubber,joules,h.aim)
+	if regions != null and not regions.owns_car(self):
+		if not regions.send_hit(self,h,joules):
+			return {}
+	else:
+		break_part(h.id,h.point,h.normal,h.rubber,joules,h.aim)
 	return {"target":"kart","part":h.id,"point":start+ray*h.distance}
 
 
