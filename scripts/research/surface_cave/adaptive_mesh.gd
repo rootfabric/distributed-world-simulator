@@ -19,12 +19,19 @@ var _index := {}
 var _first: Vector3i
 
 
-func _vertex(q: Vector3i) -> int:
+func _vertex(q: Vector3i, allow_coarse := true) -> int:
 	if _index.has(q):
 		return _index[q]
+	# Collapse fine cells touching the lab onto the same dual vertex
+	# as the coarse neighbour. Evaluate its original eight density samples.
+	var step := 1
+	var base := q
+	if allow_coarse and field.coarse_join.size.x > 0. and field.coarse_join.has_point((Vector3(q)+Vector3.ONE*.5)*field.cell):
+		step = 2
+		base = Vector3i(q.x & ~1,q.y & ~1,q.z & ~1)
 	var values := PackedFloat64Array()
 	for offset in CORNERS:
-		values.append(field.sample(q + offset))
+		values.append(field.sample(base + offset*step))
 	var sum := Vector3.ZERO
 	var count := 0
 	for pair in EDGES:
@@ -34,14 +41,17 @@ func _vertex(q: Vector3i) -> int:
 			continue
 		sum += Vector3(CORNERS[a]).lerp(Vector3(CORNERS[b]), values[a] / (values[a] - values[b]))
 		count += 1
-	var sub := sum / float(count)
-	var p := (Vector3(q) + sub) * Field.FINE
+	if count == 0:
+		# A sub-cell feature with no crossing in the parent stays fine.
+		return _vertex(q,false)
+	var sub := Vector3(base-q) + sum * step / float(count)
+	var p := (Vector3(q) + sub) * field.cell
 	var n := Vector3.ZERO
 	for i in 8:
 		n += (Vector3(CORNERS[i]) * 2.0 - Vector3.ONE) * values[i]
 	var id := vertices.size()
 	_index[q] = id
-	var local := (Vector3(q - _first) + sub) * Field.FINE
+	var local := (Vector3(q - _first) + sub) * field.cell
 	var fracture := 0.0
 	var material := ""
 	var metres := maxf(0.0, -field.natural(p))
@@ -68,10 +78,23 @@ func _vertex(q: Vector3i) -> int:
 
 func build(source: Field, key: Vector3i) -> Dictionary:
 	field = source
-	_first = key * 8
-	for z in range(_first.z, _first.z+8):
-		for y in range(_first.y, _first.y+8):
-			for x in range(_first.x, _first.x+8):
+	var size := roundi(2.0 / field.cell)
+	_first = key * size
+	var lo := _first
+	var hi := _first+Vector3i.ONE*size
+	if field.lunar_chart != null and field.hill == null:
+		lo = hi
+		hi = _first
+		for stroke: Vector4 in field.cuts[key]:
+			var center := Vector3(stroke.x,stroke.y,stroke.z)
+			var r := Vector3.ONE*(absf(stroke.w)+.54)
+			lo = lo.min(Vector3i(((center-r)/field.cell).floor()))
+			hi = hi.max(Vector3i(((center+r)/field.cell).ceil()))
+		lo = lo.max(_first)
+		hi = hi.min(_first+Vector3i.ONE*size)
+	for z in range(lo.z,hi.z):
+		for y in range(lo.y,hi.y):
+			for x in range(lo.x,hi.x):
 				var q := Vector3i(x,y,z)
 				var inside := field.sample(q) < 0
 				for i in 3:

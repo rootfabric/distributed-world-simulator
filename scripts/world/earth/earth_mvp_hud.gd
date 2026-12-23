@@ -9,6 +9,11 @@ var _location: Label
 var _peer: Label
 var _actions: Label
 var _reticle: Control
+var cruising := false
+var magnification := 1.
+var cruise_speed := 0.
+var lunar := false
+var player_moon := false
 var operator := false
 var _meter := preload("earth_frame_meter.gd").new()
 var _meter_panel: Control
@@ -96,6 +101,8 @@ func refresh(identity: String, seam: Dictionary, peer: String, item: String,
 	match seam.get("region_id", ""):
 		"region/user1/a": area = "ПОЛИГОН   /   Сервер B"
 		"region/user1/b": area = "ЗЕМЛЯ   /   Сервер A"
+	if player_moon:
+		area = "ЛУНА   /   Сервер C   ·   1,62 м/с²"
 	if not flight:
 		_notice_until = 0
 		_location.text = "%s      ·      Игрок %s" % [area, identity.to_upper()]
@@ -103,11 +110,24 @@ func refresh(identity: String, seam: Dictionary, peer: String, item: String,
 	_location.add_theme_color_override("font_color", SAND if flight else MINT)
 	_reticle.visible = not flight and not third_person
 	if flight:
-		_location.text = "Наблюдатель   ·   %s/с   ·   Высота %s" % [_metres(speed), _metres(altitude)]
+		var selected := cruise_speed if cruising else speed
+		var speed_text := _metres(selected) + "/с"
+		if selected >= preload("earth_mvp_free_camera.gd").MAX_SPEED:
+			speed_text = "1 c  (%.3f км/с)" % (selected / 1000.)
+		_location.text = "Наблюдатель   ·   %s   ·   Высота %s" % [speed_text, _metres(altitude)]
+		_location.text += "   ·   Луна" if lunar else "   ·   Земля"
+		if magnification > 1.:
+			_location.text += "   ·   ×%d" % int(magnification)
 		_peer.text = "Тело в %s   ·   %s   ·   Игрок %s" % [_metres(distance), area, identity.to_upper()]
+		if lunar != player_moon:
+			_peer.text = "Тело на Луне" if player_moon else "Тело на Земле"
 		if Time.get_ticks_msec() < _notice_until:
 			_peer.text = _teleport_notice
-		_actions.text = "WASD  Полёт    Q / E  Крен    Пробел / Ctrl  ↑↓    Колесо  Скорость    Shift  ×5    F2  Перенос    F3  В тело"
+		_actions.text = "WASD  Полёт    Колесо  Скорость    F2  Перенос    F3  В тело"
+		if cruising:
+			_actions.text = "Курс на лунную площадку    ·    WASD  Взять управление    F3  В тело"
+	elif lunar:
+		_actions.text = "ЛКМ  %s    J  Засыпать    K  Уплотнить    F3  Полёт    tp earth  Земля" % ("Кирка" if item == "Кирка" else "Копать")
 	elif item.begins_with("Проба "):
 		_actions.text = "%s     ЛКМ  Выстрел     Колесо  Шар     F4  Убрать" % item
 	elif item == "Кирка":
@@ -118,7 +138,7 @@ func refresh(identity: String, seam: Dictionary, peer: String, item: String,
 		_actions.text = "%s     Y  Передать     G  Положить     T  Бросить     Tab  Рюкзак" % item
 	else:
 		_actions.text = "1 – 0  Выбрать     E  Подобрать     Tab  Рюкзак     V  Камера     F3  Полёт"
-	if operator and not flight and item in ["","Кирка"]:
+	if operator and not lunar and not flight and item in ["","Кирка"]:
 		_actions.text += "     F4  Пистолет"
 
 

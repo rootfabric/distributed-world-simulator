@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode cull_disabled;
+uniform bool lunar = false;
 varying vec3 pos;
 varying vec3 slope;
 
@@ -60,6 +61,11 @@ void fragment() {
 		float gap = min(ridge, branch + 0.05*(1.0-depth));
 		float cut = 1.0 - smoothstep(0.008, 0.016 + 0.064*depth, gap);
 		albedo *= (1.0 - 0.28*depth) * (1.0 - 0.94*cut*smoothstep(0.0, 0.18, depth));
+	}
+	if (lunar) {
+		float dust = dot(albedo,vec3(.3,.6,.1));
+		albedo = vec3(.99,.98,1.) * dust;
+		ore = 0.;
 	}
 	ALBEDO = albedo * mix(0.75, 1.0, sunlit);
 	ROUGHNESS = mix(0.96, 0.47, ore * flecks);

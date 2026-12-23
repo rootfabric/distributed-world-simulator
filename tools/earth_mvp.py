@@ -9,7 +9,7 @@ import socket
 import subprocess
 import time
 
-from spatial_lab.earth import Earth, EAST, cell_for
+from spatial_lab.earth import Earth, EAST, MOON, cell_for
 from spatial_lab.directory import require
 from spatial_lab.world import owner
 
@@ -72,15 +72,16 @@ def free_port(kind):
 
 
 class RangeEarth(Earth):
-    """Keep two fixed owners. USER1 primary is the spawn side, physically on B."""
+    """Keep fixed Earth A/B and lunar C owners. USER1 primary is the spawn side, physically on B."""
     def __init__(self, godot, folder):
         super().__init__(godot, folder, 100, 1)
         self.initial = {key: "A" if key == EAST else "B" for key in self.initial}
+        self.initial[MOON] = "C"
         self.last_hands = {}
         self.last_kart = {}
 
     def rebalance(self, row):
-        # Do not allocate an automatic third simulation process in this profile.
+        # The Moon lease cannot be repurposed for Earth balancing.
         self.policy.status = {"reason": "fixed_pair"}
 
     def frame(self, msg):
@@ -244,6 +245,7 @@ def main():
     trials.add_argument("--test-station", action="store_true", help="check tables and chests with both buggies")
     trials.add_argument("--test-houses", action="store_true")
     trials.add_argument("--test-dig", action="store_true")
+    trials.add_argument("--test-moon", action="store_true")
     trials.add_argument("--test-hill", action="store_true")
     trials.add_argument("--test-support", action="store_true")
     trials.add_argument("--test-duel", action="store_true")
@@ -273,12 +275,13 @@ def main():
     os.environ["DWS_KART_DELAY"] = str(max(0, min(240, args.kart_delay_ms)))
     os.environ["DWS_KART_DROP"] = str(max(0, args.kart_drop))
     args.test = args.test or args.test_kart
-    args.test = args.test or args.test_border or args.test_towers or args.test_hill or args.test_houses or args.test_dig or args.test_support or args.test_fabric or args.test_probe or args.test_reset or args.test_teleport or bool(args.station)
+    args.test = args.test or args.test_moon or args.test_border or args.test_towers or args.test_hill or args.test_houses or args.test_dig or args.test_support or args.test_fabric or args.test_probe or args.test_reset or args.test_teleport or bool(args.station)
     os.environ.pop("DWS_EARTH_TEST_START", None)
     preflight(args.godot)
     os.environ["DWS_EARTH_MVP"] = "1"  # inherited by both simulation processes
     game = Session(args.godot, args.test)
     try:
+        game.moon = args.test_moon
         game.border = args.test_border
         game.duel = args.test_duel
         if args.kart_start:
@@ -299,6 +302,14 @@ def main():
         elif args.test:
             from earth_mvp_trial import run
             run(game, args.test_houses, args.test_dig, args.test_support, args.test_fabric, args.test_probe, args.test_reset, args.test_teleport)
+            if args.test_moon:
+                from moon_trial import recover
+                saved = game.folder
+                game.close()
+                game = Session(args.godot, True)
+                game.ground_root = saved / "excavation"
+                game.boot()
+                recover(game, saved)
         else:
             for client in "ab":
                 game.start(client)

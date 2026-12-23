@@ -1,0 +1,233 @@
+{
+  "head": "32d507c3ffc8a92d684dd1a5d5a921e895ebc2ae",
+  "pair": "earth-pair-212bf449f2",
+  "trial_sha256": "7dd6b4bd74cfe95ac4382e39874d1dd5b996fafdc76991940211fdd345ffc527",
+  "trace": [
+    {
+      "walk": {
+        "frames": 86,
+        "median_ms": 16.474,
+        "p95_ms": 22.237000000000002,
+        "p99_ms": 29.346,
+        "max_ms": 29.346,
+        "over_50_ms": 0
+      }
+    },
+    {
+      "lunar": {
+        "revision": 1,
+        "bodies": 0,
+        "mass": 0.0,
+        "cracks": 0,
+        "packed": 0,
+        "geometry": "c66735879283b7d73f24ef341f36b558b992210a50db7fe20feed0590b3a2283",
+        "body": "moon",
+        "last": {
+          "actor": "a",
+          "room": 1,
+          "notice": "Добыто Плотный реголит  0.781 м³  1484.4 кг\nДобыто Рыхлый реголит  1.156 м³  1734.4 кг",
+          "revision": 1
+        },
+        "accounts": {
+          "a/0": {
+            "matter/regolith-compacted": 50,
+            "matter/regolith-loose": 74
+          }
+        },
+        "gravity": 1.62
+      }
+    },
+    {
+      "approach": {
+        "frames": 223,
+        "median_ms": 16.518,
+        "p95_ms": 21.188,
+        "p99_ms": 22.639,
+        "max_ms": 23.572,
+        "over_50_ms": 0
+      }
+    },
+    {
+      "latitude": 32.5,
+      "longitude": 151,
+      "ground": {
+        "revision": 1,
+        "geometry": "4e4ab45b81f1fd88f967fa88403d3f5dca604e091a703359c4a33a0f297db1cf",
+        "cuts": 1,
+        "pages": 1,
+        "tiles": 18,
+        "last": {
+          "body": "moon",
+          "revision": 1,
+          "actor": "a",
+          "notice": "Рыхлый реголит   0.969 м³\nПлотный реголит   0.094 м³",
+          "stock": 68,
+          "depth_m": 0.641
+        },
+        "feedback": "Рыхлый реголит   0.969 м³\nПлотный реголит   0.094 м³",
+        "ground": -0.641,
+        "local_y": -0.20919000000000001,
+        "peers": {
+          "b": 0.0049
+        },
+        "pitch": -1.3100000000000007,
+        "body": "moon",
+        "stock_m3": 1.0625,
+        "lat": 32.499999996643005,
+        "lon": 150.99999999498124,
+        "hill_revision": 1,
+        "hill_geometry": "c66735879283b7d73f24ef341f36b558b992210a50db7fe20feed0590b3a2283",
+        "mesh_tiles": 18,
+        "mesh_ready": true
+      },
+      "inside": {
+        "x": 28578778.461108,
+        "y": -0.48639,
+        "z": -985498.675335
+      }
+    },
+    {
+      "latitude": -81,
+      "longitude": -42,
+      "ground": {
+        "revision": 2,
+        "geometry": "8efd44f5f68923aac6a640f9fd64f011351e3e57df334c863fe40b5dcacce61e",
+        "cuts": 2,
+        "pages": 1,
+        "tiles": 37,
+        "last": {
+          "body": "moon",
+          "revision": 2,
+          "actor": "a",
+          "notice": "Рыхлый реголит   1.062 м³\nПлотный реголит   0.125 м³",
+          "stock": 144,
+          "depth_m": 0.64
+        },
+        "feedback": "Рыхлый реголит   1.062 м³\nПлотный реголит   0.125 м³",
+        "ground": -0.64,
+        "local_y": -0.28347,
+        "peers": {
+          "b": 0.0049
+        },
+        "pitch": -1.3100000000000003,
+        "body": "moon",
+        "stock_m3": 2.25,
+        "lat": -81.00000001951767,
+        "lon": -42.00000000072521,
+        "hill_revision": 1,
+        "hill_geometry": "c66735879283b7d73f24ef341f36b558b992210a50db7fe20feed0590b3a2283",
+        "mesh_tiles": 19,
+        "mesh_ready": true
+      },
+      "inside": {
+        "x": 22726432.480952,
+        "y": -0.46572,
+        "z": 2456165.930142
+      }
+    },
+    {
+      "latitude": 0,
+      "longitude": 180,
+      "ground": {
+        "revision": 3,
+        "geometry": "0144f3b75798ae5757b2fd0a5283bbd6961f692d0b2e3081f8087d62af7482ca",
+        "cuts": 3,
+        "pages": 1,
+        "tiles": 49,
+        "last": {
+          "body": "moon",
+          "revision": 3,
+          "actor": "a",
+          "notice": "Рыхлый реголит   1.016 м³\nПлотный реголит   0.141 м³",
+          "stock": 218,
+          "depth_m": 0.64
+        },
+        "feedback": "Рыхлый реголит   1.016 м³\nПлотный реголит   0.141 м³",
+        "ground": -0.64,
+        "local_y": -0.5075500000000001,
+        "peers": {
+          "b": 0.0049
+        },
+        "pitch": -1.3100000000000003,
+        "body": "moon",
+        "stock_m3": 3.40625,
+        "lat": 0.0,
+        "lon": 179.9999999999843,
+        "hill_revision": 1,
+        "hill_geometry": "c66735879283b7d73f24ef341f36b558b992210a50db7fe20feed0590b3a2283",
+        "mesh_tiles": 12,
+        "mesh_ready": true
+      },
+      "inside": {
+        "x": 29458146.510111,
+        "y": -0.6398,
+        "z": 0.0
+      }
+    },
+    {
+      "revisit_approach": {
+        "frames": 180,
+        "median_ms": 17.197,
+        "p95_ms": 24.602,
+        "p99_ms": 28.737000000000002,
+        "max_ms": 30.875,
+        "over_50_ms": 0
+      }
+    }
+  ],
+  "recovery": "earth-pair-68dcffdf9a",
+  "reloaded": {
+    "head": "32d507c3ffc8a92d684dd1a5d5a921e895ebc2ae",
+    "saved": "earth-pair-212bf449f2",
+    "ground": {
+      "revision": 3,
+      "geometry": "0144f3b75798ae5757b2fd0a5283bbd6961f692d0b2e3081f8087d62af7482ca",
+      "cuts": 3,
+      "pages": 1,
+      "tiles": 49,
+      "last": {
+        "body": "moon",
+        "revision": 3,
+        "actor": "a",
+        "notice": "",
+        "stock": 218,
+        "depth_m": 0.0
+      },
+      "feedback": "",
+      "ground": -0.641,
+      "local_y": -0.6369369737639077,
+      "peers": {},
+      "pitch": 7.806255641895632e-17,
+      "body": "moon",
+      "stock_m3": 3.40625,
+      "lat": 32.50000000468969,
+      "lon": 151.00000000622677,
+      "hill_revision": 1,
+      "hill_geometry": "c66735879283b7d73f24ef341f36b558b992210a50db7fe20feed0590b3a2283",
+      "mesh_tiles": 18,
+      "mesh_ready": true
+    },
+    "hill": {
+      "revision": 1,
+      "bodies": 0,
+      "mass": 0.0,
+      "cracks": 0,
+      "packed": 0,
+      "geometry": "c66735879283b7d73f24ef341f36b558b992210a50db7fe20feed0590b3a2283",
+      "body": "moon",
+      "last": {
+        "actor": "a",
+        "room": 1,
+        "notice": "Добыто Плотный реголит  0.781 м³  1484.4 кг\nДобыто Рыхлый реголит  1.156 м³  1734.4 кг",
+        "revision": 1
+      },
+      "accounts": {
+        "a/0": {
+          "matter/regolith-compacted": 50,
+          "matter/regolith-loose": 74
+        }
+      },
+      "gravity": 1.62
+    }
+  }
+}

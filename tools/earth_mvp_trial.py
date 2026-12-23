@@ -13,7 +13,9 @@ def run(game, houses=False, dig=False, support=False, fabric=False, probe=False,
     identities = {}
 
     def call(role, method, **params):
-        reply = request(game.ports[role], game.token, method, params, 10)
+        # A newly joined client may still be loading the station and both terrains.
+        timeout = 45 if role not in identities and method == "state.get" else 10
+        reply = request(game.ports[role], game.token, method, params, timeout)
         if not reply.get("ok"):
             raise RuntimeError((role, method, reply.get("error_code")))
         return reply["result"]
@@ -145,9 +147,13 @@ def run(game, houses=False, dig=False, support=False, fabric=False, probe=False,
         game.wait(lambda: camera()["speed_mps"] == 9, role+" wheel up", 4)
         if role != "a":
             return
-        for _ in range(20):
+        for _ in range(25):
             wheel("up")
-        game.wait(lambda: camera()["speed_mps"] == 7800000, "planet speed", 4)
+        game.wait(lambda: camera()["speed_mps"] == 299792458, "light speed", 4)
+        # Keep the subsequent manual ascent on the Earth side of the transfer.
+        for _ in range(5):
+            wheel("down")
+        game.wait(lambda: camera()["speed_mps"] == 9 * 2**20, "planet speed", 4)
         start = camera()
         step = command(role, "earth.spectator move 0 0 100")["details"]
         top = hold("SPACE", lambda c: c["clearance_m"] > 10500000, 8)
@@ -220,6 +226,11 @@ def run(game, houses=False, dig=False, support=False, fabric=False, probe=False,
             passed = True
             return
         checkpoint("spawn","aa")
+        if getattr(game, "moon", False):
+            from moon_trial import exercise
+            exercise(game, command, capture, walk, look, pos, trace, act, grip, SHOVEL)
+            passed = True
+            return
         if getattr(game, "border", False):
             from earth_border_trial import exercise
             exercise(game, call, command, status, capture, walk, look, trace)

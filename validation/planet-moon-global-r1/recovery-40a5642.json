@@ -1,0 +1,54 @@
+{
+  "head": "40a564275e410a6ca9114531aef530fc770ea126",
+  "saved": "earth-pair-3a6027aa6a",
+  "ground": {
+    "revision": 3,
+    "geometry": "d50da435d1dbf52efd1018047c02bba8d04b22b9da572dbd63760d358ee1e47c",
+    "cuts": 3,
+    "pages": 1,
+    "tiles": 49,
+    "last": {
+      "body": "moon",
+      "revision": 3,
+      "actor": "a",
+      "notice": "",
+      "stock": 207,
+      "depth_m": 0.0
+    },
+    "feedback": "",
+    "ground": -0.641,
+    "local_y": -0.6369369737639077,
+    "peers": {},
+    "pitch": 7.806255641895632e-17,
+    "body": "moon",
+    "stock_m3": 3.234375,
+    "lat": 32.500000004689696,
+    "lon": 151.00000000622677,
+    "hill_revision": 1,
+    "hill_geometry": "0e873227f3b8d206e8bc165fd234e09c659b11396fd02894a07640a721fd54cb",
+    "mesh_tiles": 18,
+    "mesh_ready": true
+  },
+  "hill": {
+    "revision": 1,
+    "bodies": 0,
+    "mass": 0.0,
+    "cracks": 0,
+    "packed": 0,
+    "geometry": "0e873227f3b8d206e8bc165fd234e09c659b11396fd02894a07640a721fd54cb",
+    "body": "moon",
+    "last": {
+      "actor": "a",
+      "room": 1,
+      "notice": "\u0414\u043e\u0431\u044b\u0442\u043e \u041f\u043b\u043e\u0442\u043d\u044b\u0439 \u0440\u0435\u0433\u043e\u043b\u0438\u0442  0.656 \u043c\u00b3  1246.9 \u043a\u0433\n\u0414\u043e\u0431\u044b\u0442\u043e \u0420\u044b\u0445\u043b\u044b\u0439 \u0440\u0435\u0433\u043e\u043b\u0438\u0442  1.031 \u043c\u00b3  1546.9 \u043a\u0433",
+      "revision": 1
+    },
+    "accounts": {
+      "a/0": {
+        "matter/regolith-compacted": 42,
+        "matter/regolith-loose": 66
+      }
+    },
+    "gravity": 1.62
+  }
+}

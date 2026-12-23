@@ -1,0 +1,2 @@
+# Preserve byte-for-byte hashes of the original Godot logs.
+*.log -text whitespace=cr-at-eol
