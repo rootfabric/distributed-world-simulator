@@ -8,6 +8,9 @@ const SPAN := 4.8
 const THICK := 0.24
 const DECK_KG := 6.0*SPAN*THICK*2400
 const DECK_COLOR := Color("729493")
+var end_color := Color("c59e72")
+var deck_color := DECK_COLOR
+var fragment_color := Color("a39786")
 var walls: Array[Wall] = []
 var decks := {}
 var ends := {}
@@ -21,6 +24,14 @@ var last := {}
 var pending := []
 var frames := 0
 var pending_mass := 0.0
+
+
+func deck_mass() -> float:
+	return DECK_KG*(debris.density/2400.0)
+
+
+func _deck_weight(_key: int) -> float:
+	return deck_mass()
 
 
 func setup(cache: Dictionary) -> void:
@@ -38,7 +49,7 @@ func setup(cache: Dictionary) -> void:
 		if i%2==0:
 			_deck(i/2)
 			_end_panel(i/2)
-			stock += DECK_KG
+			stock += deck_mass()
 	for i in 8:
 		walls[i].loaded(_load(i))
 
@@ -68,15 +79,19 @@ func _end_panel(key: int,side := 0) -> void:
 		var mesh := BoxMesh.new()
 		mesh.size = box.size
 		var mat := StandardMaterial3D.new()
-		mat.albedo_color = Color("c59e72")
+		mat.albedo_color = end_color
 		mesh.material = mat
 		view.mesh = mesh
 		view.position = col.position
 		body.add_child(view)
-		kg += box.get_volume()*2400
+		kg += box.get_volume()*debris.density
 	ends[key] = {"body":body,"kg":kg,"parts":parts}
 	stock += kg
 	add_child(body)
+
+
+func _deck_segments() -> int:
+	return 3
 
 
 func _deck(key: int) -> void:
@@ -87,15 +102,16 @@ func _deck(key: int) -> void:
 	shape.size = Vector3(6,THICK,SPAN)
 	col.shape = shape
 	body.add_child(col)
-	for strip in 3:
+	var count := _deck_segments()
+	for strip in count:
 		var view := MeshInstance3D.new()
 		var mesh := BoxMesh.new()
-		mesh.size = Vector3(1.986,THICK,SPAN)
+		mesh.size = Vector3(6.0/count-(0.014 if count>1 else 0.0),THICK,SPAN)
 		var mat := StandardMaterial3D.new()
-		mat.albedo_color = DECK_COLOR
+		mat.albedo_color = deck_color
 		mesh.material = mat
 		view.mesh = mesh
-		view.position.x = (strip-1)*2
+		view.position.x = (strip-(count-1)*0.5)*6.0/count
 		body.add_child(view)
 	add_child(body)
 	decks[key] = body
@@ -105,12 +121,16 @@ func _deck(key: int) -> void:
 # Each continuous line of wall transmits the reaction from above.
 func _load(i: int) -> float:
 	var key := i/2
-	var kg := DECK_KG/2 if decks.has(key) else 0.0
+	var kg := deck_mass()/2 if decks.has(key) else 0.0
 	if key%2==0 and ends.has(key+1):
 		kg += ends[key+1].kg/2
 	if key%2==0 and walls[i+2].live:
 		kg += walls[i+2].slab.mass+_load(i+2)
 	return kg
+
+
+func _course(row: int) -> float:
+	return float(row)
 
 
 func _release_wall(i: int,crushed := false) -> void:
@@ -124,7 +144,7 @@ func _release_wall(i: int,crushed := false) -> void:
 		# Clip existing intervals so neither windows nor craters gain material.
 		for y in 3:
 			for x in 4:
-				var block := AABB(Vector3(x*1.5,y,0),Vector3(1.5,1,Slab.D))
+				var block := AABB(Vector3(x*1.5,_course(y),0),Vector3(1.5,_course(y+1)-_course(y),Slab.D))
 				var parts := []
 				for box in w.slab.boxes:
 					var piece := block.intersection(box)
@@ -140,10 +160,18 @@ func _release_wall(i: int,crushed := false) -> void:
 	_queue(w.slab.boxes,w.transform,w.basis.z*1.7,Vector3(w.basis.z.z*1.3,0,0))
 
 
-func _queue(parts: Array,pose: Transform3D,kick: Vector3,spin: Vector3,tint := Color("a39786")) -> void:
-	pending.append([parts,pose,kick,spin,tint])
+func _queue_fallen(group: Array,w: Wall) -> void:
+	_queue(group,w.transform.translated_local(Vector3.FORWARD*0.34),-w.basis.z*1.4,Vector3(0.32,0,0.1))
+
+
+func _queue_panel(parts: Array,body: StaticBody3D,kick: Vector3,spin: Vector3,tint: Color) -> void:
+	_queue(parts,body.transform,kick,spin,tint)
+
+
+func _queue(parts: Array,pose: Transform3D,kick: Vector3,spin: Vector3,tint := Color.TRANSPARENT) -> void:
+	pending.append([parts,pose,kick,spin,fragment_color if tint==Color.TRANSPARENT else tint])
 	for b in parts:
-		pending_mass += b.get_volume()*2400.0
+		pending_mass += b.get_volume()*debris.density
 
 
 func _drop_strips(key: int,side: int) -> void:
@@ -153,7 +181,7 @@ func _drop_strips(key: int,side: int) -> void:
 	deck_losses += 1
 	for k in 3:
 		var shape := AABB(Vector3(k*2-3,-THICK/2,-SPAN/2),Vector3(2,THICK,SPAN))
-		_queue([shape],at,Vector3(0,0,side*0.32),Vector3(side*0.65,0,0),DECK_COLOR)
+		_queue([shape],at,Vector3(0,0,side*0.32),Vector3(side*0.65,0,0),deck_color)
 
 
 func _drop(key: int,side: int) -> void:
@@ -202,7 +230,17 @@ func busy() -> bool:
 
 
 func impact(i: int,p: Vector2,joules: float) -> bool:
-	if busy() or i<0 or i>=walls.size() or not walls[i].live:
+	return not busy() and _strike_wall(i,p,joules)
+
+
+func _queue_chip(group: Array,w: Wall,p: Vector2) -> void:
+	var dx: float = group[0].get_center().x-p.x
+	_queue(group,w.transform.translated_local(Vector3.BACK*0.36),
+		w.basis*Vector3(signf(dx)*2.1,1.1,3.1),Vector3(0.8,0.27,-0.65))
+
+
+func _strike_wall(i: int,p: Vector2,joules: float) -> bool:
+	if i<0 or i>=walls.size() or not walls[i].live:
 		return false
 	var w := walls[i]
 	var s := w.slab
@@ -211,7 +249,8 @@ func impact(i: int,p: Vector2,joules: float) -> bool:
 		return false
 	var model := Time.get_ticks_usec()
 	hits += 1
-	frames = 0
+	if not busy():
+		frames = 0
 	var old := visits
 	w.measure()
 	_resolve(i)
@@ -219,11 +258,9 @@ func impact(i: int,p: Vector2,joules: float) -> bool:
 	var dirty := w.refresh() if w.live else 0
 	var geo := Time.get_ticks_usec()
 	for group in s.fallen:
-		_queue(group,w.transform.translated_local(Vector3.FORWARD*0.34),-w.basis.z*1.4,Vector3(0.32,0,0.1))
+		_queue_fallen(group,w)
 	for group in s.chips:
-		var dx: float = group[0].get_center().x-p.x
-		_queue(group,w.transform.translated_local(Vector3.BACK*0.36),
-			w.basis*Vector3(signf(dx)*2.1,1.1,3.1),Vector3(0.8,0.27,-0.65))
+		_queue_chip(group,w,p)
 	s.fallen.clear()
 	s.chips.clear()
 	last = {"wall":i,"tiles":dirty,"supports":visits-old,"model":model-start,
@@ -232,13 +269,17 @@ func impact(i: int,p: Vector2,joules: float) -> bool:
 	return true
 
 
+func _launch(job: Array) -> void:
+	debris.launch(job[0],job[1],job[2],job[4])
+
+
 func step(_dt: float) -> void:
 	frames += 1
 	# Release all structural members together so they collide immediately.
 	# The bodies enter the solver on the tick after the static rebuild.
 	if not pending.is_empty():
 		for job in pending:
-			debris.launch(job[0],job[1],job[2],job[4])
+			_launch(job)
 			debris.active.back().body.angular_velocity = job[3]
 			debris.active.back().start_y = debris.active.back().body.position.y
 		pending.clear()
@@ -248,7 +289,7 @@ func step(_dt: float) -> void:
 
 
 func balance() -> float:
-	var kg := decks.size()*DECK_KG+debris.total()+pending_mass
+	var kg := decks.size()*deck_mass()+debris.total()+pending_mass
 	for g in ends.values():
 		kg += g.kg
 	for w in walls:

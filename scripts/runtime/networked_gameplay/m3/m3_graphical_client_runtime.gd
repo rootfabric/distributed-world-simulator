@@ -17,8 +17,13 @@ signal earth_dig_event(event: Dictionary)
 const Reset = preload("res://scripts/world/earth/earth_reset.gd")
 var last_reset := {}
 var earth_soil = null
+const EarthMeter = preload("res://scripts/world/earth/earth_frame_meter.gd")
+var _earth_sample := {}
+var _sample_ms := 0
 var hill := preload("res://scripts/world/earth/hill/hill_session.gd").new()
 var earth_frames := {}
+const TowerStream = preload("res://scripts/world/earth/earth_tower_stream.gd")
+var _tower_retry := {}
 var _earth_strike_serial := 0
 
 
@@ -99,6 +104,8 @@ func _reset_extended_reconnect_replica_state() -> void:
 	last_teleport.clear()
 	_teleport_serial = 0
 	earth_frames.clear()
+	_earth_sample.clear()
+	_tower_retry.clear()
 	_resource_mining_snapshot.clear()
 	_resource_snapshot_updates = 0
 	_resource_delta_updates = 0
@@ -142,9 +149,21 @@ func _accept_compact_snapshot(snapshot: Dictionary) -> void:
 		_last_error_code = ""
 
 
+func earth_performance() -> Dictionary:
+	if not _joined or Time.get_ticks_msec()-_sample_ms>=EarthMeter.STALE_MS:
+		return {}
+	return _earth_sample
+
+
 func _handle_message(payload: Dictionary) -> void:
 	var message_type := String(payload.get("type", ""))
 	match message_type:
+		"EARTH_PERF":
+			if earth_soil!=null and _joined:
+				_sample_ms = Time.get_ticks_msec()
+				_earth_sample = {"fps":int(payload.fps),"peak_ms":int(payload.peak_ms),
+					"active_bodies":int(payload.active_bodies),
+					"moving":int(payload.moving),"parked":int(payload.parked)}
 		"EARTH_TELEPORT_RESULT":
 			if earth_soil == null or _teleport_serial == 0 or payload.get("serial") != _teleport_serial:
 				return
@@ -177,8 +196,7 @@ func _handle_message(payload: Dictionary) -> void:
 				earth_soil.receive_objects(payload.objects)
 		"EARTH_HOUSE_FRAME":
 			if OS.get_environment("DWS_EARTH_MVP") == "1" and payload.get("stats") is Dictionary:
-				earth_frames[int(payload.stats.site)] = payload
-				earth_house_frame.emit(payload)
+				_accept_house_frame(payload)
 		"EARTH_PROBE":
 			if OS.get_environment("DWS_EARTH_MVP") == "1":
 				if payload.kind == "mode":
@@ -428,3 +446,22 @@ func get_report() -> Dictionary:
 		"checksum": String(_resource_mining_snapshot.get("checksum", "")),
 	}
 	return report
+
+
+func _accept_house_frame(payload: Dictionary) -> void:
+	var site := int(payload.stats.site)
+	if payload.has("base"):
+		# Keep a bounded complete state even before the renderer connects.
+		var stream: TowerStream = earth_frames.get(site,{}).get("projection")
+		if stream==null:
+			stream = TowerStream.new()
+		if not stream.accept(payload):
+			var now := Time.get_ticks_msec()
+			if now>=_tower_retry.get(site,0):
+				_tower_retry[site] = now+1000
+				_send_on_channel("EARTH_HOUSE_RESYNC",{"site":site},
+					RealtimeChannelPolicy.RESYNC,"RELIABLE_ORDERED",false)
+			return
+		payload = {"stats":stream.stats,"projection":stream}
+	earth_frames[site] = payload
+	earth_house_frame.emit(payload)

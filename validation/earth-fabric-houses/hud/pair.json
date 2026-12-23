@@ -1,0 +1,811 @@
+{
+  "head": "fedf2caa1bcb7b3a4d8adfce4591d5d3daa3fa77",
+  "passed": true,
+  "trace": [
+    {
+      "holder": "",
+      "views": [
+        {
+          "owner": "",
+          "lit": false,
+          "world": true,
+          "flight_frames": 0,
+          "flight": 1.0,
+          "transform": {
+            "position_m": [
+              -4.0,
+              0.04,
+              -1.8
+            ],
+            "rotation_xyzw": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "schema": "planet_simulator.transform3d_dto.v1"
+          },
+          "bonds": 2.0,
+          "debris": 0.0,
+          "grams": 1640.0,
+          "ground": 1.0,
+          "mm": [
+            -4000.0,
+            13.0,
+            -1800.0
+          ],
+          "other": 0.0,
+          "parts": 3.0,
+          "q": [
+            0.0,
+            0.0,
+            6.0,
+            100000.0
+          ],
+          "rest": true,
+          "speed_mm": 0.0,
+          "strikes": 0.0,
+          "wall": 0.0,
+          "height_m": 0.013000000000000001,
+          "falling": false
+        },
+        {
+          "owner": "",
+          "lit": false,
+          "world": true,
+          "flight_frames": 0,
+          "flight": 1.0,
+          "transform": {
+            "position_m": [
+              -4.0,
+              0.04,
+              -1.8
+            ],
+            "rotation_xyzw": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "schema": "planet_simulator.transform3d_dto.v1"
+          },
+          "bonds": 2.0,
+          "debris": 0.0,
+          "grams": 1640.0,
+          "ground": 1.0,
+          "mm": [
+            -4000.0,
+            13.0,
+            -1800.0
+          ],
+          "other": 0.0,
+          "parts": 3.0,
+          "q": [
+            0.0,
+            0.0,
+            6.0,
+            100000.0
+          ],
+          "rest": true,
+          "speed_mm": 0.0,
+          "strikes": 0.0,
+          "wall": 0.0,
+          "height_m": 0.013000000000000001,
+          "falling": false
+        }
+      ],
+      "revisions": [
+        2.0,
+        2.0
+      ]
+    },
+    {
+      "stage": "spawn",
+      "states": {
+        "a": {
+          "schema": "dws.live2.automation.input_state.v1",
+          "movement_enabled": true,
+          "expires_in_ms": 4714,
+          "movement_intent": {
+            "move_x": 0.0,
+            "move_z": 0.0,
+            "look_yaw": 0.0,
+            "look_pitch": -0.8,
+            "sprint": false
+          },
+          "jump_pending": false,
+          "movement_updates": 1,
+          "expirations": 0,
+          "input_owner": "GAMEPLAY",
+          "inventory_visible": false,
+          "build_mode": false,
+          "connection_state": "CONNECTED",
+          "logical_player_id": "a",
+          "player_entity_id": "player/a",
+          "ownership_epoch": 1,
+          "local_player": {
+            "logical_player_id": "a",
+            "player_entity_id": "player/a",
+            "transport_session_id": "transport-session/m3/a/25372/4652",
+            "ownership_epoch": 1,
+            "connected": true,
+            "position": {
+              "x": -5.0,
+              "y": 0.0,
+              "z": 0.0
+            },
+            "velocity": {
+              "x": 0.0,
+              "y": 0.0,
+              "z": 0.0
+            },
+            "inventory": [],
+            "last_input_sequence": 408,
+            "state_revision": 385,
+            "orientation_yaw": 0.0,
+            "flashlight_enabled": false
+          },
+          "gameplay_revision": 407,
+          "gameplay_checksum": "acf2e7155532c0a10f3f418dd02e954ff198e9d7005efa30db13d61058cb84ba",
+          "item_graph_revision": 2,
+          "item_graph_checksum": "eace706c17fe8d80489d1dcd5d521f999c8e1db1ccd17852c0cf3986c53a18d3",
+          "resource_generation": 1,
+          "resource_checksum": "c89d17ff4e924da7ae4226f98a0483952918408bcdc5de7726fc2907664976c8",
+          "construction_generation": 0,
+          "construction_checksum": "fb7a997c9b1c8f1680c978712a0381b587474dc96e826a8d5dd5bc66b7cb5a0e",
+          "construction_construct_checksums": {},
+          "region_id": "region/user1/a",
+          "seam_active_authority_id": "earth-pair-8c0475e724-server",
+          "seam_authority_epoch": 1,
+          "seam_crossings": 0,
+          "seam_roundtrips": 0
+        },
+        "b": {
+          "schema": "dws.live2.automation.input_state.v1",
+          "movement_enabled": false,
+          "expires_in_ms": 0,
+          "movement_intent": {},
+          "jump_pending": false,
+          "movement_updates": 0,
+          "expirations": 0,
+          "input_owner": "GAMEPLAY",
+          "inventory_visible": false,
+          "build_mode": false,
+          "connection_state": "CONNECTED",
+          "logical_player_id": "b",
+          "player_entity_id": "player/b",
+          "ownership_epoch": 1,
+          "local_player": {
+            "logical_player_id": "b",
+            "player_entity_id": "player/b",
+            "transport_session_id": "transport-session/m3/b/31232/5017",
+            "ownership_epoch": 1,
+            "connected": true,
+            "position": {
+              "x": 5.0,
+              "y": 0.0,
+              "z": 0.0
+            },
+            "velocity": {
+              "x": 0.0,
+              "y": 0.0,
+              "z": 0.0
+            },
+            "inventory": [],
+            "last_input_sequence": 22,
+            "state_revision": 22,
+            "orientation_yaw": 0.0,
+            "flashlight_enabled": false
+          },
+          "gameplay_revision": 407,
+          "gameplay_checksum": "acf2e7155532c0a10f3f418dd02e954ff198e9d7005efa30db13d61058cb84ba",
+          "item_graph_revision": 2,
+          "item_graph_checksum": "eace706c17fe8d80489d1dcd5d521f999c8e1db1ccd17852c0cf3986c53a18d3",
+          "resource_generation": 1,
+          "resource_checksum": "c89d17ff4e924da7ae4226f98a0483952918408bcdc5de7726fc2907664976c8",
+          "construction_generation": 0,
+          "construction_checksum": "fb7a997c9b1c8f1680c978712a0381b587474dc96e826a8d5dd5bc66b7cb5a0e",
+          "construction_construct_checksums": {},
+          "region_id": "region/user1/a",
+          "seam_active_authority_id": "earth-pair-8c0475e724-server",
+          "seam_authority_epoch": 1,
+          "seam_crossings": 0,
+          "seam_roundtrips": 0
+        }
+      }
+    },
+    {
+      "stage": "startup",
+      "meters": {
+        "a": {
+          "enabled": true,
+          "client": {
+            "fps": 45,
+            "peak_ms": 748
+          },
+          "server": {
+            "fps": 60,
+            "peak_ms": 25,
+            "active_bodies": 0,
+            "moving": 0,
+            "parked": 0
+          }
+        },
+        "b": {
+          "enabled": true,
+          "client": {
+            "fps": 60,
+            "peak_ms": 20
+          },
+          "server": {
+            "fps": 60,
+            "peak_ms": 25,
+            "active_bodies": 0,
+            "moving": 0,
+            "parked": 0
+          }
+        }
+      }
+    },
+    {
+      "impacts": [
+        {
+          "actor": "a",
+          "at": [
+            32.173259883787146,
+            0.6465327834358315,
+            8.4
+          ],
+          "id": 1.0,
+          "joules": 43008.0,
+          "kind": "impact",
+          "mode": 2.0,
+          "part": 0.0,
+          "server_sent_at_ms": 59274.0,
+          "site": 3.0,
+          "target": "house",
+          "type": "EARTH_PROBE"
+        },
+        {
+          "actor": "a",
+          "at": [
+            32.173259883787146,
+            0.6465327834358315,
+            8.4
+          ],
+          "id": 1.0,
+          "joules": 43008.0,
+          "kind": "impact",
+          "mode": 2.0,
+          "part": 0.0,
+          "server_sent_at_ms": 59275.0,
+          "site": 3.0,
+          "target": "house",
+          "type": "EARTH_PROBE"
+        }
+      ]
+    },
+    {
+      "stage": "collapse",
+      "meters": {
+        "a": {
+          "enabled": true,
+          "client": {
+            "fps": 47,
+            "peak_ms": 150
+          },
+          "server": {
+            "fps": 58,
+            "peak_ms": 57,
+            "active_bodies": 47,
+            "moving": 47,
+            "parked": 0
+          }
+        },
+        "b": {
+          "enabled": true,
+          "client": {
+            "fps": 47,
+            "peak_ms": 150
+          },
+          "server": {
+            "fps": 58,
+            "peak_ms": 57,
+            "active_bodies": 47,
+            "moving": 47,
+            "parked": 0
+          }
+        }
+      }
+    },
+    {
+      "verified": [
+        {
+          "bends": 0.0,
+          "broken_joints": 41.0,
+          "count": 125.0,
+          "digest": "0ccead5a4afeb16a64b0317fc657750e1d1dd13459d5011bb4f64e4cfefe7b8b",
+          "hits": 1.0,
+          "lost": 5.0,
+          "material": "stone",
+          "moving": 0.0,
+          "name": "Каменная пятиэтажка",
+          "packed": 122.0,
+          "phase": 0.0,
+          "reactivated": 0.0,
+          "removed": 9.0,
+          "revision": 49.0,
+          "site": 3.0
+        },
+        {
+          "bends": 0.0,
+          "broken_joints": 41.0,
+          "count": 125.0,
+          "digest": "0ccead5a4afeb16a64b0317fc657750e1d1dd13459d5011bb4f64e4cfefe7b8b",
+          "hits": 1.0,
+          "lost": 5.0,
+          "material": "stone",
+          "moving": 0.0,
+          "name": "Каменная пятиэтажка",
+          "packed": 122.0,
+          "phase": 0.0,
+          "reactivated": 0.0,
+          "removed": 9.0,
+          "revision": 49.0,
+          "site": 3.0
+        }
+      ]
+    },
+    {
+      "impacts": [
+        {
+          "actor": "a",
+          "at": [
+            32.17328132965831,
+            1.472172681740014,
+            11.633764295443347
+          ],
+          "id": 2.0,
+          "joules": 43008.0,
+          "kind": "impact",
+          "mode": 2.0,
+          "part": 104.0,
+          "server_sent_at_ms": 65149.0,
+          "site": 3.0,
+          "target": "debris",
+          "type": "EARTH_PROBE"
+        },
+        {
+          "actor": "a",
+          "at": [
+            32.17328132965831,
+            1.472172681740014,
+            11.633764295443347
+          ],
+          "id": 2.0,
+          "joules": 43008.0,
+          "kind": "impact",
+          "mode": 2.0,
+          "part": 104.0,
+          "server_sent_at_ms": 65150.0,
+          "site": 3.0,
+          "target": "debris",
+          "type": "EARTH_PROBE"
+        }
+      ]
+    },
+    {
+      "verified": [
+        {
+          "bends": 0.0,
+          "broken_joints": 42.0,
+          "count": 135.0,
+          "digest": "5b085ccf7dad17cf23cf703f30dd4bf367e8d4fa62179862abd878e01e1705d0",
+          "hits": 2.0,
+          "lost": 5.0,
+          "material": "stone",
+          "moving": 0.0,
+          "name": "Каменная пятиэтажка",
+          "packed": 132.0,
+          "phase": 0.0,
+          "reactivated": 0.0,
+          "removed": 9.0,
+          "revision": 90.0,
+          "site": 3.0
+        },
+        {
+          "bends": 0.0,
+          "broken_joints": 42.0,
+          "count": 135.0,
+          "digest": "5b085ccf7dad17cf23cf703f30dd4bf367e8d4fa62179862abd878e01e1705d0",
+          "hits": 2.0,
+          "lost": 5.0,
+          "material": "stone",
+          "moving": 0.0,
+          "name": "Каменная пятиэтажка",
+          "packed": 132.0,
+          "phase": 0.0,
+          "reactivated": 0.0,
+          "removed": 9.0,
+          "revision": 90.0,
+          "site": 3.0
+        }
+      ]
+    },
+    {
+      "impacts": [
+        {
+          "actor": "a",
+          "at": [
+            32.00012642989962,
+            0.6598687524745158,
+            -4.6000000000000005
+          ],
+          "id": 3.0,
+          "joules": 43008.0,
+          "kind": "impact",
+          "mode": 2.0,
+          "part": 0.0,
+          "server_sent_at_ms": 77843.0,
+          "site": 4.0,
+          "target": "house",
+          "type": "EARTH_PROBE"
+        },
+        {
+          "actor": "a",
+          "at": [
+            32.00012642989962,
+            0.6598687524745158,
+            -4.6000000000000005
+          ],
+          "id": 3.0,
+          "joules": 43008.0,
+          "kind": "impact",
+          "mode": 2.0,
+          "part": 0.0,
+          "server_sent_at_ms": 77844.0,
+          "site": 4.0,
+          "target": "house",
+          "type": "EARTH_PROBE"
+        }
+      ]
+    },
+    {
+      "verified": [
+        {
+          "bends": 0.0,
+          "broken_joints": 47.0,
+          "count": 46.0,
+          "digest": "e95cc55a9866e1ad58e2e8f3b3d9cb4137330e645b2e466bc2fe647b7c021ed5",
+          "hits": 1.0,
+          "lost": 5.0,
+          "material": "concrete",
+          "moving": 0.0,
+          "name": "Бетонная пятиэтажка",
+          "packed": 43.0,
+          "phase": 0.0,
+          "reactivated": 0.0,
+          "removed": 9.0,
+          "revision": 40.0,
+          "site": 4.0
+        },
+        {
+          "bends": 0.0,
+          "broken_joints": 47.0,
+          "count": 46.0,
+          "digest": "e95cc55a9866e1ad58e2e8f3b3d9cb4137330e645b2e466bc2fe647b7c021ed5",
+          "hits": 1.0,
+          "lost": 5.0,
+          "material": "concrete",
+          "moving": 0.0,
+          "name": "Бетонная пятиэтажка",
+          "packed": 43.0,
+          "phase": 0.0,
+          "reactivated": 0.0,
+          "removed": 9.0,
+          "revision": 40.0,
+          "site": 4.0
+        }
+      ]
+    },
+    {
+      "impacts": [
+        {
+          "actor": "a",
+          "at": [
+            36.000094210338325,
+            0.6599657425563534,
+            -15.6
+          ],
+          "id": 4.0,
+          "joules": 43008.0,
+          "kind": "impact",
+          "mode": 2.0,
+          "part": 0.0,
+          "server_sent_at_ms": 85172.0,
+          "site": 5.0,
+          "target": "house",
+          "type": "EARTH_PROBE"
+        },
+        {
+          "actor": "a",
+          "at": [
+            36.000094210338325,
+            0.6599657425563534,
+            -15.6
+          ],
+          "id": 4.0,
+          "joules": 43008.0,
+          "kind": "impact",
+          "mode": 2.0,
+          "part": 0.0,
+          "server_sent_at_ms": 85173.0,
+          "site": 5.0,
+          "target": "house",
+          "type": "EARTH_PROBE"
+        }
+      ]
+    },
+    {
+      "impacts": [
+        {
+          "actor": "a",
+          "at": [
+            38.56008409855126,
+            0.6599353624767557,
+            -15.6
+          ],
+          "id": 5.0,
+          "joules": 67600.0,
+          "kind": "impact",
+          "mode": 3.0,
+          "part": 0.0,
+          "server_sent_at_ms": 85990.0,
+          "site": 5.0,
+          "target": "house",
+          "type": "EARTH_PROBE"
+        },
+        {
+          "actor": "a",
+          "at": [
+            38.56008409855126,
+            0.6599353624767557,
+            -15.6
+          ],
+          "id": 5.0,
+          "joules": 67600.0,
+          "kind": "impact",
+          "mode": 3.0,
+          "part": 0.0,
+          "server_sent_at_ms": 85991.0,
+          "site": 5.0,
+          "target": "house",
+          "type": "EARTH_PROBE"
+        }
+      ]
+    },
+    {
+      "impacts": [
+        {
+          "actor": "a",
+          "at": [
+            33.44008509174141,
+            0.6598877885194495,
+            -15.6
+          ],
+          "id": 6.0,
+          "joules": 67600.0,
+          "kind": "impact",
+          "mode": 3.0,
+          "part": 0.0,
+          "server_sent_at_ms": 86890.0,
+          "site": 5.0,
+          "target": "house",
+          "type": "EARTH_PROBE"
+        },
+        {
+          "actor": "a",
+          "at": [
+            33.44008509174141,
+            0.6598877885194495,
+            -15.6
+          ],
+          "id": 6.0,
+          "joules": 67600.0,
+          "kind": "impact",
+          "mode": 3.0,
+          "part": 0.0,
+          "server_sent_at_ms": 86891.0,
+          "site": 5.0,
+          "target": "house",
+          "type": "EARTH_PROBE"
+        }
+      ]
+    },
+    {
+      "impacts": [
+        {
+          "actor": "a",
+          "at": [
+            37.40009106285418,
+            0.6599398206344893,
+            -15.6
+          ],
+          "id": 7.0,
+          "joules": 67600.0,
+          "kind": "impact",
+          "mode": 3.0,
+          "part": 0.0,
+          "server_sent_at_ms": 87777.0,
+          "site": 5.0,
+          "target": "house",
+          "type": "EARTH_PROBE"
+        },
+        {
+          "actor": "a",
+          "at": [
+            37.40009106285418,
+            0.6599398206344893,
+            -15.6
+          ],
+          "id": 7.0,
+          "joules": 67600.0,
+          "kind": "impact",
+          "mode": 3.0,
+          "part": 0.0,
+          "server_sent_at_ms": 87778.0,
+          "site": 5.0,
+          "target": "house",
+          "type": "EARTH_PROBE"
+        }
+      ]
+    },
+    {
+      "impacts": [
+        {
+          "actor": "a",
+          "at": [
+            34.60009160606484,
+            0.6599155112762435,
+            -15.6
+          ],
+          "id": 8.0,
+          "joules": 67600.0,
+          "kind": "impact",
+          "mode": 3.0,
+          "part": 0.0,
+          "server_sent_at_ms": 88627.0,
+          "site": 5.0,
+          "target": "house",
+          "type": "EARTH_PROBE"
+        },
+        {
+          "actor": "a",
+          "at": [
+            34.60009160606484,
+            0.6599155112762435,
+            -15.6
+          ],
+          "id": 8.0,
+          "joules": 67600.0,
+          "kind": "impact",
+          "mode": 3.0,
+          "part": 0.0,
+          "server_sent_at_ms": 88627.0,
+          "site": 5.0,
+          "target": "house",
+          "type": "EARTH_PROBE"
+        }
+      ]
+    },
+    {
+      "impacts": [
+        {
+          "actor": "a",
+          "at": [
+            35.96307825565199,
+            0.6136828945632532,
+            -15.853715003874433
+          ],
+          "id": 9.0,
+          "joules": 67600.0,
+          "kind": "impact",
+          "mode": 3.0,
+          "part": 0.0,
+          "server_sent_at_ms": 89457.0,
+          "site": 5.0,
+          "target": "house",
+          "type": "EARTH_PROBE"
+        },
+        {
+          "actor": "a",
+          "at": [
+            35.96307825565199,
+            0.6136828945632532,
+            -15.853715003874433
+          ],
+          "id": 9.0,
+          "joules": 67600.0,
+          "kind": "impact",
+          "mode": 3.0,
+          "part": 0.0,
+          "server_sent_at_ms": 89458.0,
+          "site": 5.0,
+          "target": "house",
+          "type": "EARTH_PROBE"
+        }
+      ]
+    },
+    {
+      "verified": [
+        {
+          "bends": 35.0,
+          "broken_joints": 3.0,
+          "count": 62.0,
+          "digest": "f0fbb51940b63ced3eda1a8c04b6f0418e4dd95445580ed33ae1bafb23d0d47e",
+          "hits": 6.0,
+          "lost": 5.0,
+          "material": "steel",
+          "moving": 0.0,
+          "name": "Стальная пятиэтажка",
+          "packed": 59.0,
+          "phase": 0.0,
+          "reactivated": 1.0,
+          "removed": 9.0,
+          "revision": 70.0,
+          "site": 5.0
+        },
+        {
+          "bends": 35.0,
+          "broken_joints": 3.0,
+          "count": 62.0,
+          "digest": "f0fbb51940b63ced3eda1a8c04b6f0418e4dd95445580ed33ae1bafb23d0d47e",
+          "hits": 6.0,
+          "lost": 5.0,
+          "material": "steel",
+          "moving": 0.0,
+          "name": "Стальная пятиэтажка",
+          "packed": 59.0,
+          "phase": 0.0,
+          "reactivated": 1.0,
+          "removed": 9.0,
+          "revision": 70.0,
+          "site": 5.0
+        }
+      ]
+    },
+    {
+      "stage": "settled",
+      "meters": {
+        "a": {
+          "enabled": true,
+          "client": {
+            "fps": 60,
+            "peak_ms": 21
+          },
+          "server": {
+            "fps": 60,
+            "peak_ms": 24,
+            "active_bodies": 0,
+            "moving": 0,
+            "parked": 234
+          }
+        },
+        "b": {
+          "enabled": true,
+          "client": {
+            "fps": 60,
+            "peak_ms": 20
+          },
+          "server": {
+            "fps": 60,
+            "peak_ms": 24,
+            "active_bodies": 0,
+            "moving": 0,
+            "parked": 234
+          }
+        }
+      }
+    }
+  ]
+}

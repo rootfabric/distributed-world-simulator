@@ -1,0 +1,176 @@
+{
+  "head": "89f5a0ae7e3936b262b9f7910f8f4043bc18d7af",
+  "passed": true,
+  "run": "earth-pair-ff1fb6d7d2",
+  "runtime_errors": 0,
+  "logs_checked": [
+    "a/runtime.log",
+    "b/runtime.log",
+    "server/runtime.log",
+    "spatial/A-1.log",
+    "spatial/B-1.log"
+  ],
+  "events": {
+    "ready": 1,
+    "outpost_bind": 3,
+    "presence": 53,
+    "movement": 42,
+    "region_item": 7,
+    "outpost_commit": 7
+  },
+  "checkpoints": [
+    {
+      "stage": "spawn",
+      "states": {
+        "a": {
+          "region_id": "region/user1/a",
+          "seam_crossings": 0,
+          "seam_roundtrips": 0,
+          "item_graph_checksum": "1af2611273fcde415d27328dd618ef1c7ef113638957d22391d58ecede3dc3ea"
+        },
+        "b": {
+          "region_id": "region/user1/a",
+          "seam_crossings": 0,
+          "seam_roundtrips": 0,
+          "item_graph_checksum": "1af2611273fcde415d27328dd618ef1c7ef113638957d22391d58ecede3dc3ea"
+        }
+      }
+    },
+    {
+      "stage": "apart",
+      "states": {
+        "a": {
+          "region_id": "region/user1/b",
+          "seam_crossings": 1,
+          "seam_roundtrips": 0,
+          "item_graph_checksum": "7e6afdf04f9c49270e22d132142102b495005eeefa910acb2147add90de839b2"
+        },
+        "b": {
+          "region_id": "region/user1/a",
+          "seam_crossings": 0,
+          "seam_roundtrips": 0,
+          "item_graph_checksum": "7e6afdf04f9c49270e22d132142102b495005eeefa910acb2147add90de839b2"
+        }
+      }
+    },
+    {
+      "stage": "outside",
+      "states": {
+        "a": {
+          "region_id": "region/user1/b",
+          "seam_crossings": 1,
+          "seam_roundtrips": 0,
+          "item_graph_checksum": "eba33203fec205f6abdcf5e05b6187e3ffbf0c4301cacce03a876010ec8571fe"
+        },
+        "b": {
+          "region_id": "region/user1/b",
+          "seam_crossings": 1,
+          "seam_roundtrips": 0,
+          "item_graph_checksum": "eba33203fec205f6abdcf5e05b6187e3ffbf0c4301cacce03a876010ec8571fe"
+        }
+      }
+    },
+    {
+      "stage": "return",
+      "states": {
+        "a": {
+          "region_id": "region/user1/b",
+          "seam_crossings": 1,
+          "seam_roundtrips": 0,
+          "item_graph_checksum": "8d1af7d1b035337ae05fa7d6b52d2c326f74f2220904441663c500aea45fb988"
+        },
+        "b": {
+          "region_id": "region/user1/a",
+          "seam_crossings": 2,
+          "seam_roundtrips": 1,
+          "item_graph_checksum": "8d1af7d1b035337ae05fa7d6b52d2c326f74f2220904441663c500aea45fb988"
+        }
+      }
+    },
+    {
+      "stage": "inside",
+      "states": {
+        "a": {
+          "region_id": "region/user1/a",
+          "seam_crossings": 2,
+          "seam_roundtrips": 1,
+          "item_graph_checksum": "8d1af7d1b035337ae05fa7d6b52d2c326f74f2220904441663c500aea45fb988"
+        },
+        "b": {
+          "region_id": "region/user1/a",
+          "seam_crossings": 2,
+          "seam_roundtrips": 1,
+          "item_graph_checksum": "8d1af7d1b035337ae05fa7d6b52d2c326f74f2220904441663c500aea45fb988"
+        }
+      }
+    },
+    {
+      "stage": "opposite",
+      "states": {
+        "a": {
+          "region_id": "region/user1/a",
+          "seam_crossings": 4,
+          "seam_roundtrips": 2,
+          "item_graph_checksum": "8d1af7d1b035337ae05fa7d6b52d2c326f74f2220904441663c500aea45fb988"
+        },
+        "b": {
+          "region_id": "region/user1/b",
+          "seam_crossings": 3,
+          "seam_roundtrips": 1,
+          "item_graph_checksum": "8d1af7d1b035337ae05fa7d6b52d2c326f74f2220904441663c500aea45fb988"
+        }
+      }
+    },
+    {
+      "stage": "straddling",
+      "states": {
+        "a": {
+          "region_id": "region/user1/a",
+          "seam_crossings": 4,
+          "seam_roundtrips": 2,
+          "item_graph_checksum": "8d1af7d1b035337ae05fa7d6b52d2c326f74f2220904441663c500aea45fb988"
+        },
+        "b": {
+          "region_id": "region/user1/b",
+          "seam_crossings": 3,
+          "seam_roundtrips": 1,
+          "item_graph_checksum": "8d1af7d1b035337ae05fa7d6b52d2c326f74f2220904441663c500aea45fb988"
+        }
+      }
+    },
+    {
+      "stage": "finish",
+      "states": {
+        "a": {
+          "region_id": "region/user1/a",
+          "seam_crossings": 4,
+          "seam_roundtrips": 2,
+          "item_graph_checksum": "1199cb11393e07d9f7cab466ec4c29bff9aeaafcfe071b3936605e96e0c6fb45"
+        },
+        "b": {
+          "region_id": "region/user1/a",
+          "seam_crossings": 4,
+          "seam_roundtrips": 2,
+          "item_graph_checksum": "1199cb11393e07d9f7cab466ec4c29bff9aeaafcfe071b3936605e96e0c6fb45"
+        }
+      }
+    },
+    {
+      "stage": "repeated",
+      "states": {
+        "a": {
+          "region_id": "region/user1/a",
+          "seam_crossings": 20,
+          "seam_roundtrips": 10,
+          "item_graph_checksum": "1199cb11393e07d9f7cab466ec4c29bff9aeaafcfe071b3936605e96e0c6fb45"
+        },
+        "b": {
+          "region_id": "region/user1/a",
+          "seam_crossings": 20,
+          "seam_roundtrips": 10,
+          "item_graph_checksum": "1199cb11393e07d9f7cab466ec4c29bff9aeaafcfe071b3936605e96e0c6fb45"
+        }
+      }
+    }
+  ]
+}

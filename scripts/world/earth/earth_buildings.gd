@@ -6,7 +6,9 @@ const MeshBatch = preload("res://scripts/research/fabric_planet/house_mesh.gd")
 const Home = preload("res://scripts/world/earth/earth_fabric_house.gd")
 const Movement = preload("res://scripts/runtime/networked_gameplay/services/player_movement_service.gd")
 const SITES := [Vector3(-6.6, 0, -10), Vector3(6.6, 0, -12), Vector3(18, 0, -18)]
-const TITLES := ["Кирпичный дом", "Бетонный дом", "Башня"]
+const TITLES := ["Кирпичный дом", "Бетонный дом", "Башня", "Каменная пятиэтажка", "Бетонная пятиэтажка", "Стальная пятиэтажка"]
+const Row = preload("earth_tower_row.gd")
+var towers := Row.new()
 const REACH := 3.3
 const INTERVAL_MS := 580
 const STRIDE := 18
@@ -35,6 +37,7 @@ func setup(authority: bool) -> void:
 	if authority:
 		_ground = Ground.new()
 		add_child(_ground)
+		_ground.set_meta("ground",true)
 		_ground.setup()
 	for index in SITES.size():
 		var plan := Plan.new(index)
@@ -58,6 +61,12 @@ func setup(authority: bool) -> void:
 				model.restore()
 			views.append(model)
 		update_walls(index, hp)
+	for i in Row.SITES.size():
+		reports.append({})
+	add_child(towers)
+	towers.setup(authority)
+	if authority:
+		towers.flush()
 	_active = true
 
 
@@ -85,6 +94,7 @@ func reset_range(scope: String) -> bool:
 	if probes != null:
 		probes.active.clear()
 	if rebuild:
+		towers.rebuild()
 		for i in houses.size():
 			houses[i].free()
 			houses[i] = _new_house(i)
@@ -93,9 +103,11 @@ func reset_range(scope: String) -> bool:
 		# explicitly chose to leave the excavation in place.
 		_rebuild_ground({})
 	else:
+		towers.lift_buried(previous)
 		for i in houses.size():
 			if houses[i].lift_buried_debris(previous):
 				_activate(i)
+	towers.flush()
 	for i in houses.size():
 		_publish(i)
 	if objects != null:
@@ -115,6 +127,7 @@ func enable_objects() -> void:
 	objects = preload("res://scripts/world/earth/earth_fabric_space.gd").new()
 	add_child(objects)
 	objects.setup(_soil,_ground)
+	towers.watch_items(objects)
 	objects.support_removed.connect(_wake_debris)
 	for home: Home in houses:
 		objects.watch_supports(home.pile)
@@ -124,6 +137,7 @@ func enable_objects() -> void:
 func add_focus(points: Array) -> void:
 	# Keep support data loaded even when the player leaves a falling section.
 	points.append_array(SITES)
+	points.append_array(Row.SITES)
 	var chunks := {}
 	for home: Home in houses:
 		for group in home.moving:
@@ -156,6 +170,7 @@ func _bearing(at: Transform3D, dims: Vector3) -> bool:
 
 func _rebuild_ground(updated: Dictionary) -> void:
 	_ground.rebuild(updated,_soil.tiles)
+	towers.foundations()
 	for i in houses.size():
 		var home: Home = houses[i]
 		var plan: Plan = plans[i]
@@ -185,6 +200,7 @@ func _activate(i: int) -> void:
 
 
 func _wake_debris(center: Vector3, radius: float) -> void:
+	towers.disturb(center,radius)
 	# Only new edits wake piles. Streaming a previously visited page is
 	# not a second impact. Recheck the load graph if a pile was a prop.
 	for i in houses.size():
@@ -289,12 +305,18 @@ func strike(actor: String, row: Dictionary, pitch: float, serial: int) -> Dictio
 		_dirty[i] = true
 		print("[earth_house] ", JSON.stringify(swing))
 		break
+	if swing.site<0:
+		var contact := towers.intersect(eye,eye-look.z*REACH)
+		if not contact.is_empty() and (_soil==null or not _soil.trace(eye,-look.z,eye.distance_to(contact.at)).is_finite()):
+			swing.site = towers.impact(contact,-look.z,Row.TOOL_J)
+			swing["target"] = contact.key
 	return swing
 
 
 func _physics_process(delta: float) -> void:
 	if probes != null:
 		probes.step(self,delta)
+	towers.step(delta)
 	_clock += 1
 	for i in houses.size():
 		var home: Home = houses[i]
@@ -329,7 +351,11 @@ func _publish(i: int) -> void:
 
 
 func join_frames() -> Array:
-	return _frames.filter(func(packet): return not packet.is_empty())
+	var result := _frames.filter(func(packet): return not packet.is_empty())
+	for frame in towers.frames:
+		if frame.stream.revision>0:
+			result.append(frame.stream.snapshot())
+	return result
 
 
 # Full frames per active house, centimetres and 1/10000 radians. A final
@@ -359,6 +385,10 @@ func pack_state(index: int, state: Dictionary) -> Dictionary:
 func receive(packet: Dictionary) -> void:
 	var stats: Dictionary = packet.stats.duplicate()
 	var index := int(stats.site)
+	if index>=Row.FIRST and index<reports.size():
+		if towers.frames[index-Row.FIRST].receive(packet):
+			reports[index] = stats
+		return
 	if index < 0 or index >= views.size():
 		return
 	var n: int = plans[index].count
