@@ -1,0 +1,166 @@
+{
+  "head": "d3308bb8a591411b7ec1a3fbf65f041be222cbfa",
+  "runs": [
+    {
+      "file": "scale1.txt",
+      "exit": 0,
+      "command": "GODOT_BIN --headless --fixed-fps 60 --path . --quit-after 50000 --log-file artifacts/sedan/scale1.log --script res://tests/research/fabric_planet/sedan_scale_test.gd",
+      "BREAKPOINT_RUNTIME_DISABLED": 1
+    },
+    {
+      "file": "crash1.txt",
+      "exit": 0,
+      "command": "GODOT_BIN --headless --fixed-fps 60 --path . --quit-after 50000 --log-file artifacts/sedan/crash1.log --script res://tests/research/fabric_planet/sedan_crash_test.gd",
+      "BREAKPOINT_RUNTIME_DISABLED": 1
+    },
+    {
+      "file": "scale2.txt",
+      "exit": 0,
+      "command": "GODOT_BIN --headless --fixed-fps 60 --path . --quit-after 50000 --log-file artifacts/sedan/scale2.log --script res://tests/research/fabric_planet/sedan_scale_test.gd",
+      "BREAKPOINT_RUNTIME_DISABLED": 1
+    },
+    {
+      "file": "crash2.txt",
+      "exit": 0,
+      "command": "GODOT_BIN --headless --fixed-fps 60 --path . --quit-after 50000 --log-file artifacts/sedan/crash2.log --script res://tests/research/fabric_planet/sedan_crash_test.gd",
+      "BREAKPOINT_RUNTIME_DISABLED": 1
+    },
+    {
+      "file": "scale3.txt",
+      "exit": 0,
+      "command": "GODOT_BIN --headless --fixed-fps 60 --path . --quit-after 50000 --log-file artifacts/sedan/scale3.log --script res://tests/research/fabric_planet/sedan_scale_test.gd",
+      "BREAKPOINT_RUNTIME_DISABLED": 1
+    },
+    {
+      "file": "crash3.txt",
+      "exit": 0,
+      "command": "GODOT_BIN --headless --fixed-fps 60 --path . --quit-after 50000 --log-file artifacts/sedan/crash3.log --script res://tests/research/fabric_planet/sedan_crash_test.gd",
+      "BREAKPOINT_RUNTIME_DISABLED": 1
+    },
+    {
+      "file": "sedan_section.txt",
+      "exit": 0,
+      "command": "GODOT_BIN --headless --fixed-fps 60 --path . --quit-after 50000 --log-file artifacts/sedan/sedan_section.log --script res://tests/research/fabric_planet/sedan_section_test.gd",
+      "BREAKPOINT_RUNTIME_DISABLED": 1
+    },
+    {
+      "file": "sedan_build.txt",
+      "exit": 0,
+      "command": "GODOT_BIN --headless --fixed-fps 60 --path . --quit-after 50000 --log-file artifacts/sedan/sedan_build.log --script res://tests/research/fabric_planet/sedan_build_test.gd",
+      "BREAKPOINT_RUNTIME_DISABLED": 1
+    },
+    {
+      "file": "sedan_body.txt",
+      "exit": 0,
+      "command": "GODOT_BIN --headless --fixed-fps 60 --path . --quit-after 50000 --log-file artifacts/sedan/sedan_body.log --script res://tests/research/fabric_planet/sedan_body_test.gd",
+      "BREAKPOINT_RUNTIME_DISABLED": 1
+    },
+    {
+      "file": "sedan_drive.txt",
+      "exit": 0,
+      "command": "GODOT_BIN --headless --fixed-fps 60 --path . --quit-after 50000 --log-file artifacts/sedan/sedan_drive.log --script res://tests/research/fabric_planet/sedan_drive_test.gd",
+      "BREAKPOINT_RUNTIME_DISABLED": 1
+    },
+    {
+      "file": "restore.txt",
+      "exit": 0,
+      "command": "GODOT_BIN --headless --fixed-fps 60 --path . --quit-after 50000 --log-file artifacts/sedan/restore.log --script res://tests/research/fabric_planet/sedan_drive_test.gd -- --restore",
+      "BREAKPOINT_RUNTIME_DISABLED": 1
+    },
+    {
+      "file": "door.txt",
+      "exit": 0,
+      "command": "GODOT_BIN --headless --fixed-fps 60 --path . --quit-after 50000 --log-file artifacts/sedan/door.log --script res://tests/research/fabric_planet/door_test.gd",
+      "BREAKPOINT_RUNTIME_DISABLED": 1
+    },
+    {
+      "file": "ev.txt",
+      "exit": 0,
+      "command": "GODOT_BIN --headless --fixed-fps 60 --path . --quit-after 50000 --log-file artifacts/sedan/ev.log --script res://tests/research/fabric_planet/ev_test.gd",
+      "BREAKPOINT_RUNTIME_DISABLED": 1
+    },
+    {
+      "file": "ev_contact.txt",
+      "exit": 0,
+      "command": "GODOT_BIN --headless --fixed-fps 60 --path . --quit-after 50000 --log-file artifacts/sedan/ev_contact.log --script res://tests/research/fabric_planet/ev_contact_test.gd",
+      "BREAKPOINT_RUNTIME_DISABLED": 1
+    },
+    {
+      "file": "shell.txt",
+      "exit": 0,
+      "command": "GODOT_BIN --headless --fixed-fps 60 --path . --quit-after 50000 --log-file artifacts/sedan/shell.log --script res://tests/research/fabric_planet/shell_test.gd",
+      "BREAKPOINT_RUNTIME_DISABLED": 1
+    },
+    {
+      "file": "salvo.txt",
+      "exit": 0,
+      "command": "GODOT_BIN --headless --fixed-fps 60 --path . --quit-after 50000 --log-file artifacts/sedan/salvo.log --script res://tests/research/fabric_planet/salvo_test.gd",
+      "BREAKPOINT_RUNTIME_DISABLED": 1
+    },
+    {
+      "file": "sheet.txt",
+      "exit": 0,
+      "command": "GODOT_BIN --headless --fixed-fps 60 --path . --quit-after 50000 --log-file artifacts/sedan/sheet.log --script res://tests/research/fabric_planet/sheet_test.gd",
+      "BREAKPOINT_RUNTIME_DISABLED": 1
+    },
+    {
+      "file": "fracture.txt",
+      "exit": 0,
+      "command": "GODOT_BIN --headless --fixed-fps 60 --path . --quit-after 50000 --log-file artifacts/sedan/fracture.log --script res://tests/research/fabric_planet/fracture_test.gd",
+      "BREAKPOINT_RUNTIME_DISABLED": 1
+    },
+    {
+      "file": "crash_layers.txt",
+      "exit": 0,
+      "command": "GODOT_BIN --headless --fixed-fps 60 --path . --quit-after 50000 --log-file artifacts/sedan/crash_layers.log --script res://tests/research/fabric_planet/crash_layers_test.gd",
+      "BREAKPOINT_RUNTIME_DISABLED": 1
+    },
+    {
+      "file": "workshop.txt",
+      "exit": 0,
+      "command": "GODOT_BIN --headless --fixed-fps 60 --path . --quit-after 50000 --log-file artifacts/sedan/workshop.log --script res://tests/research/fabric_planet/workshop_test.gd",
+      "BREAKPOINT_RUNTIME_DISABLED": 1
+    },
+    {
+      "file": "mcp.txt",
+      "exit": 0,
+      "command": "node artifacts/sedan/mcp.cjs",
+      "port": 9540
+    }
+  ],
+  "sha256": {
+    "scale1.txt": "fa3544ddaf59e1a50da7b905ca516e41777d647ce350d09128eed3d7ba479c03",
+    "crash1.txt": "d91f45fdbe1b5405e5c6e905c8e22f4c63b11bcf6dea047b5cbf70af07d193bb",
+    "scale2.txt": "7c856c18ed88a4b7e52b23ad1b42f9ad6dba8d1957df27f99e7bfaed038b6696",
+    "crash2.txt": "523d011c6e382622a8384505d08faf9a1c5af9982209d1019d105d7c247076b7",
+    "scale3.txt": "fe397e82676002a1a7660a2852abdac5928d3d305030570ca66a5583e8e38e71",
+    "crash3.txt": "d8b30371e431a3ca18012a04527f5048ccf660337ac16a013ffe588fe52b2650",
+    "sedan_section.txt": "98c451596db052897f5167b17f9e8a00d8c0daa30510a994e3b22d1daeb1574c",
+    "sedan_build.txt": "06e411e0650072f5fdb296521b4a197ce4beb3095950b6e1527b777af8cc34e0",
+    "sedan_body.txt": "9453d79e2128e186effca1377c16b2bf7044072c2a3c94d988ccf2c8ae67057f",
+    "sedan_drive.txt": "cba1118d1436bb15fd26fb639ea8c380fe03301489056f52a8af4a8e226bc13a",
+    "restore.txt": "b5c1a3a566a58fa34c8d5d1a54ee5667b8a299395ee929aa75681f0714dc7749",
+    "door.txt": "076bbd8117ffdf5b78ef2c3fe44f925239f6497a58873e147ccdbfb74dd0a689",
+    "ev.txt": "e8b16e87368dc290811eb906753546eef0da08a30b4cd851c7c36655cffe38e1",
+    "ev_contact.txt": "424dd4f1941ffe0a5c15ecef912dcf019a4f80535baec84b35fafc31b24da95c",
+    "shell.txt": "e489e6dbb37dddb9b7a0c7210e0a5a55096764a822043db2c9ff48fdd1a25518",
+    "salvo.txt": "a76b56e4a629920df4c1cdebfbcf38f936c7b4ccf01b6be02c1652ea18021cd2",
+    "sheet.txt": "c68b8fe99a439dbcee2ff16553e911619c06a1286c8c7e5cada484365adb668b",
+    "fracture.txt": "2419e2546a094ec50f36acd361e245880617f2e5734d02670a113689bea88cfd",
+    "crash_layers.txt": "5f4105d6a877b7806ffcff71b98dd08ce5ca324d1f7784faaf1482bb623e6d57",
+    "workshop.txt": "6dc86fb5070e660579c7e0f9a531c83c21afd4b1080474a381069e959b84f2ad",
+    "mcp.txt": "c2c814e08cabbc20d254a56db5be04dff032403d56f08d532ca3cb48c7edd404",
+    "mcp.cjs": "aabbb7ad3692f17e82c16d1cd7ce595d5c2c718a356dc31edc0031c2b2971223",
+    "start.png": "e619c89ad62be0b1e70cf04065433061eaa25f86cba9357976ecb8b20d0e8409",
+    "large.png": "5972e838a3c267310392be1fd69fc3f98d045bb7197ca229fd3309c243db5d8c",
+    "heat.png": "90385bf112eab751070a371c5ab25fa29a3ff49322e596fabf51b690f8cc80a5",
+    "open.png": "2205ad2bfc107d18593ea03524447f7434f12b48f87525bbd9072306e34a8c2a",
+    "dent.png": "aea20dc1765efcfcaaba998be14edfc113ccfe93f05bb7d44e13e417aa3d1985",
+    "drive.png": "f08f23b27fbb0944ddc9e8ffbc75a1d8dba6dc787b61006627433889774f1d65",
+    "cut.png": "06b03e0399bc3f34b6d8f0515fee20bc417712ed5696e07cc3009b1234bd0b23",
+    "repair.png": "aa7436defd78b1ce6b20f1cbb9c5fce3568fe2f9e0419723ff207dce7958c1d9",
+    "before.png": "4cc6576a8e62767be436471b71d0fb2e79d5676e79c96618086c328866510fbc",
+    "crash.png": "01c239525b75d4dbf9de3c477378d0e900612b33fb95ffd7fa70d46344eb5b7f",
+    "after.png": "3cf2c8c103c4572f7dce9583f73e8be7647ecf75b3374cf6283aa78e8a87fa88"
+  }
+}

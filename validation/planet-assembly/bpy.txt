@@ -1,0 +1,9 @@
+00:01.594  blend            | Read blend: "C:\distributed-world-simulator\worktrees\codex-fabric-blender-r1\tools\research\fabric_blender\Guard.blend"
+Guard round trip OK
+Detached anchor rejected FABRIC bolt → Bridge: gap 3950.0 mm > 12 mm
+Info: FABRIC bolt
+Operators, object references, volume, scale and gauge OK
+Open solid rejected B — solid must be closed with consistent winding
+Blender 5.3.1 (hash 6dba84d904e6 built 2026-12-08 02:50:58)
+
+Blender quit

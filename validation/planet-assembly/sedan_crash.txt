@@ -1,0 +1,7 @@
+Godot Engine v4.7.1.stable.double.custom_build.a13da4feb (2026-07-13 21:00:28 UTC) - https://godotengine.org
+
+crash v=7 actual=6.12963269021805 lost_j=20760.8721496668 work=12726.4146277457 ticks=8 first_us=7038 worst_job_us=7038 frame_peak_us=10924 broken=3 bodies=4 mass=1105.1149567495 parts=["front_bar", "front_face", "front_cover", "wing_front_l", "front", "front_glass", "wheel_front_l", "motor_front_l"]
+crash v=16 actual=14.0013484333129 lost_j=108322.125549683 work=66401.4629619555 ticks=8 first_us=8134 worst_job_us=8134 frame_peak_us=11952 broken=10 bodies=9 mass=1105.1149567495 parts=["front_bar", "front_face", "front_cover", "wing_front_l", "front", "front_glass", "wheel_front_l", "motor_front_l"]
+crash v=26 actual=22.8282578986241 lost_j=287953.821819699 work=176515.692775475 ticks=8 first_us=4279 worst_job_us=5371 frame_peak_us=9801 broken=12 bodies=11 mass=1105.1149567495 parts=["front_bar", "front_face", "front_cover", "wing_front_l", "front", "front_glass", "wheel_front_l", "motor_front_l"]
+crash v=-16 actual=11.4564311326716 lost_j=72442.8363503968 work=33396.1475575329 ticks=7 first_us=9238 worst_job_us=9238 frame_peak_us=14414 broken=8 bodies=6 mass=1105.1149567495 parts=["door1_-1", "sill1", "post1_-1", "wheel_rear_r", "wing_rear_r", "battery", "wire"]
+SEDAN_CRASH errors=0

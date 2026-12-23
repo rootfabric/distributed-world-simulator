@@ -1,0 +1,24 @@
+{
+  version: '4.7.1.stable.double.custom_build.a13da4feb',
+  raw: {
+    code: 0,
+    stdout: '4.7.1.stable.double.custom_build.a13da4feb\r\n',
+    stderr: '',
+    timedOut: false
+  }
+}
+managed godot-1
+{"busy":false,"level":3,"misses":0,"samples":[{"bakes":1,"dent":0,"hits":0,"missing":0,"sag":0,"state":"Целая"},{"bakes":1,"dent":0,"hits":0,"missing":0,"sag":0,"state":"Целая"},{"bakes":1,"dent":0,"hits":0,"missing":0,"sag":0,"state":"Целая"}]}
+{"busy":false,"level":0,"misses":0,"samples":[{"bakes":38,"dent":0.00198192736301172,"hits":1,"missing":0,"sag":0,"state":"Трещины"},{"bakes":32,"dent":0,"hits":1,"missing":0,"sag":0,"state":"Упругость"},{"bakes":32,"dent":0,"hits":1,"missing":0,"sag":0,"state":"Упругость"}]}
+{"busy":false,"level":1,"misses":0,"samples":[{"bakes":42,"dent":0.026341012760552,"hits":1,"missing":0,"sag":0,"state":"Трещины"},{"bakes":42,"dent":0.00989040660736976,"hits":1,"missing":0,"sag":0,"state":"Вмятина"},{"bakes":42,"dent":0.00126011361680151,"hits":1,"missing":0,"sag":0,"state":"Вмятина"}]}
+{"busy":false,"level":2,"misses":0,"samples":[{"bakes":42,"dent":0.0398738379814078,"hits":1,"missing":4,"sag":0,"state":"Излом"},{"bakes":42,"dent":0.0396712198221093,"hits":1,"missing":0,"sag":0.172762958158779,"state":"Изгиб"},{"bakes":44,"dent":0.0167533138233775,"hits":1,"missing":0,"sag":0,"state":"Вмятина"}]}
+{"busy":false,"level":3,"misses":0,"samples":[{"bakes":42,"dent":0.0398738379814078,"hits":1,"missing":6,"sag":0,"state":"Излом"},{"bakes":42,"dent":0.0843424396442185,"hits":1,"missing":0,"sag":0.319727579343985,"state":"Изгиб"},{"bakes":44,"dent":0.0399931141332415,"hits":1,"missing":0,"sag":0.125482805276448,"state":"Изгиб"}]}
+{"busy":false,"level":4,"misses":0,"samples":[{"bakes":42,"dent":0.05,"hits":1,"missing":6,"sag":0,"state":"Излом"},{"bakes":42,"dent":0.114123252858958,"hits":1,"missing":2,"sag":0.397974537037037,"state":"Разрыв"},{"bakes":44,"dent":0.0761439146152522,"hits":1,"missing":0,"sag":0.215336560845595,"state":"Изгиб"}]}
+{"busy":false,"level":5,"misses":0,"samples":[{"bakes":42,"dent":0,"hits":1,"missing":8,"sag":0,"state":"Излом"},{"bakes":42,"dent":0.12,"hits":1,"missing":4,"sag":0.39212962962963,"state":"Разрыв"},{"bakes":44,"dent":0.101965914959546,"hits":1,"missing":2,"sag":0.287536603009259,"state":"Разрыв"}]}
+{"busy":false,"level":3,"misses":0,"samples":[{"bakes":1,"dent":0,"hits":0,"missing":0,"sag":0,"state":"Целая"},{"bakes":42,"dent":0.0800304260641676,"hits":1,"missing":0,"sag":0.210349228734656,"state":"Изгиб"},{"bakes":1,"dent":0,"hits":0,"missing":0,"sag":0,"state":"Целая"}]}
+{"busy":false,"level":3,"misses":0,"samples":[{"bakes":42,"dent":0.0477115992551534,"hits":1,"missing":6,"sag":0,"state":"Излом"},{"bakes":83,"dent":0.13,"hits":2,"missing":2,"sag":0.420698457469313,"state":"Разрыв"},{"bakes":42,"dent":0.037749827853331,"hits":1,"missing":0,"sag":0.0617146246012852,"state":"Изгиб"}]}
+{"busy":false,"level":2,"misses":0,"samples":[{"bakes":42,"dent":0.0398738379814078,"hits":1,"missing":4,"sag":0,"state":"Излом"},{"bakes":42,"dent":0.0396712198221093,"hits":1,"missing":0,"sag":0.172762958158779,"state":"Изгиб"},{"bakes":44,"dent":0.0167533138233775,"hits":1,"missing":0,"sag":0,"state":"Вмятина"}]}
+{"busy":false,"level":2,"misses":1,"samples":[{"bakes":42,"dent":0.0398738379814078,"hits":1,"missing":4,"sag":0,"state":"Излом"},{"bakes":83,"dent":0.0793424396442185,"hits":2,"missing":0,"sag":0.345525916317558,"state":"Изгиб"},{"bakes":87,"dent":0.033506627646755,"hits":2,"missing":0,"sag":0,"state":"Вмятина"}]}
+{"busy":false,"level":2,"misses":2,"samples":[{"bakes":42,"dent":0.0398738379814078,"hits":1,"missing":4,"sag":0,"state":"Излом"},{"bakes":124,"dent":0.119013659466328,"hits":3,"missing":0,"sag":0.518288874476337,"state":"Изгиб"},{"bakes":130,"dent":0.0502599414701325,"hits":3,"missing":0,"sag":0,"state":"Вмятина"}]}
+INPUT_DONE
+errors []
