@@ -42,6 +42,37 @@ var _outpost = null
 var _spatial_link = null
 var _earth_houses = null
 var _earth_soil = null
+var _hill := preload("res://scripts/world/earth/hill/hill_session.gd").new()
+
+
+func _hill_broadcast(frames: Array) -> void:
+	for packet in frames:
+		for peer in _peer_to_player:
+			_send_dig(peer,packet)
+
+
+func _hill_players() -> Array:
+	var players := []
+	for player in _peer_to_player.values():
+		var current: Dictionary = _service.get_player(player)
+		if current.has("position"):
+			var p: Dictionary = current.position
+			players.append(_earth_soil.map.point(p.x,p.y,p.z))
+	return players
+
+
+func _hill_action(actor: String, peer: String, row: Dictionary, pitch: float, serial: int, tool: String) -> bool:
+	var result := _hill.act(_earth_soil,actor,row,pitch,serial,tool,_hill_players())
+	if result.is_empty():
+		return false
+	if result.has("reject"):
+		_send(peer,"EARTH_DIG_MISS",{"reject":"HILL","notice":result.reject})
+		return true
+	print("[hill] ",result)
+	_hill_broadcast(_hill.frames())
+	return true
+
+
 var _earth_reset := preload("res://scripts/world/earth/earth_reset.gd").new()
 
 
@@ -125,6 +156,11 @@ func _request_reset(peer: String, session: String, payload: Dictionary) -> void:
 	if error.is_empty():
 		if _fatal_persistence_failure or not _service.product_mutation_allowed(actor) or not _p1b_item_pending.is_empty() or not _outpost.pending.is_empty():
 			error = "BUSY"
+		elif String(payload.scope).begins_with("hill"):
+			if not _hill.reset(_earth_soil,payload.scope,_hill_players()):
+				error = "OCCUPIED" if _hill.occupied else "STORE"
+			else:
+				_hill_broadcast(_hill.frames())
 		elif not _earth_houses.reset_range(payload.scope):
 			error = "STORE"
 	if not error.is_empty():
@@ -133,7 +169,8 @@ func _request_reset(peer: String, session: String, payload: Dictionary) -> void:
 	# Ordered after the new house frames and every previous cut. Any new
 	# dig is delivered after this barrier, starting again with revision one.
 	for other in _peer_to_player:
-		_spatial_link.reset_actors[_peer_to_player[other]] = payload.scope
+		if not String(payload.scope).begins_with("hill"):
+			_spatial_link.reset_actors[_peer_to_player[other]] = payload.scope
 		_reset_result(other,{"scope":payload.scope,"serial":payload.serial})
 	print("[earth_reset] ",actor," ",payload.scope," ",payload.serial)
 
@@ -231,11 +268,13 @@ func _earth_strike(peer: String, session: String, payload: Dictionary) -> void:
 		return
 	if actor == _earth_houses.probes.ADMIN and _earth_houses.probes.mode >= 0:
 		return
-	if tool == "shovel":
-		if hands == ["item/grip/shovel/1"]:
+	if tool in ["shovel","fill","ram"]:
+		if hands == ["item/grip/shovel/1"] and not _hill_action(actor,peer,row,pitch,int(serial),tool) and tool == "shovel":
 			_dig(actor, peer, row, pitch, int(serial))
 		return
 	if tool != "pickaxe" or not _service.get_canonical_item_graph_port().earth_pick_selected(actor) or _service.get_product_seam_state(actor).region_id != "region/user1/a":
+		return
+	if _hill_action(actor,peer,row,pitch,int(serial),tool):
 		return
 	var event: Dictionary = _earth_houses.strike(actor, row, pitch, int(serial))
 	if not event.is_empty():
@@ -274,6 +313,9 @@ func setup(config: Dictionary) -> Dictionary:
 			_earth_houses.Movement.earth_floor = _earth_soil
 			_earth_houses.bind_terrain(_earth_soil)
 			_earth_houses.enable_objects()
+			if not _hill.setup(_earth_soil,_earth_houses.objects,path):
+				stop()
+				return _failure("EARTH_HILL_STORE_INVALID")
 			_spatial_link.teleport.objects = _earth_houses.objects
 			_earth_houses.probes.event.connect(_broadcast_probe)
 			_earth_houses.objects.changed.connect(_broadcast_objects)
@@ -301,6 +343,8 @@ func _run_fixed_tick(server_tick: int) -> void:
 			var owner: Dictionary = _service.get_player(probes.ADMIN)
 			if not owner.get("connected",false) or owner.get("transport_session_id") != probes.session or not graph.earth_hand_ids(probes.ADMIN).is_empty():
 				probes.stow()
+	if server_tick % 4 == 0 and _earth_houses != null:
+		_hill_broadcast(_hill.motion())
 	if server_tick % 6 == 0 and not _spatial_link.failed:
 		_send_spatial_frame(server_tick)
 	if _spatial_link.failed:
@@ -555,6 +599,9 @@ func _publish_join_replica_extensions(peer_id: String) -> void:
 			_send_house_frame(peer_id, frame)
 		for packet in _earth_soil.join_frames():
 			_send_dig(peer_id, packet)
+		if _hill.h.revision > 0:
+			for packet in _hill.frames():
+				_send_dig(peer_id,packet)
 
 
 func _reject_construction_id_collision(peer_id: String, operation_id: String, kind: String) -> bool:

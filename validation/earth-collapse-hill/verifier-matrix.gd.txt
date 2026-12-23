@@ -1,0 +1,31 @@
+extends SceneTree
+const Soil = preload("res://scripts/world/earth/earth_excavation.gd")
+const Session = preload("res://scripts/world/earth/hill/hill_session.gd")
+func _initialize():
+	var soil = Soil.new()
+	var s = Session.new()
+	s.h.seed()
+	soil.install_hill(s.h)
+	var base = soil.hill_hash
+	s.path = "res://artifacts/hill/verifier-%s.hill-v1" % OS.get_process_id()
+	var row = {"position":{"x":-16.0,"y":0.0,"z":-14.4},"orientation_yaw":0.0,"transport_session_id":"trial"}
+	var hit = s.act(soil,"a",row,-.12,1,"shovel",[])
+	if not hit.has("notice") or not s.h.blocks.size()>1:
+		quit(1)
+		return
+	var snapshot = s._copy()
+	var after = soil.hill_hash
+	var saved = FileAccess.get_sha256(s.path)
+	var inside = Vector3(-16,1,-17)
+	var outside = Vector3(-17.3,0,-13.8)
+	for scope in ["hill","hill 1"]:
+		for players in [[outside,inside],[inside,outside],[inside,inside]]:
+			if s.reset(soil,scope,players) or not s.occupied or s._copy()!=snapshot or after!=soil.hill_hash or saved!=FileAccess.get_sha256(s.path):
+				print("FAILED ", scope, players)
+				quit(1)
+				return
+			print("atomic refusal ",scope," ",players)
+	var ok = s.reset(soil,"hill",[outside,Vector3(-16,0,-14.4)]) and not s.occupied and base==soil.hill_hash
+	print("clear full reset ",ok)
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(s.path))
+	quit(int(not ok))
