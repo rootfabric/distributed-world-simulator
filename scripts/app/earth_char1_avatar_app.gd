@@ -197,6 +197,7 @@ func attach_m3_multiplayer_client(runtime) -> Dictionary:
 		if _workshop==null:
 			_workshop = preload("res://scripts/construction/workshop/client.gd").new()
 			_range.add_child(_workshop)
+			_workshop.editor_changed.connect(_workshop_focus)
 		_workshop.bind(runtime)
 	Buildings.Movement.earth_floor = runtime.earth_soil
 	runtime.hill.root = _range
@@ -297,6 +298,20 @@ func set_char1_camera_third_person(enabled: bool) -> Dictionary:
 		char1_avatar_presentation.set_first_person_mode(not enabled)
 	_char1_camera_toggles += 1
 	return {"success": true, "view": "THIRD_PERSON" if enabled else "FIRST_PERSON"}
+
+
+func _workshop_focus(opened: bool) -> void:
+	if opened:
+		_submit_mvp_neutral_input()
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	else:
+		_sync_mvp_input_ownership()
+
+
+func _apply_m3_network_input(delta: float) -> void:
+	if _workshop!=null and _workshop.board.visible:
+		return
+	super._apply_m3_network_input(delta)
 
 
 func _input(event: InputEvent) -> void:
@@ -865,7 +880,7 @@ func register_runtime_commands(registry, owner_id: String) -> void:
 	super.register_runtime_commands(registry, owner_id)
 	if OS.get_environment("DWS_EARTH_WORKSHOP")=="1":
 		_register_command(registry,owner_id,{"id":"workshop","category":"construction",
-			"description":"Мастерская и монтаж деталей","usage":"workshop status|select|place|put|remove|take|copy|undo"},_workshop_command)
+			"description":"Мастерская и конструктор секций","usage":"workshop status|editor|save|use|group|room|select|place|put|remove|take|copy|undo"},_workshop_command)
 	if _mvp_free_camera and OS.get_environment("DWS_EARTH_KART")=="1":
 		_register_command(registry,owner_id,{"id":"earth.kart","category":"earth",
 			"description":"Состояние сетевого багги","usage":"earth.kart"},_kart_status)

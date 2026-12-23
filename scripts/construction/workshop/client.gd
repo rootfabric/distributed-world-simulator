@@ -1,5 +1,19 @@
 extends "projection.gd"
 
+const Blueprint = Parts.Blueprint
+const Snap = preload("section_snap.gd")
+var board := preload("draft_board.gd").new()
+signal editor_changed(opened: bool)
+var editor_request := ""
+var marked := []
+var room_mode := false
+var covered := false
+var seam := true
+var grid_origin := Vector3.ZERO
+var grid_turn := 0
+var anchored := false
+var snap_label := ""
+
 const SHORTCUTS := ["floor","wall","door","window","roof","cube","table","board","light"]
 var model := Model.new()
 var net
@@ -47,8 +61,8 @@ func _ready() -> void:
 	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	overlay.add_child(center)
 	center.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
-	center.offset_top = -188
-	center.offset_bottom = -34
+	center.offset_top = -214
+	center.offset_bottom = -18
 	var panel := PanelContainer.new()
 	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	center.add_child(panel)
@@ -65,7 +79,62 @@ func _ready() -> void:
 	var keys := _label(stack,15,Color("ffda93"))
 	keys.text = "1  Пол     2  Стена     3  Вход     4  Окно     5  Крыша     6  Куб     7  Верстак     8  Стенд     9  Свет"
 	tips = _label(stack,15,Color("cae0e8"))
-	tips.text = "Колесо  Все детали     R  Поворот     G  Шаг     ЛКМ  Поставить     ПКМ  Убрать\nX  Снять узел     C  Чертёж     Z  Отмена     B  Выйти из стройки"
+	tips.text = "N  Конструктор     L  Заготовки     H  Выделить     K  Контур     Shift+K  С полом и крышей\nКолесо  Деталь     R  Поворот     G  Шаг     J  Стык     U  Сетка от детали     ЛКМ  Поставить     ПКМ  Убрать\nX  Снять узел     C  Копировать     Z  Отмена     B  Выйти"
+	overlay.add_child(board)
+	board.action.connect(_editor_action)
+
+
+func _open_editor(shelf: bool) -> void:
+	_invalidate()
+	board.open(net.workshop_frame.get("plans",[]),shelf)
+	if not shelf and not marked.is_empty():
+		var tokens := marked.map(func(id):return str(id))
+		var pieces := model.capture(tokens,last_feet)
+		if pieces.is_empty():
+			board.message = "Нельзя выделить эту группу. Проверьте дальность и число деталей."
+		else:
+			board.replace(pieces)
+			marked.clear()
+	if net.workshop_frame.get("library_error",false):
+		board.message = "Проверьте файл библиотеки. Запись отключена."
+	editor_changed.emit(true)
+
+
+func _editor_action(op: String, value: String) -> void:
+	if op=="close":
+		board.hide()
+		editor_changed.emit(false)
+		_invalidate()
+		return
+	var args := [op,value]
+	if op=="save":
+		for i in board.pieces.size():
+			if board.marked.is_empty() or i in board.marked:
+				args.append(Blueprint.encode(board.pieces[i]))
+	elif op in ["insert","edit"]:
+		args[0] = "use"
+	if command(args).success:
+		board.waiting = true
+		editor_request = op
+	else:
+		board.message = "Проверьте название и дождитесь ответа сервера"
+	board.queue_redraw()
+
+
+func _editor_result(state: Dictionary) -> void:
+	board.waiting = false
+	board.plans = state.get("plans",[])
+	board.confirm = ""
+	board.page = mini(board.page,0 if board.plans.size()<=8 else 1)
+	board.message = state.note
+	if state.note=="":
+		match editor_request:
+			"insert": board.insert(state.book[0].pieces)
+			"edit": board.replace(state.book[0].pieces)
+			"save","use": _editor_action("close","")
+			"forget": board.message = "Удалено из библиотеки"
+	editor_request = ""
+	board.queue_redraw()
 
 
 func bind(runtime) -> void:
@@ -105,21 +174,32 @@ func _sync() -> void:
 	var state: Dictionary = net.workshop_frame
 	if state.ack==0 and state.get("joined",false):
 		pending = ""
+		board.waiting = false
 		selected = "cube"
+		room_mode = false
+		marked.clear()
+		if board.visible:
+			_editor_action("close","")
+		editor_request = ""
 	model.load_frame(state)
 	apply(model,false)
+	marked = marked.filter(func(id):return not model.get_part(id).is_empty())
 	_invalidate()
 	if state.ack>0:
+		if editor_request!="":
+			_editor_result(state)
 		if state.note!="":
 			_say(state.note)
 		else:
 			if pending=="take":
 				selected = "held"
+				room_mode = false
 				turn = state.held[0].t
-			if pending=="copy":
+			if pending in ["copy","group","save","use"]:
 				selected = "copy"
 				turn = state.book[0].t
-			_say({"put":"Установлено","take":"Узел в руках","remove":"Деталь убрана","copy":"Чертёж сохранён","undo":"Действие отменено"}.get(pending,"Готово"))
+				room_mode = false
+			_say({"put":"Установлено","take":"Узел в руках","remove":"Деталь убрана","copy":"Скопировано","save":"Сохранено · K для комнаты","room":"Контур готов","undo":"Действие отменено"}.get(pending,"Готово"))
 		pending = ""
 	if selected=="held" and state.held.is_empty():
 		selected = "cube"
@@ -144,18 +224,37 @@ func command(args: Array) -> Dictionary:
 		data["book"] = net.workshop_frame.book
 		data["held"] = net.workshop_frame.held
 		data["catalog"] = choices()
+		data["plans"] = net.workshop_frame.get("plans",[])
+		data["editor"] = board.visible
+		data["selection"] = marked
 		data["pending"] = pending
 		data["reason"] = net.workshop_frame.note
 		data["preview"] = preview
 		data["target"] = target
 		data["blocked"] = invalid
 		return {"success":true,"details":data,"output":"Мастерская · %d деталей · версия %d"%[model.rows.size(),model.revision]}
+	if args.size()==2 and args[0]=="editor" and args[1] in ["open","library","close","guide","next","save"]:
+		if board.waiting or not active:
+			return {"success":false,"error_code":"WORKSHOP_BUSY"}
+		if args[1] in ["open","library"]:
+			_open_editor(args[1]=="library")
+		elif board.visible:
+			board.click(args[1])
+		return {"success":true,"output":"Конструктор"}
+	if args.size()==2 and args[0]=="layout" and args[1] in ["room","single","cabin","inspect"]:
+		active = args[1]!="inspect"
+		room_mode = args[1] in ["room","cabin"]
+		covered = args[1]=="cabin"
+		_resample()
+		return {"success":true,"output":"Режим монтажа"}
+	if args.size()>2 and args[0] in ["use","forget"]:
+		args = [args[0]," ".join(args.slice(1))]
 	if args.size()==2 and args[0]=="select" and args[1] in choices():
 		selected = args[1]
 		_resample()
 		return {"success":true,"output":selected}
 	if args==["place"]:
-		if not active or not overlay.visible or preview.is_empty() or not invalid.is_empty():
+		if board.visible or not active or not overlay.visible or preview.is_empty() or not invalid.is_empty():
 			return {"success":false,"error_code":"WORKSHOP_BLOCKED","output":invalid}
 		args = preview
 	if pending!="" or not Model.valid(args) or not net.workshop_edit(args,model.revision):
@@ -165,6 +264,9 @@ func command(args: Array) -> Dictionary:
 
 
 func input(event: InputEvent) -> bool:
+	if board.visible:
+		board.handle(event)
+		return true
 	if net==null or net.workshop_frame.is_empty():
 		return false
 	if event is InputEventKey and event.pressed and not event.echo:
@@ -176,6 +278,29 @@ func input(event: InputEvent) -> bool:
 		if not active:
 			return false
 		match key:
+			KEY_N,KEY_L:
+				_open_editor(key==KEY_L)
+				return true
+			KEY_H:
+				if not target:
+					marked.clear()
+				elif target in marked:
+					marked.erase(target)
+				elif marked.size()<Blueprint.LIMIT:
+					marked.append(target)
+			KEY_J: seam = not seam
+			KEY_U:
+				var row := model.get_part(target)
+				anchored = not row.is_empty()
+				grid_origin = Vector3(row.x,row.y,row.z) if anchored else Vector3.ZERO
+				grid_turn = row.t if anchored else 0
+				turn = grid_turn
+			KEY_K:
+				if selected=="copy" and net.workshop_frame.book.size()==1 and net.workshop_frame.book[0].k=="section":
+					room_mode = not room_mode or covered!=event.shift_pressed
+					covered = event.shift_pressed
+				else:
+					_say("Сначала выберите секцию в библиотеке L")
 			KEY_R: turn = (turn+1)%4
 			KEY_G: fine = not fine
 			KEY_X,KEY_C: command(["take" if key==KEY_X else "copy",str(target)])
@@ -184,6 +309,7 @@ func input(event: InputEvent) -> bool:
 				if key<KEY_1 or key>KEY_9:
 					return false
 				selected = SHORTCUTS[key-KEY_1]
+				room_mode = false
 		_resample()
 		return true
 	if not active or not event is InputEventMouseButton or Input.mouse_mode!=Input.MOUSE_MODE_CAPTURED:
@@ -199,6 +325,7 @@ func input(event: InputEvent) -> bool:
 			MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN:
 				var list := choices()
 				selected = list[posmod(list.find(selected)+(1 if event.button_index==MOUSE_BUTTON_WHEEL_DOWN else -1),list.size())]
+				room_mode = false
 				_resample()
 	return true
 
@@ -207,6 +334,7 @@ func ray(origin: Vector3, direction: Vector3) -> Dictionary:
 	var at := origin+direction*Model.REACH
 	var normal := Vector3.UP
 	var id := 0
+	var face := AABB()
 	if direction.y<-.001:
 		at = origin+direction*minf(Model.REACH,-origin.y/direction.y)
 	for key in model.shapes:
@@ -216,11 +344,12 @@ func ray(origin: Vector3, direction: Vector3) -> Dictionary:
 				continue
 			at = hit
 			id = key
+			face = box
 			var local := (at-box.get_center())/box.size
 			var axis := local.abs().max_axis_index()
 			normal = Vector3.ZERO
 			normal[axis] = signf(local[axis])
-	return {"at":at,"normal":normal,"id":id}
+	return {"at":at,"normal":normal,"id":id,"face":face}
 
 
 func aim(camera: Camera3D, feet: Vector3) -> void:
@@ -236,6 +365,10 @@ func aim(camera: Camera3D, feet: Vector3) -> void:
 	var at: Vector3 = hit.at
 	var normal: Vector3 = hit.normal
 	var base := model.get_part(target)
+	var room: bool = room_mode and selected=="copy" and kind=="section" and template.size()==1
+	snap_label = "Сетка детали" if anchored else "Сетка"
+	if kind=="section" and not seam:
+		snap_label += " без стыка"
 	if base.get("k")=="floor":
 		normal = Vector3.UP
 	var parent := target
@@ -246,15 +379,25 @@ func aim(camera: Camera3D, feet: Vector3) -> void:
 	elif kind in Parts.PANELS and not fine:
 		step = 100
 	var point := Vector3(snappedi(roundi(at.x*100),step),0,snappedi(roundi(at.z*100),step))
-	if step==200:
+	if anchored:
+		point = Snap.grid(at,grid_origin,grid_turn,step)
+		point.y = 0
+	elif step==200:
 		point.z = snappedi(roundi(at.z*100)+100,200)-100
-	if kind=="floor":
+	if room:
+		parent = 0
+		snap_label = "Комната 2 × 2" if covered else "Контур 2 × 2"
+	elif kind=="section" and seam and base.get("k")=="section" and normal.y==0:
+		point = Snap.join(base,template[0],at,angle)
+		parent = base.parent
+		snap_label = "Стык" if angle%2==base.t%2 else "Угол"
+	elif kind=="floor":
 		parent = 0
 	elif kind=="roof":
 		point.y = 250
 		parent = 0
 		for row in model.rows:
-			if row.k in ["wall","window","door","pillar"] and absf(row.x-point.x)<=100 and absf(row.z-point.z)<=100:
+			if row.k in ["wall","window","door","pillar","section"] and absf(row.x-point.x)<=100 and absf(row.z-point.z)<=100:
 				parent = row.id
 				break
 	elif kind in ["cube","block"] and normal.y==0:
@@ -274,17 +417,26 @@ func aim(camera: Camera3D, feet: Vector3) -> void:
 		point.y = snappedi(roundi((at.y-Parts.bounds(kind).size.y*.5)*100),step)
 	elif normal.y>0 and not base.is_empty() and base.k!="floor":
 		point.y = roundi(at.y*100)
+		if kind=="section" and seam:
+			var sample: Dictionary = template[0].duplicate()
+			sample.merge({"x":0,"y":0,"z":0,"t":angle},true)
+			point = Snap.features(point,hit.face,Parts.envelope(sample),normal,step*.55)
+			snap_label = "Грань"
 		if not fine and base.k in ["cube","block","pillar","board"]:
 			point.x = base.x
 			point.z = base.z
 	else:
 		parent = 0
 	var spec := {"x":int(point.x),"y":int(point.y),"z":int(point.z),"t":angle,"parent":parent,"k":selected}
-	var group := Model.expand(spec,model.serial,template,selected=="held")
+	var group := Blueprint.perimeter(spec,template[0],model.serial,2,2,covered) if room else Model.expand(spec,model.serial,template,selected=="held")
 	invalid = model.check(group,feet,[feet])
+	if room and covered and group.is_empty():
+		invalid = "Нужна ширина 200 см. K — только контур"
 	if target==0 and at.y>.02:
 		invalid = "Наведите на площадку"
 	preview = ["put",selected,str(spec.x),str(spec.y),str(spec.z),str(angle),str(parent)]
+	if room:
+		preview = ["cabin" if covered else "room",str(spec.x),str(spec.z),str(angle),"2","2"]
 	var key := [preview,invalid]
 	if last_draw!=key:
 		last_draw = key
@@ -295,8 +447,12 @@ func aim(camera: Camera3D, feet: Vector3) -> void:
 		for row in group:
 			ghost.add_child(part(row,false,"yes" if invalid.is_empty() else "no"))
 	var description: String = Parts.LABELS.get(selected,"Чертёж" if selected=="copy" else "Снятый узел")
-	title.text = "МАСТЕРСКАЯ     /     %s     ·     %d°     ·     %d см     ·     %d из %d"%[description,angle*90,step,model.rows.size(),Model.LIMIT]
-	var focus := "Площадка" if base.is_empty() else "%s  №%d"%[Parts.LABELS[base.k],target]
+	if kind=="section":
+		description = template[0].title
+	title.text = "МАСТЕРСКАЯ     /     %s     ·     %d°     ·     %s  %d см     ·     %d из %d"%[description,angle*90,snap_label,step,model.rows.size(),Model.LIMIT]
+	var focus := "Площадка" if base.is_empty() else "%s  №%d"%[Parts.LABELS.get(base.k,base.get("title","Секция")),target]
+	if not marked.is_empty():
+		focus += "   •   Выбрано %d → N" % marked.size()
 	var status := "Можно установить" if invalid.is_empty() else invalid
 	hint.text = focus+"     /     "+(note if Time.get_ticks_msec()<until else status)
 	hint.modulate = Color.WHITE if invalid.is_empty() else Color("ffca92")
@@ -304,6 +460,10 @@ func aim(camera: Camera3D, feet: Vector3) -> void:
 
 func refresh(camera: Camera3D, enabled: bool) -> void:
 	overlay.visible = active and enabled and not net.workshop_frame.is_empty()
+	if board.visible:
+		if not overlay.visible:
+			_editor_action("close","")
+		return
 	if not overlay.visible and not preview.is_empty():
 		_invalidate()
 	if ghost!=null:

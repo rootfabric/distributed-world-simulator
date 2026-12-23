@@ -1,5 +1,7 @@
 extends RefCounted
 
+const Blueprint = preload("blueprint.gd")
+
 # A part's origin is the centre of its footprint. Geometry is authored in cm.
 # Every solid is used for picking, placement, physical contacts and drawing.
 const LABELS := {
@@ -113,8 +115,20 @@ static func pose(row: Dictionary) -> Transform3D:
 static func boxes(row: Dictionary) -> Array:
 	var result := []
 	var tr := pose(row)
-	for item in recipe(row.k):
+	for item in solids(row):
 		result.append(tr * item[0])
+	return result
+
+
+static func solids(row: Dictionary) -> Array:
+	return Blueprint.solids(row) if row.k=="section" else recipe(row.k)
+
+
+static func envelope(row: Dictionary) -> AABB:
+	var all := boxes(row)
+	var result: AABB = all[0]
+	for i in range(1,all.size()):
+		result = result.merge(all[i])
 	return result
 
 

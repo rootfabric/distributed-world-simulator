@@ -39,12 +39,34 @@ func material(key: String) -> StandardMaterial3D:
 	return m
 
 
-func mesh(parent: Node3D, box: AABB, color: String) -> void:
-	var shape := BoxMesh.new()
-	shape.size = box.size
-	shape.material = material(color)
+func _wedge(size: Vector3) -> PackedVector3Array:
+	var v := size*.5
+	return PackedVector3Array([Vector3(-v.x,-v.y,-v.z),Vector3(v.x,-v.y,-v.z),
+		Vector3(-v.x,-v.y,v.z),Vector3(v.x,-v.y,v.z),Vector3(-v.x,v.y,-v.z),Vector3(v.x,v.y,-v.z)])
+
+
+func mesh(parent: Node3D, box: AABB, color: String, kind := "box") -> void:
 	var instance := MeshInstance3D.new()
-	instance.mesh = shape
+	if kind=="cylinder":
+		var cylinder := CylinderMesh.new()
+		cylinder.height = box.size.y
+		cylinder.top_radius = box.size.x*.5
+		cylinder.bottom_radius = cylinder.top_radius
+		instance.mesh = cylinder
+	elif kind=="wedge":
+		var vertices := _wedge(box.size)
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		st.set_smooth_group(-1)
+		for i in [0,2,1,1,2,3,0,1,4,4,1,5,0,4,2,1,3,5,4,5,2,2,5,3]:
+			st.add_vertex(vertices[i])
+		st.generate_normals()
+		instance.mesh = st.commit()
+	else:
+		var shape := BoxMesh.new()
+		shape.size = box.size
+		instance.mesh = shape
+	instance.material_override = material(color)
 	instance.position = box.get_center()
 	parent.add_child(instance)
 
@@ -54,17 +76,28 @@ func part(row: Dictionary, server: bool, ghost := "") -> Node3D:
 	node.transform = Parts.pose(row)
 	if row.k=="floor" and not ghost.is_empty():
 		node.position.y += .02
-	for item in Parts.recipe(row.k):
+	for item in Parts.solids(row):
 		var box: AABB = item[0]
+		var kind: String = item[2] if item.size()>2 else "box"
 		if server:
 			var collider := CollisionShape3D.new()
-			var shape := BoxShape3D.new()
-			shape.size = box.size
-			collider.shape = shape
+			if kind=="cylinder":
+				var cylinder := CylinderShape3D.new()
+				cylinder.radius = box.size.x*.5
+				cylinder.height = box.size.y
+				collider.shape = cylinder
+			elif kind=="wedge":
+				var wedge := ConvexPolygonShape3D.new()
+				wedge.points = _wedge(box.size)
+				collider.shape = wedge
+			else:
+				var shape := BoxShape3D.new()
+				shape.size = box.size
+				collider.shape = shape
 			collider.position = box.get_center()
 			node.add_child(collider)
 		else:
-			mesh(node,box,item[1] if ghost.is_empty() else ghost)
+			mesh(node,box,item[1] if ghost.is_empty() else ghost,kind)
 	if server or not ghost.is_empty():
 		return node
 	match row.k:

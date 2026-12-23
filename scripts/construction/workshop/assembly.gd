@@ -1,6 +1,9 @@
 extends RefCounted
 
 const Parts = preload("parts.gd")
+const Blueprint = Parts.Blueprint
+const SOLID_LIMIT := 384
+var library := Blueprint.new()
 const LIMIT := 144
 const REACH := 8.0
 const MIN_X := 7.0
@@ -73,9 +76,11 @@ static func expand(spec: Dictionary, start: int, template: Array = [], preserve 
 		var offset := basis * Vector3(old.x-root.x,old.y-root.y,old.z-root.z)
 		var id: int = old.id if preserve else start+result.size()+1
 		mapping[old.id] = id
-		result.append({"k":old.k,"id":id,"x":spec.x+roundi(offset.x),"y":spec.y+roundi(offset.y),
+		var moved: Dictionary = old.duplicate(true)
+		moved.merge({"k":old.k,"id":id,"x":spec.x+roundi(offset.x),"y":spec.y+roundi(offset.y),
 			"z":spec.z+roundi(offset.z),"t":posmod(old.t+delta,4),
-			"parent":spec.parent if old.id==root.id else mapping[old.parent]})
+			"parent":spec.parent if old.id==root.id else mapping[old.parent]},true)
+		result.append(moved)
 	return result
 
 
@@ -105,8 +110,17 @@ static func contact(a: AABB, b: AABB, side: bool) -> bool:
 
 
 func check(group: Array, feet: Vector3, players: Array) -> String:
+	if group.is_empty():
+		return "Выберите заготовку"
 	if rows.size()+group.size()>LIMIT:
 		return "Достигнут предел деталей"
+	var cost := 0
+	for current in rows:
+		cost += current.get("pieces",[]).size()
+	for current in group:
+		cost += current.get("pieces",[]).size()
+	if cost>SOLID_LIMIT:
+		return "Слишком много примитивов в мастерской"
 	var added := {}
 	for row in group:
 		var boxes := Parts.boxes(row)
@@ -122,6 +136,11 @@ func check(group: Array, feet: Vector3, players: Array) -> String:
 				return "Подойдите ближе"
 			if occupied(box,players) or occupied(box,SPAWNS):
 				return "Здесь стоит игрок"
+			if row.k=="section":
+				for prior in added.values():
+					for other in prior:
+						if box.grow(-.0005).intersects(other):
+							return "Секции пересекаются"
 			for other in base:
 				if contact(box,other,row.k in Parts.MOUNT):
 					supported = true
@@ -149,9 +168,22 @@ func _reachable(group: Array, feet: Vector3) -> bool:
 
 
 static func valid(args: Array) -> bool:
+	if args.is_empty() or args.size()>Blueprint.LIMIT+2:
+		return false
 	for value in args:
-		if not value is String or value.length()>24:
+		if not value is String or value.length()>88:
 			return false
+	if args[0] in ["save","group"]:
+		return args.size()>=3 and Blueprint.name_ok(args[1])
+	if args[0] in ["use","forget"]:
+		return args.size()==2 and Blueprint.name_ok(args[1])
+	if args[0] in ["room","cabin"]:
+		if args.size()!=6:
+			return false
+		for i in range(1,6):
+			if args[i].length()>6 or not args[i].is_valid_int():
+				return false
+		return int(args[3]) in range(4) and int(args[4]) in range(2,5) and int(args[5]) in range(1,5)
 	if args.size()==1:
 		return args[0]=="undo"
 	if args.size()==2:
@@ -164,6 +196,60 @@ static func valid(args: Array) -> bool:
 	return int(args[5]) in range(4) and int(args[6])>=0
 
 
+# Extract a snapshot in the first selected part's frame, without removing the
+# originals. Nested sections keep their primitive boundaries and group paths.
+func capture(ids: Array, feet: Vector3) -> Array:
+	var result := []
+	var frame := Transform3D.IDENTITY
+	var seen := {}
+	for token in ids:
+		if not token.is_valid_int() or int(token)<=0 or seen.has(int(token)):
+			return []
+		var row := get_part(int(token))
+		if row.is_empty() or not _reachable([row],feet):
+			return []
+		if seen.is_empty():
+			frame = Parts.pose(row).affine_inverse()
+		seen[row.id] = true
+		var local := frame*Parts.pose(row)
+		var solids := Parts.solids(row)
+		for i in solids.size():
+			var box: AABB = local*solids[i][0]
+			var p := (box.position*100).round()
+			var s := (box.size*100).round()
+			var kind: String = solids[i][2] if solids[i].size()>2 else "box"
+			if kind=="wedge" and not local.basis.is_equal_approx(Basis.IDENTITY):
+				return []
+			var path := "g%d" % seen.size()
+			if row.k=="section" and row.pieces[i][8]!="":
+				path += "_"+row.pieces[i][8]
+			result.append([kind,int(p.x),int(p.y),int(p.z),int(s.x),int(s.y),int(s.z),solids[i][1],path])
+			if result.size()>Blueprint.LIMIT:
+				return []
+	return Blueprint.normalize(result)
+
+
+func _library_command(who: String,args: Array,feet: Vector3) -> String:
+	var title: String = args[1]
+	if args[0]=="forget":
+		return library.change(who,title,[],true)
+	if args[0]!="use":
+		var pieces := []
+		if args[0]=="group":
+			pieces = capture(args.slice(2),feet)
+		else:
+			for token in args.slice(2):
+				pieces.append(Blueprint.decode(token))
+		var reason := library.change(who,title,pieces)
+		if reason!="":
+			return reason
+	var catalog := library.list_for(who)
+	if not catalog.has(title):
+		return "Нет такой заготовки"
+	books[who] = [Blueprint.prototype(title,catalog[title])]
+	return ""
+
+
 func execute(who: String, expected: int, args: Array, feet: Vector3, players: Array) -> String:
 	if expected!=revision:
 		return "Состояние изменилось, повторите"
@@ -171,6 +257,21 @@ func execute(who: String, expected: int, args: Array, feet: Vector3, players: Ar
 		return "Некорректная команда"
 	var before := {"rows":rows.duplicate(),"held":held.get(who,[]),"actor":who}
 	match args[0]:
+		"save","group","use","forget":
+			return _library_command(who,args,feet)
+		"room","cabin":
+			var plan: Array = books.get(who,[])
+			if plan.size()!=1 or plan[0].k!="section":
+				return "Выберите секцию в библиотеке"
+			var spec := {"x":int(args[1]),"z":int(args[2]),"t":int(args[3])}
+			var group := Blueprint.perimeter(spec,plan[0],serial,int(args[4]),int(args[5]),args[0]=="cabin")
+			if group.is_empty():
+				return "Для пола и крыши нужна секция шириной 200 см и контур 2 × 2"
+			var reason := check(group,feet,players)
+			if reason!="":
+				return reason
+			rows.append_array(group)
+			serial += group.size()
 		"put":
 			var template: Array = []
 			if args[1] in ["held","copy"]:

@@ -75,6 +75,52 @@ def run(game):
     action("a", f"remove {desk}")
     action("a", f"remove {board+2}")
     call("b", "screenshot.capture", filename="assembly.png")
+    # Exercise the same draft and save actions exposed by the workshop editor.
+    cmd("a", "editor open")
+    cmd("a", "editor guide")
+    for _ in range(3):
+        cmd("a", "editor next")
+    time.sleep(.4)
+    call("a", "screenshot.capture", filename="draft.png")
+    cmd("a", "editor next")
+    saved = action("a", "editor save", 0)
+    assert len(saved["book"][0]["pieces"]) == 4 and not saved["editor"]
+    assert len(saved["plans"]) == 1 and not cmd("b")["plans"]
+    cmd("a", "editor library")
+    time.sleep(.4)
+    call("a", "screenshot.capture", filename="plans.png")
+    cmd("a", "editor close")
+    wall = action("a", "put copy 1200 0 675 2 0")
+    assert wall["rows"][-1]["k"] == "section"
+    cmd("a", "layout inspect")
+    call("a", "movement.set", look_yaw=3.14159, look_pitch=-.12, ttl_ms=6000)
+    time.sleep(1)
+    call("a", "screenshot.capture", filename="window.png")
+    action("a", "undo")
+    call("a", "movement.set", look_yaw=3.40, look_pitch=-.41, ttl_ms=6000)
+    time.sleep(.8)
+    cmd("a", "layout cabin")
+    game.wait(lambda: cmd("a")["preview"][:1] == ["cabin"] and not cmd("a")["blocked"],
+              "room preview")
+    call("a", "screenshot.capture", filename="layout.png")
+    placed = action("a", "place")
+    assert len(placed["rows"]) == len(wall["rows"]) + 14
+    action("a", "undo")
+    room = action("a", "cabin 1300 675 2 2 2")
+    panels = room["rows"][-15:-8]
+    assert all(p["k"] == "section" and p["pieces"] == saved["book"][0]["pieces"] for p in panels)
+    assert len({p["id"] for p in panels}) == 7
+    for kind in ("floor", "roof"):
+        assert sum(p["k"] == kind for p in room["rows"][-8:]) == 4
+    cmd("a", "layout inspect")
+    call("a", "movement.set", look_yaw=3.35, look_pitch=-.12, ttl_ms=6000)
+    time.sleep(.6)
+    call("a", "screenshot.capture", filename="room.png")
+    action("a", "cabin 1300 675 2 2 2", 0, True)
+    action("b", "group double " + " ".join(str(p["id"]) for p in panels if p["t"] == 0), 0)
+    assert len(cmd("b")["book"][0]["pieces"]) == 8
+    action("b", "use double", 0)
+    action("b", "forget double", 0)
     game.check()
     (game.folder / "workshop.json").write_text(json.dumps(
         dict(head=game.head, steps=steps, initial=len(initial["rows"])), ensure_ascii=False, indent=2), encoding="utf-8")

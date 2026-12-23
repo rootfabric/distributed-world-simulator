@@ -6,6 +6,7 @@ var seen := {}
 
 
 func start() -> void:
+	model.library.directory = OS.get_environment("DWS_WORKSHOP_LIBRARY")
 	model.seed_room()
 	apply(model,true)
 
@@ -18,6 +19,8 @@ func publish(host, peer: String, reason := "", ack := 0, joined := false) -> voi
 	frame["joined"] = joined
 	frame["book"] = model.books.get(actor,[])
 	frame["held"] = model.held.get(actor,[])
+	frame["plans"] = model.library.list_for(actor).keys()
+	frame["library_error"] = model.library.broken.has(actor)
 	host._send(peer,"WORKSHOP_STATE",frame)
 
 

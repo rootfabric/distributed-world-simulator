@@ -153,6 +153,8 @@ class Session:
             env.update(self.earth.start())
             root = self.folder / "excavation" if self.test else ROOT / "artifacts/earth-voxel-world-v1"
             env["DWS_EARTH_VOXEL_ROOT"] = str(getattr(self, "ground_root", root))
+            if env.get("DWS_EARTH_WORKSHOP") == "1":
+                env["DWS_WORKSHOP_LIBRARY"] = str((self.folder if self.test else ROOT / "artifacts") / "workshop-plans")
             engine.append("--headless")
             world = getattr(self, "world_root", data / "world")
             args += ["--role=dedicated-server", "--product-seam", f"--persistence-root={world}"]
