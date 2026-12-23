@@ -6,6 +6,7 @@ const Materials = preload("earth_item_materials.gd")
 const Grips = preload("res://scripts/characters/grip_profiles.gd")
 const Soil = preload("res://scripts/world/earth/earth_excavation.gd")
 const Section = preload("res://scripts/research/fabric_planet/falling_section.gd")
+const Rock = preload("hill/rock_body.gd")
 const Field = Soil.Field
 const G := 9.81
 const Station = preload("earth_station.gd")
@@ -187,6 +188,8 @@ func trace_object(from: Vector3, to: Vector3) -> Dictionary:
 	if result.is_empty():
 		return {}
 	var body: Node = result.collider
+	if body is Rock:
+		return {"id":"rock/"+body.key,"target":"rock","point":result.position,"body":body}
 	for tag in ["earth_fixture","earth_chest","earth_item"]:
 		if not body.has_meta(tag):
 			continue
@@ -204,6 +207,12 @@ func apply_hit(contact: Dictionary, direction: Vector3, damage: int, mass := 0.0
 	var id: String = contact.id
 	if contact.target == "chest":
 		return # The item graph owns storage and the lifetime of the chest.
+	if contact.target == "rock":
+		# Hill owns extraction and its material ledger. A shot transfers
+		# momentum without creating any mining yield.
+		if mass > 0:
+			_push_round(contact.body,direction,mass,speed,contact.point)
+		return
 	if contact.target != "item":
 		station.strike(id,damage)
 		return
@@ -212,12 +221,17 @@ func apply_hit(contact: Dictionary, direction: Vector3, damage: int, mass := 0.0
 	var entry: Dictionary = bodies[id]
 	var body: RigidBody3D = entry.body
 	body.sleeping = false
-	var impulse := (direction+Vector3.UP*0.27)*4.2
 	if mass > 0:
-		impulse = direction*minf(mass*speed/(mass+body.mass),12.0)
-	body.apply_impulse(impulse*body.mass,contact.point-body.position)
+		_push_round(body,direction,mass,speed,contact.point)
+	else:
+		body.apply_impulse((direction+Vector3.UP*0.27)*4.2*body.mass,contact.point-body.position)
 	entry.strikes += 1
 	entry.quiet = 0
+
+
+func _push_round(body: RigidBody3D, direction: Vector3, mass: float, speed: float, point: Vector3) -> void:
+	var velocity := minf(mass*speed/(mass+body.mass),12.0)
+	body.apply_impulse(direction*velocity*body.mass,point-body.position)
 
 
 func hit(from: Vector3, direction: Vector3, reach: float) -> String:

@@ -469,7 +469,7 @@ func _on_probe(packet: Dictionary) -> void:
 		if _char1_third_person:
 			gun = _external_probe(char1_avatar_presentation)
 		if packet.kind == "impact":
-			var labels := {"chest":"Сундук","table":"Стол","sign":"Табличка","post":"Столбик","tape":"Лента",
+			var labels := {"rock":"Глыба","chest":"Сундук","table":"Стол","sign":"Табличка","post":"Столбик","tape":"Лента",
 				"item":"Предмет","soil":"Грунт","miss":"Мимо","debris":"Обломок"}
 			var target := str(labels.get(packet.target,""))
 			if packet.target == "house":
@@ -1363,7 +1363,7 @@ func _refresh_range_hud() -> void:
 		var site := int(_last_swing.site)
 		if _last_swing.has("item"):
 			var hit_key: String = _last_swing.item
-			var names := {"table":"Стол","sign":"Табличка","tape":"Лента","post":"Столбик","container":"Сундук"}
+			var names := {"rock":"Глыба","table":"Стол","sign":"Табличка","tape":"Лента","post":"Столбик","container":"Сундук"}
 			var title: String = names.get(hit_key.get_slice("/",0),"Предмет")
 			var broken: bool = _range.station.fixtures.has(hit_key) and not _range.station.fixtures[hit_key].node.visible
 			if hit_key.begins_with("item/grip/"):

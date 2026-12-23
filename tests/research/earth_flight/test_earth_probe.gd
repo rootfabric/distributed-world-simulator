@@ -93,6 +93,26 @@ func run() -> void:
 	probes.commit_hit = func(_shot,id,damage): return id == "crate" and damage == 1
 	probes.step(server,0.15)
 	check(probes.active.is_empty() and server.objects.bodies.crate.strikes==before+1,"resume once")
+	# A detached hill rock uses the mining ledger, not M4. It must still
+	# stop the shot before the crate and receive its momentum.
+	var rock := preload("res://scripts/world/earth/hill/rock_body.gd").new()
+	rock.key = "test"
+	rock.mass = 80.0
+	rock.gravity_scale = 0.0
+	rock.position = body.position+Vector3.UP*0.65
+	var collider := CollisionShape3D.new()
+	collider.shape = BoxShape3D.new()
+	collider.shape.size = Vector3.ONE*0.3
+	rock.add_child(collider)
+	root.add_child(rock)
+	await physics_frame
+	var shielded := {"at":rock.position+Vector3.UP*0.4,"ray":Vector3.DOWN,"mode":1,"left":3.0,"id":43}
+	probes.active.append(shielded)
+	probes.step(server,0.05)
+	probes.step(server,0.15)
+	await physics_frame
+	check(events.back().target=="rock" and rock.linear_velocity.y<0 and server.objects.bodies.crate.strikes==before+1,"rock shields crate")
+	rock.free()
 	probes.authorize = func(_shot): return false
 	probes.active.append(shot)
 	probes.step(server,0.15)
