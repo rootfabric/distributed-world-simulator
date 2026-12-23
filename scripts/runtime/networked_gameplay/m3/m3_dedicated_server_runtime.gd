@@ -253,6 +253,33 @@ func _broadcast_probe(packet: Dictionary) -> void:
 		_send(peer, "EARTH_PROBE", packet)
 
 
+# A periodic checkpoint can occupy the writer for several ticks. Defer the
+# input before raycast/impulse, never retry damage on a remembered item ID.
+var _waiting_picks := {}
+
+
+func _pick_busy() -> bool:
+	if not _p1b_item_pending.is_empty() or not _outpost.pending.is_empty():
+		return true
+	return _p1b_item_async_enabled and (not _gate_can_accept() or _movement_checkpoint_writer.is_busy()
+			or _p1b_item_async_owner.get_report().get("phase") != "IDLE")
+
+
+func _resume_picks() -> void:
+	for peer in _waiting_picks.keys():
+		var request: Dictionary = _waiting_picks[peer]
+		if (Time.get_ticks_msec() > request.until or _peer_to_session.get(peer) != request.session
+				or _peer_to_player.get(peer) != request.actor):
+			_waiting_picks.erase(peer)
+			continue
+		if _pick_busy():
+			continue
+		_waiting_picks.erase(peer)
+		var row: Dictionary = _service.get_player(request.actor)
+		if row.get("ownership_epoch") == request.epoch and row.get("orientation_yaw") == request.yaw:
+			_earth_strike(peer,request.session,request.payload)
+
+
 func _earth_strike(peer: String, session: String, payload: Dictionary) -> void:
 	if _earth_houses == null or not _is_peer_compatible(peer, session):
 		return
@@ -264,8 +291,6 @@ func _earth_strike(peer: String, session: String, payload: Dictionary) -> void:
 		return
 	if not _service.product_mutation_allowed(actor):
 		return
-	if not _p1b_item_pending.is_empty() or not _outpost.pending.is_empty():
-		return
 	var pitch = payload.get("pitch")
 	var serial = payload.get("serial")
 	if typeof(pitch) not in [TYPE_FLOAT, TYPE_INT] or not is_finite(pitch) or absf(pitch) > 1.55:
@@ -273,6 +298,15 @@ func _earth_strike(peer: String, session: String, payload: Dictionary) -> void:
 	if typeof(serial) not in [TYPE_INT, TYPE_FLOAT] or not is_finite(serial) or serial < 1 or serial > 2147483647 or serial != int(serial):
 		return
 	var tool = payload.get("tool", "")
+	if tool == "pickaxe" and _pick_busy():
+		if (_service.get_canonical_item_graph_port().earth_pick_selected(actor)
+				and (not _waiting_picks.has(peer) or serial > _waiting_picks[peer].payload.serial)):
+			_waiting_picks[peer] = {"session":session,"actor":actor,"epoch":row.ownership_epoch,
+				"yaw":row.orientation_yaw,"until":Time.get_ticks_msec()+580,
+				"payload":{"pitch":pitch,"serial":serial,"tool":tool}}
+		return
+	if not _p1b_item_pending.is_empty() or not _outpost.pending.is_empty():
+		return
 	if tool == "probe":
 		if _service.get_canonical_item_graph_port().earth_hand_ids(actor).is_empty():
 			_earth_houses.probes.request(actor,row,pitch,int(serial),payload,_earth_soil)
@@ -363,6 +397,8 @@ func _run_fixed_tick(server_tick: int) -> void:
 			var owner: Dictionary = _service.get_player(probes.ADMIN)
 			if not owner.get("connected",false) or owner.get("transport_session_id") != probes.session or not graph.earth_hand_ids(probes.ADMIN).is_empty():
 				probes.stow()
+	if not _waiting_picks.is_empty() and not _fatal_persistence_failure and not _spatial_link.failed:
+		_resume_picks()
 	if server_tick % 4 == 0 and _earth_houses != null:
 		_hill_broadcast(_hill.motion())
 	if server_tick % 6 == 0 and not _spatial_link.failed:
