@@ -1,0 +1,178 @@
+"""LIVE.2 checks at the south edge of the range, using normal player actions."""
+import math
+import time
+
+
+def exercise(game, call, command, status, capture, walk, look, trace):
+    def cmd(line, role="a"):
+        result = command(role, line)
+        assert result["success"], (role, line, result)
+        return result.get("details", {})
+
+    def grip(role="a"):
+        return cmd("character.grip", role)
+
+    def region(role, side, crossings):
+        s = status(role)
+        assert s["region_id"] == "region/user1/" + side and s["seam_crossings"] == crossings
+        point = s["local_player"]["position"]
+        print(role, side, crossings, point, flush=True)
+        trace.append(dict(actor=role, region=side, crossings=crossings, position=point))
+
+    def aim(point, role="a"):
+        x, y, z = point
+        p = status(role)["local_player"]["position"]
+        yaw = math.atan2(p["x"]-x, p["z"]-z)
+        pitch = -.4
+        for _ in range(4):
+            look(role, yaw, pitch)
+            eye = cmd("earth.spectator", role)["camera"]
+            pitch = math.atan2(y-eye[1], math.hypot(eye[0]-x, eye[2]-z))
+
+    def act(line, role="a"):
+        revision = grip(role)["revision"]
+        cmd(line, role)
+        game.wait(lambda: all(grip(r)["revision"] == revision+1 for r in "ab"), role+" "+line, 8)
+
+    def cut(role, x, key):
+        aim((x, 1.01, 20), role)
+        capture(role, "ribbon")
+        cmd("player.primary", role)
+        time.sleep(.9)
+        print("swing", cmd("earth.houses", role)["swing"], flush=True)
+        game.wait(lambda: all(cmd("earth.spectator", r)["fixture_damage"].get(key) == 1
+                              for r in "ab"), "cut "+key, 5)
+
+    crate = "item/grip/crate/1"
+    lamp = "item/grip/lamp/1"
+    shovel = "item/grip/shovel/1"
+
+    def check_item(item, owner, damage=0, lit=False):
+        def matches():
+            for r in "ab":
+                row = grip(r)["items"][item]
+                if (row["owner"], row["world"], row["damage_hits"], row["lit"]) != (owner, not owner, damage, lit):
+                    return False
+            return True
+        game.wait(matches, f"{item} owner={owner} damage={damage} lit={lit}", 7)
+        trace.append(dict(item=item, owner=owner, damage=damage, lit=lit))
+
+    def target(item):
+        game.wait(lambda: all(grip(r)["items"][item].get("rest") for r in "ab"), "rest "+item, 18)
+        rows = [grip(r)["items"][item]["mm"] for r in "ab"]
+        assert rows[0] == rows[1], rows
+        point = [v/1000 for v in rows[0]]
+        aim(point)
+        return point
+
+    def gone(item):
+        assert all(item not in grip(r)["items"] for r in "ab"), item
+
+    def dig(number):
+        look("a", -math.pi/2, -.72)
+        cmd("player.primary")
+        game.wait(lambda: all(cmd("earth.dig", r)["revision"] == number for r in "ab"), "dig "+str(number))
+        a, b = [cmd("earth.dig", r) for r in "ab"]
+        assert a["geometry"] and a["geometry"] == b["geometry"] and a["last"] == b["last"]
+        trace.append(dict(dig=number, geometry=a["geometry"], last=a["last"]))
+
+    def key(name):
+        for pressed in (True, False):
+            call("a", "input.key", key=name, pressed=pressed)
+
+    # Cut the ribbon from outside the range. Before the fix M3 ignored
+    # the swing here, even though the same actor could cut it from inside.
+    walk("a", -6, 21.75)
+    region("a", "b", 1)
+    cut("a", -6, "tape/102")
+
+    walk("a", -5, 0)
+    region("a", "a", 2)
+    look("a", 0, -.55)
+    act("character.grip pickup "+lamp)
+    act("character.grip toggle")
+    act("character.grip pickup "+shovel)
+    act("inventory.hotbar.select 9")
+    target(crate)
+    act("player.primary")
+    check_item(crate, "", 1)
+    point = target(crate)
+    if math.hypot(point[0]+5, point[2]) > 2.7:
+        walk("a", point[0], point[2]+1.7)
+        aim(point)
+    act("character.grip pickup "+crate)
+    check_item(crate, "a", 1)
+
+    # Carry damage across the seam, then pass the same item back and forth
+    # between two players standing on opposite sides.
+    walk("a", -6, 21)
+    walk("b", -6, 19)
+    region("a", "b", 3)
+    region("b", "a", 0)
+    check_item(shovel, "a")
+    check_item(lamp, "a", lit=True)
+    check_item(crate, "a", 1)
+    look("a", 0, -.15)
+    look("b", math.pi, -.15)
+    act("character.grip give b")
+    check_item(crate, "b", 1)
+    act("character.grip give a", "b")
+    check_item(crate, "a", 1)
+    walk("a", -6, 24)
+    look("a", math.pi, -.5)
+    act("character.grip drop")
+    check_item(crate, "", 1)
+    act("inventory.hotbar.select 9")
+    point = target(crate)
+    assert point[2] > 20
+    capture("a", "damaged")
+    act("player.primary")
+    gone(crate)
+    capture("a", "destroyed")
+
+    # The shovel edits matter on both servers. The burning lamp survives
+    # a round trip, then crosses the seam independently in free flight.
+    act("inventory.hotbar.select 2")
+    dig(1)
+    walk("b", 2, 16)
+    walk("a", -6, 16)
+    region("a", "a", 4)
+    check_item(lamp, "a", lit=True)
+    check_item(shovel, "a")
+    gone(crate)
+    dig(2)
+    act("inventory.hotbar.select 1")
+    walk("a", -6, 19.1)
+    look("a", math.pi, -.18)
+    act("character.grip throw")
+    check_item(lamp, "", lit=True)
+    point = target(lamp)
+    assert point[2] > 20.25, point
+    region("a", "a", 4)
+    walk("a", -6, point[2]+1.8)
+    region("a", "b", 5)
+    key("F4")
+    game.wait(lambda: all(cmd("earth.houses", r)["probe"] == 2 for r in "ab"), "F4 outside")
+    target(lamp)
+    capture("a", "lamp")
+    act("player.primary")
+    gone(lamp)
+    assert all(cmd("earth.houses", r)["impact"]["object_id"] == lamp for r in "ab")
+    key("F4")
+    walk("a", -6, 16)
+    region("a", "a", 6)
+    gone(crate)
+    gone(lamp)
+    check_item(shovel, "a")
+
+    assert [e["role"] for e in game.earth.events if e["event"] == "earth_cut"] == ["A", "B"]
+    hits = [e for e in game.earth.events if e["event"] == "region_item" and
+            e["operation"].startswith(("operation/earth/strike/", "operation/earth/probe/"))]
+    assert [e["role"] for e in hits if e["success"]] == ["B", "A", "A"], hits
+    for side in "AB":
+        assert any(e["event"] == "presence" and e["actor"] == "a" and e["role"] == side
+                   and set(e["carried"]) == {crate, shovel, lamp} for e in game.earth.events)
+    digest = status("a")["item_graph_checksum"]
+    assert digest and digest == status("b")["item_graph_checksum"]
+    game.check()
+    print("EARTH_BORDER_PASS", game.head, digest, flush=True)

@@ -1263,7 +1263,9 @@ func _command_grip(args: Array[String]) -> Dictionary:
 		for id in _carry_items:
 			var record: Dictionary = _carry_items[id]
 			var target = _i2s_world_runtime.get_presentation(id) if _i2s_world_runtime != null else null
+			# Physical strike counters restart on drop. Damage follows the item.
 			items[id] = {"owner": record.location.get("player_id", ""), "lit": record.get("lit", false),
+				"damage_hits": record.get("damage_hits", 0),
 				"world": is_instance_valid(target) and target.is_visible_in_tree(),
 				"flight_frames": target.flight_frames if is_instance_valid(target) else 0,
 				"flight": target.flight_fraction() if is_instance_valid(target) else 1.0, "transform": record.get("transform", {})}

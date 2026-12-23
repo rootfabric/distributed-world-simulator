@@ -5,6 +5,9 @@ const Server = preload("res://scripts/runtime/networked_gameplay/m3/m3_dedicated
 
 class Fixture extends Server:
 	var busy := true
+	var region := "region/user1/a"
+	var allowed := true
+	var selected := true
 	var yaw := 0.0
 	var hits := []
 
@@ -12,7 +15,7 @@ class Fixture extends Server:
 		return true
 
 	func product_mutation_allowed(_actor):
-		return true
+		return allowed
 
 	func get_player(_actor):
 		return {"connected":true,"transport_session_id":"s","ownership_epoch":1,"orientation_yaw":yaw}
@@ -21,10 +24,10 @@ class Fixture extends Server:
 		return self
 
 	func earth_pick_selected(_actor):
-		return true
+		return selected
 
 	func get_product_seam_state(_actor):
-		return {"region_id":"region/user1/a"}
+		return {"region_id":region}
 
 	func is_busy():
 		return busy
@@ -68,6 +71,24 @@ func _initialize() -> void:
 		runtime.busy = false
 		runtime._resume_picks()
 		assert(runtime.hits == [1] and runtime._waiting_picks.is_empty())
+	# Both stable regions accept a swing. The handoff itself, a mismatched
+	# session and an unequipped tool must not grant permission.
+	runtime._peer_to_session["p"] = "s"
+	runtime.busy = false
+	for region in ["region/user1/b","region/user1/a"]:
+		runtime.region = region
+		var before := runtime.hits.size()
+		input.serial += 1
+		runtime.allowed = false
+		runtime._earth_strike("p","s",input)
+		runtime.allowed = true
+		runtime.selected = false
+		runtime._earth_strike("p","s",input)
+		runtime.selected = true
+		runtime._earth_strike("p","stale",input)
+		assert(runtime.hits.size() == before)
+		runtime._earth_strike("p","s",input)
+		assert(runtime.hits.size() == before+1 and runtime.hits.back() == input.serial)
 	runtime.free()
 	print("EARTH_PICK_WAIT PASS")
 	quit()

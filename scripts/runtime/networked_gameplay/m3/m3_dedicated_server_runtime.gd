@@ -320,7 +320,9 @@ func _earth_strike(peer: String, session: String, payload: Dictionary) -> void:
 		if _service.get_canonical_item_graph_port().earth_shovel_selected(actor) and not _hill_action(actor,peer,row,pitch,int(serial),tool) and tool == "shovel":
 			_dig(actor, peer, row, pitch, int(serial))
 		return
-	if tool != "pickaxe" or not _service.get_canonical_item_graph_port().earth_pick_selected(actor) or _service.get_product_seam_state(actor).region_id != "region/user1/a":
+	# The active region routes item mutations. Both sides share the
+	# same Earth collision space and equipped-tool checks.
+	if tool != "pickaxe" or not _service.get_canonical_item_graph_port().earth_pick_selected(actor):
 		return
 	if _hill_action(actor,peer,row,pitch,int(serial),tool):
 		return
