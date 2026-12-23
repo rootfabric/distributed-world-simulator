@@ -1,0 +1,15 @@
+Godot Engine v4.7.1.stable.double.custom_build.a13da4feb (2026-07-13 21:00:28 UTC) - https://godotengine.org
+
+72J steel_mm=59.5633091065803 double_gauge_mm=29.0733612957838 iron_mm=125.214475168393
+cut islands=1 detached_kg=0.41703125 removed_kg=3.04187500000001
+compiled kg=19.1690639921893 patches=24 triangles=3072
+spin n=300 p50_us=6 p95_us=44 max_us=146
+idle n=300 p50_us=4 p95_us=39 max_us=115
+dent patches=8 peak_mm=59.5633091065803
+salvo hits=1 misses=1
+jam=true rpm=0.0
+released y=0.18483237456543 rpm=52.0 contact=false asleep=true
+dent n=20 p50_us=1931 p95_us=2419 max_us=2419
+perforate n=20 p50_us=2130 p95_us=2656 max_us=2656
+release n=20 p50_us=10603 p95_us=11507 max_us=11507
+SHELL_TEST checks=141 errors=0

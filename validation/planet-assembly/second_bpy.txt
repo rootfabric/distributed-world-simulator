@@ -1,0 +1,8 @@
+00:03.265  blend            | Read blend: "C:\distributed-world-simulator\worktrees\codex-fabric-blender-r1\tools\research\fabric_blender\Guard.blend"
+Info: FABRIC bolt
+Info: Saved as "Проба импорта.blend"
+FABRIC 2 parts 1 joints C:\distributed-world-simulator\worktrees\codex-fabric-blender-r1\artifacts\assembly\Проба импорта.fabric.json
+Info: C:\distributed-world-simulator\worktrees\codex-fabric-blender-r1\artifacts\assembly\Проба импорта.fabric.json
+Blender 5.3.1 (hash 6dba84d904e6 built 2026-12-08 02:50:58)
+
+Blender quit

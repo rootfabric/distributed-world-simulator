@@ -1,0 +1,32 @@
+{
+  "subject": "a836a75de38c5ef70f3e635ad10c0bb7f419325a",
+  "base": "4597f74ed42bfbeacfa9b44c038afa5036bd3a65",
+  "godot": "4.7.1 double a13da4feb",
+  "sha256_git_blobs": {
+    "control.json": "b55e21d17a520f9abecbbad11f94b53f1d51ad307822a8a8be243a3b01ec2fc1",
+    "crash_flex.txt": "073e575859e5a516dc3f712c2ecf775002dae73fac771b8306154e23c7ce4411",
+    "crash_material.txt": "75d8faa7dc2f43e72e539cf1c3f397bc8ab27f7cd767a4df4cc5ea90b5971118",
+    "exact1.txt": "e82f45e4a71776b093a3785061482cd2ae4247784f46b93bd2ea15f7d131b031",
+    "exact2.txt": "b53c44bf6a512fe096dad074582171af463e2bf1e30f3f6cf0356c85f8e09eac",
+    "exact3.txt": "0504cef5affa78dc502a3559cba38cf6180aa9b6f5c84119c03d049160edad9d",
+    "exact4.txt": "ffa4aac45e7260cb8dac9eb15a203f33de94580806d752f5890f71cf6b363dcc",
+    "exact5.txt": "3297dbd3537522a6bc3d0e8d32d6b7daea838758b545d5a06e67310303b836f8",
+    "layers.txt": "b21712ad92fb8be771ab0cec208fd7767cd2bba8012a6ad27fd9818be95ad1c4",
+    "mcp.cjs": "429904166c23c879f69ceabe1bb09a7f21730c55ecb2c440ab2ee0f743c5933f",
+    "mcp.txt": "8ffe22c6b152d8d87413b34bf36f9b253cbc8ffee14d65c2029442b4d46c7481",
+    "offset.png": "b3e9f695c630a93d54a5eb0dffe301897ee0f6d5e3d6caa30e9fa4932e22a2cd",
+    "patch.txt": "70c7ff67fdd5a579d799fd5637feb41f57d854b56f9db7c228fbe91ba6bc6502",
+    "README.md": "df2e6d20de7044a9a5ef38ef8c8b841180787fdd4034df590bf6f8291090d828",
+    "repeated.png": "6dda60a27b2e5ce09b392ee59a8dd4ec88c6e104f1b1a64c8fac3ccc7c22f36e",
+    "review-9cef19a15.md": "b3e6bc4e999f6c2037874ca9850726d42a0bc83b425e6edbc7b8c5821e5211c6",
+    "review-a836a75de.md": "2fa9555b4bf8301a3a9bbe0aa7355a8f6b7ba81c208d110589f810a1455692eb",
+    "sheet.txt": "af9906a030ad2491dd1a966e689d02f1cb834cca3eb7e796df3dc15f4f5301b7",
+    "shot1.png": "bd6db2cbe580f2811de27f86f989501af0efb0d024bf900ff3bd754a129469e2",
+    "shot2.png": "1714adc4a9c1eaeacd811fad6a6ef8f0e24d157460ff347348dd70a02e4eb123",
+    "shot3.png": "dfc55c08b3932d398aed29c93afbbd6d6aa14b0ed86977d430416281c68640be",
+    "shot4.png": "62ff1db0612c0a400798a139454fe6fa7df72cff21839173d9ddf11df08c1f69",
+    "shot5.png": "265da19a40aeee76776df74bccfe3d0fb775c48e4a45632e65e22b657e494c3a",
+    "shot6.png": "b10985df2cdea2708a4858c43f7ec97df62f1913e4a4010a20e0065c231b0094",
+    "volley.txt": "933bc275e895161cb229d6e81404250ee41108845c5e149926fec9e736c7afb2"
+  }
+}

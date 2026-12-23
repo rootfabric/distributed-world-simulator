@@ -1,0 +1,25 @@
+Godot Engine v4.7.1.stable.double.custom_build.a13da4feb (2026-07-13 21:00:28 UTC) - https://godotengine.org
+
+FAIL gap rear -> rear_cover (-1.31, 0.315, -1.475)
+FAIL gap rear -> motor_rear_l (-0.875, -0.27, 0.003)
+FAIL gap motor_rear_l -> wheel_rear_l (-0.66, -0.5, 0.009)
+FAIL gap rear -> motor_rear_r (-0.875, -0.27, 0.003)
+FAIL gap motor_rear_r -> wheel_rear_r (-0.66, -0.5, 0.009)
+FAIL gap core -> rear_glass (-0.03, 0.41, -1.5)
+FAIL gap front -> front_cover (-1.31, 0.315, -1.475)
+FAIL gap front -> motor_front_l (-0.875, -0.27, 0.003)
+FAIL gap motor_front_l -> wheel_front_l (-0.66, -0.5, 0.009)
+FAIL gap front -> motor_front_r (-0.875, -0.27, 0.003)
+FAIL gap motor_front_r -> wheel_front_r (-0.66, -0.5, 0.009)
+FAIL gap core -> front_glass (-0.03, 0.41, -1.5)
+FAIL gap core -> door_-1 (-1.475, 0.312, -0.0125)
+FAIL gap core -> glass_-1 (-1.44, 0.618, -0.049)
+FAIL gap core -> door_1 (-1.475, 0.312, -0.0125)
+FAIL gap core -> glass_1 (-1.44, 0.618, -0.049)
+FAIL gap core -> roof (-1.55, 1.115, -1.6)
+FAIL roof supports
+roof owner=0 bodies=5 z0=1.82
+FAIL released roof
+roof y=1.81170261171872 drop=0.00829738828128
+FAIL falls without a direct hit
+EV_CONTACT_TEST checks=40 errors=20

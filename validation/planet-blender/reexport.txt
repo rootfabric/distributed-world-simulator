@@ -1,0 +1,6 @@
+00:01.063  blend            | Read blend: "C:\distributed-world-simulator\worktrees\codex-fabric-blender-r1\tools\research\fabric_blender\Lyra_GT.blend"
+LYRA 31 parts 63 groups 830305 bytes
+Blender 5.3.1 (hash 6dba84d904e6 built 2026-12-08 02:50:58)
+
+Blender quit
+before=7B9D856A77163823ACE59ACB5A2213CC9497F1801AFD12C98B3BE5CDE9E473BB after=7B9D856A77163823ACE59ACB5A2213CC9497F1801AFD12C98B3BE5CDE9E473BB

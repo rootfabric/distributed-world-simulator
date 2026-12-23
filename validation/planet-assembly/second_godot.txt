@@ -1,0 +1,4 @@
+Godot Engine v4.7.1.stable.double.custom_build.a13da4feb (2026-07-13 21:00:28 UTC) - https://godotengine.org
+
+{"bodies":1,"broken":0,"energy":140.0,"markers":false,"parts":2,"selected":"Выберите деталь ударом"} kg=36.932253715697 glass=9.96
+second model split=2 ok=true

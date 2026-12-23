@@ -1,0 +1,19 @@
+{
+  "sha": "7476cd2d867e9aabe45c9dc7e5d58ffcfdf5ee80",
+  "codes": {
+    "blender": 0,
+    "blender_assembly": 0,
+    "sedan_body": 0,
+    "sedan_section": 0,
+    "sedan_build": 0,
+    "sedan_drive": 0,
+    "restore": 0,
+    "sedan_crash": 0,
+    "sedan_resume": 0,
+    "door": 0,
+    "ev": 0,
+    "shell": 0,
+    "mcp": 0,
+    "workbench": 0
+  }
+}

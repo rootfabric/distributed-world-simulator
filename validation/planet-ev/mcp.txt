@@ -1,0 +1,26 @@
+{
+  version: '4.7.1.stable.double.custom_build.a13da4feb',
+  raw: {
+    code: 0,
+    stdout: '4.7.1.stable.double.custom_build.a13da4feb\r\n',
+    stderr: '',
+    timedOut: false
+  }
+}
+managed godot-1
+{"ammo":2,"bodies":1,"builds":1,"chase":false,"demo":0,"failed":false,"fired":0,"flat":0,"heat":false,"hits":0,"joules":1440000,"live":4,"parked":true,"peak":0,"speed":0,"visits":0,"watts":0,"x":-4.8457566407022e-18,"z":0}
+{"ammo":2,"bodies":1,"builds":1,"chase":false,"demo":0,"failed":false,"fired":1,"flat":1,"heat":false,"hits":1,"joules":1440000,"live":4,"parked":false,"peak":1,"speed":-0.048227749950917,"visits":7,"watts":0,"x":-0.00608821568691579,"z":-0.00301579063174408}
+{"ammo":3,"bodies":3,"builds":3,"chase":false,"demo":0,"failed":false,"fired":2,"flat":0,"heat":false,"hits":2,"joules":1440000,"live":3,"parked":false,"peak":1,"speed":-0.0682712454195278,"visits":49,"watts":0,"x":-0.0960607849078025,"z":-0.0427801723688665}
+{"ammo":3,"bodies":3,"builds":3,"chase":false,"demo":0,"failed":false,"fired":2,"flat":0,"heat":false,"hits":2,"joules":1432500,"live":3,"parked":false,"peak":1,"speed":1.27637238692411,"visits":129,"watts":18000,"x":0.111563406682807,"z":-0.06632088757193}
+{"ammo":3,"bodies":3,"builds":3,"chase":false,"demo":0,"failed":true,"fired":1,"flat":0,"heat":false,"hits":1,"joules":1440000,"live":4,"parked":false,"peak":1,"speed":-0.788883012663905,"visits":7,"watts":0,"x":-0.07062425813793,"z":-0.0475933269210346}
+{"ammo":3,"bodies":3,"builds":3,"chase":false,"demo":0,"failed":true,"fired":1,"flat":0,"heat":false,"hits":1,"joules":1440000,"live":4,"parked":false,"peak":1,"speed":-0.597530714443561,"visits":51,"watts":0,"x":-0.57254907839259,"z":-0.102962239072457}
+{"ammo":2,"bodies":1,"builds":1,"chase":true,"demo":0,"failed":false,"fired":0,"flat":0,"heat":false,"hits":0,"joules":1407600,"live":4,"parked":false,"peak":0,"speed":5.26641560547369,"visits":81,"watts":24000,"x":3.40814261299864,"z":-1.58490666696186}
+{"ammo":2,"bodies":1,"builds":1,"chase":true,"demo":0,"failed":false,"fired":0,"flat":0,"heat":false,"hits":0,"joules":1404000,"live":4,"parked":true,"peak":0,"speed":0,"visits":186,"watts":0,"x":5.88209176638219,"z":-3.39247089384469}
+{"ammo":0,"bodies":2,"builds":2,"chase":false,"demo":0,"failed":false,"fired":4,"flat":0,"heat":false,"hits":4,"joules":1440000,"live":4,"parked":false,"peak":2,"speed":-0.0364087283399276,"visits":31,"watts":0,"x":-0.0132823099678767,"z":-0.00804596012334381}
+{"ammo":0,"bodies":2,"builds":2,"chase":false,"demo":0,"failed":false,"fired":4,"flat":0,"heat":true,"hits":4,"joules":1440000,"live":4,"parked":false,"peak":2,"speed":-0.0452594564765808,"visits":45,"watts":0,"x":-0.0230990505736769,"z":-0.0100947748341904}
+{"ammo":2,"bodies":1,"builds":1,"chase":false,"demo":18,"failed":false,"fired":0,"flat":0,"heat":false,"hits":0,"joules":1433600,"live":4,"parked":false,"peak":0,"speed":1.18265231471546,"visits":16,"watts":24000,"x":0.159050189889404,"z":0}
+{"ammo":2,"bodies":1,"builds":1,"chase":false,"demo":330,"failed":false,"fired":2,"flat":1,"heat":false,"hits":2,"joules":1402800,"live":4,"parked":false,"peak":1,"speed":-0.0484827062269307,"visits":239,"watts":0,"x":7.23734708360298,"z":-0.00496977583084212}
+{"ammo":3,"bodies":3,"builds":3,"chase":false,"demo":493,"failed":false,"fired":3,"flat":0,"heat":false,"hits":3,"joules":1402200,"live":3,"parked":false,"peak":1,"speed":0.0464741185392638,"visits":356,"watts":18000,"x":7.13678608797517,"z":-0.0437032190377236}
+{"ammo":3,"bodies":3,"builds":3,"chase":false,"demo":0,"failed":false,"fired":3,"flat":0,"heat":false,"hits":3,"joules":1376100,"live":3,"parked":false,"peak":1,"speed":-0.030896804353708,"visits":559,"watts":0,"x":11.7790136011445,"z":0.13386219570809}
+INPUT_DONE
+errors []

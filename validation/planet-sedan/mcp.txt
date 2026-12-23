@@ -1,0 +1,28 @@
+{
+  version: '4.7.1.stable.double.custom_build.a13da4feb',
+  raw: {
+    code: 0,
+    stdout: '4.7.1.stable.double.custom_build.a13da4feb\r\n',
+    stderr: '',
+    timedOut: false
+  }
+}
+managed godot-1
+{"angle":0,"bodies":1,"broken":0,"cells":10000,"crashes":0,"demo":0,"door":3,"heat":false,"hits":0,"holes":0,"impacts":0,"lights":false,"parked":true,"parts":43,"pending":0,"pins":2,"revision":0,"speed":0,"visits":0,"watts":0,"wire":true,"x":-0.119209317723371}
+{"angle":0,"bodies":1,"broken":0,"cells":100000,"crashes":0,"demo":0,"door":3,"heat":false,"hits":0,"holes":0,"impacts":0,"lights":false,"parked":true,"parts":43,"pending":0,"pins":2,"revision":0,"speed":0,"visits":0,"watts":0,"wire":true,"x":-0.119209317723342}
+{"angle":1.09200833575161,"bodies":1,"broken":0,"cells":100000,"crashes":0,"demo":0,"door":3,"heat":false,"hits":0,"holes":0,"impacts":0,"lights":false,"parked":true,"parts":43,"pending":0,"pins":2,"revision":1,"speed":0,"visits":0,"watts":0,"wire":true,"x":-0.119209317723342}
+{"angle":0,"bodies":1,"broken":0,"cells":100000,"crashes":0,"demo":0,"door":3,"heat":false,"hits":1,"holes":87,"impacts":1,"lights":false,"parked":false,"parts":43,"pending":0,"pins":2,"revision":1,"speed":-0.142029980233723,"visits":15,"watts":0,"wire":true,"x":-0.155500667918229}
+{"angle":0,"bodies":1,"broken":0,"cells":100000,"crashes":0,"demo":0,"door":3,"heat":true,"hits":1,"holes":87,"impacts":1,"lights":false,"parked":false,"parts":43,"pending":0,"pins":2,"revision":1,"speed":-0.132221399873032,"visits":36,"watts":0,"wire":true,"x":-0.203369046644749}
+{"angle":0,"bodies":1,"broken":0,"cells":10000,"crashes":0,"demo":0,"door":3,"heat":false,"hits":0,"holes":0,"impacts":0,"lights":false,"parked":true,"parts":43,"pending":0,"pins":2,"revision":0,"speed":0,"visits":0,"watts":0,"wire":true,"x":-0.119209317723371}
+{"angle":1.12,"bodies":1,"broken":0,"cells":10000,"crashes":0,"demo":95,"door":3,"heat":false,"hits":0,"holes":0,"impacts":0,"lights":true,"parked":true,"parts":43,"pending":0,"pins":2,"revision":1,"speed":0,"visits":0,"watts":72,"wire":true,"x":-0.119209317723371}
+{"angle":0,"bodies":1,"broken":0,"cells":10000,"crashes":0,"demo":365,"door":3,"heat":false,"hits":2,"holes":87,"impacts":2,"lights":true,"parked":false,"parts":43,"pending":0,"pins":2,"revision":4,"speed":-0.133002404481802,"visits":97,"watts":72,"wire":true,"x":-0.23266862869365}
+{"angle":0,"bodies":1,"broken":0,"cells":10000,"crashes":0,"demo":485,"door":3,"heat":false,"hits":2,"holes":87,"impacts":2,"lights":true,"parked":false,"parts":43,"pending":0,"pins":2,"revision":4,"speed":4.64066376991806,"visits":217,"watts":24072,"wire":true,"x":3.92360286846286}
+{"angle":0,"bodies":1,"broken":0,"cells":10000,"crashes":0,"demo":552,"door":3,"heat":false,"hits":2,"holes":87,"impacts":2,"lights":true,"parked":false,"parts":43,"pending":0,"pins":2,"revision":5,"speed":5.35774636252049,"visits":284,"watts":0,"wire":false,"x":10.0284210675725}
+{"angle":0,"bodies":1,"broken":0,"cells":10000,"crashes":0,"demo":668,"door":3,"heat":false,"hits":2,"holes":87,"impacts":2,"lights":true,"parked":false,"parts":43,"pending":0,"pins":2,"revision":6,"speed":6.79691783440901,"visits":400,"watts":24072,"wire":true,"x":20.4907297988781}
+{"angle":0,"bodies":1,"broken":0,"cells":10000,"crashes":0,"demo":729,"door":3,"heat":false,"hits":2,"holes":87,"impacts":2,"lights":true,"parked":false,"parts":43,"pending":0,"pins":2,"revision":6,"speed":14.0947595939828,"visits":461,"watts":72,"wire":true,"x":67.8621773762022}
+{"angle":0,"bodies":9,"broken":10,"cells":10000,"crashes":1,"demo":758,"door":3,"heat":false,"hits":2,"holes":87,"impacts":10,"lights":true,"parked":false,"parts":43,"pending":0,"pins":2,"revision":8,"speed":-0.110852874715543,"visits":490,"watts":36,"wire":true,"x":68.0070069818387}
+{"angle":0,"bodies":9,"broken":10,"cells":10000,"crashes":1,"demo":892,"door":3,"heat":false,"hits":2,"holes":87,"impacts":10,"lights":true,"parked":true,"parts":43,"pending":0,"pins":2,"revision":8,"speed":0,"visits":596,"watts":36,"wire":true,"x":67.8679714821025}
+{"angle":0,"bodies":9,"broken":10,"cells":10000,"crashes":1,"demo":0,"door":3,"heat":false,"hits":2,"holes":87,"impacts":10,"lights":true,"parked":true,"parts":43,"pending":0,"pins":2,"revision":8,"speed":0,"visits":596,"watts":36,"wire":true,"x":67.8679714821025}
+{"angle":0,"bodies":1,"broken":0,"cells":10000,"crashes":0,"demo":0,"door":3,"heat":false,"hits":0,"holes":0,"impacts":0,"lights":false,"parked":true,"parts":43,"pending":0,"pins":2,"revision":0,"speed":0,"visits":0,"watts":0,"wire":true,"x":-0.119209317723371}
+INPUT_DONE
+errors []

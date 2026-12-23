@@ -1,6 +1,5 @@
 extends Node3D
 ## A round stores no target or section id. A previous hit may rebuild the wall.
-const World = preload("breach_world.gd")
 const Sheets = preload("sheet_world.gd")
 const MAX_ACTIVE := 32
 const DISTANCE := 3.8
@@ -38,7 +37,7 @@ func launch(target: Vector3,ray: Vector3,mass: float,speed: float,compact: bool)
 	return true
 
 
-func step(world: World,dt: float,on_result: Callable) -> bool:
+func step(world: Node3D,dt: float,on_result: Callable) -> bool:
 	var sheets := world as Sheets
 	var start := Time.get_ticks_usec()
 	var resolved := false
@@ -49,13 +48,15 @@ func step(world: World,dt: float,on_result: Callable) -> bool:
 	for shot in active.duplicate():
 		var model: MeshInstance3D = shot.model
 		var length := minf(shot.left,shot.speed*dt)
-		var hit := world.pick(model.position,shot.ray,length)
+		var hit: Dictionary = world.pick(model.position,shot.ray,length)
 		shot.left -= length
 		if not hit and shot.left>0:
 			model.position += shot.ray*length
 			continue
 		resolved = true
 		active.erase(shot)
+		if hit:
+			hit.momentum = 2.0*shot.energy/shot.speed
 		if hit and world.impact(hit,shot.ray,shot.energy,shot.spread):
 			if shot.spread<1:
 				_flash(hit.world,shot.ray)

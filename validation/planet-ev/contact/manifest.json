@@ -1,0 +1,74 @@
+{
+  "head": "97d7df7daf87320de1b3fd2d3143eda254b22b9c",
+  "initial": {
+    "head": "8be0e2f463c66d9dc87f6d840bea739d29129d9a",
+    "script": "repro.gd.txt",
+    "log": "before.txt",
+    "exit": 1
+  },
+  "runs": [
+    {
+      "file": "roof0.txt",
+      "exit": 0,
+      "command": "GODOT_BIN --headless --fixed-fps 60 --path . --quit-after 50000 --log-file artifacts/ev/roof0.log --script res://tests/research/fabric_planet/ev_contact_test.gd",
+      "BREAKPOINT_RUNTIME_DISABLED": 1
+    },
+    {
+      "file": "roof1.txt",
+      "exit": 0,
+      "command": "GODOT_BIN --headless --fixed-fps 60 --path . --quit-after 50000 --log-file artifacts/ev/roof1.log --script res://tests/research/fabric_planet/ev_contact_test.gd",
+      "BREAKPOINT_RUNTIME_DISABLED": 1
+    },
+    {
+      "file": "roof2.txt",
+      "exit": 0,
+      "command": "GODOT_BIN --headless --fixed-fps 60 --path . --quit-after 50000 --log-file artifacts/ev/roof2.log --script res://tests/research/fabric_planet/ev_contact_test.gd",
+      "BREAKPOINT_RUNTIME_DISABLED": 1
+    },
+    {
+      "file": "roof3.txt",
+      "exit": 0,
+      "command": "GODOT_BIN --headless --fixed-fps 60 --path . --quit-after 50000 --log-file artifacts/ev/roof3.log --script res://tests/research/fabric_planet/ev_test.gd",
+      "BREAKPOINT_RUNTIME_DISABLED": 1
+    },
+    {
+      "file": "roof4.txt",
+      "exit": 0,
+      "command": "GODOT_BIN --headless --fixed-fps 60 --path . --quit-after 50000 --log-file artifacts/ev/roof4.log --script res://tests/research/fabric_planet/salvo_test.gd",
+      "BREAKPOINT_RUNTIME_DISABLED": 1
+    },
+    {
+      "file": "roof5.txt",
+      "exit": 0,
+      "command": "GODOT_BIN --headless --fixed-fps 60 --path . --quit-after 50000 --log-file artifacts/ev/roof5.log --script res://tests/research/fabric_planet/fracture_test.gd",
+      "BREAKPOINT_RUNTIME_DISABLED": 1
+    },
+    {
+      "file": "roof6.txt",
+      "exit": 0,
+      "command": "GODOT_BIN --headless --fixed-fps 60 --path . --quit-after 50000 --log-file artifacts/ev/roof6.log --script res://tests/research/fabric_planet/crash_layers_test.gd",
+      "BREAKPOINT_RUNTIME_DISABLED": 1
+    },
+    {
+      "file": "mcp.txt",
+      "exit": 0,
+      "command": "node artifacts/ev/mcp.cjs",
+      "port": 9524
+    }
+  ],
+  "sha256": {
+    "roof0.txt": "424dd4f1941ffe0a5c15ecef912dcf019a4f80535baec84b35fafc31b24da95c",
+    "roof1.txt": "424dd4f1941ffe0a5c15ecef912dcf019a4f80535baec84b35fafc31b24da95c",
+    "roof2.txt": "424dd4f1941ffe0a5c15ecef912dcf019a4f80535baec84b35fafc31b24da95c",
+    "roof3.txt": "2de34144ef1dd62c0fdb81106e9b6651d793884369a17a2c2a0943e61c8733ae",
+    "roof4.txt": "cf18a191c5c123c83c59ffa1426aca71f8cee218a77b78af6fdbf31daa6d379f",
+    "roof5.txt": "45b45fba3fb5f7182b6e53164b5e904c3afb74f72805ff7bec608da75dbfa2a2",
+    "roof6.txt": "5f4105d6a877b7806ffcff71b98dd08ce5ca324d1f7784faaf1482bb623e6d57",
+    "mcp.txt": "61a54c55e53009ca86f8e62140fcb1512a5f78ec0d17441959f6d9fa019db642",
+    "mcp.cjs": "3a0a8e2521c569105549b678d7ac1af5401b15e680d6a300bb69a9caec7b4f03",
+    "two.png": "f7640e20824e494ffecef16dd4d60755d11e1a29c09dca4c570d5b0de1b25a5a",
+    "collapse.png": "c395ba6b87529b6db03f71235fe3514ffe154c01242b88fca5eae3c3e6733ada",
+    "before.txt": "a591e6e3d1d77f739278c3c96e25bafaa4f2ccff676f87ff28898cb7b83f012e",
+    "repro.gd.txt": "9c44d5cf89f2a531683b1f09801d756f3420efa29685353a27c2c64fb48714e3"
+  }
+}

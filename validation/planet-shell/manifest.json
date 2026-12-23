@@ -1,0 +1,83 @@
+{
+  "head": "1d293b198a09f1cf912cba0c954bdbfd488f1343",
+  "runs": [
+    {
+      "file": "trial1.txt",
+      "exit": 0,
+      "command": "GODOT_BIN --headless --fixed-fps 60 --path . --quit-after 50000 --log-file artifacts/shell/trial1.log --script res://tests/research/fabric_planet/shell_test.gd",
+      "BREAKPOINT_RUNTIME_DISABLED": 1
+    },
+    {
+      "file": "trial2.txt",
+      "exit": 0,
+      "command": "GODOT_BIN --headless --fixed-fps 60 --path . --quit-after 50000 --log-file artifacts/shell/trial2.log --script res://tests/research/fabric_planet/shell_test.gd",
+      "BREAKPOINT_RUNTIME_DISABLED": 1
+    },
+    {
+      "file": "trial3.txt",
+      "exit": 0,
+      "command": "GODOT_BIN --headless --fixed-fps 60 --path . --quit-after 50000 --log-file artifacts/shell/trial3.log --script res://tests/research/fabric_planet/shell_test.gd",
+      "BREAKPOINT_RUNTIME_DISABLED": 1
+    },
+    {
+      "file": "sheet.txt",
+      "exit": 0,
+      "command": "GODOT_BIN --headless --fixed-fps 60 --path . --quit-after 50000 --log-file artifacts/shell/sheet.log --script res://tests/research/fabric_planet/sheet_test.gd",
+      "BREAKPOINT_RUNTIME_DISABLED": 1
+    },
+    {
+      "file": "salvo.txt",
+      "exit": 0,
+      "command": "GODOT_BIN --headless --fixed-fps 60 --path . --quit-after 50000 --log-file artifacts/shell/salvo.log --script res://tests/research/fabric_planet/salvo_test.gd",
+      "BREAKPOINT_RUNTIME_DISABLED": 1
+    },
+    {
+      "file": "ev.txt",
+      "exit": 0,
+      "command": "GODOT_BIN --headless --fixed-fps 60 --path . --quit-after 50000 --log-file artifacts/shell/ev.log --script res://tests/research/fabric_planet/ev_test.gd",
+      "BREAKPOINT_RUNTIME_DISABLED": 1
+    },
+    {
+      "file": "ev_contact.txt",
+      "exit": 0,
+      "command": "GODOT_BIN --headless --fixed-fps 60 --path . --quit-after 50000 --log-file artifacts/shell/ev_contact.log --script res://tests/research/fabric_planet/ev_contact_test.gd",
+      "BREAKPOINT_RUNTIME_DISABLED": 1
+    },
+    {
+      "file": "fracture.txt",
+      "exit": 0,
+      "command": "GODOT_BIN --headless --fixed-fps 60 --path . --quit-after 50000 --log-file artifacts/shell/fracture.log --script res://tests/research/fabric_planet/fracture_test.gd",
+      "BREAKPOINT_RUNTIME_DISABLED": 1
+    },
+    {
+      "file": "crash_layers.txt",
+      "exit": 0,
+      "command": "GODOT_BIN --headless --fixed-fps 60 --path . --quit-after 50000 --log-file artifacts/shell/crash_layers.log --script res://tests/research/fabric_planet/crash_layers_test.gd",
+      "BREAKPOINT_RUNTIME_DISABLED": 1
+    },
+    {
+      "file": "mcp.txt",
+      "exit": 0,
+      "command": "node artifacts/shell/mcp.cjs",
+      "port": 9527
+    }
+  ],
+  "sha256": {
+    "trial1.txt": "9b902a7efb7c91e265408c626001f3333379d66a0583da86eb9de9a3ea35026e",
+    "trial2.txt": "83deec411c43870e21028871ff229cde4cbb028c0582c9d81d0a69723a9055dd",
+    "trial3.txt": "85bc4f70879d7c18985672d5ebb583b8abb82bbdb7928f024edd3e9d8d2325e2",
+    "sheet.txt": "dc07e8eb1565a8b449c468891eb4c1f2abe8b8b8e38ddd149e9ad205c84abe8c",
+    "salvo.txt": "a6ec462b5aaf2aed2345607ded80cf7bcd0097edb3f7e206791f20c6dd723153",
+    "ev.txt": "df4447b7cefd02a4cc89ceb16b98fa7e0b73274078e57444419a4390e8904e1d",
+    "ev_contact.txt": "424dd4f1941ffe0a5c15ecef912dcf019a4f80535baec84b35fafc31b24da95c",
+    "fracture.txt": "22a56def386ba3213e66273c928bd69ffbd317efaaf01bb4946160f62d9d2410",
+    "crash_layers.txt": "5f4105d6a877b7806ffcff71b98dd08ce5ca324d1f7784faaf1482bb623e6d57",
+    "mcp.txt": "3ca0379bf5de5c2c7e7eb6a50a1fb77c6d161c68163efb608611cbc177bfe127",
+    "mcp.cjs": "3d6aabe618fffdd3ec790e22f19a5bc957e4d327525e776284747ef8f7bf6a28",
+    "start.png": "1cb93f90ee291087dfa0167512036c5e7d9fed256f47ce166d6b3915008c19b0",
+    "jam.png": "9eeca8fe136944103c96dccef1c3e31453a0d38d1df470349f5e5c57a1d2d1ce",
+    "heat.png": "45d980545455a4c2ebd0afa33920c53bdec8f1505253788b8f816951ba37843d",
+    "hole.png": "1017d5bf71e2fe2f4d42c04bc6b472ffcf82cefa3c48646c260d8b9a8b239d9b",
+    "fall.png": "49bc1efefc1095962d5adc534ab9c57b237745ec2ae9c4533a8b7fc7e4a61e13"
+  }
+}
