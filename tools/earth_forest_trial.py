@@ -95,7 +95,8 @@ def run(game, stream_m=None, plants=False):
     if plants:
         # Both clients reach the same stand before the standard flight route.
         for label, x, z, height in [("treeline", 42, -137, 6), ("blades", 38, -156, 1.6),
-                                    ("stand", 148, -52, 3), ("crowns", 138, -48, 11)]:
+                                    ("stand", 82, -150, 3), ("crowns", 78, -141, 11),
+                                    ("margin", -38, -163, 3), ("glade", -65, -105, 46)]:
             for role in "ab":
                 position(role, x, z, height)
             time.sleep(1)

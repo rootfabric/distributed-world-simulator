@@ -38,17 +38,19 @@ function surface(g, map) {
 }
 
 const models = {}
-for (const [name, species, seed, detail, spread] of [
-  ['spruce', 'Blue Spruce', 371, 0.009, 0.38],
-  ['pine', 'Scots Pine', 805, 0.012, 0.38],
-  ['birch', 'Silver Birch', 210, 0.012, 0.52],
-  ['oak', 'English Oak', 539, 0.009, 0.52],
+for (const [name, species, seed, detail, diameter] of [
+  ['spruce', 'Blue Spruce', 371, 0.009, 1.66],
+  ['pine', 'Scots Pine', 805, 0.012, 1.66],
+  ['birch', 'Silver Birch', 210, 0.012, 1.28],
+  ['oak', 'English Oak', 539, 0.009, 1.66],
+  ['hazel', 'Common Hazel', 714, 0.006, 1.32],
+  ['rose', 'Dog Rose', 137, 0.007, 1.68],
 ]) {
   const tree = createTree({ species, seed, resolution: 256 })
   const lod = createMeshLOD(tree, detail)
   // Earth scales the template by (height * spread, height, height * spread).
   const { min, max } = tree.bounds
-  const width = Math.max(max.x - min.x, max.z - min.z) / (name === 'birch' ? 1.28 : 1.66)
+  const width = Math.max(max.x - min.x, max.z - min.z) / diameter
   models[name] = lod.children.map(({ geometry, material }) => {
     geometry.scale(1 / width, 1 / max.y, 1 / width)
     geometry.translate(0, -0.016, 0)
@@ -57,6 +59,7 @@ for (const [name, species, seed, detail, spread] of [
 }
 for (const [preset, seed, height, bend] of [
   ['meadow', 9884, 0.94, 0.36], ['woodland', 9885, 0.68, 0.81],
+  ['prairie', 2501, 1.16, 0.42],
 ]) {
   const grass = grassGeometry({ preset, seed, size: 3, density: 8, width: 0.04,
     patchiness: 0.32, quality: 'mobile', height, bend })
@@ -74,6 +77,9 @@ try {
   writeFileSync(file, JSON.stringify(models))
   execFileSync(process.env.GODOT_BIN, ['--headless', '--path', '.', '--script',
     'res://tools/treegen/pack.gd', '--', file], { stdio: 'inherit' })
+  execFileSync(process.env.GODOT_BIN, ['--path', '.', '--rendering-driver', 'opengl3',
+    '--audio-driver', 'Dummy', '--resolution', '128x128', '--script',
+    'res://tools/treegen/atlas.gd'], { stdio: 'inherit', windowsHide: true })
 } finally {
   unlinkSync(file)
   rmdirSync(folder)

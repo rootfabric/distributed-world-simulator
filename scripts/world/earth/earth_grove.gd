@@ -1,7 +1,6 @@
 extends Node3D
 ## Client-only decoration, fixed in the range tangent frame. One seed per cell,
 ## independent of the order in which the two cameras visit the patches.
-const Shapes = preload("earth_grove_mesh.gd")
 const RangeView = preload("earth_mvp_range.gd")
 const Soil = preload("earth_excavation.gd")
 const Map = Soil.Field.PlanetMap
@@ -20,11 +19,25 @@ const PATCHES_PER_TASK := 10
 enum { NEAR, LARGE, TALL, MEDIUM, SIMPLE, FRINGE, FAR, DISTANT, DISTANT_LARGE, DISTANT_TALL }
 const LOD_MIN_HEIGHT := [0.0, 8.0, 11.0]
 
+# The first six indices also select rows in the offline silhouette atlas.
+enum { SPRUCE, PINE, BIRCH, OAK, HAZEL, ROSE, MEADOW, WOODLAND, PRAIRIE, STAND }
+const TEMPLATES := [
+	preload("res://assets/earth/treegen/spruce.res"),
+	preload("res://assets/earth/treegen/pine.res"),
+	preload("res://assets/earth/treegen/birch.res"),
+	preload("res://assets/earth/treegen/oak.res"),
+	preload("res://assets/earth/treegen/hazel.res"),
+	preload("res://assets/earth/treegen/rose.res"),
+	preload("res://assets/earth/treegen/meadow.res"),
+	preload("res://assets/earth/treegen/woodland.res"),
+	preload("res://assets/earth/treegen/prairie.res"),
+	preload("res://assets/earth/treegen/stand.res"),
+]
+
 var _meters := Distance.DEFAULT_M
 var _detail_scale := 1.0
 
 var _soil: Soil
-var _templates := []
 var _patches := {}
 var _centers := {}
 var _roots := {}
@@ -45,27 +58,6 @@ func bind(soil: Soil) -> void:
 		for i in BUILDERS:
 			_builders.append(Builder.new())
 		physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-		var plain := StandardMaterial3D.new()
-		plain.vertex_color_use_as_albedo = true
-		plain.albedo_color = Color(0.79, 0.81, 0.74)
-		plain.cull_mode = BaseMaterial3D.CULL_DISABLED
-		plain.roughness = 1.0
-		plain.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
-		_templates = [
-			preload("res://assets/earth/treegen/spruce.res"), preload("res://assets/earth/treegen/pine.res"),
-			preload("res://assets/earth/treegen/birch.res"), preload("res://assets/earth/treegen/oak.res"),
-			Shapes.new().shrub(3, 1), Shapes.new().shrub(4, 2),
-			preload("res://assets/earth/treegen/meadow.res"), preload("res://assets/earth/treegen/woodland.res"),
-			Shapes.new().canopy(true, false), Shapes.new().canopy(false, false),
-			Shapes.new().canopy(true, true),
-			Shapes.new().mid_tree(0, 371, -32), Shapes.new().mid_tree(3, 805, 26),
-			Shapes.new().mid_tree(1, 210, 17), Shapes.new().mid_tree(4, 539, -11),
-		]
-		# M17 shrubs and distant crowns share one plain material. Keep baked
-		# bark, leaf cutouts and grass on their own surfaces.
-		for mesh in _templates:
-			if mesh.surface_get_material(0) == null:
-				mesh.surface_set_material(0, plain)
 	_soil = soil
 	_centers.clear()
 	_soil.rebuilt.connect(_refresh)
@@ -262,11 +254,18 @@ class Builder:
 	var task := -1
 	var jobs := []
 	var _map := Map.new()
+	var _forest := FastNoiseLite.new()
 
 	func _init() -> void:
 		# Resolve lazy DEM loading on the main thread, outside the graded pad.
 		# Each worker owns its detached sampler and shares only immutable images.
 		_map.point(512, 0, 512)
+		_forest.noise_type = FastNoiseLite.TYPE_PERLIN
+		_forest.seed = SEED
+		_forest.frequency = 1.0 / 148.0
+		_forest.fractal_type = FastNoiseLite.FRACTAL_FBM
+		_forest.fractal_octaves = 3
+		_forest.fractal_gain = 0.46
 
 	func build() -> void:
 		for job in jobs:
@@ -307,40 +306,65 @@ class Builder:
 			return
 		if depth < 55 and (absf(delta.x) < 15.0 or absf(delta.y) < 11.0):
 			return
-		var density := 0.76 + 0.34 * sin(delta.x * 0.053) * cos(delta.y * 0.047)
-		if rng.randf() > density:
-			return
-		var kind := rng.randi_range(0, 3)
-		var height := rng.randf_range(6.0, 13.0)
-		var width := height * (0.38 if kind < 2 else 0.52)
-		if lod == FRINGE and height < 10 and _far_cell(cell) != cell:
-			return
-		if lod >= DISTANT and height < LOD_MIN_HEIGHT[lod - DISTANT]:
-			return
-		var shape := 10
-		if lod <= TALL and height >= LOD_MIN_HEIGHT[lod]:
-			shape = kind
-		elif lod <= MEDIUM:
-			shape = 11 + kind
-		elif lod <= FRINGE:
-			shape = 8 + int(kind >= 2)
 		var p := CENTER + delta
-		_place(groups, shape, p, rng, Vector3(width, height, width))
-		var count := 8 if lod == NEAR else (1 if lod <= MEDIUM else 0)
-		for j in count:
-			var offset := Vector2.RIGHT.rotated(rng.randf() * TAU) * rng.randf_range(1.4, 3.5)
-			var bush := j < 3
-			var group := rng.randi_range(4, 5) if bush else rng.randi_range(6, 7)
-			var size := rng.randf_range(0.7, 1.65) if bush else rng.randf_range(0.36, 0.75)
-			_place(groups, group, p + offset, rng, Vector3.ONE * size)
+		# Sample metres in the range frame, never patch indices or camera space.
+		var cover := _cover(p)
+		var tree := rng.randf() < cover
+		if tree:
+			var kind := rng.randi_range(SPRUCE, OAK)
+			var height := rng.randf_range(6.0, 13.0)
+			var width := height * (0.38 if kind < BIRCH else 0.52)
+			if lod == FRINGE and height < 10 and _far_cell(cell) != cell:
+				return
+			if lod >= DISTANT and height < LOD_MIN_HEIGHT[lod - DISTANT]:
+				return
+			var detailed: bool = lod <= TALL and height >= LOD_MIN_HEIGHT[lod]
+			_place(groups, kind, p, rng, Vector3(width, height, width), not detailed)
+		if lod <= MEDIUM:
+			_undergrowth(p, cover, depth, tree, lod, rng, groups)
 
 
-	func _place(groups: Dictionary, group: int, p: Vector2, rng: RandomNumberGenerator, size: Vector3) -> void:
+	func _cover(p: Vector2) -> float:
+		return smoothstep(-0.155, 0.09, _forest.get_noise_2dv(p))
+
+
+	func _undergrowth(p: Vector2, cover: float, depth: float, tree: bool, lod: int,
+			rng: RandomNumberGenerator, groups: Dictionary) -> void:
+		# The transition band extends across the last trees into the clearing.
+		# The fenced range is also a clearing, even in a dense forest patch.
+		var edge := maxf(4.0 * cover * (1.0 - cover), 1.0 - smoothstep(7.0, 23.0, depth))
+		var shrubs := int(rng.randf() < 0.08 + 0.38 * cover + 0.64 * edge)
+		if rng.randf() < 0.55 * edge:
+			shrubs += 1
+		for j in shrubs:
+			var kind := HAZEL if rng.randf() < 0.35 + 0.35 * cover else ROSE
+			var size := rng.randf_range(0.78, 1.85)
+			var offset := Vector2.RIGHT.rotated(rng.randf() * TAU) * rng.randf_range(1.6, 3.4)
+			_place(groups, kind, p + offset, rng, Vector3.ONE * size, lod != NEAR)
+		if lod != NEAR:
+			return
+		var tufts := rng.randi_range(2, 4) + roundi(edge * 5.0)
+		var phase := rng.randf() * TAU
+		for j in tufts:
+			var kind := MEADOW
+			if rng.randf() < edge * 0.52:
+				kind = PRAIRIE
+			elif rng.randf() < cover * 0.92:
+				kind = WOODLAND
+			var radius := rng.randf_range(1.1 if tree else 0.2, 3.5)
+			var offset := Vector2.RIGHT.rotated(phase + j * 2.4) * radius
+			var size := rng.randf_range(0.38, 0.67)
+			_place(groups, kind, p + offset, rng, Vector3.ONE * size)
+
+
+	func _place(groups: Dictionary, group: int, p: Vector2, rng: RandomNumberGenerator,
+			size: Vector3, distant := false) -> void:
+		var batch_id := STAND if distant else group
 		var frame: Basis = _map.basis(p.x, p.y) * Basis(Vector3.UP, rng.randf() * TAU)
-		if not groups.has(group):
-			groups[group] = []
+		if not groups.has(batch_id):
+			groups[batch_id] = []
 		var pose := Transform3D(frame.scaled_local(size), _map.point(p.x, 0.0, p.y))
-		var entries: Array = groups[group]
+		var entries: Array = groups[batch_id]
 		entries.append({"tile":Soil.Field.tile_of(pose.origin), "pose":pose, "group":group,
 			"index":entries.size(), "batch":null, "hidden":false})
 
@@ -354,15 +378,18 @@ func _publish(job: Dictionary) -> void:
 	for group in job.groups:
 		var entries: Array = job.groups[group]
 		var layer := MultiMeshInstance3D.new()
-		if job.lod != NEAR or group >= 4:
+		if job.lod != NEAR or group >= HAZEL:
 			layer.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		var batch := MultiMesh.new()
 		batch.transform_format = MultiMesh.TRANSFORM_3D
-		batch.mesh = _templates[group]
+		batch.mesh = TEMPLATES[group]
+		batch.use_custom_data = group == STAND
 		batch.instance_count = entries.size()
 		patch.entries.append_array(entries)
 		for entry in entries:
 			entry.batch = batch
+			if group == STAND:
+				batch.set_instance_custom_data(entry.index, Color(entry.group, 0, 0, 0))
 			var tile: Vector3i = entry.tile
 			if not _roots.has(tile):
 				_roots[tile] = []

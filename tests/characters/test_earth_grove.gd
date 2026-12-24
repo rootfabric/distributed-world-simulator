@@ -43,10 +43,10 @@ func _visit(grove: Grove, x: float, z: float) -> Dictionary:
 		for entry in patch.entries:
 			var pose: Transform3D = entry.pose
 			var group: int = entry.group
-			var kind := 0 if group < 4 or group >= 8 else (1 if group < 6 else 2)
+			var kind := 0 if group < Grove.HAZEL else (1 if group < Grove.MEADOW else 2)
 			plants[kind] += 1
 			_check(not poses.has(pose.origin), "overlapping LOD")
-			poses[pose.origin] = pose
+			poses[pose.origin] = [pose, group]
 	var limit := 1400 if grove._meters <= Distance.DEFAULT_M else 1800
 	_check(grove._patches.size() <= limit, "unbounded patch count")
 	var indexed := 0
@@ -97,14 +97,15 @@ func _check_distance() -> void:
 
 
 func _check_treegen(grove: Grove) -> void:
-	var models := {0:"spruce", 1:"pine", 2:"birch", 3:"oak", 6:"meadow", 7:"woodland"}
+	var models := {0:"spruce", 1:"pine", 2:"birch", 3:"oak", 4:"hazel", 5:"rose",
+		6:"meadow", 7:"woodland", 8:"prairie"}
 	var loaded := {}
 	for patch in grove._patches.values():
 		if patch.lod != Grove.NEAR:
 			continue
 		for layer in patch.layers:
 			var mesh: Mesh = layer.multimesh.mesh
-			var index := grove._templates.find(mesh)
+			var index := Grove.TEMPLATES.find(mesh)
 			if not models.has(index) or loaded.has(index):
 				continue
 			loaded[index] = true
@@ -112,23 +113,88 @@ func _check_treegen(grove: Grove) -> void:
 			_check(layer.material_override == null, "plant material overridden")
 			var bounds := mesh.get_aabb()
 			_check(bounds.position.y < 0.0 and bounds.end.y > 0.3, "unanchored plant")
-			var tree := index < 4
-			_check(mesh.get_surface_count() == (2 if tree else 1), "plant surfaces")
+			var woody := index < Grove.MEADOW
+			_check(mesh.get_surface_count() == (2 if woody else 1), "plant surfaces")
 			var triangles := 0
 			for i in mesh.get_surface_count():
 				triangles += mesh.surface_get_array_index_len(i) / 3
 				var mat := mesh.surface_get_material(i) as StandardMaterial3D
 				_check(mat != null and mat.vertex_color_use_as_albedo, "missing plant colors")
-				if tree:
+				if woody:
 					_check(mat.albedo_texture != null and mat.albedo_texture.get_width() == 256, "plant texture")
 					if i == 1:
 						_check(mat.transparency == BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR, "leaf cutout")
-			_check(triangles > 0 and triangles <= (8000 if tree else 800), "plant complexity")
+			_check(triangles > 0 and triangles <= (8000 if woody else 800), "plant complexity")
 			print(models[index], " triangles=", triangles, " bounds=", bounds)
+	var stand: Mesh = Grove.TEMPLATES[Grove.STAND]
+	var distant_material := stand.surface_get_material(0) as ShaderMaterial
+	_check(stand.surface_get_array_len(0) == 24 and distant_material != null, "missing distant silhouettes")
+	if distant_material:
+		var atlas: Texture2D = distant_material.get_shader_parameter("atlas")
+		_check(atlas != null and atlas.get_size() == Vector2(512, 768), "missing plant atlas")
 	_check(loaded.size() == models.size(), "missing plant variants at the edge")
 
 
+func _check_clearings() -> void:
+	var builder := Grove.Builder.new()
+	var open_patches := 0
+	var dense_patches := 0
+	var borders := 0
+	var rim_grass := 0
+	var rim_shrubs := 0
+	var unwooded_rim := 0
+	var interior_grass := 0
+	var interior_shrubs := 0
+	var interior := 0
+	for x in range(-5, 5):
+		for z in range(-7, -2):
+			var trees := 0
+			for i in Grove.SIDE * Grove.SIDE:
+				var cell := Vector2i(x, z) * Grove.SIDE + Vector2i(i % Grove.SIDE, i / Grove.SIDE)
+				var near := {}
+				var mid := {}
+				builder._cluster(cell, Grove.NEAR, near)
+				builder._cluster(cell, Grove.MEDIUM, mid)
+				var woody := {}
+				var grass := 0
+				var shrubs := 0
+				for group in near:
+					if group >= Grove.MEADOW:
+						grass += near[group].size()
+						continue
+					for entry in near[group]:
+						woody[entry.pose.origin] = [entry.pose, entry.group]
+						shrubs += int(group >= Grove.HAZEL)
+				var distant: Array = mid.get(Grove.STAND, [])
+				_check(distant.size() == woody.size(), "missing medium silhouettes")
+				for entry in distant:
+					_check(woody.get(entry.pose.origin) == [entry.pose, entry.group], "species or root changed with LOD")
+				trees += woody.size() - shrubs
+				var center := Grove.CENTER + (Vector2(cell) + Vector2.ONE * 0.5) * Grove.STEP
+				var cover := builder._cover(center)
+				if cover > 0.35 and cover < 0.65:
+					rim_grass += grass
+					rim_shrubs += shrubs
+					if woody.size() == shrubs and shrubs > 0 and grass > 0:
+						unwooded_rim += 1
+					borders += 1
+				elif cover > 0.98:
+					interior_grass += grass
+					interior_shrubs += shrubs
+					interior += 1
+			open_patches += int(trees < 10)
+			dense_patches += int(trees > 50)
+	print("rim cells without trees, with grass and shrubs=", unwooded_rim)
+	_check(unwooded_rim > 0 and rim_shrubs * interior > 1.5 * interior_shrubs * borders,
+		"shrubs missing from forest margins")
+	print("64m patches: clearings=", open_patches, " dense=", dense_patches, " edge cells=", borders)
+	_check(open_patches > 0 and dense_patches > 0, "uniform forest")
+	_check(borders > 0 and interior > 0 and rim_grass * interior > 1.5 * interior_grass * borders,
+		"grass missing from forest margins")
+
+
 func _run() -> void:
+	_check_clearings()
 	await _check_distance()
 	var soil := Soil.new()
 	var a := Grove.new()
@@ -150,6 +216,8 @@ func _run() -> void:
 			var pose: Transform3D = entry.pose
 			if rendered:
 				_check(pose.is_equal_approx(entry.batch.get_instance_transform(entry.index)), "upload")
+				if entry.batch.use_custom_data:
+					_check(entry.batch.get_instance_custom_data(entry.index).r == entry.group, "atlas row")
 			var p: Vector3 = soil.map.inverse(pose.origin)
 			_check(absf(p.y) < 0.001, "root above or below terrain")
 			var delta := Vector2(p.x, p.z + 60.0)
