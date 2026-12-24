@@ -1,0 +1,14 @@
+Godot Engine v4.7.1.stable.double.custom_build.a13da4feb (2026-07-13 21:00:28 UTC) - https://godotengine.org
+
+point=(65.0, 43.0) patches=1234 layers=1946 trees/shrubs/herbs=[36047, 4614, 2465] steps=154 peak_us=4674 total_ms=615
+point=(65.0, 43.0) patches=1234 layers=1946 trees/shrubs/herbs=[36047, 4614, 2465] steps=152 peak_us=3807 total_ms=600
+point=(65.0, 43.0) patches=1234 layers=1946 trees/shrubs/herbs=[36047, 4614, 2465] steps=113 peak_us=4550 total_ms=462
+point=(65.0, 43.0) patches=1234 layers=1946 trees/shrubs/herbs=[36047, 4614, 2465] steps=118 peak_us=5126 total_ms=460
+point=(2400.0, -60.0) patches=1085 layers=1493 trees/shrubs/herbs=[27563, 2851, 1510] steps=89 peak_us=3525 total_ms=419
+remote near=[302, 906, 1510] edge trees=[81, 103, 88, 98]
+point=(6500.0, -60.0) patches=44 layers=40 trees/shrubs/herbs=[746, 0, 0] steps=7 peak_us=2929 total_ms=57
+point=(7800.0, -60.0) patches=0 layers=0 trees/shrubs/herbs=[0, 0, 0] steps=0 peak_us=0 total_ms=0
+point=(65.0, 43.0) patches=1654 layers=3865 trees/shrubs/herbs=[57005, 14457, 7235] steps=239 peak_us=5417 total_ms=1019
+point=(65.0, 43.0) patches=100 layers=163 trees/shrubs/herbs=[1778, 397, 350] steps=28 peak_us=6285 total_ms=229
+point=(65.0, 43.0) patches=1234 layers=1946 trees/shrubs/herbs=[36047, 4614, 2465] steps=152 peak_us=3788 total_ms=597
+Earth grove failures=0

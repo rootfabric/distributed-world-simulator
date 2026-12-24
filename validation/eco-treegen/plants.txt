@@ -1,0 +1,24 @@
+C:\distributed-world-simulator\worktrees\eco-treegen\artifacts\earth-pair-8e3db5f7e8
+server 13508
+M3 ready
+a 7260
+a joined
+b 26544
+b joined
+treeline a
+treeline b
+blades a
+blades b
+stand a
+stand b
+crowns a
+crowns b
+edge {'a': {'frames': 202, 'median_ms': 39.645, 'p95_ms': 48.436, 'p99_ms': 51.518, 'peak_altitude_m': 12.000000000931323, 'max_ms': 54.121, 'over_50_ms': 5, 'rss_mib': 1296, 'camera': [65.0, 11.999523382633926, 43.0]}, 'b': {'frames': 203, 'median_ms': 39.399, 'p95_ms': 49.637, 'p99_ms': 53.887, 'peak_altitude_m': 12.000000000931323, 'max_ms': 57.318, 'over_50_ms': 10, 'rss_mib': 1306, 'camera': [65.0, 11.999523382633926, 43.0]}}
+flight {'a': {'frames': 296, 'median_ms': 33.679, 'p95_ms': 51.52, 'p99_ms': 60.323, 'peak_altitude_m': 102.58467132846931, 'max_ms': 67.949, 'over_50_ms': 19, 'rss_mib': 1297, 'camera': [2400.0, 1170.9379180220453, 35.0]}, 'b': {'frames': 295, 'median_ms': 34.666000000000004, 'p95_ms': 50.653, 'p99_ms': 61.874, 'peak_altitude_m': 102.58467132846931, 'max_ms': 66.83800000000001, 'over_50_ms': 17, 'rss_mib': 1296, 'camera': [2400.0, 1170.9379180220453, 35.0]}}
+forest {'a': {'frames': 263, 'median_ms': 30.079, 'p95_ms': 39.981, 'p99_ms': 43.234, 'peak_altitude_m': 18.22623959764701, 'max_ms': 46.543, 'over_50_ms': 0, 'rss_mib': 1292, 'camera': [2400.0, 932.7795803485161, -60.00000000000007]}, 'b': {'frames': 266, 'median_ms': 29.841, 'p95_ms': 38.67, 'p99_ms': 43.089, 'peak_altitude_m': 18.22623959764701, 'max_ms': 51.562, 'over_50_ms': 1, 'rss_mib': 1296, 'camera': [2400.0, 932.7795803485161, -60.00000000000007]}}
+overview {'a': {'frames': 214, 'median_ms': 36.441, 'p95_ms': 46.255, 'p99_ms': 49.124, 'peak_altitude_m': 700.0742190957965, 'max_ms': 57.205, 'over_50_ms': 2, 'rss_mib': 1290, 'camera': [0.0, 977.7326950665436, 900.0]}, 'b': {'frames': 213, 'median_ms': 37.803, 'p95_ms': 47.155, 'p99_ms': 50.089, 'peak_altitude_m': 700.0742190957965, 'max_ms': 50.362, 'over_50_ms': 3, 'rss_mib': 1294, 'camera': [0.0, 977.7326950665436, 900.0]}}
+return {'a': {'frames': 185, 'median_ms': 42.318, 'p95_ms': 52.037, 'p99_ms': 56.681000000000004, 'peak_altitude_m': 12.000000000931323, 'max_ms': 56.719, 'over_50_ms': 24, 'rss_mib': 1290, 'camera': [65.0, 11.999523382633926, 43.0]}, 'b': {'frames': 185, 'median_ms': 43.258, 'p95_ms': 54.318, 'p99_ms': 59.82, 'peak_altitude_m': 12.000000000931323, 'max_ms': 61.74, 'over_50_ms': 26, 'rss_mib': 1294, 'camera': [65.0, 11.999523382633926, 43.0]}}
+distance {'meters': 100, 'tree_min_m': 375, 'tree_max_m': 463}
+distance {'meters': 1600, 'tree_min_m': 6000, 'tree_max_m': 7400}
+distance {'meters': 1000, 'tree_min_m': 3750, 'tree_max_m': 4625}
+FOREST ROUTE PASS
