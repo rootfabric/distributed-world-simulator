@@ -168,9 +168,9 @@ func _finish_teleports() -> void:
 			var region: String = _spatial_link.teleport.confirmed_region(
 				_service.get_product_seam_state(actor), distance, _service.RANGE_MARGIN)
 			var confirmed: bool = row.get("position") == result.position
-			if not confirmed and job.body == "moon" and row.has("position"):
+			if not confirmed and row.has("position"):
 				# The authority transfer round-trips geographic doubles through JSON.
-				# Compare in metres, never use a relative tolerance on tagged X.
+				# Both charts need an absolute tolerance, including distant Earth slopes.
 				var delta := Vector3(row.position.x-result.position.x,
 					row.position.y-result.position.y,row.position.z-result.position.z)
 				confirmed = delta.length() < .0001
