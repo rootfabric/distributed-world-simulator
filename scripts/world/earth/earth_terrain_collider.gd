@@ -9,6 +9,9 @@ var _flat: CollisionShape3D
 var _stamps := {}
 var _outer := {}
 var _centers := {}
+var _patches := {}
+var _profile := ""
+var _dirty := false
 const SurfaceNet = preload("res://scripts/research/surface_cave/adaptive_mesh.gd")
 
 
@@ -62,12 +65,15 @@ func _sync_flat() -> void:
 
 
 func rebuild(updated: Dictionary, tiles: Dictionary) -> void:
+	# An edit may now intersect an otherwise untouched radial patch.
+	if not _patches.is_empty():
+		_dirty = true
 	for key in updated:
 		if _outer.has(key):
 			if is_instance_valid(_outer[key]):
 				_outer[key].free()
 			_outer.erase(key)
-			_centers.clear()
+			_dirty = true
 	var blocks := {}
 	for key: Vector3i in updated:
 		var block := Vector2i(floori(float(key.x)/SIDE),floori(float(key.z)/SIDE))
@@ -132,18 +138,94 @@ func _build(block: Vector2i, edits: Array) -> void:
 	node.shape = mesh
 
 
-# Outside the level range, keep a small shell of actual Earth triangles
-# around every free body. Shapes share coordinates and the editing lattice.
+# Undisturbed surface is single valued along a radius. Sample that same
+# function on equiangular cube faces without evaluating empty 3D cells.
+# Keys include the face. Local origins keep sub-metre accuracy at antipodes.
+const PATCH_CELLS := 8
+const PATCH_STEP := 4.0 / Field.SEA
+
+
+func _patch_key(up: Vector3) -> Vector3i:
+	var i := up.abs().max_axis_index()
+	return Vector3i(i if up[i] > 0 else i+3,
+		floori(atan(up[(i+1)%3] / absf(up[i])) / PATCH_STEP),
+		floori(atan(up[(i+2)%3] / absf(up[i])) / PATCH_STEP))
+
+
+func _patch(key: Vector3i, map) -> CollisionShape3D:
+	var i := key.x % 3
+	var d := Vector3.ZERO
+	d[i] = 1 if key.x < 3 else -1
+	var origin := Vector3.ZERO
+	var vertices := PackedVector3Array()
+	var faces := PackedVector3Array()
+	for y in PATCH_CELLS+1:
+		d[(i+2)%3] = tan((key.z + float(y)/PATCH_CELLS) * PATCH_STEP)
+		for x in PATCH_CELLS+1:
+			d[(i+1)%3] = tan((key.y + float(x)/PATCH_CELLS) * PATCH_STEP)
+			var up := d.normalized()
+			var p: Vector3 = Field.CENTER + up * (Field.SEA + map.surface(up))
+			if x == 0 and y == 0:
+				origin = p
+			var b := vertices.size()
+			vertices.append(p - origin)
+			if x > 0 and y > 0:
+				var a := b - PATCH_CELLS - 2
+				for j in [a,a+1,b,a,b,b-1]:
+					faces.append(vertices[j])
+	return _shape(faces, origin)
+
+
+func _shape(faces: PackedVector3Array, origin: Vector3) -> CollisionShape3D:
+	var mesh := ConcavePolygonShape3D.new()
+	mesh.backface_collision = true
+	mesh.set_faces(faces)
+	var shape := CollisionShape3D.new()
+	shape.shape = mesh
+	shape.position = origin
+	add_child(shape)
+	return shape
+
+
+func _clean(p: Vector3, soil) -> bool:
+	if absf(p.y) < 160. and maxf(absf(p.x),absf(p.z)) < 84.:
+		return false
+	# Use the full dual grid near edits, including the halo of adjacent
+	# shapes. Compare directions so falling bodies above a shaft never cap it.
+	var up := (p - Field.CENTER).normalized()
+	for tile: Vector3i in soil.field.cuts:
+		var delta := (Vector3(tile)*Field.TILE - Field.CENTER).normalized() - up
+		if delta.length_squared() * Field.SEA * Field.SEA < 24.*24.:
+			return false
+	return true
+
+
+# Points are Earth-fixed metres. The same entry accepts future NPC focuses.
 func focus_bodies(points: Array, soil) -> void:
 	var centers := {}
 	for point: Vector3 in points:
 		if absf(point.x)>60 or absf(point.z)>60 or point.y < -128.0:
 			centers[Field.tile_of(point)] = true
-	if centers == _centers:
+	if _profile != soil.map.relief.key:
+		_profile = soil.map.relief.key
+		for shape in _patches.values():
+			shape.free()
+		_patches.clear()
+		_dirty = true
+	if not _dirty and centers == _centers:
 		return
+	_dirty = false
 	_centers = centers
 	var needed := {}
+	var radial := {}
 	for c: Vector3i in centers:
+		var p := (Vector3(c)+Vector3.ONE*.5)*Field.TILE
+		if _clean(p,soil):
+			var at := _patch_key((p - Field.CENTER).normalized())
+			for x in range(-1,2):
+				for y in range(-1,2):
+					radial[at+Vector3i(0,x,y)] = true
+			continue
 		for x in range(-1,2):
 			for y in range(-1,2):
 				for z in range(-1,2):
@@ -151,6 +233,13 @@ func focus_bodies(points: Array, soil) -> void:
 					var block := Vector2i(floori(float(key.x)/SIDE),floori(float(key.z)/SIDE))
 					if not _shapes.has(block):
 						needed[key] = true
+	for key in _patches.keys():
+		if not radial.has(key):
+			_patches[key].free()
+			_patches.erase(key)
+	for key in radial:
+		if not _patches.has(key):
+			_patches[key] = _patch(key,soil.map)
 	for key in _outer.keys():
 		if not needed.has(key):
 			if is_instance_valid(_outer[key]):
@@ -166,12 +255,5 @@ func focus_bodies(points: Array, soil) -> void:
 		var faces := PackedVector3Array()
 		for idx in data.indices:
 			faces.append(data.vertices[idx])
-		var mesh := ConcavePolygonShape3D.new()
-		mesh.backface_collision = true
-		mesh.set_faces(faces)
-		var shape := CollisionShape3D.new()
-		shape.shape = mesh
-		shape.position = Vector3(key)*Field.TILE
-		add_child(shape)
-		_outer[key] = shape
+		_outer[key] = _shape(faces,Vector3(key)*Field.TILE)
 	soil.field.clear_cache()

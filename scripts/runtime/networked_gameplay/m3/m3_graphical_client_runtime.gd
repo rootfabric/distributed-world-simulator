@@ -337,6 +337,18 @@ var _tower_retry := {}
 var _earth_strike_serial := 0
 
 
+var _next_focus := 0
+
+
+func observe_surface(ground: Vector3) -> void:
+	var now := Time.get_ticks_msec()
+	if not _joined or earth_soil == null or now < _next_focus or not ground.is_finite():
+		return
+	_next_focus = now + 400
+	_send_on_channel("EARTH_VIEW", {"point":[ground.x,ground.y,ground.z]},
+		RealtimeChannelPolicy.CONTROL,"RELIABLE_ORDERED",false)
+
+
 func request_earth_teleport(feet: Vector3, body := "earth") -> bool:
 	if not _joined or earth_soil == null or not feet.is_finite():
 		return false
@@ -550,11 +562,11 @@ func _handle_message(payload: Dictionary) -> void:
 			if earth_soil == null:
 				return
 			if not payload.has("error"):
-				if payload.get("scope") not in Reset.SCOPES:
+				if payload.get("scope") not in Reset.SCOPES and not Reset.is_surface(payload.get("scope","")):
 					return
 				if payload.scope in ["voxels","all"]:
 					earth_soil.reset_terrain()
-				if not String(payload.scope).begins_with("hill"):
+				if not String(payload.scope).begins_with("hill") and not Reset.is_surface(payload.scope):
 					probe_result.clear()
 				last_reset = {"scope":payload.scope,"serial":payload.serial}
 			earth_reset_result.emit(payload)

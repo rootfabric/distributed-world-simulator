@@ -18,6 +18,32 @@ var filename := ""
 signal storage_failed
 
 
+func set_surface(profile: Grove.Soil.Relief) -> void:
+	if builder._map.relief.key == profile.key:
+		return
+	for cell in active.keys():
+		_remove(cell)
+	_cache.clear()
+	_last.clear()
+	builder._map.relief = profile
+
+
+func add_surface_contacts(points: Array) -> void:
+	for cell in timber:
+		points.append(tree_at(cell).pose.origin)
+	for body in falling.values():
+		points.append(body.position)
+	for id in logs:
+		points.append(colliders[id].position if colliders.has(id) else logs[id].at.origin)
+
+
+# Timber is shared between terrain profiles. On restart preserve the
+# distance above the source surface along the local planet radius.
+func _rebase(p: Vector3, source: Grove.Map) -> Vector3:
+	var up := (p - Grove.Map.CENTER).normalized()
+	return p + up * (builder._map.surface(up) - source.surface(up))
+
+
 func open(folder: String) -> bool:
 	if DirAccess.make_dir_recursive_absolute(folder) != OK:
 		return false
@@ -34,6 +60,16 @@ func open(folder: String) -> bool:
 	logs = state.logs
 	next_id = state.next
 	sawdust = state.waste
+	# Saves from before relief used the unmodified elevation map.
+	var key = state.get("surface","base 0")
+	if not key is String or not Grove.Soil.Relief.valid(key):
+		return false
+	var source: Grove.Map
+	if key != builder._map.relief.key:
+		source = Grove.Map.new()
+		source.relief = Grove.Soil.Relief.new(key)
+		for row in logs.values():
+			row.at.origin = _rebase(row.at.origin,source)
 	for cell in state.trees:
 		var data: Dictionary = state.trees[cell]
 		var tree := tree_at(cell)
@@ -52,6 +88,8 @@ func open(folder: String) -> bool:
 				wood.graph.bonds[i].damage = data.levels[i]
 		if data.has("body"):
 			_fall(cell,tree.pose,wood,data.direction)
+			if source != null:
+				data.body.origin = _rebase(data.body.origin,source)
 			falling[cell].transform = data.body
 			falling[cell].linear_velocity = data.linear
 			falling[cell].angular_velocity = data.angular
@@ -75,7 +113,7 @@ func save() -> void:
 	if file == null:
 		storage_failed.emit()
 		return
-	file.store_var({"version":1,"litres":litres,"trees":trees,"logs":logs,"next":next_id,"waste":sawdust},false)
+	file.store_var({"version":1,"surface":builder._map.relief.key,"litres":litres,"trees":trees,"logs":logs,"next":next_id,"waste":sawdust},false)
 	file.flush()
 	var status := file.get_error()
 	file.close()
@@ -235,7 +273,7 @@ func tree_packet(cell: Vector2i) -> Dictionary:
 	var levels := []
 	for edge in wood.graph.bonds:
 		levels.append(edge.damage)
-	var data := {"id":key(cell),"cell":[cell.x,cell.y],"cut":wood.cut,"levels":levels}
+	var data := {"id":key(cell),"surface":builder._map.relief.key,"cell":[cell.x,cell.y],"cut":wood.cut,"levels":levels}
 	if notches.has(cell):
 		data["notch"] = notches[cell]
 	if falling.has(cell):

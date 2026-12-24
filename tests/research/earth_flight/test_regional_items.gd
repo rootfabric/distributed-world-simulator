@@ -104,7 +104,31 @@ func _check_timber() -> void:
 	Regions.Move.earth_floor = previous
 
 
+func _check_profiles() -> void:
+	const Terrain = preload("res://scripts/world/earth/earth_regional_terrain.gd")
+	var path := ProjectSettings.globalize_path("res://artifacts/region-surface-%d-%d" % [OS.get_process_id(),Time.get_ticks_usec()])
+	var a := Terrain.new()
+	var b := Terrain.new()
+	check(a.start(path,"A","base 0"),"open exterior store")
+	check(a.store.append(Vector3(300000,0,0)),"exterior cut outside pad")
+	check(b.start(path,"B","base 0"),"open range store")
+	check(b.store.projection.root==a.store.root and b.outside_count==1,"exterior projection")
+	for key in ["rock 871","base 0","rock 871"]:
+		check(b.switch_surface(key)=="","profile switch")
+		for packet in b.join_frames():
+			check(a.receive(packet),"A receives profile")
+		check(a.map.relief.key==key and a.store.root==b.store.projection.root,"same active profile")
+		check(a.store.root!=b.store.root and a.store.revision==b.outside_count,"separate stores")
+		check(b.revision==(1 if key=="base 0" else 0),"restore profile revisions")
+	check(a.store.append(Vector3.ZERO),"edit protected pad on A")
+	var restored := Terrain.new()
+	check(restored.start(path,"B","base 0"),"restart B")
+	check(restored.switch_surface("rock 871")=="PAD_EDITED","reject edited A destination")
+	check(restored.map.relief.key=="base 0","failed switch retains profile")
+
+
 func run() -> void:
+	_check_profiles()
 	_check_timber()
 	var b = make("B")
 	var a = make("A")

@@ -9,9 +9,14 @@ var _serial := 0
 var _last_ms := -1000
 
 
+static func is_surface(scope: String) -> bool:
+	return scope.begins_with("surface ") and preload("earth_relief.gd").valid(scope.trim_prefix("surface "))
+
+
 static func proof(actor: String, session: String, serial: int, scope: String, load_test := false, pitch_mrad := 0) -> String:
 	var key := OS.get_environment(Operator.KEY)
-	if actor != Operator.ADMIN or key.length() != 64 or scope not in (["drop","throw","clear"] if load_test else SCOPES):
+	var allowed := scope in ["drop","throw","clear"] if load_test else (scope in SCOPES or is_surface(scope))
+	if actor != Operator.ADMIN or key.length() != 64 or not allowed:
 		return ""
 	var domain := "earth.load" if load_test else "earth.reset"
 	var data := "%s/v1/%s/%s/%d/%s" % [domain,session,actor,serial,scope]
@@ -46,11 +51,15 @@ func authorize(actor: String, session: String, payload: Dictionary, load_test :=
 
 static func describe(packet: Dictionary) -> String:
 	match packet.get("error",""):
+		"PAD_EDITED": return "На площадке есть раскопки. Выберите мир при запуске."
+		"SURFACE_BUSY": return "Верните игроков и объекты на площадку. Для обзора включите F3."
 		"OCCUPIED": return "Сброс отменён. Выведите игроков из зоны восстановления."
 		"BUSY": return "Сервер занят. Повторите сброс через секунду."
 		"STORE": return "Не удалось сохранить резервную копию. Сброс отменён."
 		"": pass
 		_: return "Сервер отклонил запрос сброса."
+	if is_surface(packet.scope):
+		return "Новая поверхность  ·  " + packet.scope.trim_prefix("surface ")
 	if GRAVITY.has(packet.scope):
 		return "Гравитация пород   %.3f м/с²" % GRAVITY[packet.scope]
 	if String(packet.scope).begins_with("hill"):

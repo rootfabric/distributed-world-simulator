@@ -54,6 +54,7 @@ func bind(soil: Soil) -> void:
 		return
 	if _soil != null:
 		_soil.rebuilt.disconnect(_refresh)
+		_soil.surface_changed.disconnect(_change_surface)
 	else:
 		for i in BUILDERS:
 			_builders.append(Builder.new())
@@ -61,7 +62,18 @@ func bind(soil: Soil) -> void:
 	_soil = soil
 	_centers.clear()
 	_soil.rebuilt.connect(_refresh)
-	_refresh(_roots)
+	_soil.surface_changed.connect(_change_surface)
+	_change_surface(soil.map.relief)
+
+
+func _change_surface(profile: Soil.Relief) -> void:
+	_stop_builders()
+	for key in _patches.keys():
+		_remove(key)
+	_centers.clear()
+	_wanted.clear()
+	for builder in _builders:
+		builder._map.relief = profile
 
 
 func set_distance(meters: int) -> void:
@@ -197,6 +209,10 @@ func is_streaming() -> bool:
 
 
 func _exit_tree() -> void:
+	_stop_builders()
+
+
+func _stop_builders() -> void:
 	for builder in _builders:
 		if builder.task >= 0:
 			WorkerThreadPool.wait_for_task_completion(builder.task)

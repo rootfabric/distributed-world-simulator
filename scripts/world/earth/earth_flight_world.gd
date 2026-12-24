@@ -110,8 +110,15 @@ func _project_dig_surface(absolute_eye: Vector3, frame: Basis) -> void:
 		material.set_shader_parameter("chart_eye", residual)
 		material.set_shader_parameter("chart_frame", inverse * frame)
 	for key in [&"frame", &"eye", &"base", &"sunward", &"phase", &"pad_delta",
-			&"center_uv", &"cell", &"fraction", &"patch_origin", &"center0", &"center1", &"center2"]:
+			&"relief_mode", &"relief_center", &"joint_center", &"center_uv", &"cell", &"fraction", &"patch_origin", &"center0", &"center1", &"center2"]:
 		_dig_material.set_shader_parameter(key, ground.get_shader_parameter(key))
+
+
+var surface_info := {}
+
+
+func set_relief(profile: Elevation.Relief) -> void:
+	_surface.relief = profile
 
 
 func _process(_delta: float) -> void:
@@ -128,6 +135,8 @@ func _process(_delta: float) -> void:
 	var east := _make_east(up)
 	var frame := Basis(east, up, east.cross(up))
 	var ground := get_surface_height(up)
+	var pad: bool = (up - _surface.pad_center).length() * planet_radius_m <= SITE_RADII_M.x
+	surface_info = _surface.relief.describe(up, ground, pad)
 	var eye := absolute_eye.length() - planet_radius_m - ground
 	var delta := (up - surface_center_direction) * planet_radius_m
 	var phase := Vector2(delta.dot(surface_east), -delta.dot(surface_north))

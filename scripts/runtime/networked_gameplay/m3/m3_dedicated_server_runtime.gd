@@ -202,9 +202,9 @@ func _finish_teleports() -> void:
 			var region: String = _spatial_link.teleport.confirmed_region(
 				_service.get_product_seam_state(actor), distance, _service.RANGE_MARGIN)
 			var confirmed: bool = row.get("position") == result.position
-			if not confirmed and job.body == "moon" and row.has("position"):
+			if not confirmed and row.has("position"):
 				# The authority transfer round-trips geographic doubles through JSON.
-				# Compare in metres, never use a relative tolerance on tagged X.
+				# Both charts need an absolute tolerance, including distant Earth slopes.
 				var delta := Vector3(row.position.x-result.position.x,
 					row.position.y-result.position.y,row.position.z-result.position.z)
 				confirmed = delta.length() < .0001
@@ -219,6 +219,37 @@ func _finish_teleports() -> void:
 
 func _reset_result(peer: String, packet: Dictionary) -> void:
 	_send_on_channel(peer,"EARTH_RESET_RESULT",packet,RealtimeChannelPolicy.RESYNC,"RELIABLE_ORDERED")
+
+
+func _switch_surface(key: String) -> String:
+	if not _spatial_link.teleport.pending.is_empty():
+		return "BUSY"
+	# A spectator may be anywhere. Actors and loose bodies must not be
+	# undercut or lifted by replacing the field underneath them.
+	var points := _hill_players(false)
+	if _logging != null and key != _earth_soil.map.relief.key:
+		_logging.add_surface_contacts(points)
+	for entry in _earth_houses.objects.bodies.values():
+		points.append(entry.body.position)
+	if _kart_server != null:
+		for car in (_kart_server.cars if "cars" in _kart_server else [_kart_server]):
+			var q: Dictionary = car.rig.state
+			points.append(_earth_soil.map.point(q.x,0,q.z))
+	for p: Vector3 in points:
+		if Vector2(p.x,p.z+60.).length() > 122. or absf(p.y) > 128.:
+			return "SURFACE_BUSY"
+	var error: String = _earth_soil.switch_surface(key)
+	if error.is_empty():
+		_views.clear()
+		var frames: Array = _earth_soil.join_frames()
+		for packet in frames:
+			_earth_houses.region.terrain(packet)
+		if earth_regions != null:
+			earth_regions.refresh_ground()
+		for other in _peer_to_player:
+			for packet in frames:
+				_send_dig(other,packet)
+	return error
 
 
 func _request_reset(peer: String, session: String, payload: Dictionary) -> void:
@@ -247,6 +278,8 @@ func _request_reset(peer: String, session: String, payload: Dictionary) -> void:
 			error = "DENIED"
 		elif not _earth_houses.region.ready or not _earth_houses.region.resetting.is_empty():
 			error = "BUSY"
+		elif _earth_reset.is_surface(payload.scope):
+			error = _switch_surface(String(payload.scope).trim_prefix("surface "))
 		else:
 			var previous: Dictionary = _earth_soil.field.cuts
 			if payload.scope!="buildings" and not _earth_soil.reset_terrain():
@@ -283,7 +316,7 @@ func _finish_range_reset(payload: Dictionary) -> void:
 	# Ordered after the new house frames and every previous cut. Any new
 	# dig is delivered after this barrier, starting again with revision one.
 	for other in _peer_to_player:
-		if not String(payload.scope).begins_with("hill"):
+		if not String(payload.scope).begins_with("hill") and not _earth_reset.is_surface(payload.scope):
 			var target: Dictionary = _service.get_player(_peer_to_player[other])
 			if target.has("position") and not MoonSite.contains(target.position.x):
 				_spatial_link.reset_actors[_peer_to_player[other]] = payload.scope
@@ -305,7 +338,7 @@ func _sample_excavation(mm: Vector3, actor: String, version: int) -> Dictionary:
 	var cuts: Array = _earth_soil.field.local_cuts(center)
 	var result := {}
 	for side in sides:
-		var args := [mm,cuts,side if split else "",rect]
+		var args := [mm,cuts,side if split else "",rect,_earth_soil.map.relief.key]
 		var reply: Dictionary = _spatial_link.call_worker({"op":"earth_cut","actor":actor,
 			"region":"B" if side == "A" else "A","x":position.x,"base":version,
 			"input":Marshalls.raw_to_base64(var_to_bytes(args))})
@@ -587,7 +620,9 @@ func setup(config: Dictionary) -> Dictionary:
 			return _failure("EARTH_REGIONAL_LINK_FAILED")
 		if region == "A":
 			_earth_soil = preload("res://scripts/world/earth/earth_regional_terrain.gd").new()
-			if not _earth_soil.start(OS.get_environment("DWS_EARTH_VOXEL_ROOT"),region):
+			var startup_profile := OS.get_environment("DWS_EARTH_SURFACE")
+			if not _earth_soil.start(OS.get_environment("DWS_EARTH_VOXEL_ROOT"),region,
+					startup_profile if startup_profile != "" else _earth_soil.Relief.DEFAULT):
 				stop()
 				return _failure("EARTH_VOXEL_STORE_INVALID")
 			earth_regions.Move.earth_floor = _earth_soil
@@ -622,9 +657,12 @@ func setup(config: Dictionary) -> Dictionary:
 			var path := OS.get_environment("DWS_EARTH_VOXEL_ROOT")
 			if path.is_empty():
 				path = String(config.persistence_root).path_join("earth-excavation")
+			var profile := OS.get_environment("DWS_EARTH_SURFACE")
+			if profile.is_empty():
+				profile = _earth_soil.Relief.DEFAULT
 			if earth_regions!=null:
 				_earth_soil = preload("res://scripts/world/earth/earth_regional_terrain.gd").new()
-			if not (_earth_soil.start(path,region) if earth_regions!=null else _earth_soil.open(path)):
+			if not (_earth_soil.start(path,region,profile) if earth_regions!=null else _earth_soil.open(path,profile)):
 				stop()
 				return _failure("EARTH_VOXEL_STORE_INVALID")
 			if earth_regions==null:
@@ -635,6 +673,8 @@ func setup(config: Dictionary) -> Dictionary:
 				link.terrain(packet)
 			_earth_houses.enable_objects()
 			_logging = Logging.new()
+			_logging.set_surface(_earth_soil.map.relief)
+			_earth_soil.surface_changed.connect(_logging.set_surface)
 			_earth_houses.add_child(_logging)
 			_earth_houses.objects.logging = _logging
 			_logging.storage_failed.connect(_enter_persistence_failure.bind("EARTH_TIMBER_STORE_WRITE"))
@@ -730,7 +770,40 @@ func _run_fixed_tick(server_tick: int) -> void:
 		# Never run an unfenced local fallback for an unavailable supervisor.
 		_enter_persistence_failure("SPATIAL_LINK_LOST")
 
+# An expiring camera interest loads at most one additional page window
+# per connected actor. It grants no physical presence or tool reach.
+var _views := {}
+
+
+func _observe_surface(peer: String, session: String, payload: Dictionary) -> void:
+	if _earth_soil == null or not _peer_to_player.has(peer) or _peer_to_session.get(peer) != session:
+		return
+	if not _is_peer_compatible(peer, session):
+		return
+	var actor: String = _peer_to_player[peer]
+	var now := Time.get_ticks_msec()
+	if now < _views.get(actor,{}).get("time",-300) + 300:
+		return
+	var xyz = payload.get("point")
+	if not xyz is Array or xyz.size() != 3:
+		return
+	for v in xyz:
+		if typeof(v) not in [TYPE_FLOAT,TYPE_INT] or not is_finite(v):
+			return
+	var point := Vector3(xyz[0],xyz[1],xyz[2])
+	var radial: Vector3 = point - _earth_soil.map.CENTER
+	if absf(radial.length() - _earth_soil.map.RADIUS) > 12000.:
+		return
+	var up := radial.normalized()
+	var floor_point: Vector3 = _earth_soil.map.CENTER + up * (_earth_soil.map.RADIUS + _earth_soil.map.surface(up))
+	_views[actor] = {"session":session, "time":now, "point":floor_point}
+
+
 func _focus_soil(focuses: Array) -> void:
+	for peer in _peer_to_player:
+		var view: Dictionary = _views.get(_peer_to_player[peer],{})
+		if not view.is_empty() and _peer_to_session.get(peer) == view.session and Time.get_ticks_msec()-view.time < 1300:
+			focuses.append(view.point)
 	_earth_houses.add_focus(focuses)
 	_service.get_canonical_item_graph_port().add_earth_item_focus(focuses)
 	match _earth_soil.focus(focuses):
@@ -996,6 +1069,9 @@ func _handle_v0_message(peer_id: String, session_id: String, payload: Dictionary
 			return
 		if message_type == "EARTH_TELEPORT" and _kart_server.driving(session_id):
 			return
+	if message_type == "EARTH_VIEW":
+		_observe_surface(peer_id,session_id,payload)
+		return
 	if message_type == "EARTH_HOUSE_RESYNC":
 		if _earth_houses==null or not _peer_to_player.has(peer_id) or not _is_peer_compatible(peer_id,session_id):
 			return
