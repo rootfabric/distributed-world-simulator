@@ -89,13 +89,13 @@ func step(code: int) -> void:
 	s.s = clampf(s.s+accel*DT,-7,14)
 	s.s = move_toward(s.s,0,DT*(9.0*grip if code==STOP else .18+absf(s.s)*rolling/mass))
 	var angle: float = s.r*.48/(1+absf(s.s)*.065) if steering_axle else 0.0
-	s.h = wrapf(s.h+s.s*tan(angle)*DT*grip/1.74,-PI,PI)
+	var heading := wrapf(s.h+s.s*tan(angle)*DT*grip/1.74,-PI,PI)
 	var d: float = s.s*DT
 	s.side = move_toward(s.side,0,DT*6.5*grip)
 	var next := s.duplicate()
-	Road.move(next,velocity(s)*DT)
-	var pt := Vector3(next.x,0,next.z)
-	if Movement.clear_of_walls(pt,1.65,Vector2.ONE)!=pt:
+	next.h = heading
+	Road.move(next,velocity(next)*DT)
+	if blocked(next):
 		s.s = 0.0
 		s.side = 0.0
 		stops += 1
@@ -104,6 +104,32 @@ func step(code: int) -> void:
 	s.z = next.z
 	s.h = next.h
 	s.spin = wrapf(s.spin-d/Model.RADIUS,-PI,PI)
+
+
+# Movement boxes are expanded for a walking player's centre. Use the
+# unpadded XZ area against the still attached parts of the compiled chassis.
+func blocked(next: Dictionary) -> bool:
+	var at := pose(next)
+	var query := AABB(at.origin-Vector3(2,0,2),Vector3(4,1.65,4))
+	if _hits(at,query,Movement.nearby_solids(query)):
+		return true
+	var soil = Movement.earth_floor
+	return soil != null and (_hits(at,query,soil.timber_obstacles) or _hits(at,query,soil.item_obstacles))
+
+
+func _hits(at: Transform3D, query: AABB, boxes: Array) -> bool:
+	for box: AABB in boxes:
+		if not query.intersects(box):
+			continue
+		var solid := AABB(box.position + Vector3(.25,0,.25),box.size - Vector3(.5,0,.5))
+		var local := at.affine_inverse() * solid
+		for id in model.groups[0].ids:
+			var part: Dictionary = model.parts[id]
+			var bounds := AABB(part.center - part.size*.5,part.size)
+			# Both sets of axes are required for a rotated box on the tangent plane.
+			if local.intersects(bounds) and solid.intersects(at * bounds):
+				return true
+	return false
 
 
 static func velocity(s: Dictionary) -> Vector2:

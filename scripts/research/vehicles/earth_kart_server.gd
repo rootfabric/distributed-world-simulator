@@ -49,16 +49,17 @@ func _note(peer: String,reason: String) -> void:
 
 func _release(reason: String,place: Variant=null) -> void:
 	if place!=null:
-		exits[driver] = {"at":place,"session":session,"until":tick+120}
+		exits[driver] = {"at":place,"velocity":Rig.velocity(rig.state) if reason=="leave" else Vector2.ZERO,"session":session,"until":tick+120}
 	print("[kart] release ",driver," ",reason," epoch=",epoch," seq=",seq)
 	driver = ""
 	session = ""
 	epoch += 1
 	seq = 0
 	queue.clear()
-	rig.state.side = 0.0
-	rig.state.lock = 0
-	rig.state.s = 0.0
+	if reason!="leave":
+		rig.state.side = 0.0
+		rig.state.lock = 0
+		rig.state.s = 0.0
 	rig.state.r = 0.0
 	rig.state.w = 0.0
 	rig.model.throttle(false)
@@ -81,6 +82,11 @@ func _exit_point() -> Variant:
 				allowed = false
 			else:
 				at.y = place.position.y
+				var soil = host._earth_soil
+				for boxes in [soil.timber_obstacles,soil.item_obstacles]:
+					for box: AABB in boxes:
+						if box.intersects_segment(at, at+Vector3.UP*Rig.Movement.HEAD_M)!=null:
+							allowed = false
 		for other in host._peer_to_player.values():
 			if other!=driver and Rig.Road.distance({"x":at.x,"z":at.z},host._service.get_player(other).position)<.74:
 				allowed = false
@@ -147,9 +153,6 @@ func receive(peer: String,sid: String,p: Dictionary) -> void:
 			_note(peer,"unavailable")
 		return
 	if p.type=="KART_LEAVE":
-		if Rig.velocity(rig.state).length()>.45:
-			_note(peer,"speed")
-			return
 		var at = _exit_point()
 		if at==null:
 			_note(peer,"blocked")
@@ -200,6 +203,10 @@ func _drive(p: Dictionary) -> void:
 	rig.show_state(rig.state)
 
 
+func coasting() -> bool:
+	return driver=="" and (rig.state.s!=0 or rig.state.side!=0)
+
+
 func consume() -> void:
 	if not queue or not host._service.product_mutation_allowed(driver):
 		return
@@ -226,11 +233,13 @@ func check_pose(p: Dictionary) -> void:
 # ownership decision. There is only one player identity and one handoff.
 func project(who: String,record: Dictionary,next: Dictionary) -> void:
 	var at: Vector3
+	var exit_velocity := Vector2.ZERO
 	if driver==who and record.transport_session_id==session:
 		at = Rig.pose(rig.state).origin
 		next.orientation_yaw = wrapf(rig.state.h-PI/2,-PI,PI)
 	elif exits.has(who) and record.transport_session_id==exits[who].session:
 		at = exits[who].at
+		exit_velocity = exits[who].velocity
 		exits.erase(who)
 	else:
 		return
@@ -238,7 +247,7 @@ func project(who: String,record: Dictionary,next: Dictionary) -> void:
 	# tiny trigonometric residuals at the edge of a contact.
 	at = at.snapped(Vector3.ONE/4096.0)
 	next.position = {"x":at.x,"y":at.y,"z":at.z}
-	next.velocity = {"x":0.0,"y":0.0,"z":0.0}
+	next.velocity = {"x":exit_velocity.x,"y":0.0,"z":exit_velocity.y}
 
 
 func regional_row() -> Dictionary:
@@ -298,11 +307,15 @@ func advance(now: int) -> void:
 				crossings += 1
 				dirty = true
 				print("[kart] handoff ",region," ",driver," epoch=",epoch," seq=",seq)
+	if pool == null and coasting():
+		rig.step(4)
+		rig.show_state(rig.state)
+		dirty = not coasting() or dirty
 	if not _regional_physics():
 		_advance_local_parts()
 	if pool!=null:
 		return
-	if dirty or tick%30==0 or ((driver!="" or flying) and tick%3==0):
+	if dirty or tick%30==0 or ((driver!="" or coasting() or flying) and tick%3==0):
 		for peer in host._peer_to_player:
 			send(peer,dirty)
 		dirty = false
