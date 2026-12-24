@@ -7,6 +7,7 @@ const Stream = preload("earth_tower_stream.gd")
 # slide_walls culls at six metres. Half a cell plus the largest rotated
 # slab half-diagonal and player margin must fit inside that distance.
 const CELLS := 3.0
+var replaced := false
 var material_id: String
 var stream := Stream.new()
 var pending := []
@@ -34,7 +35,19 @@ func _clear_cells() -> void:
 
 # Movement uses the same solid runs on M3 and on both clients. Index distant
 # debris by its own location instead of culling it at the original house.
+func set_replaced(value: bool) -> void:
+	replaced = value
+	visible = not value
+	_clear_cells()
+	if not replaced:
+		for row in stream.rows.values():
+			if row[1]:
+				_collide(row[0],row[2][1])
+
+
 func _collide(at: Transform3D,shapes: Array) -> void:
+	if replaced:
+		return
 	for shape: AABB in shapes:
 		var box := at*shape
 		if box.position.y>4.0:

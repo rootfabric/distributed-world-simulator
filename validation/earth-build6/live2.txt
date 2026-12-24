@@ -1,0 +1,149 @@
+--- build6-materials.txt
+artifacts\earth-pair-b5efde11f3
+server 28228
+M3 ready
+a 8744
+a joined
+b 25768
+b joined
+put pillar 1200 0 100 0 0 ack
+both rev 1
+put cube 1235 0 100 0 0 ack
+both rev 2
+editor save ack
+both rev 2
+remove 29 ack
+both rev 3
+remove 30 ack
+both rev 4
+3-axis preview
+place ack
+both rev 5
+undo ack
+both rev 6
+put copy 1225 0 100 0 0 ack
+both rev 7
+strike 1
+impact {'axis': 2, 'cuts': [0, 0, 4, 0, 0, 0], 'depth': 4, 'material': 'sheet', 'stage': 'bent', 'work': 30}
+strike 2
+impact {'axis': 2, 'cuts': [0, 0, 8, 0, 0, 0], 'depth': 8, 'material': 'sheet', 'stage': 'bent', 'work': 60}
+strike 3
+impact {'material': 'sheet', 'stage': 'broken', 'work': 90}
+remove 32 ack
+both rev 11
+editor save ack
+both rev 11
+put copy 1200 0 553 0 0 ack
+both rev 12
+undo ack
+both rev 13
+MATERIALS_PASS 422c278a28d8c20ad35b46cad4a37aa6f257bceb artifacts\earth-pair-b5efde11f3
+--- build6-mounts.txt
+artifacts\earth-pair-57154394cd
+server 8208
+M3 ready
+a 32904
+a joined
+b 22740
+b joined
+six replicated buildings
+editor save ack
+both rev 0
+mount preview ['put', 'copy', '500', '130', '-894', '0', '-2']  -2
+place ack
+both rev 1
+sign is a new support
+place ack
+both rev 2
+remove 29 ack
+both rev 2
+take 29 ack
+both rev 3
+remount on concrete
+place ack
+both rev 4
+remove 30 ack
+both rev 5
+remove 29 ack
+both rev 6
+MOUNTS_PASS 422c278a28d8c20ad35b46cad4a37aa6f257bceb artifacts\earth-pair-57154394cd
+--- build6-regression.txt
+artifacts\earth-pair-b2c9122382
+server 28452
+M3 ready
+a 28960
+a joined
+b 27788
+b joined
+preview ['put', 'plate', '1350', '0', '125', '0', '0']
+green ghost
+place ack
+both rev 1
+undo ack
+both rev 2
+put table 1200 0 0 0 0 ack
+both rev 3
+put cube 1272 0 32 0 0 ack
+both rev 3
+put cube 1200 0 0 0 0 ack
+both rev 4
+undo ack
+both rev 5
+put cube 1200 0 300 0 0 ack
+both rev 5
+put light 1200 90 0 0 30 ack
+both rev 6
+remove 30 ack
+both rev 6
+copy 32 ack
+both rev 6
+take 32 ack
+both rev 7
+put held 1400 0 0 1 0 ack
+both rev 8
+put copy 1200 90 0 0 30 ack
+both rev 9
+undo ack
+both rev 10
+remove 30 ack
+both rev 11
+remove 34 ack
+both rev 12
+editor save ack
+both rev 12
+put copy 1200 0 675 2 0 ack
+both rev 13
+undo ack
+both rev 14
+room preview
+place ack
+both rev 15
+undo ack
+both rev 16
+cabin 1300 675 2 2 2 ack
+both rev 17
+cabin 1300 675 2 2 2 ack
+both rev 17
+group double 56 58 ack
+both rev 17
+use double ack
+both rev 17
+forget double ack
+both rev 17
+editor save ack
+both rev 17
+put copy 1200 0 0 0 0 ack
+both rev 18
+editor save ack
+both rev 18
+put copy 1300 0 0 1 0 ack
+both rev 19
+editor save ack
+both rev 19
+put copy 1200 0 100 0 0 ack
+both rev 20
+editor save ack
+both rev 20
+put copy 1050 0 100 0 0 ack
+both rev 21
+WORKSHOP_PASS 422c278a28d8c20ad35b46cad4a37aa6f257bceb artifacts\earth-pair-b2c9122382

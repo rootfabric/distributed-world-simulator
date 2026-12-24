@@ -22,6 +22,11 @@ var objects = null
 var probes = null
 var _undermined := [0,0,0]
 signal changed(packet: Dictionary)
+signal mounts_changed(site: int)
+var workshop_sites := []
+var workshop_pick: Callable
+var workshop_strike: Callable
+var mount_masks: Array[PackedByteArray] = []
 var plans := []
 var houses := []
 var views := []
@@ -39,6 +44,7 @@ var region: BuildingLink
 func setup(authority: bool,continuous_floor := false) -> void:
 	set_physics_process(authority)
 	if authority:
+		changed.connect(func(packet: Dictionary): mounts_changed.emit(int(packet.stats.site)))
 		_ground = Ground.new()
 		add_child(_ground)
 		_ground.set_meta("ground",true)
@@ -52,6 +58,7 @@ func setup(authority: bool,continuous_floor := false) -> void:
 		var hp := PackedByteArray()
 		hp.resize(plan.count)
 		hp.fill(100)
+		mount_masks.append(hp)
 		if region!=null:
 			region.home(self,index,hp,PackedVector3Array(),PackedInt32Array())
 		elif authority:
@@ -93,6 +100,28 @@ func _new_house(index: int) -> Home:
 	return home
 
 
+# A replacement is represented once by the workshop on both peers. Keep the
+# FABRIC model dormant for undo, including late join and range reinitialisation.
+func set_workshop_sites(ids: Array) -> void:
+	var previous := workshop_sites
+	workshop_sites = ids.duplicate()
+	for i in SITES.size():
+		var replaced := (-1-i) in ids
+		if not replaced and (-1-i) not in previous:
+			continue
+		if not views.is_empty():
+			views[i].visible = not replaced
+		if not houses.is_empty():
+			houses[i].process_mode = Node.PROCESS_MODE_DISABLED if replaced else Node.PROCESS_MODE_INHERIT
+		update_walls(i,mount_masks[i])
+	for i in towers.frames.size():
+		var id := -1-Row.FIRST-i
+		if id in ids or id in previous:
+			towers.frames[i].set_replaced(id in ids)
+			if not towers.models.is_empty():
+				towers.models[i].process_mode = Node.PROCESS_MODE_DISABLED if id in ids else Node.PROCESS_MODE_INHERIT
+
+
 func reset_range(scope: String, replica := false) -> bool:
 	if scope not in ["voxels","buildings","all"]:
 		return false
@@ -112,6 +141,8 @@ func reset_range(scope: String, replica := false) -> bool:
 			houses[i].free()
 			houses[i] = _new_house(i)
 			_undermined[i] = 0
+		if not workshop_sites.is_empty():
+			set_workshop_sites(workshop_sites)
 		# A rebuilt wall still needs a real bearing when the operator
 		# explicitly chose to leave the excavation in place.
 		_rebuild_ground({})
@@ -190,6 +221,8 @@ func _rebuild_ground(updated: Dictionary) -> void:
 	_ground.rebuild(updated,_soil.tiles)
 	towers.foundations()
 	for i in houses.size():
+		if (-1-i) in workshop_sites:
+			continue
 		var home: Home = houses[i]
 		var plan: Plan = plans[i]
 		var changed_base := false
@@ -225,6 +258,8 @@ func _wake_debris(center: Vector3, radius: float) -> void:
 	# Only new edits wake piles. Streaming a previously visited page is
 	# not a second impact. Recheck the load graph if a pile was a prop.
 	for i in houses.size():
+		if (-1-i) in workshop_sites:
+			continue
 		var home: Home = houses[i]
 		var point := center - home.position
 		var disturbed := false
@@ -259,6 +294,9 @@ func _exit_tree() -> void:
 
 
 func update_walls(index: int, hp: PackedByteArray, rest := PackedVector3Array(), taken := PackedInt32Array()) -> void:
+	if (-1-index) in workshop_sites:
+		Movement.earth_walls.erase(Vector2(SITES[index].x,SITES[index].z))
+		return
 	var plan: Plan = plans[index]
 	var obstacles: Array[AABB] = []
 	var cursor := 0
@@ -296,11 +334,22 @@ func strike(actor: String, row: Dictionary, pitch: float, serial: int, sight := 
 	var ray: Vector3 = aim.ray
 	var reach: float = aim.limit
 	var swing := {"actor":actor, "site":-1, "serial":serial}
+	# Keep the existing session, serial, cooldown, sight and terrain gates.
+	var mount := {}
+	if workshop_pick.is_valid() and workshop_strike.is_valid():
+		mount = workshop_pick.call(eye,ray,reach)
+		if not mount.is_empty():
+			reach = eye.distance_to(mount.at)
 	if objects != null:
 		var object_id: String = objects.hit(eye,ray,reach)
 		if not object_id.is_empty():
 			swing["item"] = object_id
 			return swing
+	if not mount.is_empty():
+		if _soil==null or not _soil.trace(eye,ray,reach).is_finite():
+			swing["workshop"] = workshop_strike.call(mount,Row.TOOL_J)
+		return swing
+
 	if region!=null:
 		region.command({"op":"pick","until":Time.get_unix_time_from_system()+0.58,"swing":swing,"eye":eye,"ray":ray,"reach":reach})
 		return {}
@@ -309,6 +358,8 @@ func strike(actor: String, row: Dictionary, pitch: float, serial: int, sight := 
 
 func strike_segment(swing: Dictionary, eye: Vector3, ray: Vector3, reach: float) -> Dictionary:
 	for i in houses.size():
+		if (-1-i) in workshop_sites:
+			continue
 		var from: Vector3 = eye - SITES[i]
 		if (absf(from.x) > 8.0 or absf(from.z) > 8.0) and houses[i].moving.is_empty() and houses[i].rest.is_empty():
 			continue
@@ -355,6 +406,8 @@ func _physics_process(delta: float) -> void:
 	towers.step(delta)
 	_clock += 1
 	for i in houses.size():
+		if (-1-i) in workshop_sites:
+			continue
 		var home: Home = houses[i]
 		if home.phase != Home.SLEEP and _clock % 2 == 0:
 			home.tick()
@@ -376,6 +429,7 @@ func _publish(i: int) -> void:
 	var home: Home = houses[i]
 	_dirty.erase(i)
 	var snapshot := home.snapshot()
+	mount_masks[i] = snapshot.hp
 	if home.phase == Home.SLEEP:
 		update_walls(i,snapshot.hp,snapshot.poses,snapshot.taken)
 	elif reports[i].phase == Home.SLEEP or reports[i].removed != snapshot.poses.size() / 2:
@@ -426,6 +480,7 @@ func receive(packet: Dictionary) -> void:
 	if index>=Row.FIRST and index<reports.size():
 		if towers.frames[index-Row.FIRST].receive(packet):
 			reports[index] = stats
+			mounts_changed.emit(index)
 		return
 	if index < 0 or index >= plans.size():
 		return
@@ -469,3 +524,5 @@ func receive(packet: Dictionary) -> void:
 	else:
 		views[index].draw({"hp":hp, "poses":poses, "taken":taken})
 	reports[index] = stats
+	mount_masks[index] = hp
+	mounts_changed.emit(index)

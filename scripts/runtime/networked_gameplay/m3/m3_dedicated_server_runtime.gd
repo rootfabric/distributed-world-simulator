@@ -43,6 +43,8 @@ var _spatial_link = null
 var _earth_houses = null
 const Logging = preload("res://scripts/world/earth/earth_logging.gd")
 var _logging: Logging
+
+var _workshop = null
 var _earth_soil = null
 var _kart_server = null
 const MoonSite = preload("res://scripts/world/moon_range/site.gd")
@@ -688,6 +690,11 @@ func setup(config: Dictionary) -> Dictionary:
 					stop()
 					return _failure("EARTH_REGION_PHYSICS_LINK_FAILED")
 				link.fragments.connect(earth_regions.items.export_fragments)
+
+			if OS.get_environment("DWS_EARTH_WORKSHOP")=="1":
+				_workshop = preload("res://scripts/construction/workshop/server.gd").new()
+				add_child(_workshop)
+				_workshop.start(_earth_houses)
 			if not _hill.setup(_earth_soil,_earth_houses.objects,path):
 				stop()
 				return _failure("EARTH_HILL_STORE_INVALID")
@@ -1040,6 +1047,11 @@ var _tower_retry := {}
 
 func _handle_v0_message(peer_id: String, session_id: String, payload: Dictionary) -> void:
 	var message_type := String(payload.get("type", ""))
+	if message_type=="WORKSHOP_EDIT":
+		if _workshop!=null:
+			_workshop.receive(self,peer_id,session_id,payload)
+		return
+
 	if earth_regions != null:
 		if earth_regions.role=="A" and message_type=="EARTH_STRIKE" and payload.get("tool")=="shovel":
 			if _is_peer_compatible(peer_id,session_id):
@@ -1116,6 +1128,9 @@ func _publish_join_replica_extensions(peer_id: String) -> void:
 	if earth_regions != null:
 		earth_regions.items.fragments.join(earth_regions.items,peer_id)
 		earth_regions.graph.dirty = true
+
+	if _workshop!=null:
+		_workshop.publish(self,peer_id,"",0,true)
 	if _kart_server!=null:
 		_kart_server.send(peer_id,true)
 	if _earth_houses != null:
@@ -1615,6 +1630,9 @@ func _send_resource_snapshot(peer_id: String, reason: String) -> bool:
 # Drop session-scoped read-only resync waiters on an explicit shutdown.
 # Canonical replay/outbox is separate and remains durable.
 func stop() -> Dictionary:
+	if is_instance_valid(_workshop):
+		_workshop.free()
+		_workshop = null
 	_p1b_resource_resync_waiters.clear()
 	# Drain the M6 writer before closing the worker's commit channel.
 	var stopped := super.stop()

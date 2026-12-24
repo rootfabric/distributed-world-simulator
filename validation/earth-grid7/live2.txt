@@ -1,0 +1,30 @@
+--- grid7-before.txt
+artifacts\earth-pair-69c5349789
+server 31516
+M3 ready
+a 31024
+a joined
+b 24220
+b joined
+facade target 18 ['put', 'cube', '1405', '55', '-70', '0', '18']
+Ctrl+C False 0
+Traceback (most recent call last):
+  File "tools\earth_workshop_trial.py", line 338, in <module>
+    run(session, mounts, "--materials" in sys.argv, "--grid" in sys.argv)
+  File "tools\earth_workshop_trial.py", line 60, in run
+    assert after["editor"] and len(after["draft"]["pieces"]) == 104
+                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError
+--- grid7-after.txt
+artifacts\earth-pair-dbd51b215e
+server 33600
+M3 ready
+a 3520
+a joined
+b 15760
+b joined
+facade target 18 ['put', 'cube', '1405', '55', '-70', '0', '18']
+Ctrl+C True 104
+editor save ack
+both rev 0
+GRID_PASS e89f646b58e0b8ee523397381e0a8d306ed035d1 artifacts\earth-pair-dbd51b215e
