@@ -48,6 +48,8 @@ var _peak_altitude := 0.
 var _rendered_altitude := 0.
 var _intervals := PackedInt64Array()
 var _grove: Grove
+const RenderDistance = preload("res://scripts/world/earth/render_distance.gd")
+var _render_distance: RenderDistance
 var _range: RangeView
 var _range_hud: RangeHud
 var _last_step_height := NAN
@@ -226,6 +228,11 @@ func attach_m3_multiplayer_client(runtime) -> Dictionary:
 		_moon_view.hide()
 		add_child(_moon_view)
 		_moon_view.setup(runtime)
+		_render_distance = RenderDistance.new()
+		add_child(_render_distance)
+		_render_distance.distance_changed.connect(_grove.set_distance)
+		_render_distance.bind(self, [earth_world, celestial_system, atmosphere_manager,
+			_grove, _dig_view, _moon_view.surface, _moon_view.mesh])
 	runtime.hill.root = _range
 	runtime.hill._sync()
 	if not runtime.earth_soil.rebuilt.is_connected(_dig_view.update_tiles):
@@ -1178,8 +1185,12 @@ func register_runtime_commands(registry, owner_id: String) -> void:
 			"usage": "earth.houses"
 		}, _house_status)
 		_register_command(registry, owner_id, {
+			"id": "render.distance", "aliases":["viewdistance"], "category":"graphics",
+			"description":"Дальность прорисовки объектов и леса в метрах", "usage":RenderDistance.USAGE
+		}, _command_render_distance)
+		_register_command(registry, owner_id, {
 			"id": "earth.spectator", "aliases":["spec"], "category": "character", "description": "Свободная камера над Землёй и Луной",
-			"usage": "earth.spectator [status|on|off|aim moon|fly moon|stop|zoom 1/12|moon|earth|move <right> <up> <forward>]"
+			"usage": "earth.spectator [status|forest|on|off|aim moon|fly moon|stop|zoom 1/12|moon|earth|move <right> <up> <forward>]"
 		}, _command_free_camera)
 		_register_command(registry, owner_id, {
 			"id": "inventory.pack", "category": "inventory", "description": "Рюкзак и быстрый доступ",
@@ -1812,12 +1823,21 @@ func _time_frames(args: Array[String]) -> Dictionary:
 	return {"success":true,"output":JSON.stringify(report),"details":report}
 
 
+func _command_render_distance(args: Array[String]) -> Dictionary:
+	if _render_distance == null:
+		return {"success":false, "error_code":"RENDER_NOT_READY"}
+	return _render_distance.command(args)
+
+
 func _command_free_camera(args: Array[String]) -> Dictionary:
 	if _flight == null or char1_avatar_presentation == null or not _m3_attached:
 		return {"success": false, "error_code": "SPECTATOR_NOT_READY"}
 	var op := "status" if args.is_empty() else args[0]
 	match op:
 		"timing": return _time_frames(args)
+		"forest":
+			var report := _grove.stream_status()
+			return {"success":true, "details":report, "output":JSON.stringify(report)}
 		"aim","fly":
 			if args.size() != 2 or args[1] != "moon" or _seeing_moon():
 				return {"success":false,"output":"С Земли используйте spec aim moon или spec fly moon"}
