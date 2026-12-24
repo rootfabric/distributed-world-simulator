@@ -52,8 +52,10 @@ def exercise(game, command, capture, walk, look, trace, call):
     walk("b", -3, 0)
     walk("b", -3, 18)
     # The original x=18 route runs through trunks at z=57.39 and 113.97.
-    # Stay in the neighbouring clearing at the same observer distances.
-    walk("b", 16, 18)
+    # Pass the fence between posts before moving into the clearing at x=16.
+    walk("b", 18, 18)
+    walk("b", 18, 26)
+    walk("b", 16, 32)
     walk("b", 16, 86)
     look("b", 0, .25)
     game.wait(lambda: meter()["region"] == "A", "observer on A")
