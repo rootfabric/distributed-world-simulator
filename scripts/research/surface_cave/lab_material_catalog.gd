@@ -1,6 +1,6 @@
 extends RefCounted
 ## Local tuning, not assays or refined metals. Save stable ids, never palette indices.
-const Matter = preload("res://scripts/simulation/matter/catalog/matter_lab_material_catalog.gd")
+const Matter = preload("res://scripts/simulation/matter/catalog/matter_material_catalog.gd")
 const Composition = preload("res://scripts/simulation/matter/contracts/matter_composition.gd")
 const Batch = preload("res://scripts/simulation/matter/contracts/matter_material_batch.gd")
 const SNOW := "matter/snow"
