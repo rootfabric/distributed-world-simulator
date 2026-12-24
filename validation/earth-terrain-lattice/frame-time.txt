@@ -1,0 +1,4 @@
+Frame-time evidence (Godot 4.7.1 double, demo scene, vsync off, one run each):
+  ground strafing  median 2.23 -> 2.71 ms   p95 2.95 -> 3.28 ms
+  ascent/descent   median 0.98 -> 1.53 ms   p99 2.95 -> 3.20 ms   frames > 50 ms: 0 -> 0
+Capture scripts and logs: C:/distributed-world-simulator/artifacts/planet-terrain-lock-r1 (outside Git).

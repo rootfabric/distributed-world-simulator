@@ -1,14 +1,36 @@
 extends "res://scripts/research/earth_flight/elevation.gd"
 
 const GRAVITY := 9.80665
-const RINGS := 336
-const SECTORS := 448
+# The radial disc starts inside the lattice square and reaches the limb.
+const RINGS := 256
+const SECTORS := 320
+# World-locked lattice: nested square levels, cell doubling per level. Every
+# vertex sits on a fixed chart lattice, so travel never resamples the terrain.
+# Keep in step with LATTICE_* and GRID_HALF in ground.gdshader.
+const LATTICE_CELL := 0.25
+const LATTICE_LEVELS := 10
+# Half extent in cells. Each level reaches one (coarser) cell beyond the
+# window its parent level leaves for it, so the seam never depends on which
+# corner of a coarse cell the window boundary passes through.
+const LATTICE_SPAN := 66
+const LATTICE_CELLS := LATTICE_SPAN * 2
+# Cells whose vertices are inside the finer window for every camera offset.
+const LATTICE_HOLE := 30
+const GRID_HALF := LATTICE_CELL * (1 << (LATTICE_LEVELS - 1)) * LATTICE_SPAN
+# The nadir's chart metres are split so float32 keeps lattice positions exact.
+const LATTICE_COARSE := 512.0
+# Beyond this angle from the chart centre the chart is re-anchored once.
+const CHART_REDIRECTION := 0.7
 const Cover := preload("res://scripts/research/earth_flight/cover.gd")
 var terrain := MeshInstance3D.new()
+var lattice := MeshInstance3D.new()
 var sun := DirectionalLight3D.new()
 var materials: Array[ShaderMaterial] = []
 var cover: Cover
 var biome: Image
+var chart_center := Vector3.ZERO
+var chart_east := Vector3.UP
+var chart_north := Vector3.RIGHT
 
 func _texture(key: String) -> ImageTexture:
 	var img: Image = fields[key]
@@ -35,6 +57,12 @@ func setup(env: Environment, with_cover: bool = true) -> void:
 	terrain.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	terrain.material_override = ground
 	add_child(terrain)
+	lattice.name = "WorldLockedLattice"
+	lattice.mesh = _lattice()
+	lattice.custom_aabb = terrain.custom_aabb
+	lattice.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	lattice.material_override = ground
+	add_child(lattice)
 	materials.append(ground)
 	if with_cover:
 		cover = Cover.new()
@@ -72,8 +100,8 @@ func setup(env: Environment, with_cover: bool = true) -> void:
 	sun.shadow_normal_bias = .53
 	add_child(sun)
 
-# Each ring has the same angular samples. The vertex shader expands its
-# radius logarithmically from the nadir, covering the entire visible limb.
+# Each ring has the same angular samples. The vertex shader expands its radius
+# geometrically from the lattice rim to the visible limb.
 func _disc() -> ArrayMesh:
 	var points := PackedVector3Array([Vector3.ZERO])
 	var faces := PackedInt32Array()
@@ -94,6 +122,60 @@ func _disc() -> ArrayMesh:
 	var result := ArrayMesh.new()
 	result.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	return result
+
+# Level 0 is a full square. Every coarser level omits the cells that lie inside
+# the finer level's window for every camera offset (all vertices with
+# |i|,|j| <= 30). The band around that hole is handled by the vertex shader,
+# which sinks whatever falls inside the finer window. The vertex shader places
+# each vertex on the chart lattice (VERTEX = i, 2+level, j) and morphs the outer
+# half toward the next coarser level.
+func _lattice() -> ArrayMesh:
+	var n := LATTICE_CELLS + 1
+	var inner := LATTICE_SPAN - LATTICE_HOLE
+	var result := ArrayMesh.new()
+	for level in LATTICE_LEVELS:
+		var faces := PackedInt32Array()
+		for i in LATTICE_CELLS:
+			for j in LATTICE_CELLS:
+				if level > 0 and i >= inner and i < LATTICE_CELLS - inner and j >= inner and j < LATTICE_CELLS - inner:
+					continue
+				var a := i * n + j
+				faces.append_array(PackedInt32Array([a, a + n, a + 1, a + 1, a + n, a + n + 1]))
+		var points := PackedVector3Array()
+		points.resize(n * n)
+		for i in n:
+			for j in n:
+				points[i * n + j] = Vector3(j - LATTICE_SPAN, 2. + level, i - LATTICE_SPAN)
+		var arrays := []
+		arrays.resize(Mesh.ARRAY_MAX)
+		arrays[Mesh.ARRAY_VERTEX] = points
+		arrays[Mesh.ARRAY_INDEX] = faces
+		result.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	return result
+
+# Body-fixed tangent chart for the lattice. East is projected onto the tangent
+# plane; north completes the frame. Unset, it follows the first rendered frame.
+func set_lattice_chart(center: Vector3, east: Vector3) -> void:
+	chart_center = center.normalized()
+	chart_east = (east - chart_center * east.dot(chart_center)).normalized()
+	chart_north = chart_center.cross(chart_east)
+
+func _update_lattice(frame: Basis) -> void:
+	var up := frame.y
+	if chart_center == Vector3.ZERO or up.dot(chart_center) < CHART_REDIRECTION:
+		set_lattice_chart(up, frame.x)
+	var facing := up.dot(chart_center)
+	var mat := materials[0]
+	var sec := 1.0 / facing
+	var g := Vector2(up.dot(chart_east), up.dot(chart_north)) * sec * RADIUS
+	var coarse := (g / LATTICE_COARSE).floor() * LATTICE_COARSE
+	mat.set_shader_parameter("lattice_on", true)
+	mat.set_shader_parameter("lattice_sec", sec)
+	mat.set_shader_parameter("lattice_coarse", coarse)
+	mat.set_shader_parameter("lattice_fine", g - coarse)
+	mat.set_shader_parameter("lattice_c", frame.transposed() * chart_center)
+	mat.set_shader_parameter("lattice_e", frame.transposed() * chart_east)
+	mat.set_shader_parameter("lattice_n", frame.transposed() * chart_north)
 
 func grade_site(center: Vector3, elevation_m: float, radii_m: Vector2) -> void:
 	super.grade_site(center, elevation_m, radii_m)
@@ -121,6 +203,7 @@ func update_surface(frame: Basis, eye: float, base: float, solar: Vector3, trave
 	var light := frame.transposed()*solar
 	sun.basis = Basis.looking_at(-light, Vector3.RIGHT if absf(light.y) > .98 else Vector3.UP)
 	sun.directional_shadow_max_distance = maxf(105.,eye*.012)
+	_update_lattice(frame)
 	var uv := _uv(frame.y)
 	var texel := uv*Vector2(8192.,4096.)-Vector2.ONE*.5
 	if not climate.is_empty() and cover == null and eye < Cover.TREE_SPAN * 0.5:

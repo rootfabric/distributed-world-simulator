@@ -55,6 +55,9 @@ func setup(
 	else:
 		_surface.setup_fields()
 	_surface.grade_site(site, SITE_ELEVATION_M, SITE_RADII_M)
+	if render_enabled:
+		# The terrain lattice shares the spawn tangent frame with the voxel chart.
+		_surface.set_lattice_chart(surface_center_direction, surface_east)
 	surface_anchor_world = get_surface_point(surface_center_direction)
 	current_lod_tier = "continuous"
 	_r3c3_global_ready = true

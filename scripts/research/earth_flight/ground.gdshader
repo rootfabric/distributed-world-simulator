@@ -29,27 +29,92 @@ varying vec3 smooth_normal;
 varying float bed;
 varying float sunlit;
 
+// World-locked lattice levels (surface.gd). Positions are gnomonic metres in a
+// fixed tangent chart, never relative to the camera, so the camera moves over a
+// stationary mesh instead of sliding the mesh under itself.
+uniform vec3 lattice_c;
+uniform vec3 lattice_e;
+uniform vec3 lattice_n;
+uniform float lattice_sec;
+uniform vec2 lattice_coarse;
+uniform vec2 lattice_fine;
+uniform bool lattice_on = false;
+const float LATTICE_CELL = .25;
+const float LATTICE_LEVELS = 10.;
+const float LATTICE_CELLS = 132.;
+const float GRID_HALF = 8448.;
+varying float lattice_vertex;
+varying vec3 chart_rel;
+varying vec2 grid_origin;
+
 void vertex() {
 	cut_depth = 0.;
 	if (!dig_tile) {
-		float scale = max(1., eye*.36);
-		// Concentrate more rings around the eye at ground level. Keep the
-		// horizon and the original orbital distribution at altitude.
-		float t = VERTEX.y;
-		if (relief_mode > 0) t *= 1. - .46*(1.-t)*(1.-smoothstep(80.,1400.,eye));
-		float dist = scale*(exp(log(1.+1.63*R/scale)*t)-1.);
-		float angle = dist/R;
-		float s = sin(angle*.5);
-		vec3 arc = vec3(VERTEX.x*sin(angle),-2.*s*s,VERTEX.z*sin(angle));
-		vec3 up = arc+vec3(0.,1.,0.);
+		// One body-fixed height field feeds both meshes. Lattice levels carry
+		// VERTEX = (i, 2+level, j); the radial disc covers only the far field.
+		// Both snap their layout to the chart, so neither depends on eye height.
+		vec2 eye_g = lattice_coarse+lattice_fine;
+		float c_max = LATTICE_CELL*exp2(LATTICE_LEVELS-1.);
+		grid_origin = (floor(eye_g/(2.*c_max))-floor(lattice_coarse/(2.*c_max)))*(2.*c_max);
+		float dist;
+		float spacing;
+		float inside = 0.;
+		vec3 arc;
+		vec3 up;
+		lattice_vertex = VERTEX.y > 1.5 ? 1. : 0.;
+		if (VERTEX.y > 1.5) {
+			// Levels above zero omit the cells that are always inside the finer
+			// level's window (surface.gd). Vertices on or inside it are sunk: whole
+			// interior triangles become a hidden floor, triangles crossing the
+			// window rim become a skirt behind the finer level's margin. The
+			// finer level reaches one cell past its window at coarse resolution,
+			// so the hand-over never depends on a corner cell's diagonal.
+			float level = VERTEX.y-2.;
+			float c = LATTICE_CELL*exp2(level);
+			vec2 ij = VERTEX.xz;
+			// Origins are kept relative to the coarse nadir cell: every operand
+			// stays small, so lattice positions are exact far from the chart.
+			vec2 origin = (floor(eye_g/(2.*c))-floor(lattice_coarse/(2.*c)))*(2.*c);
+			vec2 cell_pos = origin+c*ij;
+			if (level > .5) {
+				vec2 finer = (floor(eye_g/c)-floor(lattice_coarse/c))*c;
+				inside = max(abs((cell_pos.x-finer.x)/c),abs((cell_pos.y-finer.y)/c)) < LATTICE_CELLS*.25 ? 1. : 0.;
+			}
+			// The outer half morphs toward the next coarser level. The zone is
+			// measured from the camera in cell units and stops short of both rims:
+			// every vertex from 60 cells on (origin distance >= 62, the whole
+			// margin) lands exactly on the coarser lattice, and the inner rim
+			// (camera distance <= 35) stays unmorphed. A camera distance keeps the
+			// morph continuous: no pops when the window snaps.
+			float ring = max(abs(cell_pos.x-lattice_fine.x),abs(cell_pos.y-lattice_fine.y))/c;
+			float morph = level < LATTICE_LEVELS-1.5 ? smoothstep(LATTICE_CELLS*.25+3.,LATTICE_CELLS*.5-6.,ring) : 0.;
+			vec2 rel = origin+c*mix(ij,floor(ij*.5)*2.,morph)-lattice_fine;
+			vec2 u = rel/R;
+			vec3 v = lattice_e*u.x+lattice_n*u.y+vec3(0.,lattice_sec,0.);
+			float vn = length(v);
+			up = v/vn;
+			arc = vec3(up.x,-dot(v.xz,v.xz)/((v.y+vn)*vn),up.z);
+			dist = length(rel);
+			spacing = c*(1.+morph);
+		} else {
+			// With the lattice present the disc starts inside its square. Without
+			// it (far side of the chart) the disc still covers the nadir.
+			float t = VERTEX.y;
+			dist = lattice_on ? GRID_HALF*.9*exp(log(1.63*R/(GRID_HALF*.9))*t) : exp(log(1.+1.63*R)*t)-1.;
+			float angle = dist/R;
+			float s = sin(angle*.5);
+			arc = vec3(VERTEX.x*sin(angle),-2.*s*s,VERTEX.z*sin(angle));
+			up = arc+vec3(0.,1.,0.);
+			spacing = max(.003,(dist+1.)*.012);
+		}
 		vec3 offset = frame*(arc*R);
 		planet = frame*up;
-		float spacing = max(.003,(dist+scale)*.012);
 		bed = elevation(offset,planet,spacing);
 		float h = max(0.,bed);
 		ground = arc*R+up*h-vec3(0.,base+eye,0.);
+		ground.y -= inside*2000.;
 		smooth_normal = up;
-		if (dist<180000. && bed>0.) {
+		if (inside < .5 && dist<180000. && bed>0.) {
 			float ds = max(.26,spacing*.84);
 			vec3 dx = frame[0]*ds;
 			vec3 dz = frame[2]*ds;
@@ -58,7 +123,7 @@ void vertex() {
 			smooth_normal = normalize(up-vec3(a,0.,b)/(2.*ds));
 		}
 		sunlit = 1.;
-		if (dist < 40000. && bed > 0. && sunward.y>0.) {
+		if (inside < .5 && dist < 40000. && bed > 0. && sunward.y>0.) {
 			vec3 along = frame*vec3(sunward.x,0.,sunward.z);
 			float reach = max(5.,spacing*2.);
 			for (int i=0; i<7; i++) {
@@ -71,7 +136,13 @@ void vertex() {
 		VERTEX = ground;
 		NORMAL = up;
 		chart_position = chart_eye + chart_frame * ground;
+		// Gnomonic metres of the sample relative to the coarse nadir cell.
+		vec3 nd = vec3(R*lattice_sec*vec2(dot(arc,lattice_e),dot(arc,lattice_n)),1.+lattice_sec*dot(arc,lattice_c));
+		chart_rel = vec3(lattice_fine+nd.xy,nd.z);
 	} else {
+		lattice_vertex = 0.;
+		chart_rel = vec3(0.,0.,1.);
+		grid_origin = vec2(0.);
 		// CUSTOM0.xyz is the integral cube address. Reduce it before applying
 		// the local vertex offset, including on the opposite side of Earth.
 		chart_position = 2.*(CUSTOM0.xyz - vec3(chart_tile)) + VERTEX;
@@ -171,6 +242,13 @@ vec3 ocean(vec3 ray,vec3 up,float d,vec2 p,float light,float time) {
 }
 
 void fragment() {
+	// The lattice owns its square. The disc keeps a one-metre underlap inside
+	// the rim so the hand-over can never open a seam.
+	if (!dig_tile && lattice_on && lattice_vertex < .5) {
+		vec2 g = chart_rel.xy/chart_rel.z;
+		vec2 gap = abs(g-grid_origin);
+		if (max(gap.x,gap.y) < GRID_HALF-1.) discard;
+	}
 	float d = max(.0001,length(ground));
 	float turf_coverage = 0.;
 	vec3 site = chart_position + vec3(chart_tile)*2.;
