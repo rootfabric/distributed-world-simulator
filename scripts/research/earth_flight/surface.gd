@@ -97,6 +97,9 @@ func _disc() -> ArrayMesh:
 
 func grade_site(center: Vector3, elevation_m: float, radii_m: Vector2) -> void:
 	super.grade_site(center, elevation_m, radii_m)
+	materials[0].set_shader_parameter("joint_map", _texture("joints"))
+	materials[0].set_shader_parameter("joint_period", Relief.JOINT_PERIOD)
+	materials[0].set_shader_parameter("joint_rise", Relief.JOINT_RISE)
 	materials[0].set_shader_parameter("relief_period", Relief.PERIOD)
 	materials[0].set_shader_parameter("pad_radii", pad_radii)
 	materials[0].set_shader_parameter("pad_height", pad_height)
@@ -111,6 +114,8 @@ func update_surface(frame: Basis, eye: float, base: float, solar: Vector3, trave
 		materials[0].set_shader_parameter("relief_mode", relief.mode)
 		materials[0].set_shader_parameter("relief_center", Basis(relief.center(frame.y, 0),
 			relief.center(frame.y, 1), relief.center(frame.y, 2)))
+		materials[0].set_shader_parameter("joint_center", Basis(relief.center(frame.y, 0, true),
+			relief.center(frame.y, 1, true), relief.center(frame.y, 2, true)))
 		materials[0].set_shader_parameter("pad_delta", (frame.y - pad_center) * RADIUS)
 	if cover != null:
 		# Use the same land-cover mask for nearby instances and foot contacts.

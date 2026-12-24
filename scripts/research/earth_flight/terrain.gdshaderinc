@@ -32,9 +32,44 @@ uniform int relief_mode;
 uniform mat3 relief_center;
 uniform vec3 relief_period;
 
+uniform sampler2D joint_map : filter_linear_mipmap, repeat_enable;
+uniform mat3 joint_center;
+uniform vec3 joint_period;
+uniform vec3 joint_rise;
+
+float rock_exposure(float h, float regional, vec2 patch_uv, float fold) {
+	float mountain = smoothstep(650.,2350.,h);
+	float spur = smoothstep(180.,960.,h)*smoothstep(.16,1.12,abs(fold));
+	float strength = .035+.66*mountain+.28*spur;
+	if (regional>0.) {
+		vec2 dx = vec2(1./1024.,0.);
+		vec2 dy = dx.yx;
+		vec2 delta = vec2(textureLod(alps,patch_uv+dx,0.).r-textureLod(alps,patch_uv-dx,0.).r,
+			textureLod(alps,patch_uv+dy,0.).r-textureLod(alps,patch_uv-dy,0.).r);
+		float grade = length(delta)/(98000./1024.);
+		strength = mix(strength,.04+.96*smoothstep(.12,.62,grade),regional);
+	}
+	return strength*smoothstep(12.,80.,h);
+}
+
+float joint_height(vec3 offset, vec3 w, float spacing) {
+	float rise = 0.;
+	for (int i=0; i<3; i++) {
+		// Low-pass before the sampling step exceeds half a typical block.
+		float footprint = spacing * 512. / joint_period[i];
+		if (footprint >= 22.) break;
+		float lod = max(0.,log2(footprint));
+		vec3 p = joint_center[i] + offset / joint_period[i];
+		vec3 faces = vec3(textureLod(joint_map,p.zy,lod).r,
+			textureLod(joint_map,p.xz,lod).r,textureLod(joint_map,p.yx,lod).r);
+		rise += joint_rise[i] * dot(faces,w) * (1.-smoothstep(7.,22.,footprint));
+	}
+	return rise;
+}
+
 // EarthRelief.profile in body-fixed coordinates. Filter unresolved layers
 // before fading out the entire local field at orbital mesh spacing.
-float landform(vec3 offset, vec3 w, float h, float regional, float spacing) {
+float landform(vec3 offset, vec3 w, float h, float regional, vec2 patch_uv, float spacing) {
 	vec3 mip = max(vec3(0.),log2(512.*spacing/relief_period));
 	float rolling = octave(relief_center[0]+offset/relief_period.x,w,mip.x);
 	float fold = octave(relief_center[1]+offset/relief_period.y,w,mip.y);
@@ -56,7 +91,11 @@ float landform(vec3 offset, vec3 w, float h, float regional, float spacing) {
 		float tributary = (1.-smoothstep(0.,.31,spur))*(1.-smoothstep(.24,1.2,valley));
 		land -= (1.3+15.*hills+23.*spurs)*max(channel,.55*tributary);
 	}
-	return (land+cap)*smoothstep(3.,75.,h)*(1.-smoothstep(90.,480.,spacing));
+	float blocks = 0.;
+	if (spacing < 20. && h>12.) {
+		blocks = rock_exposure(h,regional,patch_uv,fold)*joint_height(offset,w,spacing);
+	}
+	return blocks+(land+cap)*smoothstep(3.,75.,h)*(1.-smoothstep(90.,480.,spacing));
 }
 
 // Stable first-order UVs close to the eye. Blend to spherical coordinates
@@ -90,7 +129,7 @@ float elevation(vec3 offset,vec3 n,float step_m) {
 			*(17.+110.*smoothstep(180.,2400.,h))*(1.-regional);
 		if (step_m<160.) rough += octave(center1+offset/periods.y,w,mip.y)*3.1;
 		if (step_m<8.) rough += octave(center2+offset/periods.z,w,mip.z)*.12;
-		if (relief_mode>0 && h>3. && step_m<480.) rough += landform(offset,w,h,regional,step_m);
+		if (relief_mode>0 && h>3. && step_m<480.) rough += landform(offset,w,h,regional,xy+.5,step_m);
 		h += rough*smoothstep(-15.,60.,h);
 	}
 	if (pad_radii.y > 0.) {

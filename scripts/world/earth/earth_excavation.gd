@@ -101,7 +101,7 @@ var _incoming_surface := ""
 func _path(key: String) -> String:
 	if _folder.is_empty() or key == "base 0":
 		return _folder
-	return _folder + ".surface-v1-" + key.replace(" ", "-")
+	return _folder + ".surface-v2-" + key.replace(" ", "-")
 
 
 func _set_surface(key: String) -> void:

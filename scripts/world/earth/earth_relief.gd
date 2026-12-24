@@ -5,6 +5,10 @@ const DEFAULT := "drain 20260726"
 const MODES := ["base", "rock", "drain"]
 const LABELS := ["Карта высот", "Скалы", "Скалы и сток"]
 const PERIOD := Vector3(19500., 2570., 783.)
+# Three scales of exposed rock. The largest blocks survive approach, the
+# smallest partings resolve within walking distance. Each uses its own phase.
+const JOINT_PERIOD := Vector3(451., 127., 33.)
+const JOINT_RISE := Vector3(3.8, 1.04, .22)
 const HELP := "surface next | surface <сид> [drain|rock] | surface 0 base"
 var key: String
 var mode: int
@@ -33,8 +37,19 @@ func _init(value: String = DEFAULT) -> void:
 		shift.append(Vector3(rng.randf(), rng.randf(), rng.randf()))
 
 
-func center(n: Vector3, i: int) -> Vector3:
-	return (n * (6371000. / PERIOD[i]) + shift[i]).posmod(1.)
+func center(n: Vector3, i: int, joints := false) -> Vector3:
+	var period := JOINT_PERIOD[i] if joints else PERIOD[i]
+	return (n * (6371000. / period) + shift[i]).posmod(1.)
+
+
+# Outside the high-resolution chart, broad spurs and altitude approximate
+# rock exposure. Inside it a flat snowfield stays quiet beside a steep wall.
+static func exposure(h: float, regional: float, grade: float, fold: float) -> float:
+	var mountain := smoothstep(650., 2350., h)
+	var spur := smoothstep(180., 960., h) * smoothstep(.16, 1.12, absf(fold))
+	var continental := .035 + .66 * mountain + .28 * spur
+	var alpine := .04 + .96 * smoothstep(.12, .62, grade)
+	return lerpf(continental, alpine, regional) * smoothstep(12., 80., h)
 
 
 # Surface-only version of the stream grid's exposed cap. Two intersecting

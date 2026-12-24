@@ -132,7 +132,7 @@ class Session:
 
     def terrain_folder(self, folder=None):
         key = os.environ.get("DWS_EARTH_SURFACE", "drain 20260726")
-        suffix = "" if key == "base 0" else ".surface-v1-" + key.replace(" ", "-")
+        suffix = "" if key == "base 0" else ".surface-v2-" + key.replace(" ", "-")
         return (folder or self.folder) / ("excavation" + suffix)
 
     def start(self, role, *, data_name=None):

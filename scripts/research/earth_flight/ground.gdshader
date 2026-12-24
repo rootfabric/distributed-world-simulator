@@ -30,7 +30,11 @@ void vertex() {
 	cut_depth = 0.;
 	if (!dig_tile) {
 		float scale = max(1., eye*.36);
-		float dist = scale*(exp(log(1.+1.63*R/scale)*VERTEX.y)-1.);
+		// Concentrate more rings around the eye at ground level. Keep the
+		// horizon and the original orbital distribution at altitude.
+		float t = VERTEX.y;
+		if (relief_mode > 0) t *= 1. - .46*(1.-t)*(1.-smoothstep(80.,1400.,eye));
+		float dist = scale*(exp(log(1.+1.63*R/scale)*t)-1.);
 		float angle = dist/R;
 		float s = sin(angle*.5);
 		vec3 arc = vec3(VERTEX.x*sin(angle),-2.*s*s,VERTEX.z*sin(angle));
@@ -188,6 +192,15 @@ void fragment() {
 	vec3 satellite = textureLod(earth_day,uv,mip).rgb;
 	vec3 city = textureLod(earth_night,uv,mip).rgb;
 	vec3 normal = normalize(smooth_normal);
+	if (relief_mode > 0 && !dig_tile) {
+		vec3 facet = cross(dFdx(ground),dFdy(ground));
+		if (dot(facet,facet)>1.e-16) {
+			facet = normalize(facet);
+			if (dot(facet,up)<0.) facet = -facet;
+			float hard = (1.-smoothstep(.67,.94,dot(up,normal)))*(1.-smoothstep(35.,140.,d));
+			normal = normalize(mix(normal,facet,.25*hard));
+		}
+	}
 	vec2 p = phase+ground.xz;
 	float close = 1.-smoothstep(12000.,125000.,d);
 	float cloud = textureLod(weather,coords(normalize(n+frame*sunward*.001)),mip).r;
@@ -222,6 +235,16 @@ void fragment() {
 			vec3 blocks = triplanar(rock,face/32.,w);
 			vec3 chips = triplanar(rock,face.zyx/8.,w.zyx);
 			stone = mix(blocks,chips,.22+.28*smoothstep(-.8,.9,bend));
+			// Wind scours steep faces. Keep snow on shelves and break its
+			// edge with the same mineral texture that shows through it.
+			vec3 grit = triplanar(rock,face/2.,w);
+			float weather = dot(grit,vec3(.3,.5,.2));
+			float near_face = 1.-smoothstep(55.,270.,d);
+			stone = mix(stone,grit,.35*near_face);
+			stone = stone*vec3(1.38,1.4,1.42)+vec3(.038,.039,.042);
+			float ledge = slope + .22*(weather-.24) + .042*bend;
+			snow *= smoothstep(.62,.84,ledge);
+			snow *= 1. - near_face*.22*(1.-smoothstep(.03,.27,weather));
 		}
 		vec3 green = mix(vec3(.092,.164,.116),vec3(.465,.49,.265),smoothstep(-1.75,1.65,mottling+.47*broad));
 		green *= mix(vec3(1.),hillside*2.24,.34);

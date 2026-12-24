@@ -25,3 +25,6 @@
 Для воспроизведения положить указанные jp2 и png в artifacts/runtime/earth-flight/
 и запустить scripts/research/earth_flight/bake.py с NumPy, Pillow и SciPy.
 Все три поля хранятся как little-endian float16 со сжатием zlib.
+
+Поле высот трещиноватой породы `joints.bin` хранится в том же формате.
+Его воспроизводит `python tools/earth_joint_field.py` с NumPy без внешних данных.

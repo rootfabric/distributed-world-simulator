@@ -107,7 +107,7 @@ func _project_dig_surface(absolute_eye: Vector3, frame: Basis) -> void:
 		material.set_shader_parameter("chart_eye", residual)
 		material.set_shader_parameter("chart_frame", inverse * frame)
 	for key in [&"frame", &"eye", &"base", &"sunward", &"phase", &"pad_delta",
-			&"relief_mode", &"relief_center", &"center_uv", &"cell", &"fraction", &"patch_origin", &"center0", &"center1", &"center2"]:
+			&"relief_mode", &"relief_center", &"joint_center", &"center_uv", &"cell", &"fraction", &"patch_origin", &"center0", &"center1", &"center2"]:
 		_dig_material.set_shader_parameter(key, ground.get_shader_parameter(key))
 
 

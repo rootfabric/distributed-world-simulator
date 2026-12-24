@@ -9,6 +9,24 @@ func _initialize() -> void:
 	call_deferred("_check")
 
 
+# A steep but smooth plane should fail even when the seed changes absolute
+# elevation. Measure residual relief against a two-metre chord on a slope.
+func _local_roughness(chart, xy: Vector2) -> float:
+	var energy := 0.
+	var count := 0
+	for z in range(-32,33,2):
+		var previous := 0.
+		var older := 0.
+		for x in range(-32,33):
+			var h: float = chart.point(xy.x+x,0,xy.y+z).y
+			if x >= -30:
+				energy += (previous - .5*(older+h)) ** 2
+				count += 1
+			older = previous
+			previous = h
+	return sqrt(energy / count)
+
+
 func _check() -> void:
 	var soil := Soil.new()
 	var folder := ProjectSettings.globalize_path("res://artifacts/relief-test-%s" % Time.get_ticks_usec())
@@ -17,6 +35,18 @@ func _check() -> void:
 		assert(not Relief.valid(bad))
 	var chart = soil.map
 	var p: Vector3 = chart.point(500,0,0)
+	var spot: Vector2 = chart.geographic(46.584031766,8.02379994)
+	var relief := _local_roughness(chart,spot)
+	var feet_on_rock: Vector3 = chart.point(spot.x,0,spot.y)
+	var local_up: Vector3 = chart.basis(spot.x,spot.y).y
+	var contact := soil.trace(feet_on_rock + local_up, -local_up, 2.)
+	assert(contact.distance_to(feet_on_rock) < .001)
+	assert(soil.switch_surface("base 0").is_empty())
+	var baseline := _local_roughness(chart,spot)
+	assert(soil.switch_surface(Relief.DEFAULT).is_empty())
+	print("RMS over 2m chord, base ",baseline," relief ",relief)
+	assert(relief > maxf(.075,baseline*3.))
+	assert(feet_on_rock.distance_to(chart.point(spot.x,0,spot.y)) < .0001)
 	var t := Time.get_ticks_usec()
 	var ground := Ground.new()
 	root.add_child(ground)
