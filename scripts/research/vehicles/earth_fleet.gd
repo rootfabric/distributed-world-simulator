@@ -113,8 +113,8 @@ func advance(now: int) -> void:
 			car.tick = now
 			continue
 		car.advance(now)
-		active = active or car.driver!="" or not car.flying.is_empty()
-		budget = maxi(budget,car.queue.size())
+		active = active or car.coasting() or car.driver!="" or not car.flying.is_empty()
+		budget = maxi(budget,1 if car.coasting() else car.queue.size())
 	var struck := false
 	# Normal packets contain three ticks. Replay recovered history in bounded
 	# lockstep substeps, testing overlap before accepting another increment.
@@ -130,7 +130,11 @@ func advance(now: int) -> void:
 			break
 		for car in cars:
 			if regions == null or regions.owns_car(car):
-				car.consume()
+				if i==0 and car.coasting():
+					car.rig.step(4)
+					car.dirty = car.dirty or not car.coasting()
+				else:
+					car.consume()
 		if not writable:
 			continue
 		var before := Time.get_ticks_usec()

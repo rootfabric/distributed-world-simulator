@@ -5,7 +5,25 @@ var failures := 0
 var checks := 0
 
 
+class Soil:
+	var hill = null
+	var timber_obstacles := []
+	var item_obstacles := []
+	var map:
+		get: return self
+	var teleport:
+		get: return self
+
+	func point(x,y,z) -> Vector3:
+		return Vector3(x,y,z)
+
+	func destination(feet: Vector3) -> Dictionary:
+		return {"position":{"y":feet.y}}
+
+
 class Session:
+	var _earth_soil := Soil.new()
+	var _spatial_link = _earth_soil
 	var _peer_to_player := {"p":"a","q":"b"}
 	var _peer_to_session := {"p":"aa","q":"bb"}
 	var _service = self
@@ -30,7 +48,7 @@ class Session:
 		return valid.success
 
 	func get_player(who):
-		return {"connected":true,"transport_session_id":who+who}
+		return {"position":{"x":100,"z":100},"connected":true,"transport_session_id":who+who}
 
 	func _is_peer_compatible(_p,_s):
 		return true
@@ -51,6 +69,26 @@ func _initialize() -> void:
 
 
 func run() -> void:
+	var view := preload("res://scripts/research/vehicles/earth_kart_client.gd").new()
+	var frame := Node3D.new()
+	root.add_child(frame)
+	frame.position = Vector3(100,20,30)
+	frame.add_child(view)
+	view.add_child(view.rig)
+	view.add_child(view.camera)
+	view.add_child(view.hud)
+	view.serial = 1
+	view.app = {"_range":frame}
+	var points := PackedVector3Array()
+	var bounds := AABB(Car.pose(view.shown).origin-Vector3.ONE*3,Vector3.ONE*6)
+	view.append_debug(points,bounds)
+	var full := points.size()
+	for id in view.rig.model.wheels:
+		view.rig.forms[id].disabled = true
+	points.clear()
+	view.append_debug(points,bounds)
+	check(full>points.size() and points.size()>0 and bounds.has_point(points[0]),"wheel and chassis debug in range frame")
+	frame.free()
 	var auth := Server.new()
 	root.add_child(auth)
 	var host := Session.new()
@@ -119,6 +157,31 @@ func run() -> void:
 	print("groups=",car.bodies.size()," breaks=",car.model.graph.broken," wheels=",car.model.wheels_live.size())
 	auth.send("p",true)
 	check(host._last_error_code=="","reliable protocol")
+	var soil := host._earth_soil
+	Car.Movement.earth_floor = soil
+	other.state.merge({"x":0.0,"z":0.0,"s":14.0,"h":0.0},true)
+	soil.timber_obstacles = [AABB(Vector3(3,0,-.5),Vector3(1,5,1))]
+	for i in 30:
+		other.step(5)
+	check(other.stops>0 and other.state.x<2,"maximum speed trunk")
+	soil.timber_obstacles = [AABB(Vector3(.5,0,.46),Vector3(.9,.3,.9))]
+	check(other.blocked({"x":0,"z":0,"h":0}),"stump wheel")
+	soil.timber_obstacles.clear()
+	soil.item_obstacles = [AABB(Vector3(.5,0,-.5),Vector3(1,1,1))]
+	check(other.blocked({"x":0,"z":0,"h":0}),"crate")
+	car.state.merge({"x":0.0,"z":0.0,"s":14.0,"h":0.0},true)
+	soil.item_obstacles = [AABB(Vector3(-.5,0,-2),Vector3(1,1,4))]
+	auth.receive("p","aa",{"type":"KART_LEAVE","epoch":auth.epoch})
+	check(auth.driver=="a","blocked on both sides")
+	soil.item_obstacles.clear()
+	auth.receive("p","aa",{"type":"KART_LEAVE","epoch":auth.epoch})
+	check(auth.driver=="" and auth.coasting(),"exit at maximum speed")
+	var next := {}
+	auth.project("a",{"transport_session_id":"aa"},next)
+	check(next.get("velocity",{}).get("x")==14 and absf(next.position.z)>1.5,"exit velocity and separation")
+	auth.advance(63)
+	check(car.state.x>0 and car.state.s<14 and car.state.s>13,"coasting")
+	Car.Movement.earth_floor = null
 	host._service = null
 	auth.free()
 	other.free()

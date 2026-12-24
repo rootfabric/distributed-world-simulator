@@ -15,6 +15,8 @@ var _floor:
 # use the same radial frame, body clearance and sweep through the CSG field.
 const CLIMB_SPEED_MPS := 6.0
 const HEAD_M := 1.82
+# 2/3 of standing height at Earth gravity, accounting for the fixed tick.
+const EARTH_JUMP_SPEED_MPS := 4.8
 const STEP_M := 0.52
 const MOON_STEP_M := 0.34
 const SNAP_M := STEP_M + 0.002
@@ -81,11 +83,25 @@ func _contact(feet: Vector3, up: Vector3, height: float, dy: float) -> float:
 
 # Boxes on the range already include 25 cm of horizontal body clearance.
 # Gather once per tick, including for vertical-only motion after a collapse.
+# Obstacle boxes include clearance for the walking centre. Vehicles use
+# their own dimensions and must remove exactly that same clearance.
+const WALK_CLEARANCE := Vector3(0.25,0,0.25)
+
+
+static func walking_box(solid: AABB) -> AABB:
+	return AABB(solid.position-WALK_CLEARANCE,solid.size+2*WALK_CLEARANCE)
+
+
+static func solid_box(walking: AABB) -> AABB:
+	return AABB(walking.position+WALK_CLEARANCE,walking.size-2*WALK_CLEARANCE)
+
+
 static func nearby_solids(bounds: AABB) -> Array[AABB]:
 	var boxes: Array[AABB] = []
 	var center := bounds.get_center()
 	for key: Vector2 in earth_walls:
-		if absf(center.x - key.x) > 6 + bounds.size.x or absf(center.z - key.y) > 6 + bounds.size.z:
+		var radius: float = earth_wall_radius.get(key,6.0)
+		if absf(center.x - key.x) > radius + bounds.size.x or absf(center.z - key.y) > radius + bounds.size.z:
 			continue
 		for box: AABB in earth_walls[key]:
 			if bounds.intersects(box):
@@ -221,7 +237,13 @@ func _project_ground(old: Dictionary, next: Dictionary, input: Dictionary, dt: f
 	var lunar := _floor_override != null
 	var boxes: Array[AABB] = []
 	if not lunar:
-		boxes = nearby_solids(bounds.grow(maxf(STEP_M, absf(vy) * dt) + 0.1))
+		var query := bounds.grow(maxf(STEP_M, absf(vy) * dt) + 0.1)
+		boxes = nearby_solids(query)
+		for group in ["item_obstacles", "timber_obstacles"]:
+			if group in _floor:
+				for obstacle: AABB in _floor.get(group):
+					if query.intersects(obstacle):
+						boxes.append(obstacle)
 	if not edited and (boxes.is_empty() or prev.y < -CONTACT_M):
 		if moving and (absf(prev.x) > 120.0 or absf(prev.z) > 120.0):
 			var dest: Vector3 = map.inverse(feet + travel)
@@ -246,7 +268,7 @@ func _project_ground(old: Dictionary, next: Dictionary, input: Dictionary, dt: f
 	if not lunar and input.get("jump_pressed", false) and prev.y < -CONTACT_M:
 		vy = CLIMB_SPEED_MPS
 	elif grounded:
-		vy = PLAYGROUND_JUMP_SPEED_MPS if input.get("jump_pressed", false) else 0.0
+		vy = (PLAYGROUND_JUMP_SPEED_MPS if lunar else EARTH_JUMP_SPEED_MPS) if input.get("jump_pressed", false) else 0.0
 	else:
 		vy = maxf(-55.0, vy - gravity * dt)
 	var dy := vy * dt
@@ -476,7 +498,7 @@ func _apply_movement(
 	var grounded := position.y <= PLAYGROUND_GROUND_HEIGHT_M + PLAYGROUND_GROUND_EPSILON_M and velocity.y <= 0.0
 	if grounded:
 		position.y = PLAYGROUND_GROUND_HEIGHT_M
-		velocity.y = PLAYGROUND_JUMP_SPEED_MPS if bool(payload.get("jump_pressed", false)) else 0.0
+		velocity.y = (EARTH_JUMP_SPEED_MPS if earth_floor != null and not (moon_floor != null and MoonSite.contains(position.x)) else PLAYGROUND_JUMP_SPEED_MPS) if bool(payload.get("jump_pressed", false)) else 0.0
 	else:
 		velocity.y -= _gravity_mps2 * delta_seconds
 	position += velocity * delta_seconds
@@ -547,7 +569,7 @@ func get_report() -> Dictionary:
 		"walk_speed_mps": PLAYGROUND_WALK_SPEED_MPS,
 		"run_speed_mps": PLAYGROUND_RUN_SPEED_MPS,
 		"gravity_mps2": _gravity_mps2,
-		"jump_speed_mps": PLAYGROUND_JUMP_SPEED_MPS,
+		"jump_speed_mps": EARTH_JUMP_SPEED_MPS if earth_floor != null else PLAYGROUND_JUMP_SPEED_MPS,
 	}
 
 func _is_new_input_sequence(candidate: int, reference: int) -> bool:

@@ -16,10 +16,14 @@ func ensure_player(logical_player_id: String) -> void:
 	var first := not _inventories.has(actor)
 	super.ensure_player(logical_player_id)
 	if first and _earth_pack() and _inventories.has(actor):
-		# P5 owns tool creation. Make its existing identity the initial pick.
-		var key := 8
-		_write_slot(actor, "hotbar", key, "item/player/%s/p5-mining-tool" % actor)
-		_select_hotbar(actor, key)
+		# Only the first join creates equipment. Reconnects keep player choices.
+		var shovel := "item/player/%s/shovel" % actor
+		_items[shovel] = {"item_id":shovel, "definition_id":"item/grip/shovel", "quantity":1,
+			"location":{"kind":"INVENTORY","player_id":actor}, "mounted":false}
+		_add_to_inventory(actor, shovel)
+		_write_slot(actor, "hotbar", 0, shovel)
+		_write_slot(actor, "hotbar", 2, "item/player/%s/p5-mining-tool" % actor)
+		_select_hotbar(actor, 0)
 
 	if _earth_pack() and _inventories.has(actor) and (first or _items.has("item/player/%s/p5-mining-tool" % actor) or _inventories[actor].get("pick_destroyed",false)):
 		_seed_axe(actor)
@@ -29,7 +33,7 @@ func _seed_axe(actor: String) -> void:
 	var id := "item/player/%s/axe" % actor
 	if _items.has(id) or _inventories[actor].get("axe_issued",false):
 		return
-	var slot := 7
+	var slot := 1
 	var area := "hotbar"
 	if _occupant(actor,area,slot) != "":
 		area = "player"

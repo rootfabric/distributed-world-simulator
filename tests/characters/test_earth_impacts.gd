@@ -7,6 +7,7 @@ func _initialize() -> void:
 	_check(graph.setup("authority/impact",1,{"playable_sandbox":true,"grip_fixtures":true,"station_fixtures":true}).success,"setup")
 	for actor in ["a","b"]:
 		graph.ensure_player(actor)
+	_act("a","inventory.select_hotbar",{"selected_hotbar_index":2})
 	var pick := CONTEXT.merged({"earth_contact":true})
 	var weak := pick.merged({"earth_probe_damage":1})
 	var strong := pick.merged({"earth_probe_damage":3})
@@ -14,7 +15,7 @@ func _initialize() -> void:
 	_act("a","item.strike",{"item_id":LAMP,"earth_contact":true,"earth_probe_damage":3},"EARTH_CONTACT_REQUIRED")
 	_act("a","item.strike",{"item_id":LAMP},"",pick)
 	_check(not graph.earth_world_items().has(LAMP),"pick breaks lens")
-	_act("a","inventory.select_hotbar",{"selected_hotbar_index":2})
+	_act("a","inventory.select_hotbar",{"selected_hotbar_index":3})
 	var id := "container/earth/station/1"
 	var near := CONTEXT.duplicate(true)
 	near.player_position.x = -2.45

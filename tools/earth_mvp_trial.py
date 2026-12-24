@@ -296,6 +296,8 @@ def run(game, houses=False, dig=False, support=False, fabric=False, probe=False,
             exercise(game, call, command, status, capture, toggle, walk, look, pos, act, trace)
             passed = True
             return
+        for role in "ab":
+            assert command(role, "inventory.hotbar.select 3")["success"]
         # Clear the actual transfer path before picking up the shovel.
         # Walking through flexible tape does not make it transparent to tools.
         from earth_border_trial import cut_ribbon

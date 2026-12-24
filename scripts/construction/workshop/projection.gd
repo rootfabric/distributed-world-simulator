@@ -162,8 +162,8 @@ func apply(model: Model, server: bool) -> void:
 			if not Movement.earth_walls.has(key):
 				Movement.earth_walls[key] = []
 				bins.append(key)
-			Movement.earth_walls[key].append(Model.padded(box))
-			# The centre may be snapped by 2.5 m and the player adds .29 m.
+			Movement.earth_walls[key].append(Movement.walking_box(box))
+			# The centre may be snapped by 2.5 m plus the walking clearance.
 			var radius := maxf(box.size.x,box.size.z)*.5+3.0
 			if radius>Movement.earth_wall_radius.get(key,6.0):
 				Movement.earth_wall_radius[key] = radius

@@ -1,0 +1,601 @@
+{
+  "gameplay_commit": "1d8918e58351334080b5ba7e13ffa43ebf69293d",
+  "launcher_head": "e02617f57d977a6db4ef62be54a36d745473707a",
+  "launch": "python tools/earth_station_roundtrip_trial.py",
+  "session": "earth-pair-c9989048ac",
+  "scenario_lf_sha256": "caa8a1fbc2a100d80ed6bc9def8e4b784def6ff93c3a1e62873d358b255c70bb",
+  "note": "Session прочитал HEAD до фиксации правок. Все три изменённых игровых файла уже записаны до запуска первого сервера. Процессы физики стартовали до записи графического шейдера. Пока игра была запущена, в рабочую копию вносили новые изменения. Прогон не подтверждает эти более поздние правки и не является проверкой чистого HEAD.",
+  "started": {
+    "physics-A": "2026-12-24T15:12:24.430196",
+    "physics-B": "2026-12-24T15:12:20.673350",
+    "server": "2026-12-24T15:12:28.064465",
+    "server-A": "2026-12-24T15:13:01.244516",
+    "a": "2026-12-24T15:13:12.643142",
+    "b": "2026-12-24T15:13:50.247205"
+  },
+  "game_blobs": {
+    "scripts/research/earth_flight/ground.gdshader": "d6e340c7a0d7eb629433e767ecb26677cdc154c4",
+    "scripts/runtime/networked_gameplay/services/player_movement_service.gd": "3676665c386d1d30c1316b97a92a713cde27323b",
+    "scripts/world/earth/earth_regions.gd": "359a6c19a259b16e0050fa7d5eb055b161cdc3cf"
+  },
+  "captured_at_start": {
+    "scripts/research/earth_flight/ground.gdshader": "d6e340c7a0d7eb629433e767ecb26677cdc154c4",
+    "scripts/runtime/networked_gameplay/services/player_movement_service.gd": "3676665c386d1d30c1316b97a92a713cde27323b"
+  },
+  "errors": {
+    "physics-A": 0,
+    "physics-B": 0,
+    "server": 0,
+    "server-A": 0,
+    "a": 0,
+    "b": 0
+  },
+  "samples": [
+    {
+      "stage": "initial",
+      "role": "a",
+      "position": {
+        "x": -4.9999984638749995,
+        "y": 0.0,
+        "z": 2.0756524719001135e-06
+      },
+      "region": "region/user1/a",
+      "crossings": 0,
+      "revision": 2.0,
+      "selected": 1,
+      "hotbar": [
+        "item/player/a/shovel",
+        "item/player/a/axe",
+        "item/player/a/p5-mining-tool"
+      ],
+      "chests": 4,
+      "visible": 9,
+      "presentations": 13,
+      "visible_ids": [
+        "item/grip/crate/1",
+        "item/grip/crate/2",
+        "item/grip/crate/3",
+        "item/grip/lamp/1",
+        "item/grip/lamp/2",
+        "item/grip/lamp/3",
+        "item/grip/shovel/1",
+        "item/grip/shovel/2",
+        "item/grip/shovel/3"
+      ],
+      "chest_ids": [
+        "item/earth/chest/1",
+        "item/earth/chest/2",
+        "item/earth/chest/3",
+        "item/earth/chest/4"
+      ]
+    },
+    {
+      "stage": "initial",
+      "role": "b",
+      "position": {
+        "x": 4.9999984639964765,
+        "y": 0.0,
+        "z": 2.0756524719001135e-06
+      },
+      "region": "region/user1/a",
+      "crossings": 0,
+      "revision": 2.0,
+      "selected": 1,
+      "hotbar": [
+        "item/player/b/shovel",
+        "item/player/b/axe",
+        "item/player/b/p5-mining-tool"
+      ],
+      "chests": 4,
+      "visible": 9,
+      "presentations": 13,
+      "visible_ids": [
+        "item/grip/crate/1",
+        "item/grip/crate/2",
+        "item/grip/crate/3",
+        "item/grip/lamp/1",
+        "item/grip/lamp/2",
+        "item/grip/lamp/3",
+        "item/grip/shovel/1",
+        "item/grip/shovel/2",
+        "item/grip/shovel/3"
+      ],
+      "chest_ids": [
+        "item/earth/chest/1",
+        "item/earth/chest/2",
+        "item/earth/chest/3",
+        "item/earth/chest/4"
+      ]
+    },
+    {
+      "stage": "a-outside-1",
+      "role": "a",
+      "position": {
+        "x": -5.9999999900112995,
+        "y": 0.0,
+        "z": 24.0347206039879
+      },
+      "region": "region/user1/b",
+      "crossings": 1,
+      "revision": 4.0,
+      "selected": 1,
+      "hotbar": [
+        "item/player/a/shovel",
+        "item/player/a/axe",
+        "item/player/a/p5-mining-tool"
+      ],
+      "chests": 4,
+      "visible": 9,
+      "presentations": 13
+    },
+    {
+      "stage": "a-outside-1",
+      "role": "b",
+      "position": {
+        "x": 4.9999984639964765,
+        "y": 0.0,
+        "z": 2.0756524719001135e-06
+      },
+      "region": "region/user1/a",
+      "crossings": 0,
+      "revision": 4.0,
+      "selected": 1,
+      "hotbar": [
+        "item/player/b/shovel",
+        "item/player/b/axe",
+        "item/player/b/p5-mining-tool"
+      ],
+      "chests": 4,
+      "visible": 9,
+      "presentations": 13
+    },
+    {
+      "stage": "a-inside-1",
+      "role": "a",
+      "position": {
+        "x": -5.999999999777347,
+        "y": 0.0,
+        "z": 15.201387270654513
+      },
+      "region": "region/user1/a",
+      "crossings": 2,
+      "revision": 4.0,
+      "selected": 1,
+      "hotbar": [
+        "item/player/a/shovel",
+        "item/player/a/axe",
+        "item/player/a/p5-mining-tool"
+      ],
+      "chests": 4,
+      "visible": 9,
+      "presentations": 13
+    },
+    {
+      "stage": "a-inside-1",
+      "role": "b",
+      "position": {
+        "x": 4.9999984639964765,
+        "y": 0.0,
+        "z": 2.0756524719001135e-06
+      },
+      "region": "region/user1/a",
+      "crossings": 0,
+      "revision": 4.0,
+      "selected": 1,
+      "hotbar": [
+        "item/player/b/shovel",
+        "item/player/b/axe",
+        "item/player/b/p5-mining-tool"
+      ],
+      "chests": 4,
+      "visible": 9,
+      "presentations": 13
+    },
+    {
+      "stage": "a-outside-2",
+      "role": "a",
+      "position": {
+        "x": -5.999999999988245,
+        "y": 0.0,
+        "z": 23.534720603987896
+      },
+      "region": "region/user1/b",
+      "crossings": 3,
+      "revision": 6.0,
+      "selected": 1,
+      "hotbar": [
+        "item/player/a/shovel",
+        "item/player/a/axe",
+        "item/player/a/p5-mining-tool"
+      ],
+      "chests": 4,
+      "visible": 9,
+      "presentations": 13
+    },
+    {
+      "stage": "a-outside-2",
+      "role": "b",
+      "position": {
+        "x": 4.9999984639964765,
+        "y": 0.0,
+        "z": 2.0756524719001135e-06
+      },
+      "region": "region/user1/a",
+      "crossings": 0,
+      "revision": 6.0,
+      "selected": 1,
+      "hotbar": [
+        "item/player/b/shovel",
+        "item/player/b/axe",
+        "item/player/b/p5-mining-tool"
+      ],
+      "chests": 4,
+      "visible": 9,
+      "presentations": 13
+    },
+    {
+      "stage": "a-inside-2",
+      "role": "a",
+      "position": {
+        "x": -5.999999999999244,
+        "y": 0.0,
+        "z": 15.534720603987845
+      },
+      "region": "region/user1/a",
+      "crossings": 4,
+      "revision": 6.0,
+      "selected": 1,
+      "hotbar": [
+        "item/player/a/shovel",
+        "item/player/a/axe",
+        "item/player/a/p5-mining-tool"
+      ],
+      "chests": 4,
+      "visible": 9,
+      "presentations": 13
+    },
+    {
+      "stage": "a-inside-2",
+      "role": "b",
+      "position": {
+        "x": 4.9999984639964765,
+        "y": 0.0,
+        "z": 2.0756524719001135e-06
+      },
+      "region": "region/user1/a",
+      "crossings": 0,
+      "revision": 6.0,
+      "selected": 1,
+      "hotbar": [
+        "item/player/b/shovel",
+        "item/player/b/axe",
+        "item/player/b/p5-mining-tool"
+      ],
+      "chests": 4,
+      "visible": 9,
+      "presentations": 13
+    },
+    {
+      "stage": "a-back",
+      "role": "a",
+      "position": {
+        "x": -4.998124276167242,
+        "y": 0.0,
+        "z": -0.02911285813260076
+      },
+      "region": "region/user1/a",
+      "crossings": 4,
+      "revision": 6.0,
+      "selected": 1,
+      "hotbar": [
+        "item/player/a/shovel",
+        "item/player/a/axe",
+        "item/player/a/p5-mining-tool"
+      ],
+      "chests": 4,
+      "visible": 9,
+      "presentations": 13
+    },
+    {
+      "stage": "a-back",
+      "role": "b",
+      "position": {
+        "x": 4.9999984639964765,
+        "y": 0.0,
+        "z": 2.0756524719001135e-06
+      },
+      "region": "region/user1/a",
+      "crossings": 0,
+      "revision": 6.0,
+      "selected": 1,
+      "hotbar": [
+        "item/player/b/shovel",
+        "item/player/b/axe",
+        "item/player/b/p5-mining-tool"
+      ],
+      "chests": 4,
+      "visible": 9,
+      "presentations": 13
+    },
+    {
+      "stage": "b-outside-1",
+      "role": "a",
+      "position": {
+        "x": -4.998124276167242,
+        "y": 0.0,
+        "z": -0.02911285813260076
+      },
+      "region": "region/user1/a",
+      "crossings": 4,
+      "revision": 8.0,
+      "selected": 1,
+      "hotbar": [
+        "item/player/a/shovel",
+        "item/player/a/axe",
+        "item/player/a/p5-mining-tool"
+      ],
+      "chests": 4,
+      "visible": 9,
+      "presentations": 13
+    },
+    {
+      "stage": "b-outside-1",
+      "role": "b",
+      "position": {
+        "x": 5.996485765898814,
+        "y": 0.0,
+        "z": 23.45694012868604
+      },
+      "region": "region/user1/b",
+      "crossings": 1,
+      "revision": 8.0,
+      "selected": 1,
+      "hotbar": [
+        "item/player/b/shovel",
+        "item/player/b/axe",
+        "item/player/b/p5-mining-tool"
+      ],
+      "chests": 4,
+      "visible": 9,
+      "presentations": 13
+    },
+    {
+      "stage": "b-inside-1",
+      "role": "a",
+      "position": {
+        "x": -4.998124276167242,
+        "y": 0.0,
+        "z": -0.02911285813260076
+      },
+      "region": "region/user1/a",
+      "crossings": 4,
+      "revision": 8.0,
+      "selected": 1,
+      "hotbar": [
+        "item/player/a/shovel",
+        "item/player/a/axe",
+        "item/player/a/p5-mining-tool"
+      ],
+      "chests": 4,
+      "visible": 9,
+      "presentations": 13
+    },
+    {
+      "stage": "b-inside-1",
+      "role": "b",
+      "position": {
+        "x": 5.999933724770074,
+        "y": 0.0,
+        "z": 15.159490129370887
+      },
+      "region": "region/user1/a",
+      "crossings": 2,
+      "revision": 8.0,
+      "selected": 1,
+      "hotbar": [
+        "item/player/b/shovel",
+        "item/player/b/axe",
+        "item/player/b/p5-mining-tool"
+      ],
+      "chests": 4,
+      "visible": 9,
+      "presentations": 13
+    },
+    {
+      "stage": "b-outside-2",
+      "role": "a",
+      "position": {
+        "x": -4.998124276167242,
+        "y": 0.0,
+        "z": -0.02911285813260076
+      },
+      "region": "region/user1/a",
+      "crossings": 4,
+      "revision": 10.0,
+      "selected": 1,
+      "hotbar": [
+        "item/player/a/shovel",
+        "item/player/a/axe",
+        "item/player/a/p5-mining-tool"
+      ],
+      "chests": 4,
+      "visible": 9,
+      "presentations": 13
+    },
+    {
+      "stage": "b-outside-2",
+      "role": "b",
+      "position": {
+        "x": 5.99999992134826,
+        "y": 0.0,
+        "z": 23.989508577734195
+      },
+      "region": "region/user1/b",
+      "crossings": 3,
+      "revision": 10.0,
+      "selected": 1,
+      "hotbar": [
+        "item/player/b/shovel",
+        "item/player/b/axe",
+        "item/player/b/p5-mining-tool"
+      ],
+      "chests": 4,
+      "visible": 9,
+      "presentations": 13
+    },
+    {
+      "stage": "b-inside-2",
+      "role": "a",
+      "position": {
+        "x": -4.998124276167242,
+        "y": 0.0,
+        "z": -0.02911285813260076
+      },
+      "region": "region/user1/a",
+      "crossings": 4,
+      "revision": 10.0,
+      "selected": 1,
+      "hotbar": [
+        "item/player/a/shovel",
+        "item/player/a/axe",
+        "item/player/a/p5-mining-tool"
+      ],
+      "chests": 4,
+      "visible": 9,
+      "presentations": 13
+    },
+    {
+      "stage": "b-inside-2",
+      "role": "b",
+      "position": {
+        "x": 5.9999999971753875,
+        "y": 0.0,
+        "z": 15.322841911067476
+      },
+      "region": "region/user1/a",
+      "crossings": 4,
+      "revision": 10.0,
+      "selected": 1,
+      "hotbar": [
+        "item/player/b/shovel",
+        "item/player/b/axe",
+        "item/player/b/p5-mining-tool"
+      ],
+      "chests": 4,
+      "visible": 9,
+      "presentations": 13
+    },
+    {
+      "stage": "b-back",
+      "role": "a",
+      "position": {
+        "x": -4.998124276167242,
+        "y": 0.0,
+        "z": -0.02911285813260076
+      },
+      "region": "region/user1/a",
+      "crossings": 4,
+      "revision": 10.0,
+      "selected": 1,
+      "hotbar": [
+        "item/player/a/shovel",
+        "item/player/a/axe",
+        "item/player/a/p5-mining-tool"
+      ],
+      "chests": 4,
+      "visible": 9,
+      "presentations": 13
+    },
+    {
+      "stage": "b-back",
+      "role": "b",
+      "position": {
+        "x": 5.003344608868981,
+        "y": 0.0,
+        "z": 0.05127443821177367
+      },
+      "region": "region/user1/a",
+      "crossings": 4,
+      "revision": 10.0,
+      "selected": 1,
+      "hotbar": [
+        "item/player/b/shovel",
+        "item/player/b/axe",
+        "item/player/b/p5-mining-tool"
+      ],
+      "chests": 4,
+      "visible": 9,
+      "presentations": 13
+    }
+  ],
+  "chest": {
+    "peak": 1.2140300000000002,
+    "end": {
+      "x": -2.431717,
+      "y": 0.8,
+      "z": -1.7846229999999998
+    },
+    "snapshots": 24
+  },
+  "table": {
+    "peak": 1.21503,
+    "end": {
+      "x": -2.449805,
+      "y": 0.8985200000000001,
+      "z": -4.547092
+    },
+    "snapshots": 24
+  },
+  "screenshots": {
+    "a-back.png": "0723bc9f7ad56b27e65683b410b2f889d9f97aafcf7ad552733ad9dfca2f14ef",
+    "a-inside-1.png": "b3c2294edcc192026df5370242d87ee6561f78e3363b978c7f651c5715329d5f",
+    "a-inside-2.png": "422b37d4ea3ff8e06361a9eafc98c7114fa60182ff8216cb11c582e1d9eab6a2",
+    "a-outside-1.png": "1b65b758e7043c9527e1d4e324b62db594d9b20fe1eec524120666994ce7ffc3",
+    "a-outside-2.png": "bfca67e9a827b061f898b70c71f65b970090a365175a47098dc8ccc21ed3b50d",
+    "b-back.png": "5d70bbaf346e0d128e533531cd928c9745ed8ad6046eab05198b592524a1b263",
+    "b-inside-1.png": "34b7728a89a22116ba0824bb55df3ab351c8f00de0128cdbcc973a1cbcc36ac9",
+    "b-inside-2.png": "edfe0c3a417d59b4d00b519ad4cc5c36fc81d015e8623fb904ee3e352fab3f50",
+    "b-outside-1.png": "134f697bb11f4eb621a4ed72edebc8d901b95e6a9db6ed6982eb5a42407bc6d7",
+    "b-outside-2.png": "4f3d7cc49b6dcef8d5a43339c3fea073944b24ab58029063e52646466276cc90",
+    "chest.png": "91b7de5e55fdd3057002f9ad41f2f18184d75720d0fb3d0f44cfe93b2e7a05d8",
+    "initial.png": "ee81c5a41b6df6bf83f2d4b20bc2316c5a0d3a2bde45fb0e05111084a52fbe1d",
+    "light-off.png": "4b0a8c82904a12435bcd98e3998571a8acbfbe4556678265a177404bb773bb23",
+    "light-on.png": "9c095432cbfc816ac901f805f74fe5bfd1255b662c00923be4469da23fc20b8a",
+    "station-colliders.png": "8ddd220eae59f9f930df0ef4b4c829e60a775fd36e77dd6aaf81f6b30bb99ce0",
+    "table.png": "e50b1b31d9dba9325ffd9d8e94f955e086f2459be355d86e816c8adbf314f491"
+  },
+  "checks": [
+    "physics-B ready",
+    "physics-A ready",
+    "server 26372",
+    "M3 ready",
+    "server-A 8424",
+    "M3 A+B ready",
+    "a 33212",
+    "a joined",
+    "b 2732",
+    "b joined",
+    "both ranges ready",
+    "a slot 2",
+    "a slot 1",
+    "a slot 2",
+    "a slot 1",
+    "b slot 2",
+    "b slot 1",
+    "b slot 2",
+    "b slot 1",
+    "EARTH_SEAM_ITEMS_PASS e02617f57d977a6db4ef62be54a36d745473707a",
+    "selected 5",
+    "chest opened after crossings",
+    "lamp taken",
+    "chest closed",
+    "selected 4",
+    "lamp lit",
+    "lamp off",
+    "selected 1",
+    "jump chest 1.2140300000000002 {'x': -2.431717, 'y': 0.8, 'z': -1.7846229999999998}",
+    "jump table 1.21503 {'x': -2.449805, 'y': 0.8985200000000001, 'z': -4.547092}",
+    "EARTH_STATION_ROUNDTRIP_PASS e02617f57d977a6db4ef62be54a36d745473707a"
+  ],
+  "stderr": ""
+}
