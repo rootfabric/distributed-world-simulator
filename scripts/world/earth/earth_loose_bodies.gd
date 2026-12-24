@@ -46,21 +46,24 @@ func clear() -> void:
 	last_motion = true
 
 
-func request(owner,row: Dictionary,mode: String,pitch := 0.0) -> void:
+func request(owner,row: Dictionary,mode: String,pitch := 0.0) -> String:
 	if mode=="clear":
 		generation += 1
 		clear()
 		owner.send("clear",{"generation":generation})
-		return
+		return ""
 	var pos := Vector3(row.position.x,row.position.y,row.position.z)
-	if absf(pos.x)>52.0 or absf(pos.z)>52.0 or absf(pos.y)>40.0 or next_batch>=MAX_BATCHES:
-		return
+	if absf(pos.x)>52.0 or absf(pos.z)>52.0 or absf(pos.y)>40.0:
+		return "OUT_OF_RANGE"
+	if next_batch>=MAX_BATCHES:
+		return "LIMIT"
 	# The operator changes servers on this same ordered stream. Advance the
 	# allocator on the peer even if none of these blocks ever cross the seam.
 	var first := next_batch*COUNT
 	next_batch += 1
 	owner.send("batch",{"generation":generation,"next":next_batch})
 	launch(owner,first,pos,row.orientation_yaw,mode,pitch)
+	return ""
 
 
 func launch(owner,first: int,pos: Vector3,yaw: float,mode: String,pitch: float) -> void:
@@ -267,7 +270,9 @@ func _publish(owner) -> void:
 		# resting group occasionally to repair a lost final datagram.
 		candidates.sort_custom(func(a,b): return old.get(a,{}).get("ms",-1)<old.get(b,{}).get("ms",-1))
 		for batch in candidates.slice(0,2):
-			if _send_group(owner,peer,stats,batch,groups[batch],false):
+			# Bootstrap once on the reliable stream. Continuous motion stays
+			# disposable so slow clients never queue a history of physics ticks.
+			if _send_group(owner,peer,stats,batch,groups[batch],not old.has(batch)):
 				var interval := 85 if active.has(batch) else 2500
 				old[batch] = {"ids":groups[batch],"active":active.has(batch),"ms":now,"due":now+interval}
 				view.heartbeat = now+400

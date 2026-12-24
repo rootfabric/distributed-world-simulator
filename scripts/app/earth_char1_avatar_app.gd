@@ -236,7 +236,9 @@ func attach_m3_multiplayer_client(runtime) -> Dictionary:
 	if not runtime.earth_house_frame.is_connected(_buildings.receive):
 		var loose := preload("res://scripts/world/earth/earth_loose_view.gd").new()
 		_range.add_child(loose)
+		_range_hud.cube_view = loose
 		runtime.loose_frame.connect(loose.receive)
+		runtime.load_result.connect(_on_load_result)
 		runtime.fragment_frame.connect(loose.fragments)
 		runtime.earth_house_frame.connect(_buildings.receive)
 		runtime.earth_swing.connect(_on_earth_swing)
@@ -619,11 +621,37 @@ func _command_load(args: Array[String]) -> Dictionary:
 	return {"success":true,"output":"Запрос отправлен. Счётчики блоков на панели FPS."}
 
 
+func _on_load_result(packet: Dictionary) -> void:
+	print("[earth-load] ",JSON.stringify(packet))
+	match packet.error:
+		"BUSY": _probe_notice = "Подождите 0,7 с между партиями."
+		"OUT_OF_RANGE": _probe_notice = "Вернитесь на испытательную площадку для запуска блоков."
+		"LIMIT": _probe_notice = "Лимит блоков. Alt+3 для очистки."
+		"":
+			var action := "Очистка принята" if packet.scope=="clear" else "Принят бросок 192 блоков"
+			if packet.scope=="drop":
+				action = "Принят сброс 192 блоков с высоты 10 м"
+			_probe_notice = "Сервер %s · %s" % [packet.region,action]
+		_: _probe_notice = "Сервер ещё не готов. Повторите запуск."
+	_probe_until = Time.get_ticks_msec()+2100
+
+
 func _command_fps(args: Array[String]) -> Dictionary:
 	if _range_hud==null or not _m3_attached:
 		return {"success":false,"error_code":"EARTH_HUD_NOT_READY","output":"Нет подключения к серверу."}
 	var mode := "toggle" if args.is_empty() else args[0].to_lower()
-	return _range_hud.meter_command(mode if args.size()<=1 else "",m3_multiplayer_client_runtime)
+	var result := _range_hud.meter_command(mode if args.size()<=1 else "",m3_multiplayer_client_runtime)
+	if mode=="status" and result.success and is_instance_valid(_i2s_world_runtime):
+		# Measure station anchors in range metres, independent of camera travel.
+		var chests := {}
+		for id in _i2s_world_runtime.get_presentation_item_ids():
+			var target = _i2s_world_runtime.get_presentation(id)
+			if target.canonical_definition_id==RangeStation.DEFINITION:
+				var at: Vector3 = _range.to_local(target.global_position)
+				chests[id] = {"at":[at.x,at.y,at.z],"interpolated":target.is_physics_interpolated()}
+		result.details.client["chests"] = chests
+		result.output = JSON.stringify(result.details)
+	return result
 
 
 func _command_reset(args: Array[String]) -> Dictionary:

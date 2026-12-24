@@ -26,6 +26,7 @@ var _prediction: Label
 var _diagnosis: Label
 var _next_log := 0
 var _load_counts: Label
+var cube_view: MultiMeshInstance3D
 var _physics: Label
 var _pieces: Label
 var _teleport_notice := ""
@@ -285,6 +286,12 @@ func _paired(server: Dictionary) -> void:
 	_diagnosis.add_theme_color_override("font_color",MINT if warning.is_empty() else SAND)
 
 
+func _client_sample() -> Dictionary:
+	var sample: Dictionary = _meter.sample.duplicate()
+	sample["cube_instances"] = cube_view.multimesh.visible_instance_count if is_instance_valid(cube_view) else 0
+	return sample
+
+
 func _draw_meter(server: Dictionary) -> void:
 	_rate(0,"Клиент",_meter.sample)
 	if _links.is_empty():
@@ -295,11 +302,10 @@ func _draw_meter(server: Dictionary) -> void:
 	var blocks: Dictionary = server.get("loose",{})
 	var a := int(blocks.get("A",{}).get("count",0))
 	var b := int(blocks.get("B",{}).get("count",0))
-	_load_counts.visible = a+b > 0
-	_load_counts.text = "Блоки    A  %d     ·     B  %d" % [a,b]
+	var drawn := int(_client_sample().cube_instances)
 	var shown := int(blocks.get("A",{}).get("shown",a))+int(blocks.get("B",{}).get("shown",b))
-	if shown<a+b:
-		_load_counts.text += "    ·    видно %d" % shown
+	_load_counts.visible = a+b > 0 or drawn>0
+	_load_counts.text = "Блоки A %d  B %d   Клиент %d/%d" % [a,b,drawn,shown]
 	if not server.has("active_bodies"):
 		_physics.text = "Нет данных B" if not _links.is_empty() else "Нет данных сервера"
 		_pieces.text = "Обломки   —"
@@ -324,7 +330,8 @@ func sample_performance(client) -> void:
 		_draw_meter(server)
 		if not _links.is_empty() and Time.get_ticks_msec()>=_next_log:
 			_next_log = Time.get_ticks_msec()+2000
-			print("[earth-fps] ",JSON.stringify({"client":_meter.sample,"region":server.get("region"),
+			print("[earth-fps] ",JSON.stringify({"client":_client_sample(),"region":server.get("region"),
+				"cubes":server.get("loose",{}),"pending_batches":server.get("pending_batches",0),
 				"movement":server.get("movement"),"links":server.get("links"),"B":server.get("steps_hz"),
 				"physics_B":server.get("items",{}).get("solver",{}).get("steps_hz"),
 				"physics_A":server.get("outside",{}).get("items",{}).get("solver",{}).get("steps_hz"),
@@ -341,7 +348,7 @@ func meter_command(mode: String,client) -> Dictionary:
 			return {"success":false,"error_code":"FPS_BAD_MODE","output":"fps [on|off|status]"}
 	var server: Dictionary = client.earth_performance()
 	_draw_meter(server)
-	var data := {"enabled":_meter_panel.visible,"client":_meter.sample,"server":server}
+	var data := {"enabled":_meter_panel.visible,"client":_client_sample(),"server":server}
 	var message := "Показатели включены" if _meter_panel.visible else "Показатели скрыты"
 	return {"success":true,"details":data,"output":message if mode!="status" else JSON.stringify(data)}
 

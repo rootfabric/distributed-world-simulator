@@ -122,6 +122,9 @@ func _ensure_i2s_runtime(runtime) -> Dictionary:
 
 	_i2s_world_runtime = CanonicalWorldItemRuntimeScript.new()
 	_i2s_world_runtime.name = "V0P1CanonicalWorldItems"
+	# These poses already use the render origin for the current camera frame.
+	# Physics interpolation here would also interpolate the origin shift.
+	_i2s_world_runtime.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	add_child(_i2s_world_runtime)
 	# The identity frame owns every Earth WORLD visual and its Area3D,
 	# including targets created by snapshots while viewing another body.

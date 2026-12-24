@@ -5,6 +5,7 @@ signal product_seam_updated(state: Dictionary)
 signal earth_house_frame(packet: Dictionary)
 signal fragment_frame(packet: Dictionary)
 signal loose_frame(role: String, packet: Dictionary)
+signal load_result(packet: Dictionary)
 var loose_stats := {}
 var _loose_pending := {}
 var _loose_sequences := {}
@@ -68,24 +69,24 @@ func _loose_frame(role: String, packet: Dictionary) -> void:
 	if packet.seq<=_loose_sequences.get(key,0):
 		return
 	if not _loose_pending.has(key) or packet.seq>_loose_pending[key].seq:
-		_loose_pending[key] = {"seq":packet.seq,"chunks":{}}
+		_loose_pending[key] = {"seq":packet.seq,"size":size,"seen":{}}
 	var current: Dictionary = _loose_pending[key]
-	if current.seq!=packet.seq:
+	if current.seq!=packet.seq or current.size!=size or current.seen.has(index):
 		return
-	current.chunks[index] = packet.poses
-	if current.chunks.size()!=pages:
-		return
-	var joined := ""
-	for page in pages:
-		joined += current.chunks[page]
-	_loose_pending.erase(key)
-	_loose_sequences[key] = packet.seq
-	packet = packet.duplicate()
-	packet["poses"] = joined
+	current.seen[index] = true
+	var complete: bool = current.seen.size()==pages
+	if complete:
+		_loose_pending.erase(key)
+		_loose_sequences[key] = packet.seq
 	if packet.seq>=loose_stats.get(role,{}).get("seq",0):
 		var stats := packet.duplicate()
 		stats.erase("poses")
 		loose_stats[role] = stats
+	# Each page carries absolute poses with stable IDs and ownership epochs.
+	# Absence only means retirement once the whole batch has arrived.
+	packet = packet.duplicate()
+	packet["entries"] = entries
+	packet["complete"] = complete
 	loose_frame.emit(role,packet)
 
 
@@ -128,6 +129,8 @@ class Outside extends "res://scripts/runtime/networked_gameplay/m3/m3_graphical_
 				main.fragment_frame.emit(payload)
 			"EARTH_A_ITEMS":
 				main._item_view(payload.objects,true)
+			"EARTH_LOAD_RESULT":
+				main.load_result.emit(payload)
 			"EARTH_LOOSE":
 				main._loose_frame("A",payload)
 			"EARTH_OWNER":
@@ -498,6 +501,7 @@ func earth_performance() -> Dictionary:
 	if outside != null:
 		sample["links"] = {"A":outside.link_stats(now),"B":_world_stream.read(now,_boundary,SERVER_PEER_ID)}
 		sample["loose"] = loose_stats
+		sample["pending_batches"] = _loose_pending.size()
 		sample["m4"] = m4_clock
 		sample["region"] = "A" if exterior else "B"
 		sample["epoch"] = owner_epoch
@@ -572,6 +576,8 @@ func _handle_message(payload: Dictionary) -> void:
 			_region_graph(payload)
 		"EARTH_FRAGMENTS":
 			fragment_frame.emit(payload)
+		"EARTH_LOAD_RESULT":
+			load_result.emit(payload)
 		"EARTH_LOOSE":
 			_loose_frame("B",payload)
 		"EARTH_OBJECTS":

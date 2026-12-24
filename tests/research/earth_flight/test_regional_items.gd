@@ -12,11 +12,14 @@ class Observer:
 	var client
 	var eye := Vector3.ZERO
 	var pose_packets := 0
+	var reliable_poses := 0
 	func get_player(_actor):
 		return {"position":eye}
 	func _send_on_channel(_peer,kind,packet,_channel,_delivery):
 		if not packet.poses.is_empty():
 			pose_packets += 1
+			if _delivery=="RELIABLE_ORDERED":
+				reliable_poses += 1
 		client._loose_frame("B",packet)
 		return kind=="EARTH_LOOSE"
 
@@ -167,6 +170,12 @@ func run() -> void:
 	check(view.poses.size()==1 and view.poses[1].role=="A","late source does not duplicate or rewind")
 	client._loose_frame("B",{"generation":2,"seq":4,"count":0,"page":0,"pages":1,"poses":""})
 	check(view.poses.is_empty(),"clear projection")
+	var stale := PackedByteArray()
+	stale.resize(view.Blocks.STRIDE)
+	view.Blocks.encode_pose(stale,0,1,0,Transform3D.IDENTITY)
+	client._loose_frame("B",{"generation":1,"seq":12,"count":1,"page":0,"pages":1,
+		"poses":Marshalls.raw_to_base64(stale)})
+	check(view.poses.is_empty(),"late reliable bootstrap cannot undo clear")
 	var first_page := PackedByteArray()
 	first_page.resize(view.Blocks.STRIDE*20)
 	for i in 20:
@@ -174,10 +183,13 @@ func run() -> void:
 	var last_page := first_page.slice(0,view.Blocks.STRIDE)
 	view.Blocks.encode_pose(last_page,0,20,0,Transform3D(Basis(Vector3.UP,.43),Vector3(-4,2,3)))
 	client._loose_frame("A",{"generation":3,"seq":1,"page":0,"pages":2,"count":21,"poses":Marshalls.raw_to_base64(first_page)})
-	check(view.poses.is_empty(),"partial frame hidden")
+	view._process(.016)
+	check(view.multimesh.visible_instance_count==20,"a missing datagram must not hide the other cubes")
 	client._loose_frame("A",{"generation":3,"seq":2,"page":1,"pages":2,"count":21,"poses":Marshalls.raw_to_base64(last_page)})
 	client._loose_frame("A",{"generation":3,"seq":1,"page":1,"pages":2,"count":21,"poses":Marshalls.raw_to_base64(last_page)})
-	check(view.poses.is_empty(),"late page ignored")
+	view._process(.016)
+	check(view.multimesh.visible_instance_count==21 and view.poses.get(20,{}).get("serial")==2 and
+		not view.poses.get(0,{}).has("retired"),"no retirement on partial refresh or rewind by late page")
 	client._loose_frame("A",{"generation":3,"seq":2,"page":0,"pages":2,"count":21,"poses":Marshalls.raw_to_base64(first_page)})
 	check(view.poses.size()==21 and view.poses[20].at.origin==Vector3(-4,2,3) and
 		view.poses[20].at.basis.z.distance_to(Basis(Vector3.UP,.43).z)<.001,"out of order pages reassemble")
@@ -240,6 +252,8 @@ func _check_batches() -> void:
 	var view := preload("res://scripts/world/earth/earth_loose_view.gd").new()
 	root.add_child(view)
 	o.client.loose_frame.connect(view.receive)
+	check(b.loose.request(b,{"position":Vector3(0,0,53)},"drop")=="OUT_OF_RANGE" and
+		b.loose.bodies.is_empty() and b.loose.next_batch==0,"explain out of range without allocating a batch")
 	var row := {"position":Vector3(0,5,4),"orientation_yaw":0.0}
 	b.loose.request(b,row,"drop")
 	var first = b.loose.bodies[0].body
@@ -258,6 +272,11 @@ func _check_batches() -> void:
 	b.loose._publish(b)
 	view._process(.016)
 	check(view.poses.size()==384 and view.multimesh.visible_instance_count==384,"both batches drawn")
+	check(o.reliable_poses==20,"first appearance of both batches is reliable")
+	for prior in b.loose.views.peer.groups.values():
+		prior.due = 0
+	b.loose._publish(b)
+	check(o.reliable_poses==20 and o.pose_packets==40,"continuous motion stays on the snapshot channel")
 	# One group remains close while the other is culled. No centroid culling.
 	for id in b.loose.bodies:
 		b.loose.bodies[id].body.position.x = 100. if id>=192 else 0.

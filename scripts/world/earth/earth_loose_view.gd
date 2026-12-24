@@ -39,7 +39,7 @@ func receive(role: String,packet: Dictionary) -> void:
 	if batch<0:
 		return
 	var data := PackedByteArray() if packet.poses.is_empty() else Marshalls.base64_to_raw(packet.poses)
-	if data.size()!=Blocks.STRIDE*int(packet.get("size",packet.count)):
+	if data.size()!=Blocks.STRIDE*int(packet.get("entries",packet.get("size",packet.count))):
 		return
 	var now := Time.get_ticks_msec()
 	for i in range(0,data.size(),Blocks.STRIDE):
@@ -62,6 +62,8 @@ func receive(role: String,packet: Dictionary) -> void:
 			"slot":slot,"recolor":recolor}
 		pending[id] = true
 		leases[id] = epoch
+	if not packet.get("complete",true):
+		return
 	for id in range(batch*Blocks.COUNT,(batch+1)*Blocks.COUNT):
 		if poses.has(id) and poses[id].role == role and poses[id].serial != packet.seq:
 			# Hold one short publication gap while the new owner sends its pose.

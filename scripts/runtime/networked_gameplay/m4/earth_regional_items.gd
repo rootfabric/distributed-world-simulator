@@ -258,11 +258,19 @@ func request(peer: String, session: String, payload: Dictionary) -> void:
 	var host = regions.host
 	if host._peer_to_player.get(peer) != "a" or host._peer_to_session.get(peer) != session:
 		return
-	if not regions.owns("a") or not host._is_peer_compatible(peer,session) or not regions.ready or regions.wire.failed:
+	if not host._is_peer_compatible(peer,session):
 		return
-	var row: Dictionary = host._service.get_player("a")
-	if auth.authorize("a",session,payload,true).is_empty():
-		loose.request(self,row,payload.scope,float(payload.get("pitch_mrad",0))*0.001)
+	var error: String = auth.authorize("a",session,payload,true)
+	if error not in ["","BUSY"]:
+		return
+	if not regions.owns("a") or not regions.ready or regions.wire.failed:
+		error = "NOT_READY"
+	elif error.is_empty():
+		var row: Dictionary = host._service.get_player("a")
+		error = loose.request(self,row,payload.scope,float(payload.get("pitch_mrad",0))*0.001)
+	var result := {"scope":payload.scope,"serial":payload.serial,"error":error,"region":role}
+	print("[earth-load] ",JSON.stringify(result))
+	host._send_on_channel(peer,"EARTH_LOAD_RESULT",result,host.RealtimeChannelPolicy.CONTROL,"RELIABLE_ORDERED")
 
 
 func observers() -> Dictionary:
