@@ -4,6 +4,7 @@ const Grips = preload("res://scripts/characters/grip_profiles.gd")
 const SIMPLE := {
 	"item/beacon": {"shape":"cylinder", "size":Vector3(0.36,0.42,0.36), "kg":1.2, "material":"aluminum", "color":Color("26c7f2")},
 	"item/ore": {"shape":"sphere", "size":Vector3.ONE*0.5, "kg":8.0, "material":"stone", "color":Color("8c6e47")},
+	"item/tool/axe": {"shape":"box", "size":Vector3(0.72,0.11,0.32), "kg":1.8, "material":"steel", "color":Color("85512b")},
 	"item/tool/mining": {"shape":"box", "size":Vector3(0.72,0.11,0.50), "kg":2.4, "material":"steel", "color":Color("718999")},
 	"item/mount-base": {"shape":"box", "size":Vector3(0.42,0.18,0.34), "kg":1.6, "material":"steel", "color":Color("526d78")},
 	"item/battery": {"shape":"box", "size":Vector3(0.19,0.25,0.14), "kg":0.6, "material":"aluminum", "color":Color("c58c36")},

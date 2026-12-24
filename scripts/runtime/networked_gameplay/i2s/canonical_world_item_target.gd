@@ -253,10 +253,11 @@ func _apply_solid_shape(key: String) -> void:
 	var recipe: Dictionary = Materials.SIMPLE[key]
 	if key in ["item/beacon","item/ore"]:
 		_apply_primitive_shape()
-	elif key == "item/tool/mining":
+	elif key in ["item/tool/mining","item/tool/axe"]:
 		var pick := preload("res://scripts/world/earth/earth_pickaxe.gd").new()
 		add_child(pick)
 		pick.setup_loose()
+		pick.set_axe(key == "item/tool/axe")
 	else:
 		var mesh := BoxMesh.new()
 		mesh.size = recipe.size

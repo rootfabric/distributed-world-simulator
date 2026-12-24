@@ -8,6 +8,12 @@ func _initialize() -> void:
 	for player in ["a", "b"]:
 		graph.ensure_player(player)
 	_check(graph.earth_pick_selected("a"), "start with pick")
+	_check(graph._inventories.a.hotbar[7] == "item/player/a/axe", "independent axe")
+	_act("a","inventory.select_hotbar",{"selected_hotbar_index":7})
+	_check(graph.earth_axe_selected("a") and not graph.earth_pick_selected("a"), "axe alone")
+	_check(not graph.earth_axe_selected("b"),"personal selection")
+	_act("a","inventory.select_hotbar",{"selected_hotbar_index":8})
+	_check(graph.earth_pick_selected("a") and not graph.earth_axe_selected("a"),"pick alone")
 	var lamp := {"item_id": LAMP}
 	for id in [LAMP, SHOVEL, CRATE]:
 		_act("a", "item.pickup", {"item_id": id})

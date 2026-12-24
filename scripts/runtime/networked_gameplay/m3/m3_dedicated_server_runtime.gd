@@ -41,6 +41,8 @@ var _live2_diagnostics = Live2Diagnostics.new()
 var _outpost = null
 var _spatial_link = null
 var _earth_houses = null
+const Logging = preload("res://scripts/world/earth/earth_logging.gd")
+var _logging: Logging
 var _earth_soil = null
 var _kart_server = null
 const MoonSite = preload("res://scripts/world/moon_range/site.gd")
@@ -371,6 +373,17 @@ func _earth_strike(peer: String, session: String, payload: Dictionary) -> void:
 		return
 	if actor == _earth_houses.probes.ADMIN and _earth_houses.probes.mode >= 0:
 		return
+	if tool in ["axe","saw","gather","wall"] and _logging != null:
+		if tool in ["gather","wall"] or _service.get_canonical_item_graph_port().earth_axe_selected(actor):
+			var notice := _logging.act(actor,row,pitch,int(serial),sight,_earth_soil,tool=="saw",tool,_hill_players())
+			if not notice.is_empty():
+				if tool in ["gather","wall"]:
+					_send(peer,"EARTH_SWING",{"wood":{"litres":_logging.litres.get(actor,0.0)}})
+					_send(peer,"EARTH_SWING",{"actor":actor,"site":-1,"notice":notice})
+				else:
+					for other in _peer_to_player:
+						_send(other,"EARTH_SWING",{"actor":actor,"site":-1,"notice":notice,"axe":true})
+		return
 	if tool in ["shovel","fill","ram"]:
 		if _service.get_canonical_item_graph_port().earth_shovel_selected(actor) and not _hill_action(actor,peer,row,pitch,int(serial),tool) and tool == "shovel":
 			_dig(actor, peer, row, pitch, int(serial))
@@ -452,6 +465,13 @@ func setup(config: Dictionary) -> Dictionary:
 			_earth_houses.Movement.earth_floor = _earth_soil
 			_earth_houses.bind_terrain(_earth_soil)
 			_earth_houses.enable_objects()
+			_logging = Logging.new()
+			_earth_houses.add_child(_logging)
+			_earth_houses.objects.logging = _logging
+			_logging.storage_failed.connect(_enter_persistence_failure.bind("EARTH_TIMBER_STORE_WRITE"))
+			if not _logging.open(path):
+				stop()
+				return _failure("EARTH_TIMBER_STORE_INVALID")
 			if not _hill.setup(_earth_soil,_earth_houses.objects,path):
 				stop()
 				return _failure("EARTH_HILL_STORE_INVALID")
@@ -500,6 +520,16 @@ func _run_fixed_tick(server_tick: int) -> void:
 	if not _waiting_picks.is_empty() and not _fatal_persistence_failure and not _spatial_link.failed:
 		_resume_picks()
 	if server_tick % 4 == 0 and _earth_houses != null:
+		if _logging != null:
+			_logging.update_players(_hill_players())
+			_earth_soil.timber_obstacles = _logging.obstacles(_earth_soil.map)
+			for cell in _logging.falling:
+				if not _logging.falling[cell].freeze:
+					_logging.changes.append(_logging.tree_packet(cell))
+			for change in _logging.changes:
+				for other in _peer_to_player:
+					_send(other,"EARTH_SWING",{"wood":change})
+			_logging.changes.clear()
 		_hill_broadcast(_hill.motion())
 		_hill_broadcast(_moon_hill.motion())
 	if _kart_server!=null:
@@ -789,6 +819,10 @@ func _publish_join_replica_extensions(peer_id: String) -> void:
 	if _earth_houses != null:
 		_send(peer_id,"EARTH_PROBE",_earth_houses.probes.state())
 		_send_objects(peer_id,_earth_houses.objects.snapshot())
+		if _logging != null:
+			_send(peer_id,"EARTH_SWING",{"wood":{"litres":_logging.litres.get(_peer_to_player.get(peer_id,""),0.0)}})
+			for change in _logging.snapshot():
+				_send(peer_id,"EARTH_SWING",{"wood":change})
 		for frame in _earth_houses.join_frames():
 			_send_house_frame(peer_id, frame)
 		for packet in _earth_soil.join_frames():

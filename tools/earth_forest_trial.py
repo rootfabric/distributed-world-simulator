@@ -11,7 +11,7 @@ from earth_mvp import GODOT, Session, preflight
 from live2.live2_automation_client import request
 
 
-def run(game, stream_m=None):
+def run(game, stream_m=None, plants=False):
     def call(role, method, **args):
         reply = request(game.ports[role], game.token, method, args, 45)
         if not reply.get("ok"):
@@ -92,6 +92,17 @@ def run(game, stream_m=None):
             assert "ERROR:" not in log.read_text(errors="replace"), log
         print("STREAM PASS", flush=True)
         return
+    if plants:
+        # Both clients reach the same stand before the standard flight route.
+        for label, x, z, height in [("treeline", 42, -137, 6), ("blades", 38, -156, 1.6),
+                                    ("stand", 82, -150, 3), ("crowns", 78, -141, 11),
+                                    ("margin", -38, -163, 3), ("glade", -65, -105, 46)]:
+            for role in "ab":
+                position(role, x, z, height)
+            time.sleep(1)
+            for role in "ab":
+                game.wait(lambda: not camera(role, "forest")["pending"], label + " " + role, 60)
+                call(role, "screenshot.capture", filename=label+".png")
     data = {"head": game.head, "phases": {}}
     for label, x, z, height in [("edge", 65, 43, 12), ("flight", 0, 35, 150),
                                  ("forest", 2400, -60, 18), ("overview", 0, 900, 700),
@@ -145,7 +156,9 @@ def run(game, stream_m=None):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--stream", nargs="?", type=int, const=1000, metavar="METERS",
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--plants", action="store_true", help="also capture near trees and grass")
+    mode.add_argument("--stream", nargs="?", type=int, const=1000, metavar="METERS",
                         help="measure spectator LOD backlog during flight and after stopping")
     args = parser.parse_args()
     os.environ.update(DWS_EARTH_MVP="1", DWS_DUEL="1", DWS_EARTH_KART="1")
@@ -154,6 +167,6 @@ if __name__ == "__main__":
     session = Session(GODOT, True)
     try:
         session.boot()
-        run(session, args.stream)
+        run(session, args.stream, args.plants)
     finally:
         session.close()

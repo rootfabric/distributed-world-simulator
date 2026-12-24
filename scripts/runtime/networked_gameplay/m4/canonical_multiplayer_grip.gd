@@ -250,9 +250,9 @@ func _execute(actor: String, command: String, payload: Dictionary, context: Dict
 		# Mining tools are individual P5 instances even after pickup by a peer.
 		if command in ["item.stack", "item.transfer"]:
 			var target := str(payload.get("target_item_id", "")).strip_edges()
-			if _items.get(target, {}).get("definition_id") == MINING_TOOL_DEFINITION_ID:
+			if _items.get(target, {}).get("definition_id") in [MINING_TOOL_DEFINITION_ID,"item/tool/axe"]:
 				var source := str(payload.get("source_item_id" if command == "item.stack" else "item_id", ""))
-				if _items.get(source, {}).get("definition_id") == MINING_TOOL_DEFINITION_ID:
+				if _items.get(source, {}).get("definition_id") in [MINING_TOOL_DEFINITION_ID,"item/tool/axe"]:
 					return _failure("EQUIPMENT_ITEM_MUST_BE_SINGLETON")
 		if command == "item.drop" and (payload.has("source") or payload.has("from_index")):
 			if (typeof(payload.get("source")) != TYPE_STRING

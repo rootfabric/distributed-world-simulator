@@ -242,6 +242,9 @@ func hit(from: Vector3, direction: Vector3, reach: float) -> String:
 	return contact.id
 
 
+var logging = null
+
+
 func _physics_process(_delta: float) -> void:
 	_frame += 1
 	var points := []
@@ -272,6 +275,13 @@ func _physics_process(_delta: float) -> void:
 		var geo: Vector3 = soil.map.inverse(p)
 		var axes: Basis = soil.map.basis(geo.x,geo.z)
 		soil.item_poses[id] = Transform3D(axes.transposed()*body.basis,geo)
+	if logging != null:
+		for piece in logging.colliders.values():
+			if piece is RigidBody3D:
+				points.append(piece.position)
+		for log_body in logging.falling.values():
+			if not log_body.freeze:
+				points.append(log_body.position)
 	ground.focus_bodies(points,soil)
 	if _frame % 3 == 0:
 		var packet := snapshot()

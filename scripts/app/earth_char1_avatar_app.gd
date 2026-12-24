@@ -48,6 +48,10 @@ var _peak_altitude := 0.
 var _rendered_altitude := 0.
 var _intervals := PackedInt64Array()
 var _grove: Grove
+var _axe := false
+var _wood_litres := 0.0
+const LoggingView = preload("res://scripts/world/earth/earth_logging_view.gd")
+var _logging_view: LoggingView
 const RenderDistance = preload("res://scripts/world/earth/render_distance.gd")
 var _render_distance: RenderDistance
 const AdminView = preload("res://scripts/world/earth/admin_view.gd")
@@ -187,6 +191,8 @@ func attach_m3_multiplayer_client(runtime) -> Dictionary:
 		_buildings.setup(false)
 		_grove = Grove.new()
 		_range.add_child(_grove)
+		_logging_view = LoggingView.new()
+		_range.add_child(_logging_view)
 		_dig_view = DigView.new()
 		_range.add_child(_dig_view)
 		_dig_view.setup(earth_world, _range.anchor)
@@ -254,6 +260,9 @@ func attach_m3_multiplayer_client(runtime) -> Dictionary:
 	if not runtime.earth_house_frame.is_connected(_buildings.receive):
 		runtime.earth_house_frame.connect(_buildings.receive)
 		runtime.earth_swing.connect(_on_earth_swing)
+		for change in runtime.pending_timber:
+			_receive_wood(change)
+		runtime.pending_timber.clear()
 		runtime.earth_probe_event.connect(_on_probe)
 		runtime.earth_reset_result.connect(_on_reset)
 		runtime.earth_teleport_result.connect(_on_teleport)
@@ -343,6 +352,17 @@ func _input(event: InputEvent) -> void:
 		if _kart_view!=null and (get("developer_console")==null or not get("developer_console").is_open()) and _kart_view.key(event):
 			get_viewport().set_input_as_handled()
 			return
+		if event is InputEventKey and event.pressed and not event.echo and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and not _on_moon():
+			var actions := {KEY_H:"gather",KEY_U:"wall"}
+			if (event.keycode == KEY_E or event.physical_keycode == KEY_E) and _resolve_i2s_focus_target() == null:
+				actions[KEY_E] = "gather"
+			if _axe:
+				actions[KEY_N] = "saw"
+			var action: String = actions.get(event.physical_keycode,actions.get(event.keycode,""))
+			if not action.is_empty():
+				m3_multiplayer_client_runtime.earth_strike(_body_pose.pitch,action,_sight_mm())
+				get_viewport().set_input_as_handled()
+				return
 		if _probe_input(event):
 			get_viewport().set_input_as_handled()
 			return
@@ -600,6 +620,11 @@ func _command_teleport(args: Array[String]) -> Dictionary:
 		if not _mvp_spectator_enabled or _flight == null or get_viewport().get_camera_3d() != _flight:
 			return {"success":false,"error_code":"TP_SPECTATOR_REQUIRED","output":"Включите F3 или введите tp moon / tp earth."}
 		feet = _lunar_anchor()*_flight.position if _camera_moon else _flight.position
+	elif args == ["forest"]:
+		body = "earth"
+		var trees := {}
+		_logging_view.builder._cluster(Vector2i(4,-12),Grove.SIMPLE,trees)
+		feet = trees[Grove.STAND][0].pose.origin + Vector3(0,0.12,2.65)
 	elif args == ["earth"]:
 		body = "earth"
 		feet = MoonView.Hill.SPAWN
@@ -796,6 +821,9 @@ func _update_picks() -> void:
 	var external := _external_probe(char1_avatar_presentation)
 	external.aim_pitch = _body_pose.pitch
 	external.visible = drawn and (_mvp_spectator_enabled or _char1_third_person)
+	_axe = _pick_users.get(client.get_local_player_id(),"") == "item/tool/axe"
+	_first_pick.set_axe(_axe)
+	_external_pick(char1_avatar_presentation).set_axe(_axe)
 	_first_pick.visible = free and not (_mvp_spectator_enabled or _char1_third_person or _mvp_inventory_visible or _live2_build_mode)
 	_external_pick(char1_avatar_presentation).visible = free and (_mvp_spectator_enabled or _char1_third_person)
 	for id in _m3_remote_presenters:
@@ -803,6 +831,7 @@ func _update_picks() -> void:
 		if is_instance_valid(remote):
 			var seated: bool = _kart_view!=null and _kart_view.has_driver(id)
 			var remote_drawn: bool = not seated and id == Probe.ADMIN and client.probe_mode >= 0
+			_external_pick(remote).set_axe(_pick_users.get(id,"") == "item/tool/axe")
 			_external_pick(remote).visible = not seated and not remote_drawn and _pick_users.has(id)
 			if id == Probe.ADMIN:
 				_external_probe(remote).visible = remote_drawn
@@ -813,7 +842,7 @@ func _update_picks() -> void:
 		if _dig_action and (_on_moon() or _carry_for(client.get_local_player_id()).grip == "shovel"):
 			client.earth_strike(float(_body_pose.pitch), "shovel")
 		elif free and not _dig_action:
-			client.earth_strike(float(_body_pose.pitch),"pickaxe",_sight_mm())
+			client.earth_strike(float(_body_pose.pitch),"axe" if _axe and not _on_moon() else "pickaxe",_sight_mm())
 
 
 func _command_live2_primary(args: Array[String]) -> Dictionary:
@@ -936,12 +965,26 @@ func _dig_status(_args: Array[String]) -> Dictionary:
 	return {"success":true,"details":report,"output":JSON.stringify(report)}
 
 
+func _receive_wood(change: Dictionary) -> void:
+	if change.has("litres"):
+		_wood_litres = change.litres
+		if _mvp_inventory_shell is EarthPackShell:
+			_mvp_inventory_shell.board.wood_litres = _wood_litres
+			_mvp_inventory_shell.board.queue_redraw()
+	else:
+		_logging_view.receive(_grove,change)
+
+
 func _on_earth_swing(event: Dictionary) -> void:
+	if event.has("wood"):
+		_receive_wood(event.wood)
+		return
 	var id := String(event.actor)
 	if id == m3_multiplayer_client_runtime.get_local_player_id():
 		_last_swing = event
 		_swing_at = Time.get_ticks_msec()
 	elif is_instance_valid(_m3_remote_presenters.get(id)):
+		_external_pick(_m3_remote_presenters[id]).set_axe(event.get("axe",false))
 		_external_pick(_m3_remote_presenters[id]).swing()
 
 
@@ -949,7 +992,11 @@ func _house_status(_args: Array[String]) -> Dictionary:
 	if _buildings == null:
 		return {"success":false, "error_code":"EARTH_HOUSES_NOT_READY"}
 	var client = m3_multiplayer_client_runtime
-	var report := {"pending_meshes":_buildings.towers.pending_count(),"buildings":_buildings.reports, "swing":_last_swing, "pitch":_body_pose.pitch,
+	var positions := {}
+	for id in _logging_view.pieces:
+		var loc: Vector3 = _logging_view.pieces[id].get_meta("center",_logging_view.pieces[id].position)
+		positions[id] = [loc.x,loc.y,loc.z]
+	var report := {"litres":_wood_litres,"axe":_axe,"wood":positions,"pending_meshes":_buildings.towers.pending_count(),"buildings":_buildings.reports, "swing":_last_swing, "pitch":_body_pose.pitch,
 		"reset":client.last_reset,"probe":client.probe_mode,"impact":client.probe_result,"rounds":_rounds.flying.size(),
 		"operator":_is_operator(),"first_probe":_first_probe.visible}
 	return {"success":true, "details":report, "output":JSON.stringify(report)}
@@ -1564,8 +1611,8 @@ func _on_m4_item_graph_updated(snapshot: Dictionary) -> void:
 				active[actor] = keys[index]
 	for item in snapshot.get("items", []):
 		var owner: String = item.location.get("player_id", "")
-		if item.definition_id == "item/tool/mining" and active.get(owner) == item.item_id:
-			_pick_users[owner] = true
+		if item.definition_id in ["item/tool/mining","item/tool/axe"] and active.get(owner) == item.item_id:
+			_pick_users[owner] = item.definition_id
 		var key := Grips.kind(item)
 		if key.is_empty():
 			continue
@@ -1743,14 +1790,16 @@ func _refresh_range_hud() -> void:
 	var key := String(_carry_for(client.get_local_player_id()).grip)
 	var item := String(Grips.PROFILES.get(key, {}).get("title", ""))
 	if _pick_users.has(client.get_local_player_id()):
-		item = "Кирка"
+		item = "Топор   %.1f л" % _wood_litres if _axe else "Кирка"
 	elif key == "lamp":
 		item += "     F  Свет"
 	_live2_connection_label.visible = _live2_connection_state != "CONNECTED"
 	var seam: Dictionary = client.get_product_seam_state() if client.has_method("get_product_seam_state") else {}
 	if not _last_swing.is_empty() and Time.get_ticks_msec() - _swing_at < 1450:
 		var site := int(_last_swing.site)
-		if _last_swing.has("item"):
+		if _last_swing.has("notice"):
+			peer_text = _last_swing.notice
+		elif _last_swing.has("item"):
 			var hit_key: String = _last_swing.item
 			var names := {"rock":"Глыба","table":"Стол","sign":"Табличка","tape":"Лента","post":"Столбик","container":"Сундук"}
 			var title: String = names.get(hit_key.get_slice("/",0),"Предмет")

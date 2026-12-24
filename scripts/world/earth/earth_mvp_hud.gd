@@ -130,6 +130,8 @@ func refresh(identity: String, seam: Dictionary, peer: String, item: String,
 		_actions.text = "ЛКМ  %s    J  Засыпать    K  Уплотнить    F3  Полёт    tp earth  Земля" % ("Кирка" if item == "Кирка" else "Копать")
 	elif item.begins_with("Проба "):
 		_actions.text = "%s     ЛКМ  Выстрел     Колесо  Шар     F4  Убрать" % item
+	elif item.begins_with("Топор"):
+		_actions.text = "%s    ЛКМ  Рубить    N  Доски    E  Собрать    U  Стенка 40 л" % item
 	elif item == "Кирка":
 		_actions.text = "ЛКМ  Удар киркой     E  Подобрать     Tab  Рюкзак     V  Камера     F3  Полёт"
 	elif item == "Лопата":
