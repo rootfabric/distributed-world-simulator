@@ -83,6 +83,19 @@ func _contact(feet: Vector3, up: Vector3, height: float, dy: float) -> float:
 
 # Boxes on the range already include 25 cm of horizontal body clearance.
 # Gather once per tick, including for vertical-only motion after a collapse.
+# Obstacle boxes include clearance for the walking centre. Vehicles use
+# their own dimensions and must remove exactly that same clearance.
+const WALK_CLEARANCE := Vector3(0.25,0,0.25)
+
+
+static func walking_box(solid: AABB) -> AABB:
+	return AABB(solid.position-WALK_CLEARANCE,solid.size+2*WALK_CLEARANCE)
+
+
+static func solid_box(walking: AABB) -> AABB:
+	return AABB(walking.position+WALK_CLEARANCE,walking.size-2*WALK_CLEARANCE)
+
+
 static func nearby_solids(bounds: AABB) -> Array[AABB]:
 	var boxes: Array[AABB] = []
 	var center := bounds.get_center()

@@ -38,6 +38,9 @@ func _run() -> void:
 	ground.position = origin - Vector3.UP * 0.5
 	root.add_child(ground)
 	server.update_players([home])
+	var chart := Grove.Map.new()
+	var trunk_height: float = server.active[CELL].get_child(0).shape.height
+	assert(_has_trunk_box(server, chart))
 	await physics_frame
 	await physics_frame
 	for i in 2:
@@ -50,6 +53,8 @@ func _run() -> void:
 		server.changes.clear()
 		server.cooldown.clear()
 	assert(server.falling.has(CELL) and client.pieces.size()==2)
+	assert(server.active[CELL].get_child(0).shape.height < trunk_height)
+	assert(_has_trunk_box(server, chart))
 	server.update_players([])
 	assert(server.active.is_empty() and server.falling[CELL].freeze)
 	var recovery := Logging.new()
@@ -145,3 +150,13 @@ func _run() -> void:
 	DirAccess.remove_absolute(folder)
 	print("EARTH LOGGING PASS kg=",kg," accounted=",mass)
 	quit()
+
+
+func _has_trunk_box(server: Logging, chart) -> bool:
+	var body: StaticBody3D = server.active[CELL]
+	var cylinder: CylinderShape3D = body.get_child(0).shape
+	var center: Vector3 = chart.inverse(body.position)
+	for box: AABB in server.obstacles(chart):
+		if box.get_center().is_equal_approx(center):
+			return is_equal_approx(box.size.y, cylinder.height) and is_equal_approx(box.size.x, 2*cylinder.radius + 0.5)
+	return false

@@ -121,7 +121,7 @@ func _hits(at: Transform3D, query: AABB, boxes: Array) -> bool:
 	for box: AABB in boxes:
 		if not query.intersects(box):
 			continue
-		var solid := AABB(box.position + Vector3(.25,0,.25),box.size - Vector3(.5,0,.5))
+		var solid := Movement.solid_box(box)
 		var local := at.affine_inverse() * solid
 		for id in model.groups[0].ids:
 			var part: Dictionary = model.parts[id]

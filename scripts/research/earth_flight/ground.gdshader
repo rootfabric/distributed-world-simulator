@@ -327,6 +327,9 @@ void light() {
 		// Preserve the original albedo modulation for directional shadows.
 		DIFFUSE_LIGHT += projected_sun * projected_sun * ATTENUATION;
 	} else {
-		DIFFUSE_LIGHT += surface_reflectance * LIGHT_COLOR * ATTENUATION * max(dot(NORMAL,LIGHT),0.) / PI;
+		// Compress the close-range hotspot without flattening soil texture.
+		vec3 beam = LIGHT_COLOR * ATTENUATION * max(dot(NORMAL,LIGHT),0.) / PI;
+		float peak = max(beam.r,max(beam.g,beam.b));
+		DIFFUSE_LIGHT += surface_reflectance * beam / (1. + peak * .85);
 	}
 }

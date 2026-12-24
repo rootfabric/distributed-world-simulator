@@ -32,10 +32,9 @@ func _init() -> void:
 	beam.rotation.y = PI
 	beam.spot_range = 18.0
 	beam.spot_angle = 24.0
+	beam.spot_attenuation = 1.6
 	beam.light_color = Color("fff1d5")
-	# Keep the near field readable and retain a spot at working distance.
-	beam.spot_attenuation = 1.1
-	beam.light_energy = 12.0
+	beam.light_energy = 9.0
 	beam.shadow_enabled = true
 	add_child(beam)
 	set_lit(false)

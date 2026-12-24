@@ -175,8 +175,7 @@ func _splinters(center: Vector3) -> void:
 
 
 func _obstacle(center: Vector3, size: Vector3) -> AABB:
-	var padded := size + Vector3(0.5, 0, 0.5)
-	return AABB(center - padded * 0.5, padded)
+	return Movement.walking_box(AABB(center-size*0.5,size))
 
 
 func _solid(center: Vector3, size: Vector3) -> StaticBody3D:

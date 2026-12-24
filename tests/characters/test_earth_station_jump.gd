@@ -28,6 +28,9 @@ func _initialize() -> void:
 	# Workshop groups can be much larger than the default six-metre bin.
 	var key := Vector2(30,0)
 	var far_end := AABB(Vector3(10,0,0), Vector3.ONE)
+	if not Move.solid_box(Move.walking_box(far_end)).is_equal_approx(far_end):
+		push_error("clearance changed the physical extent")
+		failed = true
 	Move.earth_walls[key] = [far_end]
 	Move.earth_wall_radius[key] = 21.0
 	if not Move.nearby_solids(far_end).has(far_end):
