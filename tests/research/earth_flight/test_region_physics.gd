@@ -45,7 +45,7 @@ func run() -> void:
 	buildings.enable_objects()
 	var solver := Solver.new()
 	var wire := Wire.new()
-	solver.setup("B",wire,buildings.objects)
+	solver.setup("B",wire,buildings.objects,buildings)
 	var box := Vector3(18,5,5)
 	solver.command(item(1,box))
 	var crate: RigidBody3D = solver.live[1].body
@@ -120,6 +120,7 @@ func run() -> void:
 	check(solver.controlled.bodies.is_empty(),"no departed player collider")
 	check(not wire.failed,"worker protocol")
 	_vehicle_test(solver)
+	await _pile_test(solver)
 	print("REGION_PHYSICS failures=",failures)
 	quit(int(failures>0))
 
@@ -172,3 +173,50 @@ func _vehicle_test(solver) -> void:
 	car.regions = null
 	car.free()
 	mirror.free()
+
+
+func _pile_test(solver) -> void:
+	var loose = solver.loose
+	loose.clear()
+	var p := Vector3(10,.18,10)
+	for i in 2:
+		loose._spawn(solver,{"id":i,"epoch":0,"at":Transform3D(Basis.IDENTITY,p+Vector3.UP*.34*i),
+			"velocity":Vector3.ZERO,"spin":Vector3.ZERO})
+	for tick in 65:
+		await physics_frame
+	var bottom: RigidBody3D = loose.bodies[0].body
+	var top: RigidBody3D = loose.bodies[1].body
+	check(bottom.freeze and top.freeze and loose.rest.parked.size()==2,"rest on terrain and a second cube")
+	solver.space.soil.rebuilt.emit({Vector3i(-1,-1,-1):{}})
+	await physics_frame
+	await physics_frame
+	check(bottom.freeze,"distant edit leaves pile asleep")
+	var soil = solver.space.soil
+	var row := {"transport_session_id":"pile","orientation_yaw":0.,
+		"position":{"x":p.x,"y":0.,"z":p.z}}
+	check(soil.dig("pile",row,-1.4,1).get("mode")=="cut","excavate pile footing")
+	for i in 12:
+		await physics_frame
+	check(not bottom.freeze and not top.freeze and top.position.y<.45,"upper cube falls after excavation")
+	loose.clear()
+	p.x += 5
+	for i in 2:
+		loose._spawn(solver,{"id":i,"epoch":0,"at":Transform3D(Basis.IDENTITY,p+Vector3.UP*.34*i),
+			"velocity":Vector3.ZERO,"spin":Vector3.ZERO})
+	for tick in 65:
+		await physics_frame
+	top = loose.bodies[1].body
+	check(top.freeze,"second stack must rest before impact")
+	var incoming := item(6,p+Vector3.LEFT*1.7+Vector3.UP*.34)
+	incoming.velocity = Vector3.RIGHT*14
+	solver.command(incoming)
+	var released := false
+	var peak := 0.
+	for i in 22:
+		await physics_frame
+		released = released or not top.freeze
+		peak = maxf(peak,top.linear_velocity.x)
+	check(released and peak>.05,"M4 impact wakes a parked cube and transfers momentum")
+	print("PILE impact=",peak," released=",released)
+	loose.clear()
+	check(loose.rest.parked.is_empty() and loose.rest.above.is_empty(),"clear forgets support links")

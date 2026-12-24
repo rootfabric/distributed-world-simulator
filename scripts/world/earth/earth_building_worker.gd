@@ -41,7 +41,7 @@ func _setup_world() -> void:
 		if solver!=null:
 			buildings.enable_objects()
 			buildings.probes = null
-			solver.setup(role,wire,buildings.objects)
+			solver.setup(role,wire,buildings.objects,buildings)
 			exports = preload("earth_fragment_export.gd").new()
 	if solver!=null:
 		print("EARTH_REGION_PHYSICS ",role," pid=",OS.get_process_id())

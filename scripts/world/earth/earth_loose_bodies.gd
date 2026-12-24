@@ -24,6 +24,7 @@ var views := {}
 var last_motion := true
 var can_publish := true
 var shape := BoxShape3D.new()
+var rest := preload("earth_cube_rest.gd").new()
 
 
 func _init() -> void:
@@ -31,6 +32,7 @@ func _init() -> void:
 
 
 func clear() -> void:
+	rest.clear()
 	for entry in bodies.values():
 		entry.body.free()
 	bodies.clear()
@@ -86,6 +88,9 @@ func _spawn(owner,data: Dictionary) -> void:
 	collider.shape = shape
 	body.add_child(collider)
 	body.set_meta("earth_cube",data.id)
+	if rest.terrain==null:
+		rest.setup(owner.space,BOX)
+	body.max_contacts_reported = 8
 	body.mass = 40.
 	body.gravity_scale = 0.
 	body.constant_force = Vector3.DOWN * 9.81 * body.mass
@@ -122,10 +127,14 @@ func accept(owner,kind: String,data: Dictionary) -> void:
 
 func step(owner,points: Array) -> void:
 	var now := Time.get_ticks_msec()
+	rest.frame += 1
 	var leaving := []
 	for id in bodies.keys():
 		var entry: Dictionary = bodies[id]
 		var body: RigidBody3D = entry.body
+		if body.freeze:
+			points.append(body.position)
+			continue
 		if body.position.y < -80:
 			print("[cubes] below world id=",id," at=",body.position)
 			body.free()
@@ -138,11 +147,13 @@ func step(owner,points: Array) -> void:
 			bodies.erase(id)
 			dirty = 12
 		else:
-			if not body.sleeping:
+			rest.sample(id,entry)
+			if not body.sleeping and not body.freeze:
 				var fast := body.linear_velocity.length_squared()>324.
 				if body.continuous_cd!=fast:
 					body.continuous_cd = fast
 			points.append(body.position)
+	rest.flush()
 	if not leaving.is_empty():
 		sent += leaving.size()
 		owner.send("loose",{"generation":generation,"rows":leaving})
@@ -221,7 +232,7 @@ func _publish(owner) -> void:
 	for id in bodies:
 		var body: RigidBody3D = bodies[id].body
 		total += body.position
-		if not body.sleeping:
+		if not body.sleeping and not body.freeze:
 			moving += 1
 			active[floori(float(id)/COUNT)] = true
 	serial += 1

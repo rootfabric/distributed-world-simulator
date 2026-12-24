@@ -135,6 +135,16 @@ def exercise(game, command, capture, walk, look, trace, call):
         print("WALK while solver suspended", paused["steps_hz"], flush=True)
     finally:
         worker.resume()
+    # Retain every batch until the same physical world recovers from the
+    # load. Clearing the pile must not be necessary to resume other work.
+    def settled():
+        items = meter()["items"]
+        return (items.get("loose", 0) >= 3000
+                and items.get("resting_cubes", 0) >= .85 * items["loose"]
+                and items["solver"].get("steps_hz", 0) >= 45)
+    game.wait(settled, "shared physics recovered without clearing cubes", 100)
+    print("REST", meter()["items"], flush=True)
+    capture("b", "cassette-rest")
     issue("clear")
     game.wait(lambda: all(blocks(r).get("count") == 0 for r in "AB"), "clear stress", 15)
     # Contrast a stalled physics worker with a real pause of the input owner.

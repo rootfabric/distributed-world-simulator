@@ -9,6 +9,7 @@ var role: String
 var wire
 var space
 var hill
+var buildings
 var eyes := {}
 var pages := []
 var epochs := {}
@@ -20,7 +21,8 @@ var pending := false
 var previous := {"op":"motion","rows":{}}
 
 
-func setup(region: String,channel,objects) -> void:
+func setup(region: String,channel,objects,structures = null) -> void:
+	buildings = structures
 	role = region
 	wire = channel
 	space = objects
@@ -189,10 +191,30 @@ func _motion() -> void:
 		pending = true
 
 
+func _wake_cubes() -> void:
+	var rest := loose.rest
+	for entry in live.values():
+		rest.approach(entry.body)
+	for entry in controlled.bodies.values():
+		rest.approach(entry.body)
+	if hill!=null:
+		for body in hill.bodies.values():
+			rest.approach(body)
+	if buildings!=null:
+		for home in buildings.houses:
+			for group in home.moving:
+				rest.approach(group.body)
+		for tower in buildings.towers.models:
+			for group in tower.debris.active:
+				rest.approach(group.body)
+
+
 func step(points: Array) -> void:
 	if not active:
 		return
 	controlled.step(space)
+	if not loose.rest.parked.is_empty():
+		_wake_cubes()
 	loose.step(self,points)
 	if not pages.is_empty():
 		wire.send({"op":"pages","pages":pages})
@@ -228,7 +250,7 @@ func step(points: Array) -> void:
 
 
 func metrics() -> Dictionary:
-	return {"loose":loose.bodies.size(),"batches":loose.publications,"packets":loose.packets,
+	return {"loose":loose.bodies.size(),"resting_cubes":loose.rest.parked.size(),"batches":loose.publications,"packets":loose.packets,
 		"publish_us":loose.publish_us,"dynamic_items":tokens.size(),"dynamic_fragments":live.size()-tokens.size(),
 		"controlled":controlled.bodies.size(),"pid":OS.get_process_id(),
 		"active":int(Performance.get_monitor(Performance.PHYSICS_3D_ACTIVE_OBJECTS))}
