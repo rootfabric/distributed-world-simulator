@@ -50,6 +50,8 @@ var _intervals := PackedInt64Array()
 var _grove: Grove
 const RenderDistance = preload("res://scripts/world/earth/render_distance.gd")
 var _render_distance: RenderDistance
+const AdminView = preload("res://scripts/world/earth/admin_view.gd")
+var _admin_view: AdminView
 var _range: RangeView
 var _range_hud: RangeHud
 var _last_step_height := NAN
@@ -1158,6 +1160,13 @@ func register_runtime_commands(registry, owner_id: String) -> void:
 		_register_command(registry,owner_id,{"id":"earth.kart","category":"earth",
 			"description":"Состояние сетевого багги","usage":"earth.kart"},_kart_status)
 	if _mvp_free_camera:
+		if OS.get_environment(Probe.KEY).length() == 64:
+			for layer in ["world.zones","world.colliders"]:
+				_register_command(registry, owner_id, {
+					"id":layer, "category":"earth",
+					"description":"Границы серверов" if layer == "world.zones" else "Коллайдеры вокруг камеры",
+					"usage":layer+" [on|off]"
+				}, _command_admin_view.bind(layer))
 		_register_command(registry, owner_id, {
 			"id":"player.teleport.spectator", "aliases":["tp","teleport"], "category":"earth",
 			"description":"Перенести своего персонажа в точку камеры спектатора и вернуться в тело.",
@@ -1930,3 +1939,17 @@ func _command_body_action(args: Array[String], callback: Callable) -> Dictionary
 
 func _spectator_blocked() -> Dictionary:
 	return {"success": false, "error_code": "SPECTATOR_ACTIVE", "output": "F3 — вернуться в тело"}
+
+
+func _can_view_world() -> bool:
+	return _m3_attached and m3_multiplayer_client_runtime != null and _is_operator()
+
+
+func _command_admin_view(args: Array[String], layer: String) -> Dictionary:
+	if not _can_view_world() or not is_instance_valid(_range):
+		return {"success":false,"error_code":"FORBIDDEN","output":"Только для администратора Earth"}
+	if not is_instance_valid(_admin_view):
+		_admin_view = AdminView.new()
+		_admin_view.allowed = _can_view_world
+		_range.add_child(_admin_view)
+	return _admin_view.command(args,layer)
