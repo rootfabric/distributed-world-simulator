@@ -298,9 +298,22 @@ func advance(now: int) -> void:
 				crossings += 1
 				dirty = true
 				print("[kart] handoff ",region," ",driver," epoch=",epoch," seq=",seq)
+	if not _regional_physics():
+		_advance_local_parts()
+	if pool!=null:
+		return
+	if dirty or tick%30==0 or ((driver!="" or flying) and tick%3==0):
+		for peer in host._peer_to_player:
+			send(peer,dirty)
+		dirty = false
+
+
+func _regional_physics() -> bool:
+	return regions!=null and regions.items!=null and regions.items.physics!=null
+
+
+func _advance_local_parts() -> void:
 	for uid in flying.keys():
-		if regions!=null and regions.items.physics!=null:
-			break # Free parts now move in the regional World3D.
 		var part: RigidBody3D = rig.bodies[uid]
 		var job: Dictionary = flying[uid]
 		job.v.y -= 9.81*Rig.DT
@@ -311,12 +324,6 @@ func advance(now: int) -> void:
 			flying.erase(uid)
 			landed += 1
 			dirty = true
-	if pool!=null:
-		return
-	if dirty or tick%30==0 or ((driver!="" or flying) and tick%3==0):
-		for peer in host._peer_to_player:
-			send(peer,dirty)
-		dirty = false
 
 
 func trace(start: Vector3,ray: Vector3,reach: float) -> Dictionary:
@@ -364,7 +371,7 @@ func break_part(id: int,point: Vector3,normal: Vector3,rubber: bool,joules: floa
 	for uid in flying.keys():
 		if not rig.bodies.has(uid):
 			flying.erase(uid)
-	if regions!=null and regions.items.physics!=null:
+	if _regional_physics():
 		regions.items.parts.fracture(regions.items,self,old,struck,aim,joules)
 	if driver!="" and not rig.usable():
 		_release("broken",_exit_point())
