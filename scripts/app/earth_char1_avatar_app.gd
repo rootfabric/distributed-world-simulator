@@ -505,6 +505,12 @@ func _project_body(delta: float) -> void:
 	earth_world.set_process(not lunar)
 	if _moon_view != null:
 		_moon_view.visible = lunar
+		if is_instance_valid(_admin_view) and _admin_view.lunar != lunar:
+			_admin_view.lunar = lunar
+			_admin_view.reparent(_moon_view if lunar else _range,false)
+			if _admin_view.lines:
+				_admin_view.lines.mesh = null
+				_admin_view.elapsed = 1.0
 	# Keep the spectator camera and the nearby terrain close to the same
 	# render origin. Logical flight coordinates and teleport targets remain
 	# body-fixed doubles. This also preserves sub-metre precision in GLES.

@@ -6,6 +6,8 @@ const BLUE := Color(0.12,0.65,1.0,0.17)
 const GOLD := Color(1.0,0.62,0.14,0.17)
 const RADIUS := 64.0
 var allowed: Callable
+var lunar := false
+var server_label: Label
 var zones: Node3D
 var lines: MeshInstance3D
 var native := {}
@@ -45,11 +47,19 @@ func _material(color: Color) -> StandardMaterial3D:
 func _set_zones(enable: bool) -> void:
 	if not enable:
 		if zones:
+			server_label.get_parent().queue_free()
 			zones.queue_free()
 			zones = null
 		return
 	zones = Node3D.new()
 	add_child(zones)
+	var hud := CanvasLayer.new()
+	add_child(hud)
+	server_label = Label.new()
+	server_label.position = Vector2(24,120)
+	server_label.add_theme_color_override("font_outline_color",Color.BLACK)
+	server_label.add_theme_constant_override("outline_size",5)
+	hud.add_child(server_label)
 	var low := Seam.RANGE_CENTRE - Vector2.ONE * Seam.RANGE_HALF_SIZE
 	var high := Seam.RANGE_CENTRE + Vector2.ONE * Seam.RANGE_HALF_SIZE
 	var corners := [low, Vector2(high.x,low.y), high, Vector2(low.x,high.y)]
@@ -112,6 +122,14 @@ func _process(delta: float) -> void:
 		_set_zones(false)
 		set_process(false)
 		return
+	if zones:
+		zones.visible = not lunar
+		var eye := get_viewport().get_camera_3d()
+		if eye:
+			var p := to_local(eye.global_position)
+			var inside := Seam.range_distance(p.x,p.z) < 0
+			server_label.text = "C · Луна" if lunar else ("B · Полигон" if inside else "A · Земля")
+			server_label.modulate = Color.WHITE if lunar else Color(GOLD if inside else BLUE,1)
 	elapsed += delta
 	if not lines or elapsed < 0.2 or not is_visible_in_tree():
 		return
@@ -124,9 +142,14 @@ func _process(delta: float) -> void:
 func _draw_near(center: Vector3) -> void:
 	var bounds := AABB(center-Vector3.ONE*RADIUS, Vector3.ONE*RADIUS*2)
 	var points := PackedVector3Array()
-	var boxes := Movement.nearby_solids(bounds)
-	if Movement.earth_floor:
-		for item in Movement.earth_floor.item_obstacles:
+	var boxes: Array[AABB] = []
+	var terrain = Movement.moon_floor if lunar else Movement.earth_floor
+	if not lunar:
+		boxes = Movement.nearby_solids(bounds)
+	elif terrain and terrain.hill != null and not terrain.hill.blocks.is_empty():
+		terrain.hill.append_obstacles(bounds,boxes)
+	if terrain:
+		for item in terrain.item_obstacles:
 			if bounds.intersects(item):
 				boxes.append(item)
 	for box in boxes:
@@ -135,8 +158,8 @@ func _draw_near(center: Vector3) -> void:
 				if not (i & bit):
 					points.append(box.get_endpoint(i))
 					points.append(box.get_endpoint(i | bit))
-	if Movement.earth_floor:
-		_ground_grid(points,center,Movement.earth_floor)
+	if terrain:
+		_ground_grid(points,center,terrain)
 	var inverse := global_transform.affine_inverse()
 	for id in native.keys():
 		var body: CollisionObject3D = instance_from_id(id) as CollisionObject3D
@@ -179,6 +202,8 @@ func _draw_near(center: Vector3) -> void:
 # surface separately and leave gaps at cliffs instead of bridging them.
 func _ground_grid(points: PackedVector3Array, center: Vector3, soil) -> void:
 	var p: Vector3 = soil.map.inverse(center)
+	if absf(p.y) > RADIUS:
+		return
 	var previous := PackedVector3Array()
 	for z in range(-6,7):
 		var row := PackedVector3Array()

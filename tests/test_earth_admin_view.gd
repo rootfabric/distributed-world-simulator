@@ -85,6 +85,13 @@ func run() -> void:
 	await process_frame
 	await process_frame
 	assert(view.is_processing())
+	assert(view.server_label.text.begins_with("A"))
+	camera.position = Vector3.ZERO
+	view._process(0.25)
+	assert(view.server_label.text.begins_with("B"))
+	view.lunar = true
+	view._process(0.25)
+	assert(view.server_label.text.begins_with("C") and not view.zones.visible)
 	assert(view.command(off,"world.zones").success)
 	assert(view.command(off,"world.colliders").success)
 	assert(not view.is_processing())
