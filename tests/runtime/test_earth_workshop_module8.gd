@@ -156,6 +156,10 @@ func run() -> void:
 		var payload := {"rows":[],"rev":4,"title":"Кирпич"}
 		for i in 15:
 			payload.rows.append(Plan.prototype("Башня",large))
+		var tower_pages := Stream.pages({"rows":[Plan.prototype("Tower",large)],"rev":1})
+		check(tower_pages.size()>1,"split single tower for the observing peer")
+		for page in tower_pages:
+			check(JSON.stringify(page).to_utf8_buffer().size()<65536,"leave room for the transport envelope")
 		var pages := Stream.pages(payload)
 		check(pages.size()>=3,"state beyond single packet")
 		check(stream.accept(pages[0]).is_empty() and stream.accept(pages[-1]).is_empty(),"incomplete state rejected")

@@ -2,8 +2,8 @@ extends RefCounted
 
 # WORKSHOP_STATE is reliable and ordered. Small updates stay wire-compatible.
 # A late join or a large base can exceed the transport's single-frame budget.
-const PAGE_BYTES := 240*1024
-const MAX_PAGES := 128
+const PAGE_BYTES := 40*1024
+const MAX_PAGES := 768
 var buffer := PackedByteArray()
 var digest := ""
 var total := 0
