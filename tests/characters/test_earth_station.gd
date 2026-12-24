@@ -23,7 +23,7 @@ func _initialize() -> void:
 	_check(graph.earth_station_mask() == 15 and graph.earth_world_items().size() == 9, "four boxes, nine loose props")
 	var first := {"container_id": C1}
 	var take := {"container_id": C1, "item_id": LIGHT, "source": "external", "target": "hotbar",
-		"from_index": 0, "to_index": 0, "expected": ""}
+		"from_index": 0, "to_index": 3, "expected": ""}
 	var blocked := CONTEXT.merged({"terrain_blocked": true})
 	var near := CONTEXT.duplicate(true)
 	near.interaction_origin.x = -2.4
@@ -38,12 +38,12 @@ func _initialize() -> void:
 	_act("a", "inventory.move_slot", take, "", near)
 	_act("b", "inventory.move_slot", take, "INVENTORY_SLOT_CHANGED", near)
 	var deposit := {"container_id": C1, "item_id": LIGHT, "source": "hotbar", "target": "external",
-		"from_index": 0, "to_index": 4, "expected": ""}
+		"from_index": 3, "to_index": 4, "expected": ""}
 	_act("b", "inventory.move_slot", deposit, "INVENTORY_SLOT_CHANGED", near)
 	_act("a", "inventory.move_slot", deposit, "", near)
 	_act("a", "inventory.move_slot", take.merged({"from_index": 4, "target": "player", "to_index": 8}, true), "", near)
 	var hit := first.merged({"hits_left": 2})
-	_act("a", "inventory.select_hotbar", {"selected_hotbar_index": 0})
+	_act("b", "inventory.select_hotbar", {"selected_hotbar_index": 2})
 	_act("a", "container.strike", hit, "PICK_REQUIRED", near)
 	_act("b", "container.strike", hit, "", near)
 	_act("b", "container.strike", hit, "CHEST_CHANGED", near)

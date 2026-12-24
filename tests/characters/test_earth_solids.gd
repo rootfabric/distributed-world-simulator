@@ -81,6 +81,7 @@ func _house() -> void:
 	server.plans.append(plan)
 	client.plans.append(plan)
 	client.views.append(model)
+	client.mount_masks.append(home.hp.duplicate())
 	client.reports.append({"phase":home.SLEEP,"removed":0})
 	var row := {"transport_session_id":"test","orientation_yaw":0.0,
 		"position":Buildings.SITES[0]+Vector3(-1.44,0,4)}
