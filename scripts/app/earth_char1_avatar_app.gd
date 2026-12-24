@@ -506,11 +506,7 @@ func _project_body(delta: float) -> void:
 	if _moon_view != null:
 		_moon_view.visible = lunar
 		if is_instance_valid(_admin_view) and _admin_view.lunar != lunar:
-			_admin_view.lunar = lunar
-			_admin_view.reparent(_moon_view if lunar else _range,false)
-			if _admin_view.lines:
-				_admin_view.lines.mesh = null
-				_admin_view.elapsed = 1.0
+			_admin_view.switch_body(_moon_view if lunar else _range,lunar)
 	# Keep the spectator camera and the nearby terrain close to the same
 	# render origin. Logical flight coordinates and teleport targets remain
 	# body-fixed doubles. This also preserves sub-metre precision in GLES.
@@ -1957,5 +1953,9 @@ func _command_admin_view(args: Array[String], layer: String) -> Dictionary:
 	if not is_instance_valid(_admin_view):
 		_admin_view = AdminView.new()
 		_admin_view.allowed = _can_view_world
-		_range.add_child(_admin_view)
+		if _moon_view != null:
+			_admin_view.moon_mesh = _moon_view.mesh
+		_admin_view.lunar = _seeing_moon()
+		var frame = _moon_view if _admin_view.lunar else _range
+		frame.add_child(_admin_view)
 	return _admin_view.command(args,layer)

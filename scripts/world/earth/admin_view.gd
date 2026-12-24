@@ -12,9 +12,15 @@ var zones: Node3D
 var lines: MeshInstance3D
 var native := {}
 var elapsed := 0.0
+var voxel_tiles := {}
+var moon_mesh: Node3D
+var voxel_material: StandardMaterial3D
+const TILE_SIDE := preload("earth_dig_view.gd").SIDE
+const VOXEL_RADIUS := 18.0
 
 
 func _ready() -> void:
+	add_to_group(&"earth_admin_overlays")
 	set_process(false)
 
 
@@ -60,6 +66,20 @@ func _set_zones(enable: bool) -> void:
 	server_label.add_theme_color_override("font_outline_color",Color.BLACK)
 	server_label.add_theme_constant_override("outline_size",5)
 	hud.add_child(server_label)
+	var field := MeshInstance3D.new()
+	var screen := QuadMesh.new()
+	screen.size = Vector2(2,2)
+	field.mesh = screen
+	field.ignore_occlusion_culling = true
+	field.custom_aabb = AABB(-Vector3.ONE*1e8,Vector3.ONE*2e8)
+	field.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var shader := ShaderMaterial.new()
+	shader.shader = preload("admin_zone.gdshader")
+	shader.set_shader_parameter("centre",Seam.RANGE_CENTRE)
+	shader.set_shader_parameter("half_size",Seam.RANGE_HALF_SIZE)
+	shader.set_shader_parameter("margin",Seam.RANGE_MARGIN)
+	field.material_override = shader
+	zones.add_child(field)
 	var low := Seam.RANGE_CENTRE - Vector2.ONE * Seam.RANGE_HALF_SIZE
 	var high := Seam.RANGE_CENTRE + Vector2.ONE * Seam.RANGE_HALF_SIZE
 	var corners := [low, Vector2(high.x,low.y), high, Vector2(low.x,high.y)]
@@ -68,19 +88,8 @@ func _set_zones(enable: bool) -> void:
 		var b: Vector2 = corners[(i+1)%4]
 		var d := (b-a).normalized()
 		var inward := Vector3(-d.y,0,d.x)
-		var frame := Basis(Vector3(d.x,0,d.y), Vector3.UP, inward)
 		for side in [-1,1]:
 			var tint := BLUE if side < 0 else GOLD
-			var wall := MeshInstance3D.new()
-			var box := BoxMesh.new()
-			box.size = Vector3(a.distance_to(b),1.8,0.025)
-			wall.mesh = box
-			wall.material_override = _material(tint)
-			wall.material_override.no_depth_test = false
-			wall.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			var middle := a.lerp(b,0.5)
-			wall.transform = Transform3D(frame,Vector3(middle.x,1.5-side*0.9,middle.y)+inward*side*Seam.RANGE_MARGIN)
-			zones.add_child(wall)
 			for j in 4:
 				var p := a.lerp(b,(j+0.5)/4.0)
 				var label := Label3D.new()
@@ -93,6 +102,20 @@ func _set_zones(enable: bool) -> void:
 				zones.add_child(label)
 
 
+func switch_body(frame: Node3D, moon: bool) -> void:
+	lunar = moon
+	if lines:
+		lines.mesh = null
+		for tile in voxel_tiles.values():
+			tile.node.hide()
+			tile.node.queue_free()
+		voxel_tiles.clear()
+		elapsed = 1.0
+	if zones:
+		zones.visible = not lunar
+	reparent(frame,false)
+
+
 func _track(node: Node) -> void:
 	if node is CollisionObject3D:
 		native[node.get_instance_id()] = true
@@ -103,9 +126,13 @@ func _set_lines(enable: bool) -> void:
 		if lines:
 			get_tree().node_added.disconnect(_track)
 			native.clear()
+			voxel_tiles.clear()
+			voxel_material = null
 			lines.queue_free()
 			lines = null
 		return
+	voxel_material = _material(Color(0.17,1.0,0.69,0.6))
+	voxel_material.no_depth_test = false
 	lines = MeshInstance3D.new()
 	lines.material_override = _material(Color(0.18,1,0.63,0.75))
 	lines.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -158,6 +185,7 @@ func _draw_near(center: Vector3) -> void:
 				if not (i & bit):
 					points.append(box.get_endpoint(i))
 					points.append(box.get_endpoint(i | bit))
+	_sync_voxels(center,terrain)
 	if terrain:
 		_ground_grid(points,center,terrain)
 	var inverse := global_transform.affine_inverse()
@@ -166,7 +194,10 @@ func _draw_near(center: Vector3) -> void:
 		if not is_instance_valid(body) or not body.is_inside_tree():
 			native.erase(id)
 			continue
-		if body.get_world_3d() != get_world_3d():
+		# Earth and Moon share a World3D and their floating origins overlap.
+		if not get_parent().is_ancestor_of(body) or body.get_world_3d() != get_world_3d():
+			continue
+		if body.collision_layer == 0 and body.collision_mask == 0:
 			continue
 		for owner_id in body.get_shape_owners():
 			if body.is_shape_owner_disabled(owner_id):
@@ -212,11 +243,91 @@ func _ground_grid(points: PackedVector3Array, center: Vector3, soil) -> void:
 			var v := roundf(p.z)+z
 			var h: float = soil.height(u,v,minf(0,p.y))
 			var point: Vector3 = soil.map.point(u,h,v)
-			if x > -6 and row[-1].distance_to(point) < 1.5:
+			if x > -6 and _plain_edge(row[-1],point,soil):
 				points.append(row[-1])
 				points.append(point)
-			if z > -6 and previous[x+6].distance_to(point) < 1.5:
+			if z > -6 and _plain_edge(previous[x+6],point,soil):
 				points.append(previous[x+6])
 				points.append(point)
 			row.append(point)
 		previous = row
+
+
+func _plain_edge(a: Vector3, b: Vector3, soil) -> bool:
+	if a.distance_to(b) >= 1.5:
+		return false
+	var key := Vector3i(((a+b)*0.5/TILE_SIDE).floor())
+	for k in [key,key-Vector3i.UP]:
+		if soil.tiles.has(k) or voxel_tiles.has(k):
+			return false
+	return true
+
+
+# SurfaceNet builds these local vertices from the movement density field.
+# Excavation replaces changed dictionaries. Reuse geometry for untouched tiles.
+func _sync_voxels(center: Vector3, soil) -> void:
+	var keep := {}
+	if soil:
+		# Lunar edits outside the hill are streamed directly into EarthDigView.
+		var sources: Dictionary = soil.tiles
+		if lunar and is_instance_valid(moon_mesh):
+			sources = sources.duplicate()
+			for key in moon_mesh._models:
+				if not sources.has(key):
+					sources[key] = moon_mesh._models[key].mesh
+		for key: Vector3i in sources:
+			var origin := Vector3(key)*TILE_SIDE
+			if center.distance_squared_to(origin+Vector3.ONE*TILE_SIDE*0.5) > VOXEL_RADIUS*VOXEL_RADIUS:
+				continue
+			var source = sources[key]
+			if source == null or (source is Dictionary and source.indices.is_empty()):
+				continue
+			keep[key] = true
+			if voxel_tiles.has(key) and is_same(voxel_tiles[key].source,source):
+				continue
+			if voxel_tiles.has(key):
+				voxel_tiles[key].node.queue_free()
+			var data: Dictionary
+			if source is Mesh:
+				var arrays: Array = source.surface_get_arrays(0)
+				data = {"vertices":arrays[Mesh.ARRAY_VERTEX],"normals":arrays[Mesh.ARRAY_NORMAL],
+					"indices":arrays[Mesh.ARRAY_INDEX]}
+			else:
+				data = source
+			var node := MeshInstance3D.new()
+			node.mesh = _wire(data)
+			node.material_override = voxel_material
+			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			node.position = origin
+			lines.add_child(node)
+			voxel_tiles[key] = {"source":source,"node":node}
+	for key in voxel_tiles.keys():
+		if not keep.has(key):
+			voxel_tiles[key].node.queue_free()
+			voxel_tiles.erase(key)
+
+
+static func _wire(data: Dictionary) -> ArrayMesh:
+	var vertices: PackedVector3Array = data.vertices.duplicate()
+	var normals: PackedVector3Array = data.normals
+	for i in vertices.size():
+		vertices[i] += normals[i]*0.012
+	var triangles: PackedInt32Array = data.indices
+	var edges := PackedInt32Array()
+	var seen := {}
+	for i in range(0,triangles.size(),3):
+		for j in 3:
+			var a := triangles[i+j]
+			var b := triangles[i+(j+1)%3]
+			var pair := Vector2i(mini(a,b),maxi(a,b))
+			if not seen.has(pair):
+				seen[pair] = true
+				edges.append(a)
+				edges.append(b)
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = vertices
+	arrays[Mesh.ARRAY_INDEX] = edges
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_LINES,arrays)
+	return mesh
