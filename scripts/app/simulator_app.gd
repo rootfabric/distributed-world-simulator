@@ -1629,6 +1629,8 @@ func _first_argument_choices(command_id: String) -> Array[String]:
 	match command_id:
 		"reset":
 			candidates.assign(EarthReset.SCOPES)
+		"surface":
+			candidates = ["next"]
 		"earth.spectator":
 			candidates = ["status", "on", "off", "move"]
 		"character.grip":

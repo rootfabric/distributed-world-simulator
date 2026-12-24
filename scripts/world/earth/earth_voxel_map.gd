@@ -12,6 +12,9 @@ const PARALLEL := SEA_R * cos(LAT)
 static var _shared_fields := {}
 var _dem: Elevation
 var anchor: Basis
+var relief: Elevation.Relief:
+	get: return _dem.relief
+	set(value): _dem.relief = value
 
 
 func _init() -> void:

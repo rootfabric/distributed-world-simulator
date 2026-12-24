@@ -71,7 +71,7 @@ def exercise(game, call, command, capture, walk, look, pos, act, trace):
             for role in "ab":
                 s = soil(role)
                 assert not any(s[k] for k in ("revision","geometry","cuts","tiles","pages","last")), s
-            assert not list((game.folder/"excavation").glob("*.v1"))
+            assert not list(game.terrain_folder().glob("*.v1"))
         for role in "ab":
             assert command(role, "character.grip")["details"]["items"]["item/grip/shovel/1"]["owner"] == "a"
             capture(role, scope)
@@ -110,7 +110,7 @@ def exercise(game, call, command, capture, walk, look, pos, act, trace):
     assert after["active"] and before["camera"] == after["camera"], (before, after)
     key("a", "F3")
     time.sleep(.5)
-    assert len(list(game.folder.glob("excavation.backup-*"))) == 2
+    assert len(list(game.folder.glob(game.terrain_folder().name + ".backup-*"))) == 2
     dig()
     strike()
     game.check()

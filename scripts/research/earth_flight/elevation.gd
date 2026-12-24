@@ -10,6 +10,8 @@ const ASSETS := "res://assets/earth_flight/"
 var pad_center := Vector3.ZERO
 var pad_height := 0.0
 var pad_radii := Vector2.ZERO
+const Relief = preload("res://scripts/world/earth/earth_relief.gd")
+var relief: Relief
 var fields := {}
 var alpine := Basis.IDENTITY
 
@@ -31,6 +33,7 @@ func setup_fields() -> void:
 	_field("earth",8192,4096)
 	_field("alps",1024,1024)
 	_field("detail",512,512)
+	_field("joints",512,512)
 
 func _sample(img: Image, uv: Vector2) -> float:
 	var p := uv * Vector2(img.get_size()) - Vector2.ONE * .5
@@ -45,6 +48,18 @@ func _sample(img: Image, uv: Vector2) -> float:
 
 func _uv(n: Vector3) -> Vector2:
 	return Vector2(.5+atan2(-n.z,n.x)/TAU, clampf(acos(clampf(n.y,-1.,1.))/PI,.5/4096.,1.-.5/4096.))
+
+func _grade(uv: Vector2) -> float:
+	var dx := Vector2(1./1024., 0.)
+	var dy := Vector2(0., 1./1024.)
+	return Vector2(_sample(fields.alps,uv+dx) - _sample(fields.alps,uv-dx),
+		_sample(fields.alps,uv+dy) - _sample(fields.alps,uv-dy)).length() / (98000./1024.)
+
+
+func _triplanar(img: Image, p: Vector3, w: Vector3) -> float:
+	return w.dot(Vector3(_sample(img,Vector2(p.z,p.y)), _sample(img,Vector2(p.x,p.z)),
+		_sample(img,Vector2(p.y,p.x))))
+
 
 # Same height and coastline function as terrain.gdshaderinc, at full resolution.
 func get_surface_height(n: Vector3) -> float:
@@ -67,13 +82,23 @@ func get_surface_height(n: Vector3) -> float:
 	var terrain_noise := 0.
 	for i in range(3):
 		var p := n * (RADIUS/PERIODS[i])
-		var value := Vector3(_sample(fields.detail,Vector2(p.z,p.y)),
-			_sample(fields.detail,Vector2(p.x,p.z)),_sample(fields.detail,Vector2(p.y,p.x)))
-		terrain_noise += w.dot(value)*heights[i]
+		terrain_noise += _triplanar(fields.detail,p,w)*heights[i]
+	if relief != null and relief.mode > 0 and h > 3.:
+		var layers := Vector3.ZERO
+		for i in 3:
+			layers[i] = _triplanar(fields.detail,relief.center(n,i),w)
+		terrain_noise += relief.profile(h, weight, layers.x, layers.y, layers.z)
+		var grade := _grade(uv+Vector2.ONE*.5) if weight > 0. else 0.
+		var strength := Relief.exposure(h,weight,grade,layers.y)
+		if strength > 0.:
+			for i in 3:
+				var rock := _triplanar(fields.joints,relief.center(n,i,true),w)
+				terrain_noise += strength * Relief.JOINT_RISE[i] * rock
 	var ungraded := maxf(0., h + terrain_noise*smoothstep(-15.,60.,h))
 	return lerpf(pad_height, ungraded, blend)
 
 func grade_site(center: Vector3, elevation_m: float, radii_m: Vector2) -> void:
+	relief = Relief.new()
 	pad_center = center.normalized()
 	pad_height = elevation_m
 	pad_radii = radii_m
