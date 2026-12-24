@@ -1,10 +1,12 @@
 extends "earth_physics_worker.gd"
-## Region B owns the six range buildings. This process has a private physics
-## world and clock. No socket shared with movement or the cell barrier.
+## Regional mode runs this same process once per region. Only B contains
+## the building sites. Both workers use the same dynamic body protocol.
+var role := OS.get_environment("DWS_WORKER_REGION")
+var solver
 const Buildings = preload("earth_buildings.gd")
 const Probe = preload("earth_probe.gd")
 var exports = null
-var buildings := Buildings.new()
+var buildings: Buildings
 var probe := Probe.new()
 var pending := {}
 var serial := 0
@@ -14,11 +16,37 @@ var reset := {}
 
 
 func _setup_world() -> void:
-	root.add_child(buildings)
-	buildings.changed.connect(_changed)
-	buildings.setup(true)
-	buildings.bind_terrain(soil)
-	print("EARTH_BUILDING_OWNER B pid=",OS.get_process_id())
+	if role in ["A","B"]:
+		Engine.max_physics_steps_per_frame = 2
+		solver = preload("earth_region_solver.gd").new()
+		solver.active = false
+	else:
+		area = RangeArea.new()
+	if role=="A":
+		var ground := preload("earth_terrain_collider.gd").new()
+		root.add_child(ground)
+		ground.setup(true)
+		ground.set_meta("ground",true)
+		var space := preload("earth_fabric_space.gd").new()
+		root.add_child(space)
+		space.setup(soil,ground)
+		soil.rebuilt.connect(func(updated): ground.rebuild(updated,soil.tiles))
+		solver.setup(role,wire,space)
+	else:
+		buildings = Buildings.new()
+		root.add_child(buildings)
+		buildings.changed.connect(_changed)
+		buildings.setup(true,solver!=null)
+		buildings.bind_terrain(soil)
+		if solver!=null:
+			buildings.enable_objects()
+			buildings.probes = null
+			solver.setup(role,wire,buildings.objects)
+			exports = preload("earth_fragment_export.gd").new()
+	if solver!=null:
+		print("EARTH_REGION_PHYSICS ",role," pid=",OS.get_process_id())
+	else:
+		print("EARTH_BUILDING_OWNER B pid=",OS.get_process_id())
 
 
 func _changed(packet: Dictionary) -> void:
@@ -64,12 +92,11 @@ func _command(message: Dictionary) -> void:
 		"terrain":
 			if not soil.receive(message.packet):
 				wire.failed = true
-		"regional":
-			exports = preload("earth_fragment_export.gd").new()
 		"supports":
 			_supports(message.packet)
 		"station":
-			area.station.sync(message.mask)
+			var station = solver.space.station if solver!=null else area.station
+			station.sync(message.mask)
 		"wake":
 			buildings._wake_debris(message.center,message.radius)
 		"reset":
@@ -90,12 +117,17 @@ func _command(message: Dictionary) -> void:
 				hit = probe._contact(buildings,message.shot,message.length)
 			wire.send({"op":"hit","id":message.shot.id,"result":hit})
 		_:
-			wire.failed = true
+			if solver!=null:
+				solver.command(message)
+			else:
+				wire.failed = true
 
 
 func _physics_process(_delta: float) -> bool:
 	if not authenticated:
 		_connect_peer()
+		if solver!=null:
+			solver.active = authenticated
 		return false
 	wire.poll()
 	for n in 16:
@@ -103,7 +135,7 @@ func _physics_process(_delta: float) -> bool:
 		if message.is_empty():
 			break
 		_command(message)
-		if wire.failed:
+		if wire.failed or message.op=="launch":
 			break
 	if wire.failed:
 		return true
@@ -111,12 +143,17 @@ func _physics_process(_delta: float) -> bool:
 		var rows: Array = exports.collect(buildings)
 		if not rows.is_empty():
 			wire.send({"op":"fragments","rows":rows,"reset":false})
-	_publish()
+	if buildings!=null:
+		_publish()
 	wire.poll()
 	return wire.failed
 
 
 func _process(_delta: float) -> bool:
-	if authenticated and meter.tick(Time.get_ticks_usec()):
-		wire.send({"op":"meter","data":meter.server_sample(buildings)})
+	if authenticated and meter.tick(Time.get_ticks_usec(),Engine.get_physics_frames()):
+		var sample := meter.server_sample(buildings) if buildings!=null else meter.sample.duplicate()
+		if solver!=null:
+			sample["steps_hz"] = meter.sample.steps_hz
+			sample["dynamics"] = solver.metrics()
+		wire.send({"op":"meter","data":sample})
 	return false

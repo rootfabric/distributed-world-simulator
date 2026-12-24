@@ -85,6 +85,7 @@ func _spawn(owner,data: Dictionary) -> void:
 	var collider := CollisionShape3D.new()
 	collider.shape = shape
 	body.add_child(collider)
+	body.set_meta("earth_cube",data.id)
 	body.mass = 40.
 	body.gravity_scale = 0.
 	body.constant_force = Vector3.DOWN * 9.81 * body.mass

@@ -153,11 +153,11 @@ class Session:
         # The key is private to this session's server and the local operator.
         env.pop("DWS_EARTH_PROBE_KEY", None)
         for k in list(env):
-            if k.startswith(("DWS_M3_PAIR_", "DWS_CUBE_")):
+            if k.startswith(("DWS_M3_PAIR_", "DWS_BUILDING_")):
                 del env[k]
         if self.regional:
             if server:
-                env.update(self.cube_env["A" if outside else "B"])
+                env.update(self.physics_env["A" if outside else "B"])
                 env.update(DWS_M3_PAIR_ROLE="A" if outside else "B",
                            DWS_M3_PAIR_PORT=str(self.bridge_port), DWS_M3_PAIR_KEY=self.admission)
             else:
@@ -172,7 +172,8 @@ class Session:
         if server:
             if not outside:
                 env.update(self.earth.start())
-                env.update(self.building_env)
+                if not self.regional:
+                    env.update(self.building_env)
             root = self.folder / "excavation" if self.test else ROOT / "artifacts/earth-voxel-world-v1"
             env["DWS_EARTH_VOXEL_ROOT"] = str(getattr(self, "ground_root", root))
             engine.append("--headless")
@@ -229,31 +230,32 @@ class Session:
             time.sleep(.12)
         raise TimeoutError((label, last))
 
-    def start_worker(self, name, kind):
+    def start_worker(self, name):
         data = self.folder / name
         data.mkdir()
         ready = data / "port"
         key = secrets.token_hex(32)
         env = dict(os.environ, BREAKPOINT_RUNTIME_DISABLED="1", DWS_BUILDING_KEY=key,
-                   DWS_BUILDING_READY=str(ready), DWS_WORKER_REGION=name[-1], APPDATA=str(data), LOCALAPPDATA=str(data),
+                   DWS_BUILDING_READY=str(ready), DWS_WORKER_REGION=name[-1] if self.regional else "", APPDATA=str(data), LOCALAPPDATA=str(data),
                    USERPROFILE=str(data), HOME=str(data))
         env.pop("DWS_EARTH_PROBE_KEY", None)
         args = [self.exe, "--path", str(ROOT), "--headless", "--max-fps", "60",
-                "--audio-driver", "Dummy", "--script", f"res://scripts/world/earth/earth_{kind}_worker.gd"]
+                "--audio-driver", "Dummy", "--script", "res://scripts/world/earth/earth_building_worker.gd"]
         with (data/"runtime.log").open("wb") as log:
             self.workers[name] = subprocess.Popen(args, cwd=ROOT, env=env, stdin=subprocess.DEVNULL,
                                              stdout=log, stderr=subprocess.STDOUT,
                                              creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         self.wait(lambda: ready.exists() and ready.stat().st_size, name+" ready", 120)
-        prefix = "DWS_"+kind.upper()+"_"
-        return {prefix+"KEY": key, prefix+"PID": str(self.workers[name].pid),
-                prefix+"PORT": ready.read_text().strip()}
+        return dict(DWS_BUILDING_KEY=key, DWS_BUILDING_PID=str(self.workers[name].pid),
+                    DWS_BUILDING_PORT=ready.read_text().strip())
 
     def boot(self):
-        self.building_env = self.start_worker("buildings-B", "building")
-        self.buildings = self.workers["buildings-B"]
         if self.regional:
-            self.cube_env = {r: self.start_worker("cubes-"+r, "cube") for r in "BA"}
+            self.physics_env = {r: self.start_worker("physics-"+r) for r in "BA"}
+            self.buildings = self.workers["physics-B"]
+        else:
+            self.building_env = self.start_worker("buildings-B")
+            self.buildings = self.workers["buildings-B"]
         self.start("server")
         log = self.folder / "server/runtime.log"
         self.wait(lambda: self.ready(log), "M3 ready", 120)

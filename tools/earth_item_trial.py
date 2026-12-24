@@ -96,6 +96,13 @@ def exercise(game, command, capture, walk, look, trace, call):
     loaded = command("a", "fps status")["details"]["server"]
     print("STRESS", loaded, flush=True)
     assert loaded["region"] == "B" and loaded["items"]["solver"], loaded
+    assert set(game.workers) == {"physics-A", "physics-B"}, game.workers
+    for region, sample in (("B", loaded), ("A", meter()["outside"])):
+        dynamics = sample["items"]
+        assert dynamics["pid"] == game.workers["physics-"+region].pid, dynamics
+        assert dynamics["controlled"] > 0, dynamics
+        assert dynamics["dynamic_items"] == dynamics["owned"], dynamics
+    assert loaded["items"]["dynamic_items"] > 0, loaded
     assert loaded["steps_hz"] >= 45 and meter()["outside"]["steps_hz"] >= 45, loaded
     for region in "AB":
         assert loaded["links"][region]["hz"] > 0 and loaded["links"][region]["rtt_ms"] >= 0, loaded
@@ -113,7 +120,7 @@ def exercise(game, command, capture, walk, look, trace, call):
     print("WALK 8m", elapsed, flush=True)
     assert elapsed < 4, elapsed
     # A fully stalled local solver must not block input or keep reporting stale Hz.
-    worker = psutil.Process(game.workers["cubes-B"].pid)
+    worker = psutil.Process(game.workers["physics-B"].pid)
     worker.suspend()
     try:
         walk("a", 18, 14)

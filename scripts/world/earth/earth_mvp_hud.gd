@@ -175,7 +175,7 @@ func _setup_meter() -> void:
 		heading.text = title
 		if title!="Узел":
 			heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	for i in (6 if paired else 3):
+	for i in (5 if paired else 3):
 		var row := []
 		for col in 4:
 			var label := _line(grid,19)
@@ -278,10 +278,9 @@ func _paired(server: Dictionary) -> void:
 			role,link.get("hz",0),str(age) if age>=0 else "—",str(rtt) if rtt>=0 else "—"]
 		_links[i].add_theme_color_override("font_color",SAND if age>250 else Color("c2d2dd"))
 		var solver: Dictionary = data.get("items",{}).get("solver",{})
-		var count := int(server.get("loose",{}).get(role,{}).get("count",0))
-		_rate(i+4,"Кубы "+role,solver,count>0)
-		if warning.is_empty() and count>0 and solver.get("steps_hz",0)<45:
-			warning = ("Нет замера кубов " if solver.is_empty() else "Замедлены кубы ")+role
+		_rate(i+3,"Физика "+role,solver)
+		if warning.is_empty() and solver.get("steps_hz",0)<45:
+			warning = ("Нет замера физики " if solver.is_empty() else "Замедлена физика ")+role
 	_diagnosis.text = warning if not warning.is_empty() else "Движение M3 "+here+" в норме"
 	_diagnosis.add_theme_color_override("font_color",MINT if warning.is_empty() else SAND)
 
@@ -290,10 +289,9 @@ func _draw_meter(server: Dictionary) -> void:
 	_rate(0,"Клиент",_meter.sample)
 	if _links.is_empty():
 		_rate(1,"Общий M3",server)
+		_rate(2,"Здания B",{"fps":server.get("building_fps",-1),"peak_ms":server.get("building_peak_ms",-1)})
 	else:
 		_paired(server)
-	_rate(2 if _links.is_empty() else 3,"Здания B",
-		{"fps":server.get("building_fps",-1),"peak_ms":server.get("building_peak_ms",-1)})
 	var blocks: Dictionary = server.get("loose",{})
 	var a := int(blocks.get("A",{}).get("count",0))
 	var b := int(blocks.get("B",{}).get("count",0))
@@ -328,8 +326,8 @@ func sample_performance(client) -> void:
 			_next_log = Time.get_ticks_msec()+2000
 			print("[earth-fps] ",JSON.stringify({"client":_meter.sample,"region":server.get("region"),
 				"movement":server.get("movement"),"links":server.get("links"),"B":server.get("steps_hz"),
-				"cubes_B":server.get("items",{}).get("solver",{}).get("steps_hz"),
-				"cubes_A":server.get("outside",{}).get("items",{}).get("solver",{}).get("steps_hz"),
+				"physics_B":server.get("items",{}).get("solver",{}).get("steps_hz"),
+				"physics_A":server.get("outside",{}).get("items",{}).get("solver",{}).get("steps_hz"),
 				"A":server.get("outside",{}).get("steps_hz")}))
 
 

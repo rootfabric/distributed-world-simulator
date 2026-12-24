@@ -299,6 +299,8 @@ func advance(now: int) -> void:
 				dirty = true
 				print("[kart] handoff ",region," ",driver," epoch=",epoch," seq=",seq)
 	for uid in flying.keys():
+		if regions!=null and regions.items.physics!=null:
+			break # Free parts now move in the regional World3D.
 		var part: RigidBody3D = rig.bodies[uid]
 		var job: Dictionary = flying[uid]
 		job.v.y -= 9.81*Rig.DT
@@ -353,6 +355,7 @@ func break_part(id: int,point: Vector3,normal: Vector3,rubber: bool,joules: floa
 		return
 	var hit := {"i":id,"origin":[rig.state.x,rig.state.z],"p":Rig.pack(point),"n":Rig.pack(normal),"j":joules,"t":rubber}
 	var old := rig.bodies.keys()
+	var struck: int = rig.model.owner[id]
 	rig.fracture(hit)
 	for uid in rig.bodies:
 		if uid!=0 and uid not in old:
@@ -361,6 +364,8 @@ func break_part(id: int,point: Vector3,normal: Vector3,rubber: bool,joules: floa
 	for uid in flying.keys():
 		if not rig.bodies.has(uid):
 			flying.erase(uid)
+	if regions!=null and regions.items.physics!=null:
+		regions.items.parts.fracture(regions.items,self,old,struck,aim,joules)
 	if driver!="" and not rig.usable():
 		_release("broken",_exit_point())
 	dirty = true

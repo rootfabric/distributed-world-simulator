@@ -35,11 +35,30 @@ func setup(merge_flat := false) -> void:
 
 
 func _sync_flat() -> void:
-	if _flat==null or _flat.disabled==(not _stamps.is_empty()):
+	if _flat==null:
 		return
 	_flat.disabled = not _stamps.is_empty()
-	for node in _shapes.values():
-		node.disabled = not _flat.disabled
+	# An excavation or the hill can replace a distant column. Keep one
+	# uninterrupted top across each remaining run of uncut columns.
+	for z in range(-4,4):
+		var first: CollisionShape3D
+		var start := -4
+		for x in range(-4,4):
+			var node: CollisionShape3D = _shapes[Vector2i(x,z)]
+			if not _flat.disabled:
+				node.disabled = true
+			elif not node.shape is BoxShape3D:
+				node.disabled = false
+				first = null
+			else:
+				node.disabled = first!=null
+				if first==null:
+					first = node
+					start = x
+				if x==3 or not _shapes[Vector2i(x+1,z)].shape is BoxShape3D:
+					var width := float(x-start+1)
+					first.shape.size = Vector3(width,1,1)*Field.CHUNK
+					first.position.x = (start+width*.5)*Field.CHUNK-OFFSET
 
 
 func rebuild(updated: Dictionary, tiles: Dictionary) -> void:

@@ -15,6 +15,8 @@ var soil: Soil
 var ground: StaticBody3D
 var bodies := {}
 var regional = null
+var query_only := false
+var solver_only := false
 var _last := {}
 var _frame := 0
 signal changed(packet: Dictionary)
@@ -141,6 +143,10 @@ func _spawn(id: String, item: Dictionary) -> void:
 	bodies[id] = {"body":body,"release":item,"radius":size.length()*0.5,"quiet":0,
 		"terrain":0,"wall":0,"debris":0,"other":0,"strikes":0,"model":model,
 		"anchor":body.position,"stack":false}
+	if query_only:
+		body.freeze = true
+		body.contact_monitor = false
+		soil.item_poses[id] = at
 	body.body_entered.connect(_contact.bind(id))
 	body.body_shape_exited.connect(_lost_contact.bind(id))
 	add_child(body)
@@ -159,7 +165,7 @@ func _contact(other: Node, id: String) -> void:
 	var entry: Dictionary = bodies[id]
 	if other == ground:
 		entry.terrain += 1
-	elif other.has_meta("earth_item"):
+	elif other.has_meta("earth_item") or other.has_meta("earth_cube"):
 		entry.other += 1
 	elif other is Section or other.has_meta("earth_pile"):
 		entry.debris += 1
@@ -221,7 +227,10 @@ func apply_hit(contact: Dictionary, direction: Vector3, damage: int, mass := 0.0
 		# Hill owns extraction and its material ledger. A shot transfers
 		# momentum without creating any mining yield.
 		if mass > 0:
-			_push_round(contact.body,direction,mass,speed,contact.point)
+			if query_only:
+				regional.physics.hit(contact,direction,damage,mass,speed)
+			else:
+				_push_round(contact.body,direction,mass,speed,contact.point)
 		return
 	if contact.target != "item":
 		station.strike(id,damage)
@@ -253,6 +262,13 @@ func hit(from: Vector3, direction: Vector3, reach: float) -> String:
 		return ""
 	apply_hit(contact,direction,1)
 	return contact.id
+
+
+func project_body(id: String) -> void:
+	var body: RigidBody3D = bodies[id].body
+	var geo: Vector3 = soil.map.inverse(body.position)
+	var axes: Basis = soil.map.basis(geo.x,geo.z)
+	soil.item_poses[id] = Transform3D(axes.transposed()*body.basis,geo)
 
 
 func _physics_process(_delta: float) -> void:
@@ -299,9 +315,7 @@ func _physics_process(_delta: float) -> void:
 		if body.sleeping and entry.get("rest_at") == body.transform:
 			continue
 		entry["rest_at"] = body.transform if body.sleeping else null
-		var geo: Vector3 = soil.map.inverse(p)
-		var axes: Basis = soil.map.basis(geo.x,geo.z)
-		soil.item_poses[id] = Transform3D(axes.transposed()*body.basis,geo)
+		project_body(id)
 	if regional != null:
 		regional.step(points)
 	ground.focus_bodies(points,soil)
@@ -332,6 +346,6 @@ func snapshot() -> Dictionary:
 			"ground":entry.terrain,"wall":entry.wall,"debris":entry.debris,"other":entry.other,
 			"strikes":entry.strikes,"material":model.material,"parts":model.parts,"bonds":model.bonds,"grams":roundi(model.kg*1000)}
 		if regional != null:
-			rows[id]["owner"] = "A" if body.freeze else regional.role
+			rows[id]["owner"] = "A" if body.freeze and not query_only else regional.role
 			rows[id]["lease"] = regional.epochs.get(id,0)
 	return {"objects":rows,"fixtures":station.damage if station != null else {}}

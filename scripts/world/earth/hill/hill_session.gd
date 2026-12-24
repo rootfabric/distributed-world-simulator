@@ -148,6 +148,9 @@ func _sync() -> void:
 			if authoritative:
 				body.set_meta("earth_pile",true)
 				bodies[id] = body
+				if "query_only" in root and root.query_only:
+					body.freeze = true
+					body.contact_monitor = false
 				root.add_child(body)
 			else:
 				var view := body.get_child(-1) as MeshInstance3D

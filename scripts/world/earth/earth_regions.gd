@@ -32,12 +32,17 @@ var graph
 var folder := ""
 
 
-func setup_items(space) -> bool:
+func setup_items(space,physics = null) -> bool:
 	items = preload("res://scripts/runtime/networked_gameplay/m4/earth_regional_items.gd").new()
 	items.setup(self,space)
 	items.loose = preload("earth_cube_link.gd").new()
-	if not items.loose.open(items):
-		return false
+	if physics==null:
+		physics = preload("earth_building_link.gd").new()
+		if not physics.open():
+			return false
+	items.loose.open(items,physics)
+	items.physics = preload("earth_body_link.gd").new()
+	items.physics.setup(items,physics)
 	graph = preload("res://scripts/runtime/networked_gameplay/m4/earth_regional_graph.gd").new()
 	graph.setup(self,folder)
 	return true
@@ -250,6 +255,8 @@ func _dispatch(msg: Dictionary) -> void:
 				_apply(actor, msg.players[actor], false)
 			for car in msg.cars:
 				_accept_car(car, false)
+			if msg.has("parts"):
+				items.parts.project(items,msg.parts)
 			wire.send({"op":"ack", "serial":received})
 		"graph":
 			graph.accept(msg)
@@ -340,6 +347,8 @@ func after_tick(tick: int) -> void:
 		# At most one terrain page and the newest object projection per credit.
 		if role=="A" and items != null:
 			view["poses"] = items.poses()
+		if items!=null and not items.parts.bodies.is_empty():
+			view["parts"] = items.parts.poses()
 		view["contact_ack"] = contact_received
 		if not pages.is_empty():
 			view["terrain"] = pages.pop_front()

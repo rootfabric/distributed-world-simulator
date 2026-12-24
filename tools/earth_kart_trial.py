@@ -132,6 +132,12 @@ def exercise(game, call, command, status, capture, walk, look, pos, trace):
     game.wait(lambda: all(v["damage"]==2 and not v["driver"] for v in pair().values()),"disabled by rear wheel hit",8)
     time.sleep(.7)
     mark("destroyed")
+    if game.regional:
+        def two_wheels():
+            meter = command("a", "fps status")["details"]["server"]
+            return sum(side.get("items", {}).get("dynamic_fragments", 0)
+                       for side in (meter, meter.get("outside", {}))) == 2
+        game.wait(two_wheels, "two physical wheel groups", 6)
     for v in pair().values():
         assert not v["usable"] and not v["rider"] and v["wheels"]==2 and v["bodies"]==3 and v["builds"]==5
     for role in "ab":

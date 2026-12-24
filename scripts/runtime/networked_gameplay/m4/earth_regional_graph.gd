@@ -68,6 +68,7 @@ func restore(image: Dictionary) -> bool:
 			var row: Array = image.world.bodies[id]
 			var body: RigidBody3D = space.bodies[id].body
 			body.transform = row[0]
+			space.project_body(id)
 			body.linear_velocity = row[1]
 			body.angular_velocity = row[2]
 			body.sleeping = row[3]
@@ -332,7 +333,7 @@ func save(force: bool) -> bool:
 	var bodies := {}
 	for id in link.items.space.bodies:
 		var body: RigidBody3D = link.items.space.bodies[id].body
-		if not body.freeze:
+		if not link.items.remote.has(id):
 			bodies[id] = [body.transform,body.linear_velocity,body.angular_velocity,body.sleeping,link.items.epochs.get(id,0)]
 	var actors := {}
 	for actor in link.bindings:

@@ -4,7 +4,8 @@ const Channel = preload("earth_building_channel.gd")
 const Meter = preload("earth_frame_meter.gd")
 var soil := preload("earth_excavation.gd").new()
 var meter := Meter.new()
-var area := preload("earth_mvp_range.gd").new()
+const RangeArea = preload("earth_mvp_range.gd")
+var area: RangeArea
 var props := {}
 var listener := TCPServer.new()
 var wire := Channel.new()
@@ -22,8 +23,9 @@ func _boot() -> void:
 		quit(2)
 		return
 	_setup_world()
-	root.add_child(area)
-	area.setup_server(soil.map)
+	if area!=null:
+		root.add_child(area)
+		area.setup_server(soil.map)
 	var ready := FileAccess.open(OS.get_environment("DWS_BUILDING_READY"),FileAccess.WRITE)
 	if ready==null:
 		quit(2)

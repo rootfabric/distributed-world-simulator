@@ -6,6 +6,7 @@ const Space = preload("res://scripts/world/earth/earth_fabric_space.gd")
 const Ground = preload("res://scripts/world/earth/earth_terrain_collider.gd")
 const COUNTERS := ["terrain","wall","debris","other","strikes","quiet","anchor","stack"]
 var regions
+var physics
 var role: String
 var space: Space
 var epochs := {}
@@ -14,6 +15,7 @@ var received := 0
 var sent := 0
 var auth := preload("res://scripts/world/earth/earth_reset.gd").new()
 var fragments := preload("res://scripts/world/earth/earth_regional_fragments.gd").new()
+var parts := preload("res://scripts/world/earth/earth_vehicle_fragments.gd").new()
 var loose = preload("res://scripts/world/earth/earth_loose_bodies.gd").new()
 
 
@@ -35,6 +37,8 @@ func setup(link, existing) -> void:
 
 
 func close() -> void:
+	if physics!=null:
+		physics.close()
 	space.regional = null
 	regions = null
 
@@ -156,10 +160,11 @@ func _take(state: Dictionary) -> void:
 	for key in COUNTERS:
 		entry[key] = state[key]
 	body.transform = state.at
-	body.freeze = false
+	space.project_body(id)
+	body.freeze = physics!=null
 	body.collision_layer = 1
 	body.collision_mask = 1
-	body.contact_monitor = true
+	body.contact_monitor = physics==null
 	body.linear_velocity = state.velocity
 	body.angular_velocity = state.spin
 	body.sleeping = state.sleeping
@@ -167,6 +172,9 @@ func _take(state: Dictionary) -> void:
 
 
 func forward_hit(contact: Dictionary, direction: Vector3, damage: int, mass: float, speed: float) -> void:
+	if physics!=null and not remote.has(contact.id):
+		physics.hit(contact,direction,damage,mass,speed)
+		return
 	send("hit",{"contact":contact,"epoch":epochs[contact.id],"direction":direction,
 		"damage":damage,"mass":mass,"speed":speed})
 
@@ -191,6 +199,8 @@ func accept(msg: Dictionary) -> void:
 				send("hit",data)
 			elif epochs.get(id) == data.epoch and not remote.has(id):
 				space.apply_hit(data.contact,data.direction,data.damage,data.mass,data.speed)
+		"vehicle_parts":
+			parts.accept(self,data)
 		"fragments":
 			fragments.accept(self,data)
 		"loose","clear","batch":
@@ -235,9 +245,12 @@ func step(points: Array) -> void:
 	for id in space.bodies.keys():
 		if regions is Object and regions.graph!=null and (regions.graph.loan.get("item")==id or regions.graph.pending.get("id")==id):
 			continue
-		if not remote.has(id) and crosses(space.soil.item_poses[id].origin):
+		if not remote.has(id) and space.soil.item_poses.has(id) and crosses(space.soil.item_poses[id].origin):
 			_offer(id)
 	fragments.step(self,points)
+	if physics!=null:
+		parts.step(self,points)
+		physics.sync()
 	loose.step(self,points)
 
 

@@ -2,6 +2,7 @@ extends RefCounted
 ## Independent of the test cassette. No timeout or deletion of actual rubble.
 ## B forwards exports from its structural solver. Returns land in B's item
 ## world as free compounds, with no reattachment to the original building.
+var channel_name := "fragments"
 var generation := 0
 var bodies := {}
 var leases := {}
@@ -34,30 +35,8 @@ func accept(owner,data: Dictionary) -> void:
 	for row in data.rows:
 		if bodies.has(row.id) or leases.get(row.id,0) >= row.epoch:
 			continue
-		var body := RigidBody3D.new()
-		for spec in row.shapes:
-			var col := CollisionShape3D.new()
-			if spec[1] is Vector3:
-				var box := BoxShape3D.new()
-				box.size = spec[1]
-				col.shape = box
-			else:
-				var hull := ConvexPolygonShape3D.new()
-				hull.points = spec[1]
-				col.shape = hull
-			col.transform = spec[0]
-			body.add_child(col)
-		body.set_meta("earth_pile",true)
-		body.mass = row.kg
-		body.linear_damp = row.linear
-		body.angular_damp = row.angular
-		body.gravity_scale = 0
-		body.constant_force = Vector3.DOWN*9.81*body.mass
-		body.continuous_cd = true
-		body.transform = row.at
-		body.linear_velocity = row.velocity
-		body.angular_velocity = row.spin
-		body.sleeping = row.sleeping
+		var body := make_body(row)
+		body.freeze = owner.space.query_only
 		owner.space.add_child(body)
 		leases[row.id] = row.epoch
 		bodies[row.id] = {"state":row,"body":body,"asleep":body.sleeping}
@@ -76,6 +55,10 @@ func join(owner,peer: String) -> void:
 		publish(owner,bodies.values().map(_base),true,peer)
 
 
+func _crosses(owner,point: Vector3) -> bool:
+	return owner.crosses(point)
+
+
 func step(owner,points: Array) -> void:
 	if bodies.is_empty():
 		return
@@ -86,7 +69,7 @@ func step(owner,points: Array) -> void:
 	for id in bodies.keys():
 		var entry: Dictionary = bodies[id]
 		var body: RigidBody3D = entry.body
-		if owner.crosses(body.position):
+		if _crosses(owner,body.position):
 			var state: Dictionary = entry.state
 			state.epoch += 1
 			state.at = body.transform
@@ -104,7 +87,7 @@ func step(owner,points: Array) -> void:
 		elif not body.sleeping and now >= due:
 			moves.append([id,leases[id],body.transform])
 	if not rows.is_empty():
-		owner.send("fragments",{"generation":generation,"rows":rows})
+		owner.send(channel_name,{"generation":generation,"rows":rows})
 	if not moves.is_empty():
 		publish(owner,moves,false)
 		due = now+75
@@ -124,3 +107,35 @@ func publish(owner,rows: Array,reliable: bool,peer := "") -> void:
 		for target in host._peer_to_player:
 			if peer.is_empty() or peer == target:
 				host._send_on_channel(target,"EARTH_FRAGMENTS",{"generation":generation,"blob":blob},channel,delivery)
+
+
+static func add_shapes(body: RigidBody3D,shapes: Array) -> void:
+	for spec in shapes:
+		var col := CollisionShape3D.new()
+		if spec[1] is Vector3:
+			var box := BoxShape3D.new()
+			box.size = spec[1]
+			col.shape = box
+		else:
+			var hull := ConvexPolygonShape3D.new()
+			hull.points = spec[1]
+			col.shape = hull
+		col.transform = spec[0]
+		body.add_child(col)
+
+
+static func make_body(row: Dictionary) -> RigidBody3D:
+	var body := RigidBody3D.new()
+	add_shapes(body,row.shapes)
+	body.set_meta("earth_pile",true)
+	body.mass = row.kg
+	body.linear_damp = row.linear
+	body.angular_damp = row.angular
+	body.gravity_scale = 0
+	body.constant_force = Vector3.DOWN*9.81*body.mass
+	body.continuous_cd = true
+	body.transform = row.at
+	body.linear_velocity = row.velocity
+	body.angular_velocity = row.spin
+	body.sleeping = row.sleeping
+	return body

@@ -1,5 +1,5 @@
 extends RefCounted
-## M3 only accepts immutable projections from its own B worker. The channel is
+## M3 accepts projections from its own regional worker. The channel is
 ## polled, never awaited. Loss of the writer freezes the last good geometry.
 const Channel = preload("earth_building_channel.gd")
 var wire := Channel.new()
@@ -15,6 +15,7 @@ var resetting := {}
 var supports := {}
 var previews := {}
 signal fragments(rows: Array, reset: bool)
+signal dynamics(message: Dictionary)
 signal swing(event: Dictionary)
 signal reset_done(payload: Dictionary)
 signal lost
@@ -82,6 +83,8 @@ func process_frame(scene) -> void:
 				fragments.emit(message.rows,message.reset)
 			"swing":
 				swing.emit(message.event)
+			"pages","seen","loose","motion":
+				dynamics.emit(message)
 			"meter":
 				meter = message.data
 				sampled = Time.get_ticks_msec()

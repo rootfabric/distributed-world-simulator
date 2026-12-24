@@ -36,13 +36,13 @@ const BuildingLink = preload("earth_building_link.gd")
 var region: BuildingLink
 
 
-func setup(authority: bool) -> void:
+func setup(authority: bool,continuous_floor := false) -> void:
 	set_physics_process(authority)
 	if authority:
 		_ground = Ground.new()
 		add_child(_ground)
 		_ground.set_meta("ground",true)
-		_ground.setup()
+		_ground.setup(continuous_floor)
 	for index in SITES.size():
 		var plan := Plan.new(index)
 		plans.append(plan)

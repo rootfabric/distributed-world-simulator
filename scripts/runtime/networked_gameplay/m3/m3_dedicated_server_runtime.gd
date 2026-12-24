@@ -122,7 +122,7 @@ func _process(delta: float) -> void:
 		if _earth_meter.tick(Time.get_ticks_usec(),_fixed_ticks_simulated):
 			var exterior: Dictionary = _earth_meter.sample.duplicate()
 			exterior["items"] = earth_regions.items.stats()
-			exterior["active_bodies"] = int(Performance.get_monitor(Performance.PHYSICS_3D_ACTIVE_OBJECTS))
+			exterior["active_bodies"] = exterior.items.get("active",0)
 			for peer in _peer_to_player:
 				_send_earth_meter(peer,exterior)
 		return
@@ -132,7 +132,7 @@ func _process(delta: float) -> void:
 	sample["steps_hz"] = _earth_meter.sample.steps_hz
 	if earth_regions != null:
 		sample["items"] = earth_regions.items.stats()
-		sample["local_active"] = sample.active_bodies
+		sample["local_active"] = sample.items.get("active",0)
 	var link = _earth_houses.region
 	if link.ready and Time.get_ticks_msec()-link.sampled<2000 and not link.meter.is_empty():
 		sample["building_fps"] = link.meter.fps
@@ -391,7 +391,8 @@ func _send_objects(peer: String, packet: Dictionary) -> void:
 func _broadcast_objects(packet: Dictionary) -> void:
 	if earth_regions != null:
 		earth_regions.object_view(packet)
-	_earth_houses.region.command({"op":"supports","packet":packet})
+	if earth_regions==null:
+		_earth_houses.region.command({"op":"supports","packet":packet})
 	for peer in _peer_to_player:
 		_send_objects(peer, packet)
 
@@ -579,7 +580,7 @@ func setup(config: Dictionary) -> Dictionary:
 			earth_regions.Move.earth_floor = _earth_soil
 			if not earth_regions.setup_items(null):
 				stop()
-				return _failure("EARTH_CUBE_LINK_FAILED")
+				return _failure("EARTH_REGION_PHYSICS_LINK_FAILED")
 			_setup_earth_fleet()
 			earth_regions.kart = _kart_server
 			return result
@@ -621,11 +622,10 @@ func setup(config: Dictionary) -> Dictionary:
 				link.terrain(packet)
 			_earth_houses.enable_objects()
 			if earth_regions != null:
-				if not earth_regions.setup_items(_earth_houses.objects):
+				if not earth_regions.setup_items(_earth_houses.objects,link):
 					stop()
-					return _failure("EARTH_CUBE_LINK_FAILED")
+					return _failure("EARTH_REGION_PHYSICS_LINK_FAILED")
 				link.fragments.connect(earth_regions.items.export_fragments)
-				link.command({"op":"regional"})
 			if not _hill.setup(_earth_soil,_earth_houses.objects,path):
 				stop()
 				return _failure("EARTH_HILL_STORE_INVALID")

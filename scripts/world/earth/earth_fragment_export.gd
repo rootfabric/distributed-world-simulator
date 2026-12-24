@@ -1,14 +1,11 @@
 extends RefCounted
-## Run in buildings-B before compaction. Only detached rigid groups may leave.
+## Run in physics-B before compaction. Only detached rigid groups may leave.
 const Seam = preload("res://scripts/runtime/networked_gameplay/user1/user1_product_seam_gameplay_service.gd")
 const BATCH := 32
 var serial := 0
 
 
-func _export(body: RigidBody3D, tint: Color, rows: Array) -> bool:
-	var p := body.global_position
-	if Seam.range_distance(p.x,p.z) <= .12:
-		return false
+static func shapes_of(body: RigidBody3D) -> Array:
 	var shapes := []
 	for node in body.get_children():
 		if node is CollisionShape3D and not node.disabled:
@@ -17,7 +14,15 @@ func _export(body: RigidBody3D, tint: Color, rows: Array) -> bool:
 			elif node.shape is ConvexPolygonShape3D:
 				shapes.append([node.transform,node.shape.points])
 			else:
-				return false
+				return []
+	return shapes
+
+
+func _export(body: RigidBody3D, tint: Color, rows: Array) -> bool:
+	var p := body.global_position
+	if Seam.range_distance(p.x,p.z) <= .12:
+		return false
+	var shapes := shapes_of(body)
 	if shapes.is_empty():
 		return false
 	serial += 1

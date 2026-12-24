@@ -135,7 +135,7 @@ func _contact(buildings, shot: Dictionary, length: float) -> Dictionary:
 	if ground.is_finite():
 		best = start.distance_to(ground)
 		result = {"target":"soil","point":ground}
-	var contact: Dictionary = buildings.objects.trace_object(start,end) if buildings.objects!=null else {}
+	var contact: Dictionary = buildings.objects.trace_object(start,end) if buildings.objects!=null and not buildings.objects.solver_only else {}
 	if not contact.is_empty() and (result.is_empty() or start.distance_to(contact.point)<best):
 		best = start.distance_to(contact.point)
 		result = contact

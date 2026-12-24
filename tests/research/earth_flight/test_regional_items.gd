@@ -227,6 +227,8 @@ func _check_batches() -> void:
 	check(not ground._flat.disabled and ground._shapes[Vector2i(1,0)].disabled,"continuous floor across x=15.875")
 	ground.rebuild({key:tile},{key:tile})
 	check(ground._flat.disabled and not ground._shapes[Vector2i(1,0)].disabled,"keep excavations open")
+	var strip: CollisionShape3D = ground._shapes[Vector2i(-4,1)]
+	check(not strip.disabled and strip.shape.size.x==ground._flat.shape.size.x,"distant excavation leaves continuous support")
 	ground.rebuild({key:{}},{})
 	check(not ground._flat.disabled,"restore continuous floor")
 	ground.free()
