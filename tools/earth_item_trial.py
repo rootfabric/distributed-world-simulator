@@ -51,8 +51,10 @@ def exercise(game, command, capture, walk, look, trace, call):
     original = stations()
     walk("b", -3, 0)
     walk("b", -3, 18)
-    walk("b", 18, 18)
-    walk("b", 18, 86)
+    # The original x=18 route runs through trunks at z=57.39 and 113.97.
+    # Stay in the neighbouring clearing at the same observer distances.
+    walk("b", 16, 18)
+    walk("b", 16, 86)
     look("b", 0, .25)
     game.wait(lambda: meter()["region"] == "A", "observer on A")
     pass_station("baseline-chests")
@@ -89,13 +91,13 @@ def exercise(game, command, capture, walk, look, trace, call):
     assert blocks("B")["count"] == 192
     issue("drop")
     game.wait(lambda: blocks("B").get("count") == 384, "two persistent batches", 8)
-    walk("b", 18, 122)
+    walk("b", 16, 122)
     game.wait(lambda: blocks("B").get("shown") == 0, "beyond 100 m", 8)
     culled = meter()["loose"]
     assert culled["B"]["count"] == 384 and not culled["B"]["size"], culled
     game.wait(lambda: client("b")["cube_instances"] == 0, "far instance buffer cleared", 4)
     capture("b", "cassette-culled")
-    walk("b", 18, 32)
+    walk("b", 16, 32)
     game.wait(lambda: blocks("B").get("shown") == 384, "near detail restored", 8)
     capture("b", "cassette-accumulated")
     walk("a", 18, 14)
@@ -126,7 +128,7 @@ def exercise(game, command, capture, walk, look, trace, call):
     hotkey("3")
     game.wait(lambda: all(blocks(r).get("count") == 0 for r in "AB"), "clear")
     game.wait(lambda: all(client(r)["cube_instances"] == 0 for r in "ab"), "Alt+3 client clear")
-    walk("b", 18, 86)
+    walk("b", 16, 86)
     look("a", 0, .4)
     for _ in range(16):
         issue("drop")
