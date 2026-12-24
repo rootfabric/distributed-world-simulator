@@ -1,0 +1,13 @@
+Godot Engine v4.7.1.stable.double.custom_build.a13da4feb (2026-07-13 21:00:28 UTC) - https://godotengine.org
+
+split 0 us=9561 seam=0.14626 0.14625
+split 1 us=4337 seam=0.14626 0.14625
+split 2 us=4745 seam=0.14626 0.14625
+split 3 us=6787 seam=0.14626 0.14625
+wood J/kg=[23.8469610827787, 47.6939221655575, 99.0] cut m=1.49945235789697 stump/log kg=[43.214282455596, 84.8735429965974]
+trunk tilt cosine=0.12930470630771
+tree count=246103
+actors=1 active median/max=27/38 focus us median/p95=194/634 spawned=243
+actors=2 active median/max=41/73 focus us median/p95=317/1055 spawned=423
+actors=8 active median/max=168/240 focus us median/p95=1734/3979 spawned=1981
+TRUNK TRIAL PASS

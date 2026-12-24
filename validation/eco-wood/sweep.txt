@@ -1,0 +1,7 @@
+Godot Engine v4.7.1.stable.double.custom_build.a13da4feb (2026-07-13 21:00:28 UTC) - https://godotengine.org
+
+checked through species 0 seams=162 errors=0
+checked through species 1 seams=324 errors=0
+checked through species 2 seams=486 errors=0
+checked through species 3 seams=648 errors=0
+TIMBER_SWEEP 648 errors 0
