@@ -30,7 +30,8 @@ func focus(points: Array) -> void:
 	# Call before motion. Include moving logs until they leave the trial.
 	var sources := points.duplicate()
 	for log_body in falling.values():
-		sources.append(log_body.position)
+		if not log_body.freeze:
+			sources.append(log_body.position)
 	if sources == _last:
 		return
 	_last = sources
@@ -171,6 +172,7 @@ func _fall(cell: Vector2i, pose: Transform3D, wood: Timber, direction: Vector3) 
 	get_tree().create_timer(0.95, false, true).timeout.connect(pivot.queue_free)
 	log_body.angular_velocity = axis * 0.65
 	log_body.linear_velocity = push * (lever + log_body.center_of_mass.y) * 0.65
+	log_body.set_meta("push",push)
 	falling[cell] = log_body
 	get_tree().create_timer(LIFETIME, false, true).timeout.connect(_expire.bind(cell))
 

@@ -51,6 +51,7 @@ var item_poses := {}
 var item_status := {}
 var fixture_damage := {}
 var item_obstacles := []
+var timber_obstacles := []
 
 
 func update_item_obstacles(rows: Dictionary, poses: Dictionary) -> void:

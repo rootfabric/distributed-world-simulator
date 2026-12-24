@@ -1,0 +1,281 @@
+extends "res://tools/treegen/trunk_space.gd"
+## Authoritative Earth session. A resting log owns data, not a ticking body.
+const Sight = preload("earth_sight.gd")
+const Parts = Timber.Parts
+var logs := {}
+var notches := {}
+var colliders := {}
+var serials := {}
+var cooldown := {}
+var next_id := 0
+var changes := []
+var sawdust := 0.0
+var nearby := []
+var filename := ""
+signal storage_failed
+
+
+func open(folder: String) -> bool:
+	if DirAccess.make_dir_recursive_absolute(folder) != OK:
+		return false
+	filename = folder.path_join("earth-timber-v1.bin")
+	if not FileAccess.file_exists(filename):
+		return true
+	var file := FileAccess.open(filename, FileAccess.READ)
+	if not file:
+		return false
+	var state = file.get_var(false)
+	if not state is Dictionary or not state.has_all(["version","trees","logs","next","waste"]) or state.version != 1:
+		return false
+	logs = state.logs
+	next_id = state.next
+	sawdust = state.waste
+	for cell in state.trees:
+		var data: Dictionary = state.trees[cell]
+		var tree := tree_at(cell)
+		if tree.is_empty():
+			return false
+		var wood := Timber.new(tree)
+		if data.levels.size() != wood.graph.bonds.size():
+			return false
+		timber[cell] = wood
+		if data.has("notch"):
+			notches[cell] = data.notch
+		for i in data.levels.size():
+			if data.levels[i] >= 1:
+				wood.strike((i+1)*wood.step,1e8)
+			else:
+				wood.graph.bonds[i].damage = data.levels[i]
+		if data.has("body"):
+			_fall(cell,tree.pose,wood,data.direction)
+			falling[cell].transform = data.body
+			falling[cell].freeze = true
+	return true
+
+
+func save() -> void:
+	if filename.is_empty():
+		return
+	var trees := {}
+	for cell in timber:
+		var data := tree_packet(cell)
+		if falling.has(cell):
+			data.body = falling[cell].transform
+			data.direction = falling[cell].get_meta("push")
+		trees[cell] = data
+	var file := FileAccess.open(filename + ".tmp",FileAccess.WRITE)
+	if file == null:
+		storage_failed.emit()
+		return
+	file.store_var({"version":1,"trees":trees,"logs":logs,"next":next_id,"waste":sawdust},false)
+	file.flush()
+	var status := file.get_error()
+	file.close()
+	if status != OK or DirAccess.rename_absolute(filename + ".tmp",filename) != OK:
+		storage_failed.emit()
+
+
+func update_players(points: Array) -> void:
+	nearby = points
+	for cell in falling:
+		var body: RigidBody3D = falling[cell]
+		var awake := _near(body.position, LEAVE)
+		body.freeze = not awake
+		body.collision_layer = 1 if awake else 0
+		body.collision_mask = body.collision_layer
+	# A distant log must not keep its own neighbourhood awake.
+	focus(points)
+	for id in logs:
+		var entry: Dictionary = logs[id]
+		if _near(entry.at.origin, LEAVE if colliders.has(id) else ENTER):
+			if not colliders.has(id):
+				_activate(id)
+		elif colliders.has(id):
+			_disable(id)
+
+
+func _near(p: Vector3, limit: float) -> bool:
+	for point: Vector3 in nearby:
+		if point.distance_squared_to(p) <= limit * limit:
+			return true
+	return false
+
+
+func _activate(id: int) -> void:
+	var row: Dictionary = logs[id]
+	var body := StaticBody3D.new()
+	body.transform = row.at
+	body.physics_material_override = Materials.surface("wood")
+	body.set_meta("timber_id", id)
+	var shape := CollisionShape3D.new()
+	var cylinder := CylinderShape3D.new()
+	cylinder.height = row.length
+	cylinder.radius = row.radius
+	if row.board:
+		var box := BoxShape3D.new()
+		box.size = Vector3(row.radius*2.5,row.length,row.radius*PI/2.5)
+		shape.shape = box
+	else:
+		shape.shape = cylinder
+	body.add_child(shape)
+	add_child(body)
+	colliders[id] = body
+
+
+func _disable(id: int) -> void:
+	colliders[id].free()
+	colliders.erase(id)
+
+
+func _expire(cell: Vector2i) -> void:
+	if not falling.has(cell):
+		return
+	var body: RigidBody3D = falling[cell]
+	if body.freeze or (not body.sleeping and body.linear_velocity.length() > 0.15):
+		get_tree().create_timer(0.5, false, true).timeout.connect(_expire.bind(cell))
+		return
+	var tree := tree_at(cell)
+	var wood: Timber = timber[cell]
+	var length := Timber.length_m(tree.pose) - wood.cut
+	var species := "oak" if tree.group == Grove.OAK else "pine"
+	var id := _add(body.transform, length, wood.detached_kg, species)
+	logs[id].source = cell
+	changes.pop_back()
+	changes.append(packet(id))
+	super._expire(cell)
+	save()
+
+
+static func key(cell: Vector2i) -> String:
+	return "tree/%d/%d" % [cell.x,cell.y]
+
+
+func _add(at: Transform3D, length: float, kg: float, species: String, board := false) -> int:
+	next_id += 1
+	var radius := sqrt(kg / (PI * length * float(Parts.STOCK[species][0])))
+	logs[next_id] = {"at":at,"length":length,"kg":kg,"species":species,"radius":radius,"board":board}
+	if _near(at.origin, ENTER):
+		_activate(next_id)
+	changes.append(packet(next_id))
+	return next_id
+
+
+static func pose_data(at: Transform3D) -> Array:
+	var q := at.basis.get_rotation_quaternion()
+	return [at.origin.x,at.origin.y,at.origin.z,q.x,q.y,q.z,q.w]
+
+
+func packet(id: int) -> Dictionary:
+	var row: Dictionary = logs[id]
+	var data := {"id":str(id),"at":pose_data(row.at),"length":row.length,"radius":row.radius,
+		"board":row.board,"kg":row.kg}
+	if row.has("source"):
+		data["source"] = [row.source.x,row.source.y]
+		data["cut"] = timber[row.source].cut
+	return data
+
+
+func tree_packet(cell: Vector2i) -> Dictionary:
+	var wood: Timber = timber[cell]
+	var levels := []
+	for edge in wood.graph.bonds:
+		levels.append(edge.damage)
+	var data := {"id":key(cell),"cell":[cell.x,cell.y],"cut":wood.cut,"levels":levels}
+	if notches.has(cell):
+		data["notch"] = notches[cell]
+	if falling.has(cell):
+		data["at"] = pose_data(falling[cell].transform)
+	return data
+
+
+func snapshot() -> Array:
+	var frames := []
+	for cell in timber:
+		frames.append(tree_packet(cell))
+	for id in logs:
+		frames.append(packet(id))
+	return frames
+
+
+func act(actor: String, row: Dictionary, pitch: float, serial: int, sight: Array, soil, saw: bool) -> String:
+	var now := Time.get_ticks_msec()
+	var session: String = row.transport_session_id
+	if serial <= serials.get(session,0) or now - cooldown.get(actor,-1000) < 530:
+		return ""
+	serials[session] = serial
+	cooldown[actor] = now
+	var cast := Sight.cast(row,pitch,sight,soil,REACH)
+	var end: Vector3 = cast.eye + cast.ray * cast.limit
+	var hit := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(cast.eye,end))
+	if hit.is_empty():
+		return "Подойдите к стволу"
+	if soil != null and soil.trace(cast.eye,cast.ray,cast.eye.distance_to(hit.position)).is_finite():
+		return "Цель закрыта грунтом"
+	if hit.collider.has_meta("timber_id"):
+		return process_log(hit.collider.get_meta("timber_id"),hit.collider.to_local(hit.position).y,saw)
+	if saw or not hit.collider.has_meta("cell"):
+		return "Для распила нужно бревно"
+	var target := strike(cast.eye,cast.ray)
+	if target.is_empty():
+		return ""
+	var pose: Transform3D = tree_at(target.cell).pose
+	var face: Vector3 = pose.basis.inverse() * (-cast.ray)
+	face.y = 0
+	face = face.normalized()
+	notches[target.cell] = [target.state.height,face.x,face.z,target.state.damage]
+	changes.append(tree_packet(target.cell))
+	save()
+	return "%s   %.2f м   %.0f Дж/кг" % [target.state.stage,target.state.height,target.state.work]
+
+
+func process_log(id: int, offset: float, saw: bool) -> String:
+	if not logs.has(id) or logs[id].board:
+		return "Готовые доски"
+	var row: Dictionary = logs[id]
+	var length: float = row.length
+	if length < 0.52:
+		return "Слишком короткое бревно"
+	var mark := length * 0.5 if saw else clampf(length * 0.5 + offset,0.25,length-0.26)
+	var area: float = row.kg / (length * Parts.STOCK[row.species][0])
+	var blank := Parts.part(id,id,row.species,length,area)
+	var pieces := Parts.cut(blank,mark)
+	if pieces.size() != 3:
+		return ""
+	var at: Transform3D = row.at
+	_disable(id)
+	logs.erase(id)
+	changes.append({"gone":str(id)})
+	sawdust += pieces[2].mass
+	var shift := -length * 0.5
+	for i in 2:
+		var piece: Dictionary = pieces[i]
+		var center := at.translated_local(Vector3.UP * (shift + piece.length * 0.5))
+		if saw:
+			# Four boards per blank, preserving total volume after the kerf.
+			var r := sqrt(area / (4.0 * PI))
+			for j in 4:
+				var delta := Vector3((j % 2 - 0.5) * 2.55*r,0,(floori(j/2.0)-0.5)*1.32*r)
+				_add(center.translated_local(delta),piece.length,piece.mass/4.0,row.species,true)
+		else:
+			_add(center,piece.length,piece.mass,row.species)
+		shift += piece.length + Parts.KERF
+	save()
+	return ("8 досок" if saw else "Брёвна") + "   %.2f + %.2f кг" % [pieces[0].mass,pieces[1].mass]
+
+
+# The movement service operates in terrain chart coordinates. Use short
+# spans so a diagonal log does not block its entire bounding rectangle.
+func obstacles(chart) -> Array:
+	var result := []
+	for body in active.values():
+		var shape: CylinderShape3D = body.get_child(0).shape
+		var half := Vector3(shape.radius+0.25,shape.height*0.5,shape.radius+0.25)
+		result.append(AABB(chart.inverse(body.position)-half,half*2))
+	for id in colliders:
+		var row: Dictionary = logs[id]
+		var count := ceili(row.length / 0.5)
+		var half: Vector3 = Vector3.ONE * (row.radius + 0.25)
+		for i in count:
+			var p: Vector3 = row.at * (Vector3.UP * row.length * ((i+0.5)/count-0.5))
+			result.append(AABB(chart.inverse(p)-half,half*2))
+	return result

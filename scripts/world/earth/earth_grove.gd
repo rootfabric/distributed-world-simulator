@@ -413,9 +413,20 @@ func _remove(key: Vector3i) -> void:
 	_patches.erase(key)
 
 
+var removed_trees := {}
+
+
+func hide_tree(at: Vector3) -> void:
+	removed_trees[at] = true
+	var tile := Soil.Field.tile_of(at)
+	for entry in _roots.get(tile, []):
+		if entry.pose.origin == at:
+			_update_root(tile, entry)
+
+
 func _update_root(tile: Vector3i, entry: Dictionary) -> void:
 	var pose: Transform3D = entry.pose
-	entry.hidden = _soil.field.cuts.has(tile) and _soil.distance(pose.origin) > 0.02
+	entry.hidden = removed_trees.has(pose.origin) or (_soil.field.cuts.has(tile) and _soil.distance(pose.origin) > 0.02)
 	if entry.hidden:
 		pose.basis = Basis(Vector3.ZERO, Vector3.ZERO, Vector3.ZERO)
 	entry.batch.set_instance_transform(entry.index, pose)

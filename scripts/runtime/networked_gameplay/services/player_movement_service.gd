@@ -322,6 +322,8 @@ static func slide_walls(before: Vector3, pos: Vector3) -> Vector3:
 static func slide_items(before: Vector3, pos: Vector3) -> Vector3:
 	if earth_floor != null and "item_obstacles" in earth_floor:
 		pos = _slide_boxes(before,pos,earth_floor.item_obstacles)
+	if earth_floor != null and "timber_obstacles" in earth_floor:
+		pos = _slide_boxes(before,pos,earth_floor.timber_obstacles)
 	return pos
 
 
