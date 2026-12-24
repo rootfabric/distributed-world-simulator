@@ -352,6 +352,8 @@ func _input(event: InputEvent) -> void:
 			return
 		if event is InputEventKey and event.pressed and not event.echo and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and not _on_moon():
 			var actions := {KEY_H:"gather",KEY_U:"wall"}
+			if (event.keycode == KEY_E or event.physical_keycode == KEY_E) and _resolve_i2s_focus_target() == null:
+				actions[KEY_E] = "gather"
 			if _axe:
 				actions[KEY_N] = "saw"
 			var action: String = actions.get(event.physical_keycode,actions.get(event.keycode,""))

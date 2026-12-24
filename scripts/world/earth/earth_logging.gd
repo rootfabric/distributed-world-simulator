@@ -109,13 +109,25 @@ func update_players(points: Array) -> void:
 			body.sleeping = false
 	# A distant log must not keep its own neighbourhood awake.
 	focus(points)
+	var persist := false
 	for id in logs:
 		var entry: Dictionary = logs[id]
+		var body = colliders.get(id)
+		if body is RigidBody3D:
+			if entry.at != body.transform:
+				entry.at = body.transform
+				changes.append(packet(id))
+				body.set_meta("dirty",true)
+			if body.has_meta("dirty") and (body.sleeping or not _near(entry.at.origin,LEAVE)):
+				persist = true
+				body.remove_meta("dirty")
 		if _near(entry.at.origin, LEAVE if colliders.has(id) else ENTER):
 			if not colliders.has(id):
 				_activate(id)
 		elif colliders.has(id):
 			_disable(id)
+	if persist:
+		save()
 
 
 func _near(p: Vector3, limit: float) -> bool:
@@ -127,7 +139,18 @@ func _near(p: Vector3, limit: float) -> bool:
 
 func _activate(id: int) -> void:
 	var row: Dictionary = logs[id]
-	var body := StaticBody3D.new()
+	var body: PhysicsBody3D
+	if row.get("wall",false) or row.has("source"):
+		body = StaticBody3D.new()
+	else:
+		var piece := RigidBody3D.new()
+		var geo := builder._map.inverse(row.at.origin)
+		piece.mass = row.kg
+		piece.gravity_scale = 0
+		piece.constant_force = -builder._map.basis(geo.x,geo.z).y * 9.81 * piece.mass
+		piece.angular_damp = 3.0
+		piece.continuous_cd = true
+		body = piece
 	body.transform = row.at
 	body.physics_material_override = Materials.surface("wood")
 	body.set_meta("timber_id", id)
@@ -165,10 +188,7 @@ func _expire(cell: Vector2i) -> void:
 	var wood: Timber = timber[cell]
 	var length := Timber.length_m(tree.pose) - wood.cut
 	var species := "oak" if tree.group == Grove.OAK else "pine"
-	var id := _add(body.transform, length, wood.detached_kg, species)
-	logs[id].source = cell
-	changes.pop_back()
-	changes.append(packet(id))
+	_add(body.transform, length, wood.detached_kg, species,false,tree.group,cell)
 	super._expire(cell)
 	save()
 
@@ -177,10 +197,14 @@ static func key(cell: Vector2i) -> String:
 	return "tree/%d/%d" % [cell.x,cell.y]
 
 
-func _add(at: Transform3D, length: float, kg: float, species: String, board := false) -> int:
+func _add(at: Transform3D, length: float, kg: float, species: String, board := false, bark := -1, source = null) -> int:
 	next_id += 1
 	var radius := sqrt(kg / (PI * length * float(Parts.STOCK[species][0])))
 	logs[next_id] = {"at":at,"length":length,"kg":kg,"species":species,"radius":radius,"board":board}
+	if source != null:
+		logs[next_id].source = source
+	if bark >= 0:
+		logs[next_id].bark = bark
 	if _near(at.origin, ENTER):
 		_activate(next_id)
 	changes.append(packet(next_id))
@@ -198,6 +222,8 @@ func packet(id: int) -> Dictionary:
 		"board":row.board,"kg":row.kg}
 	if row.get("wall",false):
 		data["wall"] = true
+	else:
+		data["bark"] = row.get("bark",Grove.OAK if row.species == "oak" else Grove.PINE)
 	if row.has("source"):
 		data["source"] = [row.source.x,row.source.y]
 		data["cut"] = timber[row.source].cut
@@ -344,7 +370,10 @@ func process_log(id: int, offset: float, saw: bool) -> String:
 	var pieces := Parts.cut(blank,mark)
 	if pieces.size() != 3:
 		return ""
-	var at: Transform3D = row.at
+	var at: Transform3D = colliders[id].transform
+	var bark: int = packet(id).bark
+	if row.has("source") and not row.has("bark"):
+		bark = tree_at(row.source).group
 	_disable(id)
 	logs.erase(id)
 	changes.append({"gone":str(id)})
@@ -358,9 +387,9 @@ func process_log(id: int, offset: float, saw: bool) -> String:
 			var r := sqrt(area / (4.0 * PI))
 			for j in 4:
 				var delta := Vector3((j % 2 - 0.5) * 2.55*r,0,(floori(j/2.0)-0.5)*1.32*r)
-				_add(center.translated_local(delta),piece.length,piece.mass/4.0,row.species,true)
+				_add(center.translated_local(delta),piece.length,piece.mass/4.0,row.species,true,bark)
 		else:
-			_add(center,piece.length,piece.mass,row.species)
+			_add(center,piece.length,piece.mass,row.species,false,bark)
 		shift += piece.length + Parts.KERF
 	save()
 	return ("8 досок" if saw else "Брёвна") + "   %.2f + %.2f кг" % [pieces[0].mass,pieces[1].mass]

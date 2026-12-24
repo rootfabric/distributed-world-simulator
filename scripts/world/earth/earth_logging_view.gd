@@ -41,6 +41,9 @@ func receive(grove: Space.Grove, data: Dictionary) -> void:
 			pieces[id].transform = pose(data.at) * pieces[id].get_meta("offset")
 			pieces[id].set_meta("center",pose(data.at).origin)
 			return
+		if pieces.has(id):
+			pieces[id].transform = pose(data.at)
+			return
 		var piece := part(id)
 		if data.get("wall",false):
 			piece.transform = pose(data.at)
@@ -54,19 +57,15 @@ func receive(grove: Space.Grove, data: Dictionary) -> void:
 				plank.material_override = finish
 				piece.add_child(plank)
 			return
-		var mat := StandardMaterial3D.new()
-		mat.albedo_color = Color("daa367") if data.board else Color("805333")
 		if data.board:
+			var mat := StandardMaterial3D.new()
+			mat.albedo_color = Color("daa367")
+			piece.material_override = mat
 			var box := BoxMesh.new()
 			box.size = Vector3(data.radius * 2.5,data.length,data.radius * PI / 2.5)
 			piece.mesh = box
 		else:
-			var cylinder := CylinderMesh.new()
-			cylinder.height = data.length
-			cylinder.top_radius = data.radius
-			cylinder.bottom_radius = data.radius
-			piece.mesh = cylinder
-		piece.material_override = mat
+			piece.mesh = log_mesh(data)
 		piece.transform = pose(data.at)
 		return
 	var root_id := id + "/root"
@@ -137,3 +136,36 @@ func wedge(source: ArrayMesh, y: float, face: Vector3, amount: float) -> ArrayMe
 		result.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,data)
 		result.surface_set_material(surface,source.surface_get_material(surface))
 	return result
+
+
+func log_mesh(data: Dictionary) -> ArrayMesh:
+	var cylinder := CylinderMesh.new()
+	cylinder.height = data.length
+	cylinder.top_radius = data.radius
+	cylinder.bottom_radius = data.radius
+	cylinder.radial_segments = 24
+	cylinder.cap_top = false
+	cylinder.cap_bottom = false
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,cylinder.get_mesh_arrays())
+	var template: ArrayMesh = Space.Grove.TEMPLATES[int(data.bark)]
+	var bark: StandardMaterial3D = template.surface_get_material(0).duplicate()
+	bark.vertex_color_use_as_albedo = false
+	bark.uv1_scale = Vector3(1,data.length / (TAU * data.radius),1)
+	mesh.surface_set_material(0,bark)
+	var ends := SurfaceTool.new()
+	ends.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var grain := ShaderMaterial.new()
+	grain.shader = preload("res://tools/treegen/trunk_end.gdshader")
+	ends.set_material(grain)
+	for side in [-1,1]:
+		var center: Vector3 = Vector3.UP * (side * data.length * 0.5)
+		for i in cylinder.radial_segments:
+			ends.set_normal(Vector3.UP * side)
+			ends.set_uv(Vector2.ZERO)
+			ends.add_vertex(center)
+			for j in [i,i+1]:
+				var dir := Vector2.from_angle(TAU * j / cylinder.radial_segments)
+				ends.set_uv(dir * 0.035)
+				ends.add_vertex(center + Vector3(dir.x,0,dir.y) * data.radius)
+	return ends.commit(mesh)

@@ -73,12 +73,25 @@ func _run() -> void:
 	assert(server.colliders.is_empty() and server.logs.size()==1)
 	server.update_players([home])
 	assert(server.colliders.size()==1)
+	server.colliders[1].transform = Transform3D(Basis(Vector3.RIGHT,PI/2),origin+Vector3(5,2,-2))
+	server.logs[1].bark = Grove.BIRCH
 	print(server.process_log(1,0,false))
 	assert(server.logs.size()==2 and not server.logs.has(1))
 	print(server.process_log(2,0,true))
 	assert(server.logs.size()==9 and not server.logs.has(2))
 	server.process_log(2,0,true)
 	assert(server.logs.size()==9)
+	for i in 300:
+		await physics_frame
+		if i % 4 == 0:
+			server.update_players([home])
+	for id in server.logs:
+		assert(server.colliders[id] is RigidBody3D)
+		var height: float = server.logs[id].at.origin.y - origin.y
+		print(id," height ",height," sleeping ",server.colliders[id].sleeping)
+		assert(height > 0 and height < 0.5)
+	server.update_players([])
+	assert(server.colliders.is_empty())
 	var mass := server.sawdust
 	for piece in server.logs.values():
 		mass += piece.kg
@@ -86,6 +99,9 @@ func _run() -> void:
 	for change in server.changes:
 		client.receive(grove,JSON.parse_string(JSON.stringify(change)))
 	assert(client.pieces.size()==10)
+	var log_mesh: ArrayMesh = client.pieces["3"].mesh
+	assert(log_mesh.get_surface_count()==2)
+	assert(log_mesh.surface_get_material(0).albedo_texture == Grove.TEMPLATES[Grove.BIRCH].surface_get_material(0).albedo_texture)
 	var restored := Logging.new()
 	root.add_child(restored)
 	assert(restored.open(folder))

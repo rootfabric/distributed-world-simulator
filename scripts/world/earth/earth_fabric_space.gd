@@ -276,6 +276,9 @@ func _physics_process(_delta: float) -> void:
 		var axes: Basis = soil.map.basis(geo.x,geo.z)
 		soil.item_poses[id] = Transform3D(axes.transposed()*body.basis,geo)
 	if logging != null:
+		for piece in logging.colliders.values():
+			if piece is RigidBody3D:
+				points.append(piece.position)
 		for log_body in logging.falling.values():
 			if not log_body.freeze:
 				points.append(log_body.position)
