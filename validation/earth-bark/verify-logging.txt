@@ -1,0 +1,18 @@
+Godot Engine v4.7.1.stable.double.custom_build.a13da4feb (2026-07-13 21:00:28 UTC) - https://godotengine.org
+
+Излом волокон   1.50 м   95 Дж/кг
+Разрыв   1.50 м   99 Дж/кг
+Брёвна   42.44 + 42.31 кг
+8 досок   21.22 + 21.09 кг
+3 height 0.0903205019053 sleeping true
+4 height 0.02304772380125 sleeping true
+5 height 0.02304773034171 sleeping true
+6 height 0.07034945010989 sleeping true
+7 height 0.0703494567113 sleeping true
+8 height 0.02304774396697 sleeping true
+9 height 0.02304775050735 sleeping true
+10 height 0.07034949946834 sleeping true
+11 height 0.07034950606988 sleeping true
+Стенка   −40 л   Осталось 55.22 л
+LUMBER PASS litres=95.2214911290257 remainder=55.2214911290257
+EARTH LOGGING PASS kg=84.8735429965974 accounted=84.8735429965975
