@@ -3,7 +3,7 @@ extends Node3D
 ## echo. A passenger elsewhere on the network uses a separate delayed timeline.
 const Rig = preload("earth_kart.gd")
 const BUFFER_MS := 100
-const NOTES := {"owner":"Управляет другой игрок","taken":"Кресло занято","hands":"Освободите руки",
+const NOTES := {"owner":"Управляет другой игрок","taken":"Кресло занято","hands":"Освободите руки — выберите пустой слот",
 	"blocked":"Нет места для выхода","unavailable":"Багги недоступен",
 	"far":"Подойдите к багги","stale":"Управление уже передано"}
 var pool
