@@ -6,6 +6,7 @@ const BLUE := Color(0.12,0.65,1.0,0.17)
 const GOLD := Color(1.0,0.62,0.14,0.17)
 const RADIUS := 64.0
 var allowed: Callable
+var append_gameplay: Callable
 var lunar := false
 var server_label: Label
 var zones: Node3D
@@ -179,6 +180,12 @@ func _draw_near(center: Vector3) -> void:
 		for item in terrain.item_obstacles:
 			if bounds.intersects(item):
 				boxes.append(item)
+	if not lunar and terrain:
+		for timber: AABB in terrain.timber_obstacles:
+			if bounds.intersects(timber):
+				boxes.append(timber)
+	if append_gameplay.is_valid():
+		append_gameplay.call(points,bounds,boxes)
 	for box in boxes:
 		for i in 8:
 			for bit in [1,2,4]:

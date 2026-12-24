@@ -73,32 +73,34 @@ def run(game):
         time.sleep(.55)
 
     action = "spawn"
-    hands = {"a": "", "b": ""}
+    hands = {"a": "shovel", "b": "shovel"}
     owners = dict(lamp="", shovel="", crate="")
     ids = {kind: "item/grip/" + kind + "/1" for kind in owners}
     for role in "ab":
         game.start(role)
         game.wait(lambda: player(role).get("connected"), role + " joined", 130)
     game.wait(same_view, "initial scene", 40)
+    act("inventory.hotbar.select 4", "", "b")
     look("a", 0)
     print(pack(), flush=True)
     assert len(pack()["player"]) == 32 and len(pack()["hotbar"]) == 10
     for kind in owners:
         owners[kind] = "a"
-        act("character.grip pickup " + kind, kind)
+        act("character.grip pickup " + ids[kind], kind)
     command("a", "inventory.toggle")
     assert pack()["visible"]
-    act("inventory.pack move hotbar 3 player 11", "")
-    act("inventory.pack move hotbar 1 hotbar 2", "")
+    act("inventory.pack move hotbar 6 player 11", "")
+    act("inventory.pack move hotbar 4 hotbar 5", "")
     act("inventory.pack move player 11 hotbar 10", "")
-    assert pack()["hotbar"] == [ids["shovel"], ids["lamp"]] + [""] * 5 + ["item/player/a/axe", "item/player/a/p5-mining-tool", ids["crate"]]
+    assert pack()["hotbar"] == ["item/player/a/shovel", "item/player/a/axe", "item/player/a/p5-mining-tool",
+                                ids["shovel"], ids["lamp"]] + [""] * 4 + [ids["crate"]]
     act("inventory.hotbar.select 10", "crate")
     call("a", "screenshot.capture", filename="pack.png")
     owners["lamp"] = ""
-    act("inventory.pack drop hotbar 2", "crate")
+    act("inventory.pack drop hotbar 5", "crate")
     command("a", "inventory.toggle")
     assert not pack()["visible"]
-    act("inventory.hotbar.select 1", "shovel")
+    act("inventory.hotbar.select 4", "shovel")
     for _ in range(8):
         p = player("b")["position"]
         dx, dz = -3 - p["x"], -p["z"]
@@ -115,7 +117,7 @@ def run(game):
     hands["b"] = "shovel"
     owners["shovel"] = "b"
     act("character.grip give b", "")
-    assert pack("b")["hotbar"][0] == ids["shovel"]
+    assert pack("b")["hotbar"][3] == ids["shovel"]
     act("inventory.hotbar.select 10", "crate")
     call("a", "screenshot.capture", filename="crate.png")
     owners["shovel"] = ""
@@ -126,8 +128,8 @@ def run(game):
     command("a", "tool.mining.equip")
     game.wait(lambda: all(grip(r)["revision"] == before + 1 for r in "ab"), "P5 equip replicated")
     command("a", "inventory.toggle")
-    act("inventory.pack drop hotbar 9", "")
-    assert not pack()["hotbar"][8] and grip("b")["revision"] == before + 2
+    act("inventory.pack drop hotbar 3", "")
+    assert not pack()["hotbar"][2] and grip("b")["revision"] == before + 2
     game.check()
     evidence["passed"] = True
     trace.write_text(json.dumps(evidence, indent=2))

@@ -43,6 +43,27 @@ var _spatial_link = null
 var _earth_houses = null
 const Logging = preload("res://scripts/world/earth/earth_logging.gd")
 var _logging: Logging
+var _timber_sent := {}
+
+# The client has no native trunk bodies. Send the same chart boxes used
+# for movement, including removals and a fresh baseline for each session.
+func _publish_timber() -> void:
+	for peer in _timber_sent.keys():
+		if not _peer_to_player.has(peer):
+			_timber_sent.erase(peer)
+	for peer in _peer_to_player:
+		var pos: Dictionary = _service.get_player(_peer_to_player[peer]).get("position", {})
+		if pos.is_empty():
+			continue
+		var wire := []
+		for box: AABB in _earth_soil.timber_obstacles:
+			var center := box.get_center()
+			if absf(center.x-pos.x) <= 72 and absf(center.z-pos.z) <= 72:
+				wire.append([box.position.x,box.position.y,box.position.z,box.size.x,box.size.y,box.size.z])
+		var state := [_peer_to_session.get(peer),wire]
+		if state != _timber_sent.get(peer,[]) and _send(peer,"EARTH_SWING",{"timber_boxes":wire}):
+			_timber_sent[peer] = state
+
 
 var _workshop = null
 var _earth_soil = null
@@ -758,7 +779,12 @@ func _run_fixed_tick(server_tick: int) -> void:
 		_range_interest()
 	if server_tick % 4 == 0 and _earth_houses != null:
 		if _logging != null:
-			_logging.update_players(_hill_players())
+			var contacts := _hill_players()
+			if _kart_server != null:
+				for car in (_kart_server.cars if "cars" in _kart_server else [_kart_server]):
+					var q: Dictionary = car.rig.state
+					contacts.append(_earth_soil.map.point(q.x,0,q.z))
+			_logging.update_players(contacts)
 			_earth_soil.timber_obstacles = _logging.obstacles(_earth_soil.map)
 			for cell in _logging.falling:
 				if not _logging.falling[cell].freeze:
@@ -767,6 +793,7 @@ func _run_fixed_tick(server_tick: int) -> void:
 				for other in _peer_to_player:
 					_send(other,"EARTH_SWING",{"wood":change})
 			_logging.changes.clear()
+		_publish_timber()
 		_hill_broadcast(_hill.motion())
 		_hill_broadcast(_moon_hill.motion())
 	if _kart_server!=null:

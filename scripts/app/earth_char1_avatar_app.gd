@@ -1869,7 +1869,7 @@ func _command_grip(args: Array[String]) -> Dictionary:
 			var requested := args[1] if args.size() > 1 else ""
 			payload.item_id = ""
 			for id in _carry_items:
-				if id == requested or Grips.kind(_carry_items[id]) == requested:
+				if id == requested or (_carry_items[id].location.kind == "WORLD" and Grips.kind(_carry_items[id]) == requested):
 					payload.item_id = id
 					break
 			if payload.item_id.is_empty():
@@ -2194,9 +2194,29 @@ func _command_admin_view(args: Array[String], layer: String) -> Dictionary:
 	if not is_instance_valid(_admin_view):
 		_admin_view = AdminView.new()
 		_admin_view.allowed = _can_view_world
+		_admin_view.append_gameplay = _append_gameplay_shapes
 		if _moon_view != null:
 			_admin_view.moon_mesh = _moon_view.mesh
 		_admin_view.lunar = _seeing_moon()
 		var frame = _moon_view if _admin_view.lunar else _range
 		frame.add_child(_admin_view)
 	return _admin_view.command(args,layer)
+
+
+func _append_gameplay_shapes(points: PackedVector3Array, bounds: AABB, boxes: Array[AABB]) -> void:
+	const Motion = preload("res://scripts/runtime/networked_gameplay/services/player_movement_service.gd")
+	if not _admin_view.lunar and _kart_view != null:
+		_kart_view.append_debug(points,bounds)
+	var players := _m3_remote_presenters.values()
+	if _on_moon() == _admin_view.lunar:
+		players.append(char1_avatar_presentation)
+	for body in players:
+		if not is_instance_valid(body) or not body.is_inside_tree():
+			continue
+		if body != char1_avatar_presentation and MoonSite.contains(body._presented_planar_position.x) != _admin_view.lunar:
+			continue
+		var feet: Vector3 = _admin_view.to_local(body.global_position)
+		var radius := Motion.BODY_RADIUS_M
+		var box := AABB(feet-Vector3(radius,0,radius),Vector3(radius*2,Motion.HEAD_M,radius*2))
+		if bounds.intersects(box):
+			boxes.append(box)

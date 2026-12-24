@@ -1,0 +1,30 @@
+extends SceneTree
+
+const Move = preload("res://scripts/runtime/networked_gameplay/services/player_movement_service.gd")
+const Soil = preload("res://scripts/world/earth/earth_excavation.gd")
+const Station = preload("res://scripts/world/earth/earth_station.gd")
+
+func _initialize() -> void:
+	OS.set_environment("DWS_EARTH_MVP","1")
+	Move.earth_floor = Soil.new()
+	var station := Station.new()
+	station.setup(true)
+	station.sync(15)
+	var failed := false
+	for target in [Station.chest_position(0),Station.TABLES[0],Station.TABLES[1]]:
+		var chest: bool = target.y > 0
+		var edge: float = (Station.SIZE.z if chest else Station.TABLE.z)*0.5 + 0.25
+		var mover := Move.new()
+		var row := {"position":{"x":target.x,"y":0.0,"z":target.z + edge + 0.01}}
+		var peak := 0.0
+		for tick in range(1,100):
+			var result := mover.apply_fixed_tick(row,tick,{"jump_pressed":tick==1,"move_z":0.26 if tick < 39 else 0.0,"sprint":false},1.0/60.0)
+			row = result.details.player
+			peak = maxf(peak,row.position.y)
+		print("jump ",target," peak=",peak," landing=",row.position)
+		var top: float = Station.SIZE.y if chest else Station.TABLE.y
+		if absf(peak-Move.HEAD_M*2/3) > 0.06 or absf(row.position.y-top)>0.01:
+			failed = true
+	station.free()
+	Move.earth_floor = null
+	quit(int(failed))
