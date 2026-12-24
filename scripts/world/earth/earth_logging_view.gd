@@ -73,6 +73,9 @@ func receive(grove: Space.Grove, data: Dictionary) -> void:
 		if data.has("at") and pieces.has(id):
 			pieces[id].transform = pose(data.at) * pieces[id].get_meta("offset")
 		return
+	# The join snapshot for timber can precede terrain on a different channel.
+	if data.has("surface") and data.surface != builder._map.relief.key:
+		builder._map.relief = Space.Grove.Soil.Relief.new(data.surface)
 	var groups := {}
 	builder._cluster(Vector2i(data.cell[0],data.cell[1]),Space.Grove.SIMPLE,groups)
 	var tree: Dictionary = groups[Space.Grove.STAND][0]

@@ -164,9 +164,10 @@ func sample(q: Vector3i) -> float:
 	return value
 
 
-func clear_cache() -> void:
+func clear_cache(surface_changed := false) -> void:
 	_samples.clear()
-	if _natural.size() > 75000:
+	# Coordinate keys are only valid for the profile that produced them.
+	if surface_changed or _natural.size() > 75000:
 		_natural.clear()
 
 

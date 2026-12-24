@@ -130,6 +130,11 @@ class Session:
         self.earth = RangeEarth(exe, self.folder / "spatial")
         print(self.folder, flush=True)
 
+    def terrain_folder(self, folder=None):
+        key = os.environ.get("DWS_EARTH_SURFACE", "drain 20260726")
+        suffix = "" if key == "base 0" else ".surface-v2-" + key.replace(" ", "-")
+        return (folder or self.folder) / ("excavation" + suffix)
+
     def start(self, role, *, data_name=None):
         server = role == "server"
         data = self.folder / (data_name or role)
@@ -233,6 +238,8 @@ class Session:
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--godot", default=GODOT)
+    parser.add_argument("--surface-seed", type=int, default=20260726)
+    parser.add_argument("--surface-mode", choices=("base","rock","drain"), default="drain")
     parser.add_argument("--test", action="store_true")
     vehicles = parser.add_mutually_exclusive_group()
     vehicles.add_argument("--on-foot", action="store_true", help="start Earth without vehicles")
@@ -250,7 +257,7 @@ def main():
     trials.add_argument("--test-support", action="store_true")
     trials.add_argument("--test-duel", action="store_true")
     trials.add_argument("--test-kart", action="store_true")
-    trials.add_argument("--station", choices=("deep","far","return","boundary","slope"))
+    trials.add_argument("--station", choices=("deep","far","return","boundary","slope","surface"))
     trials.add_argument("--test-fabric", action="store_true")
     trials.add_argument("--test-teleport", action="store_true")
     trials.add_argument("--test-reset", action="store_true")
@@ -258,6 +265,10 @@ def main():
     trials.add_argument("--test-border", action="store_true")
     trials.add_argument("--test-towers", action="store_true")
     args = parser.parse_args()
+    if not 0 <= args.surface_seed <= 2147483647:
+        parser.error("surface seed must be in [0, 2147483647]")
+    os.environ["DWS_EARTH_SURFACE"] = ("base 0" if args.surface_mode == "base"
+                                       else f"{args.surface_mode} {args.surface_seed}")
     # World probes set their own player spawn, which takes lower priority than duel spawn.
     if (args.test_kart and (args.duel or args.on_foot)) or (args.test_duel and (args.kart or args.on_foot)):
         parser.error("vehicle test and selected vehicle mode disagree")

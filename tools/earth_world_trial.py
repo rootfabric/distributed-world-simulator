@@ -17,11 +17,11 @@ def prepare(game):
         # A new server process reopens the last completed surface trial.
         src = Path(os.environ["DWS_EARTH_RESTORE_TRIAL"]).resolve()
         import shutil
-        shutil.copytree(src / "excavation", game.folder / "excavation")
+        shutil.copytree(game.terrain_folder(src), game.terrain_folder())
     elif game.station == "deep":
         # Existing 1 km vertical shaft and a crosscut with room for two.
         os.environ["DWS_EARTH_TEST_START"] = "-5,-1000,0"
-        root = game.folder / "excavation"
+        root = game.terrain_folder()
         root.mkdir()
         def add(x,y,z):
             xyz = (x,y,z)
@@ -42,6 +42,10 @@ def prepare(game):
 
 
 def exercise(game, call, command, status, capture, walk, look, pos, act, trace):
+    if game.station == "surface":
+        from earth_surface_trial import exercise_surface
+        return exercise_surface(game, command, call, capture, trace)
+
     def soil(r):
         return command(r,"earth.dig")["details"]
 
