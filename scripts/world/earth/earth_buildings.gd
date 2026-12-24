@@ -107,6 +107,11 @@ func _new_house(index: int) -> Home:
 func set_workshop_sites(ids: Array) -> void:
 	var previous := workshop_sites
 	workshop_sites = ids.duplicate()
+	if region != null and previous != ids:
+		region.command({"op":"workshop_sites","ids":workshop_sites})
+		for site in region.supports:
+			for body in region.supports[site].values():
+				body.process_mode = Node.PROCESS_MODE_DISABLED if (-1-site) in ids else Node.PROCESS_MODE_INHERIT
 	for i in SITES.size():
 		var replaced := (-1-i) in ids
 		if not replaced and (-1-i) not in previous:
