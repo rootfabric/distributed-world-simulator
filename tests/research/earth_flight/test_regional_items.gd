@@ -58,7 +58,54 @@ func make(role: String):
 	return item
 
 
+class ViewWire extends "res://scripts/world/earth/earth_building_channel.gd":
+	func poll() -> void:
+		pass
+
+	func deliver(receiver) -> Dictionary:
+		var payload: PackedByteArray = _queue.pop_front()
+		_bytes -= payload.size()
+		var view: Dictionary = bytes_to_var(payload.slice(4))
+		receiver._dispatch(view)
+		return view
+
+
+func _check_timber() -> void:
+	const Regions = preload("res://scripts/world/earth/earth_regions.gd")
+	var a := Regions.new()
+	var b := Regions.new()
+	a.role = "A"
+	b.role = "B"
+	b.ready = true
+	var pipe := ViewWire.new()
+	b.wire = pipe
+	a.host = {"_earth_soil":Items.Space.Soil.new()}
+	b.host = {"_earth_soil":Items.Space.Soil.new(),"_kart_server":null}
+	var previous = Regions.Move.earth_floor
+	Regions.Move.earth_floor = a.host._earth_soil
+	var from := Vector3(4.95,0,-152)
+	var to := Vector3(5.05,0,-152)
+	var box := AABB(Vector3(5,0,-153),Vector3(1,2,2))
+	b.host._earth_soil.timber_obstacles = [box]
+	b.after_tick(1)
+	pipe.deliver(a)
+	check(Regions.Move.slide_items(from,to).x==5.,"A respects timber projected by B")
+	b.waiting = 0
+	b.due = 0
+	b.after_tick(2)
+	check(not pipe.deliver(a).has("timber") and Regions.Move.slide_items(from,to).x==5.,
+		"unchanged timber stays on A without retransmission")
+	b.host._earth_soil.timber_obstacles = []
+	b.waiting = 0
+	b.due = 0
+	b.after_tick(3)
+	pipe.deliver(a)
+	check(Regions.Move.slide_items(from,to)==to,"removed timber no longer blocks A")
+	Regions.Move.earth_floor = previous
+
+
 func run() -> void:
+	_check_timber()
 	var b = make("B")
 	var a = make("A")
 	var item := {"key":"lamp","at":Transform3D(Basis.IDENTITY,Vector3(18,4,19)),"launch":1}

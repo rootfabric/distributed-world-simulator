@@ -27,6 +27,7 @@ var car_owners := {}
 var car_epochs := {}
 var pages := []
 var objects := {}
+var _sent_timber := []
 var items
 var graph
 var folder := ""
@@ -245,6 +246,8 @@ func _dispatch(msg: Dictionary) -> void:
 			if role == "A":
 				if msg.has("terrain") and not host._earth_soil.receive(msg.terrain):
 					wire.send({"op":"ground_resync"})
+				if msg.has("timber"):
+					host._earth_soil.timber_obstacles = msg.timber
 				if msg.has("objects"):
 					items.obstacles(msg.objects)
 					if items.space.station!=null:
@@ -349,6 +352,13 @@ func after_tick(tick: int) -> void:
 			view["poses"] = items.poses()
 		if items!=null and not items.parts.bodies.is_empty():
 			view["parts"] = items.parts.poses()
+		if role=="B":
+			# Logging owns the bodies on B. Only its movement boxes cross the
+			# ordered link, including the empty set when the last tree unloads.
+			var timber: Array = host._earth_soil.timber_obstacles
+			if timber!=_sent_timber:
+				view["timber"] = timber
+				_sent_timber = timber.duplicate()
 		view["contact_ack"] = contact_received
 		if not pages.is_empty():
 			view["terrain"] = pages.pop_front()
