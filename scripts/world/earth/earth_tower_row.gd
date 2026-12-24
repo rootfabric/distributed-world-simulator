@@ -185,6 +185,8 @@ func foundations() -> void:
 func disturb(center: Vector3,radius: float) -> void:
 	for i in models.size():
 		var b := models[i]
+		if frames[i].replaced:
+			continue
 		for j in range(b.debris.parked.size()-1,-1,-1):
 			var g: Dictionary = b.debris.parked[j]
 			var box: AABB = g.body.global_transform*Tower.Cut.bounds(g.parts)
@@ -205,6 +207,8 @@ func lift_buried(previous: Dictionary) -> void:
 		return
 	for i in models.size():
 		var b := models[i]
+		if frames[i].replaced:
+			continue
 		var lift := 0.0
 		var buried: Array[RigidBody3D] = []
 		for g in b.debris.active+b.debris.parked:

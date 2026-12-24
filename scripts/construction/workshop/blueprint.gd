@@ -31,6 +31,14 @@ static func name_ok(title: String) -> bool:
 	return true
 
 
+# Preserve the imported joint marker when limiting a nested group path.
+static func subgroup(parent: String,child: String) -> String:
+	var path := parent+"_"+child
+	if child.contains("earth_") and path.length()>24:
+		return path.left(16)+"_"+child.substr(child.find("earth_"),7)
+	return path.left(24)
+
+
 static func encode(p: Array) -> String:
 	return ",".join(p.map(func(v):return str(v)))
 
