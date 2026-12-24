@@ -15,6 +15,8 @@ const AUTOMATION_KEYS := {
 	"G": KEY_G,
 	"B": KEY_B,
 	"N": KEY_N,
+	"H": KEY_H,
+	"U": KEY_U,
 	"Q": KEY_Q,
 	"E": KEY_E,
 	"ENTER": KEY_ENTER,

@@ -21,6 +21,35 @@ func ensure_player(logical_player_id: String) -> void:
 		_write_slot(actor, "hotbar", key, "item/player/%s/p5-mining-tool" % actor)
 		_select_hotbar(actor, key)
 
+	if _earth_pack() and _inventories.has(actor) and (first or _items.has("item/player/%s/p5-mining-tool" % actor) or _inventories[actor].get("pick_destroyed",false)):
+		_seed_axe(actor)
+
+
+func _seed_axe(actor: String) -> void:
+	var id := "item/player/%s/axe" % actor
+	if _items.has(id) or _inventories[actor].get("axe_issued",false):
+		return
+	var slot := 7
+	var area := "hotbar"
+	if _occupant(actor,area,slot) != "":
+		area = "player"
+		slot = 0
+		while slot < PLAYER_INVENTORY_CAPACITY and _occupant(actor,area,slot) != "":
+			slot += 1
+		if slot == PLAYER_INVENTORY_CAPACITY:
+			return
+	_note_r31bp1_state_change()
+	_inventories[actor]["axe_issued"] = true
+	_items[id] = {"item_id":id,"definition_id":"item/tool/axe","quantity":1,
+		"location":{"kind":"INVENTORY","player_id":actor},"mounted":false}
+	_add_to_inventory(actor,id)
+	_write_slot(actor,area,slot,id)
+
+
+func earth_axe_selected(actor: String) -> bool:
+	return _items.get(_selected_id(actor), {}).get("definition_id") == "item/tool/axe"
+
+
 func earth_pick_selected(actor: String) -> bool:
 	return _items.get(_selected_id(actor), {}).get("definition_id") == MINING_TOOL_DEFINITION_ID
 

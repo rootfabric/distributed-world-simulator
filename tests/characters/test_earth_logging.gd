@@ -5,6 +5,12 @@ const Grove = Logging.Grove
 const CELL := Vector2i(4,-12)
 
 
+class Ground:
+	var map = Grove.Map.new()
+	func trace(eye: Vector3, ray: Vector3, reach: float) -> Vector3:
+		return eye + ray * reach
+
+
 func _initialize() -> void:
 	_run.call_deferred()
 
@@ -90,6 +96,35 @@ func _run() -> void:
 	restored.update_players([home])
 	assert(restored.colliders.size()==9)
 	assert(restored.obstacles(restored.builder._map).size()>9)
+	var soil := Ground.new()
+	var cast := {"eye":origin + Vector3.RIGHT * 6 + Vector3.UP,"ray":Vector3.DOWN + Vector3.BACK,"limit":1.0}
+	assert(restored.build_wall("a",cast,soil,[],{}) == "Нужно 40 л древесины")
+	var expected: float = restored.logs[4].kg * 2
+	assert(not restored.collect("a",4).is_empty())
+	assert(is_equal_approx(restored.litres.a,expected))
+	assert(restored.collect("b",4).is_empty() and not restored.litres.has("b"))
+	expected += restored.logs[3].kg * 2
+	assert(not restored.collect("a",3).is_empty())
+	assert(is_equal_approx(restored.litres.a,expected))
+	assert(restored.build_wall("a",cast,soil,[cast.eye+cast.ray],{}) == "Здесь стоит игрок")
+	assert(is_equal_approx(restored.litres.a,expected))
+	print(restored.build_wall("a",cast,soil,[],{}))
+	assert(is_equal_approx(restored.litres.a,expected-40))
+	var id := restored.next_id
+	assert(restored.logs[id].wall and restored.collect("a",id).is_empty())
+	await physics_frame
+	await physics_frame
+	assert(restored.build_wall("a",cast,soil,[],{}) == "Место занято")
+	assert(is_equal_approx(restored.litres.a,expected-40))
+	var loaded := Logging.new()
+	root.add_child(loaded)
+	assert(loaded.open(folder))
+	assert(loaded.logs[id].wall and loaded.litres==restored.litres and not loaded.logs.has(4))
+	loaded.update_players([home])
+	var oak := loaded._add(Transform3D(Basis.IDENTITY,origin),1.0,30.0,"oak")
+	assert(not loaded.collect("b",oak).is_empty())
+	assert(is_equal_approx(loaded.litres.b,40.0))
+	print("LUMBER PASS litres=",expected," remainder=",loaded.litres.a)
 	DirAccess.remove_absolute(restored.filename)
 	DirAccess.remove_absolute(folder)
 	print("EARTH LOGGING PASS kg=",kg," accounted=",mass)

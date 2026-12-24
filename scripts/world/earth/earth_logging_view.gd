@@ -42,6 +42,18 @@ func receive(grove: Space.Grove, data: Dictionary) -> void:
 			pieces[id].set_meta("center",pose(data.at).origin)
 			return
 		var piece := part(id)
+		if data.get("wall",false):
+			piece.transform = pose(data.at)
+			for j in 8:
+				var plank := MeshInstance3D.new()
+				plank.mesh = BoxMesh.new()
+				plank.mesh.size = Vector3(1,0.123,0.04)
+				plank.position.y = (j-3.5)*0.125
+				var finish := StandardMaterial3D.new()
+				finish.albedo_color = Color("b17a48").lightened((j%3)*0.045)
+				plank.material_override = finish
+				piece.add_child(plank)
+			return
 		var mat := StandardMaterial3D.new()
 		mat.albedo_color = Color("daa367") if data.board else Color("805333")
 		if data.board:

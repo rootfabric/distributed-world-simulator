@@ -2,6 +2,9 @@ extends "res://tools/treegen/trunk_space.gd"
 ## Authoritative Earth session. A resting log owns data, not a ticking body.
 const Sight = preload("earth_sight.gd")
 const Parts = Timber.Parts
+const PANEL := Vector3(1,1,0.04)
+const COST_L := 40.0
+var litres := {}
 var logs := {}
 var notches := {}
 var colliders := {}
@@ -27,6 +30,7 @@ func open(folder: String) -> bool:
 	var state = file.get_var(false)
 	if not state is Dictionary or not state.has_all(["version","trees","logs","next","waste"]) or state.version != 1:
 		return false
+	litres = state.get("litres",{})
 	logs = state.logs
 	next_id = state.next
 	sawdust = state.waste
@@ -71,7 +75,7 @@ func save() -> void:
 	if file == null:
 		storage_failed.emit()
 		return
-	file.store_var({"version":1,"trees":trees,"logs":logs,"next":next_id,"waste":sawdust},false)
+	file.store_var({"version":1,"litres":litres,"trees":trees,"logs":logs,"next":next_id,"waste":sawdust},false)
 	file.flush()
 	var status := file.get_error()
 	file.close()
@@ -131,7 +135,10 @@ func _activate(id: int) -> void:
 	var cylinder := CylinderShape3D.new()
 	cylinder.height = row.length
 	cylinder.radius = row.radius
-	if row.board:
+	if row.get("wall",false):
+		shape.shape = BoxShape3D.new()
+		shape.shape.size = PANEL
+	elif row.board:
 		var box := BoxShape3D.new()
 		box.size = Vector3(row.radius*2.5,row.length,row.radius*PI/2.5)
 		shape.shape = box
@@ -189,6 +196,8 @@ func packet(id: int) -> Dictionary:
 	var row: Dictionary = logs[id]
 	var data := {"id":str(id),"at":pose_data(row.at),"length":row.length,"radius":row.radius,
 		"board":row.board,"kg":row.kg}
+	if row.get("wall",false):
+		data["wall"] = true
 	if row.has("source"):
 		data["source"] = [row.source.x,row.source.y]
 		data["cut"] = timber[row.source].cut
@@ -217,7 +226,7 @@ func snapshot() -> Array:
 	return frames
 
 
-func act(actor: String, row: Dictionary, pitch: float, serial: int, sight: Array, soil, saw: bool) -> String:
+func act(actor: String, row: Dictionary, pitch: float, serial: int, sight: Array, soil, saw: bool, action := "", players := []) -> String:
 	var now := Time.get_ticks_msec()
 	var session: String = row.transport_session_id
 	if serial <= serials.get(session,0) or now - cooldown.get(actor,-1000) < 530:
@@ -227,12 +236,40 @@ func act(actor: String, row: Dictionary, pitch: float, serial: int, sight: Array
 	var cast := Sight.cast(row,pitch,sight,soil,REACH)
 	var end: Vector3 = cast.eye + cast.ray * cast.limit
 	var hit := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(cast.eye,end))
+	if action == "wall":
+		return build_wall(actor,cast,soil,players,hit)
+	if action == "gather" and (hit.is_empty() or not hit.collider.has_meta("timber_id")):
+		# Thin planks can be only a few pixels high. Aim assist still casts
+		# from the eye, respecting the original reach and intervening bodies.
+		var closest := 0.25
+		for id in colliders:
+			var piece: Dictionary = logs[id]
+			if piece.get("wall",false):
+				continue
+			var axis: Vector3 = piece.at.basis.y * piece.length * 0.5
+			var pair := Geometry3D.get_closest_points_between_segments(cast.eye,end,
+				piece.at.origin-axis,piece.at.origin+axis)
+			var gap := pair[0].distance_to(pair[1])
+			if gap >= closest or cast.eye.distance_to(pair[1]) > cast.limit:
+				continue
+			var test := get_world_3d().direct_space_state.intersect_ray(
+				PhysicsRayQueryParameters3D.create(cast.eye,pair[1]))
+			if test.get("collider") == colliders[id]:
+				hit = test
+				closest = gap
 	if hit.is_empty():
 		return "Подойдите к стволу"
-	if soil != null and soil.trace(cast.eye,cast.ray,cast.eye.distance_to(hit.position)).is_finite():
+	if soil != null and soil.trace(cast.eye,cast.eye.direction_to(hit.position),cast.eye.distance_to(hit.position)).is_finite():
 		return "Цель закрыта грунтом"
 	if hit.collider.has_meta("timber_id"):
-		return process_log(hit.collider.get_meta("timber_id"),hit.collider.to_local(hit.position).y,saw)
+		var id: int = hit.collider.get_meta("timber_id")
+		if logs[id].get("wall",false):
+			return "Деревянная стенка"
+		if action == "gather":
+			return collect(actor,id)
+		return process_log(id,hit.collider.to_local(hit.position).y,saw)
+	if action == "gather":
+		return "Наведите прицел на бревно или доску"
 	if saw or not hit.collider.has_meta("cell"):
 		return "Для распила нужно бревно"
 	var target := strike(cast.eye,cast.ray)
@@ -246,6 +283,52 @@ func act(actor: String, row: Dictionary, pitch: float, serial: int, sight: Array
 	changes.append(tree_packet(target.cell))
 	save()
 	return "%s   %.2f м   %.0f Дж/кг" % [target.state.stage,target.state.height,target.state.work]
+
+
+# Quantity belongs to the same durable snapshot as the consumed pieces.
+func collect(actor: String, id: int) -> String:
+	if not logs.has(id) or not colliders.has(id) or logs[id].get("wall",false):
+		return ""
+	var row: Dictionary = logs[id]
+	var volume: float = 1000.0 * row.kg / Parts.STOCK[row.species][0]
+	_disable(id)
+	logs.erase(id)
+	changes.append({"gone":str(id)})
+	litres[actor] = litres.get(actor,0.0) + volume
+	save()
+	return "Древесина +%.2f л   В рюкзаке %.2f л" % [volume,litres[actor]]
+
+
+func build_wall(actor: String, cast: Dictionary, soil, players: Array, hit: Dictionary) -> String:
+	if litres.get(actor,0.0) < COST_L:
+		return "Нужно 40 л древесины"
+	var foot: Vector3 = soil.trace(cast.eye,cast.ray,cast.limit)
+	if not foot.is_finite() or (not hit.is_empty() and cast.eye.distance_to(hit.position)+0.08 < cast.eye.distance_to(foot)):
+		return "Наведите прицел на свободную землю"
+	var geo: Vector3 = soil.map.inverse(foot)
+	var up: Vector3 = soil.map.basis(geo.x,geo.z).y
+	var along: Vector3 = cast.ray.slide(up)
+	if along.length_squared() < 0.01:
+		return "Посмотрите чуть дальше"
+	var at := Transform3D(Basis.looking_at(along.normalized(),up),foot + up * 0.5)
+	for player: Vector3 in players:
+		var local := at.affine_inverse() * player
+		if absf(local.x)<0.8 and absf(local.z)<0.4 and local.y<0.55 and local.y> -2.3:
+			return "Здесь стоит игрок"
+	var query := PhysicsShapeQueryParameters3D.new()
+	var box := BoxShape3D.new()
+	box.size = PANEL - Vector3(0,0.10,0)
+	query.shape = box
+	query.transform = at
+	if not get_world_3d().direct_space_state.intersect_shape(query,1).is_empty():
+		return "Место занято"
+	next_id += 1
+	logs[next_id] = {"at":at,"wall":true,"board":false,"length":1.0,"radius":0.02,"kg":20.0}
+	litres[actor] -= COST_L
+	_activate(next_id)
+	changes.append(packet(next_id))
+	save()
+	return "Стенка   −40 л   Осталось %.2f л" % litres[actor]
 
 
 func process_log(id: int, offset: float, saw: bool) -> String:
@@ -293,6 +376,11 @@ func obstacles(chart) -> Array:
 		result.append(AABB(chart.inverse(body.position)-half,half*2))
 	for id in colliders:
 		var row: Dictionary = logs[id]
+		if row.get("wall",false):
+			var bounds: AABB = row.at * AABB(-PANEL*0.5,PANEL)
+			bounds.position = chart.inverse(row.at.origin)-bounds.size*0.5
+			result.append(bounds.grow(0.25))
+			continue
 		var count := ceili(row.length / 0.5)
 		var half: Vector3 = Vector3.ONE * (row.radius + 0.25)
 		for i in count:

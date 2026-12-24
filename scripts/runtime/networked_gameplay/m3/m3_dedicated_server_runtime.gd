@@ -373,12 +373,16 @@ func _earth_strike(peer: String, session: String, payload: Dictionary) -> void:
 		return
 	if actor == _earth_houses.probes.ADMIN and _earth_houses.probes.mode >= 0:
 		return
-	if tool in ["axe","saw"] and _logging != null:
-		if _service.get_canonical_item_graph_port().earth_pick_selected(actor):
-			var notice := _logging.act(actor,row,pitch,int(serial),sight,_earth_soil,tool=="saw")
+	if tool in ["axe","saw","gather","wall"] and _logging != null:
+		if tool in ["gather","wall"] or _service.get_canonical_item_graph_port().earth_axe_selected(actor):
+			var notice := _logging.act(actor,row,pitch,int(serial),sight,_earth_soil,tool=="saw",tool,_hill_players())
 			if not notice.is_empty():
-				for other in _peer_to_player:
-					_send(other,"EARTH_SWING",{"actor":actor,"site":-1,"notice":notice,"axe":true})
+				if tool in ["gather","wall"]:
+					_send(peer,"EARTH_SWING",{"wood":{"litres":_logging.litres.get(actor,0.0)}})
+					_send(peer,"EARTH_SWING",{"actor":actor,"site":-1,"notice":notice})
+				else:
+					for other in _peer_to_player:
+						_send(other,"EARTH_SWING",{"actor":actor,"site":-1,"notice":notice,"axe":true})
 		return
 	if tool in ["shovel","fill","ram"]:
 		if _service.get_canonical_item_graph_port().earth_shovel_selected(actor) and not _hill_action(actor,peer,row,pitch,int(serial),tool) and tool == "shovel":
@@ -816,6 +820,7 @@ func _publish_join_replica_extensions(peer_id: String) -> void:
 		_send(peer_id,"EARTH_PROBE",_earth_houses.probes.state())
 		_send_objects(peer_id,_earth_houses.objects.snapshot())
 		if _logging != null:
+			_send(peer_id,"EARTH_SWING",{"wood":{"litres":_logging.litres.get(_peer_to_player.get(peer_id,""),0.0)}})
 			for change in _logging.snapshot():
 				_send(peer_id,"EARTH_SWING",{"wood":change})
 		for frame in _earth_houses.join_frames():
