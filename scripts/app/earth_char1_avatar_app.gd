@@ -257,6 +257,9 @@ func attach_m3_multiplayer_client(runtime) -> Dictionary:
 	if not runtime.earth_house_frame.is_connected(_buildings.receive):
 		runtime.earth_house_frame.connect(_buildings.receive)
 		runtime.earth_swing.connect(_on_earth_swing)
+		for change in runtime.pending_timber:
+			_logging_view.receive(_grove,change)
+		runtime.pending_timber.clear()
 		runtime.earth_probe_event.connect(_on_probe)
 		runtime.earth_reset_result.connect(_on_reset)
 		runtime.earth_teleport_result.connect(_on_teleport)

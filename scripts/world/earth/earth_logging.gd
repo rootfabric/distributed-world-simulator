@@ -49,7 +49,9 @@ func open(folder: String) -> bool:
 		if data.has("body"):
 			_fall(cell,tree.pose,wood,data.direction)
 			falling[cell].transform = data.body
-			falling[cell].freeze = true
+			falling[cell].linear_velocity = data.linear
+			falling[cell].angular_velocity = data.angular
+			_pause(falling[cell])
 	return true
 
 
@@ -62,6 +64,8 @@ func save() -> void:
 		if falling.has(cell):
 			data.body = falling[cell].transform
 			data.direction = falling[cell].get_meta("push")
+			data.linear = falling[cell].get_meta("linear",falling[cell].linear_velocity)
+			data.angular = falling[cell].get_meta("angular",falling[cell].angular_velocity)
 		trees[cell] = data
 	var file := FileAccess.open(filename + ".tmp",FileAccess.WRITE)
 	if file == null:
@@ -75,14 +79,30 @@ func save() -> void:
 		storage_failed.emit()
 
 
+func _pause(body: RigidBody3D) -> void:
+	body.set_meta("linear",body.linear_velocity)
+	body.set_meta("angular",body.angular_velocity)
+	body.freeze = true
+	body.collision_layer = 0
+	body.collision_mask = 0
+
+
 func update_players(points: Array) -> void:
 	nearby = points
 	for cell in falling:
 		var body: RigidBody3D = falling[cell]
 		var awake := _near(body.position, LEAVE)
-		body.freeze = not awake
-		body.collision_layer = 1 if awake else 0
-		body.collision_mask = body.collision_layer
+		if not awake and not body.freeze:
+			_pause(body)
+		elif awake and body.freeze:
+			body.freeze = false
+			body.collision_layer = 1
+			body.collision_mask = 1
+			body.linear_velocity = body.get_meta("linear")
+			body.angular_velocity = body.get_meta("angular")
+			body.remove_meta("linear")
+			body.remove_meta("angular")
+			body.sleeping = false
 	# A distant log must not keep its own neighbourhood awake.
 	focus(points)
 	for id in logs:
@@ -131,7 +151,7 @@ func _expire(cell: Vector2i) -> void:
 	if not falling.has(cell):
 		return
 	var body: RigidBody3D = falling[cell]
-	if body.freeze or (not body.sleeping and body.linear_velocity.length() > 0.15):
+	if body.freeze or (not body.sleeping and (body.linear_velocity.length() > 0.15 or body.angular_velocity.length() > 0.1)):
 		get_tree().create_timer(0.5, false, true).timeout.connect(_expire.bind(cell))
 		return
 	var tree := tree_at(cell)

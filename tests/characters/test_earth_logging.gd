@@ -46,6 +46,13 @@ func _run() -> void:
 	assert(server.falling.has(CELL) and client.pieces.size()==2)
 	server.update_players([])
 	assert(server.active.is_empty() and server.falling[CELL].freeze)
+	var recovery := Logging.new()
+	root.add_child(recovery)
+	assert(recovery.open(folder))
+	assert(recovery.falling[CELL].freeze)
+	recovery.update_players([home])
+	assert(recovery.falling[CELL].angular_velocity.length()>0.1)
+	recovery.free()
 	server.update_players([home])
 	for i in 450:
 		await physics_frame
