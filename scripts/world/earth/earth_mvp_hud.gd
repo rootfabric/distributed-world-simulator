@@ -7,6 +7,7 @@ const MINT := Color("97f7d9")
 const SAND := Color("ffda93")
 var _location: Label
 var _peer: Label
+var _surface: Label
 var _actions: Label
 var _reticle: Control
 var cruising := false
@@ -36,6 +37,8 @@ func _ready() -> void:
 	_location = _line(stack, 22)
 	_peer = _line(stack, 19)
 	_peer.add_theme_color_override("font_color", Color("e5f0f5"))
+	_surface = _line(stack, 16)
+	_surface.add_theme_color_override("font_color", MINT)
 	var dock := CenterContainer.new()
 	dock.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(dock)
@@ -58,6 +61,17 @@ func _ready() -> void:
 	_reticle.offset_right = 3
 	_reticle.offset_top = -3
 	_reticle.offset_bottom = 3
+
+
+func surface_notice(message: String) -> void:
+	_teleport_notice = message
+	_notice_until = Time.get_ticks_msec() + 3500
+
+
+func show_surface(info: Dictionary, flight: bool) -> void:
+	_surface.visible = not lunar and not info.is_empty()
+	if _surface.visible:
+		_surface.text = info.label + ("   ·   F4  Новый сид" if operator and flight else ("   ·   F1  surface" if operator else ""))
 
 
 func _panel(parent: Node) -> PanelContainer:

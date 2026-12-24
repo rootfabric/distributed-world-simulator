@@ -6,7 +6,16 @@ const WIDTH := Field.CHUNK * 1000
 const RECORD := 6
 var root := ""
 var revision := 0
+var pad_edited := false
 var _interest := {}
+
+
+func _track_page(key: Vector3i) -> void:
+	# Keep the whole graded range and its supporting ground intact during
+	# live switches. Include the halo of pages on the edge of the pad.
+	var delta := (Vector3(key) + Vector3.ONE * .5) * Field.CHUNK - Vector3(0, 0, -60)
+	if Vector2(delta.x, delta.z).length() < 150. and absf(delta.y) < 170.:
+		pad_edited = true
 
 
 static func key_for(mm: Vector3) -> Vector3i:
@@ -53,6 +62,10 @@ func open(folder: String) -> bool:
 		var page := FileAccess.open(root.path_join(name), FileAccess.READ)
 		if page == null or page.get_length() % RECORD:
 			return false
+		var parts := name.get_basename().split("_")
+		if parts.size() != 3:
+			return false
+		_track_page(Vector3i(int(parts[0]), int(parts[1]), int(parts[2])))
 		revision += int(page.get_length()/RECORD)
 	return true
 
@@ -77,6 +90,7 @@ func reset() -> bool:
 				push_error("EARTH_VOXEL_RECOVERY_REQUIRED " + archive)
 			return false
 		print("[earth_reset] terrain backup ",archive)
+	pad_edited = false
 	_interest.clear()
 	revision = 0
 	return true
@@ -99,6 +113,7 @@ func append(mm: Vector3) -> bool:
 		page.flush()
 		if page.get_error() != OK:
 			return false
+	_track_page(key_for(mm))
 	revision += 1
 	return true
 

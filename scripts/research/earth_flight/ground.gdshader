@@ -210,6 +210,19 @@ void fragment() {
 		// across both axes of the 8192 m floating texture origin.
 		vec2 stone_uv = vec2(dot(p,vec2(4.,3.)),bed*5.+p.y)/128.;
 		vec3 stone = texture(rock,stone_uv).rgb;
+		if (relief_mode > 0) {
+			// Project onto the exposed face instead of smearing one UV
+			// direction up a cliff. Both periods divide the phase wrap.
+			vec3 w = normal*normal;
+			w *= w;
+			w /= dot(w,vec3(1.));
+			vec3 face = vec3(p.x,bed,p.y);
+			float bend = texture(detail_map,p/256.).r;
+			face.y += 1.8*bend + 3.2*broad;
+			vec3 blocks = triplanar(rock,face/32.,w);
+			vec3 chips = triplanar(rock,face.zyx/8.,w.zyx);
+			stone = mix(blocks,chips,.22+.28*smoothstep(-.8,.9,bend));
+		}
 		vec3 green = mix(vec3(.092,.164,.116),vec3(.465,.49,.265),smoothstep(-1.75,1.65,mottling+.47*broad));
 		green *= mix(vec3(1.),hillside*2.24,.34);
 		green = mix(green,turf*vec3(.92,1.03,.96),.75*(1.-smoothstep(7.,80.,d)));

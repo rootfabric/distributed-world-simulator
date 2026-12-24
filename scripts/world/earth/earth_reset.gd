@@ -9,9 +9,13 @@ var _serial := 0
 var _last_ms := -1000
 
 
+static func is_surface(scope: String) -> bool:
+	return scope.begins_with("surface ") and preload("earth_relief.gd").valid(scope.trim_prefix("surface "))
+
+
 static func proof(actor: String, session: String, serial: int, scope: String) -> String:
 	var key := OS.get_environment(Operator.KEY)
-	if actor != Operator.ADMIN or key.length() != 64 or scope not in SCOPES:
+	if actor != Operator.ADMIN or key.length() != 64 or (scope not in SCOPES and not is_surface(scope)):
 		return ""
 	var data := "earth.reset/v1/%s/%s/%d/%s" % [session,actor,serial,scope]
 	return Crypto.new().hmac_digest(HashingContext.HASH_SHA256,key.to_utf8_buffer(),data.to_utf8_buffer()).hex_encode()
@@ -40,11 +44,15 @@ func authorize(actor: String, session: String, payload: Dictionary) -> String:
 
 static func describe(packet: Dictionary) -> String:
 	match packet.get("error",""):
+		"PAD_EDITED": return "На площадке есть раскопки. Выберите мир при запуске."
+		"SURFACE_BUSY": return "Верните игроков и объекты на площадку. Для обзора включите F3."
 		"OCCUPIED": return "Сброс отменён. Выведите игроков из зоны восстановления."
 		"BUSY": return "Сервер занят. Повторите сброс через секунду."
 		"STORE": return "Не удалось сохранить резервную копию. Сброс отменён."
 		"": pass
 		_: return "Сервер отклонил запрос сброса."
+	if is_surface(packet.scope):
+		return "Новая поверхность  ·  " + packet.scope.trim_prefix("surface ")
 	if GRAVITY.has(packet.scope):
 		return "Гравитация пород   %.3f м/с²" % GRAVITY[packet.scope]
 	if String(packet.scope).begins_with("hill"):

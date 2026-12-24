@@ -10,6 +10,8 @@ const ASSETS := "res://assets/earth_flight/"
 var pad_center := Vector3.ZERO
 var pad_height := 0.0
 var pad_radii := Vector2.ZERO
+const Relief = preload("res://scripts/world/earth/earth_relief.gd")
+var relief: Relief
 var fields := {}
 var alpine := Basis.IDENTITY
 
@@ -70,10 +72,18 @@ func get_surface_height(n: Vector3) -> float:
 		var value := Vector3(_sample(fields.detail,Vector2(p.z,p.y)),
 			_sample(fields.detail,Vector2(p.x,p.z)),_sample(fields.detail,Vector2(p.y,p.x)))
 		terrain_noise += w.dot(value)*heights[i]
+	if relief != null and relief.mode > 0 and h > 3.:
+		var layers := Vector3.ZERO
+		for i in 3:
+			var p := relief.center(n, i)
+			layers[i] = w.dot(Vector3(_sample(fields.detail,Vector2(p.z,p.y)),
+				_sample(fields.detail,Vector2(p.x,p.z)),_sample(fields.detail,Vector2(p.y,p.x))))
+		terrain_noise += relief.profile(h, weight, layers.x, layers.y, layers.z)
 	var ungraded := maxf(0., h + terrain_noise*smoothstep(-15.,60.,h))
 	return lerpf(pad_height, ungraded, blend)
 
 func grade_site(center: Vector3, elevation_m: float, radii_m: Vector2) -> void:
+	relief = Relief.new()
 	pad_center = center.normalized()
 	pad_height = elevation_m
 	pad_radii = radii_m

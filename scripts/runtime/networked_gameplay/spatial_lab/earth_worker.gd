@@ -207,9 +207,10 @@ func handle(req: Dictionary) -> Dictionary:
 				return {"error":"STALE_EXCAVATION"}
 			# Pure proposal. Only the gateway persists and broadcasts the combined cut.
 			var args = bytes_to_var(Marshalls.base64_to_raw(req.input))
-			if not args is Array or args.size() != 4:
+			if not args is Array or args.size() != 5 or not preload("res://scripts/world/earth/earth_relief.gd").valid(args[4]):
 				return {"error":"INVALID_EXCAVATION"}
 			var soil := preload("res://scripts/research/surface_cave/earth_field.gd").new()
+			soil.map.relief = preload("res://scripts/world/earth/earth_relief.gd").new(args[4])
 			for center in args[1]:
 				soil.add_cut(center,{})
 			var result := soil.removed(args[0]*0.001,args[2],args[3])

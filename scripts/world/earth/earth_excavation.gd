@@ -92,9 +92,40 @@ var _pending := {}
 var _pending_revision := -1
 
 
-func open(folder: String) -> bool:
-	if not store.open(folder):
+const Relief = preload("earth_relief.gd")
+signal surface_changed(profile: Relief)
+var _folder := ""
+var _incoming_surface := ""
+
+
+func _path(key: String) -> String:
+	if _folder.is_empty() or key == "base 0":
+		return _folder
+	return _folder + ".surface-v1-" + key.replace(" ", "-")
+
+
+func switch_surface(key: String) -> String:
+	if not Relief.valid(key):
+		return "INVALID"
+	if key == map.relief.key:
+		return ""
+	var candidate := Pages.new()
+	if not candidate.open(_path(key)):
+		return "STORE"
+	if store.pad_edited or candidate.pad_edited:
+		return "PAD_EDITED"
+	store = candidate
+	map.relief = Relief.new(key)
+	_replace({}, store.revision)
+	surface_changed.emit(map.relief)
+	return ""
+
+
+func open(folder: String, key: String = Relief.DEFAULT) -> bool:
+	_folder = folder
+	if not Relief.valid(key) or not store.open(_path(key)):
 		return false
+	map.relief = Relief.new(key)
 	revision = store.revision
 	return true
 
@@ -227,7 +258,7 @@ func focus(points: Array) -> String:
 
 func join_frames() -> Array:
 	# Bound individual reliable frames independently of the age of a world.
-	var frames := [{"mode":"begin", "revision":revision}]
+	var frames := [{"mode":"begin", "revision":revision, "surface":map.relief.key}]
 	for key: Vector3i in field.pages:
 		var points: Array = field.pages[key]
 		for start in range(0,points.size(),512):
@@ -282,13 +313,22 @@ func receive(packet: Dictionary) -> bool:
 	if version < 0:
 		return false
 	if mode == "begin":
+		var key: String = packet.get("surface", Relief.DEFAULT)
+		if not Relief.valid(key):
+			return false
+		_incoming_surface = key
 		_pending = {}
 		_pending_revision = version
 		return true
 	if mode == "end":
 		if version != _pending_revision:
 			return false
+		var changed: bool = map.relief.key != _incoming_surface
+		if changed:
+			map.relief = Relief.new(_incoming_surface)
 		_replace(_pending,version)
+		if changed:
+			surface_changed.emit(map.relief)
 		_pending = {}
 		_pending_revision = -1
 		return true
