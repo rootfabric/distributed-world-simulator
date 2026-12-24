@@ -161,7 +161,8 @@ static func solids(row: Dictionary) -> Array:
 # Map a visible shape back to its stable source index after a fracture.
 static func source_index(row: Dictionary,index: int) -> int:
 	if row.has("damage"):
-		for i in original(row).size():
+		var count: int = row.pieces.size() if row.k=="section" else recipe(row.k).size()
+		for i in count:
 			if row.damage.get(str(i),{}).get("stage")=="broken":
 				index += 1
 			elif index==i:

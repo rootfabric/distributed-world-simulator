@@ -6,6 +6,32 @@ const AXES := "xyzXYZ"
 const UNITS := [Vector3.RIGHT,Vector3.UP,Vector3.BACK,Vector3.LEFT,Vector3.DOWN,Vector3.FORWARD]
 
 
+# The two pitched panels in the original brick house retain the incline of
+# the FABRIC plan. The editor stores their outer bounds, like other shapes.
+const PITCHED := ["roof_n","roof_s"]
+const House = preload("res://scripts/research/fabric_planet/house_plan.gd")
+
+
+static func pitch(kind: String,dim: Vector3) -> float:
+	var limit := atan(minf(dim.y/dim.z,dim.z/dim.y)*.995)
+	return minf(House.TILT,limit)*(1 if kind=="roof_s" else -1)
+
+
+static func panel_size(dim: Vector3,angle: float) -> Vector3:
+	var c := cos(angle)
+	var s := absf(sin(angle))
+	return Vector3(dim.x,(c*dim.y-s*dim.z)/cos(2*angle),(c*dim.z-s*dim.y)/cos(2*angle))
+
+
+static func panel_hit(kind: String,box: AABB,axes_basis: Basis,eye: Vector3,ray: Vector3) -> Variant:
+	var dim := (axes_basis.transposed()*box.size).abs()
+	var angle := pitch(kind,dim)
+	var tr := Transform3D(axes_basis*Basis(Vector3.RIGHT,angle),box.get_center())
+	var size := panel_size(dim,angle)
+	var hit = AABB(-size*.5,size).intersects_ray(tr.inverse()*eye,tr.basis.transposed()*ray)
+	return tr*hit if hit!=null else null
+
+
 static func valid(code: String) -> bool:
 	return code.length()==2 and code[0] in AXES and code[1] in AXES and code[0].to_lower()!=code[1].to_lower()
 
@@ -15,7 +41,8 @@ static func valid(code: String) -> bool:
 const POSES := ["xy","Zy","Xy","zy","xY","zY","XY","ZY",
 	"yx","zx","Yx","Zx","yX","zX","YX","ZX",
 	"xz","yz","Xz","Yz","xZ","yZ","XZ","YZ"]
-const EXTENT := 1200
+# Integer centimetres. Leave headroom for sums and differences in Vector3i.
+const MAX_COORD := 0x1fffffff
 
 
 static func orientation(p: Array) -> Basis:
@@ -51,7 +78,7 @@ static func radial_axis(p: Array) -> int:
 
 
 static func resize(p: Array,axis: int,value: int) -> void:
-	p[4+axis] = clampi(value,1,EXTENT)
+	p[4+axis] = clampi(value,1,MAX_COORD)
 	if p[0]=="cylinder" and axis!=radial_axis(p):
 		p[4+3-axis-radial_axis(p)] = p[4+axis]
 

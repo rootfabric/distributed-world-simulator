@@ -2,10 +2,9 @@ extends RefCounted
 
 const Parts = preload("parts.gd")
 const Blueprint = Parts.Blueprint
-const SOLID_LIMIT := 384
+const WORLD_BYTES := 4*1024*1024
 var library := Blueprint.new()
 var surfaces := preload("building_surfaces.gd").new()
-const LIMIT := 144
 const REACH := 8.0
 const MIN_X := 7.0
 const MAX_X := 23.0
@@ -25,15 +24,26 @@ var books := {}
 var held := {}
 var undo := {}
 var shapes := {}
+var envelopes := {}
+var world_bytes := 0
 
 
 func rebuild() -> void:
+	world_bytes = JSON.stringify(rows).to_utf8_buffer().size()
 	shapes.clear()
+	envelopes.clear()
 	for row in rows:
-		shapes[row.id] = Parts.boxes(row)
+		var boxes := Parts.boxes(row)
+		shapes[row.id] = boxes
+		if not boxes.is_empty():
+			var bounds: AABB = boxes[0]
+			for box in boxes:
+				bounds = bounds.merge(box)
+			envelopes[row.id] = bounds
 
 
 func load_frame(frame: Dictionary) -> void:
+	surfaces.set_retired(frame.get("retired",[]))
 	rows = frame.rows
 	revision = frame.rev
 	serial = frame.serial
@@ -41,7 +51,7 @@ func load_frame(frame: Dictionary) -> void:
 
 
 func snapshot() -> Dictionary:
-	return {"rev":revision,"serial":serial,"rows":rows.duplicate(true)}
+	return {"rev":revision,"serial":serial,"rows":rows.duplicate(true),"retired":surfaces.retired.duplicate()}
 
 
 func get_part(id: int) -> Dictionary:
@@ -76,7 +86,7 @@ static func expand(spec: Dictionary, start: int, template: Array = [], preserve 
 		var offset := basis * Vector3(old.x-root.x,old.y-root.y,old.z-root.z)
 		var id: int = old.id if preserve else start+result.size()+1
 		mapping[old.id] = id
-		var moved: Dictionary = old.duplicate(true)
+		var moved: Dictionary = old.duplicate()
 		moved.merge({"k":old.k,"id":id,"x":spec.x+roundi(offset.x),"y":spec.y+roundi(offset.y),
 			"z":spec.z+roundi(offset.z),"t":Parts.pose_id(basis*Parts.rotation(old.t)),
 			"parent":spec.parent if old.id==root.id else mapping[old.parent]},true)
@@ -118,7 +128,7 @@ static func contact(a: AABB, b: AABB, side: bool, tolerance := .001) -> bool:
 
 func attached(boxes: Array,parent: int,base: Array) -> bool:
 	if parent<0:
-		if not surfaces.sites.has(parent):
+		if parent in surfaces.retired or not surfaces.sites.has(parent):
 			return false
 		base = surfaces.sites[parent].boxes
 	for box in boxes:
@@ -146,6 +156,9 @@ func ray(origin: Vector3, direction: Vector3, reach := REACH) -> Dictionary:
 				continue
 			var row := get_part(key)
 			var source := Parts.source_index(row,i)
+			if row.k=="section" and row.pieces[source][0] in Parts.Geo.PITCHED:
+				var p: Array = row.pieces[source]
+				hit = Parts.Geo.panel_hit(p[0],box,Parts.rotation(row.t)*Parts.Geo.orientation(p),origin,direction)
 			if row.get("k")=="section" and row.pieces[source][0] in Blueprint.Catalog.NAMES:
 				var piece: Array = row.pieces[source]
 				hit = Blueprint.Catalog.hit(piece[0],box,Parts.rotation(row.t)*Blueprint.Geo.orientation(piece),origin,direction)
@@ -207,18 +220,23 @@ func _detach_fragments(row: Dictionary) -> void:
 	var boxes := Parts.boxes(row)
 	var supported := []
 	var loose := {}
+	var imported := {}
 	for i in boxes.size():
+		var source := Parts.source_index(row,i)
+		if row.k=="section" and row.pieces[source][8].contains("earth_"):
+			imported[i] = true
 		var box: AABB = boxes[i]
 		if (row.parent==0 and box.position.y<.001) or (row.parent!=0 and attached([box],row.parent,shapes.get(row.parent,[]))):
 			supported.append(i)
 		else:
-			loose[i] = Parts.source_index(row,i)
+			loose[i] = source
 	var cursor := 0
 	while cursor<supported.size() and not loose.is_empty():
 		var index: int = supported[cursor]
 		cursor += 1
 		for i in loose.keys():
-			if _touches([boxes[index]],[boxes[i]]):
+			var seam := .02001 if imported.has(index) and imported.has(i) else .00001
+			if _touches([boxes[index]],[boxes[i]],seam):
 				supported.append(i)
 				loose.erase(i)
 	for index in loose.values():
@@ -250,31 +268,32 @@ func reconcile_mounts() -> bool:
 	return true
 
 
-func check(group: Array, feet: Vector3, players: Array) -> String:
+func check(group: Array, feet: Vector3, players: Array, replacing := 0) -> String:
 	if group.is_empty():
 		return "Выберите заготовку"
-	if rows.size()+group.size()>LIMIT:
-		return "Достигнут предел деталей"
-	var cost := 0
-	for current in rows:
-		cost += current.get("pieces",[]).size()
-	for current in group:
-		cost += current.get("pieces",[]).size()
-	if cost>SOLID_LIMIT:
-		return "Слишком много примитивов в мастерской"
+	if JSON.stringify(group).to_utf8_buffer().size()+world_bytes>WORLD_BYTES:
+		return "Слишком много данных в сцене мастерской"
 	var added := {}
 	for row in group:
 		var boxes := Parts.boxes(row)
 		var free: bool = row.parent==0
-		var supported: bool = free and row.k!="roof" and absf(Parts.envelope(row).position.y)<.001
+		var supported: bool = free and row.k!="roof" and boxes.any(func(box):return absf(box.position.y)<.001)
+		var module: bool = row.k=="section"
+		if module:
+			if not boxes.any(func(box):return near(box,feet)):
+				return "Подойдите к модулю ближе"
+			var pivot := Vector3(row.x,0,row.z)*.01
+			if pivot.x<MIN_X or pivot.x>MAX_X or pivot.z<MIN_Z or pivot.z>MAX_Z:
+				if not surfaces.contains(AABB(pivot,Vector3.ONE*.001)):
+					return "Граница мастерской"
 		var ground_tile: bool = row.k=="floor" and free and row.t<4 and row.y==0
 		supported = supported or ground_tile
 		var base: Array = added.get(row.parent,shapes.get(row.parent,[]))
 		for box: AABB in boxes:
-			var outside := box.position.x<MIN_X-.001 or box.end.x>MAX_X+.001 or box.position.z<MIN_Z-.001 or box.end.z>MAX_Z+.001 or box.end.y>7.5
-			if (outside and not surfaces.contains(box)) or box.position.y<(-.081 if ground_tile else -.001):
+			var outside := box.position.x<MIN_X-.001 or box.end.x>MAX_X+.001 or box.position.z<MIN_Z-.001 or box.end.z>MAX_Z+.001 or (not module and box.end.y>7.5)
+			if (not module and outside and not surfaces.contains(box)) or box.position.y<(-.081 if ground_tile else -.001):
 				return "Граница мастерской"
-			if not near(box,feet):
+			if not module and not near(box,feet):
 				return "Подойдите ближе"
 			if occupied(box,players) or occupied(box,SPAWNS):
 				return "Здесь стоит игрок"
@@ -283,9 +302,11 @@ func check(group: Array, feet: Vector3, players: Array) -> String:
 					for other in prior:
 						if box.grow(-.0005).intersects(other):
 							return "Секции пересекаются"
-			if surfaces.blocked(box):
+			if surfaces.blocked(box,replacing):
 				return "Место занято зданием"
 			for existing in rows:
+				if existing.id==replacing or not envelopes.has(existing.id) or not envelopes[existing.id].intersects(box):
+					continue
 				if row.t<4 and existing.t<4 and existing.k in Parts.PANELS and row.k in Parts.PANELS and (existing.t+row.t)%2==1:
 					# Two wall ends share the corner post, but cannot cross in the middle.
 					var gap := (Parts.pose(row).origin-Parts.pose(existing).origin).abs()
@@ -300,8 +321,10 @@ func check(group: Array, feet: Vector3, players: Array) -> String:
 	return ""
 
 
-func _reachable(group: Array, feet: Vector3) -> bool:
+func _reachable(group: Array, feet: Vector3, allow_module := false) -> bool:
 	for row in group:
+		if allow_module and row.k=="section" and shapes[row.id].any(func(box):return near(box,feet)):
+			continue
 		for box in shapes[row.id]:
 			if not near(box,feet):
 				return false
@@ -309,11 +332,13 @@ func _reachable(group: Array, feet: Vector3) -> bool:
 
 
 static func valid(args: Array) -> bool:
-	if args.is_empty() or args.size()>Blueprint.LIMIT+2:
+	if args.is_empty() or JSON.stringify(args).to_utf8_buffer().size()>Blueprint.EDIT_BYTES:
 		return false
 	for value in args:
-		if not value is String or value.length()>88:
+		if not value is String or value.length()>Blueprint.MAX_TOKEN:
 			return false
+	if args[0]=="replace":
+		return args.size()>=5 and Blueprint.name_ok(args[1]) and args[2].is_valid_int() and args[3].length()==64
 	if args[0] in ["save","group"]:
 		return args.size()>=3 and Blueprint.name_ok(args[1])
 	if args[0] in ["use","forget"]:
@@ -359,11 +384,11 @@ func connected_ids(start: int) -> Array:
 	return ids
 
 
-static func _touches(a: Array,b: Array) -> bool:
+static func _touches(a: Array,b: Array,tolerance := .00001) -> bool:
 	for left: AABB in a:
 		for right: AABB in b:
 			var span := left.end.min(right.end)-left.position.max(right.position)
-			if span[span.min_axis_index()]<-.00001:
+			if span[span.min_axis_index()] < -tolerance:
 				continue
 			if int(span.x>.00001)+int(span.y>.00001)+int(span.z>.00001)>=2:
 				return true
@@ -389,17 +414,30 @@ func capture(ids: Array, feet: Vector3) -> Array:
 # The editor reads a snapshot of the connected grid from one reachable hit.
 # Only the model chooses its members. The opposite wall can be out of reach.
 func grid_draft(start: int,feet: Vector3) -> Dictionary:
-	if start<=0 or not shapes.has(start):
+	if start<0:
+		if not surfaces.sites.has(start) or not surfaces.sites[start].boxes.any(func(box):return near(box,feet)):
+			return {"error":"Подойдите к стене здания на 8 м или ближе"}
+		return surfaces.draft(start)
+	if start==0 or not shapes.has(start):
 		return {"error":"Наведите на деталь мастерской"}
 	if not shapes[start].any(func(box):return near(box,feet)):
 		return {"error":"Подойдите к выбранной детали на 8 м или ближе"}
 	var selected := connected_ids(start).map(func(id):return get_part(id))
 	var pieces := _extract(selected)
 	if pieces.is_empty():
-		return {"error":"Больше %d частей. Выберите узел через Shift+C"%Blueprint.LIMIT}
+		return {"error":"Нет доступных частей"}
 	if not Blueprint.fits(pieces):
-		return {"error":"Грид больше %d м. Выберите часть через H → N"%(Blueprint.EXTENT/100)}
-	return {"pieces":pieces}
+		return {"error":"Координаты вне диапазона"}
+	var result := {"pieces":pieces}
+	var row := get_part(start)
+	if selected.size()==1 and row.k=="section" and row.parent==0:
+		result["site"] = start
+		result["stamp"] = _row_stamp(start)
+	return result
+
+
+func _row_stamp(id: int) -> String:
+	return ("%d/%d"%[revision,id]).sha256_text()
 
 
 # Extract a snapshot in the first selected part's frame, without removing the
@@ -428,8 +466,6 @@ func _extract(selected: Array) -> Array:
 			Blueprint.Geo.orient(piece,local.basis*axes)
 			Blueprint.Stock.assign(piece,solids[i][4] if solids[i].size()>4 else Blueprint.Stock.inferred(piece[7]))
 			result.append(piece)
-			if result.size()>Blueprint.LIMIT:
-				return []
 	return Blueprint.normalize(result)
 
 
@@ -454,13 +490,79 @@ func _library_command(who: String,args: Array,feet: Vector3) -> String:
 	return ""
 
 
+# Commit a replacement only after placement, support and durable library
+# checks have succeeded. The origin and orientation come from the server.
+func _replace_module(who: String,args: Array,feet: Vector3,players: Array) -> String:
+	var id := int(args[2])
+	var source := grid_draft(id,feet)
+	if source.has("error"):
+		return source.error
+	if not source.has("stamp") or source.stamp!=args[3]:
+		return "Постройка изменилась. Скопируйте её снова"
+	if id<0 and not surfaces.settled(id):
+		return "Дождитесь остановки разрушения"
+	var pieces := []
+	for token in args.slice(4):
+		pieces.append(Blueprint.decode(token))
+	var reason := Blueprint.validate(pieces)
+	if reason!="":
+		return reason
+	var title: String = args[1]
+	var row := Blueprint.prototype(title,pieces)
+	var dims := Blueprint.size_cm(row.pieces)
+	var low := Vector3(pieces[0][1]-row.pieces[0][1],0,pieces[0][3]-row.pieces[0][3])
+	var pivot := low+Vector3(floori(dims.x*.5),0,floori(dims.z*.5))
+	var at: Vector3
+	if id<0:
+		var site: Dictionary = surfaces.sites[id]
+		at = (site.extent.position*100).round()+pivot
+		row.id = serial+1
+	else:
+		var old := get_part(id)
+		var size := Blueprint.size_cm(old.pieces)
+		row.id = id
+		row.t = old.t
+		at = Vector3(old.x,old.y,old.z)+Parts.rotation(old.t)*(pivot-Vector3(floori(size.x*.5),0,floori(size.z*.5)))
+	row.x = roundi(at.x)
+	row.y = roundi(at.y)
+	row.z = roundi(at.z)
+	reason = check([row],feet,players,id)
+	if reason!="":
+		return reason
+	var boxes := Parts.boxes(row)
+	var next := [row]
+	for existing in rows:
+		if existing.id==id:
+			continue
+		if existing.parent==id:
+			if not attached(shapes[existing.id],row.id,boxes):
+				return "Снимите крепление №%d с изменяемой стены"%existing.id
+			existing = existing.duplicate()
+			existing.parent = row.id
+		next.append(existing)
+	reason = library.change(who,title,pieces)
+	if reason!="":
+		return reason
+	books[who] = [Blueprint.prototype(title,pieces)]
+	if id<0:
+		serial += 1
+		surfaces.set_retired(surfaces.retired+[id])
+	rows = next
+	return ""
+
+
 func execute(who: String, expected: int, args: Array, feet: Vector3, players: Array) -> String:
 	if expected!=revision:
 		return "Состояние изменилось, повторите"
 	if not valid(args):
 		return "Некорректная команда"
-	var before := {"rows":rows.duplicate(),"held":held.get(who,[]),"actor":who}
+	var before := {"rows":rows.duplicate(),"held":held.get(who,[]),"actor":who,"retired":surfaces.retired.duplicate()}
 	match args[0]:
+		"replace":
+			var reason := _replace_module(who,args,feet,players)
+			if reason!="":
+				return reason
+			before["replaced"] = int(args[2])
 		"save","group","use","forget":
 			return _library_command(who,args,feet)
 		"room","cabin":
@@ -496,7 +598,7 @@ func execute(who: String, expected: int, args: Array, feet: Vector3, players: Ar
 			var group := subtree(int(args[1]))
 			if group.is_empty() or int(args[1])<=0:
 				return "Выберите деталь"
-			if not _reachable(group,feet):
+			if not _reachable(group,feet,true):
 				return "Подойдите ближе"
 			if args[0]=="copy":
 				books[who] = group
@@ -512,16 +614,29 @@ func execute(who: String, expected: int, args: Array, feet: Vector3, players: Ar
 		"undo":
 			if undo.get("actor")!=who:
 				return "Можно отменить только своё последнее действие"
+			var replaced: int = undo.get("replaced",0)
+			if replaced<0:
+				var site: Dictionary = surfaces.sites[replaced]
+				for box in site.boxes+site.tilted:
+					if occupied(box,players) or occupied(box,SPAWNS):
+						return "Место занято игроком"
 			for old in undo.rows:
-				if get_part(old.id).is_empty():
+				if old.id==replaced or get_part(old.id).is_empty():
 					if _lost_mount(old,Parts.boxes(old)):
 						return "Здание изменилось, отмена недоступна"
-					for box in Parts.boxes(old):
-						if occupied(box,players) or occupied(box,SPAWNS) or not near(box,feet):
+					var boxes := Parts.boxes(old)
+					if old.k=="section" and not boxes.any(func(box):return near(box,feet)):
+						return "Подойдите к модулю ближе"
+					for box in boxes:
+						if occupied(box,players) or occupied(box,SPAWNS) or (old.k!="section" and not near(box,feet)):
 							return "Место занято или далеко"
 			for current in rows:
-				if not undo.rows.has(current) and not _reachable([current],feet):
+				# Mounts transferred to the new module return to the old site.
+				if replaced<0 and current.parent==serial:
+					continue
+				if not undo.rows.has(current) and not _reachable([current],feet,true):
 					return "Подойдите ближе"
+			surfaces.set_retired(undo.retired)
 			rows = undo.rows
 			held[who] = undo.held
 			before = {}

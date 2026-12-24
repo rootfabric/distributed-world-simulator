@@ -2,6 +2,7 @@ extends RefCounted
 
 # Registered only by the Earth range in its M3 and client processes.
 static var earth_walls := {}
+static var earth_wall_radius := {}
 static var earth_floor = null
 
 
@@ -123,19 +124,21 @@ func project_excavation(old: Dictionary, next: Dictionary, input: Dictionary, dt
 # Only used when a reset can rebuild solid geometry around a body.
 static func clear_of_walls(p: Vector3, height: float, margin := Vector2.ZERO) -> Vector3:
 	for center: Vector2 in earth_walls:
-		if Vector2(p.x,p.z).distance_to(center) > 10.0:
+		var radius: float = earth_wall_radius.get(center,6.0)
+		if Vector2(p.x,p.z).distance_to(center) > maxf(10.0,radius*1.5):
 			continue
 		for box: AABB in earth_walls[center]:
 			if p.y + height <= box.position.y or p.y >= box.end.y:
 				continue
 			if p.x > box.position.x-margin.x and p.x < box.end.x+margin.x and p.z > box.position.z-margin.y and p.z < box.end.z+margin.y:
-				return Vector3(center.x,0.0,center.y+6.0)
+				return Vector3(center.x,0.0,center.y+radius)
 	return p
 
 
 static func slide_walls(before: Vector3, pos: Vector3) -> Vector3:
 	for center: Vector2 in earth_walls:
-		if absf(pos.x - center.x) > 6.0 or absf(pos.z - center.y) > 6.0:
+		var radius: float = earth_wall_radius.get(center,6.0)
+		if absf(pos.x - center.x) > radius or absf(pos.z - center.y) > radius:
 			continue
 		pos = _slide_boxes(before,pos,earth_walls[center])
 	if earth_floor != null and "item_obstacles" in earth_floor:

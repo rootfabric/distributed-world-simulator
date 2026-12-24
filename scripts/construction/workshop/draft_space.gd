@@ -22,6 +22,7 @@ var right_orbit := false
 var right_turn := false
 var previous := []
 var previous_step := 0
+var grid_extent := 1200
 var pointer := Vector2.ZERO
 var mode := "move"
 var axis := 0
@@ -69,11 +70,11 @@ func setup(board: Control) -> void:
 func update_camera() -> void:
 	var axes := Basis(Vector3.UP,yaw)*Basis(Vector3.RIGHT,pitch)
 	var distance := span/(2*tan(deg_to_rad(21.0)))
-	camera.transform = Transform3D(axes,focus+axes.z*(1600.0 if ortho else distance))
+	camera.transform = Transform3D(axes,focus+axes.z*(maxf(1600.,2.*span) if ortho else distance))
 	if ortho:
-		camera.set_orthogonal(span,.1,6000)
+		camera.set_orthogonal(span,maxf(.1,span*.0001),maxf(6000.,5.*span))
 	else:
-		camera.set_perspective(42,.1,6000)
+		camera.set_perspective(42,maxf(.1,span*.0001),maxf(6000.,5.*span))
 	camera.force_update_transform()
 	camera.reset_physics_interpolation()
 	viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
@@ -88,7 +89,7 @@ func frame(pieces: Array) -> void:
 		for p in pieces.slice(1):
 			box = box.merge(Geo.bounds(p))
 		focus = box.get_center()
-		span = clampf(box.size.length()*1.28,10,2000)
+		span = clampf(box.size.length()*1.28,10,Geo.MAX_COORD)
 	update_camera()
 
 
@@ -98,20 +99,23 @@ func _grid(step: int) -> void:
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	mat.vertex_color_use_as_albedo = true
 	lines.surface_begin(Mesh.PRIMITIVE_LINES,mat)
-	for n in range(-600,1201,maxi(5,step)):
+	for n in range(-grid_extent/2,grid_extent+1,maxi(maxi(5,grid_extent/240),step)):
 		for axis_id in [0,2]:
 			var a := Vector3(0,-.14,0)
 			a[2-axis_id] = n
 			var color := Color("2f4857") if n%100==0 else Color("1c3444")
 			lines.surface_set_color(AXIS_COLOR[axis_id].darkened(.38) if n==0 else color)
-			lines.surface_add_vertex(a-Geo.UNITS[axis_id]*600)
-			lines.surface_add_vertex(a+Geo.UNITS[axis_id]*1200)
+			lines.surface_add_vertex(a-Geo.UNITS[axis_id]*(grid_extent/2))
+			lines.surface_add_vertex(a+Geo.UNITS[axis_id]*grid_extent)
 	lines.surface_end()
 	grid.mesh = lines
 
 
 func sync(pieces: Array,step: int) -> void:
-	if previous_step!=step:
+	var extent := Plan.size_cm(pieces)
+	var required := maxi(1200,ceili(maxi(extent.x,extent.z)/100.)*100+100)
+	if previous_step!=step or required!=grid_extent:
+		grid_extent = required
 		_grid(step)
 		previous_step = step
 		viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
@@ -124,6 +128,10 @@ func sync(pieces: Array,step: int) -> void:
 		var box := Geo.bounds(p)
 		var axes := Geo.orientation(p)
 		var dim := (axes.transposed()*box.size).abs()
+		if p[0] in Geo.PITCHED:
+			var angle := Geo.pitch(p[0],dim)
+			dim = Geo.panel_size(dim,angle)
+			axes = axes*Basis(Vector3.RIGHT,angle)
 		factory.mesh(model,AABB(box.get_center()-dim*.5,dim),p[7],p[0],axes,Plan.Stock.of(p))
 	viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
 
@@ -143,6 +151,8 @@ func pick(pieces: Array,at: Vector2,exclude := -1) -> Dictionary:
 			continue
 		var box := Geo.bounds(pieces[i])
 		var hit = box.intersects_ray(eye,ray)
+		if hit!=null and pieces[i][0] in Geo.PITCHED:
+			hit = Geo.panel_hit(pieces[i][0],box,Geo.orientation(pieces[i]),eye,ray)
 		if hit!=null and pieces[i][0] in Plan.Catalog.NAMES:
 			hit = Plan.Catalog.hit(pieces[i][0],box,Geo.orientation(pieces[i]),eye,ray)
 		if hit==null or eye.distance_squared_to(hit)>=distance:
@@ -268,7 +278,7 @@ func preview(board,value: int) -> void:
 		"rotate":
 			Geo.rotate(p,axis,roundi(value/90.0))
 		"move":
-			p[1+axis] = clampi(p[1+axis]+value,-Geo.EXTENT,Geo.EXTENT)
+			p[1+axis] = clampi(p[1+axis]+value,-Geo.MAX_COORD,Geo.MAX_COORD)
 			if sticking and numeric=="":
 				Geo.snap_axis(p,board.pieces,board.chosen,axis,board.step*.5+.01)
 			amount = p[1+axis]-original[board.chosen][1+axis]
@@ -323,7 +333,7 @@ func attach(board,index: int,normal: Vector3,center: bool) -> void:
 
 func add_part(board,kind: int) -> void:
 	var dims: Array = [[50,50,50],[25,125,25],[200,75,20],[50,75,50],[50,50,50]][kind]
-	var p := [Plan.SHAPES[kind],0,0,0,dims[0],dims[1],dims[2],Plan.COLORS[board.finish],""]
+	var p := [Plan.SHAPES[kind],0,0,0,dims[0],dims[1],dims[2],Plan.COLORS[maxi(board.finish,0)],""]
 	if board.chosen>=0:
 		Geo.mate(p,board.pieces[board.chosen],Vector3.UP,true)
 	else:
@@ -453,7 +463,7 @@ func handle(board,event: InputEventMouse,at: Vector2) -> bool:
 		return false
 	board.editing = -1
 	if button in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
-		span = clampf(span*pow(1.14,-1 if button==MOUSE_BUTTON_WHEEL_UP else 1),4,2000)
+		span = clampf(span*pow(1.14,-1 if button==MOUSE_BUTTON_WHEEL_UP else 1),4,Geo.MAX_COORD)
 		update_camera()
 		return true
 	if button==MOUSE_BUTTON_RIGHT:

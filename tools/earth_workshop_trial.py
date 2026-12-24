@@ -8,7 +8,7 @@ from earth_mvp import GODOT, Session, preflight
 from live2.live2_automation_client import request
 
 
-def run(game, mounts=False, materials=False, grid=False):
+def run(game, mounts=False, materials=False, grid=False, modules=False):
     def call(role, method, **params):
         reply = request(game.ports[role], game.token, method, params, 15)
         assert reply.get("ok"), reply.get("error_code")
@@ -40,7 +40,7 @@ def run(game, mounts=False, materials=False, grid=False):
     steps = []
     initial = cmd("a")
     assert initial["rows"] == cmd("b")["rows"] and len(initial["rows"]) >= 25
-    if grid:
+    if grid or modules:
         # Same spawn as PLAY_WORKSHOP.cmd. Do not step towards the room or
         # substitute a command with a known id for the actual keyboard event.
         def key(name, **mods):
@@ -48,6 +48,41 @@ def run(game, mounts=False, materials=False, grid=False):
                 call("a", "input.key", key=name, pressed=pressed, **mods)
             time.sleep(.45)
 
+    if modules:
+        call("a", "movement.set", look_yaw=0, look_pitch=.035, ttl_ms=8000)
+        time.sleep(1)
+        print("tower target", cmd("a")["target"], flush=True)
+        game.wait(lambda: cmd("a")["target"] == -3, "tower")
+        key("C", ctrl=True)
+        draft = cmd("a")["draft"]
+        assert draft["source"] == -3 and len(draft["pieces"]) == 699
+        cmd("a", "editor pick 1")
+        cmd("a", "editor color scarlet")
+        cmd("a", "editor material steel")
+        time.sleep(1)
+        call("a", "screenshot.capture", filename="module.png")
+        placed = action("a", "editor replace")
+        tower = placed["rows"][0]
+        assert len(tower["pieces"]) == 699 and tower["pieces"][0][7:11:3] == ["scarlet", "steel"]
+        assert placed["retired"] == [-3] and len(cmd("b")["buildings"]) == 5
+        game.wait(lambda: cmd("a")["target"] == tower["id"], "replacement target")
+        call("b", "movement.set", look_yaw=.25, look_pitch=.61, ttl_ms=5000)
+        time.sleep(1)
+        call("b", "screenshot.capture", filename="replacement.png")
+        restored = action("a", "undo")
+        assert restored["rows"] == initial["rows"] and restored["retired"] == []
+        duplicate = action("a", "put copy 2050 0 -590 0 0")
+        assert duplicate["rows"][-1]["pieces"] == tower["pieces"]
+        assert len(cmd("b")["buildings"]) == 6
+        assert action("a", "undo")["rows"] == initial["rows"]
+        game.check()
+        (game.folder / "modules.json").write_text(json.dumps(
+            dict(head=game.head, source=draft["source"], pieces=len(tower["pieces"]),
+                 replacement=tower["id"], duplicate=duplicate["rows"][-1]["id"],
+                 steps=steps), ensure_ascii=False, indent=2), encoding="utf-8")
+        print("MODULES_PASS", game.head, game.folder, flush=True)
+        return
+    if grid:
         call("a", "movement.set", look_yaw=-.48, look_pitch=-.23, ttl_ms=8000)
         time.sleep(1)
         aimed = cmd("a")
@@ -329,12 +364,13 @@ def run(game, mounts=False, materials=False, grid=False):
 
 if __name__ == "__main__":
     preflight(GODOT)
+    modules = "--modules" in sys.argv
     mounts = "--mounts" in sys.argv
-    os.environ.update(DWS_EARTH_MVP="1", DWS_EARTH_WORKSHOP="1", DWS_EARTH_TEST_START="5,0,-6" if mounts else "12,0,3",
+    os.environ.update(DWS_EARTH_MVP="1", DWS_EARTH_WORKSHOP="1", DWS_EARTH_TEST_START="16.4,0,-12" if modules else "5,0,-6" if mounts else "12,0,3",
                       DWS_DUEL="0", DWS_EARTH_KART="0")
     session = Session(GODOT, True)
     try:
         session.boot()
-        run(session, mounts, "--materials" in sys.argv, "--grid" in sys.argv)
+        run(session, mounts, "--materials" in sys.argv, "--grid" in sys.argv, modules)
     finally:
         session.close()

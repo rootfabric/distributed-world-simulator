@@ -8,6 +8,7 @@ signal earth_probe_event(event: Dictionary)
 signal vehicle_packet(packet: Dictionary)
 signal workshop_changed
 var workshop_frame := {}
+var _workshop_stream := preload("res://scripts/construction/workshop/snapshot_stream.gd").new()
 
 
 func workshop_edit(args: Array, revision: int) -> bool:
@@ -118,6 +119,7 @@ var _product_seam_rejections := 0
 
 func _reset_extended_reconnect_replica_state() -> void:
 	workshop_frame.clear()
+	_workshop_stream.clear()
 	probe_mode = -1
 	probe_result.clear()
 	last_reset.clear()
@@ -184,8 +186,10 @@ func _handle_message(payload: Dictionary) -> void:
 	match message_type:
 		"WORKSHOP_STATE":
 			if _joined and OS.get_environment("DWS_EARTH_WORKSHOP")=="1":
-				workshop_frame = preload("res://scripts/network/contracts/network_contract_utils.gd").canonicalize(payload).value
-				workshop_changed.emit()
+				var complete := _workshop_stream.accept(payload)
+				if not complete.is_empty():
+					workshop_frame = preload("res://scripts/network/contracts/network_contract_utils.gd").canonicalize(complete).value
+					workshop_changed.emit()
 		"KART_FRAME","KART_BASE","KART_NOTE":
 			if _joined:
 				vehicle_packet.emit(payload)

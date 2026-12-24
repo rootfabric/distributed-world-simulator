@@ -23,6 +23,7 @@ var probes = null
 var _undermined := [0,0,0]
 signal changed(packet: Dictionary)
 signal mounts_changed(site: int)
+var workshop_sites := []
 var workshop_pick: Callable
 var workshop_strike: Callable
 var mount_masks: Array[PackedByteArray] = []
@@ -93,6 +94,28 @@ func _new_house(index: int) -> Home:
 	return home
 
 
+# A replacement is represented once by the workshop on both peers. Keep the
+# FABRIC model dormant for undo, including late join and range reinitialisation.
+func set_workshop_sites(ids: Array) -> void:
+	var previous := workshop_sites
+	workshop_sites = ids.duplicate()
+	for i in SITES.size():
+		var replaced := (-1-i) in ids
+		if not replaced and (-1-i) not in previous:
+			continue
+		if not views.is_empty():
+			views[i].visible = not replaced
+		if not houses.is_empty():
+			houses[i].process_mode = Node.PROCESS_MODE_DISABLED if replaced else Node.PROCESS_MODE_INHERIT
+		update_walls(i,mount_masks[i])
+	for i in towers.frames.size():
+		var id := -1-Row.FIRST-i
+		if id in ids or id in previous:
+			towers.frames[i].set_replaced(id in ids)
+			if not towers.models.is_empty():
+				towers.models[i].process_mode = Node.PROCESS_MODE_DISABLED if id in ids else Node.PROCESS_MODE_INHERIT
+
+
 func reset_range(scope: String) -> bool:
 	if scope not in ["voxels","buildings","all"]:
 		return false
@@ -109,6 +132,8 @@ func reset_range(scope: String) -> bool:
 			houses[i].free()
 			houses[i] = _new_house(i)
 			_undermined[i] = 0
+		if not workshop_sites.is_empty():
+			set_workshop_sites(workshop_sites)
 		# A rebuilt wall still needs a real bearing when the operator
 		# explicitly chose to leave the excavation in place.
 		_rebuild_ground({})
@@ -182,6 +207,8 @@ func _rebuild_ground(updated: Dictionary) -> void:
 	_ground.rebuild(updated,_soil.tiles)
 	towers.foundations()
 	for i in houses.size():
+		if (-1-i) in workshop_sites:
+			continue
 		var home: Home = houses[i]
 		var plan: Plan = plans[i]
 		var changed_base := false
@@ -214,6 +241,8 @@ func _wake_debris(center: Vector3, radius: float) -> void:
 	# Only new edits wake piles. Streaming a previously visited page is
 	# not a second impact. Recheck the load graph if a pile was a prop.
 	for i in houses.size():
+		if (-1-i) in workshop_sites:
+			continue
 		var home: Home = houses[i]
 		var point := center - home.position
 		var disturbed := false
@@ -248,6 +277,9 @@ func _exit_tree() -> void:
 
 
 func update_walls(index: int, hp: PackedByteArray, rest := PackedVector3Array(), taken := PackedInt32Array()) -> void:
+	if (-1-index) in workshop_sites:
+		Movement.earth_walls.erase(Vector2(SITES[index].x,SITES[index].z))
+		return
 	var plan: Plan = plans[index]
 	var obstacles: Array[AABB] = []
 	var cursor := 0
@@ -301,6 +333,8 @@ func strike(actor: String, row: Dictionary, pitch: float, serial: int, sight := 
 			swing["workshop"] = workshop_strike.call(mount,Row.TOOL_J)
 		return swing
 	for i in houses.size():
+		if (-1-i) in workshop_sites:
+			continue
 		var from: Vector3 = eye - SITES[i]
 		if (absf(from.x) > 8.0 or absf(from.z) > 8.0) and houses[i].moving.is_empty() and houses[i].rest.is_empty():
 			continue
@@ -343,6 +377,8 @@ func _physics_process(delta: float) -> void:
 	towers.step(delta)
 	_clock += 1
 	for i in houses.size():
+		if (-1-i) in workshop_sites:
+			continue
 		var home: Home = houses[i]
 		if home.phase != Home.SLEEP and _clock % 2 == 0:
 			home.tick()

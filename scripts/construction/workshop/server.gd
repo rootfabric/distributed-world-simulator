@@ -50,7 +50,8 @@ func publish(host, peer: String, reason := "", ack := 0, joined := false) -> voi
 	frame["held"] = model.held.get(actor,[])
 	frame["plans"] = model.library.list_for(actor).keys()
 	frame["library_error"] = model.library.broken.has(actor)
-	host._send(peer,"WORKSHOP_STATE",frame)
+	for packet in preload("snapshot_stream.gd").pages(frame):
+		host._send(peer,"WORKSHOP_STATE",packet)
 
 
 func receive(host, peer: String, session: String, packet: Dictionary) -> void:

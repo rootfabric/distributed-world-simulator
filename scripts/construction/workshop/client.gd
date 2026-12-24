@@ -90,15 +90,16 @@ func _capture_editor(id: int,whole: bool) -> bool:
 	if pending!="" or board.visible or not active:
 		_say("Дождитесь завершения операции")
 		return false
-	if id<0:
-		_say("Это здание Earth. Выберите установленную на нём деталь")
+	if id<0 and not whole:
+		_say("Ctrl+C откроет всё здание в редакторе")
 		return false
-	if id==0 or model.get_part(id).is_empty():
+	if id==0 or (id>0 and model.get_part(id).is_empty()):
 		_say("Наведите на установленную деталь мастерской")
 		return false
 	var pieces: Array
+	var draft := {}
 	if whole:
-		var draft := model.grid_draft(id,last_feet)
+		draft = model.grid_draft(id,last_feet)
 		if draft.has("error"):
 			_say(draft.error)
 			return false
@@ -112,8 +113,10 @@ func _capture_editor(id: int,whole: bool) -> bool:
 	marked.clear()
 	_open_editor(false)
 	board.spatial = true
-	board.replace(pieces)
+	board.replace(pieces,draft.get("site",0),draft.get("stamp",""))
 	board.message = "Копия · %d деталей. Исходная постройка останется на месте."%pieces.size()
+	if board.source_id:
+		board.message = "Копия · %d частей. «Заменить на месте» обновит оригинал."%pieces.size()
 	return true
 
 
@@ -146,7 +149,9 @@ func _editor_action(op: String, value: String) -> void:
 		_invalidate()
 		return
 	var args := [op,value]
-	if op=="save":
+	if op in ["save","replace"]:
+		if op=="replace":
+			args.append_array([str(board.source_id),board.source_stamp])
 		for i in board.pieces.size():
 			if board.marked.is_empty() or i in board.marked:
 				args.append(Blueprint.encode(board.pieces[i]))
@@ -170,7 +175,7 @@ func _editor_result(state: Dictionary) -> void:
 		match editor_request:
 			"insert": board.insert(state.book[0].pieces)
 			"edit": board.replace(state.book[0].pieces)
-			"save","use": _editor_action("close","")
+			"save","use","replace": _editor_action("close","")
 			"forget": board.message = "Удалено из библиотеки"
 	editor_request = ""
 	board.queue_redraw()
@@ -230,6 +235,12 @@ func _sync() -> void:
 		if state.note!="":
 			_say(state.note)
 		else:
+			if pending=="replace":
+				selected = "cube"
+				room_mode = false
+				turn = 0
+				board.source_id = 0
+				board.source_stamp = ""
 			if pending=="take":
 				selected = "held"
 				room_mode = false
@@ -238,7 +249,7 @@ func _sync() -> void:
 				selected = "copy"
 				turn = state.book[0].t
 				room_mode = false
-			_say({"put":"Установлено","take":"Узел в руках","remove":"Деталь убрана","copy":"Скопировано","save":"Сохранено · K для комнаты","room":"Контур готов","undo":"Действие отменено"}.get(pending,"Готово"))
+			_say({"put":"Установлено","take":"Узел в руках","remove":"Деталь убрана","copy":"Скопировано","save":"Сохранено · K для комнаты","replace":"Модуль установлен · Z отменить","room":"Контур готов","undo":"Действие отменено"}.get(pending,"Готово"))
 		pending = ""
 	if selected=="held" and state.held.is_empty():
 		selected = "cube"
@@ -269,7 +280,7 @@ func command(args: Array) -> Dictionary:
 		data["editor"] = board.visible
 		if board.visible:
 			data["draft"] = {"pieces":board.pieces.duplicate(true),"part":board.chosen+1,
-				"spatial":board.spatial,"message":board.message,"title":board.title}
+				"spatial":board.spatial,"source":board.source_id,"message":board.message,"title":board.title}
 		data["selection"] = marked
 		data["pending"] = pending
 		data["reason"] = net.workshop_frame.note
@@ -360,7 +371,7 @@ func input(event: InputEvent) -> bool:
 					marked.clear()
 				elif target in marked:
 					marked.erase(target)
-				elif marked.size()<Blueprint.LIMIT:
+				else:
 					marked.append(target)
 			KEY_J: seam = not seam
 			KEY_U:
@@ -509,17 +520,22 @@ func aim(camera: Camera3D, feet: Vector3) -> void:
 		preview = ["cabin" if covered else "room",str(spec.x),str(spec.z),str(angle),"2","2"]
 	var key := [preview,invalid]
 	if last_draw!=key:
+		# Keep the mesh instances while moving a whole module. A state
+		# update invalidates the preview, including changes to the library.
+		if kind=="section" and not room and group.size()==1 and ghost!=null and not last_draw.is_empty() and last_draw[0].slice(0,2)==preview.slice(0,2) and last_draw[1].is_empty()==invalid.is_empty():
+			ghost.get_child(0).transform = Parts.pose(group[0])
+		else:
+			if ghost!=null:
+				ghost.free()
+			ghost = Node3D.new()
+			add_child(ghost)
+			for row in group:
+				ghost.add_child(part(row,false,"yes" if invalid.is_empty() else "no"))
 		last_draw = key
-		if ghost!=null:
-			ghost.free()
-		ghost = Node3D.new()
-		add_child(ghost)
-		for row in group:
-			ghost.add_child(part(row,false,"yes" if invalid.is_empty() else "no"))
 	var description: String = Parts.LABELS.get(selected,"Чертёж" if selected=="copy" else "Снятый узел")
 	if kind=="section":
 		description = template[0].title
-	title.text = "МАСТЕРСКАЯ     /     %s     ·     %s     ·     %s  %d см     ·     %d из %d"%[description,("%d°"%(angle*90) if angle<4 else "Верх "+_axis_label(Parts.rotation(angle).y)+" · Фасад "+_axis_label(Parts.rotation(angle).z)),snap_label,step,model.rows.size(),Model.LIMIT]
+	title.text = "МАСТЕРСКАЯ     /     %s     ·     %s     ·     %s  %d см     ·     %d объектов"%[description,("%d°"%(angle*90) if angle<4 else "Верх "+_axis_label(Parts.rotation(angle).y)+" · Фасад "+_axis_label(Parts.rotation(angle).z)),snap_label,step,model.rows.size()]
 	var focus := "Площадка" if base.is_empty() else "%s  №%d"%[Parts.LABELS.get(base.k,base.get("title","Секция")),target]
 	if target<0:
 		focus = model.surfaces.sites[target].title

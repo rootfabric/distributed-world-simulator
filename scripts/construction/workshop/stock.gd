@@ -3,10 +3,10 @@ extends RefCounted
 # A finish is purely visual. Legacy blueprints infer stock once, before
 # the first repaint. Explicit stock always survives rotation and capture.
 const Crash = preload("res://scripts/research/fabric_planet/crash_material.gd")
-const IDS := ["steel","sheet","aluminum","wood","glass","rubber"]
-const TITLES := ["Сталь","Лист","Сплав","Дерево","Стекло","Резина"]
+const IDS := ["steel","sheet","aluminum","wood","glass","rubber","brick","concrete","stone"]
+const TITLES := ["Сталь","Лист","Сплав","Дерево","Стекло","Резина","Кирпич","Бетон","Камень"]
 const KINDS := [Crash.Kind.FRAME,Crash.Kind.SHEET,Crash.Kind.ALLOY,Crash.Kind.TIMBER,Crash.Kind.GLAZING,Crash.Kind.MOUNT]
-const DENSITY := [7850,7850,2700,650,2500,1100]
+const DENSITY := [7850,7850,2700,650,2500,1100,1800,2400,2650]
 
 
 static func inferred(color: String) -> String:
@@ -33,12 +33,18 @@ static func assign(p: Array,id: String) -> void:
 
 
 static func profile(id: String):
+	# Brittle stock in a workshop module uses the same J/kg interface.
+	# Keep deflection small until a block chips off.
+	match id:
+		"brick": return Crash.new("Кирпич",18,43,78,.001,30,.10,.08)
+		"concrete": return Crash.new("Бетон",33,68,140,.001,30,.08,.06)
+		"stone": return Crash.new("Камень",42,82,158,.001,30,.06,.04)
 	return Crash.profile(KINDS[IDS.find(id)])
 
 
 static func shade(m: StandardMaterial3D,id: String) -> void:
 	m.metallic = .54 if id in ["steel","sheet","aluminum"] else 0.
-	m.roughness = [.38,.48,.27,.86,.13,.94][IDS.find(id)]
+	m.roughness = [.38,.48,.27,.86,.13,.94,.92,.86,.9][IDS.find(id)]
 	if id=="glass":
 		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		m.albedo_color.a = .48

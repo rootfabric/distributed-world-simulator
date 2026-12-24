@@ -5,14 +5,21 @@ extends RefCounted
 const Stock = preload("stock.gd")
 const Geo = preload("design_geometry.gd")
 const Catalog = preload("mesh_catalog.gd")
-const LIMIT := 128
+# Technical envelope for a single reliable M3 edit (512 KiB including JSON
+# and session metadata). No gameplay limit on primitive count or dimensions.
+const EDIT_BYTES := 384*1024
+const MAX_TOKEN := 160
 const LIBRARY_SIZE := 16
-const EXTENT := Geo.EXTENT
+const MAX_COORD := Geo.MAX_COORD
 const SHAPES := ["box","beam","panel","cylinder","wedge"]
 const TITLES := ["Блок","Балка","Панель","Цилиндр","Клин"]
 const COLORS := ["paint","trim","timber","frame","safety","zinc","oak","deck","lens","rubber","charge",
 	"white","black","scarlet","orange","lemon","lime","forest","sky","blue","navy","violet","rose","sand"]
 const Utils = preload("res://scripts/network/contracts/network_contract_utils.gd")
+
+
+static func valid_color(value: Variant) -> bool:
+	return value is String and (value in COLORS or (value.length()==7 and value.begins_with("#") and value.substr(1).is_valid_hex_number() and value.is_valid_html_color()))
 
 
 static func name_ok(title: String) -> bool:
@@ -35,7 +42,7 @@ static func decode(token: String) -> Array:
 	if values.size() not in [9,10,11]:
 		return []
 	for i in range(1,7):
-		if values[i].length()>4 or not values[i].is_valid_int():
+		if values[i].length()>9 or not values[i].is_valid_int():
 			return []
 		values[i] = int(values[i])
 	return values
@@ -50,13 +57,13 @@ static func size_cm(pieces: Array) -> Vector3i:
 
 static func fits(pieces: Array) -> bool:
 	var size := size_cm(pieces)
-	return size[size.max_axis_index()]<=EXTENT
+	return size[size.max_axis_index()]<=MAX_COORD
 
 
 static func normalize(pieces: Array) -> Array:
 	var result := pieces.duplicate(true)
 	for i in range(1,4):
-		var low := EXTENT
+		var low: int = result[0][i] if not result.is_empty() else 0
 		for p in result:
 			low = mini(low,p[i])
 		for p in result:
@@ -65,11 +72,13 @@ static func normalize(pieces: Array) -> Array:
 
 
 static func validate(pieces: Array) -> String:
-	if pieces.is_empty() or pieces.size()>LIMIT:
-		return "В заготовке нужно от 1 до %d деталей" % LIMIT
+	if pieces.is_empty():
+		return "Добавьте хотя бы одну деталь"
+	if JSON.stringify(pieces).to_utf8_buffer().size()>EDIT_BYTES:
+		return "Чертёж слишком велик для передачи на сервер. Сохраните часть отдельно"
 	var boxes := []
 	for p in pieces:
-		if not p is Array or p.size() not in [9,10,11] or (p[0] not in SHAPES and p[0] not in Catalog.NAMES) or not p[7] in COLORS or not p[8] is String:
+		if not p is Array or p.size() not in [9,10,11] or (p[0] not in SHAPES and p[0] not in Catalog.NAMES and p[0] not in Geo.PITCHED) or not valid_color(p[7]) or not p[8] is String:
 			return "Неизвестная деталь"
 		if p.size()==11 and p[10] not in Stock.IDS:
 			return "Неизвестный материал"
@@ -78,32 +87,37 @@ static func validate(pieces: Array) -> String:
 		if p[8].length()>24 or not p[8].is_valid_ascii_identifier() and p[8]!="":
 			return "Некорректная группа"
 		for i in range(1,7):
-			if not p[i] is int or p[i]<(1 if i>3 else 0) or p[i]>EXTENT:
+			if not p[i] is int or p[i]<(1 if i>3 else 0) or p[i]>MAX_COORD:
 				return "Размер вне диапазона"
 		if p[0]=="cylinder":
 			var axis := Geo.radial_axis(p)
 			if p[4+(axis+1)%3]!=p[4+(axis+2)%3]:
 				return "У цилиндра должно быть круглое сечение"
 		var box := AABB(Vector3(p[1],p[2],p[3]),Vector3(p[4],p[5],p[6]))
-		if box.end[box.end.max_axis_index()]>EXTENT:
-			return "Максимальный габарит 12 м"
+		if box.end[box.end.max_axis_index()]>MAX_COORD:
+			return "Координаты за пределами диапазона"
 		boxes.append(box)
 	# The editor can hold a work in progress. A saved unit needs one connected island.
-	var connected := [0]
-	var cursor := 0
-	while cursor<connected.size():
-		var a: AABB = boxes[connected[cursor]]
-		cursor += 1
-		for i in boxes.size():
-			if i in connected:
-				continue
+	var frontier := [0]
+	var remaining := range(1,boxes.size())
+	while not frontier.is_empty() and not remaining.is_empty():
+		var index: int = frontier.pop_back()
+		var a: AABB = boxes[index]
+		var imported: bool = pieces[index][8].contains("earth_")
+		for j in range(remaining.size()-1,-1,-1):
+			var i: int = remaining[j]
 			var b: AABB = boxes[i]
 			var overlap := a.end.min(b.end)-a.position.max(b.position)
-			# Both shared volume and shared face area connect parts. A lone
-			# edge or vertex is still insufficient to join separate islands.
-			if minf(overlap.x,minf(overlap.y,overlap.z))>=0 and overlap.x*overlap.y+overlap.y*overlap.z+overlap.x*overlap.z>0:
-				connected.append(i)
-	if connected.size()!=pieces.size():
+			# FABRIC leaves a 2 cm joint at the gables and under the pitched
+			# panels. Do not close openings or modify the saved dimensions.
+			var seam := 2 if imported and pieces[i][8].contains("earth_") else 0
+			if overlap[overlap.min_axis_index()] < -seam:
+				continue
+			if int(overlap.x>0)+int(overlap.y>0)+int(overlap.z>0)>=2:
+				frontier.append(i)
+				remaining[j] = remaining.back()
+				remaining.pop_back()
+	if not remaining.is_empty():
 		return "Соедините детали по грани"
 	return ""
 
@@ -183,7 +197,7 @@ func list_for(who: String) -> Dictionary:
 		return catalog[who]
 	broken[who] = true
 	var file := FileAccess.open(_path(who),FileAccess.READ)
-	if file==null or file.get_length()>524288:
+	if file==null or file.get_length()>(EDIT_BYTES+256)*LIBRARY_SIZE+1024:
 		return {}
 	var data = JSON.parse_string(file.get_as_text())
 	if not data is Dictionary or data.get("schema")!="workshop.v1" or not data.get("plans") is Dictionary or data.plans.size()>LIBRARY_SIZE:

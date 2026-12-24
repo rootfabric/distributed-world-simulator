@@ -16,6 +16,7 @@ func _exit_tree() -> void:
 func clear_bins() -> void:
 	for key in bins:
 		Movement.earth_walls.erase(key)
+		Movement.earth_wall_radius.erase(key)
 	bins.clear()
 
 
@@ -30,7 +31,7 @@ func material(key: String,stock := "") -> StandardMaterial3D:
 		m.albedo_color = Color(.15,1,.68,.52) if key=="yes" else Color(1,.22,.13,.55)
 		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	else:
-		m.albedo_color = Color(Parts.PALETTE[key])
+		m.albedo_color = Color(Parts.PALETTE.get(key,key))
 		if key in ["lens","charge"]:
 			m.emission_enabled = true
 			m.emission = m.albedo_color
@@ -89,6 +90,11 @@ func part(row: Dictionary, server: bool, ghost := "") -> Node3D:
 		var local_size := (axes.transposed()*box.size).abs()
 		box = AABB(box.get_center()-local_size*.5,local_size)
 		var kind: String = item[2] if item.size()>2 else "box"
+		if kind in Parts.Geo.PITCHED:
+			var angle := Parts.Geo.pitch(kind,box.size)
+			var dim := Parts.Geo.panel_size(box.size,angle)
+			box = AABB(box.get_center()-dim*.5,dim)
+			axes = axes*Basis(Vector3.RIGHT,angle)
 		if server:
 			var collider := CollisionShape3D.new()
 			if kind in Catalog.NAMES:
@@ -157,6 +163,10 @@ func apply(model: Model, server: bool) -> void:
 				Movement.earth_walls[key] = []
 				bins.append(key)
 			Movement.earth_walls[key].append(Model.padded(box))
+			# The centre may be snapped by 2.5 m and the player adds .29 m.
+			var radius := maxf(box.size.x,box.size.z)*.5+3.0
+			if radius>Movement.earth_wall_radius.get(key,6.0):
+				Movement.earth_wall_radius[key] = radius
 	for entry in nodes.values():
 		entry.node.free()
 	nodes = next

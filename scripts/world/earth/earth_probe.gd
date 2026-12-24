@@ -128,6 +128,8 @@ func _contact(buildings, shot: Dictionary, length: float) -> Dictionary:
 		best = start.distance_to(contact.point)
 		result = contact
 	for i in buildings.houses.size():
+		if (-1-i) in buildings.workshop_sites:
+			continue
 		var home = buildings.houses[i]
 		var local := start - Vector3(home.position)
 		if local.length_squared() > 32*32 and home.moving.is_empty() and home.rest.is_empty():

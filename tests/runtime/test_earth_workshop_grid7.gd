@@ -62,7 +62,7 @@ func run() -> void:
 	check(view.command(["editor","capture",str(front)]).success,"agent capture near target")
 	check(view.board.visible and view.board.pieces.size()==104,"agent sees same grid")
 	view.board.click("close")
-	check(not view.command(["editor","capture","-2"]).success,"prefab is not a workshop grid")
+	check(not view.command(["editor","capture","-2"]).success,"unregistered site")
 	view.active = false
 	view.overlay.visible = false
 	check(view.input(event) and view.board.visible and view.active,"Ctrl+C from walk")
@@ -74,7 +74,7 @@ func run() -> void:
 	world.rebuild()
 	check(not world.capture(["1"],SPAWN).size(),"large manual selection still outside reach")
 	check(world.grid_draft(1,SPAWN).get("pieces",[]).size()==104,"copy previously placed section")
-	check(not world.execute("a",world.revision,["take","1"],SPAWN,[SPAWN]).is_empty(),"no extended take range")
+	check(not world.execute("a",world.revision,["take","1"],SPAWN+Vector3.RIGHT*40,[SPAWN]).is_empty(),"no remote take")
 	check(world.grid_draft(0,SPAWN).has("error"),"floor miss")
 	check(world.grid_draft(999,SPAWN).has("error"),"unknown target")
 	var extra := clone.duplicate(true)
@@ -83,7 +83,7 @@ func run() -> void:
 	extra.parent = 1
 	world.rows.append(extra)
 	world.rebuild()
-	check("128" in world.grid_draft(1,SPAWN).get("error",""),"explain primitive limit")
+	check(world.grid_draft(1,SPAWN).get("pieces",[]).size()==208,"connected copy exceeds former 128")
 	camera.free()
 	view.free()
 	print("GRID7 ",checks," checks, ",failures," failures")
