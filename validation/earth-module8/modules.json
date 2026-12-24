@@ -1,0 +1,33 @@
+{
+  "head": "086a4c1847f1fd854bda0a39327242b55702dd42",
+  "source": -3,
+  "pieces": 699,
+  "replacement": 29,
+  "duplicate": 30,
+  "steps": [
+    [
+      "a",
+      "editor replace",
+      1,
+      ""
+    ],
+    [
+      "a",
+      "undo",
+      2,
+      ""
+    ],
+    [
+      "a",
+      "put copy 2050 0 -590 0 0",
+      3,
+      ""
+    ],
+    [
+      "a",
+      "undo",
+      4,
+      ""
+    ]
+  ]
+}

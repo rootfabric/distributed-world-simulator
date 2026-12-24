@@ -1,0 +1,30 @@
+Godot Engine v4.7.1.stable.double.custom_build.a13da4feb (2026-07-13 21:00:28 UTC) - https://godotengine.org
+
+SPAWN target=18 editor=true parts=104 hint=
+GRID7 18 checks, 0 failures
+Godot Engine v4.7.1.stable.double.custom_build.a13da4feb (2026-07-13 21:00:28 UTC) - https://godotengine.org
+
+CAPTURE 28 rows, 104 solids
+BUILD6 305 checks, 0 failures
+Godot Engine v4.7.1.stable.double.custom_build.a13da4feb (2026-07-13 21:00:28 UTC) - https://godotengine.org
+
+SITES [{ "id": -1, "name": "Кирпичный дом", "surfaces": 544 }, { "id": -2, "name": "Бетонный дом", "surfaces": 275 }, { "id": -3, "name": "Башня", "surfaces": 699 }, { "id": -4, "name": "Каменная пятиэтажка", "surfaces": 93 }, { "id": -5, "name": "Бетонная пятиэтажка", "surfaces": 93 }, { "id": -6, "name": "Стальная пятиэтажка", "surfaces": 93 }]
+SITE -1 ["put", "copy", "-820", "115", "-782", "0", "-1"]
+SITE -2 ["put", "copy", "500", "115", "-894", "0", "-2"]
+SITE -3 ["put", "copy", "1640", "115", "-1494", "0", "-3"]
+SITE -4 ["put", "copy", "3200", "115", "846", "0", "-4"]
+SITE -5 ["put", "copy", "3200", "115", "-454", "0", "-5"]
+SITE -6 ["put", "copy", "3600", "115", "-1554", "0", "-6"]
+MOUNT5 168 checks, 0 failures
+Godot Engine v4.7.1.stable.double.custom_build.a13da4feb (2026-07-13 21:00:28 UTC) - https://godotengine.org
+
+MESH4 70 checks, 0 failures
+Godot Engine v4.7.1.stable.double.custom_build.a13da4feb (2026-07-13 21:00:28 UTC) - https://godotengine.org
+
+EDITOR3 183 checks, 0 failures
+Godot Engine v4.7.1.stable.double.custom_build.a13da4feb (2026-07-13 21:00:28 UTC) - https://godotengine.org
+
+BUILD2 173 checks, 0 failures
+Godot Engine v4.7.1.stable.double.custom_build.a13da4feb (2026-07-13 21:00:28 UTC) - https://godotengine.org
+
+WORKSHOP 198 checks, 0 failures

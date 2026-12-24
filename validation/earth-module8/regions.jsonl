@@ -1,0 +1,8 @@
+{"event":"ready","items":100,"m3":19592,"tick":0,"time_ms":1798086238568,"workers":{"A":30004,"B":22676}}
+{"digest":"d25e2417d229c88c41eee486d7317f072984e2a07370f48f89644109d383bb33","event":"outpost_bind","generation":1,"pid":22676,"role":"B","tick":0,"time_ms":1798086238574}
+{"digest":"d05f68bf3973054b55becb78152b64c00bce08532bb8a0d940f503244c1f3c9a","event":"outpost_bind","generation":1,"pid":22676,"role":"B","tick":322,"time_ms":1798086270748}
+{"actor":"a","carried":[],"crossings":0,"entity":"player/a","event":"presence","pid":22676,"region":"A","role":"B","seq":0,"server_tick":1938,"session_epoch":1,"tick":323,"time_ms":1798086270769,"x":16.4,"z":-12.0}
+{"actor":"a","event":"movement","generation":1,"key":"3-1","pid":22676,"role":"B","seq":1,"server_tick":1947,"tick":324,"time_ms":1798086270832}
+{"digest":"97a748482b56aa1d9afd799f6b3a6fa2100f9abf2ef6c974f0714568f1f4342e","event":"outpost_bind","generation":1,"pid":22676,"role":"B","tick":634,"time_ms":1798086306692}
+{"actor":"b","carried":[],"crossings":0,"entity":"player/b","event":"presence","pid":22676,"region":"A","role":"B","seq":0,"server_tick":3810,"session_epoch":1,"tick":635,"time_ms":1798086306709,"x":19.2,"z":-12.0}
+{"actor":"b","event":"movement","generation":1,"key":"3-1","pid":22676,"role":"B","seq":1,"server_tick":3816,"tick":635,"time_ms":1798086306756}
