@@ -1,0 +1,27 @@
+{
+  "passed": true,
+  "error": "",
+  "failed_checks": [],
+  "negative_controls": [
+    "inflated_receipt",
+    "different_replay_item",
+    "replay_mutates_graph",
+    "missing_retry",
+    "lost_residual",
+    "client_b_disagrees",
+    "duplicate_canonical_item",
+    "stale_subject",
+    "client_owns_material",
+    "fake_native_receipt",
+    "native_residual_outside_tolerance",
+    "mvp4:unchanged_client_b_geometry",
+    "mvp4:wrong_client_a_canonical_store",
+    "mvp4:recreated_camera",
+    "mvp4:observer_b_without_input",
+    "mvp4:no_canonical_mutation",
+    "mvp4:hud_visible_capture",
+    "mvp4:fake_manual",
+    "mvp4:shared_process",
+    "mvp4:reconnect"
+  ]
+}
