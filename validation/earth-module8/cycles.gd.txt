@@ -1,0 +1,42 @@
+extends "res://tests/runtime/test_earth_workshop_module8.gd"
+func run() -> void:
+	var buildings := Buildings.new()
+	var server := Model.new()
+	root.add_child(buildings)
+	buildings.setup(true)
+	server.surfaces.bind(buildings)
+	server.library.directory = ProjectSettings.globalize_path("res://artifacts/mod8-repeat-086a4c184-%d"%Time.get_ticks_usec())
+	server.seed_room()
+	var feet: Vector3 = server.surfaces.sites[-1].origin+Vector3(-1.6,0,6)
+	var id := -1
+	var original := []
+	for n in 9:
+		var draft := server.grid_draft(id,feet)
+		check(not draft.has("error"),"draft %d"%n)
+		if draft.has("error"):
+			print(draft.error)
+			break
+		var title := "Brick%d"%n
+		var args := ["replace",title,str(id),draft.stamp]
+		var paint := "lime" if n%2==1 else "scarlet"
+		draft.pieces[0][7] = paint
+		for piece in draft.pieces:
+			args.append(Plan.encode(piece))
+		var reason := server.execute("a",server.revision,args,feet,[feet])
+		check(reason=="","replace %d "%n+reason)
+		if reason!="":
+			break
+		id = server.rows[0].id
+		var stored: Array = server.get_part(id).pieces
+		if n==0:
+			original = stored.duplicate(true)
+		original[0][7] = paint
+		check(stored.size()==560 and stored==original,"only paint changes")
+		var fresh := Plan.new()
+		fresh.directory = server.library.directory
+		var book := fresh.list_for("a")
+		check(book.size()==n+1 and book.get(title,[])==stored,"reload %d"%n)
+		print(title," ",paint," rows=",book.size()," id=",id)
+	buildings.free()
+	print("CYCLES ",checks," checks, ",failures," failures")
+	quit(1 if failures or checks!=36 else 0)

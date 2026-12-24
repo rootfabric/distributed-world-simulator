@@ -1,0 +1,11 @@
+Godot Engine v4.7.1.stable.double.custom_build.a13da4feb (2026-07-13 21:00:28 UTC) - https://godotengine.org
+
+replacement -1 revision 1 bytes 35732
+replacement -2 revision 2 bytes 53546
+replacement -3 revision 3 bytes 99022
+replacement -4 revision 4 bytes 104834
+replacement -5 revision 5 bytes 110926
+replacement -6 revision 6 bytes 116740
+projection ["put", "copy", "2050", "0", "-600", "0", "0"]
+projection ["put", "copy", "2075", "0", "-600", "0", "0"]
+YARD_PASS all six sites, 1813 structural pieces plus 699 projected pieces
