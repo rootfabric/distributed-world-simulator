@@ -57,6 +57,11 @@ func _run() -> void:
 	for i in 450:
 		await physics_frame
 	assert(server.falling.is_empty() and server.logs.size()==1)
+	var late := View.new()
+	root.add_child(late)
+	for data in server.snapshot():
+		late.receive(grove, JSON.parse_string(JSON.stringify(data)))
+	assert(late.pieces.size()==2 and late.pieces.has("1"))
 	var kg: float = server.logs[1].kg
 	server.update_players([])
 	assert(server.colliders.is_empty() and server.logs.size()==1)

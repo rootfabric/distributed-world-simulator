@@ -91,7 +91,8 @@ func receive(grove: Space.Grove, data: Dictionary) -> void:
 		pieces[id + "/notch"].queue_free()
 		pieces.erase(id + "/notch")
 	var halves := Cut.split(mesh,data.cut / height)
-	standing.set_surface_override_material(0,null)
+	if standing.mesh != null:
+		standing.set_surface_override_material(0,null)
 	standing.mesh = halves[0]
 	standing.set_meta("cut",true)
 	if data.has("at"):
