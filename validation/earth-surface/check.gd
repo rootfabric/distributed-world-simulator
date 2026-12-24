@@ -53,7 +53,19 @@ func _check() -> void:
 	assert(ground.get_child_count() == count)
 	var digest := soil.checksum
 	assert(not digest.is_empty() and soil.distance(p) > .5)
+	var q := Vector3i((p / Soil.Field.FINE).round())
+	var observer := Soil.new()
+	var previous := observer.field.sample(q)
 	assert(soil.switch_surface("drain 444").is_empty())
+	for frame in soil.join_frames():
+		assert(observer.receive(frame))
+	var fresh := Soil.new()
+	assert(fresh.open("", "drain 444"))
+	var expected := fresh.field.sample(q)
+	print("Density before ", previous, " expected ", expected,
+		" server ", soil.field.sample(q), " peer ", observer.field.sample(q))
+	assert(absf(expected - previous) > .1)
+	assert(soil.field.sample(q) == expected and observer.field.sample(q) == expected)
 	assert(soil.focus([p]) != "error" and soil.revision == 0 and soil.checksum == "")
 	assert(soil.switch_surface(Relief.DEFAULT).is_empty())
 	assert(soil.focus([p]) == "changed" and soil.checksum == digest)

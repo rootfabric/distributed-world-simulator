@@ -104,6 +104,11 @@ func _path(key: String) -> String:
 	return _folder + ".surface-v1-" + key.replace(" ", "-")
 
 
+func _set_surface(key: String) -> void:
+	map.relief = Relief.new(key)
+	field.clear_cache(true)
+
+
 func switch_surface(key: String) -> String:
 	if not Relief.valid(key):
 		return "INVALID"
@@ -115,7 +120,7 @@ func switch_surface(key: String) -> String:
 	if store.pad_edited or candidate.pad_edited:
 		return "PAD_EDITED"
 	store = candidate
-	map.relief = Relief.new(key)
+	_set_surface(key)
 	_replace({}, store.revision)
 	surface_changed.emit(map.relief)
 	return ""
@@ -125,7 +130,7 @@ func open(folder: String, key: String = Relief.DEFAULT) -> bool:
 	_folder = folder
 	if not Relief.valid(key) or not store.open(_path(key)):
 		return false
-	map.relief = Relief.new(key)
+	_set_surface(key)
 	revision = store.revision
 	return true
 
@@ -325,7 +330,7 @@ func receive(packet: Dictionary) -> bool:
 			return false
 		var changed: bool = map.relief.key != _incoming_surface
 		if changed:
-			map.relief = Relief.new(_incoming_surface)
+			_set_surface(_incoming_surface)
 		_replace(_pending,version)
 		if changed:
 			surface_changed.emit(map.relief)
