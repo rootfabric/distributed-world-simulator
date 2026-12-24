@@ -116,7 +116,7 @@ class Lab:
             if self.placement:
                 frames[role].update(placement=self.placement.status, live=self.args.scenario == "live",
                                     hot=active(self.args, self.tick, self.live_load))
-            self.workers[role].send("view", **frames[role])
+            self.workers[role].send("view", mode=self.args.mode, **frames[role])
         commands = {}
         control = ""
         for role in CLIENTS:
