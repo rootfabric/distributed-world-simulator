@@ -553,8 +553,6 @@ func _handle_message(payload: Dictionary) -> void:
 				if not complete.is_empty():
 					workshop_frame = preload("res://scripts/network/contracts/network_contract_utils.gd").canonicalize(complete).value
 					workshop_changed.emit()
-		"KART_FRAME","KART_BASE","KART_NOTE":
-
 		"EARTH_OWNER":
 			if _joined:
 				_accept_owner(payload, "B")
