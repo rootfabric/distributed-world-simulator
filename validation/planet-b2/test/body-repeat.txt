@@ -1,0 +1,11 @@
+00:04.484  blend            | Read blend: "C:\distributed-world-simulator\worktrees\codex-fabric-blender-b2\tools\research\fabric_blender\Lyra_GT.blend"
+front_cover 1345 2512 triangles
+rear_cover 1345 2512 triangles
+roof 1345 2512 triangles
+wing_front_l 1345 2512 triangles
+wing_front_r 1345 2512 triangles
+wing_rear_l 1345 2512 triangles
+wing_rear_r 1345 2512 triangles
+Blender 5.3.1 (hash 6dba84d904e6 built 2026-12-08 02:50:58)
+
+Blender quit

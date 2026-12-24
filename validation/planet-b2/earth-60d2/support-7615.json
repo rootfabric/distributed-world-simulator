@@ -1,0 +1,137 @@
+{
+ "commit": "76153e42579d2fb9e767dfccc176a8af4731e97a",
+ "tree": "b0660a7f09a1c3ac4962e2ca634de266cca592e3",
+ "tests": {
+  "support-7615.log": {
+   "session": "earth-pair-223a719751",
+   "source_sha256": "875b73fc80a8ac06a76e439df793063e2348318ecff67985b5e89943a07d9302",
+   "runner_sha256": "1761cc74d4dbeb6e8e281c01f39e079378b45e008c27ea27abedeecd81d843a8",
+   "passed": true,
+   "clients": {
+    "a": 19612,
+    "b": 24796
+   },
+   "m3": 30836,
+   "regions": {
+    "A": 35800,
+    "B": 24944
+   },
+   "logs": {
+    "a/runtime.log": {
+     "sha256": "5242ff4f23651b29df58eb2cd2c5761b8995640dc0f34d55594e755c54f5ca89",
+     "errors": 0,
+     "warnings": 0
+    },
+    "b/runtime.log": {
+     "sha256": "0a38a224d3028f3643bda4a3c9aaa8270cc0e5874c103724f5f40cb74476645e",
+     "errors": 0,
+     "warnings": 0
+    },
+    "server/runtime.log": {
+     "sha256": "3fdde56d84f55c28ed63dd5c1bb74bafef67195c6c507546472073535bbcbc46",
+     "errors": 0,
+     "warnings": 0
+    },
+    "spatial/A-1.log": {
+     "sha256": "7e13b74061328cb38002de86c89b160a49fe4d3df65f763fc0d8c691893803c2",
+     "errors": 0,
+     "warnings": 0
+    },
+    "spatial/B-1.log": {
+     "sha256": "7e13b74061328cb38002de86c89b160a49fe4d3df65f763fc0d8c691893803c2",
+     "errors": 0,
+     "warnings": 0
+    }
+   },
+   "terrain": [
+    [
+     1,
+     true
+    ],
+    [
+     2,
+     true
+    ],
+    [
+     3,
+     true
+    ]
+   ],
+   "supports": [
+    {
+     "stage": "before",
+     "equal": true,
+     "building": {
+      "site": 0,
+      "name": "Кирпичный дом",
+      "count": 560,
+      "hits": 0,
+      "removed": 0,
+      "moving": 0,
+      "lost": 0,
+      "phase": 0,
+      "digest": "intact"
+     }
+    },
+    {
+     "stage": "undercut",
+     "equal": true,
+     "building": {
+      "bakes": 3.0,
+      "broken_joints": 3.0,
+      "count": 560.0,
+      "decks": 4.0,
+      "digest": "022489bb9b39e891ce697f9050e83fb4cfdb2fe20879a750e30e10c7fdb698bc",
+      "hits": 0.0,
+      "lost": 72.0,
+      "lowest_m": -0.52,
+      "moving": 0.0,
+      "name": "Кирпичный дом",
+      "packed": 1.0,
+      "phase": 0.0,
+      "reactivated": 0.0,
+      "removed": 72.0,
+      "roofs": 8.0,
+      "site": 0.0,
+      "undermined": 5.0
+     }
+    },
+    {
+     "stage": "deeper",
+     "equal": true,
+     "building": {
+      "bakes": 5.0,
+      "broken_joints": 3.0,
+      "count": 560.0,
+      "decks": 4.0,
+      "digest": "022ba9b631bf2a2225077e58256ded1edae43fcb7abf6107c1d73536e4b6b08a",
+      "hits": 0.0,
+      "lost": 81.0,
+      "lowest_m": -1.24,
+      "moving": 0.0,
+      "name": "Кирпичный дом",
+      "packed": 2.0,
+      "phase": 0.0,
+      "reactivated": 72.0,
+      "removed": 82.0,
+      "roofs": 8.0,
+      "site": 0.0,
+      "undermined": 5.0
+     }
+    }
+   ],
+   "lamp_mm": [
+    [
+     -4959.0,
+     -676.0,
+     -1813.0
+    ],
+    [
+     -4959.0,
+     -676.0,
+     -1813.0
+    ]
+   ]
+  }
+ }
+}

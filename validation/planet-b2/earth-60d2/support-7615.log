@@ -1,0 +1,29 @@
+C:\distributed-world-simulator\worktrees\fabric-verify-60d2\artifacts\earth-pair-223a719751
+server 30836
+M3 ready
+a 19612
+a joined
+b 24796
+b joined
+avatars and tools visible
+spawn
+[('region/user1/a', 0, {'x': -5.0, 'y': 0.0, 'z': 0.0}), ('region/user1/a', 0, {'x': 5.0, 'y': 0.0, 'z': 0.0})]
+a pickup shovel
+both see a
+lamp [{'owner': '', 'lit': False, 'world': True, 'flight_frames': 0, 'flight': 1.0, 'transform': {'position_m': [-5.0, 0.05, -1.8], 'rotation_xyzw': [0.0, 0.0, 0.0, 1.0], 'schema': 'planet_simulator.transform3d_dto.v1'}, 'bonds': 2.0, 'debris': 0.0, 'grams': 380.0, 'ground': 1.0, 'mm': [-5000.0, 36.0, -1805.0], 'other': 0.0, 'parts': 3.0, 'q': [-5556.0, 2.0, -6.0, 99846.0], 'rest': True, 'speed_mm': 0.0, 'strikes': 0.0, 'wall': 0.0, 'height_m': 0.036000000000000004, 'falling': False}, {'owner': '', 'lit': False, 'world': True, 'flight_frames': 0, 'flight': 1.0, 'transform': {'position_m': [-5.0, 0.05, -1.8], 'rotation_xyzw': [0.0, 0.0, 0.0, 1.0], 'schema': 'planet_simulator.transform3d_dto.v1'}, 'bonds': 2.0, 'debris': 0.0, 'grams': 380.0, 'ground': 1.0, 'mm': [-5000.0, 36.0, -1805.0], 'other': 0.0, 'parts': 3.0, 'q': [-5556.0, 2.0, -6.0, 99846.0], 'rest': True, 'speed_mm': 0.0, 'strikes': 0.0, 'wall': 0.0, 'height_m': 0.036000000000000004, 'falling': False}]
+cut replicated
+cut 1 {'revision': 1, 'actor': 'a', 'removed': {'matter/soil': 58.0}, 'x': -5.00000125175855, 'z': -1.744997855561787, 'depth_m': 0.34600000000000003, 'chunk': [-1.0, 0.0, -1.0]}
+lamp resting on edited terrain
+lamp after [{'owner': '', 'lit': False, 'world': True, 'flight_frames': 0, 'flight': 1.0, 'transform': {'position_m': [-5.0, 0.05, -1.8], 'rotation_xyzw': [0.0, 0.0, 0.0, 1.0], 'schema': 'planet_simulator.transform3d_dto.v1'}, 'bonds': 2.0, 'debris': 0.0, 'grams': 380.0, 'ground': 3.0, 'mm': [-4959.0, -676.0, -1813.0], 'other': 1.0, 'parts': 3.0, 'q': [-2963.0, 3885.0, -73237.0, 67915.0], 'rest': True, 'speed_mm': 0.0, 'strikes': 0.0, 'wall': 0.0, 'height_m': -0.676, 'falling': False}, {'owner': '', 'lit': False, 'world': True, 'flight_frames': 0, 'flight': 1.0, 'transform': {'position_m': [-5.0, 0.05, -1.8], 'rotation_xyzw': [0.0, 0.0, 0.0, 1.0], 'schema': 'planet_simulator.transform3d_dto.v1'}, 'bonds': 2.0, 'debris': 0.0, 'grams': 380.0, 'ground': 3.0, 'mm': [-4959.0, -676.0, -1813.0], 'other': 1.0, 'parts': 3.0, 'q': [-2963.0, 3885.0, -73237.0, 67915.0], 'rest': True, 'speed_mm': 0.0, 'strikes': 0.0, 'wall': 0.0, 'height_m': -0.676, 'falling': False}]
+before [{'site': 0, 'name': 'Кирпичный дом', 'count': 560, 'hits': 0, 'removed': 0, 'moving': 0, 'lost': 0, 'phase': 0, 'digest': 'intact'}, {'site': 0, 'name': 'Кирпичный дом', 'count': 560, 'hits': 0, 'removed': 0, 'moving': 0, 'lost': 0, 'phase': 0, 'digest': 'intact'}]
+cut replicated
+cut 2 {'revision': 2, 'actor': 'a', 'removed': {'matter/basalt': 2.0, 'matter/soil': 62.0}, 'x': -5.121006417337053, 'z': -7.7739975279356095, 'depth_m': 0.332, 'chunk': [-1.0, 0.0, -1.0]}
+falling on both
+settled after excavation
+undercut [{'bakes': 3.0, 'broken_joints': 3.0, 'count': 560.0, 'decks': 4.0, 'digest': '022489bb9b39e891ce697f9050e83fb4cfdb2fe20879a750e30e10c7fdb698bc', 'hits': 0.0, 'lost': 72.0, 'lowest_m': -0.52, 'moving': 0.0, 'name': 'Кирпичный дом', 'packed': 1.0, 'phase': 0.0, 'reactivated': 0.0, 'removed': 72.0, 'roofs': 8.0, 'site': 0.0, 'undermined': 5.0}, {'bakes': 3.0, 'broken_joints': 3.0, 'count': 560.0, 'decks': 4.0, 'digest': '022489bb9b39e891ce697f9050e83fb4cfdb2fe20879a750e30e10c7fdb698bc', 'hits': 0.0, 'lost': 72.0, 'lowest_m': -0.52, 'moving': 0.0, 'name': 'Кирпичный дом', 'packed': 1.0, 'phase': 0.0, 'reactivated': 0.0, 'removed': 72.0, 'roofs': 8.0, 'site': 0.0, 'undermined': 5.0}]
+cut replicated
+cut 3 {'revision': 3, 'actor': 'a', 'removed': {'matter/basalt': 86.0, 'matter/soil': 42.0}, 'x': -5.121007010141922, 'z': -7.88799828746002, 'depth_m': 1.073, 'chunk': [-1.0, -1.0, -1.0]}
+settled rubble reactivated
+settled deeper
+deeper [{'bakes': 5.0, 'broken_joints': 3.0, 'count': 560.0, 'decks': 4.0, 'digest': '022ba9b631bf2a2225077e58256ded1edae43fcb7abf6107c1d73536e4b6b08a', 'hits': 0.0, 'lost': 81.0, 'lowest_m': -1.24, 'moving': 0.0, 'name': 'Кирпичный дом', 'packed': 2.0, 'phase': 0.0, 'reactivated': 72.0, 'removed': 82.0, 'roofs': 8.0, 'site': 0.0, 'undermined': 5.0}, {'bakes': 5.0, 'broken_joints': 3.0, 'count': 560.0, 'decks': 4.0, 'digest': '022ba9b631bf2a2225077e58256ded1edae43fcb7abf6107c1d73536e4b6b08a', 'hits': 0.0, 'lost': 81.0, 'lowest_m': -1.24, 'moving': 0.0, 'name': 'Кирпичный дом', 'packed': 2.0, 'phase': 0.0, 'reactivated': 72.0, 'removed': 82.0, 'roofs': 8.0, 'site': 0.0, 'undermined': 5.0}]
+EARTH_SUPPORT PASS
