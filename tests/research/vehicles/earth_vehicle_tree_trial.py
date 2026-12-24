@@ -80,7 +80,9 @@ def run(game):
     game.wait(lambda: not car("b")["mine"], "left", 5)
     save("coast")
     aim(89.734, -.05)
-    time.sleep(3)
+    game.wait(lambda: all(abs(car(r)["server"]["s"]) < .01 and car(r)["server"]["x"] > 87
+                          for r in "ab"), "both clients confirm stop", 30)
+    time.sleep(.7)
     save("tree")
     for role in "ab":
         c = results["tree"][role]["car"]

@@ -53,6 +53,21 @@ var fixture_damage := {}
 var item_obstacles := []
 var timber_obstacles := []
 
+# The chart inverse can put a tree base 5e-10 m above zero. Such floats
+# drift across repeated JSON projection. Even a half-circumference in
+# micrometres fits within the exact integer range of the V2 JSON transport.
+const TIMBER_SCALE := 1000000.0
+
+
+static func encode_timber(box: AABB) -> Array:
+	var p := box.position * TIMBER_SCALE
+	var s := box.size * TIMBER_SCALE
+	return [roundi(p.x),roundi(p.y),roundi(p.z),roundi(s.x),roundi(s.y),roundi(s.z)]
+
+
+static func decode_timber(row: Array) -> AABB:
+	return AABB(Vector3(row[0],row[1],row[2])/TIMBER_SCALE,Vector3(row[3],row[4],row[5])/TIMBER_SCALE)
+
 
 func update_item_obstacles(rows: Dictionary, poses: Dictionary) -> void:
 	const Materials = preload("earth_item_materials.gd")

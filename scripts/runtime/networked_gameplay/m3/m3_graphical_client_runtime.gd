@@ -629,10 +629,10 @@ func _handle_message(payload: Dictionary) -> void:
 				earth_probe_event.emit(payload)
 		"EARTH_SWING":
 			if OS.get_environment("DWS_EARTH_MVP") == "1":
-				if payload.has("timber_boxes") and earth_soil != null:
+				if payload.has("timber_boxes_um") and earth_soil != null:
 					var boxes := []
-					for row in payload.timber_boxes:
-						boxes.append(AABB(Vector3(row[0],row[1],row[2]),Vector3(row[3],row[4],row[5])))
+					for row in payload.timber_boxes_um:
+						boxes.append(earth_soil.decode_timber(row))
 					earth_soil.timber_obstacles = boxes
 				elif payload.has("wood") and earth_swing.get_connections().is_empty():
 					pending_timber.append(payload.wood)

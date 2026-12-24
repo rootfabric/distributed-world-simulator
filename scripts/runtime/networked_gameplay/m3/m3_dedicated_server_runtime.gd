@@ -59,9 +59,9 @@ func _publish_timber() -> void:
 		for box: AABB in _earth_soil.timber_obstacles:
 			var center := box.get_center()
 			if absf(center.x-pos.x) <= 72 and absf(center.z-pos.z) <= 72:
-				wire.append([box.position.x,box.position.y,box.position.z,box.size.x,box.size.y,box.size.z])
+				wire.append(_earth_soil.encode_timber(box))
 		var state := [_peer_to_session.get(peer),wire]
-		if state != _timber_sent.get(peer,[]) and _send(peer,"EARTH_SWING",{"timber_boxes":wire}):
+		if state != _timber_sent.get(peer,[]) and _send(peer,"EARTH_SWING",{"timber_boxes_um":wire}):
 			_timber_sent[peer] = state
 
 
