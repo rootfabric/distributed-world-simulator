@@ -238,13 +238,13 @@ void fragment() {
 			// Wind scours steep faces. Keep snow on shelves and break its
 			// edge with the same mineral texture that shows through it.
 			vec3 grit = triplanar(rock,face/2.,w);
-			float weather = dot(grit,vec3(.3,.5,.2));
+			float grain_luma = dot(grit,vec3(.3,.5,.2));
 			float near_face = 1.-smoothstep(55.,270.,d);
 			stone = mix(stone,grit,.35*near_face);
 			stone = stone*vec3(1.38,1.4,1.42)+vec3(.038,.039,.042);
-			float ledge = slope + .22*(weather-.24) + .042*bend;
+			float ledge = slope + .22*(grain_luma-.24) + .042*bend;
 			snow *= smoothstep(.62,.84,ledge);
-			snow *= 1. - near_face*.22*(1.-smoothstep(.03,.27,weather));
+			snow *= 1. - near_face*.22*(1.-smoothstep(.03,.27,grain_luma));
 		}
 		vec3 green = mix(vec3(.092,.164,.116),vec3(.465,.49,.265),smoothstep(-1.75,1.65,mottling+.47*broad));
 		green *= mix(vec3(1.),hillside*2.24,.34);
