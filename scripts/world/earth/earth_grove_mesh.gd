@@ -30,30 +30,6 @@ func tube(a: Vector3, b: Vector3, r: float, tip: float, color: Color, sides := 5
 		var h := side.rotated(d,TAU*(i+1)/sides)
 		quad(a+l*r, a+h*r, b+h*tip, b+l*tip, color.lightened(0.025 * (i % 2)))
 
-func herb(kind: int) -> Mesh:
-	var rng := RandomNumberGenerator.new()
-	rng.seed=9882+kind
-	var tone := Color(["d3ac56","94ac4c","779841","428151"][kind])
-	for j in 28:
-		var root := Vector3(rng.randf_range(-2,2),-0.18,rng.randf_range(-2,2))
-		var col := tone.lightened(rng.randf_range(0,0.19))
-		for k in 4:
-			var phi := j*2.41+k*1.57
-			var ray := Vector3(sin(phi),0,cos(phi))
-			var side := Vector3(ray.z,0,-ray.x)
-			var h := rng.randf_range(0.67,1.1)
-			if kind==3:
-				var mid := root+ray*0.27+Vector3.UP*0.68
-				var end := root+ray*0.62+Vector3.UP*0.51
-				tri(root,mid+side*0.16,mid-side*0.16,col)
-				tri(mid+side*0.16,end,mid-side*0.16,col.lightened(0.13))
-			else:
-				var tip := root+ray*(0.14 if kind==2 else 0.37)+Vector3.UP*h
-				tri(root-side*0.19,tip,root+side*0.19,col.darkened(0.055*k))
-				if k==0 and kind==2:
-					tri(tip-side*0.04,tip+Vector3.UP*0.19,tip+side*0.04,Color("dfc986"))
-	return mesh.commit()
-
 # Several basal stems per shrub, broad sprawling and upright forms.
 func shrub(kind: int,variant: int) -> Mesh:
 	var tone := Color(["a49b49","758944","b4b441","5f893a","779a56","408363"][kind])
@@ -70,8 +46,8 @@ func shrub(kind: int,variant: int) -> Mesh:
 
 
 # The M17 individual uses a bent trunk and eight radial growth sectors.
-# Use mature branches and keep one lateral fork per branch for the range.
-func tree(kind: int, key: int, gene: int, simplified := false) -> Mesh:
+# Use a single faceted tuft for each branch at medium distance.
+func mid_tree(kind: int, key: int, gene: int) -> Mesh:
 	var rng := RandomNumberGenerator.new()
 	var wood := Color("645340").lerp(Color("948166"),(gene+60)/180.0)
 	var leaf := Color(["48735d","8ba94c","a9b648","36654a","719945","518871"][kind])
@@ -97,39 +73,16 @@ func tree(kind: int, key: int, gene: int, simplified := false) -> Mesh:
 		var a := elbow*y/0.46 if y<0.46 else elbow.lerp(apex,(y-0.46)/0.54)
 		var b := a+ray*reach*rng.randf_range(0.67,1.06)+Vector3.UP*0.07
 		var fork := a.lerp(b,0.44+0.14*sin(key+j))+Vector3.UP*(0.014+gene*0.0005)
-		if simplified:
-			# One faceted tuft spans each original pair of sprays. Preserve
-			# branch endpoints, species, bends and gaps between branches.
-			var c := fork.lerp(b, 0.88) + Vector3.UP * 0.03
-			var tint := leaf.lightened(0.13 * y + rng.randf_range(0.0, 0.09))
-			var r := rng.randf_range(0.21, 0.32)
-			var top := c + Vector3.UP * 0.115
-			var bottom := c - Vector3.UP * 0.105
-			for i in 3:
-				var left := c + ray.rotated(Vector3.UP, i * TAU / 3) * r
-				var right := c + ray.rotated(Vector3.UP, (i + 1) * TAU / 3) * r
-				tri(left, top, right, tint)
-				tri(left, right, bottom, tint.darkened(0.12))
-			continue
-		tube(a,fork,0.019,0.01,wood,4)
-		tube(fork,b,0.01,0.005,wood,3)
-
-		for k in 2:
-			var c := b
-			if k == 0:
-				c = fork.lerp(b, 0.68) + side * (0.16 if j % 2 else -0.16) + Vector3.UP * 0.06
-				tube(fork, c, 0.007, 0.002, wood, 3)
-			var tint := leaf.lightened(0.13 * y + rng.randf_range(-0.08, 0.08))
-			var r := rng.randf_range(0.11,0.26)
-			tube(c-Vector3.UP*0.07,c,r*0.38,r,tint.darkened(0.1),5)
-			tube(c,c+Vector3.UP*0.07,r,0.025,tint,5)
-			for spray in 3:
-				var phi := spray*2.4+phase
-				var outward := Vector3(sin(phi),0,cos(phi))
-				var across := Vector3(outward.z,0,-outward.x)*0.081
-				var tip := c+outward*r*1.23+Vector3.UP*rng.randf_range(-0.04,0.09)
-				var mid := c.lerp(tip,0.65)+Vector3.UP*0.055
-				quad(c,mid+across,tip,mid-across,tint.lightened(0.11))
+		var c := fork.lerp(b, 0.88) + Vector3.UP * 0.03
+		var tint := leaf.lightened(0.13 * y + rng.randf_range(0.0, 0.09))
+		var r := rng.randf_range(0.21, 0.32)
+		var top := c + Vector3.UP * 0.115
+		var bottom := c - Vector3.UP * 0.105
+		for i in 3:
+			var left := c + ray.rotated(Vector3.UP, i * TAU / 3) * r
+			var right := c + ray.rotated(Vector3.UP, (i + 1) * TAU / 3) * r
+			tri(left, top, right, tint)
+			tri(left, right, bottom, tint.darkened(0.12))
 	return mesh.commit()
 
 # Distant crowns use the same footprint and height as the detailed templates.

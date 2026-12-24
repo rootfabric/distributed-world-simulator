@@ -24,7 +24,6 @@ var _meters := Distance.DEFAULT_M
 var _detail_scale := 1.0
 
 var _soil: Soil
-var _material := StandardMaterial3D.new()
 var _templates := []
 var _patches := {}
 var _centers := {}
@@ -46,21 +45,27 @@ func bind(soil: Soil) -> void:
 		for i in BUILDERS:
 			_builders.append(Builder.new())
 		physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-		_material.vertex_color_use_as_albedo = true
-		_material.albedo_color = Color(0.79, 0.81, 0.74)
-		_material.cull_mode = BaseMaterial3D.CULL_DISABLED
-		_material.roughness = 1.0
-		_material.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
+		var plain := StandardMaterial3D.new()
+		plain.vertex_color_use_as_albedo = true
+		plain.albedo_color = Color(0.79, 0.81, 0.74)
+		plain.cull_mode = BaseMaterial3D.CULL_DISABLED
+		plain.roughness = 1.0
+		plain.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
 		_templates = [
-			Shapes.new().tree(0, 371, -32), Shapes.new().tree(3, 805, 26),
-			Shapes.new().tree(1, 210, 17), Shapes.new().tree(4, 539, -11),
+			preload("res://assets/earth/treegen/spruce.res"), preload("res://assets/earth/treegen/pine.res"),
+			preload("res://assets/earth/treegen/birch.res"), preload("res://assets/earth/treegen/oak.res"),
 			Shapes.new().shrub(3, 1), Shapes.new().shrub(4, 2),
-			Shapes.new().herb(2), Shapes.new().herb(3),
+			preload("res://assets/earth/treegen/meadow.res"), preload("res://assets/earth/treegen/woodland.res"),
 			Shapes.new().canopy(true, false), Shapes.new().canopy(false, false),
 			Shapes.new().canopy(true, true),
-			Shapes.new().tree(0, 371, -32, true), Shapes.new().tree(3, 805, 26, true),
-			Shapes.new().tree(1, 210, 17, true), Shapes.new().tree(4, 539, -11, true),
+			Shapes.new().mid_tree(0, 371, -32), Shapes.new().mid_tree(3, 805, 26),
+			Shapes.new().mid_tree(1, 210, 17), Shapes.new().mid_tree(4, 539, -11),
 		]
+		# M17 shrubs and distant crowns share one plain material. Keep baked
+		# bark, leaf cutouts and grass on their own surfaces.
+		for mesh in _templates:
+			if mesh.surface_get_material(0) == null:
+				mesh.surface_set_material(0, plain)
 	_soil = soil
 	_centers.clear()
 	_soil.rebuilt.connect(_refresh)
@@ -349,7 +354,6 @@ func _publish(job: Dictionary) -> void:
 	for group in job.groups:
 		var entries: Array = job.groups[group]
 		var layer := MultiMeshInstance3D.new()
-		layer.material_override = _material
 		if job.lod != NEAR or group >= 4:
 			layer.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		var batch := MultiMesh.new()

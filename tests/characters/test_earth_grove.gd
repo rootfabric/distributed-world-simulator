@@ -96,6 +96,38 @@ func _check_distance() -> void:
 	scene.free()
 
 
+func _check_treegen(grove: Grove) -> void:
+	var models := {0:"spruce", 1:"pine", 2:"birch", 3:"oak", 6:"meadow", 7:"woodland"}
+	var loaded := {}
+	for patch in grove._patches.values():
+		if patch.lod != Grove.NEAR:
+			continue
+		for layer in patch.layers:
+			var mesh: Mesh = layer.multimesh.mesh
+			var index := grove._templates.find(mesh)
+			if not models.has(index) or loaded.has(index):
+				continue
+			loaded[index] = true
+			_check(mesh.resource_name == models[index], "wrong plant species")
+			_check(layer.material_override == null, "plant material overridden")
+			var bounds := mesh.get_aabb()
+			_check(bounds.position.y < 0.0 and bounds.end.y > 0.3, "unanchored plant")
+			var tree := index < 4
+			_check(mesh.get_surface_count() == (2 if tree else 1), "plant surfaces")
+			var triangles := 0
+			for i in mesh.get_surface_count():
+				triangles += mesh.surface_get_array_index_len(i) / 3
+				var mat := mesh.surface_get_material(i) as StandardMaterial3D
+				_check(mat != null and mat.vertex_color_use_as_albedo, "missing plant colors")
+				if tree:
+					_check(mat.albedo_texture != null and mat.albedo_texture.get_width() == 256, "plant texture")
+					if i == 1:
+						_check(mat.transparency == BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR, "leaf cutout")
+			_check(triangles > 0 and triangles <= (8000 if tree else 800), "plant complexity")
+			print(models[index], " triangles=", triangles, " bounds=", bounds)
+	_check(loaded.size() == models.size(), "missing plant variants at the edge")
+
+
 func _run() -> void:
 	await _check_distance()
 	var soil := Soil.new()
@@ -108,6 +140,7 @@ func _run() -> void:
 	b.bind(Soil.new())
 	var rendered := DisplayServer.get_name() != "headless"
 	var original := _visit(a, 65, 43)
+	_check_treegen(a)
 	var second := _visit(b, 65, 43)
 	_check(original == second and original.size() > 2000, "client layout")
 	var sides := [0, 0, 0, 0]
