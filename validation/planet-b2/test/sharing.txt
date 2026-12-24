@@ -1,0 +1,7 @@
+Godot Engine v4.7.1.stable.double.custom_build.a13da4feb (2026-07-13 21:00:28 UTC) - https://godotengine.org
+
+folded_faces=3234 removed=23 thick_removed=0
+FAIL independent shading
+hood_initial=1106.61678172212 lost_kg=0.68098355422921 faces_removed=273 tiles=6/32
+crash_bodies=9 severed=10 holes=552 shed=1.18317344931704 total=1106.61678172212
+B2 checks=31 errors=1

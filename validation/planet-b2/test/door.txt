@@ -1,0 +1,9 @@
+Godot Engine v4.7.1.stable.double.custom_build.a13da4feb (2026-07-13 21:00:28 UTC) - https://godotengine.org
+
+idle_us_per_frame=16.4733333333333 visits=0 mass=37.1887391873772
+drop_y=0.56588462409029 sleeping=true v=(0.02398729676938, -0.00395486033701, 0.07093419664492)
+demo hits=7 outer=48 inner=40 bend=-0.01206874925471
+dent us n=20 median=4535.5 p95=7018 max=7895
+through us n=20 median=6254.0 p95=7278 max=7357
+release us n=20 median=6681.5 p95=9239 max=10891
+DOOR_TEST checks=60 errors=0

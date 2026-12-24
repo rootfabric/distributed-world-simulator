@@ -137,6 +137,8 @@ func step(delta: float) -> void:
 func intersect(start: Vector3,end: Vector3) -> Dictionary:
 	var possible := []
 	for b in models:
+		if b.process_mode==Node.PROCESS_MODE_DISABLED:
+			continue
 		# Keep secondary fragments targetable even far from the foundation.
 		if b.debris.active.is_empty() and b.debris.parked.is_empty():
 			var box := AABB(b.position+Vector3(-4,-1,-4),Vector3(8,19,8))
@@ -163,6 +165,8 @@ func foundations() -> void:
 	# load-bearing walls start at slab heights zero, the gables carry no decks.
 	for i in models.size():
 		var b := models[i]
+		if frames[i].replaced:
+			continue
 		if not b.decks.has(0):
 			continue
 		for face in 2:
@@ -181,6 +185,8 @@ func foundations() -> void:
 func disturb(center: Vector3,radius: float) -> void:
 	for i in models.size():
 		var b := models[i]
+		if frames[i].replaced:
+			continue
 		for j in range(b.debris.parked.size()-1,-1,-1):
 			var g: Dictionary = b.debris.parked[j]
 			var box: AABB = g.body.global_transform*Tower.Cut.bounds(g.parts)
@@ -201,6 +207,8 @@ func lift_buried(previous: Dictionary) -> void:
 		return
 	for i in models.size():
 		var b := models[i]
+		if frames[i].replaced:
+			continue
 		var lift := 0.0
 		var buried: Array[RigidBody3D] = []
 		for g in b.debris.active+b.debris.parked:

@@ -1,0 +1,84 @@
+Godot Engine v4.7.1.stable.double.custom_build.a13da4feb (2026-07-13 21:00:28 UTC) - https://godotengine.org
+
+EDITOR3 183 checks, 0 failures
+Godot Engine v4.7.1.stable.double.custom_build.a13da4feb (2026-07-13 21:00:28 UTC) - https://godotengine.org
+
+BUILD2 173 checks, 0 failures
+Godot Engine v4.7.1.stable.double.custom_build.a13da4feb (2026-07-13 21:00:28 UTC) - https://godotengine.org
+
+WORKSHOP 198 checks, 0 failures
+BLENDER_PASS {"schema":"earth.parts.v1","pieces":["box,0,0,0,80,20,40,trim,,xy","cylinder,10,20,10,60,20,20,zinc,,Yx"]}
+Blender 5.3.1 (hash 6dba84d904e6 built 2026-12-08 02:50:58)
+
+Blender quit
+C:\distributed-world-simulator\worktrees\construction-workshop\artifacts\earth-pair-2c207e44f0
+server 26992
+M3 ready
+a 23168
+a joined
+b 34980
+b joined
+preview ['put', 'plate', '1350', '0', '125', '0', '0']
+green ghost
+place ack
+both rev 1
+undo ack
+both rev 2
+put table 1200 0 0 0 0 ack
+both rev 3
+put cube 1272 0 32 0 0 ack
+both rev 3
+put cube 1200 0 0 0 0 ack
+both rev 4
+undo ack
+both rev 5
+put cube 1200 0 300 0 0 ack
+both rev 5
+put light 1200 90 0 0 30 ack
+both rev 6
+remove 30 ack
+both rev 6
+copy 32 ack
+both rev 6
+take 32 ack
+both rev 7
+put held 1400 0 0 1 0 ack
+both rev 8
+put copy 1200 90 0 0 30 ack
+both rev 9
+undo ack
+both rev 10
+remove 30 ack
+both rev 11
+remove 34 ack
+both rev 12
+editor save ack
+both rev 12
+put copy 1200 0 675 2 0 ack
+both rev 13
+undo ack
+both rev 14
+room preview
+place ack
+both rev 15
+undo ack
+both rev 16
+cabin 1300 675 2 2 2 ack
+both rev 17
+cabin 1300 675 2 2 2 ack
+both rev 17
+group double 56 58 ack
+both rev 17
+use double ack
+both rev 17
+forget double ack
+both rev 17
+editor save ack
+both rev 17
+put copy 1200 0 0 0 0 ack
+both rev 18
+editor save ack
+both rev 18
+put copy 1300 0 0 1 0 ack
+both rev 19
+WORKSHOP_PASS 4ad348be52285b1180286824cad3a0270ca1c6f1 C:\distributed-world-simulator\worktrees\construction-workshop\artifacts\earth-pair-2c207e44f0

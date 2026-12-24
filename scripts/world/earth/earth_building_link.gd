@@ -170,6 +170,8 @@ func _sync_supports(scene, site: int, origin: Vector3, rows: Dictionary) -> void
 				node.shape = shape
 				node.position = box.get_center()
 				body.add_child(node)
+			if (-1-site) in scene.workshop_sites:
+				body.process_mode = Node.PROCESS_MODE_DISABLED
 			scene.add_child(body)
 			if scene.objects!=null:
 				scene.objects.watch_supports(body)

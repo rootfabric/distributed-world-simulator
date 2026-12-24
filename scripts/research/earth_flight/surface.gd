@@ -104,20 +104,44 @@ func grade_site(center: Vector3, elevation_m: float, radii_m: Vector2) -> void:
 	materials[0].set_shader_parameter("pad_radii", pad_radii)
 	materials[0].set_shader_parameter("pad_height", pad_height)
 
-func update_surface(frame: Basis, eye: float, base: float, solar: Vector3, travel: Vector2) -> void:
+
+# No scatter assets at the graded spawn or on orbital approaches. The MVP
+# supplies actual plant densities, so it also needs no CPU satellite copy.
+func _setup_local_cover() -> void:
+	cover = Cover.new()
+	add_child(cover)
+	var sky := materials.pop_back() as ShaderMaterial
+	cover.setup(materials)
+	materials.append(sky)
+	for layer in cover.layers:
+		for key in [&"dem", &"alps", &"patch_frame", &"periods", &"detail_map", &"pad_radii", &"pad_height", &"joint_map", &"joint_period", &"joint_rise", &"relief_period"]:
+			layer.material_override.set_shader_parameter(key, materials[0].get_shader_parameter(key))
+
+func update_surface(frame: Basis, eye: float, base: float, solar: Vector3, travel: Vector2, climate := {}) -> void:
 	var light := frame.transposed()*solar
 	sun.basis = Basis.looking_at(-light, Vector3.RIGHT if absf(light.y) > .98 else Vector3.UP)
 	sun.directional_shadow_max_distance = maxf(105.,eye*.012)
 	var uv := _uv(frame.y)
 	var texel := uv*Vector2(8192.,4096.)-Vector2.ONE*.5
+	if not climate.is_empty() and cover == null and eye < Cover.TREE_SPAN * 0.5:
+		if (frame.y - pad_center).length() * RADIUS > pad_radii.y - Cover.TREE_SPAN * 0.5:
+			_setup_local_cover()
 	if pad_radii.y > 0.0:
-		materials[0].set_shader_parameter("relief_mode", relief.mode)
-		materials[0].set_shader_parameter("relief_center", Basis(relief.center(frame.y, 0),
-			relief.center(frame.y, 1), relief.center(frame.y, 2)))
-		materials[0].set_shader_parameter("joint_center", Basis(relief.center(frame.y, 0, true),
-			relief.center(frame.y, 1, true), relief.center(frame.y, 2, true)))
-		materials[0].set_shader_parameter("pad_delta", (frame.y - pad_center) * RADIUS)
-	if cover != null:
+		var centers := Basis(relief.center(frame.y, 0), relief.center(frame.y, 1), relief.center(frame.y, 2))
+		var joints := Basis(relief.center(frame.y, 0, true), relief.center(frame.y, 1, true), relief.center(frame.y, 2, true))
+		for mat in materials:
+			if mat != materials.back():
+				mat.set_shader_parameter("relief_mode", relief.mode)
+				mat.set_shader_parameter("relief_center", centers)
+				mat.set_shader_parameter("joint_center", joints)
+				mat.set_shader_parameter("pad_delta", (frame.y - pad_center) * RADIUS)
+	if not climate.is_empty():
+		materials[0].set_shader_parameter("climate_snow", climate.snow_mask)
+		if cover != null:
+			for layer in cover.layers:
+				layer.material_override.set_shader_parameter("tangent_to_world", global_basis)
+			cover.update_ranges(eye, travel, climate.grass_density, absf(frame.y.y), climate.tree_density)
+	elif cover != null and biome != null:
 		# Use the same land-cover mask for nearby instances and foot contacts.
 		var x := floori(texel.x)
 		var y := floori(texel.y)

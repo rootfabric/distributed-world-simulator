@@ -92,6 +92,8 @@ func _command(message: Dictionary) -> void:
 		"terrain":
 			if not soil.receive(message.packet):
 				wire.failed = true
+		"workshop_sites":
+			buildings.set_workshop_sites(message.ids)
 		"supports":
 			_supports(message.packet)
 		"station":

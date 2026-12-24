@@ -1,0 +1,168 @@
+{
+ "commit": "76153e42579d2fb9e767dfccc176a8af4731e97a",
+ "tree": "b0660a7f09a1c3ac4962e2ca634de266cca592e3",
+ "tests": {
+  "towers-7615.log": {
+   "session": "earth-pair-01b4dee826",
+   "source_sha256": "a8b3140286b2c0d1dc2e695335f153753c70f32e4a4a6674ac025753e6930fda",
+   "runner_sha256": "529aca6cd9eba2e8eee5505cbcdacd55c52527bbd5f488d1fdf4555642cf3556",
+   "passed": true,
+   "clients": {
+    "a": 32796,
+    "b": 24684
+   },
+   "m3": 19708,
+   "regions": {
+    "A": 27540,
+    "B": 19420
+   },
+   "logs": {
+    "a/runtime.log": {
+     "sha256": "e8ee2381a13dbaee684a70956759b1be7bd93ccec7ea54460d4c258868bf2aa6",
+     "errors": 0,
+     "warnings": 0
+    },
+    "b/runtime.log": {
+     "sha256": "93411de9b5c18f420aa85c653a61144076348dfd9e005cc7777114d3e9a84202",
+     "errors": 0,
+     "warnings": 0
+    },
+    "server/runtime.log": {
+     "sha256": "78b8764c5c38e645896b73fa8f5fb143b1a55bc0436742bcb35ac8785c5b1db7",
+     "errors": 0,
+     "warnings": 0
+    },
+    "spatial/A-1.log": {
+     "sha256": "7e13b74061328cb38002de86c89b160a49fe4d3df65f763fc0d8c691893803c2",
+     "errors": 0,
+     "warnings": 0
+    },
+    "spatial/B-1.log": {
+     "sha256": "7e13b74061328cb38002de86c89b160a49fe4d3df65f763fc0d8c691893803c2",
+     "errors": 0,
+     "warnings": 0
+    }
+   },
+   "shots": [
+    [
+     3.0,
+     43008.0
+    ],
+    [
+     3.0,
+     43008.0
+    ],
+    [
+     4.0,
+     43008.0
+    ],
+    [
+     5.0,
+     43008.0
+    ],
+    [
+     5.0,
+     67600.0
+    ],
+    [
+     5.0,
+     67600.0
+    ],
+    [
+     5.0,
+     67600.0
+    ],
+    [
+     5.0,
+     67600.0
+    ],
+    [
+     5.0,
+     67600.0
+    ]
+   ],
+   "stages": [
+    {
+     "equal": true,
+     "building": {
+      "bends": 0.0,
+      "broken_joints": 39.0,
+      "count": 117.0,
+      "digest": "2d3cb02379ad28f6edd78428fa602ce923d2e5c40e1d64a7b2e91d9584179e4b",
+      "hits": 1.0,
+      "lost": 5.0,
+      "material": "stone",
+      "moving": 0.0,
+      "name": "Каменная пятиэтажка",
+      "packed": 114.0,
+      "phase": 0.0,
+      "reactivated": 14.0,
+      "removed": 9.0,
+      "revision": 60.0,
+      "site": 3.0
+     }
+    },
+    {
+     "equal": true,
+     "building": {
+      "bends": 0.0,
+      "broken_joints": 40.0,
+      "count": 130.0,
+      "digest": "a19af88e6f32b32e13a00ce816640f05b4279dc65d861ec99387f4c9f356e257",
+      "hits": 2.0,
+      "lost": 5.0,
+      "material": "stone",
+      "moving": 0.0,
+      "name": "Каменная пятиэтажка",
+      "packed": 127.0,
+      "phase": 0.0,
+      "reactivated": 22.0,
+      "removed": 9.0,
+      "revision": 73.0,
+      "site": 3.0
+     }
+    },
+    {
+     "equal": true,
+     "building": {
+      "bends": 0.0,
+      "broken_joints": 38.0,
+      "count": 46.0,
+      "digest": "9353c977fc5c6da1dc55825f98955a520bcecb45a92326d1698ee24559a03b78",
+      "hits": 1.0,
+      "lost": 5.0,
+      "material": "concrete",
+      "moving": 0.0,
+      "name": "Бетонная пятиэтажка",
+      "packed": 43.0,
+      "phase": 0.0,
+      "reactivated": 2.0,
+      "removed": 9.0,
+      "revision": 39.0,
+      "site": 4.0
+     }
+    },
+    {
+     "equal": true,
+     "building": {
+      "bends": 31.0,
+      "broken_joints": 3.0,
+      "count": 62.0,
+      "digest": "edd8e9d2db969f12433e100b74e9195f2ac8c3c05b5ab6589c3031cc9441ed82",
+      "hits": 6.0,
+      "lost": 5.0,
+      "material": "steel",
+      "moving": 0.0,
+      "name": "Стальная пятиэтажка",
+      "packed": 59.0,
+      "phase": 0.0,
+      "reactivated": 3.0,
+      "removed": 9.0,
+      "revision": 68.0,
+      "site": 5.0
+     }
+    }
+   ]
+  }
+ }
+}

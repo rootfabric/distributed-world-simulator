@@ -93,6 +93,17 @@ func _loose_frame(role: String, packet: Dictionary) -> void:
 signal earth_swing(event: Dictionary)
 signal earth_probe_event(event: Dictionary)
 signal vehicle_packet(packet: Dictionary)
+signal workshop_changed
+var workshop_frame := {}
+var _workshop_stream := preload("res://scripts/construction/workshop/snapshot_stream.gd").new()
+
+
+func workshop_edit(args: Array, revision: int) -> bool:
+	if not _joined or workshop_frame.is_empty():
+		return false
+	return _send_on_channel("WORKSHOP_EDIT",{"args":args,"rev":revision},
+		RealtimeChannelPolicy.CONTROL,"RELIABLE_ORDERED",false)
+
 signal regional_replica_updated(snapshot: Dictionary)
 
 
@@ -421,6 +432,8 @@ var _product_seam_rejections := 0
 
 
 func _reset_extended_reconnect_replica_state() -> void:
+	workshop_frame.clear()
+	_workshop_stream.clear()
 	probe_mode = -1
 	probe_result.clear()
 	last_reset.clear()
@@ -534,6 +547,12 @@ func _handle_message(payload: Dictionary) -> void:
 	if outside!=null:
 		_world_stream.record(message_type,Time.get_ticks_msec())
 	match message_type:
+		"WORKSHOP_STATE":
+			if _joined and OS.get_environment("DWS_EARTH_WORKSHOP")=="1":
+				var complete := _workshop_stream.accept(payload)
+				if not complete.is_empty():
+					workshop_frame = preload("res://scripts/network/contracts/network_contract_utils.gd").canonicalize(complete).value
+					workshop_changed.emit()
 		"EARTH_OWNER":
 			if _joined:
 				_accept_owner(payload, "B")

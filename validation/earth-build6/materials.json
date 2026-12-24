@@ -1,0 +1,152 @@
+{
+  "head": "422c278a28d8c20ad35b46cad4a37aa6f257bceb",
+  "steps": [
+    [
+      "a",
+      "put pillar 1200 0 100 0 0",
+      1,
+      ""
+    ],
+    [
+      "a",
+      "put cube 1235 0 100 0 0",
+      2,
+      ""
+    ],
+    [
+      "a",
+      "editor save",
+      2,
+      ""
+    ],
+    [
+      "a",
+      "remove 29",
+      3,
+      ""
+    ],
+    [
+      "a",
+      "remove 30",
+      4,
+      ""
+    ],
+    [
+      "a",
+      "place",
+      5,
+      ""
+    ],
+    [
+      "a",
+      "undo",
+      6,
+      ""
+    ],
+    [
+      "a",
+      "put copy 1225 0 100 0 0",
+      7,
+      ""
+    ],
+    [
+      "b",
+      "remove 32",
+      11,
+      ""
+    ],
+    [
+      "a",
+      "editor save",
+      11,
+      ""
+    ],
+    [
+      "a",
+      "put copy 1200 0 553 0 0",
+      12,
+      ""
+    ],
+    [
+      "a",
+      "undo",
+      13,
+      ""
+    ]
+  ],
+  "plan": [
+    [
+      "box",
+      0,
+      0,
+      15,
+      20,
+      250,
+      20,
+      "scarlet",
+      "g1",
+      "xy",
+      "sheet"
+    ],
+    [
+      "box",
+      20,
+      0,
+      0,
+      50,
+      50,
+      50,
+      "trim",
+      "g2",
+      "xy",
+      "aluminum"
+    ]
+  ],
+  "preview": [
+    "put",
+    "copy",
+    "1075",
+    "35",
+    "21",
+    "yx",
+    "0"
+  ],
+  "impacts": [
+    {
+      "axis": 2,
+      "cuts": [
+        0,
+        0,
+        4,
+        0,
+        0,
+        0
+      ],
+      "depth": 4,
+      "material": "sheet",
+      "stage": "bent",
+      "work": 30
+    },
+    {
+      "axis": 2,
+      "cuts": [
+        0,
+        0,
+        8,
+        0,
+        0,
+        0
+      ],
+      "depth": 8,
+      "material": "sheet",
+      "stage": "bent",
+      "work": 60
+    },
+    {
+      "material": "sheet",
+      "stage": "broken",
+      "work": 90
+    }
+  ],
+  "cloned_parts": 104
+}

@@ -42,9 +42,9 @@ func _process(_delta: float) -> bool:
 		if Input.is_physical_key_pressed(binding[0]):
 			action = binding[1]
 			auto = false
-	if actor == "P1":
+	if actor == "P1" and board.frame.get("mode") == "manual":
 		var pressed := Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
-		if pressed and not held and board.frame.get("phase", "") == "AB" and not board.frame.has("placement"):
+		if pressed and not held and board.frame.get("phase", "") == "AB":
 			var pos := root.get_mouse_position() - Vector2(20, 44)
 			if Rect2(0, 0, 6 * 89, 4 * 79).has_point(pos):
 				var cell := Vector2i(pos / Vector2(89, 79))
@@ -63,6 +63,7 @@ func _process(_delta: float) -> bool:
 			plan = "split"
 		if Input.is_physical_key_pressed(KEY_X):
 			plan = "merge"
+	if actor == "P1" and board.frame.get("live", false):
 		if Input.is_physical_key_pressed(KEY_H):
 			plan = "heat"
 		if Input.is_physical_key_pressed(KEY_J):

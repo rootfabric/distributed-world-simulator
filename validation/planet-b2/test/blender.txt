@@ -1,0 +1,10 @@
+Godot Engine v4.7.1.stable.double.custom_build.a13da4feb (2026-07-13 21:00:28 UTC) - https://godotengine.org
+
+scene_cold_ms=349.392 mass=1106.63719066412 hash=7b9d856a77163823ace59acb5a2213cc9497f1801afd12c98b3be5cde9e473bb
+wing_deck_max_mm=0.0 door_wing_max_mm=6.00327297748896
+hood_lost=40 hood_bakes=1 roof_bakes=0
+test=7 normal_mps=6.12532428098055 broken=4 bodies=5 mass=1106.63719066412 work_j=12726.0577103249 lost_j=20760.2899026508 peak_job_us=5310
+test=16 normal_mps=14.0475391180238 broken=10 bodies=9 mass=1106.63719066412 work_j=66932.3757566489 lost_j=109188.214937437 peak_job_us=7150
+test=26 normal_mps=22.8272089276568 broken=12 bodies=11 mass=1106.63719066412 work_j=176742.652210427 lost_j=288324.06559613 peak_job_us=7511
+test=-16 normal_mps=11.4640986147956 broken=8 bodies=6 mass=1106.63719066412 work_j=33491.229773945 lost_j=72649.0884467353 peak_job_us=6578
+LYRA checks=30 errors=0

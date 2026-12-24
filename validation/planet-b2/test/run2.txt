@@ -1,0 +1,33 @@
+Godot Engine v4.7.1.stable.double.custom_build.a13da4feb (2026-07-13 21:00:28 UTC) - https://godotengine.org
+
+b=0 shots=12 groups=1 builds=1 lost_kg=4.04385909420518 faces=0 models=1102
+b=1 shots=12 groups=1 builds=1 lost_kg=4.0731792515309 faces=1634 models=950
+b=0 parked_visits=0 bakes=0 physics=false
+b=0 crash_mps=14.0476218106217 bodies=9 broken=10 peak_job_us=6538 removed_faces=0
+b=1 parked_visits=0 bakes=0 physics=false
+b=1 crash_mps=14.0476151065602 bodies=9 broken=10 peak_job_us=4213 removed_faces=552
+b=0 cold n=1 p50=383828 p95=383828 max=383828
+b=0 pick n=72 p50=1324 p95=2221 max=2398
+b=0 dent n=36 p50=3162 p95=5358 max=5471
+b=0 query_and_impact n=72 p50=5633 p95=8860 max=9641
+b=0 pierce n=36 p50=4791 p95=7715 max=7744
+b=0 warm n=5 p50=103992 p95=159740 max=159740
+b=0 idle_frame n=180 p50=9 p95=43 max=392
+b=0 drive_script n=180 p50=112 p95=174 max=212
+b=0 drive_frame n=180 p50=3047 p95=3749 max=4215
+b=0 cascade_tick n=8 p50=5150 p95=10079 max=10079
+b=0 cascade_frame n=8 p50=10322 p95=20751 max=20751
+b=1 cold n=1 p50=279545 p95=279545 max=279545
+b=1 pick n=72 p50=1512 p95=2422 max=2550
+b=1 dent n=36 p50=4020 p95=5858 max=5870
+b=1 query_and_impact n=72 p50=5480 p95=7905 max=8162
+b=1 tiles n=72 p50=6 p95=10 max=10
+b=1 visited n=72 p50=549 p95=636 max=636
+b=1 pierce n=36 p50=3482 p95=5548 max=5608
+b=1 warm n=5 p50=76755 p95=118942 max=118942
+b=1 idle_frame n=180 p50=9 p95=112 max=272
+b=1 drive_script n=180 p50=112 p95=170 max=217
+b=1 drive_frame n=180 p50=2873 p95=3525 max=3983
+b=1 cascade_tick n=8 p50=3187 p95=4500 max=4500
+b=1 cascade_frame n=8 p50=6340 p95=21848 max=21848
+B2_BENCH errors=0

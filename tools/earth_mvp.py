@@ -181,6 +181,8 @@ class Session:
                     env.update(self.building_env)
             root = self.folder / "excavation" if self.test else ROOT / "artifacts/earth-voxel-world-v1"
             env["DWS_EARTH_VOXEL_ROOT"] = str(getattr(self, "ground_root", root))
+            if env.get("DWS_EARTH_WORKSHOP") == "1":
+                env["DWS_WORKSHOP_LIBRARY"] = str((self.folder if self.test else ROOT / "artifacts") / "workshop-plans")
             engine.append("--headless")
             world = data / "world" if outside else getattr(self, "world_root", data / "world")
             args += ["--role=dedicated-server", "--product-seam", f"--persistence-root={world}"]
@@ -350,6 +352,8 @@ def main():
     args.test = args.test or args.test_kart or args.test_isolation
     args.test = args.test or args.test_moon or args.test_border or args.test_towers or args.test_hill or args.test_houses or args.test_dig or args.test_support or args.test_fabric or args.test_probe or args.test_reset or args.test_teleport or bool(args.station)
     os.environ.pop("DWS_EARTH_TEST_START", None)
+    if os.getenv("DWS_EARTH_WORKSHOP") == "1" and args.on_foot and not args.test:
+        os.environ["DWS_EARTH_TEST_START"] = "12,0,3"
     preflight(args.godot)
     os.environ["DWS_EARTH_MVP"] = "1"  # inherited by both simulation processes
     if args.test_regional_items:

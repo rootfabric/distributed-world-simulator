@@ -114,8 +114,8 @@ func slide(at: Vector2, movement: Vector2, height: float) -> Vector2:
 			return end.normalized()*minf(radius,delta.length())-delta
 	return movement
 
-func update_ranges(eye: float, travel: Vector2, plants: float, latitude: float) -> void:
-	tree_factor = plants*smoothstep(.23,.46,latitude)
+func update_ranges(eye: float, travel: Vector2, plants: float, latitude: float, tree_density := -1.0) -> void:
+	tree_factor = tree_density if tree_density >= 0.0 else plants*smoothstep(.23,.46,latitude)
 	for layer in layers:
 		var mat: ShaderMaterial = layer.material_override
 		var span: float = mat.get_shader_parameter("span")

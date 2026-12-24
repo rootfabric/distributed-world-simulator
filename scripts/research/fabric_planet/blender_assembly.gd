@@ -1,5 +1,6 @@
 extends Node3D
 ## A model-independent FABRIC assembly. Rest data uses metres and kg.
+const TriangleSheet = preload("blender_triangle.gd")
 const Graph = preload("fracture_graph.gd")
 const Catalog = preload("sheet_catalog.gd")
 const Paint = preload("ev_skin.gd")
@@ -18,6 +19,7 @@ var colliders := []
 var bounds := AABB()
 var total := 0.0
 var builds := 0
+var shed := 0.0
 
 
 static func valid3(v: Variant) -> bool:
@@ -144,6 +146,11 @@ func _part(p: Dictionary) -> void:
 		"bounds":Geometry.bounds_of(faces)})
 	if profile.response=="glass":
 		node.material_override = Glass.material()
+	elif profile.response=="metal" and p.mm>0:
+		var color: Color = node.material_override.albedo_color
+		node.free()
+		part.cell = TriangleSheet.new(skin,points,PackedInt32Array(p.indices),profile,p.mm,color)
+		part.base_kg = kg
 	elif profile.response=="metal":
 		var size := (box.position-center).abs().max((box.end-center).abs())*2
 		var spec := {"material":Spec.Kind.SHEET if p.mm>0 else Spec.Kind.FRAME,
@@ -181,7 +188,7 @@ func _compile(ids: Array,frame: Transform3D,old: RigidBody3D=null) -> void:
 	add_child(body)
 	if old:
 		body.angular_velocity = old.angular_velocity
-		body.linear_velocity = old.linear_velocity+old.angular_velocity.cross(body.position-old.position)
+		body.linear_velocity = old.linear_velocity+old.angular_velocity.cross(body.position-old.position-old.basis*old.center_of_mass)
 	bodies.append(body)
 	builds += 1
 
@@ -190,10 +197,20 @@ func pick(origin: Vector3,ray: Vector3) -> Dictionary:
 	var best := INF
 	var hit := {}
 	for id in colliders.size():
+		if not body_for.has(id):
+			continue
 		var col: CollisionShape3D = colliders[id]
 		var start := col.to_local(origin)
 		var dir := col.global_basis.inverse()*ray
 		var p: Dictionary = graph.parts[id]
+		if p.get("cell") is TriangleSheet:
+			var h: Dictionary = p.cell.hit(start,dir,best)
+			if h:
+				h.id = id
+				h.dir = dir.normalized()
+				best = h.distance
+				hit = h
+			continue
 		if p.bounds.intersects_ray(start,dir)==null:
 			continue
 		var f: PackedVector3Array = p.faces
@@ -211,12 +228,32 @@ func strike(hit: Dictionary,joules: float) -> Dictionary:
 		return {}
 	var id: int = hit.id
 	var p: Dictionary = graph.parts[id]
+	if not body_for.has(id):
+		return {}
 	var body: RigidBody3D = body_for[id]
 	var response: Dictionary = p.grade
 	var q: float = joules/p.kg
-	p.work += q
+	if not p.get("cell") is TriangleSheet:
+		p.work += q
 	if response.response=="glass" and q>=response.dent:
 		Glass.mark(p.skin.get_child(0).material_override,hit.point,hit.axis,p.work)
+	elif p.get("cell") is TriangleSheet:
+		var sheet: TriangleSheet = p.cell
+		if not sheet.strike(hit,hit.dir,joules*(1.0-response.transfer),false):
+			return {}
+		p.work += q
+		var kg: float = 0.0 if sheet.lost==sheet.live.size() else p.base_kg*sheet.mass/sheet.original
+		var loss: float = maxf(0,p.kg-kg)
+		shed += loss
+		p.kg = kg
+		if sheet.lost==sheet.live.size():
+			return _clear_panel(id,body)
+		if loss>0:
+			body.mass -= loss
+			var focus := Vector3.ZERO
+			for member in body.get_meta("ids"):
+				focus += colliders[member].position*graph.parts[member].kg
+			body.center_of_mass = focus/body.mass
 	elif response.response=="metal" and q>=response.dent:
 		p.cell.indent(hit.point,hit.dir,minf(1.0,q/response.bend))
 		if p.cell.changed:
@@ -237,3 +274,21 @@ func strike(hit: Dictionary,joules: float) -> Dictionary:
 	struck.sleeping = false
 	struck.linear_velocity += direction*minf(sqrt(2*joules)/struck.mass,3.0)
 	return result
+
+
+func _clear_panel(id: int,body: RigidBody3D) -> Dictionary:
+	var remaining: Array = body.get_meta("ids").duplicate()
+	remaining.erase(id)
+	var before := graph.broken
+	for i in graph.adjacent[id]:
+		if graph.bonds[i].damage<1.0:
+			graph.bonds[i].damage = 1.0
+			graph.broken += 1
+	var groups := graph.components(remaining)
+	bodies.erase(body)
+	body_for.erase(id)
+	var frame := body.transform.translated_local(-body.get_meta("center"))
+	for ids in groups:
+		_compile(ids,frame,body)
+	body.free()
+	return {"groups":groups,"severed":graph.broken-before}

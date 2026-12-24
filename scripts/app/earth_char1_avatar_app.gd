@@ -36,6 +36,8 @@ var _last_swing := {}
 var _swing_at := 0
 const MoonView = preload("res://scripts/world/moon_range/view.gd")
 var _moon_view: MoonView
+var _environment_tick := -1
+var _environment_at_ms := 0
 var _camera_moon := false
 var _cruising := false
 var _cruise_speed := 0.
@@ -94,6 +96,7 @@ var _r3c2_visual_reuses := 0
 
 
 var _kart_view = null
+var _workshop = null
 
 
 func _ready() -> void:
@@ -228,6 +231,13 @@ func attach_m3_multiplayer_client(runtime) -> Dictionary:
 		runtime.earth_soil.surface_changed.connect(_surface_changed)
 	_surface_changed(runtime.earth_soil.map.relief)
 	_sync_chests(runtime.get_item_graph_snapshot())
+	if OS.get_environment("DWS_EARTH_WORKSHOP")=="1":
+		if _workshop==null:
+			_workshop = preload("res://scripts/construction/workshop/client.gd").new()
+			_range.add_child(_workshop)
+			_workshop.editor_changed.connect(_workshop_focus)
+		_workshop.model.surfaces.bind(_buildings)
+		_workshop.bind(runtime)
 	Buildings.Movement.earth_floor = runtime.earth_soil
 	if char1_avatar_presentation != null:
 		char1_avatar_presentation.range_clearance = _range_eye
@@ -353,7 +363,25 @@ func set_char1_camera_third_person(enabled: bool) -> Dictionary:
 	return {"success": true, "view": "THIRD_PERSON" if enabled else "FIRST_PERSON"}
 
 
+func _workshop_focus(opened: bool) -> void:
+	if opened:
+		_submit_mvp_neutral_input()
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	else:
+		_sync_mvp_input_ownership()
+
+
+func _apply_m3_network_input(delta: float) -> void:
+	if _workshop!=null and _workshop.board.visible:
+		return
+	super._apply_m3_network_input(delta)
+
+
 func _input(event: InputEvent) -> void:
+	if _workshop!=null and _m3_attached and local_input_enabled and not _mvp_spectator_enabled and not _mvp_inventory_visible:
+		if (get("developer_console")==null or not get("developer_console").is_open()) and _workshop.input(event):
+			get_viewport().set_input_as_handled()
+			return
 	if _buildings != null and _m3_attached and local_input_enabled and not _mvp_spectator_enabled and not _mvp_inventory_visible and not _live2_build_mode:
 		if _kart_view!=null and _kart_view.mine and (event is InputEventMouseButton or event is InputEventMouseMotion):
 			get_viewport().set_input_as_handled()
@@ -577,6 +605,13 @@ func _process(delta: float) -> void:
 		_cross_space()
 	super._process(delta)
 	if _range != null:
+		# Idle compact clock updates need not emit replica_updated. Advance both
+		# views from the last M3 timestamp even while all players stand still.
+		if _environment_tick >= 0:
+			var elapsed := (Time.get_ticks_msec() - _environment_at_ms) * 0.001
+			earth_world.environment_seconds = _environment_tick / 60.0 + elapsed
+			if _moon_view != null:
+				_moon_view.environment_seconds = earth_world.environment_seconds
 		_range.project(earth_world)
 		_project_body(delta)
 		# Sample the interval against the previous rendered view, never the
@@ -586,6 +621,12 @@ func _process(delta: float) -> void:
 		if is_instance_valid(_mvp_inventory_shell):
 			_mvp_inventory_shell.visible = not _mvp_spectator_enabled
 		_range_hud.visible = not _mvp_inventory_visible
+		if _workshop!=null:
+			_workshop.refresh(get_viewport().get_camera_3d(),_m3_attached and not _mvp_spectator_enabled and not _mvp_inventory_visible)
+			if _workshop.overlay.visible:
+				_range_hud.hide()
+				if is_instance_valid(_mvp_inventory_shell):
+					_mvp_inventory_shell.hide()
 		if _m3_attached:
 			if not _mvp_spectator_enabled and not _on_moon() and (_kart_view==null or not _kart_view.mine):
 				var eye := _range.to_local(earth_explorer.global_position)
@@ -928,6 +969,9 @@ func _update_picks() -> void:
 	_first_pick.set_axe(_axe)
 	_external_pick(char1_avatar_presentation).set_axe(_axe)
 	_first_pick.visible = free and not (_mvp_spectator_enabled or _char1_third_person or _mvp_inventory_visible or _live2_build_mode)
+	if _workshop!=null and _workshop.overlay.visible:
+		_first_pick.hide()
+		_first_probe.hide()
 	_external_pick(char1_avatar_presentation).visible = free and (_mvp_spectator_enabled or _char1_third_person)
 	for id in _m3_remote_presenters:
 		var remote = _m3_remote_presenters[id]
@@ -1054,6 +1098,11 @@ func _dig_status(_args: Array[String]) -> Dictionary:
 		"tiles":soil.field.cuts.size(), "last":soil.last, "feedback":_dig_feedback,
 		"ground":soil.height(pos.x,pos.y,_mvp_local_vertical_offset_m), "local_y":_mvp_local_vertical_offset_m, "peers":peers,
 		"pitch":_body_pose.pitch}
+	var climate := _camera_climate()
+	if not climate.is_empty():
+		report["environment"] = {"temperature_c":climate.temperature_c,
+			"weather":climate.weather, "snow_mask":climate.snow_mask,
+			"seconds":earth_world.environment_seconds}
 	if _on_moon():
 		report["body"] = "moon"
 		report["pages"] = ceili(float(soil.revision)/32.)
@@ -1312,6 +1361,9 @@ func _on_live2_async_command_result(result: Dictionary) -> void:
 
 func register_runtime_commands(registry, owner_id: String) -> void:
 	super.register_runtime_commands(registry, owner_id)
+	if OS.get_environment("DWS_EARTH_WORKSHOP")=="1":
+		_register_command(registry,owner_id,{"id":"workshop","category":"construction",
+			"description":"Мастерская и конструктор секций","usage":"workshop status|editor|save|use|group|room|select|place|put|remove|take|copy|undo"},_workshop_command)
 	if _mvp_free_camera and OS.get_environment("DWS_EARTH_KART")=="1":
 		_register_command(registry,owner_id,{"id":"earth.kart","category":"earth",
 			"description":"Состояние сетевого багги","usage":"earth.kart"},_kart_status)
@@ -1491,6 +1543,9 @@ func _command_char2_remote_visual(_arguments: Array[String]) -> Dictionary:
 
 func _on_m3_replica_updated(snapshot: Dictionary) -> void:
 	super._on_m3_replica_updated(snapshot)
+	if _mvp_free_camera and int(snapshot.get("server_tick", -1)) > _environment_tick:
+		_environment_tick = int(snapshot.server_tick)
+		_environment_at_ms = Time.get_ticks_msec()
 	if (
 		char1_avatar_presentation == null
 		or m3_multiplayer_client_runtime == null
@@ -1880,6 +1935,12 @@ func _observer_distance(camera: Camera3D) -> float:
 	return points[0].distance_to(points[2])
 
 
+func _camera_climate() -> Dictionary:
+	if _seeing_moon():
+		return _moon_view.conditions if _moon_view != null else {}
+	return earth_world.conditions
+
+
 func _refresh_range_hud() -> void:
 	var client = m3_multiplayer_client_runtime
 	if client == null:
@@ -1942,6 +2003,7 @@ func _refresh_range_hud() -> void:
 	_range_hud.magnification = _zoom
 	_range_hud.lunar = _seeing_moon()
 	_range_hud.player_moon = _on_moon()
+	_range_hud.show_climate(_camera_climate())
 	_range_hud.operator = _is_operator()
 	if _mvp_spectator_enabled and not _camera_moon and absf(_flight.clearance_m) < 512.:
 		client.observe_surface(_flight.position)
@@ -2102,6 +2164,12 @@ func _kart_status(_args: Array[String]) -> Dictionary:
 	if _kart_view==null:
 		return {"success":false,"error_code":"KART_NOT_READY"}
 	return _kart_view.report()
+
+
+func _workshop_command(args: Array[String]) -> Dictionary:
+	if _workshop==null or _mvp_spectator_enabled:
+		return {"success":false,"error_code":"WORKSHOP_NOT_READY"}
+	return _workshop.command(args)
 
 
 func _command_body_action(args: Array[String], callback: Callable) -> Dictionary:

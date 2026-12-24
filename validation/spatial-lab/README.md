@@ -24,6 +24,8 @@
 
 ## Как попробовать
 
+По умолчанию `python RUN_SPATIAL_LAB.py` запускает только A и B. Рост нагрузки и номер такта не добавляют сервер C. Для выделения по таймеру укажите `--mode dynamic`, по нагрузке — `--mode auto`, для управления клавишами Z и X — `--mode manual --graphics`. Режим `--mode static` запускает все три сервера сразу.
+
 Проверенный каталог Windows — `C:\Users\root\.codex\worktrees\ed88\Distributed World Simulator`. Для новой рабочей копии можно использовать `C:\distributed-world-simulator\worktrees\dynamic-spatial-lab-r1` по [правилам локального запуска](../../docs/GODOT_LOCAL_TESTING_RU.md). Нужны Python 3.11 и Godot Double 4.7.1 `a13da4feb`. Лабораторные клиенты используют схематичный вид сверху. Дополнительные модели персонажей не нужны.
 
 В текущем каталоге импорт уже выполнен. Подготовка в PowerShell с проверкой нового рабочего дерева выполняется так.
@@ -46,20 +48,20 @@ python RUN_SPATIAL_LAB.py --graphics --mode manual --items 10000
 2. Дождитесь, пока P2 пройдёт по новой территории, затем нажмите **X**. Участок возвращается на A со следующим поколением. C останавливается.
 3. Выберите два противоположных угла на A левой кнопкой мыши и снова нажмите **Z**. Два щелчка по одной ячейке выбирают только её. Вся западная половина сразу исключена. Смена контура разрешена в фазе AB. Движущиеся частицы остаются в исходных ячейках при изменении выбора.
 4. В любом окне WASD перехватывает управление, F возвращает автопилот. E добывает, R запускает крафт из двух единиц руды, B тратит комплект, Q кладёт или забирает ящик. Взаимодействие действует в текущей ячейке.
-5. Чтобы сразу остановить процессы без формирования отчёта, можно закрыть клиент. Для завершения с отчётом сначала верните участок на A, затем создайте пустой файл `stop` в каталоге `.../dynamic` конкретного прогона, напечатанном перед `READY`. Для короткого показа с автоматическим завершением запустите `python RUN_SPATIAL_LAB.py --graphics --items 10000`.
+5. Чтобы сразу остановить процессы без формирования отчёта, можно закрыть клиент. Для завершения с отчётом сначала верните участок на A, затем создайте пустой файл `stop` в каталоге `.../dynamic` конкретного прогона, напечатанном перед `READY`. Для короткого показа с автоматическим завершением запустите `python RUN_SPATIAL_LAB.py --mode dynamic --graphics --items 10000`.
 
 Логи и отчёты находятся в `artifacts/dynamic/<номер>/<режим>/`. Откройте `report.html` без веб-сервера. Доступны карта затрат, владельцы ячеек, переход к моментам передачи, позиции, число проекций и прокрутка по тактам. В `events.jsonl` записаны события и кадры, в `catalog.sqlite` сохранены решения и квитанции, в `result.json` находятся метрики. Маркер завершения — `SPATIAL_LAB_OK`. При ошибке проверьте журналы A, B, C, P1 и P2 в этом же каталоге. Никакие порты не нужно резервировать вручную.
 
 ## Повторяемые опыты без графики
 
 ```powershell
-python RUN_SPATIAL_LAB.py --items 100 --cells 4-2 --radius 150 --hold 115 --pre 15
-python RUN_SPATIAL_LAB.py --items 1000 --fault before --pre 15 --hold 100
-python RUN_SPATIAL_LAB.py --items 10000 --compare --fault after --pre 22 --hold 140 --cells 1-1,2-1,2-0
-python RUN_SPATIAL_LAB.py --items 10000 --cycles 20 --hz 60 --hold 100 --pre 12
-python RUN_SPATIAL_LAB.py --items 50000 --compare
-python RUN_SPATIAL_LAB.py --items 100000 --pre 32 --hold 145
-python RUN_SPATIAL_LAB.py --items 100000 --compare
+python RUN_SPATIAL_LAB.py --mode dynamic --items 100 --cells 4-2 --radius 150 --hold 115 --pre 15
+python RUN_SPATIAL_LAB.py --mode dynamic --items 1000 --fault before --pre 15 --hold 100
+python RUN_SPATIAL_LAB.py --mode dynamic --items 10000 --compare --fault after --pre 22 --hold 140 --cells 1-1,2-1,2-0
+python RUN_SPATIAL_LAB.py --mode dynamic --items 10000 --cycles 20 --hz 60 --hold 100 --pre 12
+python RUN_SPATIAL_LAB.py --mode dynamic --items 50000 --compare
+python RUN_SPATIAL_LAB.py --mode dynamic --items 100000 --pre 32 --hold 145
+python RUN_SPATIAL_LAB.py --mode dynamic --items 100000 --compare
 python -m pytest tests/network/test_spatial_lab.py -q
 ```
 

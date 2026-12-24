@@ -520,6 +520,8 @@ class ProjectControlArchitectureCompatibilityTests(unittest.TestCase):
 
     PRE_EARTH_MAIN = "2f24e415d955eb1cccf8b64cc5bfb2395a2112a1"
     EARTH_MAIN = "185f80d21c55abea0a4694bad924f709cd5f9e25"
+    REGIONAL_MAIN = "dbdfd95c7ab8c826cc2ada9ff6c27f03dba48952"
+    LOGGING_MAIN = "a6c1de3508e2a20bd824e53aeefdf24cb15566a1"
     STATION_MAIN = "bdc5b8dfd23e0f996d1e7b6ee042b8436baa0621"
 
     def test_x_historical_r2_and_refreshed_r3_passports_use_correct_compatibility_mode(self):
@@ -563,8 +565,26 @@ class ProjectControlArchitectureCompatibilityTests(unittest.TestCase):
             delta = pc._core.git("diff", "--no-renames", "--name-only",
                                  before_station, self.STATION_MAIN, "--", m4)
             self.assertEqual(station, set(delta.splitlines()))
-            self.assertLessEqual(paths, reviewed | station)
-            for start, end in ((self.EARTH_MAIN, before_station), (self.STATION_MAIN, "origin/main")):
+            # PR #931 added the axe to the backpack and grip. Check the exact
+            # merge delta and keep the intervals on either side protected.
+            before_logging = self.LOGGING_MAIN + "^1"
+            logging = {m4 + "canonical_multiplayer_grip.gd", m4 + "earth_backpack.gd"}
+            delta = pc._core.git("diff", "--no-renames", "--name-only",
+                                 before_logging, self.LOGGING_MAIN, "--", m4)
+            self.assertEqual(logging, set(delta.splitlines()))
+            # PR #936 introduces only the regional graph and item handoff.
+            before_regional = self.REGIONAL_MAIN + "^1"
+            regional = {m4 + "earth_regional_graph.gd", m4 + "earth_regional_items.gd"}
+            delta = pc._core.git("diff", "--no-renames", "--name-only",
+                                 before_regional, self.REGIONAL_MAIN, "--", m4)
+            self.assertEqual(regional, set(delta.splitlines()))
+            self.assertLessEqual(paths, reviewed | station | logging | regional)
+            for start, end in (
+                (self.EARTH_MAIN, before_station),
+                (self.STATION_MAIN, before_logging),
+                (self.LOGGING_MAIN, before_regional),
+                (self.REGIONAL_MAIN, "origin/main"),
+            ):
                 subsequent = pc._core.git("diff", "--no-renames", "--name-only", start, end)
                 self.assertEqual(set(), paths.intersection(subsequent.splitlines()), (start, end))
 

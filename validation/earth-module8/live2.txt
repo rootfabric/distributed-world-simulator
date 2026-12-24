@@ -1,0 +1,19 @@
+C:\distributed-world-simulator\worktrees\construction-workshop\artifacts\earth-pair-81ecf647f7
+server 19592
+M3 ready
+a 33468
+a joined
+b 5036
+b joined
+tower target -3
+tower
+editor replace ack
+both rev 1
+replacement target
+undo ack
+both rev 2
+put copy 2050 0 -590 0 0 ack
+both rev 3
+undo ack
+both rev 4
+MODULES_PASS 086a4c1847f1fd854bda0a39327242b55702dd42 C:\distributed-world-simulator\worktrees\construction-workshop\artifacts\earth-pair-81ecf647f7
