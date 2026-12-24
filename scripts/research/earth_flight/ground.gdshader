@@ -324,7 +324,8 @@ void fragment() {
 void light() {
 	// The sky is prelit. Local lamps illuminate bare soil even at night.
 	if (LIGHT_IS_DIRECTIONAL) {
-		DIFFUSE_LIGHT += projected_sun * ATTENUATION;
+		// Preserve the original albedo modulation for directional shadows.
+		DIFFUSE_LIGHT += projected_sun * projected_sun * ATTENUATION;
 	} else {
 		DIFFUSE_LIGHT += surface_reflectance * LIGHT_COLOR * ATTENUATION * max(dot(NORMAL,LIGHT),0.) / PI;
 	}

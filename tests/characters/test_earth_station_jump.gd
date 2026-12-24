@@ -25,6 +25,16 @@ func _initialize() -> void:
 		var top: float = Station.SIZE.y if chest else Station.TABLE.y
 		if absf(peak-Move.HEAD_M*2/3) > 0.06 or absf(row.position.y-top)>0.01:
 			failed = true
+	# Workshop groups can be much larger than the default six-metre bin.
+	var key := Vector2(30,0)
+	var far_end := AABB(Vector3(10,0,0), Vector3.ONE)
+	Move.earth_walls[key] = [far_end]
+	Move.earth_wall_radius[key] = 21.0
+	if not Move.nearby_solids(far_end).has(far_end):
+		push_error("missing distant workshop obstacle")
+		failed = true
+	Move.earth_walls.erase(key)
+	Move.earth_wall_radius.erase(key)
 	station.free()
 	Move.earth_floor = null
 	quit(int(failed))

@@ -87,7 +87,8 @@ static func nearby_solids(bounds: AABB) -> Array[AABB]:
 	var boxes: Array[AABB] = []
 	var center := bounds.get_center()
 	for key: Vector2 in earth_walls:
-		if absf(center.x - key.x) > 6 + bounds.size.x or absf(center.z - key.y) > 6 + bounds.size.z:
+		var radius: float = earth_wall_radius.get(key,6.0)
+		if absf(center.x - key.x) > radius + bounds.size.x or absf(center.z - key.y) > radius + bounds.size.z:
 			continue
 		for box: AABB in earth_walls[key]:
 			if bounds.intersects(box):
