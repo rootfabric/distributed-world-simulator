@@ -370,11 +370,10 @@ static func _touches(a: Array,b: Array) -> bool:
 	return false
 
 
-# Extract a snapshot in the first selected part's frame, without removing the
-# originals. Nested sections keep their primitive boundaries and group paths.
+# Manual selection and the server's group command still require every part
+# to be reachable. They can include unrelated rows supplied by the caller.
 func capture(ids: Array, feet: Vector3) -> Array:
-	var result := []
-	var frame := Transform3D.IDENTITY
+	var selected := []
 	var seen := {}
 	for token in ids:
 		if not token.is_valid_int() or int(token)<=0 or seen.has(int(token)):
@@ -382,9 +381,36 @@ func capture(ids: Array, feet: Vector3) -> Array:
 		var row := get_part(int(token))
 		if row.is_empty() or not _reachable([row],feet):
 			return []
-		if seen.is_empty():
-			frame = Parts.pose(row).affine_inverse()
 		seen[row.id] = true
+		selected.append(row)
+	return _extract(selected)
+
+
+# The editor reads a snapshot of the connected grid from one reachable hit.
+# Only the model chooses its members. The opposite wall can be out of reach.
+func grid_draft(start: int,feet: Vector3) -> Dictionary:
+	if start<=0 or not shapes.has(start):
+		return {"error":"Наведите на деталь мастерской"}
+	if not shapes[start].any(func(box):return near(box,feet)):
+		return {"error":"Подойдите к выбранной детали на 8 м или ближе"}
+	var selected := connected_ids(start).map(func(id):return get_part(id))
+	var pieces := _extract(selected)
+	if pieces.is_empty():
+		return {"error":"Больше %d частей. Выберите узел через Shift+C"%Blueprint.LIMIT}
+	if not Blueprint.fits(pieces):
+		return {"error":"Грид больше %d м. Выберите часть через H → N"%(Blueprint.EXTENT/100)}
+	return {"pieces":pieces}
+
+
+# Extract a snapshot in the first selected part's frame, without removing the
+# originals. Nested sections keep their primitive boundaries and group paths.
+func _extract(selected: Array) -> Array:
+	if selected.is_empty():
+		return []
+	var frame := Parts.pose(selected[0]).affine_inverse()
+	var result := []
+	for index in selected.size():
+		var row: Dictionary = selected[index]
 		var local := frame*Parts.pose(row)
 		var solids := Parts.solids(row)
 		for i in solids.size():
@@ -392,7 +418,7 @@ func capture(ids: Array, feet: Vector3) -> Array:
 			var p := (box.position*100).round()
 			var s := (box.size*100).round()
 			var kind: String = solids[i][2] if solids[i].size()>2 else "box"
-			var path := "g%d" % seen.size()
+			var path := "g%d" % (index+1)
 			if row.k=="section":
 				var old_path: String = row.pieces[Parts.source_index(row,i)][8]
 				if not old_path.is_empty():

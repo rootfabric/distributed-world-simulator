@@ -8,7 +8,7 @@ from earth_mvp import GODOT, Session, preflight
 from live2.live2_automation_client import request
 
 
-def run(game, mounts=False, materials=False):
+def run(game, mounts=False, materials=False, grid=False):
     def call(role, method, **params):
         reply = request(game.ports[role], game.token, method, params, 15)
         assert reply.get("ok"), reply.get("error_code")
@@ -40,6 +40,43 @@ def run(game, mounts=False, materials=False):
     steps = []
     initial = cmd("a")
     assert initial["rows"] == cmd("b")["rows"] and len(initial["rows"]) >= 25
+    if grid:
+        # Same spawn as PLAY_WORKSHOP.cmd. Do not step towards the room or
+        # substitute a command with a known id for the actual keyboard event.
+        def key(name, **mods):
+            for pressed in (True, False):
+                call("a", "input.key", key=name, pressed=pressed, **mods)
+            time.sleep(.45)
+
+        call("a", "movement.set", look_yaw=-.48, look_pitch=-.23, ttl_ms=8000)
+        time.sleep(1)
+        aimed = cmd("a")
+        print("facade target", aimed["target"], aimed["preview"], flush=True)
+        assert aimed["target"] > 0
+        key("C", ctrl=True)
+        after = cmd("a")
+        call("a", "screenshot.capture", filename="grid.png")
+        print("Ctrl+C", after["editor"], len(after.get("draft", {}).get("pieces", [])), flush=True)
+        assert after["editor"] and len(after["draft"]["pieces"]) == 104
+        assert after["rows"] == initial["rows"] and after["rev"] == initial["rev"]
+        key("ESC")
+        key("C", shift=True)
+        node = cmd("a")
+        assert node["editor"] and 0 < len(node["draft"]["pieces"]) < 104
+        key("ESC")
+        key("B")
+        key("C", ctrl=True)
+        again = cmd("a")
+        assert again["editor"] and len(again["draft"]["pieces"]) == 104
+        saved = action("a", "editor save", 0)
+        assert len(saved["book"][0]["pieces"]) == 104 and cmd("b")["rows"] == initial["rows"]
+        game.check()
+        (game.folder / "grid.json").write_text(json.dumps(
+            dict(head=game.head, target=aimed["target"], pieces=len(after["draft"]["pieces"]),
+                 node=len(node["draft"]["pieces"]), from_walk=len(again["draft"]["pieces"]),
+                 saved=len(saved["book"][0]["pieces"]), steps=steps), indent=2), encoding="utf-8")
+        print("GRID_PASS", game.head, game.folder, flush=True)
+        return
     if materials:
         pillar = action("a", "put pillar 1200 0 100 0 0")["rows"][-1]["id"]
         cube = action("a", "put cube 1235 0 100 0 0")["rows"][-1]["id"]
@@ -298,6 +335,6 @@ if __name__ == "__main__":
     session = Session(GODOT, True)
     try:
         session.boot()
-        run(session, mounts, "--materials" in sys.argv)
+        run(session, mounts, "--materials" in sys.argv, "--grid" in sys.argv)
     finally:
         session.close()

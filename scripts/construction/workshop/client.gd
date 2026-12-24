@@ -87,14 +87,28 @@ func _ready() -> void:
 
 
 func _capture_editor(id: int,whole: bool) -> bool:
-	if pending!="" or board.visible or not active or id<=0 or model.get_part(id).is_empty():
+	if pending!="" or board.visible or not active:
+		_say("Дождитесь завершения операции")
+		return false
+	if id<0:
+		_say("Это здание Earth. Выберите установленную на нём деталь")
+		return false
+	if id==0 or model.get_part(id).is_empty():
 		_say("Наведите на установленную деталь мастерской")
 		return false
-	var ids := model.connected_ids(id) if whole else model.subtree(id).map(func(row):return row.id)
-	var pieces := model.capture(ids.map(func(n):return str(n)),last_feet)
-	if pieces.is_empty() or not Blueprint.fits(pieces):
-		_say("Подойдите ближе или выделите меньшую часть через H → N")
-		return false
+	var pieces: Array
+	if whole:
+		var draft := model.grid_draft(id,last_feet)
+		if draft.has("error"):
+			_say(draft.error)
+			return false
+		pieces = draft.pieces
+	else:
+		var tokens := model.subtree(id).map(func(row):return str(row.id))
+		pieces = model.capture(tokens,last_feet)
+		if pieces.is_empty() or not Blueprint.fits(pieces):
+			_say("Подойдите ближе или выделите меньшую часть через H → N")
+			return false
 	marked.clear()
 	_open_editor(false)
 	board.spatial = true
@@ -283,7 +297,7 @@ func command(args: Array) -> Dictionary:
 			return {"success":false,"error_code":"WORKSHOP_BUSY"}
 		if args[1] in ["capture","node"] and (args.size()==2 or (args.size()==3 and args[2].is_valid_int())):
 			if not _capture_editor(target if args.size()==2 else int(args[2]),args[1]=="capture"):
-				return {"success":false,"error_code":"WORKSHOP_CAPTURE_REJECTED"}
+				return {"success":false,"error_code":"WORKSHOP_CAPTURE_REJECTED","output":note}
 		elif args.size()==2 and args[1] in ["open","library"]:
 			_open_editor(args[1]=="library")
 		elif not board.visible or not board.agent_edit(args.slice(1)):
@@ -323,10 +337,19 @@ func input(event: InputEvent) -> bool:
 			active = not active
 			_invalidate()
 			return true
+		if key==KEY_C and event.ctrl_pressed:
+			# B toggles construction. In walking mode the cached target is
+			# cleared, so sample the current camera before opening the editor.
+			if not active or not target:
+				active = true
+				tick = 0
+				refresh(get_viewport().get_camera_3d(),true)
+			_capture_editor(target,true)
+			return true
 		if not active:
 			return false
-		if key==KEY_C and (event.ctrl_pressed or event.shift_pressed):
-			_capture_editor(target,event.ctrl_pressed)
+		if key==KEY_C and event.shift_pressed:
+			_capture_editor(target,false)
 			return true
 		match key:
 			KEY_N,KEY_L:
