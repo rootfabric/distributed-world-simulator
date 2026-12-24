@@ -29,7 +29,8 @@ func bind(world: Node, excluded: Array) -> void:
 
 
 func _skip(node: Node) -> bool:
-	return node in _excluded or node is Camera3D or node is CanvasLayer or node is SubViewport
+	return node in _excluded or node is Camera3D or node is CanvasLayer or node is SubViewport \
+		or node.is_in_group(&"earth_admin_overlays")
 
 
 func _refresh(node: Node) -> void:
