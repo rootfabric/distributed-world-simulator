@@ -73,6 +73,19 @@ def run(game):
     game.wait(lambda: all((game.folder / r / "range-ready").exists() for r in "ab"), "both ranges ready", 90)
     time.sleep(2)
     sample("initial")
+    # Look south from the starting point toward the parked buggy.
+    cmd("a", "world.colliders on")
+    call("a", "movement.set", look_yaw=math.pi, look_pitch=-.36, ttl_ms=5500)
+    cmd("a", "character.camera.toggle")
+    game.wait(lambda: cmd("a", "character.camera.status")["view"] == "THIRD_PERSON", "third person")
+    time.sleep(.8)
+    call("a", "screenshot.capture", filename="body-and-buggy.png")
+    cmd("a", "character.camera.toggle")
+    game.wait(lambda: cmd("a", "character.camera.status")["view"] == "FIRST_PERSON", "first person")
+    time.sleep(.6)
+    call("a", "screenshot.capture", filename="buggy.png")
+    cmd("a", "world.colliders off")
+
     for role, x in (("a", -6), ("b", 6)):
         start = pos(role)
         walk(role, x, 15)
@@ -128,8 +141,22 @@ def run(game):
         game.wait(lambda: cmd("a", "inventory.pack")["hotbar"][3] == "item/grip/lamp/4", "lamp taken")
         cmd("a", "inventory.toggle")
         game.wait(lambda: not cmd("a", "inventory.pack")["visible"], "chest closed")
+        # Aim at open terrain west of the station, outside the route to the chest.
+        select(1)
+        call("a", "movement.set", look_yaw=1.57, look_pitch=-.72, ttl_ms=6500)
+        time.sleep(.7)
+        before = cmd("a", "earth.dig")["revision"]
+        cmd("a", "player.primary")
+        try:
+            game.wait(lambda: all(cmd(r, "earth.dig")["revision"] > before for r in "ab"), "fresh cut", 8)
+            cuts = [cmd(r, "earth.dig") for r in "ab"]
+            assert cuts[0]["geometry"] and cuts[0]["geometry"] == cuts[1]["geometry"]
+            print("matched terrain", cuts[0]["geometry"], flush=True)
+        except (AssertionError, TimeoutError) as exc:
+            errors.append(("dig", repr(exc)))
+            print(errors[-1], flush=True)
         select(4)
-        call("a", "movement.set", look_yaw=1.57, look_pitch=-.65, ttl_ms=6500)
+        call("a", "movement.set", look_yaw=1.57, look_pitch=-.72, ttl_ms=6500)
         time.sleep(.8)
         call("a", "screenshot.capture", filename="light-off.png")
         cmd("a", "player.flashlight.toggle")
@@ -157,6 +184,28 @@ def run(game):
     walk("a", -2.45, -3.60)
     jump("table", -4.45, .84)
     cmd("a", "world.colliders off")
+    game.check()
+    print("EARTH_JUMP_PASS", game.head, flush=True)
+    # Stay in the clear lane between the chests and the equipment tables.
+    walk("a", -2.45, -3)
+    walk("a", -1.7, -3)
+    walk("b", 0, 0)
+    walk("b", 0, -3)
+    cmd("b", "inventory.hotbar.select 5")
+    game.wait(lambda: cmd("b", "inventory.pack")["selected"] == 5, "empty recipient slot")
+    select(4)
+    call("a", "movement.set", look_yaw=-math.pi/2, look_pitch=0, ttl_ms=4500)
+    call("b", "movement.set", look_yaw=math.pi/2, look_pitch=0, ttl_ms=4500)
+    time.sleep(.8)
+    for role, other in (("a", "b"), ("b", "a")):
+        assert cmd(role, "character.remote.visual")["players"][other]["visible_in_tree"]
+        call(role, "screenshot.capture", filename="handoff.png")
+    cmd("a", "character.grip give b")
+    item_id = "item/grip/lamp/4"
+    game.wait(lambda: all(cmd(r, "character.grip")["items"][item_id]["owner"] == "b" for r in "ab"),
+              "both clients see lamp transfer to b")
+    assert item_id not in cmd("a", "inventory.pack")["hotbar"]
+    assert cmd("b", "inventory.pack")["hotbar"].count(item_id) == 1
     game.check()
     assert not errors, errors
     print("EARTH_STATION_ROUNDTRIP_PASS", game.head, flush=True)
