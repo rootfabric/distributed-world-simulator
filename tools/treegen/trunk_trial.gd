@@ -1,6 +1,8 @@
 extends SceneTree
 ## Local playable trial. Fixed, graded part of the real range, no network.
 const Space = preload("trunk_space.gd")
+const Timber = Space.Timber
+const Cut = preload("trunk_cut.gd")
 const Grove = Space.Grove
 const TARGET := Vector2i(4, -12)
 var space := Space.new()
@@ -11,7 +13,7 @@ var hud: Label
 var _visible_trees := {}
 var _cooldown := 0.0
 var _ready := false
-var _swing := false
+var _swing := 0.0
 var _capture_mode := false
 
 
@@ -118,8 +120,11 @@ func _input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion:
 		player.rotate_y(-event.relative.x * 0.0025)
 		camera.rotation.x = clampf(camera.rotation.x - event.relative.y * 0.0025, -1.35, 1.35)
-	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
-		_swing = true
+	if event is InputEventMouseButton and event.pressed:
+		if event.button_index == MOUSE_BUTTON_LEFT:
+			_swing = Timber.TOOL_J
+		if event.button_index == MOUSE_BUTTON_RIGHT:
+			_swing = Timber.LIGHT_J
 
 
 func _physics_process(dt: float) -> bool:
@@ -138,52 +143,77 @@ func _physics_process(dt: float) -> bool:
 	player.position.x = clampf(player.position.x, 10, 63)
 	player.position.z = clampf(player.position.z, -165, -128)
 	_cooldown -= dt
-	if _swing and _cooldown <= 0.0:
+	if _swing > 0 and _cooldown <= 0.0:
 		_chop()
 		_cooldown = 0.35
-	_swing = false
+	_swing = 0.0
 	_status()
 	return false
 
 
 func _status() -> void:
 	var target := space.aim(camera.global_position, -camera.global_basis.z)
-	var prompt := "Подойдите к стволу"
+	var prompt := "Подойдите к стволу" if space.falling.is_empty() else "Разрыв волокон   •   Верхушка отделена"
 	if not target.is_empty():
-		prompt = "Остался один удар" if space.hits.has(target.cell) else "Два удара до падения"
-	hud.text = "Проба рубки     •     Стволы с коллайдером  %d     •     Срублено в кадре  %d\n%s\nWASD   движение      ЛКМ   удар      Esc   выход" % [
+		var wood: Timber = space.timber.get(target.cell)
+		prompt = "Древесина   •   Целый ствол"
+		if wood:
+			var state := wood.state(wood.seam(target.height))
+			prompt = "Древесина   •   %.2f м   •   %s   •   %.1f / %.0f Дж/кг" % [
+				state.height, state.stage, state.work, wood.law.tear]
+	hud.text = "Рубка     •     Коллайдеры  %d     •     Отделённые стволы  %d\n%s\nWASD   движение      ЛКМ   сильный удар      ПКМ   слабый      Esc   выход" % [
 		space.active.size(), space.falling.size(), prompt]
 
 
 func _chop() -> void:
-	var result := space.strike(camera.global_position, -camera.global_basis.z)
-	if result.is_empty() or not space.falling.has(result.cell):
+	var result := space.strike(camera.global_position, -camera.global_basis.z, _swing)
+	if result.is_empty():
 		return
-	var log_body: RigidBody3D = space.falling[result.cell]
+	var wood: Timber = space.timber[result.cell]
 	var tree := space.tree_at(result.cell)
 	var entry: Dictionary = _visible_trees[tree.pose.origin]
-	entry.batch.set_instance_transform(entry.index, Transform3D(Basis(Vector3.ZERO, Vector3.ZERO, Vector3.ZERO), Vector3.ZERO))
+	if not entry.has("standing"):
+		var standing := MeshInstance3D.new()
+		standing.mesh = Grove.TEMPLATES[entry.group]
+		standing.transform = entry.pose
+		space.add_child(standing)
+		entry.standing = standing
+		var hidden := Transform3D(Basis(Vector3.ZERO, Vector3.ZERO, Vector3.ZERO), Vector3.ZERO)
+		entry.batch.set_instance_transform(entry.index, hidden)
+	var height: float = tree.pose.basis.y.length()
+	if wood.cut == 0:
+		Cut.mark(entry.standing, wood, height)
+		return
+	var log_body: RigidBody3D = space.falling[result.cell]
+	var pieces := Cut.split(Grove.TEMPLATES[entry.group], wood.cut / height)
+	entry.standing.set_surface_override_material(0, null)
+	entry.standing.mesh = pieces[0]
 	var visual := MeshInstance3D.new()
-	visual.mesh = Grove.TEMPLATES[entry.group]
+	visual.mesh = pieces[1]
 	visual.transform = log_body.transform.affine_inverse() * entry.pose
 	log_body.add_child(visual)
 
 
 func _capture() -> void:
 	var folder := OS.get_cmdline_user_args()[1]
-	for frame in 220:
+	for frame in 300:
 		await physics_frame
-		if frame == 6 or frame == 30:
-			_swing = true
-		if frame == 32:
+		if frame == 10 or frame == 45:
+			_swing = Timber.LIGHT_J
+		if frame == 82:
+			_swing = Timber.TOOL_J
+		if frame == 84:
 			if not space.falling.has(TARGET):
 				push_error("The trial did not fell the targeted tree")
 				quit(1)
 				return
 			camera.top_level = true
-			camera.global_position = player.position + Vector3(-9, 3.1, 0)
+			camera.global_position = player.position + Vector3(-8, 3.0, 0)
 			camera.look_at(Vector3(35.75, 3.0, -153))
-		if frame in [4, 102, 215] or ("--frames" in OS.get_cmdline_user_args() and frame % 2 == 0):
+		if frame == 250:
+			camera.global_position = player.position + Vector3(-0.9, 2.35, -1.65)
+			camera.look_at(space.tree_at(TARGET).pose.origin + Vector3.UP * 1.47)
+		if frame in [4, 35, 70, 154, 230, 275] or ("--frames" in OS.get_cmdline_user_args() and frame % 2 == 0):
 			await RenderingServer.frame_post_draw
 			root.get_texture().get_image().save_png(folder + "/trunk-%d.png" % frame)
 	quit()
@@ -192,6 +222,7 @@ func _capture() -> void:
 func _check() -> void:
 	await physics_frame
 	await physics_frame
+	assert(_check_wood())
 	var eye := camera.global_position
 	var direction := Vector3.FORWARD
 	assert(space.aim(eye, direction).get("cell") == TARGET)
@@ -214,14 +245,24 @@ func _check() -> void:
 	space.focus([home, origin + Vector3.BACK * 35])
 	assert(space.active.has(TARGET))
 	await physics_frame
-	assert(space.strike(eye, direction).get("cell") == TARGET)
+	assert(space.strike(eye, direction, -1.0).is_empty() and space.timber.is_empty())
+	var first := space.strike(eye, direction, Timber.LIGHT_J)
+	assert(first.cell == TARGET and first.state.stage == "Смятие")
+	var wood: Timber = space.timber[TARGET]
 	assert(space.active.has(TARGET))
 	space.focus([])
 	assert(space.active.is_empty())
 	space.focus([home])
 	await physics_frame
-	assert(space.strike(eye, direction).get("cell") == TARGET)
-	assert(not space.active.has(TARGET) and space.falling.size() == 1)
+	assert(wood.state(wood.seam(first.height)).work == first.state.work)
+	var second := space.strike(eye, direction, Timber.LIGHT_J)
+	assert(second.state.stage == "Излом волокон")
+	var last := space.strike(eye, direction)
+	assert(last.state.stage == "Разрыв" and space.falling.size() == 1)
+	assert(wood.graph.broken == 1 and is_equal_approx(wood.stump_kg + wood.detached_kg, wood.total_kg))
+	assert(is_equal_approx(space.falling[TARGET].mass, wood.detached_kg))
+	print("wood J/kg=", [first.state.work, second.state.work, last.state.work],
+		" cut m=", wood.cut, " stump/log kg=", [wood.stump_kg, wood.detached_kg])
 	assert(space.strike(eye, direction).is_empty())
 	for i in 180:
 		await physics_frame
@@ -233,12 +274,51 @@ func _check() -> void:
 	assert(space.falling.is_empty())
 	space.focus([])
 	space.focus([home])
-	assert(not space.active.has(TARGET))
-	assert(not player.test_move(player.transform, direction * 3.5))
+	await physics_frame
+	assert(space.active.has(TARGET) and not space.active[TARGET].has_meta("cell"))
+	assert(is_equal_approx(space.active[TARGET].get_child(0).shape.height, wood.cut))
+	assert(player.test_move(player.transform, direction * 3.5))
+	assert(space.aim(eye, direction).is_empty())
+	var ray := PhysicsRayQueryParameters3D.create(eye + Vector3.UP, eye + Vector3.UP + direction * 3.5)
+	assert(space.get_world_3d().direct_space_state.intersect_ray(ray).is_empty())
 	space.focus([])
 	_measure()
 	print("TRUNK TRIAL PASS")
 	quit()
+
+
+func _check_wood() -> bool:
+	for kind in range(Grove.SPRUCE, Grove.OAK + 1):
+		var y := 0.14625
+		var start := Time.get_ticks_usec()
+		var halves := Cut.split(Grove.TEMPLATES[kind], y)
+		print("split ", kind, " us=", Time.get_ticks_usec() - start, " seam=", halves[0].get_aabb().end.y," ",halves[1].get_aabb().position.y)
+		# Godot adds a small epsilon to mesh bounds.
+		assert(absf(halves[0].get_aabb().end.y - y) < 0.00002)
+		assert(absf(halves[1].get_aabb().position.y - y) < 0.00002)
+		for part in halves:
+			assert(part.get_surface_count() >= 2)
+	var tree := space.tree_at(TARGET)
+	var pine := Timber.new(tree)
+	var oak := Timber.new({"group":Grove.OAK, "pose":tree.pose})
+	var thick_pose: Transform3D = tree.pose
+	thick_pose.basis = thick_pose.basis.scaled_local(Vector3(1.5, 1, 1.5))
+	var thick := Timber.new({"group":Grove.PINE, "pose":thick_pose})
+	var h := 3 * pine.step
+	var sample := Timber.new(tree)
+	var edge: Dictionary = sample.graph.bonds[sample.seam(h)]
+	assert(sample.strike(h, edge.opening * 0.01).stage == "Целый ствол")
+	assert(sample.strike(h, edge.opening * 0.98).stage == "Излом волокон")
+	assert(sample.strike(h, edge.opening * 0.02).stage == "Разрыв")
+	var damage: float = pine.strike(h, Timber.LIGHT_J).damage
+	assert(is_equal_approx(oak.strike(h, Timber.LIGHT_J).damage * 1.5, damage))
+	assert(is_equal_approx(thick.strike(h, Timber.LIGHT_J).damage * 2.25, damage))
+	assert(pine.strike(h + pine.step, Timber.LIGHT_J).damage < 1)
+	assert(pine.state(pine.seam(h)).damage == damage)
+	assert(pine.strike(h, NAN).is_empty() and pine.strike(h, 0).is_empty())
+	assert(pine.strike(h, 10000).stage == "Разрыв" and pine.cut == h)
+	assert(pine.strike(h, 10000).is_empty() and pine.graph.broken == 1)
+	return true
 
 
 func _measure() -> void:
