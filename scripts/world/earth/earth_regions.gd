@@ -26,6 +26,7 @@ var simulated := {}
 var car_owners := {}
 var car_epochs := {}
 var pages := []
+var exterior_surface := ""
 var objects := {}
 var _sent_timber := []
 var items
@@ -51,6 +52,12 @@ func setup_items(space,physics = null) -> bool:
 
 func hands_occupied(actor: String) -> bool:
 	return not host._service.get_canonical_item_graph_port().earth_hand_ids(actor).is_empty()
+
+
+# The snapshot may be waiting behind an outstanding view. Terrain resets
+# use a separate ordered command and must never overtake a profile change.
+func surface_confirmed() -> bool:
+	return ready and not wire.failed and exterior_surface==host._earth_soil.map.relief.key
 
 
 func refresh_ground() -> void:
@@ -260,7 +267,10 @@ func _dispatch(msg: Dictionary) -> void:
 				_accept_car(car, false)
 			if msg.has("parts"):
 				items.parts.project(items,msg.parts)
-			wire.send({"op":"ack", "serial":received})
+			var ack := {"op":"ack", "serial":received}
+			if role=="A":
+				ack["surface"] = host._earth_soil.map.relief.key
+			wire.send(ack)
 		"graph":
 			graph.accept(msg)
 		"m4":
@@ -270,8 +280,11 @@ func _dispatch(msg: Dictionary) -> void:
 		"contact":
 			apply_contact(msg)
 		"terrain_reset":
-			if role=="A" and not host._earth_soil.reset_terrain():
-				host._enter_persistence_failure("REGION_TERRAIN_RESET")
+			if role=="A":
+				if msg.get("surface","")!=host._earth_soil.map.relief.key:
+					wire.failed = true
+				elif not host._earth_soil.reset_terrain():
+					host._enter_persistence_failure("REGION_TERRAIN_RESET")
 		"outside_cut":
 			if role=="B" and host._earth_soil.receive(msg.packet):
 				msg.packet["revision"] = host._earth_soil.revision
@@ -280,6 +293,8 @@ func _dispatch(msg: Dictionary) -> void:
 			refresh_ground()
 		"ack":
 			if msg.serial == waiting:
+				if role=="B":
+					exterior_surface = msg.get("surface","")
 				waiting = 0
 		"take":
 			_claim(msg)

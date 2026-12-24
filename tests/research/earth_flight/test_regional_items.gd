@@ -120,11 +120,51 @@ func _check_profiles() -> void:
 		check(a.map.relief.key==key and a.store.root==b.store.projection.root,"same active profile")
 		check(a.store.root!=b.store.root and a.store.revision==b.outside_count,"separate stores")
 		check(b.revision==(1 if key=="base 0" else 0),"restore profile revisions")
+	_check_profile_barrier(a,b)
 	check(a.store.append(Vector3.ZERO),"edit protected pad on A")
 	var restored := Terrain.new()
 	check(restored.start(path,"B","base 0"),"restart B")
 	check(restored.switch_surface("rock 871")=="PAD_EDITED","reject edited A destination")
 	check(restored.map.relief.key=="base 0","failed switch retains profile")
+
+
+func _check_profile_barrier(outside,inside) -> void:
+	const Regions = preload("res://scripts/world/earth/earth_regions.gd")
+	var a := Regions.new()
+	var b := Regions.new()
+	a.role = "A"
+	b.role = "B"
+	b.ready = true
+	var updates := ViewWire.new()
+	var replies := ViewWire.new()
+	a.wire = replies
+	b.wire = updates
+	a.host = {"_earth_soil":outside}
+	b.host = {"_earth_soil":inside,"_kart_server":null}
+	b.after_tick(1)
+	updates.deliver(a)
+	replies.deliver(b)
+	check(b.surface_confirmed(),"matching region profile")
+	b.due = 0
+	b.after_tick(2)
+	check(inside.switch_surface("base 0")=="","switch with view in flight")
+	b.refresh_ground()
+	check(not b.surface_confirmed(),"queued profile holds reset")
+	for tick in [3,4]:
+		updates.deliver(a)
+		replies.deliver(b)
+		check(not b.surface_confirmed(),"old view and begin cannot unlock reset")
+		b.due = 0
+		b.after_tick(tick)
+	updates.deliver(a)
+	replies.deliver(b)
+	check(b.surface_confirmed() and outside.store.revision==1,"end confirms correct store")
+	a._dispatch({"op":"terrain_reset","surface":"rock 871"})
+	check(a.wire.failed and outside.store.revision==1,"wrong profile cannot rotate store")
+	# Leave the caller on the same profile.
+	check(inside.switch_surface("rock 871")=="","restore rock profile")
+	for packet in inside.join_frames():
+		check(outside.receive(packet),"restore A profile")
 
 
 func run() -> void:

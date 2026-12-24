@@ -278,6 +278,8 @@ func _request_reset(peer: String, session: String, payload: Dictionary) -> void:
 			error = "DENIED"
 		elif not _earth_houses.region.ready or not _earth_houses.region.resetting.is_empty():
 			error = "BUSY"
+		elif earth_regions!=null and payload.scope!="buildings" and not earth_regions.surface_confirmed():
+			error = "BUSY"
 		elif _earth_reset.is_surface(payload.scope):
 			error = _switch_surface(String(payload.scope).trim_prefix("surface "))
 		else:
@@ -287,7 +289,7 @@ func _request_reset(peer: String, session: String, payload: Dictionary) -> void:
 			else:
 				var link = _earth_houses.region
 				if earth_regions != null and payload.scope != "buildings":
-					earth_regions.wire.send({"op":"terrain_reset"})
+					earth_regions.wire.send({"op":"terrain_reset","surface":_earth_soil.map.relief.key})
 					earth_regions.refresh_ground()
 				link.resetting = {"scope":payload.scope,"serial":payload.serial,"previous":previous,"peer":peer}
 				_earth_houses.probes.active.clear()
