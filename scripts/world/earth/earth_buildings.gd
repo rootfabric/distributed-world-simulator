@@ -24,6 +24,8 @@ var _undermined := [0,0,0]
 signal changed(packet: Dictionary)
 signal mounts_changed(site: int)
 var workshop_sites := []
+var _wall_obstacles := {}
+var _fallen_boxes := {}
 var workshop_pick: Callable
 var workshop_strike: Callable
 var mount_masks: Array[PackedByteArray] = []
@@ -113,7 +115,7 @@ func set_workshop_sites(ids: Array) -> void:
 			views[i].visible = not replaced
 		if not houses.is_empty():
 			houses[i].process_mode = Node.PROCESS_MODE_DISABLED if replaced else Node.PROCESS_MODE_INHERIT
-		update_walls(i,mount_masks[i])
+		_sync_walls(i)
 	for i in towers.frames.size():
 		var id := -1-Row.FIRST-i
 		if id in ids or id in previous:
@@ -149,7 +151,7 @@ func reset_range(scope: String, replica := false) -> bool:
 	else:
 		towers.lift_buried(previous)
 		for i in houses.size():
-			if houses[i].lift_buried_debris(previous):
+			if (-1-i) not in workshop_sites and houses[i].lift_buried_debris(previous):
 				_activate(i)
 	towers.flush()
 	for i in houses.size():
@@ -294,11 +296,9 @@ func _exit_tree() -> void:
 
 
 func update_walls(index: int, hp: PackedByteArray, rest := PackedVector3Array(), taken := PackedInt32Array()) -> void:
-	if (-1-index) in workshop_sites:
-		Movement.earth_walls.erase(Vector2(SITES[index].x,SITES[index].z))
-		return
 	var plan: Plan = plans[index]
 	var obstacles: Array[AABB] = []
+	var fallen: Array[AABB] = []
 	var cursor := 0
 	for id in plan.count:
 		var at := plan.pose[id]
@@ -311,12 +311,41 @@ func update_walls(index: int, hp: PackedByteArray, rest := PackedVector3Array(),
 			cursor += 2
 		var dims := plan.size[id]
 		var box := at * AABB(-dims * 0.5, dims)
+		if not hp[id]:
+			fallen.append(AABB(box.position+SITES[index],box.size))
 		if box.position.y > 4.0:
 			continue
 		box.position += SITES[index]
 		obstacles.append(AABB(box.position - Vector3(0.25, 0, 0.25), box.size + Vector3(0.5, 0, 0.5)))
-	var site: Vector3 = SITES[index]
-	Movement.earth_walls[Vector2(site.x, site.z)] = obstacles
+	_wall_obstacles[index] = obstacles
+	_fallen_boxes[index] = fallen
+	_sync_walls(index)
+
+
+# Keep the full last frame, including settled debris, even if the workshop
+# replacement arrives before the building state on a joining client.
+func _sync_walls(index: int) -> void:
+	var key := Vector2(SITES[index].x,SITES[index].z)
+	if (-1-index) in workshop_sites:
+		Movement.earth_walls.erase(key)
+	else:
+		Movement.earth_walls[key] = _wall_obstacles[index]
+
+
+func workshop_rubble(id: int) -> Array:
+	var index := -1-id
+	if index<SITES.size():
+		return _fallen_boxes[index]
+	var frame = towers.frames[index-Row.FIRST]
+	var result := []
+	for key in frame.stream.rows:
+		var row: Array = frame.stream.rows[key]
+		if key.begins_with("p") and row[1]:
+			var pose: Transform3D = row[0]
+			pose.origin += frame.position
+			for box in row[2][1]:
+				result.append(pose*box)
+	return result
 
 
 # Only the server picks a wall. The request supplies pitch and bounded eye offset.

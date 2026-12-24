@@ -459,8 +459,10 @@ func _extract(selected: Array) -> Array:
 			var path := "g%d" % (index+1)
 			if row.k=="section":
 				var old_path: String = row.pieces[Parts.source_index(row,i)][8]
-				if not old_path.is_empty():
-					path = (path+"_"+old_path).left(24)
+				if selected.size()==1:
+					path = old_path
+				elif not old_path.is_empty():
+					path = Blueprint.subgroup(path,old_path)
 			var piece := [kind,int(p.x),int(p.y),int(p.z),int(s.x),int(s.y),int(s.z),solids[i][1],path]
 			var axes: Basis = solids[i][3] if solids[i].size()>3 else Basis.IDENTITY
 			Blueprint.Geo.orient(piece,local.basis*axes)
@@ -617,7 +619,7 @@ func execute(who: String, expected: int, args: Array, feet: Vector3, players: Ar
 			var replaced: int = undo.get("replaced",0)
 			if replaced<0:
 				var site: Dictionary = surfaces.sites[replaced]
-				for box in site.boxes+site.tilted:
+				for box in site.boxes+site.tilted+surfaces.buildings.workshop_rubble(replaced):
 					if occupied(box,players) or occupied(box,SPAWNS):
 						return "Место занято игроком"
 			for old in undo.rows:

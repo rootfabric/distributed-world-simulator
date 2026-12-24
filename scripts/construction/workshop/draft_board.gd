@@ -128,7 +128,7 @@ func insert(value: Array) -> void:
 	var result := pieces.duplicate(true)
 	for p in value.duplicate(true):
 		p[1] += offset
-		p[8] = ("n%d_" % group_id + p[8]).left(24)
+		p[8] = Plan.subgroup("n%d"%group_id,p[8])
 		result.append(p)
 	replace(result,source_id,source_stamp)
 

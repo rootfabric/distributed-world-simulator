@@ -83,6 +83,16 @@ func run() -> void:
 		inside.y = 0
 		check(server.execute("a",server.revision,args,feet,[inside])!="","protect player in wall")
 		check(server.snapshot()==old and not server.library.list_for("a").has(view.board.title),"rejection atomic")
+		var debris := Vector3(0,.2,4)
+		var wall_key := Vector2(data.origin.x,data.origin.z)
+		var before_walls := []
+		if site==-1:
+			var hp: PackedByteArray = buildings.mount_masks[0].duplicate()
+			hp[0] = 0
+			buildings.update_walls(0,hp,PackedVector3Array([debris,Vector3.ZERO]))
+			before_walls = Movement.earth_walls[wall_key].duplicate()
+		elif site==-4:
+			buildings.towers.frames[0].stream.rows["parked"] = [Transform3D(Basis.IDENTITY,debris),true,[[],[AABB(Vector3(-.2,-.2,-.2),Vector3.ONE*.4)]]]
 		var error := server.execute("a",server.revision,args,feet,[feet])
 		check(error=="","replace site "+str(site)+" "+error)
 		if error!="":
@@ -108,8 +118,27 @@ func run() -> void:
 		else:
 			check(not replica.towers.frames[-site-4].visible and replica.towers.frames[-site-4]._cells.is_empty(),"old tower dormant")
 		check(server.execute("a",server.revision,["undo"],feet,[inside])!="","unsafe undo denied")
-		check(server.execute("a",server.revision,["undo"],feet,[feet])=="","restore source")
+		if site==-1:
+			var repeated := Model.new()
+			repeated.rows = [module.duplicate(true)]
+			for n in 10:
+				repeated.rebuild()
+				var again := repeated.grid_draft(module.id,feet)
+				repeated.rows[0].pieces = again.pieces
+			check(Plan.validate(repeated.rows[0].pieces)=="" and repeated.rows[0].pieces==module.pieces,"ten generations retain roof joints")
+		if site in [-1,-4]:
+			check(server.execute("a",server.revision,["undo"],feet,[data.origin+debris])!="","do not restore rubble around player "+str(site))
+		if not server.surfaces.retired.is_empty():
+			check(server.execute("a",server.revision,["undo"],feet,[feet])=="","restore source")
+		if site==-1:
+			check(before_walls==Movement.earth_walls[wall_key],"restore fallen brick obstacles")
+			var hp: PackedByteArray = replica.mount_masks[0].duplicate()
+			hp[0] = 0
+			replica.update_walls(0,hp,PackedVector3Array([debris,Vector3.ZERO]))
+			check(not Movement.earth_walls.has(wall_key),"late frame while replaced")
 		view.model.load_frame(server.snapshot())
+		if site==-1:
+			check(before_walls==Movement.earth_walls[wall_key],"late frame on client restored")
 		check(replica.workshop_sites.is_empty() and buildings.workshop_sites.is_empty() and server.rows==initial,"restored")
 		check(server.ray(eye,Vector3.FORWARD).id==site,"restored picking")
 		view.board.waiting = false
