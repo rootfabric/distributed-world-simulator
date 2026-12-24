@@ -192,15 +192,8 @@ void fragment() {
 	vec3 satellite = textureLod(earth_day,uv,mip).rgb;
 	vec3 city = textureLod(earth_night,uv,mip).rgb;
 	vec3 normal = normalize(smooth_normal);
-	if (relief_mode > 0 && !dig_tile) {
-		vec3 facet = cross(dFdx(ground),dFdy(ground));
-		if (dot(facet,facet)>1.e-16) {
-			facet = normalize(facet);
-			if (dot(facet,up)<0.) facet = -facet;
-			float hard = (1.-smoothstep(.67,.94,dot(up,normal)))*(1.-smoothstep(35.,140.,d));
-			normal = normalize(mix(normal,facet,.25*hard));
-		}
-	}
+	// Use field normals for the snow line. Triangle derivatives would
+	// imprint the camera-centred tessellation on exposed ridges.
 	vec2 p = phase+ground.xz;
 	float close = 1.-smoothstep(12000.,125000.,d);
 	float cloud = textureLod(weather,coords(normalize(n+frame*sunward*.001)),mip).r;
