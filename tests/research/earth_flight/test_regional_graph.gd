@@ -18,6 +18,11 @@ class Host:
 	var _p1b_item_pending := {}
 	var _r3c2_postcommit_pending := {}
 	var _peer_to_player := {}
+	const RealtimeChannelPolicy := {"ITEM": "ITEM"}
+	var views := []
+	func _send_on_channel(_peer,kind,view,_channel,_delivery):
+		if kind == "EARTH_GRAPH":
+			views.append(view)
 
 
 class Link:
@@ -97,6 +102,8 @@ func _run() -> void:
 			DirAccess.remove_absolute(folder.path_join("state-%d.bin"%i))
 		shard.close()
 		link.items.space.free()
+	_station_pair(folder,false)
+	_station_pair(folder,true)
 	_pair(folder)
 	_ground(folder)
 	DirAccess.remove_absolute(folder)
@@ -164,6 +171,55 @@ func _mutation(link: Link,actor: String,op: String,kind: String,payload: Diction
 	_check(answer.success,"accepted "+op+" "+answer.error_code)
 	_check(r.committed(op),"write "+op)
 	return link.wire.messages.pop_front()
+
+
+# Only B connects to the spatial worker. Both regional publishers must
+# nevertheless send the same complete station after an A-side command.
+func _station_pair(folder: String, legacy: bool) -> void:
+	const Service = preload("res://scripts/runtime/networked_gameplay/networked_gameplay_service_p2.gd")
+	var a := _node("A",folder)
+	var b := _node("B",folder)
+	for link in [a,b]:
+		OS.set_environment("DWS_M3_PAIR_ROLE",link.role)
+		if link == b:
+			OS.set_environment("DWS_SPATIAL_PORT","12345")
+		else:
+			OS.unset_environment("DWS_SPATIAL_PORT")
+		if legacy and link == a:
+			# Old A checkpoints had grip items but no station rows.
+			OS.unset_environment("DWS_M3_PAIR_ROLE")
+		var service := Service.new()
+		_check(service.setup("authority/border",1,0,{"playable_sandbox":true,
+			"grip_fixtures":true,"product_seam_enabled":true}).success,"regional service")
+		link.graph.graph = service._canonical_multiplayer_items
+		for actor in ["a","b"]:
+			link.graph.graph.ensure_player(actor)
+		link.host._peer_to_player = {"client":"a"}
+		_check(link.graph.save(true),"save region")
+		var image := Store.latest(link.graph.root,link.role)
+		if legacy:
+			image.erase("station_replica")
+		_check(link.graph.restore(image),"recover region")
+	OS.unset_environment("DWS_SPATIAL_PORT")
+	OS.unset_environment("DWS_M3_PAIR_ROLE")
+	var initial: Dictionary = b.graph.graph.create_snapshot()
+	_check(initial.containers.size()==4,"all station chests present on B")
+	var change := _mutation(a,"b","op/slot","inventory.select_hotbar",{"selected_hotbar_index":1})
+	b.graph.accept(change)
+	var views: Array = a.host.views + b.host.views
+	_check(views.size()==1,"one full view per command")
+	_check(a.host.views.is_empty()==legacy,"only historical A defers publication")
+	var published: Dictionary = views[0].snapshot
+	_check(published.containers==initial.containers,"A preserves chests and their slots")
+	_check(published.items==initial.items,"A preserves every station and world item")
+	_check(published==b.graph.graph.create_snapshot(),"same committed graph on both regions")
+	for link in [a,b]:
+		for name in DirAccess.get_files_at(link.graph.root):
+			DirAccess.remove_absolute(link.graph.root.path_join(name))
+		DirAccess.remove_absolute(link.graph.root)
+		link.graph.close()
+		link.items.close()
+		link.items.space.free()
 
 
 func _pair(folder: String) -> void:

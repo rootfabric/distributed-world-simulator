@@ -76,6 +76,7 @@ def run(game, *, check_fleet=False):
     capture("station")
     aim(-2.45, .4, -1.6)
     capture("focus")
+    act("inventory.hotbar.select 3")
     act("player.interact")
     game.wait(lambda: pack()["visible"], "chest open")
     print(pack(), flush=True)
@@ -117,7 +118,7 @@ def run(game, *, check_fleet=False):
     capture("table")
     act("player.interact")
     assert all(grip(r)["items"]["item/grip/shovel/2"]["owner"] == "a" for r in "ab")
-    act("inventory.hotbar.select 9")
+    act("inventory.hotbar.select 3")
     def break_fixture(key, coords):
         aim(*coords)
         for i in (1, 2):

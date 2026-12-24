@@ -70,5 +70,5 @@ void fragment() {
 	ALBEDO = albedo * mix(0.75, 1.0, sunlit);
 	ROUGHNESS = mix(0.96, 0.47, ore * flecks);
 	METALLIC = ore * (0.14 + 0.31 * crystal);
-	EMISSION = albedo * .22 + ore * COLOR.rgb * (0.02 + 0.08 * crystal);
+	EMISSION = albedo * (lunar ? .22 : .025) + ore * COLOR.rgb * (0.02 + 0.08 * crystal);
 }

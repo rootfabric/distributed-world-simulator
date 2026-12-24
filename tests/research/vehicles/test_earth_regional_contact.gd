@@ -5,6 +5,7 @@ const Regions = preload("res://scripts/world/earth/earth_regions.gd")
 
 
 class Endpoint extends Node:
+	var _server_tick := 1
 	var earth_regions := Regions.new()
 	var _kart_server := Fleet.new()
 
@@ -74,6 +75,30 @@ func run() -> void:
 	check(remote.rig.state == after, "wrong-generation impulse applied")
 	sender._accept_car(receiver._car_data(remote,false),false)
 	check(proxy.rig.impacts.size() == remote.rig.impacts.size(), "damage projection missing")
+	# A dismount just before the border must not strand an empty buggy
+	# after it crosses, nor allow delayed packets to reclaim its lease.
+	var mirror := a._kart_server.cars[0]
+	local.driver = ""
+	local.rig.state.merge({"x":80.1,"z":0.0,"s":7.0},true)
+	sender._transfer_empty_cars()
+	check(sender.owns_car(local),"car transferred inside hysteresis")
+	local.rig.state.x = 80.4
+	local.exits["a"] = {}
+	sender._transfer_empty_cars()
+	check(sender.owns_car(local),"pending dismount lost")
+	local.exits.clear()
+	sender._transfer_empty_cars()
+	check(not sender.owns_car(local) and not receiver.owns_car(mirror),"dual writers")
+	var transfer: Dictionary = bytes_to_var(sender.wire._queue.back().slice(4))
+	receiver._dispatch(transfer)
+	check(receiver.owns_car(mirror) and mirror.driver=="" and mirror.coasting(),"empty crossing")
+	check(mirror.rig.state==local.rig.state and mirror.epoch==local.epoch,"motion lost")
+	mirror.rig.state.x = 79.6
+	receiver._transfer_empty_cars()
+	sender._dispatch(bytes_to_var(receiver.wire._queue.back().slice(4)))
+	receiver._dispatch(transfer)
+	check(sender.owns_car(local) and not receiver.owns_car(mirror),"stale empty car lease")
+	check(local.rig.state.x==79.6 and local.crossings==2,"return crossing")
 	a.free()
 	b.free()
 	print("EARTH_REGIONAL_CONTACT failures=", failures)

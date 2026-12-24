@@ -17,6 +17,7 @@ var saved := 0
 var dirty := true
 var next_save := 0
 var last_world := {}
+var _publish_via_b := false
 const Store = preload("res://scripts/world/earth/earth_regional_store.gd")
 
 
@@ -53,6 +54,10 @@ func restore(image: Dictionary) -> bool:
 	for id in image.world.bodies:
 		if not world.has(id):
 			return false
+	# Older A checkpoints omit the station read model. Never infer missing
+	# contents by reseeding: a chest may have been emptied or destroyed.
+	# B holds those roots and can publish the merged version after the patch.
+	_publish_via_b = role == "A" and not image.get("station_replica",false)
 	saved = image.serial
 	clock = image.clock
 	link.generations = image.leases
@@ -230,6 +235,8 @@ func committed(operation: String) -> bool:
 		"advance":graph._revision-tx.revision,"seen":clock[other]}
 	var created: Dictionary = link.items.graph_changed(patch.get("_items",{}),true,{})
 	message["releases"] = created
+	if _publish_via_b:
+		message["publish_merged"] = true
 	_invalidate()
 	if not save(true):
 		return false
@@ -248,6 +255,8 @@ func _invalidate() -> void:
 
 
 func publish() -> void:
+	if _publish_via_b:
+		return
 	var view := {"clock":clock.duplicate(),"snapshot":graph.create_snapshot()}
 	for peer in host._peer_to_player:
 		host._send_on_channel(peer,"EARTH_GRAPH",view,host.RealtimeChannelPolicy.ITEM,"RELIABLE_ORDERED")
@@ -278,9 +287,8 @@ func _apply(message: Dictionary) -> void:
 		loan = {}
 		if not save(true):
 			return
-	# Both clients already received the author's projection. Only concurrent
-	# edits need a merged snapshot. Read-cache writes use the periodic save.
-	if message.seen<clock[role]:
+	# Concurrent edits and restored A journals require a merged snapshot.
+	if message.seen<clock[role] or (role=="B" and message.get("publish_merged",false)):
 		publish()
 
 
@@ -385,6 +393,7 @@ func save(force: bool) -> bool:
 				if not row.item_id.is_empty():
 					items[row.item_id] = graph._items[row.item_id]
 	var data := {"version":2,"role":role,"serial":saved+1,"clock":clock,"leases":link.generations,
+		"station_replica":not _publish_via_b,
 		"epochs":link.items.epochs,"remote":link.items.remote,"departing":link.departing,"revision":graph._revision,
 		"world":physical,"inventories":inventories,"items":items,"containers":containers,"mounts":mounts}
 	if not Store.write(root,data):

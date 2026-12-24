@@ -19,6 +19,8 @@ uniform vec3 hill_min;
 uniform vec3 hill_max;
 uniform vec3 chart_eye;
 varying float cut_depth;
+varying vec3 surface_reflectance;
+varying vec3 projected_sun;
 uniform mat3 chart_frame;
 varying vec3 chart_position;
 varying vec3 ground;
@@ -283,6 +285,7 @@ void fragment() {
 	vec3 sun = light_color(light);
 	float shadow = (1.-.48*smoothstep(.1,.85,cloud))*sunlit;
 	vec3 light_factor = mix(vec3(.18,.23,.34),vec3(.035),day)+vec3(.32,.39,.52)*day + sun*(.87*sqrt(diffuse)*shadow*day);
+	surface_reflectance = color;
 	color *= light_factor;
 	color += vec3(.016,.028,.058)*(1.-day)*close;
 	if (d>15000.) {
@@ -306,15 +309,27 @@ void fragment() {
 	color = air(color,ray,d,light,incidence);
 	// Only the nearby part receives projected vegetation shadows.
 	float local_light = (1.-smoothstep(52.,100.,d))*day*.63*(1.-sea);
-	ALBEDO = color*local_light;
+	projected_sun = color*local_light;
+	ALBEDO = vec3(1.);
 	EMISSION = color*(1.-local_light);
 	if (dig_tile && UV2.x > .01) {
 		vec3 crack_pos = chart_position + vec3(chart_tile)*2.;
 		float line = abs(fract(crack_pos.x*2.1 + crack_pos.z*.35 + sin(crack_pos.z*16.+crack_pos.y*9.)*.075 + sin(crack_pos.y*55.+crack_pos.z*23.)*.04)-.5);
-		ALBEDO *= mix(.08,1.,smoothstep(.005,.012+UV2.x*.095,line));
+		float damage = mix(.08,1.,smoothstep(.005,.012+UV2.x*.095,line));
+		projected_sun *= damage;
+		surface_reflectance *= damage;
 	}
 	NORMAL = normalize((VIEW_MATRIX*MODEL_MATRIX*vec4(dig_tile ? chart_frame * normal : normal,0.)).xyz);
 }
 void light() {
-	DIFFUSE_LIGHT += ALBEDO*ATTENUATION;
+	// The sky is prelit. Local lamps illuminate bare soil even at night.
+	if (LIGHT_IS_DIRECTIONAL) {
+		// Preserve the original albedo modulation for directional shadows.
+		DIFFUSE_LIGHT += projected_sun * projected_sun * ATTENUATION;
+	} else {
+		// Compress the close-range hotspot without flattening soil texture.
+		vec3 beam = LIGHT_COLOR * ATTENUATION * max(dot(NORMAL,LIGHT),0.) / PI;
+		float peak = max(beam.r,max(beam.g,beam.b));
+		DIFFUSE_LIGHT += surface_reflectance * beam / (1. + peak * .85);
+	}
 }

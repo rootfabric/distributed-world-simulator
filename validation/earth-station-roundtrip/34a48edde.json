@@ -1,0 +1,390 @@
+{
+  "head": "34a48eddeb66599eb4f64f05a26ab0d48430b84d",
+  "command": "python tools/earth_station_roundtrip_trial.py",
+  "scenario_lf_sha256": "7fd5be10f31527e8f445e8f8cf904b7c6c8071ca213f4040cd2cd6d366cc3e9e",
+  "session": "earth-pair-8a71efd162",
+  "logs": {
+    "a": {
+      "sha256": "5e35cfcb63aed861510e041a57c23f7a90043bed2a918725db2b8b101c34729f",
+      "errors": 0,
+      "checksum_mismatch": 0
+    },
+    "b": {
+      "sha256": "3da8e51e155960bdb10ad637c42e95ce023da7cea0604bc125398c2a461cef67",
+      "errors": 0,
+      "checksum_mismatch": 0
+    },
+    "server": {
+      "sha256": "70943ae9a3956987bbd2f2bd9152552f962b6dae65537524c73202155372a904",
+      "errors": 0,
+      "checksum_mismatch": 0
+    },
+    "server-A": {
+      "sha256": "ee2de4b686298c629699c15276c2260fc9ca85479cdabbbee6ffec4d42c95d3e",
+      "errors": 0,
+      "checksum_mismatch": 0
+    },
+    "physics-A": {
+      "sha256": "eb7398bf3b3229d2bdb63d2148e490f9def7afea43837d083e6815e804980a85",
+      "errors": 0,
+      "checksum_mismatch": 0
+    },
+    "physics-B": {
+      "sha256": "276fb81a23b7756eb87e607297ec9674315c64d55ef4bd9009faf4749bdb9ee7",
+      "errors": 0,
+      "checksum_mismatch": 0
+    }
+  },
+  "inventory_samples": [
+    [
+      "initial",
+      "a",
+      "region/user1/a",
+      0,
+      2.0,
+      1,
+      4,
+      9,
+      13
+    ],
+    [
+      "initial",
+      "b",
+      "region/user1/a",
+      0,
+      2.0,
+      1,
+      4,
+      9,
+      13
+    ],
+    [
+      "a-outside-1",
+      "a",
+      "region/user1/b",
+      1,
+      4.0,
+      1,
+      4,
+      9,
+      13
+    ],
+    [
+      "a-outside-1",
+      "b",
+      "region/user1/a",
+      0,
+      4.0,
+      1,
+      4,
+      9,
+      13
+    ],
+    [
+      "a-inside-1",
+      "a",
+      "region/user1/a",
+      2,
+      4.0,
+      1,
+      4,
+      9,
+      13
+    ],
+    [
+      "a-inside-1",
+      "b",
+      "region/user1/a",
+      0,
+      4.0,
+      1,
+      4,
+      9,
+      13
+    ],
+    [
+      "a-outside-2",
+      "a",
+      "region/user1/b",
+      3,
+      6.0,
+      1,
+      4,
+      9,
+      13
+    ],
+    [
+      "a-outside-2",
+      "b",
+      "region/user1/a",
+      0,
+      6.0,
+      1,
+      4,
+      9,
+      13
+    ],
+    [
+      "a-inside-2",
+      "a",
+      "region/user1/a",
+      4,
+      6.0,
+      1,
+      4,
+      9,
+      13
+    ],
+    [
+      "a-inside-2",
+      "b",
+      "region/user1/a",
+      0,
+      6.0,
+      1,
+      4,
+      9,
+      13
+    ],
+    [
+      "a-back",
+      "a",
+      "region/user1/a",
+      4,
+      6.0,
+      1,
+      4,
+      9,
+      13
+    ],
+    [
+      "a-back",
+      "b",
+      "region/user1/a",
+      0,
+      6.0,
+      1,
+      4,
+      9,
+      13
+    ],
+    [
+      "b-outside-1",
+      "a",
+      "region/user1/a",
+      4,
+      8.0,
+      1,
+      4,
+      9,
+      13
+    ],
+    [
+      "b-outside-1",
+      "b",
+      "region/user1/b",
+      1,
+      8.0,
+      1,
+      4,
+      9,
+      13
+    ],
+    [
+      "b-inside-1",
+      "a",
+      "region/user1/a",
+      4,
+      8.0,
+      1,
+      4,
+      9,
+      13
+    ],
+    [
+      "b-inside-1",
+      "b",
+      "region/user1/a",
+      2,
+      8.0,
+      1,
+      4,
+      9,
+      13
+    ],
+    [
+      "b-outside-2",
+      "a",
+      "region/user1/a",
+      4,
+      10.0,
+      1,
+      4,
+      9,
+      13
+    ],
+    [
+      "b-outside-2",
+      "b",
+      "region/user1/b",
+      3,
+      10.0,
+      1,
+      4,
+      9,
+      13
+    ],
+    [
+      "b-inside-2",
+      "a",
+      "region/user1/a",
+      4,
+      10.0,
+      1,
+      4,
+      9,
+      13
+    ],
+    [
+      "b-inside-2",
+      "b",
+      "region/user1/a",
+      4,
+      10.0,
+      1,
+      4,
+      9,
+      13
+    ],
+    [
+      "b-back",
+      "a",
+      "region/user1/a",
+      4,
+      10.0,
+      1,
+      4,
+      9,
+      13
+    ],
+    [
+      "b-back",
+      "b",
+      "region/user1/a",
+      4,
+      10.0,
+      1,
+      4,
+      9,
+      13
+    ]
+  ],
+  "jumps": {
+    "chest": {
+      "peak": 1.20385,
+      "end": {
+        "x": -2.465732,
+        "y": 0.8,
+        "z": -1.856106
+      },
+      "samples": 25
+    },
+    "table": {
+      "peak": 1.21503,
+      "end": {
+        "x": -2.450171,
+        "y": 0.8985200000000001,
+        "z": -4.524838
+      },
+      "samples": 25
+    }
+  },
+  "images": {
+    "a/a-back.png": "48845f3394dac7acc968c47949c0a1f4ffc1e20c85b11b35358df2dfbfc0c52e",
+    "a/a-inside-1.png": "dc6faeb8000b5bc3b67ba5cf1e109feaa9095da8bcbe66c9e476939e6dcc15a8",
+    "a/a-inside-2.png": "613fe22b55f08304f048928ab7b37f10d652e223b5c2ae9b0c15e572512d2aed",
+    "a/a-outside-1.png": "6ff811cca0935c6565cf1aa2a2ae0b2cb8470237934893f810ae913134cf38b9",
+    "a/a-outside-2.png": "6d9c3c432f1092275dee1d4243626d7d0b9b88e887f7fa8319aae2ceff3ce9f1",
+    "a/b-back.png": "3f31f23a8f013bdb627f033a79d914ecaa9fc8b3a989a9280bf7c82de5bc185c",
+    "a/b-inside-1.png": "3642260275bca74896e4f1877820635eeb28f3191b90e6fae09fe65ba1b55b23",
+    "a/b-inside-2.png": "7701f37ba61285723577cfd5376ae45ba849c4ee22ebf90245f8bba7368d46be",
+    "a/b-outside-1.png": "0f79245fa9dfb932a5a2e63631886ef38e34cb43d60a55ab799d801713332cd7",
+    "a/b-outside-2.png": "07f4566d743eb8efa474e829fbed532592eec3f3c3b5030d1b5a4fcea968e43c",
+    "a/body-and-buggy.png": "457fb788a02b6566db97d6ffc4a298f1c88d1fc8596d97aa544882477c309ae0",
+    "a/buggy.png": "c54b31c4b569c98bcc459b107a8454b455f4199e9bb9b52a0c7e78645c5199bb",
+    "a/chest.png": "799ac13863755cde91533880a03ff1db0d2d3a8074c779d09d7b01bfdf31b0b3",
+    "a/handoff.png": "51cbf8a2d89a0c6a53160d80899bbdaecdf8edbf3ad2b270dee4e114c69c8753",
+    "a/initial.png": "74eff37730006ea583941cd82bf478cd7eb6a00c0dfba598e7268de1a7dc7d48",
+    "a/light-off.png": "f115be86a7cbe1208e87bfd2d55b6ca911197ec7d319597671a15dd7e1e6b043",
+    "a/light-on.png": "0f4bcd6ed77c652113f220db46655931f5e395d59d60c8e00eeba2a6f80c9949",
+    "a/station-colliders.png": "8dd96680e995e1af8f04c00429744c385a45dc65dc5087fa82174c696cb994fe",
+    "a/table.png": "fafb9293c2e72422ff3ecffbef35614c5556bbe7cf188aa07a97878ac7b08d50",
+    "b/a-back.png": "ca0fc7cca808c9de3c9c6acff277aa834c65252f08d0f5b8c1b025b79d50b5b9",
+    "b/a-inside-1.png": "20aa1c1b48831f8089394415900057be1da6ee8b043f07f87261e3fe771d98a8",
+    "b/a-inside-2.png": "29987737cfa76698467c9843171697b28386085d3422c39cec8039414c6e2f80",
+    "b/a-outside-1.png": "67e76ea290e14628533416635daffe5745d4da8332f386df57bd33f39986cb95",
+    "b/a-outside-2.png": "d75b52f9478eaf5c97846e14ebdcbfd994b7786750a93d129639eae9ea9b9151",
+    "b/b-back.png": "7b74e708fc5b6437eb768b1424a5145553aaf16130e86655bb6ac26aa9091559",
+    "b/b-inside-1.png": "f085da5d0d66165512ccef96ce0d815df7858950b4e2677dffc60a82b49552e8",
+    "b/b-inside-2.png": "7b8cc8c1dd39610af68c96073ee4fe75e4c96ebb764bc8199fa6637609e60aa9",
+    "b/b-outside-1.png": "5756eefeb0355c2eae1232be349b3a55a25fb57f003e5057e8078735a36ddada",
+    "b/b-outside-2.png": "934d4106c4cdb8010afea76a02c1e0d128829d1264d4121d0021f03ce1e379e1",
+    "b/handoff.png": "7c2d89479dd6b20f7a003c27d5736c219e7792e16c77af7f78cbc080bff31434",
+    "b/initial.png": "ee81bf256e7d928e03aa90965bdeb2d313a03c68c81c8f8db0fe723263d72ec0"
+  },
+  "scope": "Проверялась сборка 34a48edde. После загрузки обоих клиентов рабочая копия обновилась до b43ee6cf8. Изменения b43ee6cf8 в этот прогон не входят.",
+  "columns": [
+    "stage",
+    "role",
+    "region",
+    "crossings",
+    "revision",
+    "selected",
+    "chests",
+    "visible_grips",
+    "presentations"
+  ],
+  "checks": [
+    "physics-B ready",
+    "physics-A ready",
+    "server 14320",
+    "M3 ready",
+    "server-A 27336",
+    "M3 A+B ready",
+    "a 28648",
+    "a joined",
+    "b 26804",
+    "b joined",
+    "both ranges ready",
+    "third person",
+    "first person",
+    "a slot 2",
+    "a slot 1",
+    "a slot 2",
+    "a slot 1",
+    "b slot 2",
+    "b slot 1",
+    "b slot 2",
+    "b slot 1",
+    "EARTH_SEAM_ITEMS_PASS 34a48eddeb66599eb4f64f05a26ab0d48430b84d",
+    "selected 5",
+    "chest opened after crossings",
+    "lamp taken",
+    "chest closed",
+    "selected 1",
+    "fresh cut",
+    "matched terrain 8f9d9e0979251ba8641cc3ae39c08c211058108b23aeec9ebc2aa3fa5f3bd739",
+    "selected 4",
+    "lamp lit",
+    "lamp off",
+    "selected 1",
+    "jump chest 1.20385 {'x': -2.465732, 'y': 0.8, 'z': -1.856106}",
+    "jump table 1.21503 {'x': -2.450171, 'y': 0.8985200000000001, 'z': -4.524838}",
+    "EARTH_JUMP_PASS 34a48eddeb66599eb4f64f05a26ab0d48430b84d",
+    "empty recipient slot",
+    "selected 4",
+    "both clients see lamp transfer to b",
+    "EARTH_STATION_ROUNDTRIP_PASS 34a48eddeb66599eb4f64f05a26ab0d48430b84d"
+  ],
+  "stderr": ""
+}

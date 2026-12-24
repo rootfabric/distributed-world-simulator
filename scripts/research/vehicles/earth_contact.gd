@@ -69,8 +69,8 @@ func solve(a,b, remote = null, deferred := {}) -> bool:
 		return false
 	var ma: float = a.rig.model.groups[0].kg
 	var mb: float = b.rig.model.groups[0].kg
-	var ia := 1.0/ma if a.driver!="" else 0.0
-	var ib := 1.0/mb if b.driver!="" else 0.0
+	var ia := 1.0/ma if a.driver!="" or sa.s!=0 or sa.side!=0 else 0.0
+	var ib := 1.0/mb if b.driver!="" or sb.s!=0 or sb.side!=0 else 0.0
 	if ia+ib==0:
 		return false
 	var va := Car.velocity(sa)

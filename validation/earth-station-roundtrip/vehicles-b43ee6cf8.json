@@ -1,0 +1,163 @@
+{
+  "head": "b43ee6cf8b75514df9a0d953b3f44a98cec46647",
+  "entry": "python tests/research/vehicles/earth_vehicle_tree_trial.py",
+  "run": "earth-pair-c4405be866",
+  "station": "46.6191642863617,8.03921158387069",
+  "regional_servers": [
+    "B",
+    "A"
+  ],
+  "clients": [
+    "a",
+    "b"
+  ],
+  "tree_cell": [
+    11,
+    -10
+  ],
+  "tree_x_m": 89.7338978776781,
+  "requested_exit": {
+    "x": 78.60406,
+    "z": -133.8707,
+    "speed_mps": -6.02191,
+    "driver": "b",
+    "crossings": 0
+  },
+  "stages": {
+    "ready": {
+      "player_b_x": 76.00011,
+      "player_b_z": -135.7207,
+      "clients": {
+        "a": {
+          "x": 76.00011,
+          "z": -133.8707,
+          "speed_mps": 0.0,
+          "driver": "",
+          "crossings": 0
+        },
+        "b": {
+          "x": 76.00011,
+          "z": -133.8707,
+          "speed_mps": 0.0,
+          "driver": "",
+          "crossings": 0
+        }
+      }
+    },
+    "seat": {
+      "player_b_x": 76.0,
+      "player_b_z": -133.87061,
+      "clients": {
+        "a": {
+          "x": 76.00011,
+          "z": -133.8707,
+          "speed_mps": 0.0,
+          "driver": "b",
+          "crossings": 0
+        },
+        "b": {
+          "x": 76.00011,
+          "z": -133.8707,
+          "speed_mps": 0.0,
+          "driver": "b",
+          "crossings": 0
+        }
+      }
+    },
+    "coast": {
+      "player_b_x": 79.47314,
+      "player_b_z": -135.51074,
+      "clients": {
+        "a": {
+          "x": 79.4523,
+          "z": -133.8707,
+          "speed_mps": -6.54549,
+          "driver": "",
+          "crossings": 0
+        },
+        "b": {
+          "x": 80.20858,
+          "z": -133.8707,
+          "speed_mps": -6.4351,
+          "driver": "",
+          "crossings": 0
+        }
+      }
+    },
+    "tree": {
+      "player_b_x": 79.47314,
+      "player_b_z": -135.51074,
+      "clients": {
+        "a": {
+          "x": 88.16128,
+          "z": -133.8707,
+          "speed_mps": 0.0,
+          "driver": "",
+          "crossings": 1
+        },
+        "b": {
+          "x": 88.16128,
+          "z": -133.8707,
+          "speed_mps": 0.0,
+          "driver": "",
+          "crossings": 1
+        }
+      }
+    },
+    "approach": {
+      "player_b_x": 87.72331,
+      "player_b_z": -135.5202,
+      "clients": {
+        "a": {
+          "x": 88.16128,
+          "z": -133.8707,
+          "speed_mps": 0.0,
+          "driver": "",
+          "crossings": 1
+        },
+        "b": {
+          "x": 88.16128,
+          "z": -133.8707,
+          "speed_mps": 0.0,
+          "driver": "",
+          "crossings": 1
+        }
+      }
+    },
+    "reenter": {
+      "player_b_x": 88.16138,
+      "player_b_z": -133.87061,
+      "clients": {
+        "a": {
+          "x": 88.16128,
+          "z": -133.8707,
+          "speed_mps": 0.0,
+          "driver": "b",
+          "crossings": 1
+        },
+        "b": {
+          "x": 88.16128,
+          "z": -133.8707,
+          "speed_mps": 0.0,
+          "driver": "b",
+          "crossings": 1
+        }
+      }
+    }
+  },
+  "runtime_errors": {
+    "a": 0,
+    "b": 0,
+    "physics-A": 0,
+    "physics-B": 0,
+    "server": 0,
+    "server-A": 0
+  },
+  "evidence_sha256": {
+    "vehicle.json": "eb2ea949791aaa0fc600f57d120e02f095139fb52c2b16b5ed0fc1b2caa013ca",
+    "a/ready.png": "27ed54a9645fb74ed9534e932ce72c584ef0102dec7860d1f4f0a1d5455c6e69",
+    "a/tree.png": "4356e0fba526e52afe83147929fef0ebee571a958a96019b63384e814de69764",
+    "b/reenter.png": "2350221df5155fe356228ca3c4b25190344bb332a2fd465049b64603e9ae2773"
+  },
+  "result": "EARTH_VEHICLE_TREE_PASS"
+}

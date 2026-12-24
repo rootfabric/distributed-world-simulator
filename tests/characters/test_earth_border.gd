@@ -16,6 +16,7 @@ func _run() -> void:
 	_check(graph.setup("authority/border",1,{"playable_sandbox":true,"grip_fixtures":true}).success,"setup")
 	for player in ["a","b"]:
 		graph.ensure_player(player)
+	_act("b","inventory.select_hotbar",{"selected_hotbar_index":3})
 	_act("a","item.pickup",{"item_id":SHOVEL})
 	var server := Buildings.new()
 	root.add_child(server)

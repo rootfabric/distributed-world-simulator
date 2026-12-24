@@ -3,8 +3,8 @@ extends Node3D
 ## echo. A passenger elsewhere on the network uses a separate delayed timeline.
 const Rig = preload("earth_kart.gd")
 const BUFFER_MS := 100
-const NOTES := {"owner":"Управляет другой игрок","taken":"Кресло занято","hands":"Освободите руки",
-	"speed":"Сначала остановитесь","blocked":"Нет места для выхода","unavailable":"Багги недоступен",
+const NOTES := {"owner":"Управляет другой игрок","taken":"Кресло занято","hands":"Освободите руки — выберите пустой слот",
+	"blocked":"Нет места для выхода","unavailable":"Багги недоступен",
 	"far":"Подойдите к багги","stale":"Управление уже передано"}
 var pool
 var impact_id := 0
@@ -118,8 +118,6 @@ func key(event: InputEvent) -> bool:
 		if not event.echo:
 			if driver!="" and not mine:
 				_tell(NOTES.taken)
-			if mine and Rig.velocity(rig.state).length()>.42:
-				_tell(NOTES.speed)
 			else:
 				net.send_vehicle("KART_LEAVE" if mine else "KART_ENTER",{"epoch":epoch,"vehicle":rig.vehicle})
 		return true
@@ -285,7 +283,7 @@ func _apply(p: Dictionary,now: int) -> void:
 		# must not look like an instantaneous jump on the next packet.
 		if frames and frames.back().seq==ack and frames.back().s==p.motion:
 			return
-		var stamp := roundi(ack*Rig.DT*1000.0)
+		var stamp := roundi((ack if driver!="" else int(p.tick))*Rig.DT*1000.0)
 		if not frames:
 			clock_offset = now-stamp
 		else:
@@ -408,6 +406,27 @@ func _process(_dt: float) -> void:
 	hud.visible = hud.visible and is_visible_in_tree() and not app._mvp_inventory_visible and (pool==null or pool.selected()==self)
 	var title := ("ОХРА" if rig.vehicle==Rig.ID else "ЛАЗУРЬ") if pool!=null else "БАГГИ"
 	hud.text = title+"   •   %d км/ч   •   %.1f %%   •   %d кол.\n%s"%[roundi(absf(shown.s)*3.6),shown.q/14400.0,rig.model.wheels_live.size(),notice if now<until else who]
+
+
+# Earth karts are kinematic, so the native debug layer skips their pinned bodies.
+func append_debug(points: PackedVector3Array, bounds: AABB) -> void:
+	if not serial or not is_visible_in_tree():
+		return
+	for form: CollisionShape3D in rig.forms.values():
+		if form.disabled or not form.is_inside_tree() or form.shape == null:
+			continue
+		var pose: Transform3D = app._range.global_transform.affine_inverse() * form.global_transform
+		var debug := form.shape.get_debug_mesh()
+		if debug == null or not bounds.intersects(pose * debug.get_aabb()):
+			continue
+		for surface in debug.get_surface_count():
+			var arrays := debug.surface_get_arrays(surface)
+			var vertices: PackedVector3Array = pose * arrays[Mesh.ARRAY_VERTEX]
+			if arrays[Mesh.ARRAY_INDEX] == null:
+				points.append_array(vertices)
+			else:
+				for index in arrays[Mesh.ARRAY_INDEX]:
+					points.append(vertices[index])
 
 
 func report() -> Dictionary:

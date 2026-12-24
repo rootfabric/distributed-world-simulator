@@ -78,6 +78,11 @@ func limit_view(owner_view: View,_now: int) -> void:
 			return
 
 
+func append_debug(points: PackedVector3Array, bounds: AABB) -> void:
+	for view in views:
+		view.append_debug(points,bounds)
+
+
 func report() -> Dictionary:
 	var rows := []
 	for v in views:

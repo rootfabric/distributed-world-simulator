@@ -119,6 +119,8 @@ def exercise(game, call, command, status, capture, walk, look, trace):
         for pressed in (True, False):
             call("a", "input.key", key=name, pressed=pressed)
 
+    act("inventory.hotbar.select 3")
+    act("inventory.hotbar.select 4", "b")
     # Cut the ribbon from outside the range. Before the fix M3 ignored
     # the swing here, even though the same actor could cut it from inside.
     walk("a", -6, 21.75)
@@ -131,7 +133,7 @@ def exercise(game, call, command, status, capture, walk, look, trace):
     act("character.grip pickup "+lamp)
     isolated("character.grip toggle","B")
     act("character.grip pickup "+shovel)
-    act("inventory.hotbar.select 9")
+    act("inventory.hotbar.select 3")
     target(crate)
     act("player.primary")
     check_item(crate, "", 1)
@@ -161,7 +163,7 @@ def exercise(game, call, command, status, capture, walk, look, trace):
     look("a", math.pi, -.5)
     act("character.grip drop")
     check_item(crate, "", 1)
-    isolated("inventory.hotbar.select 9","A")
+    isolated("inventory.hotbar.select 3","A")
     point = target(crate)
     assert point[2] > 20
     capture("a", "damaged")
@@ -171,7 +173,7 @@ def exercise(game, call, command, status, capture, walk, look, trace):
 
     # The shovel edits matter on both servers. The burning lamp survives
     # a round trip, then crosses the seam independently in free flight.
-    act("inventory.hotbar.select 2")
+    act("inventory.hotbar.select 5")
     if game.regional:
         import psutil
         other = psutil.Process(game.processes["server"].pid)
@@ -191,7 +193,7 @@ def exercise(game, call, command, status, capture, walk, look, trace):
     check_item(shovel, "a")
     gone(crate)
     dig(2)
-    act("inventory.hotbar.select 1")
+    act("inventory.hotbar.select 4")
     walk("a", -6, 19.1)
     look("a", math.pi, -.18)
     act("character.grip throw")
@@ -232,7 +234,7 @@ def exercise(game, call, command, status, capture, walk, look, trace):
         assert [e["role"] for e in hits if e["success"]] == ["B", "A", "A"], hits
     for side in "AB":
         assert any(e["event"] == "presence" and e["actor"] == "a" and e["role"] == side
-                   and set(e["carried"]) == {crate, shovel, lamp} for e in game.earth.events)
+                   and set(e["carried"]) == {crate, shovel, lamp, "item/player/a/shovel"} for e in game.earth.events)
     digest = status("a")["item_graph_checksum"]
     assert digest and digest == status("b")["item_graph_checksum"]
     game.check()
