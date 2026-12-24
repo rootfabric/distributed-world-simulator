@@ -35,6 +35,7 @@ var moon_soil = null
 var moon_hill := preload("res://scripts/world/earth/hill/hill_session.gd").new()
 var hill := preload("res://scripts/world/earth/hill/hill_session.gd").new()
 var earth_frames := {}
+var pending_timber := []
 const TowerStream = preload("res://scripts/world/earth/earth_tower_stream.gd")
 var _tower_retry := {}
 var _earth_strike_serial := 0
@@ -129,6 +130,7 @@ func _reset_extended_reconnect_replica_state() -> void:
 	last_teleport.clear()
 	_teleport_serial = 0
 	earth_frames.clear()
+	pending_timber.clear()
 	_earth_sample.clear()
 	_tower_retry.clear()
 	_resource_mining_snapshot.clear()
@@ -248,7 +250,10 @@ func _handle_message(payload: Dictionary) -> void:
 				earth_probe_event.emit(payload)
 		"EARTH_SWING":
 			if OS.get_environment("DWS_EARTH_MVP") == "1":
-				earth_swing.emit(payload)
+				if payload.has("wood") and earth_swing.get_connections().is_empty():
+					pending_timber.append(payload.wood)
+				else:
+					earth_swing.emit(payload)
 		"PRODUCT_SEAM_STATE":
 			_accept_product_seam_state(Dictionary(payload.get("state", {})))
 			return

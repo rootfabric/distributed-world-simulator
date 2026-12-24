@@ -116,6 +116,18 @@ func _fit_hand(rig: Skeleton3D, world_pose: Transform3D, strike: float) -> Trans
 	return rig.global_transform * local
 
 
+var axe := false
+
+
+func set_axe(enabled: bool) -> void:
+	if enabled == axe:
+		return
+	axe = enabled
+	for child in _model.get_children():
+		child.queue_free()
+	_build()
+
+
 func _build() -> void:
 	_rod(-0.145, SHAFT + 0.052, RADIUS, Color("ae6937"))
 	_rod(-0.13, 0.087, 0.020, LEATHER)
@@ -132,6 +144,10 @@ func _build() -> void:
 		[0.059, 0.004, 0.030, 0.031], [0.145, 0.017, 0.020, 0.024],
 		[0.237, 0.049, 0.010, 0.012], [0.282, 0.075, 0.002, 0.002],
 	]
+	if axe:
+		sections = [[-0.083,0,0.028,0.036],[-0.045,0,0.039,0.045],
+			[0.045,0,0.039,0.044],[0.17,0.016,0.018,0.083],
+			[0.195,0.021,0.010,0.096],[0.212,0.021,0.002,0.1]]
 	var head := SurfaceTool.new()
 	head.begin(Mesh.PRIMITIVE_TRIANGLES)
 	head.set_smooth_group(-1)

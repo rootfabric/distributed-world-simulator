@@ -12,7 +12,7 @@ const LIGHT := Color("adf5eb")
 static func paint(canvas: Control, id: String, point: Vector2, factor: float) -> void:
 	if id.is_empty():
 		return
-	var tilted := id in ["item/grip/shovel", "item/grip/lamp", "item/tool/mining"]
+	var tilted := id in ["item/grip/shovel", "item/grip/lamp", "item/tool/mining", "item/tool/axe"]
 	canvas.draw_set_transform(point, -0.76 if tilted else 0.0, Vector2.ONE * factor)
 	match id:
 		"item/grip/lamp":
@@ -27,11 +27,14 @@ static func paint(canvas: Control, id: String, point: Vector2, factor: float) ->
 			canvas.draw_rect(Rect2(21,-17,18,7), EDGE)
 			canvas.draw_rect(Rect2(37,-18,7,36), DARK)
 			canvas.draw_rect(Rect2(42,-15,4,30), LIGHT)
-		"item/grip/shovel", "item/tool/mining":
+		"item/grip/shovel", "item/tool/mining", "item/tool/axe":
 			canvas.draw_rect(Rect2(-42,-4,73,8), COPPER)
 			canvas.draw_rect(Rect2(-42,-4,73,3), GOLD)
 			canvas.draw_rect(Rect2(-43,-5,22,10), STEEL)
-			if id == "item/grip/shovel":
+			if id == "item/tool/axe":
+				canvas.draw_colored_polygon(PackedVector2Array([Vector2(16,-14),Vector2(35,-14),Vector2(46,31),Vector2(7,31)]),STEEL)
+				canvas.draw_rect(Rect2(7,26,39,7), EDGE)
+			elif id == "item/grip/shovel":
 				canvas.draw_polyline(PackedVector2Array([Vector2(-35,0),Vector2(-47,-10),Vector2(-47,10),Vector2(-35,0)]), GOLD, 4, true)
 				canvas.draw_colored_polygon(PackedVector2Array([Vector2(16,-16),Vector2(40,-16),Vector2(50,0),Vector2(40,16),Vector2(16,16)]), EDGE)
 				canvas.draw_colored_polygon(PackedVector2Array([Vector2(16,0),Vector2(48,0),Vector2(40,16),Vector2(16,16)]), STEEL)

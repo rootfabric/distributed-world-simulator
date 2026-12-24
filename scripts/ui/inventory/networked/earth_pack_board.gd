@@ -16,6 +16,7 @@ const LINE := Color("405662")
 const PANEL := Rect2(181,63,1238,776)
 const CLOSE := Rect2(1230,91,145,53)
 
+var wood_litres := 0.0
 var bar: Array = []
 var bag: Array = []
 var external: Array = []
@@ -47,6 +48,8 @@ func apply_view(player_cells: Array, hotbar_cells: Array, chest: String = "", co
 			var key := Grips.kind(cell)
 			if not key.is_empty():
 				cell.display_name = Grips.PROFILES[key].title
+			elif cell.definition_id == "item/tool/axe":
+				cell.display_name = "Топор"
 			elif cell.definition_id == "item/tool/mining":
 				cell.display_name = "Кирка"
 			elif cell.definition_id == "item/beacon":
@@ -221,6 +224,7 @@ func _draw() -> void:
 		_box(PANEL,Color("10202afc"),LINE,24)
 		_box(Rect2(222,104,8,36),MINT)
 		_text("Рюкзак", Vector2(250,137),40)
+		_text("Древесина   %.2f л" % wood_litres,Vector2(490,135),27,AMBER)
 		var count := bag.filter(func(c): return not c.item_id.is_empty()).size()
 		_text("%d / %d" % [count,bag.size()],Vector2(883,135),25,MINT,126,HORIZONTAL_ALIGNMENT_RIGHT)
 		_box(CLOSE, CELL, MINT if CLOSE.has_point(_pointer) else LINE)
@@ -246,7 +250,7 @@ func _draw() -> void:
 			var hint := "Снаряжение"
 			if not kind.is_empty():
 				hint = "Двуручный хват" if Grips.PROFILES[kind].hands.size() == 2 else "Одноручный хват"
-			_text("В РУКАХ" if info.selected and (not kind.is_empty() or info.definition_id == "item/tool/mining") else "ПРЕДМЕТ",Vector2(1071,228),19,MINT)
+			_text("В РУКАХ" if info.selected and (not kind.is_empty() or info.definition_id in ["item/tool/mining","item/tool/axe"]) else "ПРЕДМЕТ",Vector2(1071,228),19,MINT)
 			Icons.paint(self,info.definition_id,Vector2(1215,330),1.8)
 			_text(info.display_name,Vector2(1071,441),26,TEXT,300)
 			_text(hint + "   ·   " + str(info.quantity) + " шт.",Vector2(1071,478),20,SUB)
