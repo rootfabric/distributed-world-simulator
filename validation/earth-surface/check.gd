@@ -27,10 +27,50 @@ func _local_roughness(chart, xy: Vector2) -> float:
 	return sqrt(energy / count)
 
 
+func _check_forest(soil: Soil) -> void:
+	const Logging = preload("res://scripts/world/earth/earth_logging.gd")
+	const View = preload("res://scripts/world/earth/earth_logging_view.gd")
+	var server := Logging.new()
+	var view := View.new()
+	var grove := Logging.Grove.new()
+	root.add_child(server)
+	root.add_child(grove)
+	grove.set_process(false)
+	grove.bind(soil)
+	soil.surface_changed.connect(server.set_surface)
+	var cell := Vector2i(55,0)
+	while server.tree_at(cell).is_empty() and cell.y < 60:
+		cell.y += 1
+	var initial: Vector3 = server.tree_at(cell).pose.origin
+	server.focus([initial])
+	assert(server.active.has(cell))
+	assert(soil.switch_surface("rock 77").is_empty())
+	assert(server.active.is_empty())
+	var tree := server.tree_at(cell)
+	var point: Vector3 = tree.pose.origin
+	assert(point.distance_to(initial) > .1 and absf(soil.distance(point)) < .001)
+	server.focus([point])
+	assert(server.active.has(cell))
+	server.timber[cell] = Logging.Timber.new(tree)
+	server.timber[cell].strike(server.timber[cell].step, 1e8)
+	assert(server.timber[cell].cut > 0)
+	var contacts := []
+	server.add_surface_contacts(contacts)
+	assert(contacts.has(point))
+	view.receive(grove,server.tree_packet(cell))
+	assert(grove.removed_trees.has(point))
+	print("FOREST SURFACE PASS ", cell, " shift ", point.distance_to(initial))
+	server.free()
+	view.free()
+	grove.free()
+	assert(soil.switch_surface(Relief.DEFAULT).is_empty())
+
+
 func _check() -> void:
 	var soil := Soil.new()
 	var folder := ProjectSettings.globalize_path("res://artifacts/relief-test-%s" % Time.get_ticks_usec())
 	assert(soil.open(folder))
+	_check_forest(soil)
 	for bad in ["base 1","rock 09","rock -1","drain 2147483648","../ 3","drain +8","drain 8 foo"]:
 		assert(not Relief.valid(bad))
 	var chart = soil.map

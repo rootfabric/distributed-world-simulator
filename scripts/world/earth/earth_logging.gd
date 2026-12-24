@@ -18,6 +18,25 @@ var filename := ""
 signal storage_failed
 
 
+func set_surface(profile: Grove.Soil.Relief) -> void:
+	if builder._map.relief.key == profile.key:
+		return
+	for cell in active.keys():
+		_remove(cell)
+	_cache.clear()
+	_last.clear()
+	builder._map.relief = profile
+
+
+func add_surface_contacts(points: Array) -> void:
+	for cell in timber:
+		points.append(tree_at(cell).pose.origin)
+	for body in falling.values():
+		points.append(body.position)
+	for id in logs:
+		points.append(colliders[id].position if colliders.has(id) else logs[id].at.origin)
+
+
 func open(folder: String) -> bool:
 	if DirAccess.make_dir_recursive_absolute(folder) != OK:
 		return false
@@ -235,7 +254,7 @@ func tree_packet(cell: Vector2i) -> Dictionary:
 	var levels := []
 	for edge in wood.graph.bonds:
 		levels.append(edge.damage)
-	var data := {"id":key(cell),"cell":[cell.x,cell.y],"cut":wood.cut,"levels":levels}
+	var data := {"id":key(cell),"surface":builder._map.relief.key,"cell":[cell.x,cell.y],"cut":wood.cut,"levels":levels}
 	if notches.has(cell):
 		data["notch"] = notches[cell]
 	if falling.has(cell):

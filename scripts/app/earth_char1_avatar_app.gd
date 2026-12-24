@@ -673,6 +673,7 @@ const Relief = preload("res://scripts/world/earth/earth_relief.gd")
 
 func _surface_changed(profile: Relief) -> void:
 	earth_world.set_relief(profile)
+	_logging_view.builder._map.relief = profile
 	if _mvp_spectator_enabled and not _camera_moon:
 		_flight._update_clearance()
 		if _flight.clearance_m < 2.:

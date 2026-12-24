@@ -195,6 +195,8 @@ func _switch_surface(key: String) -> String:
 	# A spectator may be anywhere. Actors and loose bodies must not be
 	# undercut or lifted by replacing the field underneath them.
 	var points := _hill_players(false)
+	if _logging != null and key != _earth_soil.map.relief.key:
+		_logging.add_surface_contacts(points)
 	for entry in _earth_houses.objects.bodies.values():
 		points.append(entry.body.position)
 	if _kart_server != null:
@@ -494,6 +496,8 @@ func setup(config: Dictionary) -> Dictionary:
 			_earth_houses.bind_terrain(_earth_soil)
 			_earth_houses.enable_objects()
 			_logging = Logging.new()
+			_logging.set_surface(_earth_soil.map.relief)
+			_earth_soil.surface_changed.connect(_logging.set_surface)
 			_earth_houses.add_child(_logging)
 			_earth_houses.objects.logging = _logging
 			_logging.storage_failed.connect(_enter_persistence_failure.bind("EARTH_TIMBER_STORE_WRITE"))
