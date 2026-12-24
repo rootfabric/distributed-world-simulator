@@ -1,0 +1,8 @@
+Godot Engine v4.7.1.stable.double.custom_build.a13da4feb (2026-07-13 21:00:28 UTC) - https://godotengine.org
+
+trunk tilt cosine=0.11429976956656
+tree count=246103
+actors=1 active median/max=27/38 focus us median/p95=112/382 spawned=242
+actors=2 active median/max=41/73 focus us median/p95=206/517 spawned=422
+actors=8 active median/max=168/240 focus us median/p95=981/1680 spawned=1980
+TRUNK TRIAL PASS

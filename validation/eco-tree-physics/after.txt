@@ -1,0 +1,25 @@
+Godot Engine v4.7.1.stable.double.custom_build.a13da4feb (2026-07-13 21:00:28 UTC) - https://godotengine.org
+
+rim cells without trees, with grass and shrubs=188
+64m patches: clearings=5 dense=23 edge cells=389
+point=(65.0, 43.0) patches=1234 layers=1328 trees/shrubs/herbs=[26966, 3027, 2835] steps=149 peak_us=4092 total_ms=540
+meadow triangles=735 bounds=[P: (-2.41390442848206, -0.08500000089407, -2.47821307182312), S: (4.69045448303223, 1.43638368695974, 5.03399181365967)]
+rose triangles=1896 bounds=[P: (-0.88376837968826, -0.03016558662057, -0.87078285217285), S: (1.63918828964233, 1.05125275626779, 1.75526481866837)]
+woodland triangles=723 bounds=[P: (-2.62632083892822, -0.08500000089407, -2.60053563117981), S: (5.1898205280304, 0.93378754705191, 5.09639263153076)]
+prairie triangles=720 bounds=[P: (-2.38809084892273, -0.08500000089407, -2.51169800758362), S: (4.92689728736877, 1.86248406022787, 5.24008750915527)]
+pine triangles=4718 bounds=[P: (-0.8309833407402, -0.01600000075996, -0.7119243144989), S: (1.66276282072067, 1.02290233783424, 1.49618488550186)]
+hazel triangles=2252 bounds=[P: (-0.58709424734116, -0.016168192029, -0.68418663740158), S: (1.33689886331558, 0.99953760206699, 1.417828977108)]
+spruce triangles=5634 bounds=[P: (-0.83799850940704, -0.01600000075996, -0.75145214796066), S: (1.61119198799133, 0.96810832433403, 1.71413660049438)]
+birch triangles=5168 bounds=[P: (-0.70538723468781, -0.01600000075996, -0.72265559434891), S: (1.26050156354904, 1.02433785609901, 1.43114686012268)]
+oak triangles=6104 bounds=[P: (-0.89692372083664, -0.01600000075996, -0.76472860574722), S: (1.74689674377441, 0.9888862054795, 1.64086544513702)]
+point=(65.0, 43.0) patches=1234 layers=1328 trees/shrubs/herbs=[26966, 3027, 2835] steps=139 peak_us=3757 total_ms=510
+point=(65.0, 43.0) patches=1234 layers=1328 trees/shrubs/herbs=[26966, 3027, 2835] steps=96 peak_us=4999 total_ms=386
+point=(65.0, 43.0) patches=1234 layers=1328 trees/shrubs/herbs=[26966, 3027, 2835] steps=105 peak_us=3819 total_ms=371
+point=(2400.0, -60.0) patches=1085 layers=1088 trees/shrubs/herbs=[20623, 1816, 1858] steps=86 peak_us=5238 total_ms=365
+remote near=[248, 288, 1858] edge trees=[61, 38, 59, 100]
+point=(6500.0, -60.0) patches=44 layers=40 trees/shrubs/herbs=[563, 0, 0] steps=6 peak_us=2931 total_ms=51
+point=(7800.0, -60.0) patches=0 layers=0 trees/shrubs/herbs=[0, 0, 0] steps=0 peak_us=0 total_ms=1
+point=(65.0, 43.0) patches=1654 layers=2058 trees/shrubs/herbs=[42325, 9019, 8601] steps=246 peak_us=5960 total_ms=987
+point=(65.0, 43.0) patches=100 layers=116 trees/shrubs/herbs=[1436, 215, 363] steps=21 peak_us=4290 total_ms=185
+point=(65.0, 43.0) patches=1234 layers=1328 trees/shrubs/herbs=[26966, 3027, 2835] steps=161 peak_us=6022 total_ms=647
+Earth grove failures=0
