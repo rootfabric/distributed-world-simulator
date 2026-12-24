@@ -64,14 +64,19 @@ def exercise(game, command, capture, walk, look, trace, call):
     capture("b", "cassette-accumulated")
     walk("a", 18, 14)
     time.sleep(max(0, started+31-time.monotonic()))
-    look("a", math.pi, .18)
+    # Leave time for all ten pages to reach the observer before touchdown.
+    # The first complete sample can arrive more than a second after launch.
+    look("a", math.pi, .50)
     assert blocks("B")["count"] == 384, meter()["loose"]
     issue("throw")
     game.wait(lambda: blocks("A").get("count") == 192, "handoff to A", 8)
     source = psutil.Process(game.processes["server"].pid)
     source.suspend()
     try:
+        # Sample the descending arc while the source is already stopped.
+        game.wait(lambda: blocks("A").get("z", 0) >= 30, "airborne on A", 3)
         before = blocks("A")
+        assert before["y"] > 1, before
         time.sleep(.48)
         after = blocks("A")
         print("MIGRATED", before, after, flush=True)
