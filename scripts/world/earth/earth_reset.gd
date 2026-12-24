@@ -13,22 +13,29 @@ static func is_surface(scope: String) -> bool:
 	return scope.begins_with("surface ") and preload("earth_relief.gd").valid(scope.trim_prefix("surface "))
 
 
-static func proof(actor: String, session: String, serial: int, scope: String) -> String:
+static func proof(actor: String, session: String, serial: int, scope: String, load_test := false, pitch_mrad := 0) -> String:
 	var key := OS.get_environment(Operator.KEY)
-	if actor != Operator.ADMIN or key.length() != 64 or (scope not in SCOPES and not is_surface(scope)):
+	var allowed := scope in ["drop","throw","clear"] if load_test else (scope in SCOPES or is_surface(scope))
+	if actor != Operator.ADMIN or key.length() != 64 or not allowed:
 		return ""
-	var data := "earth.reset/v1/%s/%s/%d/%s" % [session,actor,serial,scope]
+	var domain := "earth.load" if load_test else "earth.reset"
+	var data := "%s/v1/%s/%s/%d/%s" % [domain,session,actor,serial,scope]
+	if load_test:
+		data += "/%d" % pitch_mrad
 	return Crypto.new().hmac_digest(HashingContext.HASH_SHA256,key.to_utf8_buffer(),data.to_utf8_buffer()).hex_encode()
 
 
-func authorize(actor: String, session: String, payload: Dictionary) -> String:
+func authorize(actor: String, session: String, payload: Dictionary, load_test := false) -> String:
 	var scope = payload.get("scope")
 	var serial = payload.get("serial")
 	if typeof(scope) != TYPE_STRING or typeof(serial) not in [TYPE_INT,TYPE_FLOAT]:
 		return "INVALID"
 	if not is_finite(serial) or serial < 1 or serial > 2147483647 or serial != int(serial):
 		return "INVALID"
-	var expected := proof(actor,session,int(serial),scope)
+	var angle = payload.get("pitch_mrad",0) if load_test else 0
+	if typeof(angle) not in [TYPE_FLOAT,TYPE_INT] or not is_finite(angle) or absf(angle)>1550 or angle!=int(angle):
+		return "INVALID"
+	var expected := proof(actor,session,int(serial),scope,load_test,int(angle))
 	if expected.is_empty() or payload.get("proof") != expected:
 		return "DENIED"
 	if session == _session and serial <= _serial:
@@ -36,7 +43,7 @@ func authorize(actor: String, session: String, payload: Dictionary) -> String:
 	_session = session
 	_serial = int(serial)
 	var now := Time.get_ticks_msec()
-	if now - _last_ms < 700:
+	if now - _last_ms < 700 and not (load_test and scope=="clear"):
 		return "BUSY"
 	_last_ms = now
 	return ""

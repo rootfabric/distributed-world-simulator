@@ -99,10 +99,14 @@ var _folder := ""
 var _incoming_surface := ""
 
 
-func _path(key: String) -> String:
-	if _folder.is_empty() or key == "base 0":
-		return _folder
-	return _folder + ".surface-v2-" + key.replace(" ", "-")
+func _path(key: String, folder: String = _folder) -> String:
+	if folder.is_empty() or key == "base 0":
+		return folder
+	return folder + ".surface-v2-" + key.replace(" ", "-")
+
+
+func _open_pages(pages: Pages, key: String) -> bool:
+	return pages.open(_path(key))
 
 
 func _set_surface(key: String) -> void:
@@ -116,7 +120,7 @@ func switch_surface(key: String) -> String:
 	if key == map.relief.key:
 		return ""
 	var candidate := Pages.new()
-	if not candidate.open(_path(key)):
+	if not _open_pages(candidate,key):
 		return "STORE"
 	if store.pad_edited or candidate.pad_edited:
 		return "PAD_EDITED"
@@ -129,7 +133,7 @@ func switch_surface(key: String) -> String:
 
 func open(folder: String, key: String = Relief.DEFAULT) -> bool:
 	_folder = folder
-	if not Relief.valid(key) or not store.open(_path(key)):
+	if not Relief.valid(key) or not _open_pages(store,key):
 		return false
 	_set_surface(key)
 	revision = store.revision

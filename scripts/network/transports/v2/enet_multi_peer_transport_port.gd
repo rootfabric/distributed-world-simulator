@@ -12,6 +12,7 @@ const MAX_PACKET_BYTES: int = 1048576
 const PHYSICAL_FRAME_BINDING_POLICY: String = "STRICT_CHANNEL_AND_TRANSFER_MODE_V1"
 const PHYSICAL_MISMATCH_HANDLING_POLICY: String = "PEER_LOCAL_QUARANTINE_V1"
 
+var isolate_invalid_peer_packets := false
 var _peer: ENetMultiplayerPeer
 var _mode: String = ""
 var _events: Array[Dictionary] = []
@@ -465,14 +466,23 @@ func _poll_peer() -> void:
 	if _mode == "CLIENT" and status_after == MultiplayerPeer.CONNECTION_DISCONNECTED and _client_connected_emitted:
 		_append_event("PEER_DISCONNECTED", _client_peer_id, _client_session_id)
 		_client_connected_emitted = false
+	var rejected := {}
 	while _peer != null and _peer.get_available_packet_count() > 0:
 		var numeric_id: int = _peer.get_packet_peer()
 		var packet_channel: int = _peer.get_packet_channel()
 		var packet_mode: int = _peer.get_packet_mode()
 		var packet: PackedByteArray = _peer.get_packet()
+		if rejected.has(numeric_id):
+			continue
 		var decoded: Dictionary = FrameScript.decode(packet, MAX_PACKET_BYTES)
 		if not bool(decoded.get("success", false)):
-			_append_event("TRANSPORT_ERROR", "", "", 0, {}, String(decoded.get("error_code", "INVALID_FRAME")), {"packet_bytes": packet.size()})
+			var code := String(decoded.get("error_code", "INVALID_FRAME"))
+			if (isolate_invalid_peer_packets and _mode == "SERVER"
+					and numeric_id > MultiplayerPeer.TARGET_PEER_SERVER and _peer.get_packet_error() == OK):
+				rejected[numeric_id] = true
+				_reject_peer_packet(numeric_id, code, packet_channel, packet_mode, packet.size())
+			else:
+				_append_event("TRANSPORT_ERROR", "", "", 0, {}, code, {"packet_bytes": packet.size()})
 			continue
 		var frame: Dictionary = decoded.get("details", {}).get("frame", {})
 		var expected_channel: int = _channel_index(String(frame.get("channel", "")))
@@ -525,6 +535,21 @@ func _poll_peer() -> void:
 	if _mode == "SERVER":
 		_detect_disconnected_server_peers()
 	_last_status = status_after
+
+
+func _reject_peer_packet(numeric_id: int, code: String, channel: int, mode: int, size_bytes: int) -> void:
+	# Only ENet metadata and the existing session map are trustworthy here.
+	var registered := _numeric_to_logical.has(numeric_id)
+	print("[enet] rejected peer=%d registered=%s channel=%d mode=%d bytes=%d error=%s" % [
+		numeric_id, registered, channel, mode, size_bytes, code,
+	])
+	if not registered:
+		# A rejected first packet must not create a logical session.
+		_peer.disconnect_peer(numeric_id, true)
+		return
+	_quarantine_physical_mismatch(numeric_id, {}, code, {
+		"packet_bytes": size_bytes, "packet_channel": channel, "packet_mode": mode,
+	})
 
 
 func _quarantine_physical_mismatch(

@@ -1261,6 +1261,11 @@ func _advance_fixed_simulation(frame_delta_seconds: float) -> void:
 	for offset in range(tick_count):
 		_run_fixed_tick(first_tick + offset)
 
+# Set only by the regional Earth composition. A remote row is a read-only
+# projection. It must not consume held inputs while a handoff is in flight.
+var earth_regions = null
+
+
 func _run_fixed_tick(server_tick: int) -> void:
 	var started_us: int = Time.get_ticks_usec()
 	var advanced: Dictionary = _service.advance_fixed_server_tick(server_tick)
@@ -1278,6 +1283,8 @@ func _run_fixed_tick(server_tick: int) -> void:
 		var logical_id: String = String(_peer_to_player.get(peer_id, ""))
 		var session_id: String = String(_peer_to_session.get(peer_id, ""))
 		if logical_id.is_empty() or session_id.is_empty():
+			continue
+		if earth_regions != null and not earth_regions.owns(logical_id):
 			continue
 		var buffer = _ensure_input_buffer(peer_id, logical_id)
 		if buffer == null:
@@ -1301,6 +1308,8 @@ func _run_fixed_tick(server_tick: int) -> void:
 			intent,
 			NX3_FIXED_TICK_DELTA_SECONDS
 		)
+		if earth_regions != null and result.get("success",false):
+			earth_regions.simulated[logical_id] = earth_regions.simulated.get(logical_id,0) + 1
 		var consumed_new: bool = bool(consumed.get("details", {}).get("consumed_new_input", false))
 		if not bool(result.get("success", false)):
 			_fixed_tick_failures += 1
@@ -3769,8 +3778,10 @@ func _setup_network_condition_simulator(config: Dictionary) -> Dictionary:
 		return loaded
 	_network_condition_profile = Dictionary(loaded.get("details", {}).get("profile", {})).duplicate(true)
 	_network_condition_simulator = ConditionSimulatorPort.new()
+	var transport := Port.new()
+	transport.isolate_invalid_peer_packets = OS.get_environment("DWS_EARTH_MVP") == "1"
 	return _network_condition_simulator.setup(
-		Port.new(), _network_condition_profile, _telemetry
+		transport, _network_condition_profile, _telemetry
 	)
 
 

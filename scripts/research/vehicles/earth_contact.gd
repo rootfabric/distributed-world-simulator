@@ -59,7 +59,7 @@ static func part_at(rig: Car,outward: Vector2,offset: Vector2) -> Dictionary:
 	return hit
 
 
-func solve(a,b) -> bool:
+func solve(a,b, remote = null, deferred := {}) -> bool:
 	var sa: Dictionary = a.rig.state
 	var sb: Dictionary = b.rig.state
 	var c := overlap(sa,sb)
@@ -109,6 +109,12 @@ func solve(a,b) -> bool:
 		var first: bool = car==a
 		var h := ha if first else hb
 		var force := -n if first else n_b
+		if car == remote:
+			deferred["crash"] = last
+			deferred["hit"] = h
+			deferred["force"] = Vector3(force.x,0,force.y)
+			deferred["energy"] = work*(mb if first else ma)/(ma+mb) if work>=200 else 0.0
+			continue
 		car.crash = last
 		car.rig.state.lock = 18
 		car.rig.show_state(car.rig.state)

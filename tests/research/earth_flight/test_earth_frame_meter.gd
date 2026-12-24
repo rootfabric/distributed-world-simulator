@@ -16,6 +16,29 @@ func pose(x: float,speed: float) -> Dictionary:
 
 
 func _initialize() -> void:
+	var server := Meter.new()
+	server.tick(0,100)
+	server.tick(250000,102)
+	server.tick(500000,104)
+	check(server.sample.fps==4 and server.sample.steps_hz==8,"catch-up steps vs frames")
+	var stream := Meter.Stream.new()
+	check(stream.read(0).age_ms==-1,"no world frame yet")
+	stream.record("GAMEPLAY_SNAPSHOT",20)
+	stream.record("COMPACT_GAMEPLAY_SNAPSHOT",70)
+	stream.record("GAMEPLAY_DELTA",120)
+	stream.record("EARTH_LOOSE",180)
+	check(stream.read(200).hz==3 and stream.read(200).age_ms==80,"world only")
+	check(stream.read(1120).hz==0 and stream.read(1120).age_ms==1000,"stalled stream")
+	check(stream.read(1120).gap_ms==1000,"live gap includes wait")
+	stream.record("GAMEPLAY_DELTA",1130)
+	check(stream.read(1140).gap_ms==1010,"retain maximum gap")
+	stream.record("GAMEPLAY_DELTA",6100)
+	stream.record("GAMEPLAY_DELTA",6200)
+	for i in range(1,51):
+		stream.record("GAMEPLAY_DELTA",6200+i*100)
+	check(stream.read(11200).gap_ms==100,"old gap expires")
+	_check_movement()
+	_check_camera()
 	var clock := Meter.new()
 	check(not clock.tick(0),"first frame")
 	for i in range(1,21):
@@ -96,3 +119,57 @@ func _initialize() -> void:
 	check(brake.present(pose(1.1,0),pending,9,1.0/60).position.x > 1.0,"confirmed stop correction")
 	print("EARTH_FRAME_METER failures=",failures)
 	quit(int(failures>0))
+
+
+func _check_camera() -> void:
+	var camera := Meter.Walk.new()
+	var speed := Vector2(4.,0.)
+	camera.sample(0,.02,Vector2.ZERO,Vector2.ZERO,speed)
+	camera.sample(25,.025,speed*.025,speed*.025,speed)
+	camera.sample(40,.015,speed*.04,speed*.04,speed)
+	check(camera.read(40).step_error_cm==0.,"constant velocity across unequal frames")
+	camera.sample(65,.025,speed*.04,speed*.065,speed)
+	var stall := camera.read(65)
+	check(is_equal_approx(stall.origin_gap_cm,10.) and is_equal_approx(stall.step_error_cm,10.),
+		"previous frame origin stalls the visible step")
+	camera.sample(90,.025,speed*.09,speed*.09,speed)
+	check(is_equal_approx(camera.read(90).step_error_cm,10.),"catch-up after stale origin")
+	camera.sample(110,.02,Vector2.ONE,Vector2.ONE,Vector2.ZERO)
+	check(is_equal_approx(camera.read(110).step_error_cm,10.),"stop is not steady motion")
+	camera.sample(5110,.02,Vector2.ONE,Vector2.ONE,speed)
+	check(camera.read(5110).step_error_cm<0.,"old camera samples expire")
+	camera.sample(5120,.01,Vector2.ONE,Vector2(200,0),speed)
+	check(camera.read(5120).origin_gap_cm<0.,"outside the tangent range")
+
+
+func _check_movement() -> void:
+	var motion := Meter.Movement.new()
+	motion.queued(1,100)
+	motion.queued(2,120)
+	motion.queued(2,130)
+	motion.reconcile(2,{"correction_mode":"FAST","prediction_error_m":.217},205)
+	var seen := motion.read(211)
+	check(seen.ack_ms==85 and seen.waiting_ms==0,"time exact ACK once, skip compacted inputs")
+	check(is_equal_approx(seen.correction_cm,21.7),"peak prediction correction")
+	motion.queued(3,220)
+	motion.reconcile(3,{"stale_snapshot":true},260)
+	check(motion.read(380).waiting_ms==160,"stale snapshot cannot acknowledge input")
+	motion.reconcile(4,{},400)
+	check(motion.read(410).ack_ms==85 and motion.read(410).waiting_ms==0,"no invented ACK for skipped sequence")
+	var walk := {"move_x":1,"move_z":0,"jump_pressed":false}
+	motion.prediction(true,{"move_x":0,"move_z":0,"jump_pressed":false})
+	check(motion.stops==0,"standing still is not an interrupted walk")
+	for i in 20:
+		motion.prediction(true,walk)
+	check(motion.stops==1 and motion.capped,"one continuous prediction pause")
+	motion.prediction(false,walk)
+	motion.prediction(true,walk)
+	check(motion.stops==2,"second prediction pause")
+	check(motion.read(5210).correction_cm==0 and motion.read(5210).ack_ms==-1,"old samples expire")
+	motion.queued(2147483647,5300)
+	motion.queued(1,5350)
+	motion.reconcile(1,{},5400)
+	check(motion.read(5400).ack_ms==50 and motion.order.is_empty(),"sequence wraps")
+	for seq in range(2,502):
+		motion.queued(seq,5400+seq)
+	check(motion.pending.size()==256 and motion.order.size()==256,"bounded input history")

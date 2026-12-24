@@ -261,6 +261,12 @@ func attach_m3_multiplayer_client(runtime) -> Dictionary:
 		else:
 			_kart_view.bind(runtime)
 	if not runtime.earth_house_frame.is_connected(_buildings.receive):
+		var loose := preload("res://scripts/world/earth/earth_loose_view.gd").new()
+		_range.add_child(loose)
+		_range_hud.cube_view = loose
+		runtime.loose_frame.connect(loose.receive)
+		runtime.load_result.connect(_on_load_result)
+		runtime.fragment_frame.connect(loose.fragments)
 		runtime.earth_house_frame.connect(_buildings.receive)
 		runtime.earth_swing.connect(_on_earth_swing)
 		for change in runtime.pending_timber:
@@ -581,6 +587,13 @@ func _process(delta: float) -> void:
 			_mvp_inventory_shell.visible = not _mvp_spectator_enabled
 		_range_hud.visible = not _mvp_inventory_visible
 		if _m3_attached:
+			if not _mvp_spectator_enabled and not _on_moon() and (_kart_view==null or not _kart_view.mine):
+				var eye := _range.to_local(earth_explorer.global_position)
+				var velocity: Dictionary = _mvp_latest_local_record.get("velocity",{})
+				_range_hud.walk.sample(Time.get_ticks_msec(),delta,Vector2(eye.x,eye.z),
+					_m3_local_planar_position,Vector2(velocity.get("x",0.),velocity.get("z",0.)))
+			else:
+				_range_hud.walk.reset()
 			_range_hud.sample_performance(m3_multiplayer_client_runtime)
 			if m3_multiplayer_client_runtime.earth_soil != null:
 				_range.station.apply_damage(m3_multiplayer_client_runtime.earth_soil.fixture_damage)
@@ -661,11 +674,45 @@ func _on_teleport(packet: Dictionary) -> void:
 		_range_hud.teleport_refused(packet.get("error", ""))
 
 
+func _command_load(args: Array[String]) -> Dictionary:
+	if args.size()!=1 or args[0] not in ["drop","throw","clear"]:
+		return {"success":false,"output":"cassette drop | throw | clear"}
+	if not _m3_attached or _on_moon() or not _is_operator() or not m3_multiplayer_client_runtime.request_load(args[0],_body_pose.pitch):
+		return {"success":false,"error_code":"CASSETTE_DENIED","output":"Нужен игрок A в региональном режиме на Земле."}
+	return {"success":true,"output":"Запрос отправлен. Счётчики блоков на панели FPS."}
+
+
+func _on_load_result(packet: Dictionary) -> void:
+	print("[earth-load] ",JSON.stringify(packet))
+	match packet.error:
+		"BUSY": _probe_notice = "Подождите 0,7 с между партиями."
+		"OUT_OF_RANGE": _probe_notice = "Вернитесь на испытательную площадку для запуска блоков."
+		"LIMIT": _probe_notice = "Лимит блоков. Alt+3 для очистки."
+		"":
+			var action := "Очистка принята" if packet.scope=="clear" else "Принят бросок 192 блоков"
+			if packet.scope=="drop":
+				action = "Принят сброс 192 блоков с высоты 10 м"
+			_probe_notice = "Сервер %s · %s" % [packet.region,action]
+		_: _probe_notice = "Сервер ещё не готов. Повторите запуск."
+	_probe_until = Time.get_ticks_msec()+2100
+
+
 func _command_fps(args: Array[String]) -> Dictionary:
 	if _range_hud==null or not _m3_attached:
 		return {"success":false,"error_code":"EARTH_HUD_NOT_READY","output":"Нет подключения к серверу."}
 	var mode := "toggle" if args.is_empty() else args[0].to_lower()
-	return _range_hud.meter_command(mode if args.size()<=1 else "",m3_multiplayer_client_runtime)
+	var result := _range_hud.meter_command(mode if args.size()<=1 else "",m3_multiplayer_client_runtime)
+	if mode=="status" and result.success and is_instance_valid(_i2s_world_runtime):
+		# Measure station anchors in range metres, independent of camera travel.
+		var chests := {}
+		for id in _i2s_world_runtime.get_presentation_item_ids():
+			var target = _i2s_world_runtime.get_presentation(id)
+			if target.canonical_definition_id==RangeStation.DEFINITION:
+				var at: Vector3 = _range.to_local(target.global_position)
+				chests[id] = {"at":[at.x,at.y,at.z],"interpolated":target.is_physics_interpolated()}
+		result.details.client["chests"] = chests
+		result.output = JSON.stringify(result.details)
+	return result
 
 
 const Relief = preload("res://scripts/world/earth/earth_relief.gd")
@@ -748,6 +795,12 @@ func _probe_input(event: InputEvent) -> bool:
 	if _on_moon():
 		return false
 	var client = m3_multiplayer_client_runtime
+	if event is InputEventKey and event.pressed and not event.echo and event.alt_pressed and event.keycode in [KEY_1,KEY_2,KEY_3]:
+		var mode: String = ["drop","throw","clear"][event.keycode-KEY_1]
+		var args: Array[String] = [mode]
+		_probe_notice = _command_load(args).output
+		_probe_until = Time.get_ticks_msec()+1800
+		return true
 	if event is InputEventKey and event.pressed and not event.echo and (event.keycode == KEY_F4 or event.physical_keycode == KEY_F4):
 		if not _is_operator():
 			_probe_notice = "Проверочный пистолет доступен администратору"
@@ -1046,7 +1099,11 @@ func _house_status(_args: Array[String]) -> Dictionary:
 	for id in _logging_view.pieces:
 		var loc: Vector3 = _logging_view.pieces[id].get_meta("center",_logging_view.pieces[id].position)
 		positions[id] = [loc.x,loc.y,loc.z]
-	var report := {"litres":_wood_litres,"axe":_axe,"wood":positions,"pending_meshes":_buildings.towers.pending_count(),"buildings":_buildings.reports, "swing":_last_swing, "pitch":_body_pose.pitch,
+	var previews := 0
+	for frame in _buildings.towers.frames:
+		if frame.preview!=null and frame.preview.visible:
+			previews += 1
+	var report := {"litres":_wood_litres,"axe":_axe,"wood":positions,"previews":previews,"pending_meshes":_buildings.towers.pending_count(),"buildings":_buildings.reports, "swing":_last_swing, "pitch":_body_pose.pitch,
 		"reset":client.last_reset,"probe":client.probe_mode,"impact":client.probe_result,"rounds":_rounds.flying.size(),
 		"operator":_is_operator(),"first_probe":_first_probe.visible}
 	return {"success":true, "details":report, "output":JSON.stringify(report)}
@@ -1271,6 +1328,10 @@ func register_runtime_commands(registry, owner_id: String) -> void:
 			"description":"Перенести своего персонажа в точку камеры спектатора и вернуться в тело.",
 			"usage":"tp | tp moon [1–6] | tp moon <lat> <lon> | tp earth"
 		}, _command_teleport)
+		_register_command(registry, owner_id, {
+			"id":"cassette", "category":"earth", "description":"Alt+1 добавить 192 блока, Alt+2 бросить по взгляду, Alt+3 убрать все. Только игрок A.",
+			"usage":"cassette drop | throw | clear"
+		}, _command_load)
 		_register_command(registry, owner_id, {
 			"id":"fps", "aliases":["earth.fps"], "category":"earth",
 			"description":"Панель FPS клиента и сервера, активных тел и обломков.",

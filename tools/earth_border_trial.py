@@ -47,6 +47,24 @@ def exercise(game, call, command, status, capture, walk, look, trace):
         cmd(line, role)
         game.wait(lambda: all(grip(r)["revision"] == revision+1 for r in "ab"), role+" "+line, 8)
 
+    def isolated(line, owner):
+        if not game.regional:
+            return act(line)
+        import psutil
+        peer = psutil.Process(game.processes["server" if owner=="A" else "server-A"].pid)
+        folder = game.folder / ("server-A" if owner=="A" else "server") / "world" / ("regional-"+owner)
+        def saved():
+            return max((p.stat().st_mtime_ns for p in folder.glob("state-*.bin")), default=0)
+        game.wait(lambda: cmd("fps status")["server"]["region"] == owner, "inventory owner "+owner)
+        peer.suspend()
+        try:
+            before = saved()
+            act(line)
+            assert saved() > before, owner
+            print("LOCAL M4", owner, line, flush=True)
+        finally:
+            peer.resume()
+
     crate = "item/grip/crate/1"
     lamp = "item/grip/lamp/1"
     shovel = "item/grip/shovel/1"
@@ -111,7 +129,7 @@ def exercise(game, call, command, status, capture, walk, look, trace):
     region("a", "a", 2)
     look("a", 0, -.55)
     act("character.grip pickup "+lamp)
-    act("character.grip toggle")
+    isolated("character.grip toggle","B")
     act("character.grip pickup "+shovel)
     act("inventory.hotbar.select 9")
     target(crate)
@@ -143,7 +161,7 @@ def exercise(game, call, command, status, capture, walk, look, trace):
     look("a", math.pi, -.5)
     act("character.grip drop")
     check_item(crate, "", 1)
-    act("inventory.hotbar.select 9")
+    isolated("inventory.hotbar.select 9","A")
     point = target(crate)
     assert point[2] > 20
     capture("a", "damaged")
@@ -154,7 +172,18 @@ def exercise(game, call, command, status, capture, walk, look, trace):
     # The shovel edits matter on both servers. The burning lamp survives
     # a round trip, then crosses the seam independently in free flight.
     act("inventory.hotbar.select 2")
-    dig(1)
+    if game.regional:
+        import psutil
+        other = psutil.Process(game.processes["server"].pid)
+        other.suspend()
+        try:
+            dig(1)
+            assert sum(p.stat().st_size for p in (game.folder / "excavation-region-A").glob("*.v1")) == 6
+            assert not list((game.folder / "excavation").glob("*.v1"))
+        finally:
+            other.resume()
+    else:
+        dig(1)
     walk("b", 2, 16)
     walk("a", -6, 16)
     region("a", "a", 4)
@@ -186,10 +215,21 @@ def exercise(game, call, command, status, capture, walk, look, trace):
     gone(lamp)
     check_item(shovel, "a")
 
-    assert [e["role"] for e in game.earth.events if e["event"] == "earth_cut"] == ["A", "B"]
+    if game.regional:
+        for folder in ("excavation", "excavation-region-A"):
+            assert sum(p.stat().st_size for p in (game.folder / folder).glob("*.v1")) == 6, folder
+    else:
+        assert [e["role"] for e in game.earth.events if e["event"] == "earth_cut"] == ["A", "B"]
     hits = [e for e in game.earth.events if e["event"] == "region_item" and
             e["operation"].startswith(("operation/earth/strike/", "operation/earth/probe/"))]
-    assert [e["role"] for e in hits if e["success"]] == ["B", "A", "A"], hits
+    if game.regional:
+        for role, commands in (("server", ["strike"]), ("server-A", ["strike", "probe"])):
+            log = (game.folder / role / "runtime.log").read_text(errors="replace")
+            actual = [line.split("operation/earth/")[1].split("/")[0] for line in log.splitlines()
+                      if line.startswith("[region-graph] commit ") and "operation/earth/" in line]
+            assert actual == commands, (role, actual)
+    else:
+        assert [e["role"] for e in hits if e["success"]] == ["B", "A", "A"], hits
     for side in "AB":
         assert any(e["event"] == "presence" and e["actor"] == "a" and e["role"] == side
                    and set(e["carried"]) == {crate, shovel, lamp} for e in game.earth.events)

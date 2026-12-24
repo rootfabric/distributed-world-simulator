@@ -27,6 +27,10 @@ func _init() -> void:
 		0,
 		MultiplayerPeer.TRANSFER_MODE_UNRELIABLE
 	)
+	_run_peer_local_case(
+		"PAYLOAD_CHECKSUM_MISMATCH", "CONTROL", "RELIABLE_ORDERED",
+		0, MultiplayerPeer.TRANSFER_MODE_RELIABLE
+	)
 	_finish()
 
 
@@ -43,6 +47,7 @@ func _run_peer_local_case(
 		return
 
 	var port = ENetPort.new()
+	port.isolate_invalid_peer_packets = expected_error == "PAYLOAD_CHECKSUM_MISMATCH"
 	var boundary = Boundary.new()
 	_assert(_ok(boundary.configure(port)), "%s: boundary configure failed" % expected_error)
 	_assert(
@@ -119,7 +124,8 @@ func _run_peer_local_case(
 		),
 		physical_channel,
 		physical_mode,
-		"%s offender" % expected_error
+		"%s offender" % expected_error,
+		expected_error == "PAYLOAD_CHECKSUM_MISMATCH"
 	)
 	var violation := _wait_violation(boundary, [healthy, offender], expected_error)
 	_assert(not violation.is_empty(), "%s: mismatched frame was not rejected" % expected_error)
@@ -128,6 +134,11 @@ func _run_peer_local_case(
 		String(violation.get("details", {}).get("quarantine_policy", "")) == ENetPort.PHYSICAL_MISMATCH_HANDLING_POLICY,
 		"%s: quarantine policy mismatch" % expected_error
 	)
+
+	if port.isolate_invalid_peer_packets:
+		_assert(violation.get("peer_id") == offender_peer_id, "wrong peer quarantined")
+		_assert(violation.get("session_id") == offender_session, "wrong session quarantined")
+		_assert(violation.get("details", {}).get("packet_bytes", 0) > 0, "packet size missing")
 
 	var after_violation: Dictionary = boundary.get_snapshot()
 	_assert(String(after_violation.get("state", "")) == Boundary.STATE_LISTENING, "%s: listener boundary entered FAILED" % expected_error)
@@ -138,6 +149,18 @@ func _run_peer_local_case(
 	_assert(String(offender_snapshot.get("state", "")) == "FAILED", "%s: offending session was not marked FAILED" % expected_error)
 	_assert(String(offender_snapshot.get("failure_code", "")) == expected_error, "%s: offending session failure code mismatch" % expected_error)
 	_assert(_wait_disconnected(offender, boundary, [healthy]), "%s: offending peer was not disconnected" % expected_error)
+
+	if port.isolate_invalid_peer_packets:
+		var newcomer := ENetMultiplayerPeer.new()
+		_assert(newcomer.create_client("127.0.0.1", port_number, CHANNEL_COUNT) == OK, "new client failed")
+		_assert(_wait_connected(boundary, [healthy, newcomer]), "new client did not connect")
+		# A failed first decode cannot claim the healthy session from the packet.
+		_send_frame(newcomer, Frame.create("frame/nx2/first", healthy_session, 1,
+			"CONTROL", "RELIABLE_ORDERED", SCHEMA, {"marker": "offender"}),
+			0, MultiplayerPeer.TRANSFER_MODE_RELIABLE, "first packet", true)
+		_assert(_wait_disconnected(newcomer, boundary, [healthy]), "invalid first packet kept connection")
+		_assert(boundary.get_connected_peers().size() == 1, "invalid first packet created a session")
+		newcomer.close()
 
 	_send_frame(
 		healthy,
@@ -216,7 +239,8 @@ func _wait_violation(boundary, clients: Array, error_code: String) -> Dictionary
 func _poll(boundary, clients: Array) -> Array:
 	for client_value in clients:
 		var client: ENetMultiplayerPeer = client_value
-		client.poll()
+		if client.get_connection_status() != MultiplayerPeer.CONNECTION_DISCONNECTED:
+			client.poll()
 	var result: Dictionary = boundary.poll_events(64)
 	if not _ok(result):
 		if not _boundary_failure_recorded:
@@ -231,17 +255,23 @@ func _send_frame(
 	frame: Dictionary,
 	channel: int,
 	mode: int,
-	label: String
+	label: String,
+	corrupt_fixture := false
 ) -> void:
 	var encoded: Dictionary = Frame.encode(frame)
 	_assert(_ok(encoded), "%s: frame encoding failed" % label)
 	if not _ok(encoded):
 		return
+	var packet: PackedByteArray = encoded["details"]["packet"]
+	if corrupt_fixture:
+		# Local test fixture only. Feed a stale payload through the real decoder.
+		packet = packet.get_string_from_utf8().replace('"offender"', '"changed"').to_utf8_buffer()
+		_assert(Frame.decode(packet).get("error_code") == "PAYLOAD_CHECKSUM_MISMATCH", "invalid fixture")
 	client.transfer_channel = channel
 	client.transfer_mode = mode
 	client.set_target_peer(MultiplayerPeer.TARGET_PEER_SERVER)
 	_assert(
-		client.put_packet(encoded.get("details", {}).get("packet", PackedByteArray())) == OK,
+		client.put_packet(packet) == OK,
 		"%s: packet send failed" % label
 	)
 	for _index in range(4):

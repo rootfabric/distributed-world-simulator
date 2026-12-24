@@ -92,6 +92,12 @@ func step(buildings, delta: float) -> void:
 	# again for each round. No target ID is retained between frames.
 	for shot: Dictionary in active.duplicate():
 		var length := minf(shot.left,TestRange.SPEED[shot.mode]*delta)
+		if buildings.region!=null:
+			# Retain the queried segment while the remote test is in flight.
+			# Accumulate elapsed travel for the following swept segment.
+			shot["travel"] = minf(shot.left,shot.get("travel",0.0)+length)
+			length = shot.get("segment",shot.travel)
+			shot["segment"] = length
 		var allowed: bool = not authorize.is_valid() or authorize.call(shot)
 		var result := _contact(buildings,shot,length) if allowed else {"target":"miss","point":shot.at}
 		if result.has("wait"):
@@ -101,10 +107,16 @@ func step(buildings, delta: float) -> void:
 			if shot.wait_s < 2.0:
 				continue
 			result = {"target":"miss","point":shot.at}
+		if buildings.region!=null:
+			shot.travel = maxf(0,shot.travel-length)
+			shot.erase("segment")
+			shot.erase("wait_s")
 		shot.left -= length
 		if result.is_empty() and shot.left > 0:
 			shot.at += shot.ray*length
 			continue
+		if buildings.region!=null:
+			buildings.region.hits.erase(shot.id)
 		active.erase(shot)
 		var at: Vector3 = result.get("point",shot.at+shot.ray*length)
 		event.emit({"kind":"impact","actor":ADMIN,"id":shot.id,"mode":shot.mode,
@@ -123,10 +135,31 @@ func _contact(buildings, shot: Dictionary, length: float) -> Dictionary:
 	if ground.is_finite():
 		best = start.distance_to(ground)
 		result = {"target":"soil","point":ground}
-	var contact: Dictionary = buildings.objects.trace_object(start,end)
+	var contact: Dictionary = buildings.objects.trace_object(start,end) if buildings.objects!=null and not buildings.objects.solver_only else {}
 	if not contact.is_empty() and (result.is_empty() or start.distance_to(contact.point)<best):
 		best = start.distance_to(contact.point)
 		result = contact
+	if buildings.region!=null:
+		var link = buildings.region
+		if not link.ready:
+			return {"target":"miss","point":start}
+		if not link.hits.has(shot.id):
+			var limit := best
+			if kart!=null:
+				var vehicle: Dictionary = kart.trace(start,ray,best)
+				if vehicle:
+					limit = vehicle.distance
+			if limit>0.00001:
+				link.hits[shot.id] = null
+				link.command({"op":"probe","until":Time.get_unix_time_from_system()+2.0,"shot":{"at":start,"ray":ray,"mode":shot.mode,"id":shot.id},"length":limit})
+				return {"wait":true}
+		elif link.hits[shot.id]==null:
+			return {"wait":true}
+		else:
+			var remote: Dictionary = link.hits[shot.id]
+			link.hits.erase(shot.id)
+			if remote.has("site") or remote.get("target")=="miss":
+				return remote
 	for i in buildings.houses.size():
 		var home = buildings.houses[i]
 		var local := start - Vector3(home.position)

@@ -1,6 +1,6 @@
 extends Node3D
 ## Three FABRIC buildings in the positive-X half of the Earth test range.
-## Only M3 advances the solver. Clients consume a reliable stream of changes.
+## Only the building owner advances the solver. Clients consume projections.
 const Frame = preload("earth_tower_frame.gd")
 const Tower = Frame.Tower
 const Trace = preload("res://scripts/research/fabric_planet/building_trace.gd")
@@ -249,6 +249,27 @@ func pending_count() -> int:
 	return count
 
 
+# A thin chip can keep rolling back and forth in one solver gap. Its spin
+# alone does not imply translation. Require a bounded centre, repeated
+# reversals and an independently verified static load path before parking.
+func _rocking_chip(g: Dictionary,frame: int) -> bool:
+	var body: RigidBody3D = g.body
+	if g.kg>=8.0 or Tower.Cut.bounds(g.parts).size.length()>=0.4 or g.has("job"):
+		return false
+	var spin := body.angular_velocity
+	if body.linear_velocity.length_squared()>0.36 or spin.length_squared()>144.0:
+		g.erase("chip")
+		return false
+	if not g.has("chip") or frame-g.chip.last!=6 or body.position.distance_squared_to(g.chip.at)>.035*.035:
+		g.chip = {"at":body.position,"first":frame,"last":frame,"spin":spin,"changes":0}
+		return false
+	if spin.dot(g.chip.spin)<-0.01:
+		g.chip.changes += 1
+	g.chip.spin = spin
+	g.chip.last = frame
+	return frame-g.chip.first>=120 and g.chip.changes>=5
+
+
 func _settle_supported(b: Tower) -> void:
 	# Contact notifications can disappear when another group gets packed.
 	# Recover a resting support with a short physics sweep, never by timeout.
@@ -257,18 +278,22 @@ func _settle_supported(b: Tower) -> void:
 	for i in range(b.debris.active.size()-1,-1,-1):
 		var g: Dictionary = b.debris.active[i]
 		var body: RigidBody3D = g.body
+		if b.debris.frames>480 and b.frames%600==0 and i<3:
+			print("[rubble] residual ",i," kg=",g.kg," p=",body.global_position,
+				" v=",body.linear_velocity," spin=",body.angular_velocity," touch=",g.touch," rest=",body.sleeping)
 		var start: Transform3D = g.get("earth_rest",body.transform)
 		var moving := body.linear_velocity.length_squared()>0.16 or body.angular_velocity.length_squared()>0.25
 		var drift := body.position.distance_to(start.origin)>0.035
 		var turned := body.quaternion.angle_to(start.basis.get_rotation_quaternion())>0.12
-		if g.has("job") or moving or drift or turned:
+		var rocking := _rocking_chip(g,b.frames)
+		if not rocking and (g.has("job") or moving or drift or turned):
 			g.erase("earth_rest")
 			continue
-		if not g.has("earth_rest") or g.earth_since>b.frames:
+		if not rocking and (not g.has("earth_rest") or g.earth_since>b.frames):
 			g.earth_rest = body.transform
 			g.earth_since = b.frames
 			continue
-		if b.frames-g.earth_since<120:
+		if not rocking and b.frames-g.earth_since<120:
 			continue
 		b.pile._supports(g)
 		var supported: bool = not g.anchors.is_empty()
@@ -277,10 +302,13 @@ func _settle_supported(b: Tower) -> void:
 				supported = true
 				break
 		if not supported:
+			if body.sleeping:
+				body.sleeping = false
 			continue
 		if b.decks.has(g.seat):
 			b._parked[g.seat] = b._parked.get(g.seat,Vector2.ZERO)+b._shares(body.position.z)*g.kg
 		g.prepared = true
+		g.erase("chip")
 		g.erase("earth_rest")
 		b.debris.active.remove_at(i)
 		b._watch.remove_at(i)

@@ -1,0 +1,400 @@
+extends RefCounted
+## Each M3 executes native M4 commands and commits through its own M6 writer.
+## The opposite inventory is a read model for presentation / reach checks.
+## Only a transaction involving a foreign root needs a reservation.
+const TABLES := ["_inventories","_items","_containers","_mounts","_open_containers"]
+var link
+var host
+var graph
+var role: String
+var other: String
+var clock := {"A":0,"B":0}
+var pending := {}
+var loan := {}
+var external := {}
+var root := ""
+var saved := 0
+var dirty := true
+var next_save := 0
+var last_world := {}
+const Store = preload("res://scripts/world/earth/earth_regional_store.gd")
+
+
+func setup(regions,folder: String) -> void:
+	link = regions
+	host = link.host
+	role = link.role
+	other = "A" if role == "B" else "B"
+	graph = host._service.get_canonical_item_graph_port()
+	# The legacy outpost remains available to construction and mining.
+	graph.spatial_executor = null
+	root = folder.path_join("regional-"+role)
+	if DirAccess.make_dir_recursive_absolute(root)!=OK:
+		_fail("REGIONAL_DIRECTORY")
+		return
+	if host._recovered:
+		var image := Store.latest(root,role)
+		if image.is_empty() or not restore(image):
+			_fail("REGIONAL_RECOVERY_MISMATCH")
+
+
+func restore(image: Dictionary) -> bool:
+	# M6 owns replay and the last committed graph including the read cache.
+	# Never roll it back to an older physical image or reissue a pending lease.
+	if image.revision!=graph._revision or not image.departing.is_empty():
+		return false
+	for table in ["items","inventories","mounts","containers"]:
+		var rows: Dictionary = graph.get("_"+table)
+		for id in image[table]:
+			if rows.get(id)!=image[table][id]:
+				return false
+	var space = link.items.space
+	var world: Dictionary = graph.earth_world_items()
+	for id in image.world.bodies:
+		if not world.has(id):
+			return false
+	saved = image.serial
+	clock = image.clock
+	link.generations = image.leases
+	link.items.epochs = image.epochs
+	for id in world:
+		if not image.remote.has(id) and not image.world.bodies.has(id):
+			continue
+		if not space.bodies.has(id):
+			space._spawn(id,world[id])
+		if image.remote.has(id):
+			link.items._shadow(id)
+		elif image.world.bodies.has(id):
+			var row: Array = image.world.bodies[id]
+			var body: RigidBody3D = space.bodies[id].body
+			body.transform = row[0]
+			space.project_body(id)
+			body.linear_velocity = row[1]
+			body.angular_velocity = row[2]
+			body.sleeping = row[3]
+	link.items.fragments.accept(link.items,image.world.fragments)
+	return true
+
+
+func close() -> void:
+	graph = null
+	host = null
+	link = null
+
+
+func busy() -> bool:
+	return not host._p1b_item_pending.is_empty() or not host._r3c2_postcommit_pending.is_empty() or (
+		host._outpost != null and not host._outpost.pending.is_empty())
+
+
+func pinned(actor: String) -> bool:
+	return busy() or (not pending.is_empty() and actor in [pending.actor,pending.target]) or loan.get("actor","")==actor
+
+
+func owns_world(id: String) -> bool:
+	if role == "A":
+		return link.items.space.bodies.has(id)
+	return not link.items.remote.has(id)
+
+
+func _reject(peer: String,op: String,code: String) -> void:
+	host._reject_uncommitted_command(peer,op,"ITEM_COMMAND",code)
+
+
+func submit(peer: String,session: String,packet: Dictionary) -> void:
+	var actor: String = host._peer_to_player.get(peer,"")
+	var op := str(packet.get("operation_id","")).strip_edges()
+	var kind := str(packet.get("command_type","")).strip_edges()
+	var payload = packet.get("payload")
+	if actor.is_empty() or host._peer_to_session.get(peer)!=session or not host._is_peer_compatible(peer,session):
+		return
+	if not payload is Dictionary or not host._is_canonical_operation_id(op):
+		_reject(peer,op,"INVALID_ITEM_COMMAND")
+		return
+	var epoch = packet.get("m3_epoch",-1)
+	if typeof(epoch) not in [TYPE_INT,TYPE_FLOAT] or not link.owns(actor) or epoch!=link.generations.get(actor,0):
+		_reject(peer,op,"REGION_ACTOR_RETIRED")
+		return
+	var id := str(payload.get("item_id",""))
+	var target := str(payload.get("recipient","")) if kind=="grip.give" else ""
+	var world: bool = graph._items.get(id,{}).get("location",{}).get("kind")=="WORLD"
+	var conflict: bool = not loan.is_empty() and (actor==loan.actor or (not id.is_empty() and id==loan.item)
+		or (not target.is_empty() and target==loan.actor))
+	if not pending.is_empty() or busy() or conflict:
+		_reject(peer,op,"P1A_WAIT_PRIOR_PERIODIC")
+		return
+	if role=="A" and (str(payload.get("target_container_id","")).begins_with("container/earth/station/") or kind in ["container.open","container.strike","item.mount","item.detach"] or
+			payload.get("source")=="external" or str(payload.get("container_id","")).begins_with("container/earth/station/")):
+		_reject(peer,op,"REGION_FIXTURE_OUT_OF_RANGE")
+		return
+	pending = {"actor":actor,"op":op,"kind":kind,"peer":peer,"session":session,"packet":packet,
+		"id":id,"target":target,"remote":false}
+	if graph.earth_contact_operation==op:
+		pending.damage = graph.earth_probe_damage
+	var recipient: bool = not target.is_empty() and not link.owns(target)
+	if recipient or (world and not owns_world(id)):
+		if link.wire.failed or Time.get_ticks_msec()-link.last_receive>link.FRESH_MS:
+			_cancel("REGION_CONTACT_UNAVAILABLE")
+			return
+		pending.remote = true
+		pending.until = Time.get_ticks_msec()+1200
+		link.wire.send({"op":"graph","kind":"reserve","operation":op,
+			"actor":target if recipient else "","item":id if world else "",
+			"target_epoch":link.generations.get(target,0),
+			"lease":link.items.epochs.get(id,-1) if role=="B" else host._earth_soil.item_status.get(id,{}).get("lease",-1)})
+		return
+	_execute()
+
+
+func capture(tx: Dictionary) -> void:
+	tx.before = {}
+	for key in TABLES:
+		tx.before[key] = graph.get(key).duplicate(true)
+	tx.revision = graph._revision
+
+
+func capture_external(actor: String,op: String) -> bool:
+	# Legacy station recipes can also produce or consume inventory rows.
+	if not link.owns(actor) or not pending.is_empty() or not loan.is_empty() or busy():
+		return false
+	external = {"op":op,"actor":actor,"remote":false,"prior":{}}
+	for key in graph._ledger:
+		external.prior[key] = true
+	capture(external)
+	return true
+
+
+func _execute() -> void:
+	var tx := pending
+	if host._peer_to_session.get(tx.peer)!=tx.session or not link.owns(tx.actor):
+		_cancel("REGION_ACTOR_RETIRED")
+		return
+	capture(tx)
+	if tx.has("damage"):
+		graph.earth_contact_operation = tx.op
+		graph.earth_probe_damage = tx.damage
+	host._regional_execute(tx.peer,tx.session,tx.packet)
+	if tx.has("damage"):
+		graph.earth_contact_operation = ""
+		graph.earth_probe_damage = 0
+	if not pending.is_empty() and host._p1b_item_pending.is_empty():
+		# Validation failed or this was a replay. No second publication.
+		_unlock()
+
+
+func _unlock() -> void:
+	if pending.get("remote",false):
+		link.wire.send({"op":"graph","kind":"release","operation":pending.op})
+	pending = {}
+
+
+func _cancel(reason: String) -> void:
+	var tx := pending
+	_unlock()
+	if host._peer_to_session.get(tx.peer)==tx.session:
+		_reject(tx.peer,tx.op,reason)
+
+
+func committed(operation: String) -> bool:
+	if pending.is_empty() and external.get("op")==operation:
+		pending = external
+		external = {}
+	if pending.get("op")!=operation or not pending.has("before"):
+		return true
+	var tx := pending
+	if graph._revision==tx.revision:
+		_unlock()
+		return true
+	var patch := {}
+	for key in TABLES:
+		var rows: Dictionary = graph.get(key)
+		var old: Dictionary = tx.before[key]
+		var changed := {}
+		for id in old:
+			if not rows.has(id):
+				changed[id] = null
+		for id in rows:
+			if old.get(id)!=rows[id]:
+				changed[id] = rows[id]
+		if not changed.is_empty():
+			patch[key] = changed
+	clock[role] += 1
+	var receipts := {}
+	for key in (graph._ledger.keys() if tx.has("prior") else [operation]):
+		if not tx.get("prior",{}).has(key) and graph._ledger.has(key):
+			var receipt: Dictionary = graph._ledger[key].duplicate(true)
+			receipt.result.erase("snapshot")
+			receipts[key] = receipt
+	var message := {"op":"graph","kind":"commit","operation":operation,
+		"version":clock[role],"patch":patch,"receipts":receipts,"reserved":tx.remote,
+		"advance":graph._revision-tx.revision,"seen":clock[other]}
+	var created: Dictionary = link.items.graph_changed(patch.get("_items",{}),true,{})
+	message["releases"] = created
+	_invalidate()
+	if not save(true):
+		return false
+	link.wire.send(message)
+	print("[region-graph] commit ",role," ",tx.actor," ",operation," version=",clock[role])
+	_unlock()
+	publish()
+	return true
+
+
+func _invalidate() -> void:
+	dirty = true
+	if host._outpost!=null:
+		host._outpost.sessions.clear()
+		host._spatial_link.projection_dirty = true
+
+
+func publish() -> void:
+	var view := {"clock":clock.duplicate(),"snapshot":graph.create_snapshot()}
+	for peer in host._peer_to_player:
+		host._send_on_channel(peer,"EARTH_GRAPH",view,host.RealtimeChannelPolicy.ITEM,"RELIABLE_ORDERED")
+
+
+func _apply(message: Dictionary) -> void:
+	if message.version<=clock[other]:
+		return
+	if message.version!=clock[other]+1 or (message.reserved and loan.get("operation")!=message.operation):
+		link.wire.failed = true
+		return
+	for key in TABLES:
+		var rows: Dictionary = graph.get(key)
+		var changes: Dictionary = message.patch.get(key,{})
+		for id in changes:
+			if changes[id]==null:
+				rows.erase(id)
+			else:
+				rows[id] = changes[id]
+	graph._revision += message.advance
+	graph._tick += message.advance
+	graph._ledger.merge(message.receipts,true)
+	graph._note_replay_projection_mutation()
+	clock[other] = message.version
+	link.items.graph_changed(message.patch.get("_items",{}),false,message.releases)
+	_invalidate()
+	if message.reserved:
+		loan = {}
+		if not save(true):
+			return
+	# Both clients already received the author's projection. Only concurrent
+	# edits need a merged snapshot. Read-cache writes use the periodic save.
+	if message.seen<clock[role]:
+		publish()
+
+
+func accept(message: Dictionary) -> void:
+	# Ordered with the player and rigid-body handoffs on this same stream.
+	match message.kind:
+		"commit":
+			_apply(message)
+		"reserve":
+			var grant: bool = pending.is_empty() and loan.is_empty() and not busy()
+			if message.actor!="":
+				grant = grant and link.owns(message.actor) and link._live(message.actor) and (
+					message.target_epoch==link.generations.get(message.actor,0))
+			if message.item!="":
+				grant = grant and owns_world(message.item) and (
+					message.lease==link.items.epochs.get(message.item,-2)
+					and graph._items.get(message.item,{}).get("location",{}).get("kind")=="WORLD")
+			if grant:
+				loan = message
+			link.wire.send({"op":"graph","kind":"grant","operation":message.operation,"ok":grant})
+		"grant":
+			if pending.get("op")==message.operation and pending.has("until") and not pending.has("before"):
+				if message.ok:
+					_execute()
+				else:
+					_cancel("REGION_CONTACT_BUSY")
+		"release":
+			if loan.get("operation")==message.operation:
+				loan = {}
+		"contact":
+			var actor: String = message.actor
+			if not link.owns(actor) or not link._match(actor,message.token) or message.epoch!=link.generations.get(actor,0):
+				return
+			var binding: Dictionary = link.bindings[actor]
+			var row: Dictionary = host._service.get_player(actor)
+			host._commit_contact(binding.peer,binding.session,row.ownership_epoch,message.serial,message.id,message.damage)
+
+
+func poll() -> void:
+	if pending.has("until") and not pending.has("before") and Time.get_ticks_msec()>pending.until:
+		_cancel("REGION_CONTACT_TIMEOUT")
+	if not busy() and Time.get_ticks_msec()>=next_save:
+		next_save = Time.get_ticks_msec()+1000
+		save(false)
+
+
+func save(force: bool) -> bool:
+	# Regional snapshots contain owned roots only. M6 keeps its transactional
+	# replay log and the local read cache in the process-private world root.
+	var bodies := {}
+	for id in link.items.space.bodies:
+		var body: RigidBody3D = link.items.space.bodies[id].body
+		if not link.items.remote.has(id):
+			bodies[id] = [body.transform,body.linear_velocity,body.angular_velocity,body.sleeping,link.items.epochs.get(id,0)]
+	var actors := {}
+	for actor in link.bindings:
+		if link.owns(actor) and link._live(actor):
+			actors[actor] = link._pose(actor)
+			actors[actor].erase("token")
+	var fragments = link.items.fragments
+	var rows := []
+	for entry in fragments.bodies.values():
+		var state: Dictionary = entry.state.duplicate()
+		var body: RigidBody3D = entry.body
+		state.at = body.transform
+		state.velocity = body.linear_velocity
+		state.spin = body.angular_velocity
+		state.sleeping = body.sleeping
+		rows.append(state)
+	var physical := {"actors":actors,"bodies":bodies,
+		"fragments":{"generation":fragments.generation,"rows":rows}}
+	if not force and not dirty and physical==last_world:
+		return true
+	var inventories := {}
+	var items := {}
+	var containers := {}
+	var mounts := {}
+	# Follow ownership edges to a fixed point. This includes nested containers
+	# and mounted children, even when their original depositor has left.
+	for actor in graph._inventories:
+		if link.owns(actor) or link.departing.has(actor):
+			inventories[actor] = graph._inventories[actor]
+			for id in inventories[actor].inventory:
+				items[id] = graph._items[id]
+	for id in graph._items:
+		var row: Dictionary = graph._items[id]
+		if row.location.kind=="WORLD" and owns_world(id):
+			items[id] = row
+	var previous := -1
+	while previous!=items.size():
+		previous = items.size()
+		for cid in graph._containers:
+			var row: Dictionary = graph._containers[cid]
+			if items.has(row.get("owner_item_id","")):
+				containers[cid] = row
+				for id in row.slots:
+					items[id] = graph._items[id]
+		for mid in graph._mounts:
+			var row: Dictionary = graph._mounts[mid]
+			if items.has(row.get("parent_item_id","")):
+				mounts[mid] = row
+				if not row.item_id.is_empty():
+					items[row.item_id] = graph._items[row.item_id]
+	var data := {"version":2,"role":role,"serial":saved+1,"clock":clock,"leases":link.generations,
+		"epochs":link.items.epochs,"remote":link.items.remote,"departing":link.departing,"revision":graph._revision,
+		"world":physical,"inventories":inventories,"items":items,"containers":containers,"mounts":mounts}
+	if not Store.write(root,data):
+		return _fail("REGIONAL_STATE_WRITE")
+	saved += 1
+	last_world = physical
+	dirty = false
+	return true
+
+
+func _fail(code: String) -> bool:
+	host._enter_persistence_failure(code)
+	return false

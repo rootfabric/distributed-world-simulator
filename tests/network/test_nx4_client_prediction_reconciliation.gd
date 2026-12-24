@@ -15,6 +15,7 @@ func _init() -> void:
 func _run() -> void:
 	_test_immediate_prediction()
 	_test_bounded_lead()
+	_test_frame_after_snapshot_burst()
 	_test_replay_matches_shared_kernel()
 	_test_visual_correction_policy()
 	_test_future_clock_only_snapshot()
@@ -60,6 +61,31 @@ func _test_bounded_lead() -> void:
 	for i in 50:
 		client.advance_frame(1.0 / 60.0)
 	_assert(client.get_prediction_tick() == 250, "other profiles retain unrestricted prediction")
+
+func _test_frame_after_snapshot_burst() -> void:
+	var client = Reconciler.new()
+	var seed := _player()
+	client.configure(seed, 100)
+	client.set_input(1, _intent(0.0, 1.0))
+	# During one 200 ms frame the server has already covered ten steps.
+	client.reconcile(seed, 104)
+	client.reconcile(seed, 110)
+	client.reconcile(seed, 110)
+	client.advance_frame(0.2, 8)
+	_assert(client.get_prediction_tick() == 112, "snapshots and prediction share one elapsed frame")
+	_assert(absf(_position(client.get_predicted_state()).z + 0.2) < 0.00001, "only residual motion is predicted")
+	client.advance_frame(2.0 / 60.0, 8)
+	_assert(client.get_prediction_tick() == 114, "room to move while waiting for the next snapshot")
+	client.reconcile(seed, 140)
+	client.advance_frame(2.0 / 60.0, 8)
+	_assert(client.get_prediction_tick() == 141, "retain an immediate input tick after a clock jump")
+	client.reconcile(seed, 180)
+	client.configure(seed, 200)
+	client.advance_frame(3.0 / 60.0, 8)
+	_assert(client.get_prediction_tick() == 203, "no timing credit across sessions")
+	client.reconcile(seed, 210)
+	client.advance_frame(3.0 / 60.0)
+	_assert(client.get_prediction_tick() == 213, "unbounded mode retains the original scheduler")
 
 func _test_replay_matches_shared_kernel() -> void:
 	var reconciler = Reconciler.new()
