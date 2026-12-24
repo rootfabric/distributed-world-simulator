@@ -23,6 +23,8 @@ var _gaps: Label
 var _ack: Label
 var _queue: Label
 var _prediction: Label
+var _camera_step: Label
+var walk := preload("earth_frame_meter.gd").Walk.new()
 var _diagnosis: Label
 var _next_log := 0
 var _load_counts: Label
@@ -193,6 +195,7 @@ func _setup_meter() -> void:
 		_ack = _line(stack,17)
 		_queue = _line(stack,17)
 		_prediction = _line(stack,17)
+		_camera_step = _line(stack,17)
 	_load_counts = _line(stack,18)
 	_load_counts.visible = false
 	_physics = _line(stack,18)
@@ -235,8 +238,10 @@ func _draw_movement(motion: Dictionary,streams: Dictionary,here: String,other: S
 		_ack.text += "  ·  пик %d" % peak
 	_queue.text = "Очередь ввода   —" if queue.is_empty() else "Очередь ввода   %d/%d   ·   отказов %d" % [
 		queue.pending,queue.capacity,queue.full]
-	_prediction.text = "Пауз прогноза  %d  ·  поправка за 5 с  %.1f см" % [
+	_prediction.text = "Пауз  %d  ·  ошибка прогноза за 5 с  %.1f см" % [
 		motion.get("stops",0),motion.get("correction_cm",0.)]
+	var deviation := float(walk.read(Time.get_ticks_msec()).step_error_cm)
+	_camera_step.text = "Камера · отклонение шага за 5 с   " + ("%.1f см" % deviation if deviation>=0 else "—")
 	var normal := Color("c2d2dd")
 	_gaps.add_theme_color_override("font_color",SAND if gap>133 else normal)
 	_ack.add_theme_color_override("font_color",SAND if maxi(wait_ms,ack)>133 else normal)
@@ -288,6 +293,7 @@ func _paired(server: Dictionary) -> void:
 
 func _client_sample() -> Dictionary:
 	var sample: Dictionary = _meter.sample.duplicate()
+	sample["camera"] = walk.read(Time.get_ticks_msec())
 	sample["cube_instances"] = cube_view.multimesh.visible_instance_count if is_instance_valid(cube_view) else 0
 	return sample
 

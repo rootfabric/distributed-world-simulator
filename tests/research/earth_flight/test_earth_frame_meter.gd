@@ -38,6 +38,7 @@ func _initialize() -> void:
 		stream.record("GAMEPLAY_DELTA",6200+i*100)
 	check(stream.read(11200).gap_ms==100,"old gap expires")
 	_check_movement()
+	_check_camera()
 	var clock := Meter.new()
 	check(not clock.tick(0),"first frame")
 	for i in range(1,21):
@@ -118,6 +119,27 @@ func _initialize() -> void:
 	check(brake.present(pose(1.1,0),pending,9,1.0/60).position.x > 1.0,"confirmed stop correction")
 	print("EARTH_FRAME_METER failures=",failures)
 	quit(int(failures>0))
+
+
+func _check_camera() -> void:
+	var camera := Meter.Walk.new()
+	var speed := Vector2(4.,0.)
+	camera.sample(0,.02,Vector2.ZERO,Vector2.ZERO,speed)
+	camera.sample(25,.025,speed*.025,speed*.025,speed)
+	camera.sample(40,.015,speed*.04,speed*.04,speed)
+	check(camera.read(40).step_error_cm==0.,"constant velocity across unequal frames")
+	camera.sample(65,.025,speed*.04,speed*.065,speed)
+	var stall := camera.read(65)
+	check(is_equal_approx(stall.origin_gap_cm,10.) and is_equal_approx(stall.step_error_cm,10.),
+		"previous frame origin stalls the visible step")
+	camera.sample(90,.025,speed*.09,speed*.09,speed)
+	check(is_equal_approx(camera.read(90).step_error_cm,10.),"catch-up after stale origin")
+	camera.sample(110,.02,Vector2.ONE,Vector2.ONE,Vector2.ZERO)
+	check(is_equal_approx(camera.read(110).step_error_cm,10.),"stop is not steady motion")
+	camera.sample(5110,.02,Vector2.ONE,Vector2.ONE,speed)
+	check(camera.read(5110).step_error_cm<0.,"old camera samples expire")
+	camera.sample(5120,.01,Vector2.ONE,Vector2(200,0),speed)
+	check(camera.read(5120).origin_gap_cm<0.,"outside the tangent range")
 
 
 func _check_movement() -> void:

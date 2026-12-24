@@ -68,6 +68,44 @@ class Peak:
 		return rows.front()[1] if not rows.is_empty() else 0.
 
 
+# Sample the rendered observer once per draw, not once per network event.
+# In the range, horizontal camera coordinates match the local tangent plane.
+class Walk:
+	var step := Peak.new()
+	var alignment := Peak.new()
+	var last := -1
+	var previous := Vector2.ZERO
+	var speed := Vector2.ZERO
+	var trace := OS.get_environment("DWS_EARTH_MOTION_TRACE")=="1"
+
+	func reset() -> void:
+		if last>=0:
+			step.rows.clear()
+			alignment.rows.clear()
+			last = -1
+
+	func sample(now: int,dt: float,eye: Vector2,shown: Vector2,velocity: Vector2) -> void:
+		# Farther away, curvature makes a tangent-plane comparison misleading.
+		if shown.length_squared()>150.*150.:
+			reset()
+			return
+		alignment.add(now,eye.distance_to(shown)*100.)
+		if last>=0 and now-last<100 and dt>0. and dt<.1 and velocity.length_squared()>.01 and velocity.is_equal_approx(speed):
+			step.add(now,(eye-previous-velocity*dt).length()*100.)
+		if trace and not velocity.is_zero_approx():
+			print("[earth-walk] ",JSON.stringify({"x":eye.x,"z":eye.y,"dt":dt,"ms":now,
+				"sx":shown.x,"sz":shown.y,"vx":velocity.x,"vz":velocity.y}))
+		last = now
+		speed = velocity
+		previous = eye
+
+	func read(now: int) -> Dictionary:
+		var peak := step.read(now)
+		var gap := alignment.read(now)
+		return {"step_error_cm":snappedf(peak,.1) if not step.rows.is_empty() else -1.,
+			"origin_gap_cm":snappedf(gap,.01) if not alignment.rows.is_empty() else -1.}
+
+
 # The server can compact inputs. Time only the exact sequence confirmed
 # in the authoritative player state, never a skipped sequence or a retry.
 class Movement:

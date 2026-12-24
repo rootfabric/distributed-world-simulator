@@ -28,6 +28,26 @@ def exercise(game, command, capture, walk, look, trace, call):
         assert len(anchors) == 4 and not any(row["interpolated"] for row in anchors.values()), anchors
         return {key: row["at"] for key, row in anchors.items()}
 
+    def pass_station(name):
+        walk("a", 4, 0)
+        call("a", "movement.set", move_x=-.32, move_z=0, sprint=True, ttl_ms=2200,
+             look_yaw=0, look_pitch=-.55)
+        samples = []
+        started = time.monotonic()
+        while time.monotonic() - started < 2.4:
+            row = call("a", "state.get", kind="automation")["automation"]["local_player"]
+            now = stations()
+            samples.append((row["position"]["x"], max(math.dist(original[key], now[key]) for key in original)))
+            if len(samples) == 4:
+                capture("a", name)
+            time.sleep(.08)
+        drift = max(d for _, d in samples)
+        print("STATION walk samples", name, len(samples), "x", samples[0][0], samples[-1][0], "drift m", drift, flush=True)
+        assert len(samples) >= 5 and samples[0][0] - samples[-1][0] > 5 and drift < .001, samples
+        camera = client("a")["camera"]
+        print("CAMERA", name, camera, flush=True)
+        assert 0 <= camera["origin_gap_cm"] < .5 and camera["step_error_cm"] >= 0, camera
+
     original = stations()
     walk("b", -3, 0)
     walk("b", -3, 18)
@@ -35,6 +55,7 @@ def exercise(game, command, capture, walk, look, trace, call):
     walk("b", 18, 86)
     look("b", 0, .25)
     game.wait(lambda: meter()["region"] == "A", "observer on A")
+    pass_station("baseline-chests")
     walk("a", 18, 10)
     look("a", 0, .70)
     try:
@@ -154,21 +175,7 @@ def exercise(game, command, capture, walk, look, trace, call):
     # Walk past the station while the pile is still present. A static item
     # should track the same render origin as the camera at every sample.
     walk("a", 10, 0)
-    walk("a", 4, 0)
-    call("a", "movement.set", move_x=-.32, move_z=0, sprint=True, ttl_ms=2200,
-         look_yaw=0, look_pitch=-.55)
-    samples = []
-    started = time.monotonic()
-    while time.monotonic() - started < 2.4:
-        row = call("a", "state.get", kind="automation")["automation"]["local_player"]
-        now = stations()
-        samples.append((row["position"]["x"], max(math.dist(original[key], now[key]) for key in original)))
-        if len(samples) == 4:
-            capture("a", "cassette-chests")
-        time.sleep(.08)
-    drift = max(d for _, d in samples)
-    print("STATION walk samples", len(samples), "x", samples[0][0], samples[-1][0], "drift m", drift, flush=True)
-    assert len(samples) >= 5 and samples[0][0] - samples[-1][0] > 5 and drift < .001, samples
+    pass_station("cassette-chests")
     # Retain every batch until the same physical world recovers from the
     # load. Clearing the pile must not be necessary to resume other work.
     def settled():

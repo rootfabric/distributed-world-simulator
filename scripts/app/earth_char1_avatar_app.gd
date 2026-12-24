@@ -540,6 +540,13 @@ func _process(delta: float) -> void:
 			_mvp_inventory_shell.visible = not _mvp_spectator_enabled
 		_range_hud.visible = not _mvp_inventory_visible
 		if _m3_attached:
+			if not _mvp_spectator_enabled and not _on_moon() and (_kart_view==null or not _kart_view.mine):
+				var eye := _range.to_local(earth_explorer.global_position)
+				var velocity: Dictionary = _mvp_latest_local_record.get("velocity",{})
+				_range_hud.walk.sample(Time.get_ticks_msec(),delta,Vector2(eye.x,eye.z),
+					_m3_local_planar_position,Vector2(velocity.get("x",0.),velocity.get("z",0.)))
+			else:
+				_range_hud.walk.reset()
 			_range_hud.sample_performance(m3_multiplayer_client_runtime)
 			if m3_multiplayer_client_runtime.earth_soil != null:
 				_range.station.apply_damage(m3_multiplayer_client_runtime.earth_soil.fixture_damage)

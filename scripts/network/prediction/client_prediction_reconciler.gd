@@ -29,6 +29,7 @@ var _history: Array[Dictionary] = []
 var _current_sequence: int = 0
 var _current_intent: Dictionary = {}
 var _prediction_tick: int = 0
+var _snapshot_advance_ticks := 0
 var _visual_offset: Vector3 = Vector3.ZERO
 var _visual_decay_seconds: float = 0.0
 var _last_authoritative_tick: int = 0
@@ -62,6 +63,7 @@ func configure(authoritative_player: Dictionary, server_tick: int) -> Dictionary
 	_current_sequence = int(authoritative_player.get("last_input_sequence", 0))
 	_current_intent = _idle_intent()
 	_prediction_tick = server_tick
+	_snapshot_advance_ticks = 0
 	_visual_offset = Vector3.ZERO
 	_visual_decay_seconds = 0.0
 	_last_authoritative_tick = server_tick
@@ -104,11 +106,19 @@ func advance_frame(frame_delta_seconds: float, max_lead_ticks: int = 0) -> Dicti
 	# Drop excess speculative time instead of replaying it as a burst once
 	# snapshots resume. The fixed scheduler retains only its fractional tick.
 	if max_lead_ticks > 0 and is_finite(frame_delta_seconds):
+		# A long render frame can poll several snapshots ahead of our clock.
+		# They already advanced the baseline. Spending all of delta again
+		# would immediately exhaust the lead and stall the following frames.
+		# Preserve one normal tick for fresh input when delta permits it.
+		if _snapshot_advance_ticks > 0 and frame_delta_seconds > FIXED_DELTA_SECONDS:
+			frame_delta_seconds = maxf(FIXED_DELTA_SECONDS,
+				frame_delta_seconds - _snapshot_advance_ticks * FIXED_DELTA_SECONDS)
 		var remaining := maxi(0, _last_authoritative_tick + max_lead_ticks - _prediction_tick)
 		frame_delta_seconds = minf(frame_delta_seconds, remaining * FIXED_DELTA_SECONDS)
 	var scheduled: Dictionary = _scheduler.advance(frame_delta_seconds)
 	if not bool(scheduled.get("success", false)):
 		return scheduled
+	_snapshot_advance_ticks = 0
 	var tick_count: int = int(scheduled.get("details", {}).get("tick_count", 0))
 	var first_tick: int = int(scheduled.get("details", {}).get("first_tick", _prediction_tick))
 	for offset in range(tick_count):
@@ -189,6 +199,7 @@ func reconcile(authoritative_player: Dictionary, server_tick: int) -> Dictionary
 		replayed += 1
 	_ticks_replayed += replayed
 	if server_tick > _prediction_tick:
+		_snapshot_advance_ticks += server_tick - _prediction_tick
 		_prediction_tick = server_tick
 		var scheduler_result: Dictionary = _scheduler.configure(
 			TICK_RATE_HZ,
@@ -222,6 +233,7 @@ func _reset_after_history_miss(
 	_last_authoritative_tick = server_tick
 	_last_authoritative_sequence = authoritative_sequence
 	_prediction_tick = server_tick
+	_snapshot_advance_ticks = 0
 	var scheduler_result: Dictionary = _scheduler.configure(
 		TICK_RATE_HZ,
 		FixedTickScheduler.DEFAULT_MAX_CATCH_UP_TICKS,

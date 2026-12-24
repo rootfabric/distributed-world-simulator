@@ -175,6 +175,9 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	if not initialized or earth_explorer == null:
 		return
+	# Finalize this frame's predicted pose before choosing the render origin.
+	# A network snapshot alone can publish an intermediate pose between draws.
+	_apply_m3_network_input(delta)
 	var space_position: Vector3 = earth_explorer.get_world_position()
 	var earth_local_position: Vector3 = celestial_system.to_body_local(
 		space_position,
@@ -209,7 +212,6 @@ func _process(delta: float) -> void:
 			atmosphere_manager if atmosphere_initialized else null,
 			visible_body_ids
 		)
-	_apply_m3_network_input(delta)
 	_update_construction_render_transform()
 
 
