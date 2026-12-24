@@ -93,7 +93,10 @@ func setup(authority_owner_id: String, authority_epoch: int, server_tick: int = 
 	var multiplayer_items_setup: Dictionary = _canonical_multiplayer_items.setup(_authority_owner_id, _authority_epoch, {
 		"playable_sandbox": _playable_sandbox,
 		"grip_fixtures": config.get("grip_fixtures", false),
-		"station_fixtures": OS.has_environment("DWS_SPATIAL_PORT") and config.get("product_seam_enabled", false),
+		# A publishes full graph snapshots too, but only B connects to the
+		# spatial worker. Mirror the initial rows without spawning bodies on A.
+		"station_fixtures": config.get("product_seam_enabled", false) and (
+			OS.has_environment("DWS_SPATIAL_PORT") or OS.get_environment("DWS_M3_PAIR_ROLE") == "A"),
 	})
 	if not bool(multiplayer_items_setup.get("success", false)):
 		return multiplayer_items_setup
