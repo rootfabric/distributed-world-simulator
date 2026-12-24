@@ -1,0 +1,61 @@
+{
+  "head": "8362d3ea91e22dc634ff1031cd4976ced6024304",
+  "samples": {
+    "earth": [
+      {
+        "temperature_c": 13.672685062183378,
+        "weather": "clear",
+        "snow_mask": 0.0,
+        "seconds": 182.14333333333335
+      },
+      {
+        "temperature_c": 13.672689541420734,
+        "weather": "clear",
+        "snow_mask": 0.0,
+        "seconds": 182.16733333333335
+      }
+    ],
+    "day": [
+      {
+        "temperature_c": 66.01141652837313,
+        "weather": "none",
+        "snow_mask": 0.0,
+        "seconds": 183.73733333333334
+      },
+      {
+        "temperature_c": 66.01140977234346,
+        "weather": "none",
+        "snow_mask": 0.0,
+        "seconds": 183.76433333333335
+      }
+    ],
+    "night": [
+      {
+        "temperature_c": -170.0,
+        "weather": "none",
+        "snow_mask": 0.0,
+        "seconds": 185.33733333333333
+      },
+      {
+        "temperature_c": -170.0,
+        "weather": "none",
+        "snow_mask": 0.0,
+        "seconds": 185.36733333333333
+      }
+    ],
+    "return": [
+      {
+        "temperature_c": 13.673617697596033,
+        "weather": "clear",
+        "snow_mask": 0.0,
+        "seconds": 186.93333333333334
+      },
+      {
+        "temperature_c": 13.673620422829822,
+        "weather": "clear",
+        "snow_mask": 0.0,
+        "seconds": 186.94633333333334
+      }
+    ]
+  }
+}

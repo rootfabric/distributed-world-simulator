@@ -36,6 +36,8 @@ var _last_swing := {}
 var _swing_at := 0
 const MoonView = preload("res://scripts/world/moon_range/view.gd")
 var _moon_view: MoonView
+var _environment_tick := -1
+var _environment_at_ms := 0
 var _camera_moon := false
 var _cruising := false
 var _cruise_speed := 0.
@@ -577,6 +579,13 @@ func _process(delta: float) -> void:
 		_cross_space()
 	super._process(delta)
 	if _range != null:
+		# Idle compact clock updates need not emit replica_updated. Advance both
+		# views from the last M3 timestamp even while all players stand still.
+		if _environment_tick >= 0:
+			var elapsed := (Time.get_ticks_msec() - _environment_at_ms) * 0.001
+			earth_world.environment_seconds = _environment_tick / 60.0 + elapsed
+			if _moon_view != null:
+				_moon_view.environment_seconds = earth_world.environment_seconds
 		_range.project(earth_world)
 		_project_body(delta)
 		# Sample the interval against the previous rendered view, never the
@@ -1054,6 +1063,11 @@ func _dig_status(_args: Array[String]) -> Dictionary:
 		"tiles":soil.field.cuts.size(), "last":soil.last, "feedback":_dig_feedback,
 		"ground":soil.height(pos.x,pos.y,_mvp_local_vertical_offset_m), "local_y":_mvp_local_vertical_offset_m, "peers":peers,
 		"pitch":_body_pose.pitch}
+	var climate := _camera_climate()
+	if not climate.is_empty():
+		report["environment"] = {"temperature_c":climate.temperature_c,
+			"weather":climate.weather, "snow_mask":climate.snow_mask,
+			"seconds":earth_world.environment_seconds}
 	if _on_moon():
 		report["body"] = "moon"
 		report["pages"] = ceili(float(soil.revision)/32.)
@@ -1491,6 +1505,9 @@ func _command_char2_remote_visual(_arguments: Array[String]) -> Dictionary:
 
 func _on_m3_replica_updated(snapshot: Dictionary) -> void:
 	super._on_m3_replica_updated(snapshot)
+	if _mvp_free_camera and int(snapshot.get("server_tick", -1)) > _environment_tick:
+		_environment_tick = int(snapshot.server_tick)
+		_environment_at_ms = Time.get_ticks_msec()
 	if (
 		char1_avatar_presentation == null
 		or m3_multiplayer_client_runtime == null
@@ -1880,6 +1897,12 @@ func _observer_distance(camera: Camera3D) -> float:
 	return points[0].distance_to(points[2])
 
 
+func _camera_climate() -> Dictionary:
+	if _seeing_moon():
+		return _moon_view.conditions if _moon_view != null else {}
+	return earth_world.conditions
+
+
 func _refresh_range_hud() -> void:
 	var client = m3_multiplayer_client_runtime
 	if client == null:
@@ -1942,6 +1965,7 @@ func _refresh_range_hud() -> void:
 	_range_hud.magnification = _zoom
 	_range_hud.lunar = _seeing_moon()
 	_range_hud.player_moon = _on_moon()
+	_range_hud.show_climate(_camera_climate())
 	_range_hud.operator = _is_operator()
 	if _mvp_spectator_enabled and not _camera_moon and absf(_flight.clearance_m) < 512.:
 		client.observe_surface(_flight.position)

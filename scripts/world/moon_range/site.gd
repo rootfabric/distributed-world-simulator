@@ -10,7 +10,7 @@ const G := 1.62
 const SEPARATION := 384400000.
 const EARTH_SITE_RADIUS := 6371969.
 const MOON_RADIUS := Chart.MOON_RADIUS
-const SUN := Vector3(-.55,.64,.47)
+const SUN := Chart.SUN
 const TURN := Basis(Vector3.RIGHT,Vector3.DOWN,Vector3.FORWARD)
 
 

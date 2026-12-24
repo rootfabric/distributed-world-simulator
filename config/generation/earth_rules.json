@@ -47,9 +47,8 @@
       "stage": 300,
       "lod_max": 2,
       "parameters": {
-        "equator_temperature_c": 31.0,
-        "pole_temperature_c": -31.0,
-        "latitude_exponent": 1.25,
+        "mean_c_by_15_deg": [29, 27, 22, 13, 2, -14, -31],
+        "daily_amplitude_c": 7.0,
         "lapse_rate_c_per_m": 0.0062
       }
     },
@@ -63,7 +62,7 @@
         "snow_start_m": 2500.0,
         "snow_full_m": 4700.0,
         "tundra_polar_threshold": 0.48,
-        "tundra_temperature_c": -5.0,
+        "tundra_temperature_c": 0.0,
         "alpine_elevation_m": 3300.0,
         "alpine_mountain_threshold": 0.74,
         "desert_aridity_threshold": 0.66,

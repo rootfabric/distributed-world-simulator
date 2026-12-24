@@ -4,6 +4,7 @@ render_mode cull_disabled, specular_disabled, ambient_light_disabled;
 #include "res://scripts/research/earth_flight/terrain.gdshaderinc"
 
 uniform float growth;
+uniform mat3 tangent_to_world;
 uniform vec2 travel;
 uniform float span;
 uniform int kind;
@@ -18,16 +19,26 @@ void vertex() {
 	float h = elevation(offset,n,.2);
 	float fade = 1.-smoothstep(kind==0?.13:.32,.49,length(vec3(p,eye))/span);
 	float forest = 1.-smoothstep(1730.,2180.,h+INSTANCE_CUSTOM.z*195.);
-	if (kind!=2) fade *= forest*smoothstep(3.,9.,h)*growth;
+	if (kind!=2) {
+		float density = pad_radii.y > 0. ? smoothstep(INSTANCE_CUSTOM.z,INSTANCE_CUSTOM.z+.04,growth) : growth;
+		fade *= forest*smoothstep(3.,9.,h)*density;
+	}
 	if (kind==1) fade *= INSTANCE_CUSTOM.w;
 	if (kind==2) fade *= smoothstep(.15,1.2,h);
+	// Keep the graded test range and its excavations clear of scatter.
+	if (pad_radii.y > 0.) fade *= smoothstep(pad_radii.y,pad_radii.y+40.,length(pad_delta+offset));
 	vec3 v = (MODEL_MATRIX*vec4(VERTEX,0.)).xyz;
 	if (kind==0) v.x += .12*max(0.,v.y)*sin(TIME*1.7+p.x*.8+p.y*.34);
 	if (kind==2) v *= .8+.4*fract(sin(dot(VERTEX,vec3(41.,32.,13.)))*77.);
 	local = VERTEX;
 	distance_m = length(p);
 	vec3 relative = vec3(p.x,h-base-eye,p.y)+v*fade;
-	POSITION = PROJECTION_MATRIX*VIEW_MATRIX*vec4(relative,1.);
+	if (pad_radii.y > 0.) {
+		// MVP parents this layer to a rotating camera-relative frame.
+		POSITION = PROJECTION_MATRIX * VIEW_MATRIX * vec4(MODEL_MATRIX[3].xyz + tangent_to_world*vec3(p.x,h-base-eye,p.y) + v*fade,1.);
+	} else {
+		POSITION = PROJECTION_MATRIX*VIEW_MATRIX*vec4(relative,1.);
+	}
 	float day = smoothstep(-.13,.14,sunward.y);
 	vec3 albedo = vec3(.52,.48,.425);
 	if (kind==0) albedo = mix(vec3(.155,.245,.064),vec3(.445,.475,.229),smoothstep(-.02,.18,v.y));

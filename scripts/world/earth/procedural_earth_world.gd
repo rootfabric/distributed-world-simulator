@@ -47,7 +47,9 @@ const GravityMathScript = preload(
 
 var body_config: Dictionary = {}
 var lod_config: Dictionary = {}
+const Climate = preload("res://scripts/world/planetary/surface_climate.gd")
 var pipeline
+var environment_seconds := 0.0
 var assets
 var placement_system
 var logger
@@ -297,6 +299,8 @@ func update_for_view(
 ) -> void:
 	if not initialized:
 		return
+	environment_seconds += delta
+	earth_light.rotation.y = deg_to_rad(-132.0) - TAU * fposmod(environment_seconds, Climate.EARTH_DAY_S) / Climate.EARTH_DAY_S
 	set_render_origin(new_render_origin_world)
 	rebuild_cooldown_sec = maxf(0.0, rebuild_cooldown_sec - delta)
 	var altitude: float = get_altitude(view_world_position)
@@ -1043,7 +1047,13 @@ func get_biome_name_at(direction: Vector3) -> String:
 
 
 func get_surface_state(direction: Vector3, lod_level: int = 0) -> Dictionary:
-	return pipeline.sample(direction.normalized(), lod_level) if pipeline != null else {}
+	if pipeline == null:
+		return {}
+	var state: Dictionary = pipeline.sample(direction.normalized(), lod_level)
+	if state.has("mean_temperature_c"):
+		var sun := earth_light.basis.z
+		Climate.weather(state, sun, environment_seconds)
+	return state
 
 
 func find_biome_direction(biome_name: String) -> Vector3:

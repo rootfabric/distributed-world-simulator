@@ -1,6 +1,8 @@
 extends RefCounted
 ## The chart origin is the hill apron. All edits are body-fixed Cartesian
 ## metres. Only player rows and console destinations use geographical angles.
+const Climate = preload("res://scripts/world/planetary/surface_climate.gd")
+const SUN := Vector3(-.55,.64,.47)
 const SITE := Basis(Vector3.FORWARD,Vector3.RIGHT,Vector3.DOWN)
 const MOON_RADIUS := 1737400.
 const X := 24000000.
@@ -27,6 +29,14 @@ func _init() -> void:
 	image = data
 	datum = MOON_RADIUS + get_surface_height(SITE.y)
 	center = Vector3.DOWN * datum
+
+
+static func sunlight(seconds: float) -> Vector3:
+	return Climate.sunlight(SITE * SUN, seconds, Climate.MOON_DAY_S)
+
+
+func get_surface_state(direction: Vector3, seconds := 0.0) -> Dictionary:
+	return Climate.moon(direction, sunlight(seconds))
 
 
 func _sample(uv: Vector2, fine: bool) -> float:

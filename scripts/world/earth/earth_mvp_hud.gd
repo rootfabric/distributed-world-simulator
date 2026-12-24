@@ -8,6 +8,8 @@ const SAND := Color("ffda93")
 var _location: Label
 var _peer: Label
 var _surface: Label
+
+var _climate: Label
 var _actions: Label
 var _reticle: Control
 var cruising := false
@@ -46,6 +48,7 @@ func _ready() -> void:
 	stack.add_theme_constant_override("separation", 1)
 	panel.add_child(stack)
 	_location = _line(stack, 22)
+	_climate = _line(stack, 18)
 	_peer = _line(stack, 19)
 	_peer.add_theme_color_override("font_color", Color("e5f0f5"))
 	_surface = _line(stack, 16)
@@ -104,6 +107,17 @@ func _line(parent: Control, font_size: int) -> Label:
 	label.add_theme_font_size_override("font_size", font_size)
 	parent.add_child(label)
 	return label
+
+
+func show_climate(state: Dictionary) -> void:
+	_climate.visible = not state.is_empty()
+	if state.is_empty():
+		return
+	var sky := "День" if state.sun_elevation_sine > 0.0 else "Ночь"
+	var description: String = {"clear":"ясно", "cloudy":"облачно", "rain":"дождь",
+		"snow":"снег", "none":"лунный грунт"}[state.weather]
+	_climate.text = "%s   ·   %+.1f °C   ·   %s" % [sky, state.temperature_c, description]
+	_climate.add_theme_color_override("font_color", Color("abe0ff") if state.temperature_c <= 0.0 else SAND)
 
 
 func _metres(value: float) -> String:

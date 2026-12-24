@@ -10,6 +10,8 @@ var origin: Vector3
 var mesh := preload("res://scripts/world/earth/earth_dig_view.gd").new()
 var stream := preload("stream.gd").new()
 var soil
+var environment_seconds := 0.0
+var conditions := {}
 var previous_up := Vector3.ZERO
 var previous_east := Vector3.ZERO
 var travel := Vector2.ZERO
@@ -107,7 +109,8 @@ func render(camera: Camera3D, dt: float) -> float:
 	var frame := Basis(east,up,east.cross(up))
 	var base := surface.get_surface_height(up)
 	var height := radial.length() - Surface.MOON_RADIUS - base
-	var sun := SITE * preload("site.gd").SUN.normalized()
+	var sun := Surface.Chart.sunlight(environment_seconds)
+	conditions = soil.map.get_surface_state(up, environment_seconds)
 	surface.transform = Transform3D(SITE.transposed()*frame,eye)
 	var nearby := eye.length() < 3000.
 	for i in range(1,surface.materials.size()):

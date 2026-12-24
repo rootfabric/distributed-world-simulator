@@ -10,6 +10,7 @@ uniform sampler2D meadow : source_color, filter_linear_mipmap_anisotropic, repea
 uniform sampler2D fields_tex : source_color, filter_linear_mipmap, repeat_enable;
 uniform sampler2D gravel : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform vec2 phase;
+uniform float climate_snow = 0.;
 uniform sampler2D dig_mask : filter_nearest, repeat_disable;
 uniform bool dig_active = false;
 uniform bool dig_tile = false;
@@ -209,6 +210,8 @@ void fragment() {
 		float snow = smoothstep(-375.,110.,bed-line-1950.*(1.-slope));
 		crag = max(crag,smoothstep(1760.,2480.,bed+160.*mottling+70.*broad));
 		snow = max(snow,smoothstep(.89,.98,temp)*smoothstep(.42,.8,satellite.b));
+		// The observer sample is local. Fade into the distant satellite map.
+		snow = max(snow,climate_snow*smoothstep(0.,3.,bed)*smoothstep(.4,.8,slope)*(1.-smoothstep(500.,2500.,d)));
 		vec3 turf = texture(meadow,p/8.).rgb;
 		vec3 hillside = texture(fields_tex,p/128.).rgb;
 		vec3 soil = texture(gravel,p/16.).rgb;
