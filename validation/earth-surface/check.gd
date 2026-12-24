@@ -27,7 +27,7 @@ func _local_roughness(chart, xy: Vector2) -> float:
 	return sqrt(energy / count)
 
 
-func _check_forest(soil: Soil) -> void:
+func _check_forest(soil: Soil, folder: String) -> void:
 	const Logging = preload("res://scripts/world/earth/earth_logging.gd")
 	const View = preload("res://scripts/world/earth/earth_logging_view.gd")
 	var server := Logging.new()
@@ -59,6 +59,34 @@ func _check_forest(soil: Soil) -> void:
 	assert(contacts.has(point))
 	view.receive(grove,server.tree_packet(cell))
 	assert(grove.removed_trees.has(point))
+	assert(server.open(folder))
+	var id := server._add(Transform3D(Basis.IDENTITY,point),1.,30.,"oak")
+	server._fall(cell,tree.pose,server.timber[cell],Vector3.RIGHT)
+	var relative := soil.map.inverse(server.falling[cell].position)
+	server.save()
+	var restarted := Logging.new()
+	root.add_child(restarted)
+	assert(restarted.open(folder))
+	assert(restarted.logs[id].at.origin.distance_to(initial) < .001)
+	assert(restarted.builder._map.inverse(restarted.falling[cell].position).distance_to(relative) < .001)
+	restarted.free()
+	# Files written before the introduction of profiles used base elevation.
+	var base := Logging.Grove.Map.new()
+	base.relief = Relief.new("base 0")
+	var file := FileAccess.open(server.filename,FileAccess.READ)
+	var legacy: Dictionary = file.get_var(false)
+	file.close()
+	legacy.erase("surface")
+	legacy.trees.clear()
+	var coord := soil.map.inverse(point)
+	legacy.logs[id].at.origin = base.point(coord.x,0.,coord.z)
+	file = FileAccess.open(server.filename,FileAccess.WRITE)
+	file.store_var(legacy,false)
+	file.close()
+	var migrated := Logging.new()
+	assert(migrated.open(folder))
+	assert(migrated.logs[id].at.origin.distance_to(initial) < .001)
+	migrated.free()
 	print("FOREST SURFACE PASS ", cell, " shift ", point.distance_to(initial))
 	server.free()
 	view.free()
@@ -70,7 +98,7 @@ func _check() -> void:
 	var soil := Soil.new()
 	var folder := ProjectSettings.globalize_path("res://artifacts/relief-test-%s" % Time.get_ticks_usec())
 	assert(soil.open(folder))
-	_check_forest(soil)
+	_check_forest(soil,folder + "-timber")
 	for bad in ["base 1","rock 09","rock -1","drain 2147483648","../ 3","drain +8","drain 8 foo"]:
 		assert(not Relief.valid(bad))
 	var chart = soil.map
