@@ -114,24 +114,33 @@ class RangeEarth(Earth):
 
 
 class Session:
-    def __init__(self, exe, test=False):
+    def __init__(self, exe, test=False, regional=False):
+        self.regional = regional
+        if regional:
+            self.admission = secrets.token_hex(32)
+            self.bridge_port = free_port(socket.SOCK_STREAM)
+            self.outside_port = free_port(socket.SOCK_DGRAM)
         self.exe, self.test = exe, test
         self.head = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
         self.slot = "earth-pair-" + secrets.token_hex(5)
         self.folder = ROOT / "artifacts" / self.slot
         self.folder.mkdir(parents=True)
         self.udp = free_port(socket.SOCK_DGRAM)
+        while regional and self.udp == self.outside_port:
+            self.udp = free_port(socket.SOCK_DGRAM)
         self.token = secrets.token_hex(24)
         self.probe_key = secrets.token_hex(32)
         self.ports = {}
         self.processes = {}
+        self.workers = {}
         self.shader_cache = ROOT / "artifacts" / "earth-shader-cache"
         self.client_data = {}
         self.earth = RangeEarth(exe, self.folder / "spatial")
         print(self.folder, flush=True)
 
     def start(self, role, *, data_name=None):
-        server = role == "server"
+        server = role in ("server", "server-A")
+        outside = role == "server-A"
         data = self.folder / (data_name or role)
         data.mkdir()
         env = {k:v for k,v in os.environ.items() if not k.startswith(("DWS_NET_", "DWS_SPATIAL_"))}
@@ -143,19 +152,32 @@ class Session:
                    USERPROFILE=str(data), HOME=str(data))
         # The key is private to this session's server and the local operator.
         env.pop("DWS_EARTH_PROBE_KEY", None)
-        if role in ("server", "a"):
+        for k in list(env):
+            if k.startswith(("DWS_M3_PAIR_", "DWS_BUILDING_")):
+                del env[k]
+        if self.regional:
+            if server:
+                env.update(self.physics_env["A" if outside else "B"])
+                env.update(DWS_M3_PAIR_ROLE="A" if outside else "B",
+                           DWS_M3_PAIR_PORT=str(self.bridge_port), DWS_M3_PAIR_KEY=self.admission)
+            else:
+                env["DWS_M3_PAIR_CLIENT"] = str(self.outside_port)
+        if server or role == "a":
             env["DWS_EARTH_PROBE_KEY"] = self.probe_key
         engine = [self.exe, "--path", str(ROOT), "--max-fps", "60", "--disable-vsync"]
         args = ["--network-debug", "--network-debug-stay-open", "--network-mvp", "--world=earth",
-                "--server-address=127.0.0.1", f"--server-port={self.udp}", f"--instance-id={self.slot}",
-                f"--node-id={self.slot}-{role}", "--network-build-id=earth-mvp-r1",
+                "--server-address=127.0.0.1", f"--server-port={self.outside_port if outside else self.udp}", f"--instance-id={self.slot}",
+                f"--node-id={self.slot}-{role.lower()}", "--network-build-id=earth-mvp-r1",
                 "--network-git-commit=" + self.head]
         if server:
-            env.update(self.earth.start())
+            if not outside:
+                env.update(self.earth.start())
+                if not self.regional:
+                    env.update(self.building_env)
             root = self.folder / "excavation" if self.test else ROOT / "artifacts/earth-voxel-world-v1"
             env["DWS_EARTH_VOXEL_ROOT"] = str(getattr(self, "ground_root", root))
             engine.append("--headless")
-            world = getattr(self, "world_root", data / "world")
+            world = data / "world" if outside else getattr(self, "world_root", data / "world")
             args += ["--role=dedicated-server", "--product-seam", f"--persistence-root={world}"]
         else:
             if os.name == "nt":
@@ -180,11 +202,14 @@ class Session:
             proc = subprocess.Popen(engine + ["--"] + args, cwd=ROOT, env=env, stdout=log,
                                     stderr=subprocess.STDOUT, startupinfo=startup)
         self.processes[role] = proc
-        if server:
+        if server and not outside:
             self.earth.bind(proc)
         print(role, proc.pid, flush=True)
 
     def check(self):
+        for name, proc in self.workers.items():
+            if proc.poll() is not None:
+                raise RuntimeError(f"Physics exited, see {self.folder / name / 'runtime.log'}")
         if self.earth.error:
             raise RuntimeError(self.earth.error)
         for role, proc in self.processes.items():
@@ -205,10 +230,39 @@ class Session:
             time.sleep(.12)
         raise TimeoutError((label, last))
 
+    def start_worker(self, name):
+        data = self.folder / name
+        data.mkdir()
+        ready = data / "port"
+        key = secrets.token_hex(32)
+        env = dict(os.environ, BREAKPOINT_RUNTIME_DISABLED="1", DWS_BUILDING_KEY=key,
+                   DWS_BUILDING_READY=str(ready), DWS_WORKER_REGION=name[-1] if self.regional else "", APPDATA=str(data), LOCALAPPDATA=str(data),
+                   USERPROFILE=str(data), HOME=str(data))
+        env.pop("DWS_EARTH_PROBE_KEY", None)
+        args = [self.exe, "--path", str(ROOT), "--headless", "--max-fps", "60",
+                "--audio-driver", "Dummy", "--script", "res://scripts/world/earth/earth_building_worker.gd"]
+        with (data/"runtime.log").open("wb") as log:
+            self.workers[name] = subprocess.Popen(args, cwd=ROOT, env=env, stdin=subprocess.DEVNULL,
+                                             stdout=log, stderr=subprocess.STDOUT,
+                                             creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        self.wait(lambda: ready.exists() and ready.stat().st_size, name+" ready", 120)
+        return dict(DWS_BUILDING_KEY=key, DWS_BUILDING_PID=str(self.workers[name].pid),
+                    DWS_BUILDING_PORT=ready.read_text().strip())
+
     def boot(self):
+        if self.regional:
+            self.physics_env = {r: self.start_worker("physics-"+r) for r in "BA"}
+            self.buildings = self.workers["physics-B"]
+        else:
+            self.building_env = self.start_worker("buildings-B")
+            self.buildings = self.workers["buildings-B"]
         self.start("server")
         log = self.folder / "server/runtime.log"
         self.wait(lambda: self.ready(log), "M3 ready", 120)
+        if self.regional:
+            self.start("server-A")
+            self.wait(lambda: self.ready(self.folder / "server-A/runtime.log") and
+                      "[regions] linked B" in log.read_text(errors="replace"), "M3 A+B ready", 120)
 
     @staticmethod
     def ready(log):
@@ -223,6 +277,10 @@ class Session:
             if proc.poll() is None:
                 proc.terminate()
             proc.wait(timeout=10)
+        for worker in self.workers.values():
+            if worker.poll() is None:
+                worker.terminate()
+            worker.wait(timeout=10)
         if self.earth.thread.ident is not None:
             self.earth.close()
         for data in self.client_data.values():
@@ -234,6 +292,9 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--godot", default=GODOT)
     parser.add_argument("--test", action="store_true")
+    parser.add_argument("--regional", action="store_true", help="Separate M3 processes for the range and exterior")
+    parser.add_argument("--test-regional-items", action="store_true", help="Drop and throw 192 blocks across the regional seam")
+    parser.add_argument("--test-regional", action="store_true", help="Suspend the neighbouring M3 during gameplay")
     vehicles = parser.add_mutually_exclusive_group()
     vehicles.add_argument("--on-foot", action="store_true", help="start Earth without vehicles")
     vehicles.add_argument("--duel", action="store_true", help="two buggies (default)")
@@ -256,6 +317,7 @@ def main():
     trials.add_argument("--test-reset", action="store_true")
     trials.add_argument("--test-probe", action="store_true")
     trials.add_argument("--test-border", action="store_true")
+    trials.add_argument("--test-isolation", action="store_true")
     trials.add_argument("--test-towers", action="store_true")
     args = parser.parse_args()
     # World probes set their own player spawn, which takes lower priority than duel spawn.
@@ -274,12 +336,16 @@ def main():
     args.test = args.test or args.test_duel or args.test_station
     os.environ["DWS_KART_DELAY"] = str(max(0, min(240, args.kart_delay_ms)))
     os.environ["DWS_KART_DROP"] = str(max(0, args.kart_drop))
-    args.test = args.test or args.test_kart
+    args.test = args.test or args.test_kart or args.test_isolation
     args.test = args.test or args.test_moon or args.test_border or args.test_towers or args.test_hill or args.test_houses or args.test_dig or args.test_support or args.test_fabric or args.test_probe or args.test_reset or args.test_teleport or bool(args.station)
     os.environ.pop("DWS_EARTH_TEST_START", None)
     preflight(args.godot)
     os.environ["DWS_EARTH_MVP"] = "1"  # inherited by both simulation processes
-    game = Session(args.godot, args.test)
+    if args.test_regional_items:
+        args.test = args.regional = True
+    if args.test_regional:
+        args.test = args.regional = args.test_isolation = True
+    game = Session(args.godot, args.test, args.regional)
     try:
         game.moon = args.test_moon
         game.border = args.test_border
@@ -290,6 +356,8 @@ def main():
             os.environ.pop("DWS_KART_START", None)
         game.kart = args.test_kart
         game.towers = args.test_towers
+        game.item_trial = args.test_regional_items
+        game.isolation = args.test_isolation
         game.hill = args.test_hill
         game.station = args.station
         if game.station:
@@ -316,6 +384,8 @@ def main():
                 log = game.folder / client / "runtime.log"
                 game.wait(lambda: game.ready(log), client+" ready", 150)
             while any(game.processes[r].poll() is None for r in "ab"):
+                if game.regional and game.processes["server-A"].poll() is not None:
+                    raise RuntimeError("Exterior M3 stopped")
                 if game.earth.error or game.processes["server"].poll() is not None:
                     raise RuntimeError(game.earth.error or "Server stopped")
                 time.sleep(.5)

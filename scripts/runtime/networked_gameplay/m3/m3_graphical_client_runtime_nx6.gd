@@ -120,6 +120,8 @@ var _committed_view_updates := 0
 var _committed_view_rejections := 0
 var _prediction_reconciler
 var _prediction_lead_limit_ticks := 0
+# Optional observer installed by the regional composition only.
+var _movement_monitor = null
 var _prediction_input_accumulator: float = 0.0
 var _prediction_last_network_intent: Dictionary = {}
 var _prediction_frames: int = 0
@@ -779,6 +781,8 @@ func _queue_input_batch(
 		"client_sent_at_ms": Time.get_ticks_msec(),
 		"intent": canonical_intent,
 	}
+	if _movement_monitor!=null:
+		_movement_monitor.queued(input_sequence,entry.client_sent_at_ms)
 	_input_history = PlayerInputBatch.append_to_history(_input_history, entry)
 	if _pending_input_batch_dirty:
 		_input_batches_coalesced += 1
@@ -898,6 +902,8 @@ func advance_local_prediction(intent: Dictionary, frame_delta_seconds: float) ->
 	if _prediction_lead_limit_ticks > 0:
 		report["prediction_capped"] = (advanced.details.tick_count == 0
 			and report.prediction_tick - report.last_authoritative_tick >= _prediction_lead_limit_ticks)
+		if _movement_monitor!=null:
+			_movement_monitor.prediction(report.prediction_capped,canonical)
 	prediction_updated.emit(
 		predicted_state.duplicate(true),
 		presentation_state.duplicate(true),
@@ -959,6 +965,8 @@ func _reconcile_prediction_from_snapshot(snapshot: Dictionary) -> void:
 		_prediction_reconcile_failures += 1
 		return
 	var details: Dictionary = Dictionary(reconciled.get("details", {}))
+	if _movement_monitor!=null:
+		_movement_monitor.reconcile(int(local_player.get("last_input_sequence",0)),details,Time.get_ticks_msec())
 	if SmoothTrace.enabled():
 		SmoothTrace.emit("reconcile", {"duration_ms": float(Time.get_ticks_usec() - smooth_started) / 1000.0,
 			"error_m": details.get("prediction_error_m", 0.0),

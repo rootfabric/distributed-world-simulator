@@ -18,6 +18,17 @@ var operator := false
 var _meter := preload("earth_frame_meter.gd").new()
 var _meter_panel: Control
 var _rates := []
+var _links := []
+var _gaps: Label
+var _ack: Label
+var _queue: Label
+var _prediction: Label
+var _camera_step: Label
+var walk := preload("earth_frame_meter.gd").Walk.new()
+var _diagnosis: Label
+var _next_log := 0
+var _load_counts: Label
+var cube_view: MultiMeshInstance3D
 var _physics: Label
 var _pieces: Label
 var _teleport_notice := ""
@@ -159,19 +170,36 @@ func _setup_meter() -> void:
 	_panel(corner).add_child(stack)
 	var grid := GridContainer.new()
 	grid.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	grid.columns = 3
+	grid.columns = 4
 	grid.add_theme_constant_override("h_separation",16)
 	grid.add_theme_constant_override("v_separation",0)
 	stack.add_child(grid)
-	for title in ["Клиент","Сервер M3"]:
-		_line(grid,19).text = title
-		var fps := _line(grid,20)
-		fps.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		fps.custom_minimum_size.x = 79
-		var peak := _line(grid,18)
-		peak.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		peak.custom_minimum_size.x = 105
-		_rates.append([fps,peak])
+	var paired := OS.has_environment("DWS_M3_PAIR_CLIENT")
+	for title in ["Узел","FPS","Шаг/с","Пик, мс"]:
+		var heading := _line(grid,17)
+		heading.text = title
+		if title!="Узел":
+			heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	for i in (5 if paired else 3):
+		var row := []
+		for col in 4:
+			var label := _line(grid,19)
+			if col>0:
+				label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+			label.custom_minimum_size.x = [140,45,58,73][col]
+			row.append(label)
+		_rates.append(row)
+	if paired:
+		_diagnosis = _line(stack,18)
+		for i in 2:
+			_links.append(_line(stack,17))
+		_gaps = _line(stack,17)
+		_ack = _line(stack,17)
+		_queue = _line(stack,17)
+		_prediction = _line(stack,17)
+		_camera_step = _line(stack,17)
+	_load_counts = _line(stack,18)
+	_load_counts.visible = false
 	_physics = _line(stack,18)
 	_pieces = _line(stack,18)
 	_physics.add_theme_color_override("font_color",Color("e5f0f5"))
@@ -179,31 +207,143 @@ func _setup_meter() -> void:
 	_draw_meter({})
 
 
-func _rate(index: int, data: Dictionary) -> void:
-	var fps: Label = _rates[index][0]
-	var peak: Label = _rates[index][1]
-	var rate := int(data.get("fps",-1))
-	var ms := int(data.get("peak_ms",-1))
-	fps.text = "%d FPS" % rate if rate>=0 else "— FPS"
-	peak.text = "пик %d мс" % ms if ms>=0 else "пик — мс"
-	fps.add_theme_color_override("font_color",MINT if rate>=50 else SAND)
-	peak.add_theme_color_override("font_color",Color("ff9379") if ms>=50 else Color("c2d2dd"))
+func _rate(index: int,title: String,data: Dictionary,show_row := true) -> void:
+	var row: Array = _rates[index]
+	for label in row:
+		label.visible = show_row
+	row[0].text = title
+	row[0].add_theme_color_override("font_color",MINT if index==1 else Color("e5f0f5"))
+	for i in 3:
+		var value := int(data.get(["fps","steps_hz","peak_ms"][i],-1))
+		row[i+1].text = str(value) if value>=0 else "—"
+		var low := value>=50 if i==2 else value<45
+		var normal := Color("c2d2dd") if i==2 or value<0 else MINT
+		row[i+1].add_theme_color_override("font_color",Color("ff9379") if low and value>=0 else normal)
+
+
+func _ms(value: int) -> String:
+	return str(value) if value>=0 else "—"
+
+
+func _draw_movement(motion: Dictionary,streams: Dictionary,here: String,other: String) -> void:
+	var queue: Dictionary = motion.get("queue",{})
+	var gap := int(streams.get(here,{}).get("gap_ms",-1))
+	var remote := int(streams.get(other,{}).get("gap_ms",-1))
+	_gaps.text = "Макс. интервал за 5 с   %s %s  ·  %s %s мс" % [here,_ms(gap),other,_ms(remote)]
+	var ack := int(motion.get("ack_ms",-1))
+	var wait_ms := int(motion.get("waiting_ms",0))
+	var peak := int(motion.get("ack_peak_ms",0))
+	_ack.text = "Ввод %s   подтверждение %s мс" % [here,_ms(ack)]
+	if wait_ms>maxi(peak,133):
+		_ack.text += "  ·  ждём %d мс" % wait_ms
+	elif peak>0:
+		_ack.text += "  ·  пик %d" % peak
+	_queue.text = "Очередь ввода   —" if queue.is_empty() else "Очередь ввода   %d/%d   ·   отказов %d" % [
+		queue.pending,queue.capacity,queue.full]
+	_prediction.text = "Пауз  %d  ·  ошибка прогноза за 5 с  %.1f см" % [
+		motion.get("stops",0),motion.get("correction_cm",0.)]
+	var deviation := float(walk.read(Time.get_ticks_msec()).step_error_cm)
+	_camera_step.text = "Камера · отклонение шага за 5 с   " + ("%.1f см" % deviation if deviation>=0 else "—")
+	var normal := Color("c2d2dd")
+	_gaps.add_theme_color_override("font_color",SAND if gap>133 else normal)
+	_ack.add_theme_color_override("font_color",SAND if maxi(wait_ms,ack)>133 else normal)
+	_queue.add_theme_color_override("font_color",SAND if queue.get("pending",0)>=16 else normal)
+	_prediction.add_theme_color_override("font_color",SAND if motion.get("capped",false) else normal)
+
+
+func _paired(server: Dictionary) -> void:
+	var here: String = server.get("region","B")
+	var other := "A" if here=="B" else "B"
+	var regions := {"A":server.get("outside",{}),"B":server}
+	var streams: Dictionary = server.get("links",{})
+	var motion: Dictionary = server.get("movement",{})
+	_draw_movement(motion,streams,here,other)
+	var warning := ""
+	if not regions[here].has("steps_hz"):
+		warning = "Нет замера M3 "+here
+	elif regions[here].steps_hz<45:
+		warning = "Замедлено движение на M3 "+here
+	elif motion.get("capped",false):
+		warning = "Пауза прогноза · ждём M3 "+here
+	elif motion.get("queue",{}).get("pending",0)>=16:
+		warning = "Растёт очередь ввода M3 "+here
+	elif _meter.sample.get("fps",60)<45:
+		warning = "Низкий FPS клиента"
+	elif streams.get(here,{}).get("age_ms",-1)<0:
+		warning = "Ожидание мира "+here
+	elif streams.get(here,{}).get("age_ms",-1)>250:
+		warning = "Давно нет обновлений от "+here
+	elif regions[other].get("steps_hz",60)<45:
+		warning = "Замедлен соседний M3 "+other
+	for i in 2:
+		var role: String = [here,other][i]
+		var data: Dictionary = regions[role]
+		_rate(i+1,("Ваш M3 " if i==0 else "Сосед M3 ")+role,data)
+		var link: Dictionary = streams.get(role,{})
+		var age := int(link.get("age_ms",-1))
+		var rtt := int(link.get("rtt_ms",-1))
+		_links[i].text = "Мир %s   %d/с   ·   %s мс назад   ·   RTT %s мс" % [
+			role,link.get("hz",0),str(age) if age>=0 else "—",str(rtt) if rtt>=0 else "—"]
+		_links[i].add_theme_color_override("font_color",SAND if age>250 else Color("c2d2dd"))
+		var solver: Dictionary = data.get("items",{}).get("solver",{})
+		_rate(i+3,"Физика "+role,solver)
+		if warning.is_empty() and solver.get("steps_hz",0)<45:
+			warning = ("Нет замера физики " if solver.is_empty() else "Замедлена физика ")+role
+	_diagnosis.text = warning if not warning.is_empty() else "Движение M3 "+here+" в норме"
+	_diagnosis.add_theme_color_override("font_color",MINT if warning.is_empty() else SAND)
+
+
+func _client_sample() -> Dictionary:
+	var sample: Dictionary = _meter.sample.duplicate()
+	sample["camera"] = walk.read(Time.get_ticks_msec())
+	sample["cube_instances"] = cube_view.multimesh.visible_instance_count if is_instance_valid(cube_view) else 0
+	return sample
 
 
 func _draw_meter(server: Dictionary) -> void:
-	_rate(0,_meter.sample)
-	_rate(1,server)
-	if server.is_empty():
-		_physics.text = "Нет данных сервера"
+	_rate(0,"Клиент",_meter.sample)
+	if _links.is_empty():
+		_rate(1,"Общий M3",server)
+		_rate(2,"Здания B",{"fps":server.get("building_fps",-1),"peak_ms":server.get("building_peak_ms",-1)})
+	else:
+		_paired(server)
+	var blocks: Dictionary = server.get("loose",{})
+	var a := int(blocks.get("A",{}).get("count",0))
+	var b := int(blocks.get("B",{}).get("count",0))
+	var drawn := int(_client_sample().cube_instances)
+	var shown := int(blocks.get("A",{}).get("shown",a))+int(blocks.get("B",{}).get("shown",b))
+	_load_counts.visible = a+b > 0 or drawn>0
+	_load_counts.text = "Блоки A %d  B %d   Клиент %d/%d" % [a,b,drawn,shown]
+	if not server.has("active_bodies"):
+		_physics.text = "Нет данных B" if not _links.is_empty() else "Нет данных сервера"
 		_pieces.text = "Обломки   —"
 	else:
 		_physics.text = "Активных физ. тел    %d" % int(server.active_bodies)
 		_pieces.text = "Обломки    %d движ.   ·   %d в покое" % [server.moving,server.parked]
+	if not _links.is_empty():
+		var outside: Dictionary = server.get("outside",{})
+		_physics.text = "Активные тела    A  %s     ·     B  %s" % [
+			outside.get("active_bodies","—"),server.get("local_active","—")]
+		if a+b > 0:
+			_physics.text = "В движении    A  %d     ·     B  %d" % [
+				blocks.get("A",{}).get("moving",0),blocks.get("B",{}).get("moving",0)]
+		var parts := int(outside.get("items",{}).get("rubble",0))
+		if parts>0:
+			_pieces.text += "   ·   A  %d" % parts
 
 
 func sample_performance(client) -> void:
 	if _meter.tick(Time.get_ticks_usec()) and _meter_panel.visible:
-		_draw_meter(client.earth_performance())
+		var server: Dictionary = client.earth_performance()
+		_draw_meter(server)
+		if not _links.is_empty() and Time.get_ticks_msec()>=_next_log:
+			_next_log = Time.get_ticks_msec()+2000
+			print("[earth-fps] ",JSON.stringify({"client":_client_sample(),"region":server.get("region"),
+				"cubes":server.get("loose",{}),"pending_batches":server.get("pending_batches",0),
+				"movement":server.get("movement"),"links":server.get("links"),"B":server.get("steps_hz"),
+				"physics_B":server.get("items",{}).get("solver",{}).get("steps_hz"),
+				"physics_A":server.get("outside",{}).get("items",{}).get("solver",{}).get("steps_hz"),
+				"A":server.get("outside",{}).get("steps_hz")}))
 
 
 func meter_command(mode: String,client) -> Dictionary:
@@ -216,7 +356,7 @@ func meter_command(mode: String,client) -> Dictionary:
 			return {"success":false,"error_code":"FPS_BAD_MODE","output":"fps [on|off|status]"}
 	var server: Dictionary = client.earth_performance()
 	_draw_meter(server)
-	var data := {"enabled":_meter_panel.visible,"client":_meter.sample,"server":server}
+	var data := {"enabled":_meter_panel.visible,"client":_client_sample(),"server":server}
 	var message := "Показатели включены" if _meter_panel.visible else "Показатели скрыты"
 	return {"success":true,"details":data,"output":message if mode!="status" else JSON.stringify(data)}
 

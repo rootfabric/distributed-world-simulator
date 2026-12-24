@@ -5,6 +5,7 @@ const Field = preload("res://scripts/research/surface_cave/earth_field.gd")
 const WIDTH := Field.CHUNK * 1000
 const RECORD := 6
 var root := ""
+var projection = null
 var revision := 0
 var _interest := {}
 
@@ -120,12 +121,18 @@ func window(points: Array, current: Dictionary) -> Dictionary:
 	for key in wanted:
 		if current.has(key):
 			selected[key] = current[key]
-		elif FileAccess.file_exists(path(key)):
-			var data := FileAccess.get_file_as_bytes(path(key))
-			var decoded := decode(key,data)
-			if decoded.is_empty():
-				return {"error":true}
-			selected[key] = decoded
-			changed = true
+		else:
+			# Only cold pages are read. Live edits arrive through the region
+			# channel. The projection path is never opened for writing here.
+			for source in [self,projection]:
+				if source==null or not FileAccess.file_exists(source.path(key)):
+					continue
+				var decoded := decode(key,FileAccess.get_file_as_bytes(source.path(key)))
+				if decoded.is_empty():
+					return {"error":true}
+				if not selected.has(key):
+					selected[key] = []
+				selected[key].append_array(decoded)
+				changed = true
 	_interest = wanted
 	return {"pages":selected} if changed or selected.size() != current.size() else {}

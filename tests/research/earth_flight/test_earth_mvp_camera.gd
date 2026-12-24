@@ -21,6 +21,7 @@ func _test() -> void:
 	world.render_enabled = false
 	root.add_child(world)
 	check(world.setup(), "world")
+	check(world._surface.physics_interpolation_mode == Node.PHYSICS_INTERPOLATION_MODE_OFF, "terrain follows the render camera")
 	var anchor := Projector.create_surface_anchor(world.get_surface_anchor())
 	var eye := Camera3D.new()
 	var body := Node3D.new()

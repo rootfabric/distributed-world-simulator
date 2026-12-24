@@ -112,8 +112,11 @@ def exercise(game, call, command, capture, walk, look, pos, trace):
         dx, dz = x-p["x"], z-p["z"]
         look("a",math.atan2(-dx,-dz),math.atan2(.66-p["y"]-1.65,math.hypot(dx,dz)))
 
-    walk("a",32,22)
-    walk("a",48,22)
+    # The south fence has solid posts at x=32 and x=48.
+    walk("a",34,16)
+    walk("a",34,22)
+    walk("a",46,22)
+    walk("a",46,18)
     walk("a",48,2)
     aim(32,-4.6)
     capture("a","concrete")

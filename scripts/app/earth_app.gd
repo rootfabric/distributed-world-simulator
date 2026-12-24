@@ -175,6 +175,9 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	if not initialized or earth_explorer == null:
 		return
+	# Finalize this frame's predicted pose before choosing the render origin.
+	# A network snapshot alone can publish an intermediate pose between draws.
+	_apply_m3_network_input(delta)
 	var space_position: Vector3 = earth_explorer.get_world_position()
 	var earth_local_position: Vector3 = celestial_system.to_body_local(
 		space_position,
@@ -209,7 +212,6 @@ func _process(delta: float) -> void:
 			atmosphere_manager if atmosphere_initialized else null,
 			visible_body_ids
 		)
-	_apply_m3_network_input(delta)
 	_update_construction_render_transform()
 
 
@@ -350,8 +352,13 @@ func attach_m3_multiplayer_client(runtime) -> Dictionary:
 			},
 		}
 	m3_multiplayer_client_runtime = runtime
-	if not runtime.replica_updated.is_connected(_on_m3_replica_updated):
-		runtime.replica_updated.connect(_on_m3_replica_updated)
+	# Present one authoritative clock at a time. The primary replica still
+	# supplies the persistent item graph and the logical session identity.
+	var views: Signal = runtime.replica_updated
+	if runtime.has_signal("regional_replica_updated") and runtime.outside != null:
+		views = runtime.regional_replica_updated
+	if not views.is_connected(_on_m3_replica_updated):
+		views.connect(_on_m3_replica_updated)
 	if not runtime.item_graph_updated.is_connected(_on_m4_item_graph_updated):
 		runtime.item_graph_updated.connect(_on_m4_item_graph_updated)
 	if runtime.has_signal("construction_updated"):

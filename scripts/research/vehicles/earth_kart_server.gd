@@ -5,6 +5,7 @@ const Rig = preload("earth_kart.gd")
 const Check = preload("res://scripts/world/earth/earth_teleport.gd")
 var rig := Rig.new()
 var host
+var regions
 var pool
 var queue := []
 var crash := {}
@@ -30,6 +31,7 @@ var last_note := {}
 
 func start(server) -> void:
 	host = server
+	regions = host.get("earth_regions") if host != null else null
 	add_child(rig)
 	rig.name = "EarthBuggy"
 
@@ -73,7 +75,8 @@ func _exit_point() -> Variant:
 			Rig.Road.move(q,Vector2(-.13,side*z).rotated(-q.h))
 			at = Vector3(q.x,0,q.z)
 			var feet: Vector3 = host._earth_soil.map.point(q.x,.02,q.z)
-			var place: Dictionary = host._spatial_link.teleport.destination(feet)
+			var landing = regions.teleport if regions != null and regions.role == "A" else host._spatial_link.teleport
+			var place: Dictionary = landing.destination(feet)
 			if not place.has("position") or (pool!=null and pool.occupied(self,q)):
 				allowed = false
 			else:
@@ -93,6 +96,8 @@ func receive(peer: String,sid: String,p: Dictionary) -> void:
 	var row: Dictionary = host._service.get_player(who)
 	if not row.get("connected",false) or row.transport_session_id!=sid:
 		return
+	if regions != null and not regions.owns_car(self) and p.type != "KART_SYNC":
+		return
 	if p.type=="KART_SYNC":
 		if tick>=last_note.get(peer,0):
 			last_note[peer] = tick+30
@@ -109,10 +114,12 @@ func receive(peer: String,sid: String,p: Dictionary) -> void:
 		if driver!="" or exits.has(who) or (pool!=null and pool.busy(who)):
 			_note(peer,"taken")
 			return
-		if not rig.usable() or not host._service.product_mutation_allowed(who) or host._spatial_link.teleport.pending.has(who):
+		var landing = regions.teleport if regions != null and regions.role == "A" else host._spatial_link.teleport
+		if not rig.usable() or not host._service.product_mutation_allowed(who) or landing.pending.has(who):
 			_note(peer,"unavailable")
 			return
-		if not host._service.get_canonical_item_graph_port().earth_hand_ids(who).is_empty():
+		var full: bool = regions.hands_occupied(who) if regions != null else not host._service.get_canonical_item_graph_port().earth_hand_ids(who).is_empty()
+		if full:
 			_note(peer,"hands")
 			return
 		var pos: Dictionary = row.position
@@ -264,6 +271,12 @@ func send(peer: String,base: bool) -> void:
 
 func advance(now: int) -> void:
 	tick = now
+	if regions != null and not regions.owns_car(self):
+		if pool == null and (dirty or tick % 3 == 0):
+			for peer in host._peer_to_player:
+				send(peer,dirty)
+			dirty = false
+		return
 	for who in exits.keys():
 		if tick>exits[who].until:
 			exits.erase(who)
@@ -285,6 +298,21 @@ func advance(now: int) -> void:
 				crossings += 1
 				dirty = true
 				print("[kart] handoff ",region," ",driver," epoch=",epoch," seq=",seq)
+	if not _regional_physics():
+		_advance_local_parts()
+	if pool!=null:
+		return
+	if dirty or tick%30==0 or ((driver!="" or flying) and tick%3==0):
+		for peer in host._peer_to_player:
+			send(peer,dirty)
+		dirty = false
+
+
+func _regional_physics() -> bool:
+	return regions!=null and regions.items!=null and regions.items.physics!=null
+
+
+func _advance_local_parts() -> void:
 	for uid in flying.keys():
 		var part: RigidBody3D = rig.bodies[uid]
 		var job: Dictionary = flying[uid]
@@ -296,12 +324,6 @@ func advance(now: int) -> void:
 			flying.erase(uid)
 			landed += 1
 			dirty = true
-	if pool!=null:
-		return
-	if dirty or tick%30==0 or ((driver!="" or flying) and tick%3==0):
-		for peer in host._peer_to_player:
-			send(peer,dirty)
-		dirty = false
 
 
 func trace(start: Vector3,ray: Vector3,reach: float) -> Dictionary:
@@ -327,7 +349,11 @@ func hit(start: Vector3,ray: Vector3,reach: float,joules: float) -> Dictionary:
 
 
 func apply_shot(h: Dictionary,start: Vector3,ray: Vector3,joules: float) -> Dictionary:
-	break_part(h.id,h.point,h.normal,h.rubber,joules,h.aim)
+	if regions != null and not regions.owns_car(self):
+		if not regions.send_hit(self,h,joules):
+			return {}
+	else:
+		break_part(h.id,h.point,h.normal,h.rubber,joules,h.aim)
 	return {"target":"kart","part":h.id,"point":start+ray*h.distance}
 
 
@@ -336,6 +362,7 @@ func break_part(id: int,point: Vector3,normal: Vector3,rubber: bool,joules: floa
 		return
 	var hit := {"i":id,"origin":[rig.state.x,rig.state.z],"p":Rig.pack(point),"n":Rig.pack(normal),"j":joules,"t":rubber}
 	var old := rig.bodies.keys()
+	var struck: int = rig.model.owner[id]
 	rig.fracture(hit)
 	for uid in rig.bodies:
 		if uid!=0 and uid not in old:
@@ -344,6 +371,8 @@ func break_part(id: int,point: Vector3,normal: Vector3,rubber: bool,joules: floa
 	for uid in flying.keys():
 		if not rig.bodies.has(uid):
 			flying.erase(uid)
+	if _regional_physics():
+		regions.items.parts.fracture(regions.items,self,old,struck,aim,joules)
 	if driver!="" and not rig.usable():
 		_release("broken",_exit_point())
 	dirty = true
