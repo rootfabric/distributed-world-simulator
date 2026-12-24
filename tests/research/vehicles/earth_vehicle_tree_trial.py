@@ -10,9 +10,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "tools"))
 from earth_mvp import GODOT, Session, preflight
 from live2.live2_automation_client import request
 
-# Two vehicles start facing each other at x=69,79. The second reverses out of
+# Two vehicles start facing each other at x=66,76. The second reverses out of
 # the range toward a trunk, verified by Grove.Builder at x=89.734, z=-133.871.
-STATION = "46.6191642863617,8.03925085760394"
+STATION = "46.6191642863617,8.03921158387069"
 
 
 def run(game):
@@ -42,7 +42,7 @@ def run(game):
         key("E", False)
 
     def aim(x, pitch):
-        call("a", "movement.set", look_yaw=math.atan2(69-x, -1.85), look_pitch=pitch, ttl_ms=5500)
+        call("a", "movement.set", look_yaw=math.atan2(66-x, -1.85), look_pitch=pitch, ttl_ms=5500)
         time.sleep(.55)
 
     def save(stage):
@@ -63,15 +63,15 @@ def run(game):
     game.wait(lambda: all(car(r)["serial"] for r in "ab"), "cars", 35)
     command("a", "world.colliders on")
     command("b", "inventory.hotbar.select 4")
-    aim(69, -.42)
+    aim(66, -.42)
     save("ready")
-    aim(79, -.09)
+    aim(76, -.09)
     interact()
     game.wait(lambda: car("b")["mine"], "driver", 8)
     save("seat")
     key("S", True)
     try:
-        game.wait(lambda: car("b")["server"]["x"] > 82.5, "travel", 12)
+        game.wait(lambda: car("b")["server"]["x"] > 77.8, "travel", 12)
         results["request"] = car("b")
         print("exit requested at", results["request"]["server"], flush=True)
         interact()
@@ -87,7 +87,24 @@ def run(game):
         assert not c["driver"] and 87 < c["server"]["x"] < 89.734 and abs(c["server"]["s"]) < .01, c
     assert results["request"]["server"]["s"] < -1
     assert results["tree"]["b"]["car"]["server"]["x"] > results["request"]["server"]["x"] + 1
-    assert results["tree"]["b"]["player"]["position"]["x"] > 80.25
+    assert results["coast"]["b"]["player"]["position"]["x"] < 80.25
+    # Follow the car across the boundary on foot, then reclaim its seat.
+    for _ in range(6):
+        p = state("b")["local_player"]["position"]
+        c = car("b")["server"]
+        dx, dz = c["x"]-p["x"], c["z"]-1.65-p["z"]
+        if math.hypot(dx, dz) < .45:
+            break
+        duration = max(.4, math.hypot(dx, dz)/9)
+        call("b", "movement.set", move_x=dx/duration/12, move_z=-dz/duration/12,
+             sprint=True, ttl_ms=round(duration*1000), look_yaw=0, look_pitch=-.15)
+        time.sleep(duration+.6)
+    save("approach")
+    assert results["approach"]["b"]["player"]["position"]["x"] > 80.25
+    interact()
+    time.sleep(1)
+    save("reenter")
+    assert all(results["reenter"][r]["car"]["driver"] == "b" for r in "ab")
     for log in game.folder.glob("*/runtime.log"):
         assert "ERROR:" not in log.read_text(errors="replace"), log
     print("EARTH_VEHICLE_TREE_PASS", flush=True)

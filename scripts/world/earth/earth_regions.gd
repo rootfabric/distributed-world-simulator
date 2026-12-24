@@ -275,6 +275,9 @@ func _dispatch(msg: Dictionary) -> void:
 			graph.accept(msg)
 		"m4":
 			items.accept(msg)
+		"take_empty_car":
+			if msg.car.driver == "":
+				_accept_car(msg.car, true)
 		"vehicle_hit":
 			apply_hit(msg)
 		"contact":
@@ -353,6 +356,8 @@ func after_tick(tick: int) -> void:
 			_offer(actor)
 		elif waiting == 0 and now >= due:
 			players[actor] = _pose(actor)
+	if now-last_receive < FRESH_MS:
+		_transfer_empty_cars()
 	if not waiting and now >= due:
 		due = now + SNAPSHOT_MS
 		sent += 1
@@ -396,6 +401,24 @@ func _cars() -> Array:
 
 func owns_car(car) -> bool:
 	return car_owners.get(car.rig.vehicle, "B") == role
+
+
+# An empty car can coast across the seam independently of its former driver.
+# Use the same ordered link, lease and hysteresis as an occupied crossing.
+# Finish projecting the dismount on its original player owner first.
+func _transfer_empty_cars() -> void:
+	const Seam = preload("res://scripts/runtime/networked_gameplay/user1/user1_product_seam_gameplay_service.gd")
+	for car in _cars():
+		if not owns_car(car) or car.driver!="" or not car.exits.is_empty():
+			continue
+		var at: Dictionary = car.rig.state
+		var distance := Seam.range_distance(at.x,at.z)
+		if (role=="B" and distance>=Seam.RANGE_MARGIN) or (role=="A" and distance < -Seam.RANGE_MARGIN):
+			car.crossings += 1
+			car.region = "B" if role=="B" else "A"
+			var data := _car_data(car,true)
+			_release_car(car)
+			wire.send({"op":"take_empty_car","car":data})
 
 
 func _release_car(car) -> void:
