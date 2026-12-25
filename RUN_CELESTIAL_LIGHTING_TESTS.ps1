@@ -34,6 +34,7 @@ try {
         "res://tests/research/earth_flight/test_earth_mvp_terrain.gd",
         "res://tests/research/earth_flight/test_earth_mvp_camera.gd",
         "res://tests/research/surface_cave/test_celestial_lighting_stand.gd",
+        "res://tests/world/test_moon_celestial_view_transform.gd",
         "res://tests/research/surface_cave/regional.gd"
     )
 
@@ -53,9 +54,13 @@ try {
         $psi.RedirectStandardOutput = $false
         $psi.RedirectStandardError = $false
         $psi.CreateNoWindow = $true
+        # Use .Arguments (string) instead of .ArgumentList so the script runs on
+        # both Windows PowerShell 5.1 (.NET Framework) and PowerShell 7+.
+        $quotedArgs = @()
         foreach ($arg in @("--headless", "--path", $ProjectDir, "--log-file", $log, "--script", $test)) {
-            $psi.ArgumentList.Add($arg)
+            $quotedArgs += '"' + ([string]$arg).Replace('"', '\"') + '"'
         }
+        $psi.Arguments = [string]::Join(" ", $quotedArgs)
         $proc = [System.Diagnostics.Process]::Start($psi)
         $exited = $proc.WaitForExit($perTestTimeoutMs)
         $timedOut = $false

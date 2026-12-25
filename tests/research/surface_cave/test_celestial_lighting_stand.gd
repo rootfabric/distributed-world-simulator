@@ -129,6 +129,10 @@ func _run() -> void:
 
 	lab.set_dynamic_sun_enabled(true)
 	check(int(lab.camera.environment.background_mode) == Environment.BG_SKY, "toggle back restores BG_SKY")
+	check(int(lab.camera.environment.reflected_light_source) == Environment.REFLECTION_SOURCE_DISABLED, "live mode disables reflected sky source")
+	lab.set_dynamic_sun_enabled(false)
+	check(int(lab.camera.environment.reflected_light_source) == lab._fixed_reflected_light_source, "fixed mode restores baseline reflected_light_source")
+	lab.set_dynamic_sun_enabled(true)
 	lab.cycle_sun_preset()
 	lab.cycle_moon_phase()
 	lab.scale_time_faster()

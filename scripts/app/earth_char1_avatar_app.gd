@@ -1588,9 +1588,23 @@ func _sync_celestial_clock_to_server_tick() -> void:
 
 
 func _on_celestial_clock_edited(_snapshot: Dictionary) -> void:
-	if _clock_sync_in_progress or _environment_tick < 0:
+	if _clock_sync_in_progress:
 		return
 	_lighting_manual_time_override = true
+
+
+func apply_lighting_sun_preset(preset: String) -> Dictionary:
+	var result: Dictionary = super.apply_lighting_sun_preset(preset)
+	# Mark override explicitly even if time_changed connection is not attached
+	# yet (first _process not run) or first M3 snapshot has not arrived yet.
+	_lighting_manual_time_override = true
+	return result
+
+
+func apply_lighting_moon_phase(phase_name: String) -> Dictionary:
+	var result: Dictionary = super.apply_lighting_moon_phase(phase_name)
+	_lighting_manual_time_override = true
+	return result
 
 
 func sync_lighting_to_server_time() -> Dictionary:

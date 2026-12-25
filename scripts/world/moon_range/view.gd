@@ -176,19 +176,16 @@ func render(camera: Camera3D, dt: float) -> float:
 	stream.update(soil,mesh,eye)
 	mesh.project_moon(surface,eye)
 	if use_celestial_sky:
-		# Convert all fixed-space vectors into the exact ray space of the shader:
-		# ray = render_to_tangent * EYEDIR with render_to_tangent = basis_global_to_ray.
-		var basis_global_to_ray: Basis = surface.global_basis.transposed()
-		var view_basis_global: Basis = global_transform.basis
-		sky.update_celestial(
-			basis_global_to_ray,
-			(basis_global_to_ray * (view_basis_global * sun)).normalized(),
-			(basis_global_to_ray * (view_basis_global * sky_earth_dir)).normalized(),
+		_apply_celestial_sky(
+			frame,
+			camera.fov,
+			get_viewport().size.y,
+			sun,
+			sky_earth_dir,
 			sky_earth_radius,
-			(basis_global_to_ray * (view_basis_global * sky_earth_pole)).normalized(),
-			(basis_global_to_ray * (view_basis_global * sky_earth_sun)).normalized(),
-			sky_earth_u,
-			deg_to_rad(camera.fov) / maxf(1.0, get_viewport().size.y)
+			sky_earth_pole,
+			sky_earth_sun,
+			sky_earth_u
 		)
 	else:
 		sky.update(frame,radial.length(),sun,deg_to_rad(camera.fov)/get_viewport().size.y,dt)
@@ -196,6 +193,42 @@ func render(camera: Camera3D, dt: float) -> float:
 	camera.environment = env
 	camera.far = maxf(height,0.) + Surface.MOON_RADIUS * 2.6
 	return soil.map.distance(eye)
+
+
+## Applies celestial directions (given in moon/fixed, same space as radial and
+## frame) into the sky shader's ray space.
+##
+## In render(), radial = origin + SITE * eye maps _moon_view-local vectors eye to
+## moon/fixed, so a vector v in moon/fixed corresponds to _moon_view-local
+## direction SITE.transposed() * v. World ray direction of that vector is then
+## global_transform.basis * (SITE.transposed() * v), and the shader computes
+## ray = render_to_tangent * EYEDIR with render_to_tangent = surface.global_basis^T.
+## The composition reduces algebraically to frame.transposed() * v — the exact
+## tangent-space light direction used by surface.update_surface and legacy sky.update.
+func _apply_celestial_sky(
+	_frame: Basis,
+	camera_fov: float,
+	viewport_height: float,
+	sun_moon_fixed: Vector3,
+	earth_dir_moon_fixed: Vector3,
+	earth_angular_radius: float,
+	earth_pole_moon_fixed: Vector3,
+	earth_sun_moon_fixed: Vector3,
+	earth_sub_observer_u: float
+) -> void:
+	var render_to_tangent: Basis = surface.global_basis.transposed()
+	var view_basis_global: Basis = global_transform.basis
+	var moon_fixed_to_ray: Basis = render_to_tangent * view_basis_global * SITE.transposed()
+	sky.update_celestial(
+		render_to_tangent,
+		moon_fixed_to_ray * sun_moon_fixed,
+		moon_fixed_to_ray * earth_dir_moon_fixed,
+		earth_angular_radius,
+		moon_fixed_to_ray * earth_pole_moon_fixed,
+		moon_fixed_to_ray * earth_sun_moon_fixed,
+		earth_sub_observer_u,
+		deg_to_rad(camera_fov) / maxf(1.0, viewport_height)
+	)
 
 
 func _earth_sub_observer_u(sys_ref, obs_moon_fixed: Vector3, t_now: float) -> float:

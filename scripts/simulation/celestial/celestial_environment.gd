@@ -298,7 +298,8 @@ func seek_sun_preset_time(
 
 
 ## Finds next new moon (target_lit_fraction=0), full moon (=1) or quarter
-## crossing (=0.5 with waxing true/false) strictly after from_time_s.
+## crossing (=0.5 with waxing true/false) at or after from_time_s (from_time_s
+## itself is checked first at i = 0).
 func seek_moon_phase_time(
 	body_id: String,
 	position_m: Vector3,
@@ -379,9 +380,10 @@ func seek_moon_phase_time(
 	return from_time_s
 
 
-## Like seek_moon_phase_time, but nudges time within a few hours of the exact
-## phase (where lit_fraction barely changes) so the Moon is above the observer's
-## horizon (target elevation sine >= 0.3 when geometry allows).
+## Like seek_moon_phase_time, but nudges time within a small window around the
+## exact phase so the Moon is above the observer's horizon. Because lit_fraction
+## evolves over the synodic month, the returned lit_fraction can deviate slightly
+## from target_lit_fraction (typically within ~0.03–0.05 for quarter phases).
 func seek_visible_moon_phase_time(
 	body_id: String,
 	position_m: Vector3,

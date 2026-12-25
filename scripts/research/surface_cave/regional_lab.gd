@@ -55,6 +55,7 @@ var _fixed_ambient_energy: float = .53
 var _fixed_bg_color: Color = Color(.75,.85,.95)
 var _fixed_fog_color: Color = Color(.72,.81,.91)
 var _fixed_fog_energy: float = .72
+var _fixed_reflected_light_source: int = Environment.REFLECTION_SOURCE_BG
 var _celestial_sky: Sky
 var _celestial_sky_material: ShaderMaterial
 var _celestial_clock_start_s: float = 0.0
@@ -279,8 +280,10 @@ func select(next: int) -> void:
 		replay()
 	panel.footer.text = "%d глыб   ·   %.1f т   ·   %d камней осыпи\nB  обвал     V  склон     M  панель" % [
 		failure.pieces.size(),failure.mass*.001,failure.gravel.size()]
-	if _stand_needs_initial_morning and dynamic_sun_enabled and simulation_clock != null and celestial_env != null:
+	if _stand_needs_initial_morning and simulation_clock != null and celestial_env != null:
 		_stand_needs_initial_morning = false
+		# Seek morning on the clock even when starting in fixed A/B mode so the
+		# first K into live light lands on morning rather than night.
 		var obs: Dictionary = _stand_observer_fixed()
 		var morning_t: float = celestial_env.seek_sun_preset_time(
 			"earth", obs["position_fixed"], obs["local_up_fixed"], "morning",
@@ -490,6 +493,7 @@ func _setup_celestial_stand() -> void:
 		_fixed_bg_color = env.background_color
 		_fixed_fog_color = env.fog_light_color
 		_fixed_fog_energy = float(env.fog_light_energy)
+		_fixed_reflected_light_source = int(env.reflected_light_source)
 	_fixed_sun_basis = sun.basis
 	_fixed_sun_color = sun.light_color
 	_fixed_sun_energy = sun.light_energy
@@ -549,8 +553,7 @@ func _setup_celestial_stand() -> void:
 
 	dynamic_sun_enabled = true
 	simulation_clock.set_time_scale(60.0)
-	if dynamic_default:
-		_stand_needs_initial_morning = true
+	_stand_needs_initial_morning = true
 	set_dynamic_sun_enabled(dynamic_default, true)
 
 
@@ -587,6 +590,7 @@ func set_dynamic_sun_enabled(enabled: bool, initial: bool = false) -> void:
 			env.fog_light_color = _fixed_fog_color
 			env.fog_light_energy = _fixed_fog_energy
 			env.fog_sky_affect = 0.0
+			env.reflected_light_source = _fixed_reflected_light_source as Environment.ReflectionSource
 			sun.basis = _fixed_sun_basis
 			sun.light_color = _fixed_sun_color
 			sun.light_energy = _fixed_sun_energy
@@ -596,9 +600,10 @@ func set_dynamic_sun_enabled(enabled: bool, initial: bool = false) -> void:
 			env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 			env.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
 			env.fog_sky_affect = 0.0
-	if enabled and initial and simulation_clock != null and celestial_env != null:
+	if initial and simulation_clock != null and celestial_env != null:
 		# Initial morning placement is applied on first _install (after terrain
-		# build) so load duration cannot shift the opening sun angle.
+		# build) so load duration cannot shift the opening sun angle. Done for
+		# both initial modes so switching to live light lands on morning.
 		_stand_needs_initial_morning = true
 	elif simulation_clock != null and not initial:
 		_celestial_clock_start_s = simulation_clock.get_time_seconds() - float(_last_light_state.get("elapsed_s", 0.0))
