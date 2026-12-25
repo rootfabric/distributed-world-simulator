@@ -277,7 +277,7 @@ func _manual(dt: float, move: Vector3, boost: bool) -> void:
 			velocity.y = 0.
 	if not flight and altitude<.6:
 		var step := Vector2(velocity.x,velocity.z).rotated(yaw_offset)*dt
-		var slide := earth.cover.slide(travel,step,grade).rotated(-yaw_offset)/maxf(dt,1.e-6)
+		var slide := earth.cover.slide(earth.cover_travel,step,grade).rotated(-yaw_offset)/maxf(dt,1.e-6)
 		velocity.x = slide.x
 		velocity.z = slide.y
 	var along := frame.x*velocity.x + frame.z*velocity.z

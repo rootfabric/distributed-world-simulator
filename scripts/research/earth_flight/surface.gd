@@ -31,6 +31,8 @@ var _level_variant := PackedInt32Array()
 var sun := DirectionalLight3D.new()
 var materials: Array[ShaderMaterial] = []
 var cover: Cover
+var cover_travel := Vector2.ZERO
+var _cover_prev_nadir := Vector3.ZERO
 var biome: Image
 var chart_center := Vector3.ZERO
 var chart_east := Vector3.UP
@@ -260,6 +262,16 @@ func _setup_local_cover() -> void:
 			layer.material_override.set_shader_parameter(key, materials[0].get_shader_parameter(key))
 
 func update_surface(frame: Basis, eye: float, base: float, solar: Vector3, travel: Vector2, climate := {}) -> void:
+	# cover.gdshader shifts its grid in camera-local axes (frame.x, frame.z), so
+	# travel must track camera displacement projected on those same axes, not the
+	# chord projection onto spawn axes (which diverges thousands of km from spawn
+	# and made grass/trees slide and rearrange during spectator flight).
+	if _cover_prev_nadir.length_squared() > 0.0 and _cover_prev_nadir.dot(frame.y) > 0.999:
+		var d_world := (frame.y - _cover_prev_nadir) * RADIUS
+		cover_travel += Vector2(d_world.dot(frame.x), d_world.dot(frame.z))
+	else:
+		cover_travel = travel
+	_cover_prev_nadir = frame.y
 	var light := frame.transposed()*solar
 	sun.basis = Basis.looking_at(-light, Vector3.RIGHT if absf(light.y) > .98 else Vector3.UP)
 	sun.directional_shadow_max_distance = maxf(105.,eye*.012)
@@ -283,7 +295,7 @@ func update_surface(frame: Basis, eye: float, base: float, solar: Vector3, trave
 		if cover != null:
 			for layer in cover.layers:
 				layer.material_override.set_shader_parameter("tangent_to_world", global_basis)
-			cover.update_ranges(eye, travel, climate.grass_density, absf(frame.y.y), climate.tree_density)
+			cover.update_ranges(eye, cover_travel, climate.grass_density, absf(frame.y.y), climate.tree_density)
 	elif cover != null and biome != null:
 		# Use the same land-cover mask for nearby instances and foot contacts.
 		var x := floori(texel.x)
@@ -293,7 +305,7 @@ func update_surface(frame: Basis, eye: float, base: float, solar: Vector3, trave
 			biome.get_pixel((x+1)&8191,mini(4095,y+1)),texel.x-x),texel.y-y)
 		var dry := smoothstep(.35,.6,rgb.r)*smoothstep(.032,.103,rgb.r-rgb.b)
 		var plants := (1.-dry)*(1.-smoothstep(.80,.94,absf(frame.y.y)))
-		cover.update_ranges(eye,travel,plants,absf(frame.y.y))
+		cover.update_ranges(eye,cover_travel,plants,absf(frame.y.y))
 	for mat in materials:
 		mat.set_shader_parameter("frame",frame)
 		mat.set_shader_parameter("sunward",light)
