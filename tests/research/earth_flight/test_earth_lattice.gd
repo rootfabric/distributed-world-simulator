@@ -49,6 +49,12 @@ func _ij(index: int, n: int) -> Vector2:
 func _test() -> void:
 	var n := Surface.LATTICE_CELLS + 1
 	check(is_equal_approx(Surface.GRID_HALF, cell(Surface.LATTICE_LEVELS - 1) * SPAN), "grid half")
+	# The shader mirrors these constants; keep them locked together.
+	var shader := FileAccess.get_file_as_string("res://scripts/research/earth_flight/ground.gdshader")
+	check(shader.contains("const float LATTICE_LEVELS = %d.;" % Surface.LATTICE_LEVELS), "shader levels")
+	check(shader.contains("const float LATTICE_CELLS = %d.;" % Surface.LATTICE_CELLS), "shader cells")
+	check(shader.contains("const float GRID_HALF = %.0f.;" % Surface.GRID_HALF), "shader grid half")
+	check(shader.contains("const float LATTICE_CELL = .%d;" % int(round(Surface.LATTICE_CELL * 100.0))), "shader cell")
 	var surface := Surface.new()
 	var mesh := surface._lattice()
 	check(mesh.get_surface_count() == Surface.LATTICE_LEVELS, "one surface per level")

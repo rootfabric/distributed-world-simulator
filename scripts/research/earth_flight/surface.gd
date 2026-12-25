@@ -8,7 +8,9 @@ const SECTORS := 320
 # vertex sits on a fixed chart lattice, so travel never resamples the terrain.
 # Keep in step with LATTICE_* and GRID_HALF in ground.gdshader.
 const LATTICE_CELL := 0.25
-const LATTICE_LEVELS := 10
+# Twelve levels reach 33.8 km. The disc then starts far enough for its coarser
+# triangles to differ from the lattice rim by less than a pixel from the air.
+const LATTICE_LEVELS := 12
 # Half extent in cells. Each level reaches one (coarser) cell beyond the
 # window its parent level leaves for it, so the seam never depends on which
 # corner of a coarse cell the window boundary passes through.
