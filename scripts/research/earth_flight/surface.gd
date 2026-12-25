@@ -15,17 +15,20 @@ const LATTICE_LEVELS := 12
 # window its parent level leaves for it, so the seam never depends on which
 # corner of a coarse cell the window boundary passes through.
 const LATTICE_SPAN := 66
+const SPAN_HALF := LATTICE_SPAN / 2
 const LATTICE_CELLS := LATTICE_SPAN * 2
-# Cells whose vertices are inside the finer window for every camera offset.
-const LATTICE_HOLE := 30
 const GRID_HALF := LATTICE_CELL * (1 << (LATTICE_LEVELS - 1)) * LATTICE_SPAN
 # The nadir's chart metres are split so float32 keeps lattice positions exact.
-const LATTICE_COARSE := 512.0
+const LATTICE_COARSE := 2048.0
 # Beyond this angle from the chart centre the chart is re-anchored once.
 const CHART_REDIRECTION := 0.7
 const Cover := preload("res://scripts/research/earth_flight/cover.gd")
 var terrain := MeshInstance3D.new()
-var lattice := MeshInstance3D.new()
+var lattice := Node3D.new()
+var lattice_levels: Array[MeshInstance3D] = []
+var _level_meshes := []
+var _level_variant := PackedInt32Array()
+var _level_origin_sent: Array = []
 var sun := DirectionalLight3D.new()
 var materials: Array[ShaderMaterial] = []
 var cover: Cover
@@ -60,11 +63,22 @@ func setup(env: Environment, with_cover: bool = true) -> void:
 	terrain.material_override = ground
 	add_child(terrain)
 	lattice.name = "WorldLockedLattice"
-	lattice.mesh = _lattice()
-	lattice.custom_aabb = terrain.custom_aabb
-	lattice.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	lattice.material_override = ground
 	add_child(lattice)
+	_level_variant.resize(LATTICE_LEVELS)
+	_level_variant.fill(-1)
+	_level_origin_sent.resize(LATTICE_LEVELS)
+	_level_origin_sent.fill(Vector2(1e9, 1e9))
+	for level in LATTICE_LEVELS:
+		_level_meshes.append(_lattice_variants(level))
+		var mi := MeshInstance3D.new()
+		mi.name = "LatticeLevel%d" % level
+		mi.custom_aabb = terrain.custom_aabb
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.material_override = ground
+		lattice.add_child(mi)
+		lattice_levels.append(mi)
+	# Index buffers are swapped only when a window crosses a parity boundary.
+	_select_level_meshes(Vector2.ZERO)
 	materials.append(ground)
 	if with_cover:
 		cover = Cover.new()
@@ -125,35 +139,65 @@ func _disc() -> ArrayMesh:
 	result.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	return result
 
-# Level 0 is a full square. Every coarser level omits the cells that lie inside
-# the finer level's window for every camera offset (all vertices with
-# |i|,|j| <= 30). The band around that hole is handled by the vertex shader,
-# which sinks whatever falls inside the finer window. The vertex shader places
-# each vertex on the chart lattice (VERTEX = i, 2+level, j) and morphs the outer
-# half toward the next coarser level.
-func _lattice() -> ArrayMesh:
+# Level 0 is a full square. Level k >= 1 is a square ring whose hole is one quad
+# smaller than the finer level's outer square on every side: its outer square
+# spans [SPAN/2 + p, SPAN + SPAN/2 + p) quads for parity p in {0,1}, and the hole
+# is inset by one quad so levels overlap by one coarse cell instead of meeting
+# along exact edges (edge-to-edge grids leave hairline raster seams at float32
+# rounding boundaries). The finer level's outer rim and the coarse overlap band
+# both use spacing = c_k, so overlapping fragments evaluate identical heights.
+# Only 4 index buffers per level cover every camera position on the planet.
+static func _lattice_variants(level: int) -> Array:
 	var n := LATTICE_CELLS + 1
-	var inner := LATTICE_SPAN - LATTICE_HOLE
-	var result := ArrayMesh.new()
+	var half_hole := SPAN_HALF
+	var points := PackedVector3Array()
+	points.resize(n * n)
+	for i in n:
+		for j in n:
+			points[i * n + j] = Vector3(j - LATTICE_SPAN, 2. + level, i - LATTICE_SPAN)
+	var out := []
+	for py in (2 if level > 0 else 1):
+		for px in (2 if level > 0 else 1):
+			var faces := PackedInt32Array()
+			for i in LATTICE_CELLS:
+				for j in LATTICE_CELLS:
+					if level > 0 and i >= half_hole + px + 1 and i < LATTICE_CELLS - half_hole + px - 1 and j >= half_hole + py + 1 and j < LATTICE_CELLS - half_hole + py - 1:
+						continue
+					var a := i * n + j
+					faces.append_array(PackedInt32Array([a, a + n, a + 1, a + 1, a + n, a + n + 1]))
+			var arrays := []
+			arrays.resize(Mesh.ARRAY_MAX)
+			arrays[Mesh.ARRAY_VERTEX] = points
+			arrays[Mesh.ARRAY_INDEX] = faces
+			var m := ArrayMesh.new()
+			m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+			out.append(m)
+	return out
+
+# Keeps each level's index buffer and per-instance window origin matched.
+# Origins are relative to the coarse lattice anchor and depend only on fine.
+func _select_level_meshes(fine: Vector2) -> void:
+	if lattice_levels.is_empty() or _level_origin_sent.size() != LATTICE_LEVELS:
+		return
 	for level in LATTICE_LEVELS:
-		var faces := PackedInt32Array()
-		for i in LATTICE_CELLS:
-			for j in LATTICE_CELLS:
-				if level > 0 and i >= inner and i < LATTICE_CELLS - inner and j >= inner and j < LATTICE_CELLS - inner:
-					continue
-				var a := i * n + j
-				faces.append_array(PackedInt32Array([a, a + n, a + 1, a + 1, a + n, a + n + 1]))
-		var points := PackedVector3Array()
-		points.resize(n * n)
-		for i in n:
-			for j in n:
-				points[i * n + j] = Vector3(j - LATTICE_SPAN, 2. + level, i - LATTICE_SPAN)
-		var arrays := []
-		arrays.resize(Mesh.ARRAY_MAX)
-		arrays[Mesh.ARRAY_VERTEX] = points
-		arrays[Mesh.ARRAY_INDEX] = faces
-		result.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-	return result
+		var c := LATTICE_CELL * (1 << level)
+		var ox: float = floor(fine.x / (2.0 * c)) * (2.0 * c)
+		var oy: float = floor(fine.y / (2.0 * c)) * (2.0 * c)
+		var ov := Vector2(ox, oy)
+		if _level_origin_sent[level] != ov:
+			_level_origin_sent[level] = ov
+			lattice_levels[level].set_instance_shader_parameter("lattice_origin", ov)
+		var v := 0
+		if level > 0:
+			var ofx: float = floor(fine.x / c) * c
+			var ofy: float = floor(fine.y / c) * c
+			var px: int = int(round((ofx - ox) / c))
+			var py: int = int(round((ofy - oy) / c))
+			v = py * 2 + px
+		if _level_variant[level] != v:
+			_level_variant[level] = v
+			lattice_levels[level].mesh = _level_meshes[level][v]
+
 
 # Body-fixed tangent chart for the lattice. East is projected onto the tangent
 # plane; north completes the frame. Unset, it follows the first rendered frame.
@@ -166,18 +210,26 @@ func _update_lattice(frame: Basis) -> void:
 	var up := frame.y
 	if chart_center == Vector3.ZERO or up.dot(chart_center) < CHART_REDIRECTION:
 		set_lattice_chart(up, frame.x)
-	var facing := up.dot(chart_center)
 	var mat := materials[0]
-	var sec := 1.0 / facing
+	# Gnomonic metres of the nadir in the chart plane.
+	var sec := 1.0 / up.dot(chart_center)
 	var g := Vector2(up.dot(chart_east), up.dot(chart_north)) * sec * RADIUS
 	var coarse := (g / LATTICE_COARSE).floor() * LATTICE_COARSE
+	var fine := g - coarse
+	var anchor := chart_center + (chart_east * coarse.x + chart_north * coarse.y) / RADIUS
 	mat.set_shader_parameter("lattice_on", true)
-	mat.set_shader_parameter("lattice_sec", sec)
-	mat.set_shader_parameter("lattice_coarse", coarse)
-	mat.set_shader_parameter("lattice_fine", g - coarse)
-	mat.set_shader_parameter("lattice_c", frame.transposed() * chart_center)
+	mat.set_shader_parameter("lattice_v0", frame.transposed() * anchor)
 	mat.set_shader_parameter("lattice_e", frame.transposed() * chart_east)
 	mat.set_shader_parameter("lattice_n", frame.transposed() * chart_north)
+	mat.set_shader_parameter("lattice_cb", chart_center)
+	mat.set_shader_parameter("lattice_eb", chart_east)
+	mat.set_shader_parameter("lattice_nb", chart_north)
+	mat.set_shader_parameter("lattice_fine", fine)
+	var c_top := LATTICE_CELL * (1 << (LATTICE_LEVELS - 1))
+	var o_top := (g / (2.0 * c_top)).floor() * (2.0 * c_top)
+	# Level LATTICE_LEVELS-1's outer square is centred on its own window origin o_top.
+	mat.set_shader_parameter("lattice_win_center", o_top)
+	_select_level_meshes(fine)
 
 func grade_site(center: Vector3, elevation_m: float, radii_m: Vector2) -> void:
 	super.grade_site(center, elevation_m, radii_m)

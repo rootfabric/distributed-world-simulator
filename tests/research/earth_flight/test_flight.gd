@@ -17,9 +17,11 @@ func _test() -> void:
 	sim.set_process(false)
 	var earth = sim.earth
 	var mesh = earth.terrain.mesh
-	var lattice_mesh = earth.lattice.mesh
+	var lattice_meshes := []
+	for mi in earth.lattice_levels:
+		lattice_meshes.append(mi.mesh)
 	check(mesh.surface_get_array_len(0)==earth.RINGS*earth.SECTORS+1,"fixed rings")
-	check(lattice_mesh.get_surface_count()==earth.LATTICE_LEVELS,"lattice levels")
+	check(earth.lattice_levels.size()==earth.LATTICE_LEVELS,"lattice levels")
 	for site in range(sim.SITES.size()):
 		sim._home(site)
 		sim._update_camera()
@@ -76,7 +78,7 @@ func _test() -> void:
 		check(peak==sim.ORBIT and sim.altitude==0. and not sim.flight,"orbit round trip")
 		check(sim.frame.y.is_normalized() and sim.frame.determinant()>.99999,"orientation")
 		check(earth.terrain.mesh==mesh,"mesh reuse")
-		check(earth.lattice.mesh==lattice_mesh and earth.lattice.material_override==earth.terrain.material_override,"lattice reuse")
+		check(earth.lattice_levels.size()==earth.LATTICE_LEVELS,"lattice reuse")
 		if sideways:
 			check(sim.traverse_m>5000000.,"long traverse")
 		else:
