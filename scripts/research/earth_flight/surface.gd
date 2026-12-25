@@ -28,7 +28,6 @@ var lattice := Node3D.new()
 var lattice_levels: Array[MeshInstance3D] = []
 var _level_meshes := []
 var _level_variant := PackedInt32Array()
-var _level_origin_sent: Array = []
 var sun := DirectionalLight3D.new()
 var materials: Array[ShaderMaterial] = []
 var cover: Cover
@@ -66,8 +65,6 @@ func setup(env: Environment, with_cover: bool = true) -> void:
 	add_child(lattice)
 	_level_variant.resize(LATTICE_LEVELS)
 	_level_variant.fill(-1)
-	_level_origin_sent.resize(LATTICE_LEVELS)
-	_level_origin_sent.fill(Vector2(1e9, 1e9))
 	for level in LATTICE_LEVELS:
 		_level_meshes.append(_lattice_variants(level))
 		var mi := MeshInstance3D.new()
@@ -150,11 +147,21 @@ func _disc() -> ArrayMesh:
 static func _lattice_variants(level: int) -> Array:
 	var n := LATTICE_CELLS + 1
 	var half_hole := SPAN_HALF
+	var c: float = LATTICE_CELL * (1 << level)
 	var points := PackedVector3Array()
 	points.resize(n * n)
+	# Static per-vertex LOD footprint (read from NORMAL.x by the vertex shader
+	# before NORMAL is overwritten). Only vertices with max(|ix|,|iy|) >= SPAN-2
+	# deviate from c; those all have ring >= SPAN-4 = 62 cells (> morph end 60),
+	# so every vertex whose spacing differs from c has morph == 1 (fixed position).
+	var norms := PackedVector3Array()
+	norms.resize(n * n)
 	for i in n:
 		for j in n:
 			points[i * n + j] = Vector3(j - LATTICE_SPAN, 2. + level, i - LATTICE_SPAN)
+			var m: float = maxf(absf(float(j - LATTICE_SPAN)), absf(float(i - LATTICE_SPAN)))
+			var t_out: float = clampf((m - float(LATTICE_SPAN - 2)) / 2.0, 0.0, 1.0)
+			norms[i * n + j] = Vector3(c * (1.0 + t_out), 0.0, 0.0)
 	var out := []
 	for py in (2 if level > 0 else 1):
 		for px in (2 if level > 0 else 1):
@@ -168,27 +175,25 @@ static func _lattice_variants(level: int) -> Array:
 			var arrays := []
 			arrays.resize(Mesh.ARRAY_MAX)
 			arrays[Mesh.ARRAY_VERTEX] = points
+			arrays[Mesh.ARRAY_NORMAL] = norms
 			arrays[Mesh.ARRAY_INDEX] = faces
 			var m := ArrayMesh.new()
 			m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 			out.append(m)
 	return out
 
-# Keeps each level's index buffer and per-instance window origin matched.
-# Origins are relative to the coarse lattice anchor and depend only on fine.
+# Keeps each level's index buffer matched to the GPU window. `fine` is already
+# quantised to float32 (see _update_lattice) and 2*c is a power of two, so the
+# CPU origins equal the shader's floor(lattice_fine/(2*c))*(2*c) bit for bit.
 func _select_level_meshes(fine: Vector2) -> void:
-	if lattice_levels.is_empty() or _level_origin_sent.size() != LATTICE_LEVELS:
+	if lattice_levels.is_empty():
 		return
 	for level in LATTICE_LEVELS:
-		var c := LATTICE_CELL * (1 << level)
-		var ox: float = floor(fine.x / (2.0 * c)) * (2.0 * c)
-		var oy: float = floor(fine.y / (2.0 * c)) * (2.0 * c)
-		var ov := Vector2(ox, oy)
-		if _level_origin_sent[level] != ov:
-			_level_origin_sent[level] = ov
-			lattice_levels[level].set_instance_shader_parameter("lattice_origin", ov)
 		var v := 0
 		if level > 0:
+			var c: float = LATTICE_CELL * (1 << level)
+			var ox: float = floor(fine.x / (2.0 * c)) * (2.0 * c)
+			var oy: float = floor(fine.y / (2.0 * c)) * (2.0 * c)
 			var ofx: float = floor(fine.x / c) * c
 			var ofy: float = floor(fine.y / c) * c
 			var px: int = int(round((ofx - ox) / c))
@@ -197,7 +202,6 @@ func _select_level_meshes(fine: Vector2) -> void:
 		if _level_variant[level] != v:
 			_level_variant[level] = v
 			lattice_levels[level].mesh = _level_meshes[level][v]
-
 
 # Body-fixed tangent chart for the lattice. East is projected onto the tangent
 # plane; north completes the frame. Unset, it follows the first rendered frame.
@@ -215,7 +219,9 @@ func _update_lattice(frame: Basis) -> void:
 	var sec := 1.0 / up.dot(chart_center)
 	var g := Vector2(up.dot(chart_east), up.dot(chart_north)) * sec * RADIUS
 	var coarse := (g / LATTICE_COARSE).floor() * LATTICE_COARSE
-	var fine := g - coarse
+	# Round to float32 so CPU index-hole selection and GLSL floor() see the exact
+	# same number (e.g. 2047.9999999989 must not become 2048 on one side only).
+	var fine := _f32_vec2(g - coarse)
 	var anchor := chart_center + (chart_east * coarse.x + chart_north * coarse.y) / RADIUS
 	mat.set_shader_parameter("lattice_on", true)
 	mat.set_shader_parameter("lattice_v0", frame.transposed() * anchor)
@@ -303,3 +309,10 @@ func update_surface(frame: Basis, eye: float, base: float, solar: Vector3, trave
 			var p := frame.y * (RADIUS/PERIODS[i])
 			mat.set_shader_parameter("center%d"%i,p-p.floor())
 	materials[0].set_shader_parameter("phase",travel.posmod(8192.))
+
+static func _f32_vec2(v: Vector2) -> Vector2:
+	var b := PackedByteArray()
+	b.resize(8)
+	b.encode_float(0, v.x)
+	b.encode_float(4, v.y)
+	return Vector2(b.decode_float(0), b.decode_float(4))

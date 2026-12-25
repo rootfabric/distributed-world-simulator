@@ -39,7 +39,6 @@ uniform vec3 lattice_cb;
 uniform vec3 lattice_eb;
 uniform vec3 lattice_nb;
 uniform vec2 lattice_fine;
-instance uniform vec2 lattice_origin = vec2(0.0);
 uniform vec2 lattice_win_center;
 uniform bool lattice_on = false;
 const float LATTICE_CELL = .25;
@@ -67,10 +66,10 @@ void vertex() {
 			float level = VERTEX.y-2.;
 			float c = LATTICE_CELL*exp2(level);
 			vec2 ij = VERTEX.xz;
-			// Window origins are computed once on the CPU (double precision)
-			// relative to lattice_coarse and shared by the index-hole selection
-			// and the vertex positions, so CPU and GPU can never disagree.
-			vec2 origin = lattice_origin;
+			// lattice_fine is quantised to float32 on the CPU before choosing both
+			// this division and the index hole. 2*c is a power of two, so the
+			// division and multiplication are exact: GPU origin == CPU origin.
+			vec2 origin = floor(lattice_fine/(2.*c))*(2.*c);
 			vec2 cell_pos = origin+c*ij;
 			// The outer half morphs toward the next coarser level. The zone is
 			// measured from the camera in cell units and stops short of both rims:
@@ -90,7 +89,11 @@ void vertex() {
 			up = v/vn;
 			arc = vec3(up.x,-dot(v.xz,v.xz)/((v.y+vn)*vn),up.z);
 			dist = length(p-lattice_fine);
-			spacing = c*(1.+morph);
+			// Per-vertex filter footprint baked into the mesh (surface.gd). Inside
+			// the morph band it is the level's constant c (no height breathing with
+			// camera distance); on the outer two rings it rises to 2c where morph is
+			// already 1, matching the next coarser level's inner rim at spacing = 2c.
+			spacing = max(.05, NORMAL.x);
 		} else {
 			// With the lattice present the disc starts inside its square. Without
 			// it (far side of the chart) the disc still covers the nadir.

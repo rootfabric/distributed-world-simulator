@@ -110,7 +110,8 @@ func _test() -> void:
 		var origins := []
 		var tris_by_level := []
 		for level in Surface.LATTICE_LEVELS:
-			var o: Vector2 = surface.lattice_levels[level].get_instance_shader_parameter("lattice_origin")
+			var cl := cell(level)
+			var o := Vector2(floor(fine.x / (2.0 * cl)) * (2.0 * cl), floor(fine.y / (2.0 * cl)) * (2.0 * cl))
 			origins.append(o)
 			var idx_variant: int = surface._level_variant[level]
 			# Verify mesh matches variant
