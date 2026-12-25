@@ -78,11 +78,12 @@ func _apply_first_person_visibility() -> void:
 	if _engine == null:
 		return
 	_engine.set_head_suppressed(first_person_mode)
-	_set_visual_visibility(_engine, false)
+	_set_visual_visibility(_engine, false, _engine.has_first_person_body_mesh())
 
 func _set_visual_visibility(
 	node: Node,
-	inherited_head: bool
+	inherited_head: bool,
+	preserve_head_shadow: bool
 ) -> void:
 	var token := String(node.name).to_lower()
 	var head_branch := (
@@ -90,12 +91,22 @@ func _set_visual_visibility(
 		or token.contains("head")
 		or token.contains("hair")
 		or token.contains("face")
+		or token.contains("eye")
 		or token.contains("visor")
 	)
 	if node is GeometryInstance3D and head_branch:
-		(node as GeometryInstance3D).visible = not first_person_mode
+		var geometry := node as GeometryInstance3D
+		if preserve_head_shadow:
+			geometry.visible = true
+			geometry.cast_shadow = (
+				GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+				if first_person_mode
+				else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+			)
+		else:
+			geometry.visible = not first_person_mode
 	for child in node.get_children():
-		_set_visual_visibility(child, head_branch)
+		_set_visual_visibility(child, head_branch, preserve_head_shadow)
 
 func create_visual_observation() -> Dictionary:
 	return _engine.create_visual_observation() if _engine != null else {}

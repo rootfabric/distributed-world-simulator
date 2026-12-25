@@ -110,7 +110,15 @@ func _process(delta: float) -> void:
 		_host.position.y = 4.0 * 0.68 * jump_time * (1.0 - jump_time)
 		if jump_time == 0.0:
 			_apply_semantic_motion()
-	_host.set_body_pose({"crouch": crouching, "lean": lean, "pitch": view_pitch, "light": flashlight, "held": lamp_held, "grip": preview_grip})
+	_host.set_body_pose({
+		"crouch": crouching,
+		"lean": lean,
+		"pitch": view_pitch,
+		"light": flashlight,
+		"held": lamp_held,
+		"grip": preview_grip,
+		"steady_view": view_mode == "FIRST_PERSON",
+	})
 	if view_mode == "THIRD_PERSON":
 		_update_third_person_camera()
 	else:
@@ -256,6 +264,7 @@ func _build_stage() -> void:
 	light.name = "DirectionalLight"
 	light.rotation_degrees = Vector3(-48.0, 25.0, 0.0)
 	light.light_energy = 1.2
+	light.shadow_enabled = true
 	add_child(light)
 
 	var floor_mesh := PlaneMesh.new()
