@@ -38,6 +38,9 @@ const MoonView = preload("res://scripts/world/moon_range/view.gd")
 var _moon_view: MoonView
 var _environment_tick := -1
 var _environment_at_ms := 0
+var _clock_sync_in_progress := false
+var _lighting_manual_time_override := false
+var _clock_signal_connected := false
 var _camera_moon := false
 var _cruising := false
 var _cruise_speed := 0.
@@ -249,6 +252,8 @@ func attach_m3_multiplayer_client(runtime) -> Dictionary:
 		_moon_view.hide()
 		add_child(_moon_view)
 		_moon_view.setup(runtime)
+		_moon_view.celestial_lighting_env = celestial_lighting_env
+		_moon_view.celestial_system = celestial_system
 		_render_distance = RenderDistance.new()
 		add_child(_render_distance)
 		_render_distance.distance_changed.connect(_grove.set_distance)
@@ -604,14 +609,18 @@ func _process(delta: float) -> void:
 		_flight.fly(delta)
 		_cross_space()
 	super._process(delta)
+	if simulation_clock != null and not _clock_signal_connected:
+		if not simulation_clock.time_changed.is_connected(_on_celestial_clock_edited):
+			simulation_clock.time_changed.connect(_on_celestial_clock_edited)
+		_clock_signal_connected = true
 	if _range != null:
-		# Idle compact clock updates need not emit replica_updated. Advance both
-		# views from the last M3 timestamp even while all players stand still.
-		if _environment_tick >= 0:
-			var elapsed := (Time.get_ticks_msec() - _environment_at_ms) * 0.001
-			earth_world.environment_seconds = _environment_tick / 60.0 + elapsed
+		# environment_seconds is a derived readout of SimulationClock (elapsed
+		# simulated seconds since clock start), never an independent wall clock.
+		if earth_world != null and simulation_clock != null:
+			var elapsed_s: float = simulation_clock.get_time_seconds() - _celestial_clock_start_s()
+			earth_world.environment_seconds = elapsed_s
 			if _moon_view != null:
-				_moon_view.environment_seconds = earth_world.environment_seconds
+				_moon_view.environment_seconds = elapsed_s
 		_range.project(earth_world)
 		_project_body(delta)
 		# Sample the interval against the previous rendered view, never the
@@ -1361,6 +1370,12 @@ func _on_live2_async_command_result(result: Dictionary) -> void:
 
 func register_runtime_commands(registry, owner_id: String) -> void:
 	super.register_runtime_commands(registry, owner_id)
+	_register_command(registry, owner_id, {
+		"id": "lighting.time.sync",
+		"description": "Вернуть освещение к авторитетному времени сервера M3.",
+		"usage": "lighting.time.sync",
+		"category": "lighting",
+	}, Callable(self, "_command_lighting_time_sync"))
 	if OS.get_environment("DWS_EARTH_WORKSHOP")=="1":
 		_register_command(registry,owner_id,{"id":"workshop","category":"construction",
 			"description":"Мастерская и конструктор секций","usage":"workshop status|editor|save|use|group|room|select|place|put|remove|take|copy|undo"},_workshop_command)
@@ -1541,11 +1556,93 @@ func _command_char2_remote_visual(_arguments: Array[String]) -> Dictionary:
 	return {"success": true, "details": {"players": players}, "output": JSON.stringify(players)}
 
 
+func _celestial_clock_start_s() -> float:
+	if celestial_system != null and celestial_system.get("config") is Dictionary:
+		var cfg: Dictionary = celestial_system.get("config")
+		var clock_cfg: Dictionary = cfg.get("clock", {})
+		if not clock_cfg.is_empty():
+			return float(clock_cfg.get("initial_time_s", clock_cfg.get("epoch_seconds", 0.0)))
+	if simulation_clock != null:
+		return float(simulation_clock.epoch_seconds)
+	return 0.0
+
+
+func _sync_celestial_clock_to_server_tick() -> void:
+	if _environment_tick < 0 or simulation_clock == null:
+		return
+	if _lighting_manual_time_override or bool(simulation_clock.paused):
+		return
+	if not is_equal_approx(float(simulation_clock.time_scale), 1.0):
+		return
+	var target_clock_s: float = _celestial_clock_start_s() + float(_environment_tick) / 60.0
+	var cur_clock_s: float = simulation_clock.get_time_seconds()
+	var err_s: float = target_clock_s - cur_clock_s
+	if absf(err_s) <= 0.05:
+		return
+	_clock_sync_in_progress = true
+	if absf(err_s) > 1.0:
+		simulation_clock.set_time(target_clock_s)
+	else:
+		simulation_clock.set_time(cur_clock_s + err_s * 0.1)
+	_clock_sync_in_progress = false
+
+
+func _on_celestial_clock_edited(_snapshot: Dictionary) -> void:
+	if _clock_sync_in_progress or _environment_tick < 0:
+		return
+	_lighting_manual_time_override = true
+
+
+func sync_lighting_to_server_time() -> Dictionary:
+	_lighting_manual_time_override = false
+	_clock_sync_in_progress = true
+	if _environment_tick >= 0 and simulation_clock != null:
+		simulation_clock.set_time(
+			_celestial_clock_start_s() + float(_environment_tick) / 60.0
+		)
+	_clock_sync_in_progress = false
+	var st: Dictionary = get_lighting_status()
+	return {"success": true, "output": JSON.stringify(st, "  "), "details": st, "lighting": st}
+
+
+func _lighting_observer_state() -> Dictionary:
+	if (_seeing_moon() or _on_moon()) and _moon_view != null:
+		var t: float = simulation_clock.get_time_seconds() if simulation_clock != null else 0.0
+		var pos_moon: Vector3 = _moon_view.origin
+		var up_moon: Vector3 = Vector3.RIGHT
+		var cam := get_viewport().get_camera_3d()
+		if cam != null:
+			var local_eye: Vector3 = _moon_view.to_local(cam.global_position)
+			pos_moon = _moon_view.origin + _moon_view.SITE * local_eye
+		if pos_moon.length_squared() > 1.0:
+			up_moon = pos_moon.normalized()
+		return {
+			"body_id": "moon",
+			"position_fixed": pos_moon,
+			"local_up_fixed": up_moon,
+			"time_s": t,
+		}
+	return super._lighting_observer_state()
+
+
+func get_lighting_status() -> Dictionary:
+	var status: Dictionary = super.get_lighting_status()
+	status["manual_time_override"] = _lighting_manual_time_override
+	status["environment_tick"] = _environment_tick
+	return status
+
+
+func _command_lighting_time_sync(_arguments: Array[String]) -> Dictionary:
+	return sync_lighting_to_server_time()
+
+
 func _on_m3_replica_updated(snapshot: Dictionary) -> void:
 	super._on_m3_replica_updated(snapshot)
-	if _mvp_free_camera and int(snapshot.get("server_tick", -1)) > _environment_tick:
-		_environment_tick = int(snapshot.server_tick)
+	var server_tick_now: int = int(snapshot.get("server_tick", -1))
+	if server_tick_now > _environment_tick:
+		_environment_tick = server_tick_now
 		_environment_at_ms = Time.get_ticks_msec()
+		_sync_celestial_clock_to_server_tick()
 	if (
 		char1_avatar_presentation == null
 		or m3_multiplayer_client_runtime == null

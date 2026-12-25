@@ -52,7 +52,10 @@ func advance(real_delta_s: float) -> bool:
 
 
 func set_time(value_s: float) -> void:
-	if not is_finite(value_s) or is_equal_approx(simulation_time_s, value_s):
+	# Use an absolute microsecond tolerance: is_equal_approx() is relative to
+	# abs(value) (~236 s blind spot at 2.37e7 epoch seconds), which silently
+	# dropped sub-4-minute clock sync corrections on astronomical epochs.
+	if not is_finite(value_s) or absf(simulation_time_s - value_s) < 0.000001:
 		return
 	simulation_time_s = value_s
 	time_revision += 1

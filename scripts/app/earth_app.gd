@@ -7,6 +7,9 @@ const EarthWorldScript = preload(
 const CelestialSystemScript = preload(
 	"res://scripts/world/planetary/celestial_system.gd"
 )
+const CelestialEnvironmentScript = preload(
+	"res://scripts/simulation/celestial/celestial_environment.gd"
+)
 const EarthExplorerScript = preload(
 	"res://scripts/actors/earth/earth_explorer.gd"
 )
@@ -48,6 +51,7 @@ var local_input_enabled: bool = true
 
 var logger
 var celestial_system
+var celestial_lighting_env
 var earth_world
 var earth_explorer
 var atmosphere_manager
@@ -111,6 +115,8 @@ func _ready() -> void:
 	):
 		push_error("Earth runtime failed to initialize its celestial system.")
 		return
+	if simulation_clock == null and celestial_system.simulation_clock != null:
+		simulation_clock = celestial_system.simulation_clock
 
 	# Keep heavy terrain textures out of the dedicated server and legacy clients.
 	if OS.get_environment("DWS_EARTH_MVP") == "1" and runtime_role in ["game-client", "dedicated-server"]:
@@ -154,6 +160,13 @@ func _ready() -> void:
 		null,
 		logger
 	)
+	if celestial_system != null:
+		celestial_lighting_env = CelestialEnvironmentScript.new()
+		if celestial_lighting_env.setup(celestial_system):
+			if earth_world.has_method("bind_celestial_environment"):
+				earth_world.bind_celestial_environment(celestial_lighting_env)
+			if atmosphere_initialized and atmosphere_manager.has_method("bind_celestial_environment"):
+				atmosphere_manager.bind_celestial_environment(celestial_lighting_env)
 
 	planetary_overlay = PlanetaryOverlayScript.new()
 	planetary_overlay.name = "EarthOverlay"
@@ -175,6 +188,12 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	if not initialized or earth_explorer == null:
 		return
+	if (
+		simulator_app == null
+		and simulation_clock != null
+		and (celestial_system == null or not bool(celestial_system.owns_clock))
+	):
+		simulation_clock.advance(delta)
 	# Finalize this frame's predicted pose before choosing the render origin.
 	# A network snapshot alone can publish an intermediate pose between draws.
 	_apply_m3_network_input(delta)
@@ -258,6 +277,24 @@ func register_runtime_commands(registry, owner_id: String) -> void:
 		"usage": "diagnostics.save",
 		"category": "diagnostics",
 	}, Callable(self, "_command_diagnostics_save"))
+	_register_command(registry, owner_id, {
+		"id": "lighting.status",
+		"description": "Показать состояние солнечного и лунного освещения из CelestialEnvironment.",
+		"usage": "lighting.status",
+		"category": "lighting",
+	}, Callable(self, "_command_lighting_status"))
+	_register_command(registry, owner_id, {
+		"id": "lighting.sun.preset",
+		"description": "Перевести время SimulationClock к пресету суток (morning/noon/sunset/night или утро/полдень/закат/ночь).",
+		"usage": "lighting.sun.preset <morning|noon|sunset|night>",
+		"category": "lighting",
+	}, Callable(self, "_command_lighting_sun_preset"))
+	_register_command(registry, owner_id, {
+		"id": "lighting.moon.phase",
+		"description": "Перевести время SimulationClock к ближайшей следующей фазе Луны.",
+		"usage": "lighting.moon.phase <new|first_quarter|full|last_quarter>",
+		"category": "lighting",
+	}, Callable(self, "_command_lighting_moon_phase"))
 
 
 func register_runtime_tests(registry, owner_id: String) -> void:
@@ -668,6 +705,180 @@ func execute_runtime_command(command_line: String) -> Dictionary:
 	if runtime_command_registry != null:
 		return runtime_command_registry.execute_line(command_line)
 	return {"success": false, "output": "Командный реестр не подключён"}
+
+
+func _lighting_clock_start_s() -> float:
+	if simulation_clock != null:
+		return float(simulation_clock.epoch_seconds)
+	return 0.0
+
+
+func _lighting_observer_state() -> Dictionary:
+	var t: float = (
+		simulation_clock.get_time_seconds()
+		if simulation_clock != null
+		else (celestial_lighting_env.current_time_s() if celestial_lighting_env != null else 0.0)
+	)
+	var body_id: String = "earth"
+	if earth_explorer != null and celestial_system != null:
+		var ref_body: String = celestial_system.get_reference_body_for_frame(
+			earth_explorer.get_reference_frame_id()
+		)
+		if not ref_body.is_empty():
+			body_id = ref_body
+	if celestial_system == null:
+		return {"body_id": body_id, "position_fixed": Vector3.UP * 6371000.0, "local_up_fixed": Vector3.UP, "time_s": t}
+	var fixed_id: String = celestial_system.get_body_fixed_frame_id(body_id)
+	var pos_fixed := Vector3.UP * 6371000.0
+	if earth_explorer != null:
+		pos_fixed = celestial_system.transform_point(
+			earth_explorer.get_frame_position(),
+			earth_explorer.get_reference_frame_id(),
+			fixed_id,
+			t
+		)
+	elif celestial_lighting_env != null:
+		pos_fixed = Vector3.UP * (celestial_system.get_body_radius(body_id) + 2.0)
+	var up_fixed: Vector3 = pos_fixed.normalized() if pos_fixed.length_squared() > 1.0 else Vector3.UP
+	return {
+		"body_id": body_id,
+		"position_fixed": pos_fixed,
+		"local_up_fixed": up_fixed,
+		"time_s": t,
+	}
+
+
+func get_lighting_status() -> Dictionary:
+	var time_s: float = (
+		simulation_clock.get_time_seconds()
+		if simulation_clock != null
+		else (celestial_lighting_env.current_time_s() if celestial_lighting_env != null else 0.0)
+	)
+	var status: Dictionary = {
+		"available": celestial_lighting_env != null,
+		"body_id": "earth",
+		"time_s": time_s,
+		"time_scale": float(simulation_clock.time_scale) if simulation_clock != null else 1.0,
+		"paused": bool(simulation_clock.paused) if simulation_clock != null else false,
+		"sun_elevation_sine": 1.0,
+		"sun_elevation_deg": 90.0,
+		"sun_above_horizon": true,
+		"moon_lit_fraction": 0.0,
+		"moon_angular_radius_rad": 0.0,
+		"moon_above_horizon": false,
+		"moonlight_brightness": 0.0,
+	}
+	if celestial_lighting_env == null:
+		return status
+	var obs: Dictionary = _lighting_observer_state()
+	var body_id: String = String(obs.get("body_id", "earth"))
+	var s: Dictionary = celestial_lighting_env.sample_for_body(
+		body_id,
+		obs.get("position_fixed", Vector3.UP * 6371000.0),
+		obs.get("local_up_fixed", Vector3.UP),
+		["moon"],
+		time_s
+	)
+	if bool(s.get("valid", false)):
+		var sin_sun: float = float(s.get("star_elevation_sine", 0.0))
+		status["body_id"] = body_id
+		status["sun_elevation_sine"] = sin_sun
+		status["sun_elevation_deg"] = rad_to_deg(asin(clampf(sin_sun, -1.0, 1.0)))
+		status["sun_above_horizon"] = sin_sun > 0.0
+		if s.targets.has("moon"):
+			var mt: Dictionary = s.targets["moon"]
+			var m_dir: Vector3 = mt.get("direction", Vector3.UP)
+			var up_fixed: Vector3 = obs.get("local_up_fixed", Vector3.UP)
+			status["moon_lit_fraction"] = float(mt.get("lit_fraction", 0.0))
+			status["moon_angular_radius_rad"] = float(mt.get("angular_radius_rad", 0.0))
+			status["moon_above_horizon"] = up_fixed.dot(m_dir) > 0.0
+		status["moonlight_brightness"] = float(
+			celestial_lighting_env.compute_moonlight(s, "moon").get("brightness", 0.0)
+		)
+	return status
+
+
+func apply_lighting_sun_preset(preset: String) -> Dictionary:
+	if simulation_clock == null or celestial_lighting_env == null:
+		return {"success": false, "output": "Celestial lighting не подключён к SimulationClock"}
+	var obs: Dictionary = _lighting_observer_state()
+	var target_t: float = celestial_lighting_env.seek_sun_preset_time(
+		String(obs.get("body_id", "earth")),
+		obs.get("position_fixed", Vector3.ZERO),
+		obs.get("local_up_fixed", Vector3.UP),
+		preset,
+		simulation_clock.get_time_seconds()
+	)
+	simulation_clock.set_time(target_t)
+	if earth_world != null and earth_world.has_method("_refresh_celestial_lighting"):
+		earth_world._refresh_celestial_lighting(obs.get("position_fixed", Vector3.UP * 6371000.0))
+	var status: Dictionary = get_lighting_status()
+	return {"success": true, "output": JSON.stringify(status, "  "), "lighting": status, "details": status}
+
+
+func apply_lighting_moon_phase(phase_name: String) -> Dictionary:
+	if simulation_clock == null or celestial_lighting_env == null:
+		return {"success": false, "output": "Celestial lighting не подключён к SimulationClock"}
+	var key: String = phase_name.strip_edges().to_lower()
+	var target_f: float = -1.0
+	var waxing: bool = true
+	match key:
+		"new", "новолуние":
+			target_f = 0.0
+		"first_quarter", "quarter1", "q1", "первая четверть":
+			target_f = 0.5
+			waxing = true
+		"full", "полнолуние":
+			target_f = 1.0
+		"last_quarter", "third_quarter", "q3", "последняя четверть":
+			target_f = 0.5
+			waxing = false
+		_:
+			return {
+				"success": false,
+				"output": "Использование: lighting.moon.phase <new|first_quarter|full|last_quarter>",
+			}
+	var obs: Dictionary = _lighting_observer_state()
+	# Seek phase at the observer's own planet so the Moon is also placed above
+	# the local horizon and can actually be seen after the time jump.
+	var body_id: String = String(obs.get("body_id", "earth"))
+	var target_t: float = celestial_lighting_env.seek_visible_moon_phase_time(
+		body_id,
+		obs.get("position_fixed", Vector3.ZERO),
+		obs.get("local_up_fixed", Vector3.UP),
+		"moon",
+		target_f,
+		waxing,
+		simulation_clock.get_time_seconds(),
+		0.45,
+		0.15
+	)
+	simulation_clock.set_time(target_t)
+	if earth_world != null and earth_world.has_method("_refresh_celestial_lighting"):
+		earth_world._refresh_celestial_lighting(
+			obs.get("position_fixed", Vector3.UP * celestial_system.get_body_radius(body_id))
+		)
+	var status: Dictionary = get_lighting_status()
+	status["target_lit_fraction"] = target_f
+	status["phase_name"] = key
+	return {"success": true, "output": JSON.stringify(status, "  "), "lighting": status, "details": status}
+
+
+func _command_lighting_status(_arguments: Array[String]) -> Dictionary:
+	var status: Dictionary = get_lighting_status()
+	return {"success": true, "output": JSON.stringify(status, "  "), "lighting": status, "details": status}
+
+
+func _command_lighting_sun_preset(arguments: Array[String]) -> Dictionary:
+	if arguments.is_empty():
+		return {"success": false, "output": "Использование: lighting.sun.preset <morning|noon|sunset|night>"}
+	return apply_lighting_sun_preset(arguments[0])
+
+
+func _command_lighting_moon_phase(arguments: Array[String]) -> Dictionary:
+	if arguments.is_empty():
+		return {"success": false, "output": "Использование: lighting.moon.phase <new|first_quarter|full|last_quarter>"}
+	return apply_lighting_moon_phase(arguments[0])
 
 
 func _command_space_teleport_body(arguments: Array[String]) -> Dictionary:

@@ -1,4 +1,5 @@
 uniform sampler2D weather : filter_linear_mipmap, repeat_enable;
+uniform float cloud_amount = 1.0;
 
 vec3 sky_light(vec3 ray, float height, float light) {
 	float mu = max(0.,dot(ray,sunward));
@@ -58,7 +59,7 @@ vec3 clouds(vec3 background, vec3 ray, float limit, float height) {
 	lit *= .11+.99*smoothstep(-.095,.22,light);
 	lit += vec3(.14,.16,.19)*pow(max(0.,dot(sunward,ray)),8.)*smoothstep(-.15,.2,light);
 	float fog = (1.-exp(-entry/65000.))*exp(-max(height-6500.,0.)/18000.);
-	return mix(background,lit,opacity*(1.-fog));
+	return mix(background,lit,clamp(opacity*cloud_amount,0.,1.)*(1.-fog));
 }
 
 vec3 air(vec3 color, vec3 ray, float range_m, float light, float incidence) {

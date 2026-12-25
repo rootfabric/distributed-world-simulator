@@ -14,7 +14,7 @@ if not exist ".godot\global_script_class_cache.cfg" (
   "%GODOT_BIN%" --headless --path . --log-file "%CD%\artifacts\cave\import.log" --import
   if errorlevel 1 goto failure
 )
-"%GODOT_BIN%" --path . --log-file "%CD%\artifacts\cave\regional.log" res://scenes/research/surface_cave/earth_regional.tscn
+"%GODOT_BIN%" --path . --log-file "%CD%\artifacts\cave\regional.log" res://scenes/research/surface_cave/earth_regional.tscn %*
 if errorlevel 1 goto failure
 exit /b 0
 

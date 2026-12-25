@@ -10,6 +10,10 @@ var number: LineEdit
 var lod_info: Label
 var hint: Label
 var current_seed: int
+var sun_mode_button: Button
+var pause_button: Button
+var light_row2: HBoxContainer
+var light_info: Label
 
 
 func setup(lab) -> void:
@@ -61,6 +65,21 @@ func setup(lab) -> void:
 	var flight := _row()
 	_button(flight,"O   Орбита",lab.orbit)
 	_button(flight,"P   Подлёт",lab.descend)
+	_label(box,"СОЛНЦЕ И ОСВЕЩЕНИЕ",ACCENT,12)
+	var light_row := _row()
+	sun_mode_button = _button(light_row,"K  Живое",lab.toggle_sun_mode)
+	pause_button = _button(light_row,"Space  Пауза",lab.toggle_pause)
+	_button(light_row,"N  Время",lab.cycle_sun_preset)
+	light_row2 = _row()
+	var slower_b := _button(light_row2,"−",lab.scale_time_slower)
+	slower_b.tooltip_text = "Медленнее ход времени (-)"
+	slower_b.custom_minimum_size.x = 34
+	var faster_b := _button(light_row2,"+",lab.scale_time_faster)
+	faster_b.tooltip_text = "Быстрее ход времени (+)"
+	faster_b.custom_minimum_size.x = 34
+	_button(light_row2,"U  Обл.",lab.cycle_cloud_amount).tooltip_text = "Облачность неба (U)"
+	_button(light_row2,"J  Фаза",lab.cycle_moon_phase).tooltip_text = "Следующая фаза Луны (J)"
+	light_info = _label(box,"",ACCENT,12)
 	lod_info = _label(box,"",ACCENT,14)
 	_label(box,"ПКМ  поворот    WASD  полёт    Q / E  высота",Color("acc0c6"),14)
 	footer = _label(box,"",ACCENT,14)
@@ -68,6 +87,35 @@ func setup(lab) -> void:
 	set_recipe(Region.DEFAULT_SEED,Region.DEFAULTS)
 	_resize()
 	get_viewport().size_changed.connect(_resize)
+
+
+func update_lighting_display(state: Dictionary, preset_label: String) -> void:
+	if sun_mode_button == null or light_info == null:
+		return
+	var dynamic_mode: bool = bool(state.get("dynamic_sun", false))
+	sun_mode_button.text = "K  Живое" if dynamic_mode else "K  Фикс.A/B"
+	_select(sun_mode_button, dynamic_mode)
+	var paused_mode: bool = bool(state.get("paused", false))
+	if pause_button != null:
+		pause_button.text = "Space  Старт" if paused_mode else "Space  Пауза"
+		_select(pause_button, paused_mode)
+	if not dynamic_mode:
+		light_info.text = "Фиксированный свет (исходный A/B)"
+		return
+	var sun_alt: float = float(state.get("sun_elevation_deg", 0.0))
+	var moon_pct: float = float(state.get("moon_lit_fraction", 0.0)) * 100.0
+	var scale_value: float = float(state.get("time_scale", 1.0))
+	var scale_text: String = ("%d" % roundi(scale_value)) if scale_value >= 10.0 else ("%.1f" % scale_value)
+	light_info.text = "%s  ·  солнце %+.0f°  ·  ×%s\nЛуна %d%%%s · обл. %d%%" % [
+		preset_label,
+		sun_alt,
+		scale_text,
+		roundi(moon_pct),
+		" ↑" if bool(state.get("moon_above_horizon", false)) else " ↓",
+		roundi(float(state.get("cloud_amount", 0.0)) * 100.0),
+	]
+	light_info.custom_minimum_size.y = 30
+	_resize()
 
 
 func set_recipe(s: int, params: Array) -> void:

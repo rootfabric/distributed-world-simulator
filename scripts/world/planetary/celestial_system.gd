@@ -45,10 +45,15 @@ var root_frame_id: String = "sol.barycentric"
 func setup(
 	body_filter: Array[String] = [],
 	clock_reference = null,
-	instance_id_value: String = "persistent"
+	instance_id_value: String = "persistent",
+	config_override: Dictionary = {}
 ) -> bool:
 	_reset_runtime_state()
-	config = _load_json(CONFIG_PATH)
+	config = (
+		config_override.duplicate(true)
+		if not config_override.is_empty()
+		else _load_json(CONFIG_PATH)
+	)
 	if config.is_empty():
 		return false
 	universe_id = String(config.get("universe_id", "main"))

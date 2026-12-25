@@ -50,6 +50,21 @@ var lod_config: Dictionary = {}
 const Climate = preload("res://scripts/world/planetary/surface_climate.gd")
 var pipeline
 var environment_seconds := 0.0
+const CelestialEnvironmentScript = preload(
+	"res://scripts/simulation/celestial/celestial_environment.gd"
+)
+var celestial_lighting_env = null
+var celestial_lighting_enabled: bool = false
+var external_sun_basis_controlled: bool = false
+var last_solar_direction_fixed: Vector3 = Vector3.ZERO
+var last_sun_elevation_sine: float = 1.0
+var last_moonlight_brightness: float = 0.0
+var last_moon_direction_fixed: Vector3 = Vector3.UP
+var last_moon_lit_fraction: float = 0.0
+var last_celestial_sample: Dictionary = {}
+var _base_sun_light_energy: float = 1.45
+var _celestial_env_start_time_s: float = 0.0
+var _celestial_start_captured: bool = false
 var assets
 var placement_system
 var logger
@@ -249,6 +264,61 @@ func _create_nodes() -> void:
 	earth_light.rotation_degrees = Vector3(-42.0, -132.0, 0.0)
 	earth_light.visible = false
 	add_child(earth_light)
+	_base_sun_light_energy = earth_light.light_energy
+
+
+func bind_celestial_environment(env_ref) -> void:
+	celestial_lighting_env = env_ref
+	celestial_lighting_enabled = env_ref != null
+	_celestial_start_captured = false
+	if celestial_lighting_enabled:
+		var pos: Vector3 = (
+			surface_center_direction * (planet_radius_m + 2.0)
+			if surface_center_direction.length_squared() > 0.5
+			else Vector3.UP * (planet_radius_m + 2.0)
+		)
+		_refresh_celestial_lighting(pos)
+
+
+func _refresh_celestial_lighting(observer_pos_fixed: Vector3) -> void:
+	if not celestial_lighting_enabled or celestial_lighting_env == null:
+		return
+	var up_dir: Vector3 = (
+		observer_pos_fixed.normalized()
+		if observer_pos_fixed.length_squared() > 1.0
+		else Vector3.UP
+	)
+	last_celestial_sample = celestial_lighting_env.sample_for_body(
+		"earth", observer_pos_fixed, up_dir, ["moon"]
+	)
+	if not bool(last_celestial_sample.get("valid", false)):
+		return
+	last_solar_direction_fixed = last_celestial_sample.get("direction_to_star", Vector3.UP)
+	last_sun_elevation_sine = float(last_celestial_sample.get("star_elevation_sine", 0.0))
+	if last_celestial_sample.targets.has("moon"):
+		var mt: Dictionary = last_celestial_sample.targets["moon"]
+		last_moon_lit_fraction = float(mt.get("lit_fraction", 0.0))
+		last_moon_direction_fixed = mt.get("direction", Vector3.UP)
+	last_moonlight_brightness = float(
+		celestial_lighting_env.compute_moonlight(last_celestial_sample, "moon").get("brightness", 0.0)
+	)
+	if not _celestial_start_captured:
+		_celestial_env_start_time_s = float(celestial_lighting_env.current_time_s())
+		_celestial_start_captured = true
+	environment_seconds = float(celestial_lighting_env.current_time_s()) - _celestial_env_start_time_s
+	if earth_light != null and not external_sun_basis_controlled:
+		earth_light.basis = CelestialEnvironmentScript.sun_light_basis(last_solar_direction_fixed)
+	_apply_sun_light_optics()
+
+
+func _apply_sun_light_optics() -> void:
+	if earth_light == null or celestial_lighting_env == null:
+		return
+	var state: Dictionary = celestial_lighting_env.sun_light_state(
+		last_sun_elevation_sine, _base_sun_light_energy
+	)
+	earth_light.light_energy = float(state.get("energy", _base_sun_light_energy))
+	earth_light.light_color = state.get("color", Color(1.0, 0.97, 0.90))
 
 
 func prepare_surface_region(center_direction: Vector3, _include_collision: bool = false) -> void:
@@ -299,8 +369,11 @@ func update_for_view(
 ) -> void:
 	if not initialized:
 		return
-	environment_seconds += delta
-	earth_light.rotation.y = deg_to_rad(-132.0) - TAU * fposmod(environment_seconds, Climate.EARTH_DAY_S) / Climate.EARTH_DAY_S
+	if celestial_lighting_enabled and celestial_lighting_env != null:
+		_refresh_celestial_lighting(view_world_position)
+	elif earth_light != null:
+		environment_seconds += delta
+		earth_light.rotation.y = deg_to_rad(-132.0) - TAU * fposmod(environment_seconds, Climate.EARTH_DAY_S) / Climate.EARTH_DAY_S
 	set_render_origin(new_render_origin_world)
 	rebuild_cooldown_sec = maxf(0.0, rebuild_cooldown_sec - delta)
 	var altitude: float = get_altitude(view_world_position)
@@ -1051,7 +1124,11 @@ func get_surface_state(direction: Vector3, lod_level: int = 0) -> Dictionary:
 		return {}
 	var state: Dictionary = pipeline.sample(direction.normalized(), lod_level)
 	if state.has("mean_temperature_c"):
-		var sun := earth_light.basis.z
+		var sun: Vector3 = (
+			last_solar_direction_fixed
+			if (celestial_lighting_enabled and last_solar_direction_fixed.length_squared() > 0.5)
+			else earth_light.basis.z
+		)
 		Climate.weather(state, sun, environment_seconds)
 	return state
 

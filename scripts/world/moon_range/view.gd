@@ -12,6 +12,11 @@ var stream := preload("stream.gd").new()
 var soil
 var environment_seconds := 0.0
 var conditions := {}
+const Climate = preload("res://scripts/world/planetary/surface_climate.gd")
+var celestial_lighting_env = null
+var celestial_system = null
+var last_sun_direction_fixed := Vector3.ZERO
+var last_lighting_snapshot := {}
 var previous_up := Vector3.ZERO
 var previous_east := Vector3.ZERO
 var travel := Vector2.ZERO
@@ -110,7 +115,44 @@ func render(camera: Camera3D, dt: float) -> float:
 	var base := surface.get_surface_height(up)
 	var height := radial.length() - Surface.MOON_RADIUS - base
 	var sun := Surface.Chart.sunlight(environment_seconds)
-	conditions = soil.map.get_surface_state(up, environment_seconds)
+	var use_celestial_sky := false
+	var sky_earth_dir := Vector3.RIGHT
+	var sky_earth_radius := 0.019
+	var sky_earth_sun := sun
+	var sky_earth_pole := Vector3.UP
+	var sky_earth_u := 0.0
+	if celestial_lighting_env != null:
+		var sample: Dictionary = celestial_lighting_env.sample_for_body(
+			"moon", radial, up, ["earth"]
+		)
+		if bool(sample.get("valid", false)) and sample.targets.has("earth"):
+			sun = sample.direction_to_star
+			last_sun_direction_fixed = sun
+			conditions = Climate.moon(up, sun)
+			var et: Dictionary = sample.targets["earth"]
+			sky_earth_dir = et.get("direction", Vector3.RIGHT)
+			sky_earth_radius = float(et.get("angular_radius_rad", 0.019))
+			sky_earth_sun = et.get("to_star_direction", sun)
+			var sys_ref = celestial_system if celestial_system != null else celestial_lighting_env.celestial_system
+			if sys_ref != null:
+				var t_now: float = float(sample.get("time_s", 0.0))
+				sky_earth_pole = sys_ref.transform_direction(
+					Vector3.UP,
+					sys_ref.get_body_fixed_frame_id("earth"),
+					sys_ref.get_body_fixed_frame_id("moon"),
+					t_now
+				).normalized()
+				sky_earth_u = _earth_sub_observer_u(sys_ref, radial, t_now)
+			use_celestial_sky = true
+			last_lighting_snapshot = {
+				"time_s": sample.get("time_s", 0.0),
+				"sun_elevation_sine": sample.get("star_elevation_sine", 0.0),
+				"sun_direction_moon_fixed": sun,
+				"earth_direction_moon_fixed": sky_earth_dir,
+				"earth_angular_radius_rad": sky_earth_radius,
+			}
+	if not use_celestial_sky:
+		conditions = soil.map.get_surface_state(up, environment_seconds)
 	surface.transform = Transform3D(SITE.transposed()*frame,eye)
 	var nearby := eye.length() < 3000.
 	for i in range(1,surface.materials.size()):
@@ -133,11 +175,38 @@ func render(camera: Camera3D, dt: float) -> float:
 	surface.update_surface(frame,height,base,sun,travel)
 	stream.update(soil,mesh,eye)
 	mesh.project_moon(surface,eye)
-	sky.update(frame,radial.length(),sun,deg_to_rad(camera.fov)/get_viewport().size.y,dt)
-	sky.shader.set_shader_parameter("render_to_tangent",surface.global_basis.transposed())
+	if use_celestial_sky:
+		# Convert all fixed-space vectors into the exact ray space of the shader:
+		# ray = render_to_tangent * EYEDIR with render_to_tangent = basis_global_to_ray.
+		var basis_global_to_ray: Basis = surface.global_basis.transposed()
+		var view_basis_global: Basis = global_transform.basis
+		sky.update_celestial(
+			basis_global_to_ray,
+			(basis_global_to_ray * (view_basis_global * sun)).normalized(),
+			(basis_global_to_ray * (view_basis_global * sky_earth_dir)).normalized(),
+			sky_earth_radius,
+			(basis_global_to_ray * (view_basis_global * sky_earth_pole)).normalized(),
+			(basis_global_to_ray * (view_basis_global * sky_earth_sun)).normalized(),
+			sky_earth_u,
+			deg_to_rad(camera.fov) / maxf(1.0, get_viewport().size.y)
+		)
+	else:
+		sky.update(frame,radial.length(),sun,deg_to_rad(camera.fov)/get_viewport().size.y,dt)
+		sky.shader.set_shader_parameter("render_to_tangent",surface.global_basis.transposed())
 	camera.environment = env
 	camera.far = maxf(height,0.) + Surface.MOON_RADIUS * 2.6
 	return soil.map.distance(eye)
+
+
+func _earth_sub_observer_u(sys_ref, obs_moon_fixed: Vector3, t_now: float) -> float:
+	var root_id: String = sys_ref.get_root_frame_id()
+	var moon_fixed: String = sys_ref.get_body_fixed_frame_id("moon")
+	var earth_fixed: String = sys_ref.get_body_fixed_frame_id("earth")
+	var obs_root: Vector3 = sys_ref.transform_point(obs_moon_fixed, moon_fixed, root_id, t_now)
+	var earth_center: Vector3 = sys_ref.get_body_center("earth", t_now)
+	var sub_root: Vector3 = (obs_root - earth_center).normalized()
+	var sub_earth: Vector3 = sys_ref.transform_direction(sub_root, root_id, earth_fixed, t_now).normalized()
+	return fposmod(0.5 + atan2(-sub_earth.z, sub_earth.x) / TAU, 1.0)
 
 
 func _exit_tree() -> void:
