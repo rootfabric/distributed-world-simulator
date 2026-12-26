@@ -101,8 +101,8 @@ func _submit(kind: String, payload: Dictionary) -> Dictionary:
 		board.notify_user("Дождитесь подтверждения переноса", true)
 		return {"success": false, "error_code": "INVENTORY_PENDING"}
 	var result: Dictionary
-	if kind == "container.open" and board.terminal_mode:
-		result = get_parent()._submit_live2_item_action_async(kind,payload,{"kind":"grid_storage","pending_text":"Открываем хранилище…","success_text":"Хранилище открыто","error_prefix":"Груз"})
+	if kind in ["container.open","item.mount"] and board.terminal_mode:
+		result = get_parent()._submit_live2_item_action_async(kind,payload,{"kind":"grid_storage","pending_text":"Запрос к гриду…","success_text":"Грид обновлён","error_prefix":"Грид"})
 	else:
 		result = dispatch.call(kind, payload)
 	if result.get("pending", false):

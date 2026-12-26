@@ -452,34 +452,56 @@ func _apply_m3_network_input(delta: float) -> void:
 	super._apply_m3_network_input(delta)
 
 
-func _can_inspect_grid() -> bool:
+func _can_inspect_grid(allow_seated := false) -> bool:
 	return _range != null and _m3_attached and local_input_enabled and not _on_moon() \
 		and not _mvp_spectator_enabled and not _mvp_inventory_visible \
 		and (_workshop == null or not _workshop.board.visible) \
-		and (_kart_view == null or not _kart_view.mine) \
+		and (allow_seated or _kart_view == null or not _kart_view.mine) \
 		and (get("developer_console") == null or not get("developer_console").is_open())
 
 
+func _open_grid_terminal(page: int) -> bool:
+	var registry = preload("res://scripts/world/earth/earth_grid_registry.gd").new()
+	var runtime = m3_multiplayer_client_runtime
+	var pos: Dictionary = runtime.get_local_player_record().get("position",{})
+	var camera := get_viewport().get_camera_3d()
+	if pos.is_empty() or camera == null or runtime.earth_soil == null:
+		return false
+	var feet: Vector3 = runtime.earth_soil.map.point(pos.x,pos.y,pos.z)
+	var target := registry.seated(self,feet)
+	var part := ""
+	if not target:
+		target = registry.inspect(self,camera,feet)
+		if target and not target.members.is_empty():
+			part = target.members[target.aim].id
+	if is_instance_valid(_grid_inspector):
+		_grid_inspector.close()
+	if not target:
+		return false
+	_mvp_inventory_shell.open_terminal(target,page,part)
+	return true
+
+
 func _input(event: InputEvent) -> void:
-	if event is InputEventKey and event.pressed and not event.echo and event.alt_pressed and _can_inspect_grid():
+	if event is InputEventKey and event.pressed and not event.echo and _mvp_inventory_shell is EarthPackShell:
 		var shortcut: int = event.physical_keycode if event.physical_keycode else event.keycode
-		if shortcut in [KEY_G,KEY_B,KEY_E] and _mvp_inventory_shell is EarthPackShell:
+		if _can_inspect_grid(true) and (shortcut == KEY_TAB or (event.alt_pressed and shortcut in [KEY_G,KEY_E])):
+			if not _open_grid_terminal(1 if shortcut == KEY_E else 0):
+				if shortcut == KEY_TAB:
+					_set_mvp_inventory_visible(true)
+				else:
+					_show_live2_action_feedback("Наведите прицел на конструкцию",false,2000)
+			get_viewport().set_input_as_handled()
+			return
+		if event.alt_pressed and shortcut == KEY_B and _can_inspect_grid():
 			if not is_instance_valid(_grid_inspector):
 				_grid_inspector = preload("res://scripts/world/earth/earth_grid_inspector.gd").new()
 				_grid_inspector.start(_range)
-			if shortcut == KEY_B and _grid_inspector.visible:
+			if _grid_inspector.visible:
 				_grid_inspector.close()
 			else:
 				_grid_inspector.show()
 				_grid_inspector.sample(self,get_viewport().get_camera_3d(),true)
-				if shortcut != KEY_B:
-					var target: Dictionary = _grid_inspector._row
-					var part: String = _grid_inspector.selected_part
-					_grid_inspector.close()
-					if target.is_empty():
-						_show_live2_action_feedback("Наведите прицел на конструкцию",false,2000)
-					else:
-						_mvp_inventory_shell.open_terminal(target,1 if shortcut == KEY_E else 0,part)
 			get_viewport().set_input_as_handled()
 			return
 	if is_instance_valid(_grid_inspector) and _grid_inspector.visible and _can_inspect_grid() and _grid_key(event):
@@ -1912,7 +1934,8 @@ func _sync_chests(snapshot: Dictionary) -> void:
 		var chest := _live2_item_by_id(box.owner_item_id)
 		if chest.get("location",{}).get("kind") != "WORLD":
 			continue
-		_grid_chests.append({"container_id":box.container_id,"owner_item_id":box.owner_item_id})
+		_grid_chests.append({"container_id":box.container_id,"owner_item_id":box.owner_item_id,
+			"grid_name":chest.get("grid_name",""),"grid_revision":chest.get("grid_revision",0)})
 		var index := int(box.container_id.get_file()) - 1
 		mask |= 1 << index
 		var target = _i2s_world_runtime.get_presentation(box.owner_item_id)
@@ -2328,7 +2351,8 @@ func _grid_status(_args: Array[String]) -> Dictionary:
 	var details := {"visible":opened,"terminal":false,"id":_grid_inspector.selected_id if opened else ""}
 	if _mvp_inventory_shell is EarthPackShell and _mvp_inventory_shell.board.terminal_mode:
 		var ui = _mvp_inventory_shell.terminal
-		details.merge({"terminal":true,"tab":ui.tab,"id":ui.row.id,"devices":ui.row.members.size(),
+		details.merge({"terminal":true,"tab":ui.tab,"id":ui.row.id,"devices":ui.device_count(),
+			"blocks":ui.block_count(),"name":ui.display_name(),"enabled":ui.row.get("enabled",true),"revision":ui.row.revision,
 			"contact":ui.contact,"access":ui.access,"part":ui.selected,"container":ui.wanted},true)
 	if opened:
 		details["part"] = _grid_inspector.selected_part

@@ -424,12 +424,25 @@ func _reachable(group: Array, feet: Vector3, allow_module := false) -> bool:
 	return true
 
 
+static func valid_grid_name(value) -> bool:
+	if not value is String or value.length() > 48 or value.strip_edges().is_empty():
+		return false
+	for i in value.length():
+		if value.unicode_at(i) < 32 or value.unicode_at(i) == 127:
+			return false
+	return true
+
+
 static func valid(args: Array) -> bool:
 	if args.is_empty() or JSON.stringify(args).to_utf8_buffer().size()>Blueprint.EDIT_BYTES:
 		return false
 	for value in args:
 		if not value is String or value.length()>Blueprint.MAX_TOKEN:
 			return false
+	if args[0] in ["grid_name","grid_enabled"]:
+		if args.size()!=3 or not args[1].is_valid_int() or int(args[1])<=0:
+			return false
+		return valid_grid_name(args[2]) if args[0]=="grid_name" else args[2] in ["true","false"]
 	if args[0]=="replace":
 		return args.size()>=5 and Blueprint.name_ok(args[1]) and args[2].is_valid_int() and args[3].length()==64
 	if args[0] in ["save","group"]:
@@ -465,6 +478,11 @@ func _assign_grid(group: Array, who: String, parent := 0) -> void:
 	for row in group:
 		row["grid_id"] = base.get("grid_id",grid_serial)
 		row["grid_owner"] = base.get("grid_owner",who)
+		for field in ["grid_name","grid_enabled"]:
+			if base.has(field):
+				row[field] = base[field]
+			else:
+				row.erase(field)
 
 
 func grid_info(id: int) -> Dictionary:
@@ -473,6 +491,7 @@ func grid_info(id: int) -> Dictionary:
 		return {}
 	var members := connected_ids(id)
 	return {"id":"earth/workshop/%d"%row.get("grid_id",members.min()),
+		"grid_name":row.get("grid_name",""),"enabled":row.get("grid_enabled",true),
 		"owner":row.get("grid_owner",""),"revision":revision,"members":members}
 
 
@@ -698,7 +717,7 @@ func execute(who: String, expected: int, args: Array, feet: Vector3, players: Ar
 	var target := 0
 	match args[0]:
 		"put": target = int(args[6])
-		"take","remove","cut": target = int(args[1])
+		"take","remove","cut","grid_name","grid_enabled": target = int(args[1])
 		"replace":
 			target = int(args[2])
 			if target<0:
@@ -709,6 +728,18 @@ func execute(who: String, expected: int, args: Array, feet: Vector3, players: Ar
 		return "Изменять эту конструкцию может только владелец"
 	var before := {"rows":rows.duplicate(),"held":held.get(who,[]),"actor":who,"retired":surfaces.retired.duplicate()}
 	match args[0]:
+		"grid_name","grid_enabled":
+			var members := connected_ids(target)
+			if members.is_empty() or not shapes[target].any(func(box): return near(box,feet)):
+				return "Подойдите к конструкции"
+			# Replace rows so undo and the previous renderer frame stay immutable.
+			for i in rows.size():
+				if rows[i].id in members:
+					rows[i] = rows[i].duplicate()
+					if args[0]=="grid_name":
+						rows[i]["grid_name"] = args[2].strip_edges()
+					else:
+						rows[i]["grid_enabled"] = args[2]=="true"
 		"replace":
 			var reason := _replace_module(who,args,feet,players)
 			if reason!="":

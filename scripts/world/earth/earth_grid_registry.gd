@@ -72,6 +72,9 @@ func vehicle(rig, pose: Transform3D, motion: Dictionary, driver := "") -> void:
 	# would select empty space beside a diagonal vehicle.
 	var row := _grid(rig.vehicle,"Багги",rig.grid_owner,rig.grid_revision,pose)
 	row.rig = rig
+	row["grid_name"] = rig.get("grid_name") if rig.get("grid_name") else ""
+	row["enabled"] = rig.get("grid_enabled") != false
+	row["driver"] = driver
 	row.motion = motion
 	row.parked = driver.is_empty() and absf(motion.get("s",0)) <= .01 and absf(motion.get("side",0)) <= .01
 	var model = rig.model
@@ -83,6 +86,9 @@ func vehicle(rig, pose: Transform3D, motion: Dictionary, driver := "") -> void:
 		var kind: String = p.key.get_slice("_",0)
 		var label: String = NAMES.get(kind,NAMES.get(p.style,kind))
 		_part(row,p.key,label,[AABB(p.center-p.size*0.5,p.size)],p.kg,_device(model,i,motion))
+		row.members.back()["device"] = kind in ["battery","motor","wheel","seat","column"]
+		if kind == "seat":
+			row.members.back().status = "Свободно" if driver == "" else "Водитель "+driver
 		row.kg += p.kg
 	for slot in rig.mounts:
 		var mount: Dictionary = rig.mounts[slot]
@@ -93,7 +99,7 @@ func vehicle(rig, pose: Transform3D, motion: Dictionary, driver := "") -> void:
 		if mount.kind == "chest":
 			row.members.back().container_id = mount.container_id
 			records.erase(mount.id)
-	row.status = "Привод доступен" if rig.usable() else "Движение недоступно"
+	row.status = ("Привод доступен" if rig.usable() else "Движение недоступно") if row.enabled else "Питание отключено"
 	if model.owner[model.battery] == 0:
 		if motion.q <= 0.01:
 			row.status = "Батарея разряжена"
@@ -120,6 +126,8 @@ func station(source, containers: Array) -> void:
 			continue
 		var shape := AABB(Station.chest_position(index)-Station.SIZE*0.5,Station.SIZE)
 		var chest := _grid(box.owner_item_id,"Сундук",box.get("owner",""))
+		chest["grid_name"] = box.get("grid_name","")
+		chest.revision = box.get("grid_revision",0)
 		chest.status = "Вместимость %d ячеек" % Station.CAPACITY
 		_part(chest,box.owner_item_id,"Контейнер",[shape])
 		chest.members.back().container_id = box.container_id
@@ -138,10 +146,17 @@ func construction(model, id: int) -> void:
 		if info.is_empty():
 			return
 		var row := _grid(info.id,"Мастерская",info.owner,info.revision)
+		row["grid_name"] = info.get("grid_name","")
+		row["enabled"] = info.get("enabled",true)
+		row["workshop_id"] = id
 		for uid in info.members:
 			var part: Dictionary = model.get_part(uid)
 			var label: String = Assembly.Parts.LABELS.get(part.k,"Секция" if part.k=="section" else part.k)
 			_part(row,str(uid),label,model.shapes[uid],-1.0,"Повреждения" if part.get("damage",{}) else "")
+			if part.k in ["switch","lamp"]:
+				row.members.back()["device"] = true
+				if not row.members.back().status:
+					row.members.back().status = "Включено" if row.enabled else "Отключено"
 		_publish(row)
 
 
@@ -171,6 +186,21 @@ func nearest(eye: Vector3, end: Vector3, feet: Vector3) -> Dictionary:
 					var axis := relative.abs().max_axis_index()
 					result.face = (axis+1)*signi(roundi(relative[axis]*2))
 	return result
+
+
+func seated(app, feet: Vector3) -> Dictionary:
+	records.clear()
+	var fleet = app._kart_view
+	if fleet == null or not fleet.mine:
+		return {}
+	var view = fleet.selected() if "views" in fleet else fleet
+	var inv: Transform3D = app._range.global_transform.affine_inverse()
+	vehicle(view.rig,inv*view.global_transform*Rig.pose(view.shown),view.shown,view.driver)
+	var target: Dictionary = records.get(view.rig.vehicle,{})
+	if target:
+		target.feet = feet
+		target["seated"] = true
+	return target
 
 
 func inspect(app, camera: Camera3D, feet: Vector3) -> Dictionary:

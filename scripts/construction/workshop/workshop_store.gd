@@ -46,6 +46,7 @@ static func _valid(state) -> bool:
 			return false
 	var ids := {}
 	var grids := {}
+	var settings := {}
 	for group in [state.rows]+state.held.values():
 		if not group is Array:
 			return false
@@ -66,6 +67,12 @@ static func _valid(state) -> bool:
 					return false
 			elif not Model.Parts.LABELS.has(row.k):
 				return false
+			if row.has("grid_name") and not Model.valid_grid_name(row.grid_name):
+				return false
+			var pair := [row.get("grid_name",""),row.get("grid_enabled",true)]
+			if not pair[1] is bool or settings.get(row.grid_id,pair)!=pair:
+				return false
+			settings[row.grid_id] = pair
 			grids[row.grid_id] = row.grid_owner
 			ids[row.id] = row.grid_id
 	for row in state.rows:
