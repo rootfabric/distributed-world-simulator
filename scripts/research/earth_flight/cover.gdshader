@@ -39,7 +39,12 @@ void vertex() {
 	vec3 relative = vec3(p.x,h-base-eye,p.y)+v*fade;
 	if (pad_radii.y > 0.) {
 		// MVP parents this layer to a rotating camera-relative frame.
-		POSITION = PROJECTION_MATRIX * VIEW_MATRIX * vec4(MODEL_MATRIX[3].xyz + tangent_to_world*vec3(p.x,h-base-eye,p.y) + v*fade,1.);
+		// The surface origin is the eye. Project the displacement directly:
+		// adding a planet-sized translation first discards sub-metre motion.
+		vec3 delta = tangent_to_world*vec3(p.x,h-base-eye,p.y) + v*fade;
+		vec3 view = mat3(VIEW_MATRIX)*delta;
+		if (IN_SHADOW_PASS) view += MODELVIEW_MATRIX[3].xyz;
+		POSITION = PROJECTION_MATRIX * vec4(view,1.);
 	} else {
 		POSITION = PROJECTION_MATRIX*VIEW_MATRIX*vec4(relative,1.);
 	}

@@ -73,6 +73,21 @@ func _earth_grip_context(actor: String, command: String, payload: Dictionary, co
 			if key == "shovel" and soil.rigid_items:
 				contact.y += 0.018
 			_check_sight(resolved,origin,contact,payload.item_id,payload.item_id)
+			# On coarse collision triangles the shaft centre can sit inside
+			# the analytic height field while a hand grip is exposed. Test the
+			# actual grip points in body metres with the same visibility rules.
+			if key == "shovel" and soil.rigid_items and resolved.terrain_blocked:
+				var p := pose.origin
+				var axes: Basis = soil.map.basis(p.x,p.z)
+				var center: Vector3 = soil.map.point(p.x,p.y,p.z)
+				for grip in Grips.PROFILES.shovel.hands.values():
+					var offset: Vector3 = pose.basis * Vector3(grip[0]) + Vector3.UP * float(grip[3])
+					contact = soil.map.inverse(center + axes * offset)
+					if Support.relative_target(origin,contact).length() > pickup_range:
+						continue
+					_check_sight(resolved,origin,contact,payload.item_id,payload.item_id)
+					if not resolved.terrain_blocked:
+						break
 	else:
 		var reach: float = Grips.PROFILES[key].range if command == "grip.throw" else SANDBOX_DROP_DISTANCE_M
 		var dynamic: bool = soil.rigid_items

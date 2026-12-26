@@ -162,6 +162,21 @@ func check_body_items() -> void:
 			var row: Dictionary = space.snapshot().objects[ID]
 			print("ITEM_BODY lunar=",lunar," site=",site," mm=",row.mm," ground=",row.ground," rest=",row.rest)
 			check(row.ground>0 and absf(row.mm[1])<500,"physical support")
+			if site == sites[0]:
+				# Replay the 32 N, 102 E failure on level soil. The centre
+				# is 29 mm below the analytic surface, one grip is exposed.
+				var saved: Transform3D = soil.item_poses[ID]
+				var tilted := saved
+				tilted.origin.y = -.029
+				tilted.basis = Basis(Vector3.FORWARD,.26)
+				soil.item_poses[ID] = tilted
+				var sight := graph._earth_grip_context("a","item.pickup",{"item_id":ID},ctx)
+				check(not sight.terrain_blocked,"exposed grip on tilted shovel")
+				tilted.origin.y = -.3
+				soil.item_poses[ID] = tilted
+				sight = graph._earth_grip_context("a","item.pickup",{"item_id":ID},ctx)
+				check(sight.terrain_blocked,"buried shovel remains occluded")
+				soil.item_poses[ID] = saved
 			operation += 1
 			var pickup := graph.execute("a",1,"op/%d"%operation,"item.pickup",{"item_id":ID},ctx)
 			check(pickup.success,"pickup at "+str(site)+" "+str(pickup.get("error_code","")))

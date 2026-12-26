@@ -129,6 +129,9 @@ void vertex() {
 			}
 			sunlit = mix(sunlit,1.,smoothstep(16000.,40000.,dist));
 		}
+		// The terrain node is centred on the eye. The double-precision
+		// camera transform must not introduce another float translation.
+		if (!IN_SHADOW_PASS) MODELVIEW_MATRIX[3] = vec4(0.,0.,0.,1.);
 		VERTEX = ground;
 		NORMAL = up;
 		chart_position = chart_eye + chart_frame * ground;
