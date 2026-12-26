@@ -60,6 +60,15 @@ func _run() -> void:
 	shell.board.chest_id = "box1"
 	shell.completed({"operation_id":"2","status":"SUCCEEDED"})
 	ui._refresh()
+	shell._pending = "transfer"
+	shell.completed({"operation_id":"transfer","status":"REJECTED","error_code":"GRID_OUT_OF_REACH"})
+	ui._refresh()
+	_check(not shell.board.terminal_ready and ui.contact,"server occlusion overrides local distance")
+	ui.entries.get_child(0).pressed.emit()
+	_check(host.sent.size()==3 and not shell.board.terminal_ready,"retry needs new confirmation")
+	shell.completed({"operation_id":"3","status":"SUCCEEDED"})
+	ui._refresh()
+	_check(shell.board.terminal_ready,"reconfirmed")
 	row.feet = Vector3(7,0,0)
 	ui._refresh()
 	_check(not ui.contact and not shell.board.terminal_ready,"lost contact")
@@ -68,7 +77,14 @@ func _run() -> void:
 	ui.dismiss()
 	_check(not ui.visible and not shell.board.terminal_mode and host.sent.back()==["container.close","box1"],"close")
 	shell.open_terminal(row,1,"battery")
-	_check(ui.visible and ui.access=="GRID_OUT_OF_REACH" and host.sent.size()==3,"reopen out of reach")
+	_check(ui.visible and ui.access=="GRID_OUT_OF_REACH" and host.sent.size()==4,"reopen out of reach")
+	ui.dismiss()
+	var empty := registry._grid("empty","Станция")
+	empty.feet = Vector3.ZERO
+	registry._part(empty,"sign","Знак",[box])
+	shell.open_terminal(empty,1,"sign")
+	_check(ui.entries.get_child_count()==1 and ui.entries.get_child(0) is Label
+		and ui.entries.get_child(0).text=="Нет контейнеров","old storage list cleared")
 	ui.dismiss()
 	host.queue_free()
 	await process_frame

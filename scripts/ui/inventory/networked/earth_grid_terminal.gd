@@ -31,6 +31,8 @@ var next_refresh := 0
 var last_list := []
 var storage := {}
 var opening := ""
+var requested_id := ""
+var confirmed_id := ""
 var rejection := ""
 
 
@@ -118,6 +120,7 @@ func dismiss() -> void:
 func finish() -> void:
 	hide()
 	backdrop.hide()
+	confirmed_id = ""
 	board.terminal_mode = false
 	board.terminal_ready = false
 	board.terminal_cargo = false
@@ -183,9 +186,9 @@ func _list() -> void:
 	elif tab == 1:
 		for cid in containers:
 			rows.append([cid,"Сундук "+str(containers[cid])+"    "+str(storage.get(cid,"")),cid == wanted])
-	if last_list == rows:
+	if last_list == [tab,rows]:
 		return
-	last_list = rows
+	last_list = [tab,rows]
 	for child in entries.get_children():
 		entries.remove_child(child)
 		child.queue_free()
@@ -253,16 +256,19 @@ func _refresh() -> void:
 		elif not row.parked:
 			access = "GRID_PARK_REQUIRED"
 	if access != "OK":
+		confirmed_id = ""
 		rejection = ""
 	elif rejection:
 		access = rejection
-	if tab == 1 and wanted and access == "OK" and board.chest_id != wanted and not opening and not shell._pending:
+	var confirmed: bool = wanted != "" and confirmed_id == wanted and board.chest_id == wanted
+	if tab == 1 and wanted and access == "OK" and not confirmed and not opening and not shell._pending:
 		var result: Dictionary = shell._submit("container.open",{"container_id":wanted})
 		if result.get("pending",false):
+			requested_id = wanted
 			opening = result.operation_id
 		elif not result.success:
 			rejection = result.get("error_code","CONTAINER_NOT_FOUND")
-	board.terminal_ready = access == "OK" and wanted != "" and board.chest_id == wanted and not opening
+	board.terminal_ready = access == "OK" and confirmed and not opening
 	action.visible = tab == 0 and not containers.is_empty()
 	_list()
 	board.queue_redraw()
@@ -270,11 +276,22 @@ func _refresh() -> void:
 
 
 func completed(result: Dictionary) -> void:
-	if opening == "" or result.get("operation_id") != opening:
+	var op: String = result.get("operation_id","")
+	if not op or op != shell._pending:
 		return
-	opening = ""
-	if result.status != "SUCCEEDED":
-		rejection = result.get("error_code","CONTAINER_NOT_FOUND")
+	var error: String = result.get("error_code","")
+	if op == opening:
+		opening = ""
+		if result.status == "SUCCEEDED" and visible:
+			confirmed_id = requested_id
+		elif requested_id == wanted:
+			rejection = error if error else "CONTAINER_NOT_FOUND"
+		requested_id = ""
+	elif visible and result.status != "SUCCEEDED" and ERRORS.has(error):
+		# Visibility can change without a distance change. Re-open on retry.
+		confirmed_id = ""
+		rejection = error
+		board.terminal_ready = false
 	next_refresh = 0
 
 
