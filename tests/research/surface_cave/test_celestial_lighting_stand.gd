@@ -62,6 +62,34 @@ func _run() -> void:
 	check(advanced > 500.0 and advanced < 700.0, "clock advanced by dt*time_scale (600s), got %s" % str(advanced))
 	check((lab.sun.basis.z as Vector3).angle_to(dir_before) > 0.02, "Sun direction rotates after accelerated advance")
 
+	# One solar day at the Earth MVP demo rate, without preset jumps.
+	var previous_moon: Vector3 = lab.get_lighting_snapshot().moon_direction_lab
+	var previous_sun: Vector3 = lab.sun.basis.z
+	var saw_dark := false
+	var saw_light_after_dark := false
+	var moon_high := false
+	var moon_low := false
+	for second in range(144):
+		lab._process(1.0)
+		var state: Dictionary = lab.get_lighting_snapshot()
+		var disc: Vector4 = lab._celestial_sky_material.get_shader_parameter("moon_disc")
+		var moon := Vector3(disc.x, disc.y, disc.z)
+		var sun: Vector3 = lab._celestial_sky_material.get_shader_parameter("sunward")
+		check(sun.angle_to(lab.sun.basis.z) < 0.001, "sky and terrain sunlight agree")
+		check(moon.angle_to(state.moon_direction_lab) < 0.001, "Moon disc follows orbit")
+		check(sun.angle_to(previous_sun) > 0.01 and sun.angle_to(previous_sun) < 0.06, "continuous Sun motion")
+		check(moon.angle_to(previous_moon) > 0.01 and moon.angle_to(previous_moon) < 0.06, "continuous Moon motion")
+		previous_sun = sun
+		previous_moon = moon
+		moon_high = moon_high or moon.y > 0.0
+		moon_low = moon_low or moon.y < 0.0
+		if state.sun_elevation_sine < -0.15 and lab.sun.light_energy < 0.01:
+			saw_dark = true
+		if saw_dark and lab.sun.light_energy > 0.5:
+			saw_light_after_dark = true
+	check(saw_light_after_dark, "daylight returns after night")
+	check(moon_high and moon_low, "Moon crosses horizon")
+
 	# Presets: sunset, night, noon.
 	lab.set_time_preset("sunset")
 	var sunset_snap: Dictionary = lab.get_lighting_snapshot()

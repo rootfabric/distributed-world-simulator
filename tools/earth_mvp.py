@@ -121,6 +121,7 @@ class Session:
             self.bridge_port = free_port(socket.SOCK_STREAM)
             self.outside_port = free_port(socket.SOCK_DGRAM)
         self.exe, self.test = exe, test
+        self.day_cycle = False
         self.head = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
         self.slot = "earth-pair-" + secrets.token_hex(5)
         self.folder = ROOT / "artifacts" / self.slot
@@ -157,6 +158,7 @@ class Session:
                    USERPROFILE=str(data), HOME=str(data))
         # The key is private to this session's server and the local operator.
         env.pop("DWS_EARTH_PROBE_KEY", None)
+        env["DWS_EARTH_DAY_CYCLE"] = "1" if self.day_cycle and not server else "0"
         for k in list(env):
             if k.startswith(("DWS_M3_PAIR_", "DWS_BUILDING_")):
                 del env[k]
@@ -328,6 +330,7 @@ def main():
     trials.add_argument("--test-border", action="store_true")
     trials.add_argument("--test-isolation", action="store_true")
     trials.add_argument("--test-towers", action="store_true")
+    parser.add_argument("--day-cycle", action="store_true", help="run the client sky at 600x (144 seconds per solar day)")
     args = parser.parse_args()
     if not 0 <= args.surface_seed <= 2147483647:
         parser.error("surface seed must be in [0, 2147483647]")
@@ -361,6 +364,7 @@ def main():
     if args.test_regional:
         args.test = args.regional = args.test_isolation = True
     game = Session(args.godot, args.test, args.regional)
+    game.day_cycle = args.day_cycle
     try:
         game.moon = args.test_moon
         game.border = args.test_border
@@ -390,6 +394,7 @@ def main():
                 saved = game.folder
                 game.close()
                 game = Session(args.godot, True)
+                game.day_cycle = args.day_cycle
                 game.ground_root = saved / "excavation"
                 game.boot()
                 recover(game, saved)

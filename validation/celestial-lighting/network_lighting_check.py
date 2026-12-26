@@ -8,6 +8,7 @@ Default mode: regional=True (servers A and B, clients a and b on foot).
 """
 import argparse
 import json
+import math
 import os
 from pathlib import Path
 import shutil
@@ -24,6 +25,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--godot", default="C:/Godot/godot/bin/godot.windows.editor.double.x86_64.exe")
     parser.add_argument("--single-server", action="store_true")
+    parser.add_argument("--day-cycle", action="store_true")
     args = parser.parse_args()
 
     os.environ.pop("DWS_EARTH_TEST_START", None)
@@ -34,6 +36,8 @@ def main():
 
     regional = not args.single_server
     game = mvp.Session(args.godot, True, regional=regional)
+    game.day_cycle = args.day_cycle
+    scale = 600 if args.day_cycle else 1
     for attr, val in (
         ("moon", False), ("border", False), ("duel", False), ("kart", False),
         ("towers", False), ("hill", False), ("station", None), ("isolation", False),
@@ -95,10 +99,20 @@ def main():
             (a2["time_s"] - a1["time_s"]) > 0.5 and (b2["time_s"] - b1["time_s"]) > 0.5,
             {"a_dt": a2["time_s"] - a1["time_s"], "b_dt": b2["time_s"] - b1["time_s"]},
         )
+        if args.day_cycle:
+            for role, first, last in (("a", a1, a2), ("b", b1, b2)):
+                ticks = last["environment_tick"] - first["environment_tick"]
+                elapsed = last["time_s"] - first["time_s"]
+                record("accelerated sky follows server ticks on " + role,
+                       last["time_scale"] == scale and ticks > 0
+                       and abs(elapsed / scale - ticks / 60) < 0.5
+                       and all(math.dist(last[k], first[k]) > 0.01
+                               for k in ("sun_direction_fixed", "moon_direction_fixed")),
+                       {"ticks": ticks, "elapsed": elapsed})
         dt_sync = abs(a2["time_s"] - b2["time_s"])
         record(
             "server tick synchronizes clock between two clients",
-            dt_sync < 0.5,
+            dt_sync < 0.5 * scale,
             {"abs_time_diff_s": dt_sync, "environment_ticks": [a2.get("environment_tick"), b2.get("environment_tick")]},
         )
         d_sin = abs(a2["sun_elevation_sine"] - b2["sun_elevation_sine"])
@@ -115,6 +129,8 @@ def main():
         )
 
         # Local preset on A must change A's sky, set manual override and leave B alone.
+        if args.day_cycle:
+            command(game, "a", "time.pause")
         preset_reply = _command_raw(game, "a", "lighting.sun.preset sunset")
         record("client A lighting.sun.preset sunset succeeds", preset_reply.get("success") is True, preset_reply.get("output", "")[:120])
         time.sleep(2.5)
@@ -129,7 +145,10 @@ def main():
         )
         record(
             "client A local sunset preset does not change client B sun",
-            abs(b_after["sun_elevation_sine"] - b2["sun_elevation_sine"]) < 0.02,
+            (not b_after["manual_time_override"]
+             and abs((b_after["time_s"] - b2["time_s"]) / scale
+                     - (b_after["environment_tick"] - b2["environment_tick"]) / 60) < 0.5
+             and (args.day_cycle or abs(b_after["sun_elevation_sine"] - b2["sun_elevation_sine"]) < 0.02)),
             {"b_before": b2["sun_elevation_sine"], "b_after": b_after["sun_elevation_sine"]},
         )
 
@@ -147,6 +166,8 @@ def main():
         )
 
         # Moon phase command places Moon above horizon with matching phase.
+        if args.day_cycle:
+            command(game, "b", "time.pause")
         mres = _command_raw(game, "b", "lighting.moon.phase full")
         time.sleep(1.5)
         mb = command(game, "b", "lighting.status")
@@ -173,7 +194,8 @@ def main():
     report["status"] = "PASS" if passed else "FAIL"
     dest = game.folder / "network_lighting_result.json"
     dest.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
-    shutil.copyfile(dest, out_summary / f"network_lighting_result_{'regional' if regional else 'single'}.json")
+    suffix = "_cycle" if args.day_cycle else ""
+    shutil.copyfile(dest, out_summary / f"network_lighting_result_{'regional' if regional else 'single'}{suffix}.json")
     print("NETWORK_LIGHTING_RESULT", report["status"], "folder=", game.folder, flush=True)
     sys.exit(0 if passed else 1)
 

@@ -37,6 +37,7 @@ var _swing_at := 0
 const MoonView = preload("res://scripts/world/moon_range/view.gd")
 var _moon_view: MoonView
 var _environment_tick := -1
+var _server_sky_scale := 1.0
 var _environment_at_ms := 0
 var _clock_sync_in_progress := false
 var _lighting_manual_time_override := false
@@ -106,6 +107,9 @@ func _ready() -> void:
 	super._ready()
 	if not initialized or not presentation_enabled:
 		return
+	if runtime_role == "game-client" and OS.get_environment("DWS_EARTH_DAY_CYCLE") == "1":
+		_server_sky_scale = 600.0
+		simulation_clock.set_time_scale(_server_sky_scale)
 	char1_avatar_presentation = EarthLocalAvatarPresenterScript.new()
 	char1_avatar_presentation.name = "CHAR1LocalAvatar"
 	# The range projects the body and camera together every render frame.
@@ -1572,15 +1576,15 @@ func _sync_celestial_clock_to_server_tick() -> void:
 		return
 	if _lighting_manual_time_override or bool(simulation_clock.paused):
 		return
-	if not is_equal_approx(float(simulation_clock.time_scale), 1.0):
+	if not is_equal_approx(float(simulation_clock.time_scale), _server_sky_scale):
 		return
-	var target_clock_s: float = _celestial_clock_start_s() + float(_environment_tick) / 60.0
+	var target_clock_s: float = _celestial_clock_start_s() + float(_environment_tick) / 60.0 * _server_sky_scale
 	var cur_clock_s: float = simulation_clock.get_time_seconds()
 	var err_s: float = target_clock_s - cur_clock_s
-	if absf(err_s) <= 0.05:
+	if absf(err_s) <= 0.05 * _server_sky_scale:
 		return
 	_clock_sync_in_progress = true
-	if absf(err_s) > 1.0:
+	if absf(err_s) > _server_sky_scale:
 		simulation_clock.set_time(target_clock_s)
 	else:
 		simulation_clock.set_time(cur_clock_s + err_s * 0.1)
@@ -1610,9 +1614,12 @@ func apply_lighting_moon_phase(phase_name: String) -> Dictionary:
 func sync_lighting_to_server_time() -> Dictionary:
 	_lighting_manual_time_override = false
 	_clock_sync_in_progress = true
+	if simulation_clock != null:
+		simulation_clock.set_time_scale(_server_sky_scale)
+		simulation_clock.set_paused(false)
 	if _environment_tick >= 0 and simulation_clock != null:
 		simulation_clock.set_time(
-			_celestial_clock_start_s() + float(_environment_tick) / 60.0
+			_celestial_clock_start_s() + float(_environment_tick) / 60.0 * _server_sky_scale
 		)
 	_clock_sync_in_progress = false
 	var st: Dictionary = get_lighting_status()

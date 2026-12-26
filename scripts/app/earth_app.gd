@@ -782,6 +782,8 @@ func get_lighting_status() -> Dictionary:
 	if bool(s.get("valid", false)):
 		var sin_sun: float = float(s.get("star_elevation_sine", 0.0))
 		status["body_id"] = body_id
+		var sun_dir: Vector3 = s.direction_to_star
+		status["sun_direction_fixed"] = [sun_dir.x, sun_dir.y, sun_dir.z]
 		status["sun_elevation_sine"] = sin_sun
 		status["sun_elevation_deg"] = rad_to_deg(asin(clampf(sin_sun, -1.0, 1.0)))
 		status["sun_above_horizon"] = sin_sun > 0.0
@@ -791,6 +793,7 @@ func get_lighting_status() -> Dictionary:
 			var up_fixed: Vector3 = obs.get("local_up_fixed", Vector3.UP)
 			status["moon_lit_fraction"] = float(mt.get("lit_fraction", 0.0))
 			status["moon_angular_radius_rad"] = float(mt.get("angular_radius_rad", 0.0))
+			status["moon_direction_fixed"] = [m_dir.x, m_dir.y, m_dir.z]
 			status["moon_above_horizon"] = up_fixed.dot(m_dir) > 0.0
 		status["moonlight_brightness"] = float(
 			celestial_lighting_env.compute_moonlight(s, "moon").get("brightness", 0.0)
