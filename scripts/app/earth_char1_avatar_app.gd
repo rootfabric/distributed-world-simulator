@@ -2136,6 +2136,10 @@ func _command_free_camera(args: Array[String]) -> Dictionary:
 			_cruising = false
 			_flight.travel(Vector3(args[1].to_float(), args[2].to_float(), args[3].to_float()))
 			_cross_space()
+			# travel() computes Earth clearance. Report the actual lunar height
+			# even before the next frame updates the floating render origin.
+			if _camera_moon:
+				_flight.clearance_m = m3_multiplayer_client_runtime.moon_soil.map.distance(_lunar_anchor()*_flight.position)
 		"status": pass
 		_: return {"success": false, "error_code": "SPECTATOR_UNKNOWN_ACTION"}
 	var active := get_viewport().get_camera_3d()
