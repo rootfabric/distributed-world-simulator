@@ -210,6 +210,10 @@ func _prepare_teleports() -> void:
 		var job: Dictionary = pending[actor]
 		if _peer_to_session.get(job.peer) != job.session or _peer_to_player.get(job.peer) != actor:
 			pending.erase(actor)
+		elif earth_regions != null and not earth_regions.owns(actor):
+			if not earth_regions.recall_for_teleport(actor,job):
+				_teleport_reply(job.peer, job.serial, {"error":"BUSY"})
+				pending.erase(actor)
 		elif not _service.product_mutation_allowed(actor) or not _p1b_item_pending.is_empty() or not _outpost.pending.is_empty():
 			_teleport_reply(job.peer, job.serial, {"error":"BUSY"})
 			pending.erase(actor)
@@ -226,8 +230,11 @@ func _prepare_teleports() -> void:
 
 func _finish_teleports() -> void:
 	var pending: Dictionary = _spatial_link.teleport.pending
-	for actor in pending:
+	for actor in pending.keys():
 		var job: Dictionary = pending[actor]
+		if job.has("recall_until") and not job.has("result") and earth_regions != null and not earth_regions.owns(actor):
+			continue
+		pending.erase(actor)
 		var row: Dictionary = _service.get_player(actor)
 		if row.get("transport_session_id") != job.session or _peer_to_session.get(job.peer) != job.session:
 			continue
@@ -249,7 +256,6 @@ func _finish_teleports() -> void:
 				result["region_id"] = region
 				result["worker"] = "C" if job.body == "moon" else ("A" if region.ends_with("/b") else "B")
 		_teleport_reply(job.peer, job.serial, result)
-	pending.clear()
 
 
 func _reset_result(peer: String, packet: Dictionary) -> void:
