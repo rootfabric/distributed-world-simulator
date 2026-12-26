@@ -246,7 +246,7 @@ func _project_ground(old: Dictionary, next: Dictionary, input: Dictionary, dt: f
 						boxes.append(obstacle)
 	if not edited and (boxes.is_empty() or prev.y < -CONTACT_M):
 		if moving and (absf(prev.x) > 120.0 or absf(prev.z) > 120.0):
-			var dest: Vector3 = map.inverse(feet + travel)
+			var dest: Vector3 = map.inverse_step(feet + travel, local)
 			pos.x = snappedf(dest.x, 0.000001)
 			pos.z = snappedf(dest.z, 0.000001)
 		# Never reset a falling/ascending player to the uncut plane while
@@ -306,9 +306,8 @@ func _project_ground(old: Dictionary, next: Dictionary, input: Dictionary, dt: f
 					next.velocity.z = 0.0
 			feet = moved
 	if moving and (feet - initial).cross(up).length_squared() > 1e-16:
-		var target: Vector3 = map.inverse_step(feet, local) if lunar else _chart(feet)
-		if lunar:
-			target = target.snapped(Vector3(0.000001, 0.00001, 0.000001))
+		var target: Vector3 = map.inverse_step(feet, local)
+		target = target.snapped(Vector3(0.000001, 0.00001, 0.000001))
 		pos.x = target.x
 		pos.z = target.z
 		pos.y = target.y
@@ -522,7 +521,7 @@ func _apply_movement(
 	next["orientation_yaw"] = look_yaw
 	next["last_input_sequence"] = input_sequence
 	var changed: bool = (
-		not position.is_equal_approx(previous_position)
+		(position != previous_position if earth_floor != null else not position.is_equal_approx(previous_position))
 		or not velocity.is_equal_approx(previous_velocity)
 		or not is_equal_approx(look_yaw, previous_yaw)
 		or int(next.get("last_input_sequence", 0)) != previous_sequence

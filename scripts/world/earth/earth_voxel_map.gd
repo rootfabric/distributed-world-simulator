@@ -36,16 +36,37 @@ static func direction(x: float, z: float) -> Vector3:
 	return Vector3(cos(lon) * cos(lat), sin(lat), -sin(lon) * cos(lat))
 
 
+# Godot wrapf snaps angles approximately equal to PI to -PI. At planetary
+# scale that discards entire strides west of the opposite meridian.
+static func longitude_delta(lon: float) -> float:
+	var delta := lon - LON
+	return delta - TAU * floor((delta + PI) / TAU)
+
+
 static func geographic(latitude: float, longitude: float) -> Vector2:
-	return Vector2(wrapf(deg_to_rad(longitude) - LON, -PI, PI) * PARALLEL,
+	return Vector2(longitude_delta(deg_to_rad(longitude)) * PARALLEL,
 		(LAT - deg_to_rad(latitude)) * SEA_R)
+
+
+static func east(x: float) -> Vector3:
+	var lon := LON + x / PARALLEL
+	return Vector3(-sin(lon), 0.0, -cos(lon))
 
 
 func basis(x: float, z: float) -> Basis:
 	var up := direction(x, z)
-	var lon := LON + x / PARALLEL
-	var east := Vector3(-sin(lon), 0.0, -cos(lon))
-	return anchor.transposed() * Basis(east, up, east.cross(up))
+	var right := east(x)
+	return anchor.transposed() * Basis(right, up, right.cross(up))
+
+
+# The reflected latitude describes the same point with continuous walking axes.
+func inverse_step(p: Vector3, previous: Basis) -> Vector3:
+	var result := inverse(p)
+	if basis(result.x,result.z).x.dot(previous.x) < 0.0:
+		result.x += PI * PARALLEL if result.x < 0.0 else -PI * PARALLEL
+		var lat := LAT - result.z / SEA_R
+		result.z = (LAT - (PI if lat >= 0.0 else -PI) + lat) * SEA_R
+	return result
 
 
 func surface(up: Vector3) -> float:
@@ -73,5 +94,5 @@ func inverse(p: Vector3) -> Vector3:
 	var world := anchor * up
 	var lon := atan2(-world.z, world.x)
 	var lat := atan2(world.y, Vector2(world.x, world.z).length())
-	return Vector3(wrapf(lon - LON, -PI, PI) * PARALLEL,
+	return Vector3(longitude_delta(lon) * PARALLEL,
 		radial.length() - RADIUS - surface(up), (LAT - lat) * SEA_R)

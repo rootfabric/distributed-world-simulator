@@ -150,9 +150,14 @@ func teleport_to_body_surface(
 	_update_camera_clipping()
 
 
+# At the poles a direction alone cannot recover the player's meridian.
+var _replica_east := Vector3.ZERO
+
+
 func apply_network_replica_pose(
 	direction_value: Vector3,
-	altitude_m: float
+	altitude_m: float,
+	chart_east := Vector3.ZERO
 ) -> void:
 	if celestial_system == null or earth_world == null:
 		return
@@ -172,6 +177,7 @@ func apply_network_replica_pose(
 		local_view_orientation = (
 			_surface_orientation(previous_direction).inverse() * orientation
 		).orthonormalized()
+	_replica_east = chart_east
 	reference_frame_id = earth_frame_id
 	frame_position = earth_world.get_surface_point(direction) + direction * altitude_m
 	var target_surface_orientation: Basis = _surface_orientation(direction)
@@ -468,6 +474,8 @@ func get_orientation_in_frame(target_frame_id: String) -> Basis:
 
 func _surface_orientation(direction: Vector3) -> Basis:
 	var east: Vector3 = Vector3.UP.cross(direction)
+	if _replica_east != Vector3.ZERO and network_replica_mode:
+		east = _replica_east.slide(direction)
 	if east.length_squared() < 0.000001:
 		east = Vector3.RIGHT.cross(direction)
 	east = east.normalized()

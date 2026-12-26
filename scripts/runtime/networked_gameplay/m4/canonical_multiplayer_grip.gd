@@ -30,6 +30,10 @@ func _earth_grip_context(actor: String, command: String, payload: Dictionary, co
 	var bounds := Materials.bounds(key)
 	var origin := _context_vector(context, "interaction_origin")
 	var resolved := context.duplicate()
+	var soil = Support.soil_at(origin.x)
+	if soil == null:
+		resolved["terrain_blocked"] = true
+		return resolved
 	if command == "grip.give":
 		if context.has("recipient_position"):
 			var delta := _context_vector(context,"recipient_position") - _context_vector(context,"player_position")
@@ -41,27 +45,52 @@ func _earth_grip_context(actor: String, command: String, payload: Dictionary, co
 		if item.location.kind != "WORLD":
 			return context
 		pose = PlayableStateCodec.transform_from_dto(item.transform)
-		var soil = Support.Movement.earth_floor
+		if Support.Moon.contains(pose.origin.x) != Support.Moon.contains(origin.x):
+			resolved["terrain_blocked"] = true
+			return resolved
+		var distance: float
 		if soil.rigid_items:
 			var id := str(payload.item_id)
 			if not soil.item_poses.has(id):
 				resolved["terrain_blocked"] = true
 				return resolved
 			pose = soil.item_poses[id]
-			resolved["physical_target"] = PlayableStateCodec.create_transform_dto(pose)
+			# M4 validates a ray in actor-local metres. Keep the actual
+			# body-fixed target for the terrain and rigid-body sweep.
+			var local_pose := pose
+			var relative := Support.relative_target(origin,pose.origin)
+			distance = relative.length()
+			local_pose.origin = origin + relative
+			resolved["physical_target"] = PlayableStateCodec.create_transform_dto(local_pose)
 		else:
 			pose.origin.y = Support.center_y(pose, bounds)
+			distance = origin.distance_to(pose.origin)
 		var pickup_range := SANDBOX_PICKUP_RANGE_M if Materials.SIMPLE.has(key) else 3.7
-		if origin.distance_to(pose.origin) <= pickup_range:
+		if distance <= pickup_range:
 			# The sweep radius (25 mm) exceeds a resting shovel shaft radius.
 			# Approach its upper surface so a tabletop is not an occluder.
 			var contact := pose.origin
 			if key == "shovel" and soil.rigid_items:
 				contact.y += 0.018
 			_check_sight(resolved,origin,contact,payload.item_id,payload.item_id)
+			# On coarse collision triangles the shaft centre can sit inside
+			# the analytic height field while a hand grip is exposed. Test the
+			# actual grip points in body metres with the same visibility rules.
+			if key == "shovel" and soil.rigid_items and resolved.terrain_blocked:
+				var p := pose.origin
+				var axes: Basis = soil.map.basis(p.x,p.z)
+				var center: Vector3 = soil.map.point(p.x,p.y,p.z)
+				for grip in Grips.PROFILES.shovel.hands.values():
+					var offset: Vector3 = pose.basis * Vector3(grip[0]) + Vector3.UP * float(grip[3])
+					contact = soil.map.inverse(center + axes * offset)
+					if Support.relative_target(origin,contact).length() > pickup_range:
+						continue
+					_check_sight(resolved,origin,contact,payload.item_id,payload.item_id)
+					if not resolved.terrain_blocked:
+						break
 	else:
 		var reach: float = Grips.PROFILES[key].range if command == "grip.throw" else SANDBOX_DROP_DISTANCE_M
-		var dynamic: bool = Support.Movement.earth_floor.rigid_items
+		var dynamic: bool = soil.rigid_items
 		if dynamic and command == "grip.throw":
 			reach = 0.55
 		var landing := _server_world_transform(context, reach, bounds.y * 0.5)
@@ -77,12 +106,14 @@ func _earth_grip_context(actor: String, command: String, payload: Dictionary, co
 			var side := forward.cross(Vector3.UP)
 			for sign_x in [-1,1]:
 				var point: Vector3 = origin + forward*0.4 + side*sign_x*0.88
-				if Support.clear_segment(origin,point):
+				if Support.clear_segment(origin,Support.release_pose(origin,Transform3D(pose.basis,point)).origin):
 					pose.origin = point
 					break
+		if dynamic:
+			pose = Support.release_pose(origin,pose)
 		resolved["terrain_blocked"] = not Support.clear_segment(origin, pose.origin)
 		if dynamic:
-			resolved["physical_release"] = PlayableStateCodec.create_transform_dto(pose)
+			resolved["physical_release"] = Support.release_dto(pose)
 			return resolved
 		pose.origin.y = Support.center_y(pose, bounds, true)
 		if not is_finite(pose.origin.y):
@@ -95,7 +126,7 @@ func _earth_grip_context(actor: String, command: String, payload: Dictionary, co
 # The worker cannot raycast. Identify exactly which target M3 tested, so
 # the fallback sphere at an old release pose cannot occlude it a second time.
 func _check_sight(context: Dictionary, eye: Vector3, point: Vector3, exclude: String, id: String) -> void:
-	var soil = Support.Movement.earth_floor
+	var soil = Support.soil_at(eye.x)
 	var clear := Support.clear_segment(eye,point,exclude)
 	context["terrain_blocked"] = not clear
 	if clear and soil.rigid_items and soil.item_line_clear.is_valid():
@@ -138,13 +169,16 @@ func earth_carried_ids(actor: String) -> Array:
 
 # M4 alone adds/removes world bodies. The transform is a release point,
 # not the moving target used to judge pickup distance.
-func earth_world_items() -> Dictionary:
+func earth_world_items(lunar := false) -> Dictionary:
 	var items := {}
 	for id in _items:
 		var item: Dictionary = _items[id]
 		var key := Materials.key(item) if _earth_pack() else Grips.kind(item)
 		if not key.is_empty() and item.location.kind == "WORLD":
-			items[id] = {"key":key, "at":PlayableStateCodec.transform_from_dto(item.transform),
+			var pose := PlayableStateCodec.transform_from_dto(item.transform)
+			if Support.Moon.contains(pose.origin.x) != lunar:
+				continue
+			items[id] = {"key":key, "at":pose,
 				"launch":int(item.get("launch_ms",0))}
 	return items
 
@@ -160,6 +194,8 @@ func add_earth_item_focus(points: Array) -> void:
 			continue
 		var anchor := PlayableStateCodec.transform_from_dto(item.transform)
 		var p := anchor.origin
+		if Support.Moon.contains(p.x):
+			continue
 		if soil.rigid_items:
 			if soil.item_poses.has(id):
 				p = soil.item_poses[id].origin

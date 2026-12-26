@@ -55,6 +55,9 @@ func setup(
 	else:
 		_surface.setup_fields()
 	_surface.grade_site(site, SITE_ELEVATION_M, SITE_RADII_M)
+	if render_enabled:
+		# The terrain lattice shares the spawn tangent frame with the voxel chart.
+		_surface.set_lattice_chart(surface_center_direction, surface_east)
 	surface_anchor_world = get_surface_point(surface_center_direction)
 	current_lod_tier = "continuous"
 	_r3c3_global_ready = true
@@ -119,7 +122,8 @@ func _project_dig_surface(absolute_eye: Vector3, frame: Basis) -> void:
 		material.set_shader_parameter("chart_eye", residual)
 		material.set_shader_parameter("chart_frame", inverse * frame)
 	for key in [&"climate_snow", &"frame", &"eye", &"base", &"sunward", &"phase", &"pad_delta",
-			&"relief_mode", &"relief_center", &"joint_center", &"center_uv", &"cell", &"fraction", &"patch_origin", &"center0", &"center1", &"center2"]:
+			&"relief_mode", &"relief_center", &"joint_center", &"center_uv", &"cell", &"fraction", &"patch_origin", &"center0", &"center1", &"center2",
+			&"lattice_cb", &"lattice_eb", &"lattice_nb"]:
 		_dig_material.set_shader_parameter(key, ground.get_shader_parameter(key))
 
 
