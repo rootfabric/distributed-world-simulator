@@ -12,6 +12,7 @@ var folder := "user://workshop-test-%s-%s"%[OS.get_process_id(),Time.get_ticks_u
 
 
 class Host:
+	extends Node
 	var _peer_to_player := {"p":"a","q":"b"}
 	var _peer_to_session := {"p":"s","q":"t"}
 	var _service = self
@@ -47,7 +48,9 @@ func boot() -> bool:
 	if is_instance_valid(server):
 		server.free()
 	server = Server.new()
-	root.add_child(server)
+	if not host.is_inside_tree():
+		root.add_child(host)
+	host.add_child(server)
 	return server.start(null,folder)
 
 
@@ -122,9 +125,14 @@ func run() -> void:
 		file.store_string("corrupt")
 		file.close()
 		check(not boot(),"corruption never reseeds")
+	finish()
+
+
+func finish(label := "GRID1_WORKSHOP") -> void:
 	DirAccess.remove_absolute(server.store.filename)
 	DirAccess.remove_absolute(folder)
 	server.free()
 	host._service = null
-	print("GRID1_WORKSHOP ",checks," checks, ",failures," failures")
+	host.free()
+	print(label," ",checks," checks, ",failures," failures")
 	quit(int(failures>0))

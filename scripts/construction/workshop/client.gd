@@ -80,7 +80,7 @@ func _ready() -> void:
 	var keys := _label(stack,15,Color("ffda93"))
 	keys.text = "1  Пол     2  Стена     3  Вход     4  Окно     5  Крыша     6  Куб     7  Верстак     8  Стенд     9  Свет"
 	tips = _label(stack,15,Color("cae0e8"))
-	tips.text = "N  Конструктор     L  Заготовки     H  Выделить     K  Контур     Shift+K  С полом и крышей\nPgUp/PgDn  X     Ins/Del  Y     Home/End  Z     Backspace  Сброс     G  Шаг     U  Сетка     J  Стык\nКолесо  Деталь     ЛКМ  Поставить     ПКМ  Убрать     X  Снять     C  Копия     Z  Отмена     B  Выйти\nCtrl+C  Постройка в редактор     Shift+C  Узел в редактор     B → Кирка  Испытать"
+	tips.text = "N  Конструктор     L  Заготовки     H  Выделить     K  Контур     Shift+K  С полом и крышей\nPgUp/PgDn  X     Ins/Del  Y     Home/End  Z     Backspace  Сброс     G  Шаг     U  Сетка     J  Стык\nКолесо  Деталь     ЛКМ  Поставить     ПКМ  Убрать     X  Снять     C  Копия     Z  Отмена     B  Выйти\nCtrl+C  Постройка в редактор     Shift+C  Узел в редактор     Shift+X  Убрать опору     B → Кирка  Испытать"
 	overlay.add_child(board)
 	board.spatial = true
 	board.action.connect(_editor_action)
@@ -394,7 +394,8 @@ func input(event: InputEvent) -> bool:
 			KEY_HOME,KEY_END: _turn(2,1 if key==KEY_HOME else -1)
 			KEY_BACKSPACE: turn = 0
 			KEY_G: grid_cm = GRID_STEPS[posmod(GRID_STEPS.find(grid_cm)+(-1 if event.shift_pressed else 1),GRID_STEPS.size())]
-			KEY_X,KEY_C: command(["take" if key==KEY_X else "copy",str(target)])
+			KEY_X: command(["cut" if event.shift_pressed else "take",str(target)])
+			KEY_C: command(["copy",str(target)])
 			KEY_Z: command(["undo"])
 			_:
 				if key<KEY_1 or key>KEY_9:

@@ -181,8 +181,8 @@ func ray(origin: Vector3, direction: Vector3, reach := REACH) -> Dictionary:
 
 
 # A strike is a server event, never a client-supplied damage amount.
-# Rebuild the physical projection and prune dependent mounts in one revision.
-func impact(hit: Dictionary,joules: float) -> Dictionary:
+# Rebuild the physical projection and split broken mounts in one revision.
+func impact(hit: Dictionary,joules: float,players := []) -> Dictionary:
 	var row := get_part(hit.id).duplicate(true)
 	if row.is_empty():
 		return {}
@@ -195,25 +195,116 @@ func impact(hit: Dictionary,joules: float) -> Dictionary:
 	row["damage"] = damage
 	if state.stage=="broken":
 		_detach_fragments(row)
-	var surviving := Parts.boxes(row)
-	var removed := {}
-	var kept := []
-	for old in rows:
-		var current: Dictionary = row if old.id==row.id else old
-		var unsupported := removed.has(current.parent)
-		if current.id==row.id:
-			unsupported = surviving.is_empty() or (row.parent!=0 and not attached(surviving,row.parent,shapes.get(row.parent,[])))
-		elif current.parent==row.id:
-			unsupported = unsupported or not attached(shapes[current.id],row.id,surviving)
-		if unsupported:
-			removed[current.id] = true
-			continue
-		kept.append(current)
-	rows = kept
+	_split_support(row,Parts.boxes(row),players)
 	undo.clear()
 	revision += 1
 	rebuild()
 	return {"row":row.id,"piece":hit.index+1,"stage":state.stage,"material":state.material,"work":state.work}
+
+
+# Rows are parent-first. Bucket 0 represents the original shared foundation
+# (including multi-root room plans). Only explicit mounting edges can break.
+func _split_support(row: Dictionary,surviving: Array,players: Array) -> void:
+	var roots := {}
+	var groups := {}
+	var kept := []
+	var obstacles := shapes.duplicate()
+	obstacles.erase(row.id)
+	if not surviving.is_empty():
+		obstacles[row.id] = surviving
+	for old in rows:
+		if old.id==row.id and surviving.is_empty():
+			continue
+		if old.get("grid_id")!=row.get("grid_id"):
+			kept.append(old)
+			continue
+		var part: Dictionary = row if old.id==row.id else old.duplicate()
+		var cut: bool = part.parent==row.id and not attached(shapes[part.id],row.id,surviving)
+		if part.id==row.id and part.parent!=0:
+			cut = not attached(surviving,part.parent,shapes.get(part.parent,[]))
+		if cut:
+			part.parent = 0
+		var root: int = part.id if cut else roots.get(part.parent,0)
+		roots[part.id] = root
+		if not groups.has(root):
+			groups[root] = []
+		groups[root].append(part)
+		kept.append(part)
+	rows = kept
+	if groups.size()>1:
+		_redistribute_ids(groups)
+	var heights := {}
+	for root in groups:
+		if root==0:
+			continue
+		var bottom := INF
+		for part in groups[root]:
+			for box: AABB in obstacles[part.id]:
+				bottom = minf(bottom,box.position.y)
+		if bottom>.00999:
+			heights[root] = bottom
+	var falling := heights.keys()
+	falling.sort_custom(func(a,b):return heights[a]<heights[b] or (heights[a]==heights[b] and a<b))
+	for root in falling:
+		_settle(groups[root],obstacles,players)
+
+
+func _redistribute_ids(groups: Dictionary) -> void:
+	var winner := -1
+	var count := 0
+	var mass := 0
+	var first := 0
+	for root in groups:
+		var weight := 0
+		var lowest: int = groups[root][0].id
+		for part in groups[root]:
+			lowest = mini(lowest,part.id)
+			for item in Parts.solids(part):
+				var stock: String = item[4] if item.size()>4 else Blueprint.Stock.inferred(item[1])
+				var material := Blueprint.Stock.IDS.find(stock)
+				weight += roundi(item[0].get_volume()*Blueprint.Stock.DENSITY[material]*1000)
+		var size: int = groups[root].size()
+		if size>count or (size==count and (weight>mass or (weight==mass and lowest<first))):
+			winner = root
+			count = size
+			mass = weight
+			first = lowest
+	for root in groups:
+		if root!=winner:
+			grid_serial += 1
+			for part in groups[root]:
+				part.grid_id = grid_serial
+
+
+# Translate a detached assembly rigidly in whole centimetres. A blocked
+# sweep leaves the assembly in place rather than clipping a player or site.
+func _settle(group: Array,obstacles: Dictionary,players: Array) -> void:
+	var moving := {}
+	var drop := INF
+	for part in group:
+		moving[part.id] = obstacles[part.id]
+		obstacles.erase(part.id)
+	for boxes in moving.values():
+		for box: AABB in boxes:
+			drop = minf(drop,box.position.y)
+			if drop<.00999:
+				break
+			var sweep := box.expand(box.position-Vector3.UP*drop)
+			for fixed in obstacles.values():
+				for support: AABB in fixed:
+					if support.end.y<=box.position.y+.00001 and sweep.grow(-.00001).intersects(support):
+						drop = minf(drop,box.position.y-support.end.y)
+	var cm := maxi(0,floori(drop*100+.0001))
+	if cm>0:
+		for boxes in moving.values():
+			for box: AABB in boxes:
+				var sweep := box.expand(box.position-Vector3.UP*cm*.01)
+				if occupied(sweep,players) or occupied(sweep,SPAWNS) or surfaces.blocked(sweep):
+					cm = 0
+					break
+	for part in group:
+		part.y -= cm
+		obstacles[part.id] = Parts.boxes(part)
 
 
 # Retain islands with a path to ground or to the original mounting face.
@@ -355,7 +446,7 @@ static func valid(args: Array) -> bool:
 	if args.size()==1:
 		return args[0]=="undo"
 	if args.size()==2:
-		return args[0] in ["copy","take","remove"] and args[1].is_valid_int()
+		return args[0] in ["copy","take","remove","cut"] and args[1].is_valid_int()
 	if args.size()!=7 or args[0]!="put" or not (Parts.LABELS.has(args[1]) or args[1] in ["copy","held"]):
 		return false
 	for i in [2,3,4,6]:
@@ -607,7 +698,7 @@ func execute(who: String, expected: int, args: Array, feet: Vector3, players: Ar
 	var target := 0
 	match args[0]:
 		"put": target = int(args[6])
-		"take","remove": target = int(args[1])
+		"take","remove","cut": target = int(args[1])
 		"replace":
 			target = int(args[2])
 			if target<0:
@@ -657,6 +748,13 @@ func execute(who: String, expected: int, args: Array, feet: Vector3, players: Ar
 				held.erase(who)
 			else:
 				serial += group.size()
+		"cut":
+			var support := get_part(target)
+			if support.is_empty() or target<=0:
+				return "Выберите опору"
+			if not _reachable([support],feet,true):
+				return "Подойдите ближе"
+			_split_support(support,[],players)
 		"take","remove","copy":
 			var group := subtree(int(args[1]))
 			if group.is_empty() or int(args[1])<=0:
@@ -689,7 +787,8 @@ func execute(who: String, expected: int, args: Array, feet: Vector3, players: Ar
 					if occupied(box,players) or occupied(box,SPAWNS):
 						return "Место занято игроком"
 			for old in undo.rows:
-				if old.id==replaced or get_part(old.id).is_empty():
+				var current := get_part(old.id)
+				if old.id==replaced or current.is_empty() or old.y!=current.y:
 					if _lost_mount(old,Parts.boxes(old)):
 						return "Здание изменилось, отмена недоступна"
 					var boxes := Parts.boxes(old)

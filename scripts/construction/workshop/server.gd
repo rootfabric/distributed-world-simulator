@@ -45,7 +45,7 @@ func _pick(eye: Vector3,ray: Vector3,reach: float) -> Dictionary:
 func _strike(hit: Dictionary,joules: float) -> Dictionary:
 	if failed:
 		return {}
-	var event := model.impact(hit,joules)
+	var event := model.impact(hit,joules,_players(get_parent()))
 	_broadcast()
 	return event
 
@@ -92,10 +92,7 @@ func receive(host, peer: String, session: String, packet: Dictionary) -> void:
 	if not host._service.product_mutation_allowed(actor) or (host._kart_server!=null and host._kart_server.driving(session)):
 		publish(host,peer,"Сейчас строительство недоступно",seq)
 		return
-	var players := []
-	for who in host._peer_to_player.values():
-		var p: Dictionary = host._service.get_player(who).position
-		players.append(Vector3(p.x,p.y,p.z))
+	var players := _players(host)
 	var at: Dictionary = user.position
 	var before := model.revision
 	var note := model.execute(actor,rev,args,Vector3(at.x,at.y,at.z),players)
@@ -106,3 +103,11 @@ func receive(host, peer: String, session: String, packet: Dictionary) -> void:
 			if other!=peer:
 				publish(host,other)
 	publish(host,peer,note,seq)
+
+
+func _players(host) -> Array:
+	var players := []
+	for who in host._peer_to_player.values():
+		var p: Dictionary = host._service.get_player(who).position
+		players.append(Vector3(p.x,p.y,p.z))
+	return players
