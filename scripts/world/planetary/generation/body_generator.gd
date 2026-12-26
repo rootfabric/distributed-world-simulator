@@ -43,6 +43,8 @@ func add_layer(id: String, requires: Array, build: Callable) -> bool:
 
 func compile_layers() -> bool:
 	_order.clear()
+	if _profile.is_empty():
+		return false
 	var pending := _layers.keys()
 	pending.sort()
 	while not pending.is_empty():
@@ -59,7 +61,7 @@ func compile_layers() -> bool:
 		if pending.size() == before:
 			_order.clear()
 			return false
-	return not _profile.is_empty() and not _order.is_empty()
+	return not _order.is_empty()
 
 
 static func direction(latitude_deg: float, longitude_deg: float) -> Vector3:

@@ -32,6 +32,11 @@ func run_tests() -> void:
 			for j in 8:
 				var c := Vector3i(face, i, j)
 				check(Generator.address(Generator.center(c, 3), 3) == c, "cell roundtrip")
+	var early := Generator.new()
+	early.add_layer("probe", [], func(_p, _u, _i, _c): return {"ok": true})
+	check(not early.compile_layers(), "unconfigured compile")
+	check(early.sample(Vector3.UP).is_empty() and early.sample(Vector3.UP).is_empty(), "unconfigured repeat")
+	check(early.configure(profiles.moon) and not early.sample(Vector3.UP).is_empty(), "late configure")
 	var bad := Generator.new()
 	check(bad.configure(profiles.moon), "configure")
 	check(bad.add_layer("a", ["b"], ore) and not bad.compile_layers(), "missing dependency")
