@@ -1292,6 +1292,13 @@ func _pose_report(host: Dictionary) -> Dictionary:
 
 func _preview_light(id: String, enabled: bool, op: String) -> void:
 	_light_preview = {"id":id, "enabled":enabled, "op":op, "until":Time.get_ticks_msec() + 2000}
+	if not id.is_empty() and is_instance_valid(char1_avatar_presentation):
+		var pose := _body_pose.duplicate()
+		pose["light"] = enabled
+		pose["grip"] = "lamp"
+		pose["held"] = true
+		pose["carry_id"] = id
+		char1_avatar_presentation.set_body_pose(pose)
 	if is_inside_tree() and OS.get_environment("DWS_INV_LAMP_PROBE") == "1":
 		_sample_lamp(op, enabled)
 

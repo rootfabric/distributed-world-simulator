@@ -54,7 +54,12 @@ def run(game, report):
     select(5)
     lamp = "item/grip/lamp/1"
     cmd("a", "character.grip pickup " + lamp)
-    game.wait(lambda: cmd("a", "character.pose")["engine"]["body"].get("grip") == "lamp", "lamp held")
+    def ready():
+        body = cmd("a", "character.pose")["engine"]["body"]
+        return body.get("grip") == "lamp" and body.get("held")
+
+    game.wait(ready, "lamp visible in hand")
+    lamp_errors = []
     for i, lit in enumerate((True, False, True, False)):
         start = time.perf_counter()
         cmd("a", "player.flashlight.toggle")
@@ -62,13 +67,16 @@ def run(game, report):
         while local["light"] != lit and time.perf_counter() - start < 4.0:
             local = cmd("a", "character.pose")["engine"]["body"]
         elapsed = round((time.perf_counter() - start)*1000, 1)
-        assert local["light"] == lit, local
         game.wait(lambda: all(cmd(r, "character.grip")["items"][lamp]["lit"] == lit for r in "ab"),
                   f"both lamp={lit}, local LIVE.2 sample {elapsed} ms")
         sample = cmd("a", "character.pose")["lamp_sample"]
-        report["lamp"].append(dict(lit=lit, local_sample_ms=elapsed, confirmed=True, rendered=sample))
-        print("rendered", sample, flush=True)
-        assert sample["enabled"] == lit and 1 <= sample["frames"] <= 2, sample
+        clients = {r: cmd(r, "character.grip")["items"][lamp]["lit"] for r in "ab"}
+        record = dict(lit=lit, local_sample_ms=elapsed, clients=clients, rendered=sample)
+        report["lamp"].append(record)
+        print("rendered", record, flush=True)
+        if (local["light"] != lit or sample.get("enabled") != lit
+                or not 1 <= sample.get("frames", -1) <= 2 or set(clients.values()) != {lit}):
+            lamp_errors.append(record)
         if i < 2:
             snap("lamp-" + ("on" if lit else "off"))
     select(1)
@@ -240,6 +248,7 @@ def run(game, report):
               "same canonical graph")
     for log in game.folder.glob("*/runtime.log"):
         assert "ERROR:" not in log.read_text(encoding="utf-8",errors="replace"), log
+    assert not lamp_errors, lamp_errors
     print("EARTH_INV_PHYSICAL_PASS", game.head, flush=True)
 
 

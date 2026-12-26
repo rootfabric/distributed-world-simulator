@@ -25,7 +25,9 @@ func _init() -> void:
 	_ring(0.13, 0.06, 0.048, metal)
 	lens.albedo_color = Color("b2d9db")
 	lens.emission = Color("ffe4b6")
-	lens.emission_energy_multiplier = 4.0
+	# Keep the lens shader variant stable across switches.
+	lens.emission_enabled = true
+	lens.emission_energy_multiplier = 0.0
 	_ring(0.162, 0.006, 0.043, lens)
 	beam.name = "LampBeam"
 	beam.position.z = 0.17
@@ -41,7 +43,7 @@ func _init() -> void:
 
 func set_lit(enabled: bool) -> void:
 	beam.visible = enabled
-	lens.emission_enabled = enabled
+	lens.emission_energy_multiplier = 4.0 if enabled else 0.0
 
 func _ring(z: float, length_m: float, radius: float, material: Material) -> void:
 	var part := MeshInstance3D.new()
