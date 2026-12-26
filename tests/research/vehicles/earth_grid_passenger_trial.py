@@ -241,7 +241,6 @@ def run(game):
             "passenger",
         )
         for r in "ab":
-            assert pack(r)["hotbar"] == bars[r]
             capture(r, "both-seated")
 
         def pair():
@@ -349,6 +348,8 @@ def run(game):
             lambda: all(not car(r)["mine"] and not car(r)["driver"] for r in "ab"),
             "driver exit",
         )
+        for r in "ab":
+            assert pack(r)["hotbar"] == bars[r]
 
         for folder in ("server", "server-A"):
             log = (game.folder / folder / "runtime.log").read_text(
