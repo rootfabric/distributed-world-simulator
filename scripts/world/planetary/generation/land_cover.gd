@@ -34,7 +34,7 @@ func blended(_p: Dictionary, _up: Vector3, inputs: Dictionary, _cell: Dictionary
 	var y: float = (84 - g.latitude_deg) * 10 - 0.5
 	var col := floori(x)
 	var row := floori(y)
-	var result := {}
+	var result := {"ice_edge": 0.0}
 	for channel in 3:
 		var sum := 0.0
 		for dy in 2:
@@ -44,7 +44,11 @@ func blended(_p: Dictionary, _up: Vector3, inputs: Dictionary, _cell: Dictionary
 					raw = _grid[3 * ((row + dy) * WIDTH + posmod(col + dx, WIDTH)) + channel]
 				var wx := x - col if dx else 1 - (x - col)
 				var wy := y - row if dy else 1 - (y - row)
-				sum += wx * wy * (fallback[channel] if raw == 255 else raw * 0.01)
+				var value: float = fallback[channel] if raw == 255 else raw * 0.01
+				sum += wx * wy * value
+				if channel == 2:
+					# The nearest pixel has at least 1/4 of the bilinear weight.
+					result.ice_edge += wx * wy * smoothstep(0.45, 0.55, value)
 		result[["trees", "bare", "snow_ice"][channel]] = clampf(sum, 0, 1)
 	return result
 

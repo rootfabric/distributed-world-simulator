@@ -92,11 +92,16 @@ static func sample(p: Dictionary, up: Vector3, d: Dictionary, _cell: Dictionary)
 	var depth: float = settings.get("root_depth_m", 0.38)
 	var sand := smoothstep(0.05, 0.4, t.dune_weight)
 	var soil := (1 - sand) * (1 - scree) * (1 - smoothstep(0.15, 0.55, ice))
-	var roots := smoothstep(0.1, 1.0, g.cover_m / depth) * soil
+	var thickness: float = g.cover_m
+	if cover.has("ice_edge"):
+		soil *= 1 - smoothstep(0, 0.25, cover.ice_edge)
+		thickness = preload("geology.gd").mantle(p.geology, smoothstep(8, 43, t.slope_deg),
+			c.moisture, ice, t.dune_weight, false)
+	var roots := smoothstep(0.1, 1.0, thickness / depth) * soil
 	var slope := 1 - smoothstep(0.5 * limit, limit, t.slope_deg)
 	h.roots = roots
 	h.trees = green * forest * roots * slope * smoothstep(0.08, 0.83, light)
-	var shallow := smoothstep(0, 0.45, g.cover_m / depth) * soil
+	var shallow := smoothstep(0, 0.45, thickness / depth) * soil
 	var meadow: float = green + 0.23 * rest * cold + 0.19 * h.weights.alpine * (1 - dry)
 	h.understory = meadow * shallow * smoothstep(0, 7, warm) * smoothstep(0.02, 0.62, light) * (1 - steep)
 	h.open_ground = light * (1 - h.trees)
