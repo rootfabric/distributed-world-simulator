@@ -13,6 +13,8 @@ var texture: ImageTexture
 var last_eye := Vector3.ZERO
 var last_sent := 0
 var token: String
+var port: int
+var retry_at := 0
 var arrival := Vector3.ZERO
 var arrival_until := 0
 var running := false
@@ -30,9 +32,10 @@ var count := 0
 func _ready() -> void:
 	var args := OS.get_environment("DWS_PLANET_VIEW").split(",")
 	token = args[1]
+	port = int(args[0])
 	replica.flight_mode = true
 	add_child(replica)
-	if not replica.setup() or socket.connect_to_host("127.0.0.1", int(args[0])) != OK:
+	if not replica.setup():
 		push_error("Planet preview connection failed")
 
 
@@ -64,8 +67,21 @@ func follow_arrival(point: Vector3) -> void:
 func update_view(app) -> void:
 	if app._flight == null or not is_instance_valid(app.char1_avatar_presentation):
 		return
+	# The host expires silent peers during polygon warmup. Connect only
+	# once the avatar can send its first view, and renew expired sessions.
+	if link != null and link.failed:
+		link = null
+		socket = StreamPeerTCP.new()
+		last_sent = 0
+		running = false
 	if link == null:
 		socket.poll()
+		if socket.get_status() in [StreamPeerTCP.STATUS_NONE, StreamPeerTCP.STATUS_ERROR]:
+			if Time.get_ticks_msec() >= retry_at:
+				retry_at = Time.get_ticks_msec() + 2000
+				socket = StreamPeerTCP.new()
+				socket.connect_to_host("127.0.0.1", port)
+			return
 		if socket.get_status() != StreamPeerTCP.STATUS_CONNECTED:
 			return
 		link = Link.new(socket)
