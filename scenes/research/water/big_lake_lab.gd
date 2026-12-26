@@ -68,6 +68,12 @@ var drop_mat_shared: StandardMaterial3D = null
 # Падающие капли и брызги.
 var stones: Array = []
 var spray_drops: Array = []
+var drops_mm: MultiMeshInstance3D = null
+var spray_mm: MultiMeshInstance3D = null
+var last_drop_slots_used: int = 0
+var last_spray_slots_used: int = 0
+var _last_ripple_sig: int = -1
+var _last_macro_uniform: float = -1e9
 var pending_stones: Array = [] # отложенные броски (для ливня) {delay_s, pos, vol_m3}
 var stones_landed_count: int = 0
 
@@ -217,6 +223,33 @@ func _setup_shared_meshes() -> void:
 	drop_mat_shared = StandardMaterial3D.new()
 	drop_mat_shared.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	drop_mat_shared.albedo_color = Color(0.85, 0.97, 1.0, 1.0)
+
+	# Нативные MultiMesh буферы для всех падающих сфер и брызг: 1 draw call на группу и НОЛЬ add_child/queue_free в игре!
+	drops_mm = MultiMeshInstance3D.new()
+	drops_mm.multimesh = MultiMesh.new()
+	drops_mm.multimesh.transform_format = MultiMesh.TRANSFORM_3D
+	drops_mm.multimesh.use_colors = false
+	drops_mm.multimesh.mesh = rock_mesh_shared
+	drops_mm.multimesh.instance_count = 256
+	drops_mm.material_override = rock_mat_shared
+	_zero_all_instances(drops_mm.multimesh)
+	add_child(drops_mm)
+
+	spray_mm = MultiMeshInstance3D.new()
+	spray_mm.multimesh = MultiMesh.new()
+	spray_mm.multimesh.transform_format = MultiMesh.TRANSFORM_3D
+	spray_mm.multimesh.use_colors = false
+	spray_mm.multimesh.mesh = drop_mesh_shared
+	spray_mm.multimesh.instance_count = 256
+	spray_mm.material_override = drop_mat_shared
+	_zero_all_instances(spray_mm.multimesh)
+	add_child(spray_mm)
+
+
+func _zero_all_instances(mm: MultiMesh) -> void:
+	var zt := Transform3D(Basis().scaled(Vector3.ZERO), Vector3.ZERO)
+	for i in mm.instance_count:
+		mm.set_instance_transform(i, zt)
 
 
 func _build_lake_model_and_textures() -> void:
@@ -395,7 +428,8 @@ void fragment() {
 			vec2 d = xz - rp.xy;
 			float dist = length(d) + 0.001;
 			float front = age * 14.0;
-			float env = exp(-pow((dist - front) * 0.11, 2.0)) * exp(-age * 0.26) * rp.w;
+			float q_ring = (dist - front) * 0.11;
+			float env = exp(-(q_ring * q_ring)) * exp(-age * 0.26) * rp.w;
 			float wave_h = sin((dist - front) * 0.75) * env;
 			float ph = cos((dist - front) * 0.75) * env;
 			vec2 g = (d / dist) * ph * 1.4;
@@ -795,6 +829,8 @@ func trigger_action(action_id: String) -> void:
 			dam_release_q_m3s = 0.0
 			demo_mode = false
 			model.reset_lake()
+			_last_ripple_sig = -1
+			_last_macro_uniform = -1e9
 			last_action_text = "Озеро сброшено к исходному уровню %.1f м; объём и баланс обнулены по новому базису." % INITIAL_LEVEL_M
 	_update_ui_states()
 	_rebuild_active_markers()
@@ -802,15 +838,13 @@ func trigger_action(action_id: String) -> void:
 
 
 func _clear_dynamic_visuals() -> void:
-	for s in stones:
-		if is_instance_valid(s["mi"]):
-			s["mi"].queue_free()
 	stones.clear()
-	for d in spray_drops:
-		if is_instance_valid(d["mi"]):
-			d["mi"].queue_free()
 	spray_drops.clear()
 	pending_stones.clear()
+	_zero_all_instances(drops_mm.multimesh)
+	_zero_all_instances(spray_mm.multimesh)
+	last_drop_slots_used = 0
+	last_spray_slots_used = 0
 
 
 func _current_tris_count() -> int:
@@ -863,14 +897,12 @@ func throw_water_drop_at(x: float, z: float, vol_m3: float) -> void:
 
 
 func _spawn_falling_drop(pos: Vector3, vol_m3: float) -> void:
-	var mi := MeshInstance3D.new()
-	mi.mesh = rock_mesh_shared
-	mi.material_override = rock_mat_shared
-	var r_vis: float = clampf(pow(maxf(vol_m3, 0.2), 1.0 / 3.0) * 1.4, 2.6, 7.5) # яркий визуальный размер для 1 км масштаба
-	mi.scale = Vector3.ONE * r_vis
-	mi.position = pos
-	add_child(mi)
-	stones.append({"mi": mi, "pos": pos, "vel": Vector3(0, -3.0, 0), "vol_m3": vol_m3, "radius_vis": r_vis})
+	if stones.size() >= 240:
+		# Сверх бюджета отображаемых капель объём всё равно честно идёт в воду сразу:
+		_impact_drop(Vector3(pos.x, maxf(lake_floor_height(pos.x, pos.z), float(model.macro_level_m())), pos.z), vol_m3, lake_floor_height(pos.x, pos.z))
+		return
+	var r_vis: float = clampf(pow(maxf(vol_m3, 0.2), 1.0 / 3.0) * 1.4, 2.6, 7.5)
+	stones.append({"pos": pos, "vel": Vector3(0, -3.0, 0), "vol_m3": vol_m3, "radius_vis": r_vis})
 
 
 func _queue_stone_rain(count: int, vol_m3: float) -> void:
@@ -882,7 +914,6 @@ func _queue_stone_rain(count: int, vol_m3: float) -> void:
 
 
 func _advance_stones_and_spray(dt: float) -> void:
-	# Отложенные капли ливня:
 	if not pending_stones.is_empty():
 		var keep := []
 		for p in pending_stones:
@@ -893,7 +924,6 @@ func _advance_stones_and_spray(dt: float) -> void:
 				keep.append(p)
 		pending_stones = keep
 
-	# Падающие сферы воды:
 	var i: int = stones.size() - 1
 	while i >= 0:
 		var s: Dictionary = stones[i]
@@ -906,17 +936,12 @@ func _advance_stones_and_spray(dt: float) -> void:
 		var surf_y: float = maxf(floor_h, float(model.macro_level_m()))
 		if pos.y <= surf_y + 1.0:
 			_impact_drop(Vector3(fx, surf_y, fz), float(s["vol_m3"]), floor_h)
-			if is_instance_valid(s["mi"]):
-				s["mi"].queue_free()
 			stones.remove_at(i)
 		else:
 			s["pos"] = pos
 			s["vel"] = vel
-			if is_instance_valid(s["mi"]):
-				(s["mi"] as MeshInstance3D).position = pos
 		i -= 1
 
-	# Брызги при ударе:
 	var j: int = spray_drops.size() - 1
 	while j >= 0:
 		var d: Dictionary = spray_drops[j]
@@ -926,15 +951,34 @@ func _advance_stones_and_spray(dt: float) -> void:
 		var pos: Vector3 = d["pos"] + vel * dt
 		d["pos"] = pos
 		d["vel"] = vel
-		var kill: bool = float(d["age"]) > 1.0 or pos.y < float(model.macro_level_m()) - 0.4
-		if kill:
-			if is_instance_valid(d["mi"]):
-				d["mi"].queue_free()
+		if float(d["age"]) > 1.0 or pos.y < float(model.macro_level_m()) - 0.4:
 			spray_drops.remove_at(j)
-		else:
-			if is_instance_valid(d["mi"]):
-				(d["mi"] as MeshInstance3D).position = pos
 		j -= 1
+	_sync_drop_spray_multimeshes()
+
+
+func _sync_drop_spray_multimeshes() -> void:
+	if drops_mm == null or spray_mm == null:
+		return
+	var zero_t := Transform3D(Basis().scaled(Vector3.ZERO), Vector3.ZERO)
+	var dmm: MultiMesh = drops_mm.multimesh
+	for i in stones.size():
+		var s: Dictionary = stones[i]
+		var r: float = float(s["radius_vis"])
+		dmm.set_instance_transform(i, Transform3D(Basis().scaled(Vector3.ONE * r), s["pos"]))
+	for i in range(stones.size(), last_drop_slots_used):
+		dmm.set_instance_transform(i, zero_t)
+	last_drop_slots_used = mini(stones.size(), 256)
+
+	var smm: MultiMesh = spray_mm.multimesh
+	var n_spr: int = mini(spray_drops.size(), 256)
+	for i in n_spr:
+		var d: Dictionary = spray_drops[i]
+		var sc: float = float(d.get("scale", 1.2))
+		smm.set_instance_transform(i, Transform3D(Basis().scaled(Vector3.ONE * sc), d["pos"]))
+	for i in range(n_spr, last_spray_slots_used):
+		smm.set_instance_transform(i, zero_t)
+	last_spray_slots_used = n_spr
 
 
 func _impact_drop(at_pos: Vector3, vol_m3: float, floor_h: float) -> void:
@@ -948,21 +992,16 @@ func _impact_drop(at_pos: Vector3, vol_m3: float, floor_h: float) -> void:
 	else:
 		# Падение на мелкий пляж/береговую полосу -> локальное пятно ячеек с перераспределением к макро-объёму.
 		pour_or_drain_at(Vector3(at_pos.x, at_pos.y, at_pos.z), vol_m3, clampf(5.0 + sqrt(vol_m3) * 0.5, 5.0, 16.0))
-	# Визуальные брызги:
+	# Визуальные брызги — лёгкие данные в едином MultiMesh (без создания узлов):
 	var n_drops: int = mini(12, maxi(4, int(sqrt(vol_m3) * 1.5)))
 	for k in n_drops:
-		if spray_drops.size() >= 140:
+		if spray_drops.size() >= 250:
 			break
-		var mi := MeshInstance3D.new()
-		mi.mesh = drop_mesh_shared
-		mi.material_override = drop_mat_shared
-		var s: float = clampf(vol_m3 / 20.0, 0.6, 2.2)
-		mi.scale = Vector3.ONE * s
-		mi.position = at_pos
-		add_child(mi)
+		var sc: float = clampf(vol_m3 / 20.0, 0.6, 2.2)
 		var ang: float = float(k) * (TAU / float(n_drops)) + float(stones_landed_count) * 0.4
 		var spd: float = 8.0 + float(k % 3) * 5.0
-		spray_drops.append({"mi": mi, "pos": at_pos, "vel": Vector3(cos(ang) * spd, 16.0 + float(k % 4) * 5.0, sin(ang) * spd), "age": 0.0})
+		spray_drops.append({"pos": at_pos, "vel": Vector3(cos(ang) * spd, 16.0 + float(k % 4) * 5.0, sin(ang) * spd), "age": 0.0, "scale": sc})
+	_sync_drop_spray_multimeshes()
 
 
 func advance_sim_ticks(n: int) -> void:
@@ -983,16 +1022,23 @@ func advance_sim_ticks(n: int) -> void:
 func _sync_render_textures_and_shader() -> void:
 	if water_mat == null or model == null:
 		return
-	water_mat.set_shader_parameter("macro_level", float(model.macro_level_m()))
+	var ml_now: float = float(model.macro_level_m())
+	if absf(ml_now - _last_macro_uniform) > 0.00001:
+		water_mat.set_shader_parameter("macro_level", ml_now)
+		_last_macro_uniform = ml_now
 	water_mat.set_shader_parameter("u_time", float(model.sim_time_s) + sim_accum)
-	var rarr := []
-	rarr.resize(32)
-	for i in 32:
-		if i < model.ripples.size():
-			rarr[i] = model.ripples[i]
-		else:
-			rarr[i] = Vector4(0, 0, -1000.0, 0.0)
-	water_mat.set_shader_parameter("ripples", rarr)
+	var top_birth: float = float(model.ripples.back().z) if model.ripples.size() > 0 else -1.0
+	var rsig: int = model.ripples.size() * 1000003 + int(top_birth * 1000.0)
+	if rsig != _last_ripple_sig:
+		_last_ripple_sig = rsig
+		var rarr := []
+		rarr.resize(32)
+		for i in 32:
+			if i < model.ripples.size():
+				rarr[i] = model.ripples[i]
+			else:
+				rarr[i] = Vector4(0, 0, -1000.0, 0.0)
+		water_mat.set_shader_parameter("ripples", rarr)
 
 	if model.dev_dirty_any:
 		dev_img.set_data(GRID_N, GRID_N, false, Image.FORMAT_RF, model.dev_values.to_byte_array())
@@ -1321,7 +1367,7 @@ func _update_hud() -> void:
 	lines.append("")
 	lines.append("ФИЗИКА: МАКРО-ОБЪЁМ + ЛОКАЛЬНЫЕ ПЯТНА")
 	lines.append("Шаг модели (60 тиков): средний %.3f мс, макс %.3f мс, последний %.3f мс" % [mean_step, max_step, float(model.last_tick_ms)])
-	lines.append("Активных локальных ячеек сейчас: %d (%.3f%% дна) · спит: %.3f%%" % [model.count_active_shore(), active_pct, sleeping_pct])
+	lines.append("Активных локальных ячеек сейчас: %d из лимита %d (%.3f%% дна) · спит: %.3f%%" % [model.count_active_shore(), int(model.max_active_local_total), active_pct, sleeping_pct])
 	lines.append("Макс. активных пятен за сессию: %d · постройка модели: %.0f мс" % [int(model.max_active_seen), float(model.build_ms)])
 	lines.append("")
 	lines.append("ВИЗУАЛ НА GPU")
