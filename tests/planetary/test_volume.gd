@@ -54,7 +54,12 @@ func run_tests() -> void:
 	var change := volume.dig(roof)
 	check(change.revision == 1 and not volume.probe(roof).solid, "dig removes support")
 	check(volume.dig(roof).is_empty(), "duplicate")
-	var data: Dictionary = JSON.parse_string(JSON.stringify(volume.snapshot()))
+	var path := "user://planet4_check_%d_%d.json" % [OS.get_process_id(), Time.get_ticks_usec()]
+	check(volume.save_checked(path), "write snapshot")
+	check(volume.save_checked(path) and FileAccess.file_exists(path + ".bak"), "verified backup")
+	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
+	for suffix in ["", ".bak"]:
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(path + suffix))
 	check(data.edits_mm.size() == 1 and volume.field.pages.size() == 1, "only edits saved")
 	var peer := Volume.new(Layers.create(profiles.test_satellite))
 	check(peer.restore(data) and peer.focus(entry + up), "peer rejoin")
