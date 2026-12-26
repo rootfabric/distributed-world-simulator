@@ -19,8 +19,9 @@ func _initialize() -> void:
 func run() -> void:
 	var rows := {}
 	var box := AABB(-Vector3.ONE/2,Vector3.ONE)
+	var form := [[],Transform3D.IDENTITY,Vector3.ONE,false,Vector3.ZERO]
 	for i in 1200:
-		rows["p"+str(i)] = [Transform3D(Basis.IDENTITY,Vector3(i,2,0)),false,[[],[box,box]]]
+		rows["p"+str(i)] = [Transform3D(Basis.IDENTITY,Vector3(i,2,0)),false,[form,[box,box]]]
 	var wire := Preview.encode(rows)
 	var frame := Frame.new("stone")
 	root.add_child(frame)
@@ -32,6 +33,9 @@ func run() -> void:
 	check(frame._cells.is_empty(),"preview does not install remote collision bodies")
 	check(not frame.preview.draw(wire+"AAAA"),"oversized snapshot")
 	check(not frame.preview.draw("AAAA"),"incomplete transform")
+	var invalid := PackedFloat32Array()
+	invalid.resize(Preview.STRIDE)
+	check(not frame.preview.draw(Marshalls.raw_to_base64(invalid.to_byte_array())),"zero depth scale")
 	var stream := Frame.Stream.new()
 	var full := stream.publish({},{"count":0,"material":"stone"},true)
 	check(frame.receive(full) and not frame.preview.visible,"full stream resumes on return")
