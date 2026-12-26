@@ -118,7 +118,7 @@ def run(game):
         def tool():
             return command("character.grip status")["items"][shovel]
 
-        game.wait(lambda: tool()["world"] and tool()["height_m"] < .15, "shovel landed")
+        game.wait(lambda: tool()["world"] and tool()["rest"], "shovel landed")
         results["shovel"] = dropped = tool()
         print("shovel", dropped, flush=True)
         px, _, pz = dropped["mm"]
@@ -158,6 +158,8 @@ def run(game):
         finally:
             call("input.key", key="SPACE", pressed=False)
         game.wait(lambda: all(car(r)["server"]["x"] > x+.3 for r in "ab"), "motion on both clients", 8)
+        results["shovel_after_drive"] = tool()
+        print("shovel after drive", results["shovel_after_drive"], flush=True)
         capture("stopped")
         assert car()["server"]["q"] < after["server"]["q"] and car()["mine"], car()
     except Exception:
