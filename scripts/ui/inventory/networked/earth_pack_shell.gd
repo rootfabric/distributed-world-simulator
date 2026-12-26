@@ -56,6 +56,12 @@ func accept_snapshot(snapshot: Dictionary) -> void:
 	if not view.success:
 		return
 	var lost_chest: bool = not board.chest_id.is_empty() and view.external_container_id.is_empty()
+	var storage := {}
+	for box in snapshot.get("containers", []):
+		storage[box.get("owner_item_id", "")] = "%d / %d ячеек" % [box.slots.size(), box.capacity]
+	for cell in view.player.cells + view.hotbar.cells:
+		if cell.definition_id == "item/earth/chest" and storage.has(cell.item_id):
+			cell["storage"] = storage[cell.item_id]
 	board.apply_view(view.player.cells, view.hotbar.cells, view.external_container_id, view.external.get("cells", []))
 	if lost_chest and _open:
 		set_inventory_visible(false)
@@ -108,6 +114,9 @@ func move_item(source: Dictionary, target: Dictionary) -> Dictionary:
 		"source": source.area, "from_index": source.source_slot_index,
 		"target": target.area, "to_index": target.source_slot_index}
 	if "external" in [source.area, target.area]:
+		if source.get("definition_id") == "item/earth/chest":
+			board.notify_user("Нельзя вложить сундук в другой сундук", true)
+			return {"success": false, "error_code": "CHEST_NESTING_FORBIDDEN"}
 		if not target.item_id.is_empty():
 			board.notify_user("Выберите свободную ячейку", true)
 			return {"success": false, "error_code": "TARGET_SLOT_OCCUPIED"}
@@ -115,6 +124,9 @@ func move_item(source: Dictionary, target: Dictionary) -> Dictionary:
 	return _submit("inventory.move_slot", payload)
 
 func drop_item(source: Dictionary) -> Dictionary:
+	if source.get("definition_id") == "item/earth/chest":
+		board.notify_user("Выберите сундук в быстром слоте и нажмите Alt+G у багги", true)
+		return {"success": false, "error_code": "STATION_SLOT_REQUIRED"}
 	var payload := {"item_id": source.item_id, "quantity": -1,
 		"source": source.area, "from_index": source.source_slot_index}
 	if source.area == "external":

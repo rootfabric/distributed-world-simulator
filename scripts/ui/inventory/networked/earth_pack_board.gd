@@ -55,7 +55,9 @@ func apply_view(player_cells: Array, hotbar_cells: Array, chest: String = "", co
 			elif cell.definition_id == "item/beacon":
 				cell.display_name = "Маяк"
 			elif cell.definition_id == "item/mount-base":
-				cell.display_name = "Основание"
+				cell.display_name = "Монтажный блок"
+			elif cell.definition_id == "item/earth/chest":
+				cell.display_name = "Сундук багги" if cell.item_id.ends_with("/chest") else "Сундук №" + cell.item_id.get_file()
 			elif cell.definition_id == "item/battery":
 				cell.display_name = "Батарея"
 	if not cursor.is_empty() and slot(cursor.area,cursor.source_slot_index).get("item_id") != cursor.item_id:
@@ -110,7 +112,7 @@ func _at(point: Vector2) -> Dictionary:
 func _quick(cell: Dictionary) -> void:
 	_cancel()
 	var targets := bar if cell.area == "player" else bag
-	if not external.is_empty():
+	if not external.is_empty() and cell.definition_id != "item/earth/chest":
 		targets = bag + bar if cell.area == "external" else external
 	for target in targets:
 		if target.item_id.is_empty():
@@ -248,7 +250,12 @@ func _draw() -> void:
 		elif not info.get("item_id","").is_empty():
 			var kind := Grips.kind(info)
 			var hint := "Снаряжение"
-			if not kind.is_empty():
+			if info.definition_id in ["item/earth/chest", "item/mount-base"]:
+				hint = info.get("storage", "Деталь грида")
+				var how := "ПКМ   В быстрый слот" if info.area == "player" else "Слот %d   ·   Alt+G   Монтаж" % ((info.source_slot_index + 1) % 10)
+				_text(how,Vector2(1071,515),19,MINT,295)
+				_text("R   Поворот    ЛКМ   Установка",Vector2(1071,548),18,SUB,295)
+			elif not kind.is_empty():
 				hint = "Двуручный хват" if Grips.PROFILES[kind].hands.size() == 2 else "Одноручный хват"
 			_text("В РУКАХ" if info.selected and (not kind.is_empty() or info.definition_id in ["item/tool/mining","item/tool/axe"]) else "ПРЕДМЕТ",Vector2(1071,228),19,MINT)
 			Icons.paint(self,info.definition_id,Vector2(1215,330),1.8)
@@ -259,7 +266,9 @@ func _draw() -> void:
 		_text("Быстрый доступ",Vector2(222,650),26)
 		_text("1 – 0    Выбрать слот",Vector2(1080,650),20,SUB,298,HORIZONTAL_ALIGNMENT_RIGHT)
 		var hint := "ЛКМ   Переместить      ·      ПКМ   Быстрый перенос      ·      G   Выложить      ·      Tab   Закрыть"
-		if not cursor.is_empty():
+		if info.get("definition_id") == "item/earth/chest":
+			hint = "ЛКМ   Переместить      ·      ПКМ   Быстрый перенос      ·      Tab   Закрыть"
+		elif not cursor.is_empty():
 			hint = "За рамку — бросить      ·      Цифра — быстрый доступ      ·      Esc — отменить"
 		_text(hint if _message.is_empty() else _message,Vector2(182,813),20,AMBER if _error else SUB,1236,HORIZONTAL_ALIGNMENT_CENTER)
 	for cell in bar:

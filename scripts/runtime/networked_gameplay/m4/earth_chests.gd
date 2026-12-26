@@ -38,9 +38,36 @@ func _seed_station() -> void:
 func earth_station_mask() -> int:
 	var mask := 0
 	for i in Station.CHESTS.size():
-		if _containers.has(Station.container_id(i)):
+		var box: Dictionary = _containers.get(Station.container_id(i), {})
+		if not box.is_empty() and _items[box.owner_item_id].location.kind == "WORLD":
 			mask |= 1 << i
 	return mask
+
+
+func _pack_station_chest(actor: String, payload: Dictionary, context: Dictionary) -> Dictionary:
+	var id := str(payload.get("item_id", ""))
+	var cid := Station.PREFIX + id.get_file()
+	if payload.get("pack_chest") != true or _containers.get(cid, {}).get("owner_item_id") != id:
+		return _failure("STATION_SLOT_REQUIRED")
+	var chest: Dictionary = _items[id]
+	if chest.location.kind != "WORLD":
+		return _failure("CHEST_CHANGED")
+	if context.get("terrain_blocked", false):
+		return _failure("ITEM_INTERACTION_OCCLUDED")
+	var spatial := _validate_world_item_interaction(chest, context, SANDBOX_INTERACTION_RANGE_M)
+	if not spatial.success:
+		return spatial
+	if cid in _open_containers.values():
+		return _failure("CHEST_IN_USE")
+	var index := _first_free_inventory_slot(actor)
+	if index < 0:
+		return _failure("CONTAINER_FULL")
+	# Only the owner's location changes. The same container and all slot rows survive.
+	chest.erase("transform")
+	chest["grid_owner"] = actor
+	chest.location = {"kind": "INVENTORY", "player_id": actor, "slot_index": index}
+	_add_to_inventory(actor, id)
+	return _success({"item_id": id, "container_id": cid, "target_slot_index": index})
 
 
 func _chest_action(actor: String, action: String, payload: Dictionary, context: Dictionary) -> Dictionary:
@@ -48,6 +75,8 @@ func _chest_action(actor: String, action: String, payload: Dictionary, context: 
 	if not _containers.has(cid) or not cid.begins_with(Station.PREFIX):
 		return _failure("CONTAINER_NOT_FOUND")
 	var chest: Dictionary = _items[_containers[cid].owner_item_id]
+	if chest.location.kind != "WORLD":
+		return _failure("CONTAINER_NOT_FOUND")
 	if context.get("terrain_blocked", false):
 		return _failure("ITEM_INTERACTION_OCCLUDED")
 	var spatial := _validate_world_item_interaction(chest, context, 3.3 if action == "container.strike" else SANDBOX_INTERACTION_RANGE_M)
@@ -93,6 +122,8 @@ func _move_chest_slot(actor: String, cid: String, payload: Dictionary) -> Dictio
 	var id := str(payload.get("item_id", ""))
 	if id.is_empty() or not _items.has(id):
 		return _failure("ITEM_NOT_FOUND")
+	if _items[id].definition_id == Station.DEFINITION:
+		return _failure("CHEST_NESTING_FORBIDDEN")
 	var src := str(payload.get("source", ""))
 	var dst := str(payload.get("target", ""))
 	for end in [[src, payload.get("from_index"), id], [dst, payload.get("to_index"), ""]]:
@@ -124,6 +155,8 @@ func _move_chest_slot(actor: String, cid: String, payload: Dictionary) -> Dictio
 
 
 func _strike_chest(cid: String, chest: Dictionary, amount := 1) -> Dictionary:
+	if chest.location.kind != "WORLD":
+		return _failure("CHEST_CHANGED")
 	chest.hits_left = maxi(0,chest.hits_left-amount)
 	if chest.hits_left > 0:
 		return _success({"container_id": cid, "hits_left": chest.hits_left})
@@ -148,6 +181,35 @@ func _strike_chest(cid: String, chest: Dictionary, amount := 1) -> Dictionary:
 	return _success({"container_id": cid, "hits_left": 0, "released": slots})
 
 
+func _valid_chest_owner(chest: Dictionary, cid: String, buggy: bool) -> bool:
+	var suffix := cid.get_file()
+	if buggy:
+		if suffix not in ["1", "2"] or cid != "container/earth/buggy/" + suffix:
+			return false
+		if chest.item_id != Station.DEFINITION + "/buggy/" + suffix + "/chest":
+			return false
+	else:
+		if (suffix.to_int() < 1 or suffix.to_int() > Station.CHESTS.size()
+				or cid != Station.container_id(suffix.to_int() - 1)
+				or chest.item_id != Station.DEFINITION + "/" + suffix):
+			return false
+		if chest.get("hits_left") != 1 and chest.get("hits_left") != Station.HITS:
+			return false
+	var location: Dictionary = chest.location
+	if location.kind == "WORLD":
+		return not buggy and chest.has("transform") and not chest.get("mounted", false)
+	if location.kind not in ["MOUNT", "INVENTORY"] or chest.has("transform"):
+		return false
+	var mounted: bool = location.kind == "MOUNT"
+	if mounted != chest.get("mounted", false):
+		return false
+	if mounted and not str(location.get("mount_id", "")).begins_with("grid/earth/buggy/"):
+		return false
+	var owner = location.get("owner_player_id" if mounted else "player_id")
+	# Legacy vehicle fixtures predate grid_owner.
+	return owner is String and not owner.is_empty() and chest.get("grid_owner", owner if buggy and mounted else "") == owner
+
+
 func _valid_chests(snapshot: Dictionary) -> bool:
 	var rows := {}
 	for item in snapshot.items:
@@ -158,13 +220,17 @@ func _valid_chests(snapshot: Dictionary) -> bool:
 		if not buggy and not str(box.container_id).begins_with(Station.PREFIX):
 			continue
 		var chest: Dictionary = rows.get(box.get("owner_item_id", ""), {})
-		if chest.get("definition_id") != Station.DEFINITION or chest.location.kind != ("MOUNT" if buggy else "WORLD"):
+		if chest.get("definition_id") != Station.DEFINITION or chest.quantity != 1:
 			return false
-		if (not buggy and chest.get("hits_left") != 1 and chest.get("hits_left") != Station.HITS) or owners.has(chest.item_id) or box.capacity != Station.CAPACITY:
+		if owners.has(chest.item_id) or box.capacity != Station.CAPACITY:
+			return false
+		if not _valid_chest_owner(chest, box.container_id, buggy):
 			return false
 		owners[chest.item_id] = true
 		var used := {}
 		for id in box.slots:
+			if not rows.has(id) or rows[id].definition_id == Station.DEFINITION:
+				return false
 			var index = rows[id].location.get("slot_index")
 			if typeof(index) not in [TYPE_FLOAT, TYPE_INT] or index < 0 or index >= box.capacity or int(index) != index or used.has(int(index)):
 				return false
