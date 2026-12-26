@@ -115,12 +115,18 @@ def run(game, report):
                 else:
                     call("a", "input.pointer_button", **pos, button="left", pressed=pressed)
             for area, index, x, y in [("external", 23, 1442, 345), ("player", 2, 322, 187)]:
+                before = pack()
+                dropped = before[area][index]
+                assert dropped and not before["pending"], (area, index, before)
+                previous = before["last"].get("operation_id")
                 pointer(x,y)
                 pointer(x,y,True)
                 pointer(30,400)
                 pointer(30,400,False)
                 game.wait(lambda: not (view := pack())[area][index] and not view["pending"]
+                          and view["last"].get("operation_id") != previous
                           and view["last"]["status"] == "SUCCEEDED", "drop from " + area, 10)
+                assert dropped not in pack()["quantities"]
                 game.wait(lambda: state("a")["item_graph_checksum"] == state("b")["item_graph_checksum"] != "", "drop replicated")
             snap("wide-dropped")
             note("outside drops")
