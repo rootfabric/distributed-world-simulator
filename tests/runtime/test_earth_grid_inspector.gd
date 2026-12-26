@@ -276,6 +276,7 @@ func run() -> void:
 	view.riding = true
 	view.passenger = "a"
 	var seated := reg.seated(app,Vector3.ZERO)
+	assert(not seated.parked)
 	assert(seated.passenger_part == "kit" and seated.members.back().device)
 	assert(seated.members.back().status == "Пассажир a")
 	view.mine = false

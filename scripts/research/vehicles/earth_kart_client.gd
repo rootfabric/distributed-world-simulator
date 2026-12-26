@@ -27,6 +27,9 @@ var passenger := ""
 var riding := false
 var companion
 var companion_saved := Transform3D.IDENTITY
+var seat_error := -1.0
+var seat_peak_error := -1.0
+var seat_frames := 0
 var mine := false
 var held := {}
 var history := []
@@ -63,6 +66,10 @@ func _enter_tree() -> void:
 
 
 func _exit_tree() -> void:
+	if RenderingServer.frame_pre_draw.is_connected(_measure_seat):
+		RenderingServer.frame_pre_draw.disconnect(_measure_seat)
+	_clear_rider()
+	_clear_companion()
 	Rig.Movement.earth_vehicles.erase(self)
 
 
@@ -82,6 +89,7 @@ func start(world,client) -> void:
 	camera.current = false
 	camera.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	process_priority = 50
+	RenderingServer.frame_pre_draw.connect(_measure_seat)
 	var ui := CanvasLayer.new()
 	ui.layer = 95
 	add_child(ui)
@@ -205,6 +213,7 @@ func _receive(p: Dictionary) -> void:
 func _clear_rider() -> void:
 	if is_instance_valid(rider):
 		rider.vehicle_pose = {}
+		rider.top_level = false
 		rider.transform = saved
 	rider = null
 
@@ -212,6 +221,7 @@ func _clear_rider() -> void:
 func _clear_companion() -> void:
 	if is_instance_valid(companion):
 		companion.vehicle_pose = {}
+		companion.top_level = false
 		companion.transform = companion_saved
 	companion = null
 
@@ -223,6 +233,9 @@ func _change(who: String,generation: int,guest := "") -> void:
 		camera.current = false
 		app.set_char1_camera_third_person(previous_camera)
 	driver = who
+	if passenger != guest:
+		seat_peak_error = -1.0
+		seat_frames = 0
 	passenger = guest
 	riding = guest != "" and guest == net.get_local_player_id()
 	mine = riding or (who!="" and who==net.get_local_player_id())
@@ -281,6 +294,8 @@ func _apply(p: Dictionary,now: int) -> void:
 		shown = p.motion.duplicate()
 		seq = int(p.seq)
 	elif guest != passenger:
+		seat_peak_error = -1.0
+		seat_frames = 0
 		_clear_companion()
 		passenger = guest
 	ack = int(p.seq)
@@ -421,6 +436,8 @@ func _process(_dt: float) -> void:
 					_clear_rider()
 					rider = avatar
 					saved = rider.transform
+					# The standing presenter continues to receive independent locomotion snapshots.
+					rider.top_level = true
 				var seat := at.translated_local(Rig.SEAT-Vector3.UP*.91)
 				rider.global_transform = global_transform*seat.rotated_local(Vector3.UP,PI/2)
 				rider.vehicle_pose = {"kart":true,"grips":rig.grips}
@@ -434,6 +451,7 @@ func _process(_dt: float) -> void:
 					_clear_companion()
 					companion = body
 					companion_saved = body.transform
+					body.top_level = true
 				var anchor := cushion.translated_local(Vector3.DOWN*.91)
 				companion.global_transform = global_transform*at*anchor.rotated_local(Vector3.UP,PI/2)
 				companion.vehicle_pose = {"kart":true,"grips":[null,null]}
@@ -497,15 +515,22 @@ func append_debug(points: PackedVector3Array, bounds: AABB) -> void:
 					points.append(vertices[index])
 
 
-func report() -> Dictionary:
-	var seat_error := -1.0
+# Compare the two transforms at the time they are drawn. LIVE.2 requests can
+# run between the world-origin update and the car's interpolation step.
+func _measure_seat() -> void:
+	seat_error = -1.0
 	if is_instance_valid(companion) and rig.has_passenger_seat():
 		var expected: Transform3D = global_transform * Rig.pose(shown) * rig.passenger_seat()
 		seat_error = companion.global_position.distance_to(expected * (Vector3.DOWN * .91))
+		seat_peak_error = maxf(seat_peak_error,seat_error)
+		seat_frames += 1
+
+
+func report() -> Dictionary:
 	var details := {"grid_name":rig.grid_name,"grid_enabled":rig.grid_enabled,"stops":rig.stops,"last_obstacle":rig.last_obstacle,
 		"vehicle":rig.vehicle,"mass_kg":rig.driving_mass(),"grid_revision":rig.grid_revision,"grid_owner":rig.grid_owner,"sockets":rig.mounts.keys(),"crash":confirmed.get("crash",{}),"replay_us":replay_us,
 		"travel_m":Rig.Road.distance(Rig.Road.spawn(0 if rig.vehicle==Rig.ID else 1),shown),
-		"landed":confirmed.get("landed",0),"impact_wall_us":impact_wall_us,"contact_us":collision_us,"groups":rig.model.owner.values(),"driver":driver,"passenger":passenger,"riding":riding,"passenger_visible":is_instance_valid(companion),"seat_error_m":seat_error,"mine":mine,"epoch":epoch,"seq":seq,"ack":ack,"serial":serial,
+		"landed":confirmed.get("landed",0),"impact_wall_us":impact_wall_us,"contact_us":collision_us,"groups":rig.model.owner.values(),"driver":driver,"passenger":passenger,"riding":riding,"passenger_visible":is_instance_valid(companion),"seat_error_m":seat_error,"seat_peak_m":seat_peak_error,"seat_frames":seat_frames,"mine":mine,"epoch":epoch,"seq":seq,"ack":ack,"serial":serial,
 		"shown":shown,"server":confirmed.get("motion",{}),"region":confirmed.get("region",""),
 		"crossings":confirmed.get("crossings",0),"damage":rig.impacts.size(),"bodies":rig.bodies.size(),
 		"wheels":rig.model.wheels_live.size(),"broken":rig.model.graph.broken,"usable":rig.usable(),

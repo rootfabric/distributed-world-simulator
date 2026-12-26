@@ -77,7 +77,7 @@ func vehicle(rig, pose: Transform3D, motion: Dictionary, driver := "", passenger
 	row["driver"] = driver
 	row["passenger"] = passenger
 	row.motion = motion
-	row.parked = driver.is_empty() and absf(motion.get("s",0)) <= .01 and absf(motion.get("side",0)) <= .01
+	row.parked = driver.is_empty() and passenger.is_empty() and absf(motion.get("s",0)) <= .01 and absf(motion.get("side",0)) <= .01
 	var model = rig.model
 	row.kg = 0.0
 	for i in model.parts.size():

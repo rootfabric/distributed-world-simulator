@@ -123,8 +123,14 @@ func _exit_point(leaving := "") -> Variant:
 					for box: AABB in boxes:
 						if box.intersects_segment(at, at+Vector3.UP*Rig.Movement.HEAD_M)!=null:
 							allowed = false
+		# Two leave requests can arrive before either motion is projected.
+		# Reserve the first landing even while the player record is at the car.
+		var point := {"x":at.x,"z":at.z}
+		for pending in exits.values():
+			if Rig.Road.distance(point,{"x":pending.at.x,"z":pending.at.z}) < .74:
+				allowed = false
 		for other in host._peer_to_player.values():
-			if other!=leaving and Rig.Road.distance({"x":at.x,"z":at.z},host._service.get_player(other).position)<.74:
+			if other != leaving and Rig.Road.distance(point,host._service.get_player(other).position)<.74:
 				allowed = false
 		if allowed:
 			return at

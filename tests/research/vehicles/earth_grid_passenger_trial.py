@@ -216,7 +216,10 @@ def run(game):
                     and d["riding"] == (r == "b")
                     and d["mine"]
                 ), (r, d)
-                assert 0 <= d["seat_error_m"] < 0.001, (r, d["seat_error_m"])
+                assert (
+                    d["seat_frames"] > 0
+                    and 0 <= d["seat_error_m"] <= d["seat_peak_m"] < 0.001
+                ), (r, d["seat_error_m"], d["seat_peak_m"])
                 assert (
                     d["sockets"] == ["p3"]
                     and d["grid_revision"] == 3
