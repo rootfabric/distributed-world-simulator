@@ -8,6 +8,10 @@ extends "res://scripts/runtime/networked_gameplay/m4/canonical_multiplayer_item_
 
 const PLAYER_INVENTORY_CAPACITY := 32
 
+
+func _inventory_capacity(_actor: String) -> int:
+	return PLAYER_INVENTORY_CAPACITY
+
 var _player_materializations: int = 0
 
 
@@ -467,7 +471,7 @@ func _transfer_to_inventory_slot(player_id: String, item_id: String, amount: int
 	var resolved_slot := target_slot_index
 	if resolved_slot < 0:
 		resolved_slot = _first_free_inventory_slot(player_id, item_id if whole_move and source_is_same_inventory and not source_hotbar_assigned else "")
-	if resolved_slot < 0 or resolved_slot >= PLAYER_INVENTORY_CAPACITY:
+	if resolved_slot < 0 or resolved_slot >= _inventory_capacity(player_id):
 		return _failure("CONTAINER_FULL")
 	var exclude_source := item_id if whole_move and source_is_same_inventory and not source_hotbar_assigned else ""
 	var occupant := _inventory_slot_occupant(player_id, resolved_slot, exclude_source)
@@ -559,7 +563,7 @@ func _normalize_player_inventory_slots(player_id: String) -> void:
 		if String(location.get("kind", "")) != "INVENTORY" or String(location.get("player_id", "")) != player_id:
 			continue
 		var slot_index := int(location.get("slot_index", -1))
-		if slot_index >= 0 and slot_index < PLAYER_INVENTORY_CAPACITY and not used.has(slot_index):
+		if slot_index >= 0 and slot_index < _inventory_capacity(player_id) and not used.has(slot_index):
 			used[slot_index] = item_id
 		else:
 			location.erase("slot_index")
@@ -574,10 +578,10 @@ func _normalize_player_inventory_slots(player_id: String) -> void:
 		if String(location.get("kind", "")) != "INVENTORY" or String(location.get("player_id", "")) != player_id or location.has("slot_index"):
 			continue
 		var resolved_slot := -1
-		if membership_index < PLAYER_INVENTORY_CAPACITY and not used.has(membership_index):
+		if membership_index < _inventory_capacity(player_id) and not used.has(membership_index):
 			resolved_slot = membership_index
 		else:
-			for candidate in range(PLAYER_INVENTORY_CAPACITY):
+			for candidate in range(_inventory_capacity(player_id)):
 				if not used.has(candidate):
 					resolved_slot = candidate
 					break
@@ -667,7 +671,7 @@ func _container_slot_occupant(container_id: String, slot_index: int, exclude_ite
 
 
 func _first_free_inventory_slot(player_id: String, exclude_item_id: String = "") -> int:
-	for slot_index in range(PLAYER_INVENTORY_CAPACITY):
+	for slot_index in range(_inventory_capacity(player_id)):
 		if _inventory_slot_occupant(player_id, slot_index, exclude_item_id).is_empty():
 			return slot_index
 	return -1

@@ -1,5 +1,6 @@
 extends RefCounted
 
+const Materials = preload("res://scripts/world/earth/earth_item_materials.gd")
 const INK := Color("101a21")
 const EDGE := Color("bfd3df")
 const STEEL := Color("708b9b")
@@ -11,6 +12,31 @@ const LIGHT := Color("adf5eb")
 # Local coordinates use a 100 x 100 square around the icon centre.
 static func paint(canvas: Control, id: String, point: Vector2, factor: float) -> void:
 	if id.is_empty():
+		return
+	if id.begins_with("item/harvest/wood/"):
+		canvas.draw_set_transform(point, -0.52, Vector2.ONE * factor)
+		for center: Vector2 in [Vector2(-5,-8), Vector2(4,10)]:
+			canvas.draw_rect(Rect2(center + Vector2(-29,-10),Vector2(58,20)),Color("784126"))
+			canvas.draw_circle(center + Vector2(-29,0),10,Color("784126"))
+			canvas.draw_line(center + Vector2(-31,-5), center + Vector2(27,-5),COPPER,5,true)
+			canvas.draw_circle(center + Vector2(29,0),10,GOLD)
+			canvas.draw_circle(center + Vector2(29,0),6,COPPER,false,2,true)
+		for x in [-18,9]:
+			canvas.draw_rect(Rect2(x,-18,5,38),Color("e4d4ad"))
+		canvas.draw_set_transform(Vector2.ZERO)
+		return
+	if id == "item/ore" or id.begins_with("item/harvest/mineral/"):
+		var tint: Color = Materials.SIMPLE.get(id,{}).get("color",COPPER)
+		tint.a = 1.0
+		canvas.draw_set_transform(point,0.0,Vector2.ONE * factor)
+		var top := Vector2(4,-7)
+		var outline := PackedVector2Array([Vector2(-39,8),Vector2(-25,-20),Vector2(9,-32),
+			Vector2(31,-14),Vector2(39,9),Vector2(11,26),Vector2(-19,26),Vector2(-39,8)])
+		var shades := [0.36,0.52,0.24,0.08,-0.30,-0.10,0.08]
+		for i in shades.size():
+			var color := tint.lightened(shades[i]) if shades[i] >= 0 else tint.darkened(-shades[i])
+			canvas.draw_colored_polygon(PackedVector2Array([outline[i],outline[i+1],top]), color)
+		canvas.draw_set_transform(Vector2.ZERO)
 		return
 	var tilted := id in ["item/grip/shovel", "item/grip/lamp", "item/tool/mining", "item/tool/axe"]
 	canvas.draw_set_transform(point, -0.76 if tilted else 0.0, Vector2.ONE * factor)

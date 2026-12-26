@@ -258,7 +258,9 @@ func _apply_solid_shape(key: String) -> void:
 		return
 	set_meta("earth_shape",true)
 	var recipe: Dictionary = Materials.SIMPLE[key]
-	if key in ["item/beacon","item/ore"]:
+	if key.begins_with("item/harvest/"):
+		_apply_batch_shape(recipe)
+	elif key in ["item/beacon","item/ore"]:
 		_apply_primitive_shape()
 	elif key in ["item/tool/mining","item/tool/axe"]:
 		var pick := preload("res://scripts/world/earth/earth_pickaxe.gd").new()
@@ -271,6 +273,54 @@ func _apply_solid_shape(key: String) -> void:
 		_mesh_instance.mesh = mesh
 		_apply_material(recipe.color,false)
 	_collision_shape.shape = Materials.shape(key)
+
+
+# One mesh per representative batch. The interaction shape follows FABRIC.
+func _apply_batch_shape(recipe: Dictionary) -> void:
+	var size: Vector3 = recipe.size
+	var tint: Color = recipe.color
+	tint.a = 1.0
+	match recipe.shape:
+		"cylinder":
+			var log_mesh := CylinderMesh.new()
+			log_mesh.top_radius = size.x * 0.5
+			log_mesh.bottom_radius = size.x * 0.5
+			log_mesh.height = size.y
+			log_mesh.radial_segments = 12
+			_mesh_instance.mesh = log_mesh
+		"sphere":
+			var rock := SphereMesh.new()
+			rock.radius = size.x * 0.5
+			rock.height = size.x
+			rock.radial_segments = 8
+			rock.rings = 4
+			_mesh_instance.mesh = rock
+		_:
+			var box := BoxMesh.new()
+			box.size = size
+			_mesh_instance.mesh = box
+	_apply_material(tint, false)
+	if recipe.material == "wood":
+		# Binding bands make a batch distinguishable from a harvestable log.
+		var band_material := StandardMaterial3D.new()
+		band_material.albedo_color = Color("dfc695")
+		for side in [-1,1]:
+			var strap := MeshInstance3D.new()
+			if recipe.shape == "cylinder":
+				var hoop := CylinderMesh.new()
+				hoop.top_radius = size.x * 0.505
+				hoop.bottom_radius = hoop.top_radius
+				hoop.height = size.y * 0.07
+				hoop.radial_segments = 12
+				strap.mesh = hoop
+				strap.position.y = side * size.y * 0.28
+			else:
+				var band := BoxMesh.new()
+				band.size = size * Vector3(0.07,1.01,1.01)
+				strap.mesh = band
+				strap.position.x = side * size.x * 0.28
+			strap.material_override = band_material
+			_mesh_instance.add_child(strap)
 
 
 func _apply_primitive_shape() -> void:

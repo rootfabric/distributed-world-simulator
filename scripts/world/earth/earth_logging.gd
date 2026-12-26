@@ -4,6 +4,10 @@ const Sight = preload("earth_sight.gd")
 const Parts = Timber.Parts
 const PANEL := Vector3(1,1,0.04)
 const COST_L := 40.0
+const Harvest = preload("earth_harvest.gd")
+var inventory_graph
+var outbox := {}
+var remainder_ml := {}
 var litres := {}
 # Species -> kg. Legacy saves only retained litres at 0.5 kg/L.
 var stock := {}
@@ -20,6 +24,35 @@ var filename := ""
 signal storage_failed
 
 
+func _credit(actor: String, species: String, kg: float, delta: Dictionary) -> void:
+	var key := Harvest.WOOD + species
+	if not remainder_ml.has(actor):
+		remainder_ml[actor] = {}
+	var ml: float = kg * 1000000.0 / Harvest.density(species) + remainder_ml[actor].get(key,0.0)
+	var units := floori(ml + 1e-8)
+	remainder_ml[actor][key] = ml - units
+	delta[key] = delta.get(key, 0) + units
+
+
+func migrate_stock(actor: String) -> void:
+	if not stock.has(actor):
+		return
+	var delta := {}
+	for species in stock[actor]:
+		_credit(actor, species, stock[actor][species], delta)
+	Harvest.stage(outbox, actor, "timber", delta)
+	stock.erase(actor)
+	litres.erase(actor)
+	save()
+
+
+func _available_ml(actor: String) -> int:
+	var units := 0
+	for amount in Harvest.balance(inventory_graph, actor, Harvest.WOOD).values():
+		units += int(amount)
+	return units
+
+
 func inventory(actor: String) -> Dictionary:
 	var kg := 0.0
 	for amount in stock.get(actor, {}).values():
@@ -29,6 +62,18 @@ func inventory(actor: String) -> Dictionary:
 
 func _consume_panel(actor: String) -> float:
 	# Mix proportional quantities so volume and mass stay consistent.
+	if inventory_graph != null:
+		var owned := Harvest.balance(inventory_graph, actor, Harvest.WOOD)
+		var delta := {}
+		var left := roundi(COST_L * 1000)
+		var mass := 0.0
+		for key in owned:
+			var units := mini(left, owned[key])
+			left -= units
+			delta[key] = -units
+			mass += units * Harvest.density(key.trim_prefix(Harvest.WOOD)) / 1000000.0
+		Harvest.stage(outbox, actor, "timber", delta)
+		return mass
 	var fraction: float = COST_L / litres[actor]
 	var kg: float = inventory(actor).kg * fraction
 	for species in stock[actor]:
@@ -79,6 +124,8 @@ func open(folder: String) -> bool:
 		return false
 	litres = state.get("litres",{})
 	stock = state.get("stock", {})
+	outbox = state.get("outbox", {})
+	remainder_ml = state.get("remainder_ml", {})
 	for actor in litres:
 		if not stock.has(actor) and litres[actor] > 0.0:
 			stock[actor] = {"legacy":litres[actor] * 0.5}
@@ -138,7 +185,7 @@ func save() -> void:
 	if file == null:
 		storage_failed.emit()
 		return
-	file.store_var({"version":1,"surface":builder._map.relief.key,"litres":litres,"stock":stock,"trees":trees,"logs":logs,"next":next_id,"waste":sawdust},false)
+	file.store_var({"version":1,"surface":builder._map.relief.key,"litres":litres,"stock":stock,"outbox":outbox,"remainder_ml":remainder_ml,"trees":trees,"logs":logs,"next":next_id,"waste":sawdust},false)
 	file.flush()
 	var status := file.get_error()
 	file.close()
@@ -383,6 +430,12 @@ func collect(actor: String, id: int) -> String:
 	_disable(id)
 	logs.erase(id)
 	changes.append({"gone":str(id)})
+	if inventory_graph != null:
+		var delta := {}
+		_credit(actor, row.species, row.kg, delta)
+		Harvest.stage(outbox, actor, "timber", delta)
+		save()
+		return "Древесина +%.2f л" % volume
 	litres[actor] = litres.get(actor,0.0) + volume
 	if not stock.has(actor):
 		stock[actor] = {}
@@ -392,7 +445,8 @@ func collect(actor: String, id: int) -> String:
 
 
 func build_wall(actor: String, cast: Dictionary, soil, players: Array, hit: Dictionary) -> String:
-	if litres.get(actor,0.0) < COST_L:
+	var available: float = _available_ml(actor) / 1000.0 if inventory_graph != null else litres.get(actor,0.0)
+	if available < COST_L:
 		return "Нужно 40 л древесины"
 	var foot: Vector3 = soil.trace(cast.eye,cast.ray,cast.limit)
 	if not foot.is_finite() or (not hit.is_empty() and cast.eye.distance_to(hit.position)+0.08 < cast.eye.distance_to(foot)):
@@ -419,7 +473,7 @@ func build_wall(actor: String, cast: Dictionary, soil, players: Array, hit: Dict
 	_activate(next_id)
 	changes.append(packet(next_id))
 	save()
-	return "Стенка   −40 л   Осталось %.2f л" % litres[actor]
+	return "Стенка   −40 л   Осталось %.2f л" % (available - COST_L)
 
 
 func process_log(id: int, offset: float, saw: bool) -> String:

@@ -1953,6 +1953,9 @@ func _command_grip(args: Array[String]) -> Dictionary:
 
 
 func _display_name_for_definition(definition_id: String) -> String:
+	const Harvest = preload("res://scripts/world/earth/earth_harvest.gd")
+	if Harvest.is_batch(definition_id):
+		return Harvest.label(definition_id)
 	if definition_id == RangeStation.DEFINITION:
 		if m3_multiplayer_client_runtime != null and _is_operator() and m3_multiplayer_client_runtime.probe_mode >= 0:
 			return "Сундук    ·    ЛКМ  Выстрел"

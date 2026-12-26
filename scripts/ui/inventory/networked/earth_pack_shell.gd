@@ -3,11 +3,28 @@ extends CanvasLayer
 signal inventory_visibility_changed(value: bool)
 
 const Outpost = preload("res://scripts/runtime/networked_gameplay/m3/m3_mvp_outpost_client_adapter.gd")
+const Harvest = preload("res://scripts/world/earth/earth_harvest.gd")
 const Board = preload("res://scripts/ui/inventory/networked/earth_pack_board.gd")
 
 # Keep the P1 slot projection and its revision/checksum fence. Earth exposes
 # all ten slots of the playable sandbox, including the keys 9 and 0.
 class PackProjection extends "res://scripts/runtime/networked_gameplay/m5/m4_item_graph_ui_projection_p1_slots.gd":
+	# Retain absolute slot addresses across page changes and sparse snapshots.
+	func _build_inventory_container(actor: String, inv: Dictionary, overlay: Dictionary) -> Dictionary:
+		var membership: Array = []
+		var bar: Array = inv.get("hotbar", [])
+		var end := 0
+		for id in inv.get("inventory", []):
+			if id not in bar:
+				membership.append(id)
+		for item in _snapshot.get("items", []):
+			var loc: Dictionary = item.location
+			if loc.kind == "INVENTORY" and loc.player_id == actor:
+				end = maxi(end, int(loc.get("slot_index", -1)) + 1)
+		var capacity := maxi(PLAYER_CAPACITY, ceili((maxi(end, membership.size()) + 1.0) / PLAYER_CAPACITY) * PLAYER_CAPACITY)
+		var ids := _slot_ids_for_membership(membership, capacity, "INVENTORY", "player_id", actor)
+		return _build_slot_container("inventory/" + actor, "Рюкзак", ids, capacity, -1, overlay, "player")
+
 	func _build_hotbar_container(actor: String, inv: Dictionary, overlay: Dictionary) -> Dictionary:
 		var ids: Array = inv.get("hotbar", []).duplicate()
 		while ids.size() < 10:
@@ -35,6 +52,8 @@ func setup(runtime, actor: String) -> Dictionary:
 	board.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	board.move_requested.connect(move_item)
 	board.drop_requested.connect(drop_item)
+	board.split_requested.connect(split_item)
+	board.partial_drop_requested.connect(drop_item)
 	board.select_requested.connect(select_hotbar)
 	board.close_requested.connect(set_inventory_visible.bind(false))
 	dispatch = get_parent()._submit_i2s_command_async
@@ -122,7 +141,25 @@ func completed(result: Dictionary) -> void:
 		_next_key = -1
 		select_hotbar(index)
 
+func split_item(source: Dictionary, quantity: int) -> Dictionary:
+	if source.area == "external" or quantity < 1 or quantity >= source.quantity or not Harvest.is_batch(source.definition_id):
+		board.notify_user("Разделить можно партию в рюкзаке", true)
+		return {"success":false,"error_code":"INVALID_SPLIT_QUANTITY"}
+	return _submit("item.split", {"item_id":source.item_id,"quantity":quantity})
+
+
+func stack_items(source: Dictionary, target: Dictionary) -> Dictionary:
+	if ("external" in [source.area, target.area] or source.item_id == target.item_id
+			or source.definition_id != target.definition_id or not Harvest.is_batch(source.definition_id)):
+		board.notify_user("Объединить можно одинаковые материалы в рюкзаке", true)
+		return {"success":false,"error_code":"INVALID_STACK_TARGET"}
+	return _submit("item.stack", {"source_item_id":source.item_id,"target_item_id":target.item_id})
+
+
 func move_item(source: Dictionary, target: Dictionary) -> Dictionary:
+	if ("external" not in [source.area, target.area] and Harvest.is_batch(source.definition_id)
+			and target.definition_id == source.definition_id):
+		return stack_items(source, target)
 	var payload := {"item_id": source.item_id, "expected": target.item_id,
 		"source": source.area, "from_index": source.source_slot_index,
 		"target": target.area, "to_index": target.source_slot_index}
@@ -133,8 +170,11 @@ func move_item(source: Dictionary, target: Dictionary) -> Dictionary:
 		payload["container_id"] = board.chest_id
 	return _submit("inventory.move_slot", payload)
 
-func drop_item(source: Dictionary) -> Dictionary:
-	var payload := {"item_id": source.item_id, "quantity": -1,
+func drop_item(source: Dictionary, quantity := -1) -> Dictionary:
+	if quantity != -1 and (quantity < 1 or quantity > source.quantity or source.area == "external" or not Harvest.is_batch(source.definition_id)):
+		board.notify_user("Проверьте количество материала в рюкзаке", true)
+		return {"success":false,"error_code":"INVALID_SPLIT_QUANTITY"}
+	var payload := {"item_id": source.item_id, "quantity": quantity,
 		"source": source.area, "from_index": source.source_slot_index}
 	if source.area == "external":
 		payload["container_id"] = board.chest_id
@@ -154,19 +194,32 @@ func command(args: Array[String]) -> Dictionary:
 	if args.is_empty() or args[0] == "status":
 		_refresh_materials()
 		var data := {"deposits":board.deposits.duplicate(true), "wood_kg":board.wood_kg, "wood_litres":board.wood_litres, "visible": _open, "pending": _pending, "last": _last,
+			"totals":board.totals(), "harvest":[], "batches":[], "page":board.page + 1,
 			"player": [], "hotbar": [], "external": [], "chest": board.chest_id, "selected": -1}
+		for item in projection._snapshot.get("items", []):
+			if Harvest.is_batch(item.definition_id):
+				data.harvest.append(item.duplicate(true))
 		for cell in board.bag + board.bar + board.external:
 			data[cell.area].append(cell.item_id)
+			if Harvest.is_batch(cell.definition_id):
+				var metrics := Board.ItemPhysics.measure(cell)
+				data.batches.append({"item_id":cell.item_id,"definition_id":cell.definition_id,"quantity":cell.quantity,
+					"area":cell.area,"slot":cell.source_slot_index + 1,"kg":metrics.kg,"litres":metrics.litres})
 			if cell.selected:
 				data.selected = cell.source_slot_index + 1
 		return {"success": true, "details": data, "output": JSON.stringify(data)}
-	if _open and args.size() in [3, 5] and args[2].is_valid_int():
+	if _open and args.size() in [3, 4, 5] and args[2].is_valid_int():
 		var source := board.slot(args[1], args[2].to_int() - 1)
 		if not source.is_empty() and not source.item_id.is_empty():
 			if args[0] == "drop" and args.size() == 3:
 				return drop_item(source)
-			if args[0] == "move" and args.size() == 5 and args[4].is_valid_int():
+			if args.size() == 4 and args[3].is_valid_int() and int(args[3]) > 0:
+				if args[0] == "split":
+					return split_item(source, int(args[3]))
+				if args[0] == "drop":
+					return drop_item(source, int(args[3]))
+			if args[0] in ["move", "stack"] and args.size() == 5 and args[4].is_valid_int():
 				var target := board.slot(args[3], args[4].to_int() - 1)
 				if not target.is_empty():
-					return move_item(source, target)
+					return stack_items(source, target) if args[0] == "stack" else move_item(source, target)
 	return {"success": false, "error_code": "INVALID_BACKPACK_ACTION"}

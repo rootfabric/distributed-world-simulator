@@ -120,14 +120,73 @@ func _hill_players(lunar := false) -> Array:
 	return players
 
 
+const Harvest = preload("res://scripts/world/earth/earth_harvest.gd")
+var _migrated_stock := {}
+
+
+# The source atomically saves its edit and a pending receipt. M4 stores the
+# receipt identity with the actor. A restart between saves can safely retry it.
+func _deliver_harvest(source, actor: String) -> bool:
+	if _fatal_persistence_failure or _hill.save_error:
+		return false
+	if not source.outbox.has(actor):
+		return true
+	var graph = source.inventory_graph
+	var receipt: Dictionary = source.outbox[actor]
+	var op: String = "harvest/" + receipt.op
+	if graph._inventories[actor].get("harvest_" + receipt.source) == receipt.op:
+		source.outbox.erase(actor)
+		return true
+	if earth_regions != null and not earth_regions.graph.capture_external(actor, op):
+		return false
+	if not Harvest.apply_receipt(graph, actor, receipt):
+		_enter_persistence_failure("EARTH_HARVEST_CONFLICT")
+		return false
+	if not _persist_checkpoint("", "EARTH_HARVEST").success:
+		_enter_persistence_failure("EARTH_HARVEST_WRITE")
+		return false
+	if earth_regions != null:
+		if not earth_regions.graph.committed(op):
+			return false
+	else:
+		_broadcast_item_snapshot("EARTH_HARVEST")
+	source.outbox.erase(actor)
+	return true
+
+
+func _prepare_harvest(actor: String) -> bool:
+	if _logging == null or _logging.inventory_graph == null:
+		return true
+	if _fatal_persistence_failure or not _logging.inventory_graph._inventories.has(actor):
+		return false
+	if earth_regions != null:
+		var channel = earth_regions.graph
+		if not earth_regions.owns(actor) or channel.busy() or not channel.pending.is_empty() or not channel.loan.is_empty():
+			return false
+	for source in [_logging, _hill]:
+		if not _deliver_harvest(source, actor):
+			return false
+		if not _migrated_stock.has(actor):
+			source.migrate_stock(actor)
+			if not _deliver_harvest(source, actor):
+				return false
+	_migrated_stock[actor] = true
+	return true
+
+
 func _hill_action(actor: String, peer: String, row: Dictionary, pitch: float, serial: int, tool: String) -> bool:
 	var lunar := MoonSite.contains(row.position.x)
 	var session = _moon_hill if lunar else _hill
+	if not lunar and not _prepare_harvest(actor):
+		_send(peer,"EARTH_DIG_MISS",{"reject":"BUSY"})
+		return true
 	var result: Dictionary = session.act(_moon_soil if lunar else _earth_soil,actor,row,pitch,serial,tool,_hill_players(lunar))
 	if result.is_empty():
 		return false
 	if result.has("reject"):
 		_send(peer,"EARTH_DIG_MISS",{"reject":"HILL","notice":result.reject})
+		return true
+	if not lunar and not _deliver_harvest(session, actor):
 		return true
 	print("[hill] ",result)
 	_hill_broadcast(session.frames())
@@ -594,9 +653,14 @@ func _earth_strike(peer: String, session: String, payload: Dictionary) -> void:
 		return
 	if tool in ["axe","saw","gather","wall"] and _logging != null:
 		if tool in ["gather","wall"] or _service.get_canonical_item_graph_port().earth_axe_selected(actor):
+			if tool in ["gather","wall"] and not _prepare_harvest(actor):
+				_send(peer,"EARTH_DIG_MISS",{"reject":"BUSY"})
+				return
 			var notice := _logging.act(actor,row,pitch,int(serial),sight,_earth_soil,tool=="saw",tool,_hill_players())
 			if not notice.is_empty():
 				if tool in ["gather","wall"]:
+					if not _deliver_harvest(_logging, actor):
+						return
 					_send(peer,"EARTH_SWING",{"wood":_logging.inventory(actor)})
 					_send(peer,"EARTH_SWING",{"actor":actor,"site":-1,"notice":notice})
 				else:
@@ -754,6 +818,9 @@ func setup(config: Dictionary) -> Dictionary:
 			if not _hill.setup(_earth_soil,_earth_houses.objects,path):
 				stop()
 				return _failure("EARTH_HILL_STORE_INVALID")
+			if OS.get_environment("DWS_EARTH_MVP") == "1":
+				_logging.inventory_graph = _service.get_canonical_item_graph_port()
+				_hill.inventory_graph = _logging.inventory_graph
 			if not _setup_moon(path):
 				stop()
 				return _failure("MOON_HILL_STORE_INVALID")
@@ -797,6 +864,11 @@ func _run_fixed_tick(server_tick: int) -> void:
 		_finish_teleports()
 	if _earth_houses != null and _p1b_item_pending.is_empty() and _outpost.pending.is_empty():
 		var graph = _service.get_canonical_item_graph_port()
+		if _logging != null and _logging.inventory_graph != null:
+			for actor in _peer_to_player.values():
+				if not _migrated_stock.has(actor) or _logging.outbox.has(actor) or _hill.outbox.has(actor):
+					if _service.product_mutation_allowed(actor):
+						_prepare_harvest(actor)
 		var mask: int = graph.earth_station_mask()
 		if _earth_houses.region.station_mask!=mask:
 			_earth_houses.region.station_mask = mask

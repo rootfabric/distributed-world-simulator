@@ -71,6 +71,8 @@ static func measure(item: Dictionary) -> Dictionary:
 	if Materials.SIMPLE.has(key):
 		var simple: Dictionary = Materials.SIMPLE[key]
 		kg = simple.kg
+		if simple.has("litres"):
+			return {"kg":kg * count, "litres":simple.litres * count}
 		match simple.shape:
 			"sphere": litres *= PI / 6.0
 			"cylinder": litres *= PI / 4.0
