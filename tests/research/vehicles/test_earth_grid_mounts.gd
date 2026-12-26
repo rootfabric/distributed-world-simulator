@@ -3,6 +3,8 @@ extends "res://tests/characters/test_avatar_grip_graph.gd"
 const Server = preload("res://scripts/research/vehicles/earth_kart_server.gd")
 const Buildings = preload("res://scripts/world/earth/earth_buildings.gd")
 const Movement = Server.Rig.Movement
+const WRENCH := "item/player/a/wrench"
+const SEAT := "item/player/a/passenger-seat"
 const BASE := "item/player/a/mount-bases"
 const CID := "container/earth/station/1"
 const ROOT := "grid/earth/buggy/1"
@@ -56,12 +58,55 @@ func _legacy_chest(options: Dictionary) -> void:
 	graph = Graph.new()
 	graph.setup("earth",1,options)
 	_check(graph.restore_durable_state(old.export_durable_state()).success,"fixed socket save")
+	_select(WRENCH,6)
 	_act("a","item.detach",{"mount_id":mid,"grid_revision":1})
 	_select(id,4)
 	_act("a","item.mount",{"mount_id":ROOT+"/p3","grid_revision":2,"item_id":id,
 		"support":"battery","face":2,"hit_mm":[-1000,800,0],"turn":1})
 	_act("a","container.open",{"container_id":cid})
 	_check(graph._mounts[ROOT+"/p3"].container_id == cid,"legacy container retained")
+
+
+func _passenger_kit(car, options: Dictionary) -> void:
+	graph = Graph.new()
+	graph.setup("earth",1,options)
+	graph.ensure_player("a")
+	graph.ensure_player("b")
+	for id in [WRENCH,SEAT]:
+		_check(graph._items[id].location.kind == "INVENTORY" and id not in graph._inventories.a.hotbar,"kit starts in bag")
+	var install := {"mount_id":ROOT+"/p1","item_id":SEAT,"grid_revision":0,
+		"support":"battery","face":2,"hit_mm":[-1000,800,0],"turn":0}
+	var remove := {"mount_id":ROOT+"/p1","grid_revision":1}
+	_act("a","item.mount",install,"GRID_SELECT_PART")
+	_select(SEAT,4)
+	_act("a","item.mount",install)
+	car.rig.Sockets.project(car.rig,graph._mounts)
+	_check(car.rig.has_passenger_seat() and graph._inventories.a.hotbar[4] == "","seat mounted from selected key")
+	var restored := Graph.new()
+	restored.setup("earth",1,options)
+	_check(restored.restore_durable_state(graph.export_durable_state()).success,"restore passenger seat")
+	graph = restored
+	graph.ensure_player("a")
+	_check(graph._items[SEAT].location.kind == "MOUNT" and SEAT not in graph._inventories.a.inventory,"no kit on reconnect")
+	var duplicate := install.duplicate(true)
+	duplicate.merge({"item_id":"item/player/b/passenger-seat","mount_id":ROOT+"/p2","grid_revision":1},true)
+	_act("b","inventory.move_slot",{"source":"player","target":"hotbar","item_id":duplicate.item_id,
+		"from_index":graph._items[duplicate.item_id].location.slot_index,"to_index":4,"expected":""})
+	_act("b","inventory.select_hotbar",{"selected_hotbar_index":4})
+	_act("b","item.mount",duplicate,"GRID_SEAT_EXISTS")
+	_act("a","item.detach",remove,"GRID_WRENCH_REQUIRED")
+	_select(WRENCH,6)
+	car.passenger = "b"
+	_act("a","item.detach",remove,"GRID_SEAT_OCCUPIED")
+	car.passenger = ""
+	_act("a","item.detach",remove)
+	car.rig.Sockets.project(car.rig,graph._mounts)
+	_check(not car.rig.has_passenger_seat() and graph._items[SEAT].location.kind == "INVENTORY","detach returns same seat")
+	_check(graph._inventories.a.hotbar[6] == WRENCH,"dismantling keeps wrench")
+	_select(SEAT,4)
+	install.merge({"mount_id":ROOT+"/p3","grid_revision":2},true)
+	_act("a","item.mount",install)
+	_check(graph._mounts[ROOT+"/p3"].item_id == SEAT,"remount preserves item identity")
 
 
 func run() -> void:
@@ -122,6 +167,8 @@ func run() -> void:
 	car.rig.Sockets.project(car.rig,graph._mounts)
 	_check(car.rig.mounts.p1.kg > 12,"loaded mass")
 	var remove := {"mount_id":ROOT+"/p1","grid_revision":3}
+	_act("a","item.detach",remove,"GRID_WRENCH_REQUIRED")
+	_select(WRENCH,6)
 	_act("a","container.open",{"container_id":CID})
 	_act("a","item.detach",remove,"GRID_CLOSE_CHEST")
 	_act("a","container.close",{"container_id":CID})
@@ -173,9 +220,11 @@ func run() -> void:
 		block.hit_mm[1] += 180
 		_act("a","item.mount",block)
 	_check(graph._items[BASE].location.kind=="MOUNT" and graph._inventories.a.hotbar[5]=="","last unit")
+	_act("a","inventory.select_hotbar",{"selected_hotbar_index":6})
 	_act("a","item.detach",{"mount_id":ROOT+"/p2","grid_revision":7},"GRID_SUPPORT_IN_USE")
 	_act("a","item.detach",{"mount_id":ROOT+"/p7","grid_revision":7})
 	_legacy_chest(options)
+	_passenger_kit(car,options)
 	car.free()
 	Movement.earth_floor = null
 	print("GRID3 failures=",failures)

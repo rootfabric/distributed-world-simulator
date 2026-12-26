@@ -10,6 +10,9 @@ var pool
 var queue := []
 var crash := {}
 var driver := ""
+var passenger := ""
+var passenger_session := ""
+var passenger_peer := ""
 var session := ""
 var epoch := 1
 var seq := 0
@@ -28,6 +31,36 @@ var landed := 0
 var dirty := false
 var last_note := {}
 
+# Standing riders stay pedestrians. Only the server's walking contact can
+# create a support; a seat grant, jump, exit or new session invalidates it.
+var deck_local := {}
+var deck_session := {}
+var _contact_step := {}
+
+
+func record_deck(actor: String, point: Vector3, sid: String) -> void:
+	if not actor.is_empty() and not occupant(actor):
+		_contact_step[actor] = {"point":point,"session":sid}
+
+
+func set_deck(actor: String, sid: String, offset: Variant) -> void:
+	if offset == null or occupant(actor) or exits.has(actor):
+		if deck_local.erase(actor):
+			dirty = true
+		deck_session.erase(actor)
+		return
+	if not deck_local.has(actor):
+		dirty = true
+	deck_session[actor] = sid
+	deck_local[actor] = offset
+
+
+func deck_snapshot() -> Dictionary:
+	var riders := {}
+	for actor in deck_local:
+		var q: Vector3 = deck_local[actor]
+		riders[actor] = [q.x,q.y,q.z]
+	return riders
 
 func _enter_tree() -> void:
 	Rig.Movement.earth_vehicles[self] = true
@@ -38,7 +71,7 @@ func _exit_tree() -> void:
 
 
 func append_walking_boxes(query: AABB, boxes: Array[AABB], actor: String) -> int:
-	if driver.is_empty() or driver != actor:
+	if not occupant(actor):
 		return rig.append_walking_boxes(rig.state, query, boxes, false)
 	return boxes.size()
 
@@ -51,7 +84,24 @@ func start(server) -> void:
 
 
 func driving(sid: String) -> bool:
-	return session==sid and sid!=""
+	return sid != "" and sid in [session, passenger_session]
+
+
+func occupant(who: String) -> bool:
+	return who != "" and who in [driver, passenger]
+
+
+func _release_passenger(reason: String, place: Variant = null) -> void:
+	if passenger.is_empty():
+		return
+	if place != null:
+		exits[passenger] = {"at":place, "velocity":Rig.velocity(rig.state) if reason == "leave" else Vector2.ZERO,
+			"session":passenger_session, "until":tick+120}
+	print("[kart] passenger release ",passenger," ",reason)
+	passenger = ""
+	passenger_session = ""
+	passenger_peer = ""
+	dirty = true
 
 
 func _note(peer: String,reason: String) -> void:
@@ -81,7 +131,9 @@ func _release(reason: String,place: Variant=null) -> void:
 	dirty = true
 
 
-func _exit_point() -> Variant:
+func _exit_point(leaving := "") -> Variant:
+	if leaving.is_empty():
+		leaving = driver
 	for side in [1,-1]:
 		var allowed := true
 		var at := Vector3.ZERO
@@ -101,8 +153,14 @@ func _exit_point() -> Variant:
 					for box: AABB in boxes:
 						if box.intersects_segment(at, at+Vector3.UP*Rig.Movement.HEAD_M)!=null:
 							allowed = false
+		# Two leave requests can arrive before either motion is projected.
+		# Reserve the first landing even while the player record is at the car.
+		var point := {"x":at.x,"z":at.z}
+		for pending in exits.values():
+			if Rig.Road.distance(point,{"x":pending.at.x,"z":pending.at.z}) < .74:
+				allowed = false
 		for other in host._peer_to_player.values():
-			if other!=driver and Rig.Road.distance({"x":at.x,"z":at.z},host._service.get_player(other).position)<.74:
+			if other != leaving and Rig.Road.distance(point,host._service.get_player(other).position)<.74:
 				allowed = false
 		if allowed:
 			return at
@@ -131,20 +189,31 @@ func receive(peer: String,sid: String,p: Dictionary) -> void:
 			_note(peer,"stale")
 		return
 	if p.type=="KART_ENTER":
-		if driver!="" or exits.has(who) or (pool!=null and pool.busy(who)):
+		var seat = p.get("seat","driver")
+		if seat not in ["driver","passenger"]:
+			_note(peer,"unavailable")
+			return
+		var extra: bool = seat == "passenger"
+		if extra and (not rig.has_passenger_seat() or absf(rig.state.s) > .25 or absf(rig.state.side) > .25):
+			_note(peer,"park")
+			return
+		if occupant(who) or (passenger != "" if extra else driver != "") or exits.has(who) or (pool!=null and pool.busy(who)):
 			_note(peer,"taken")
 			return
 		var landing = regions.teleport if regions != null and regions.role == "A" else host._spatial_link.teleport
-		if not rig.usable() or not host._service.product_mutation_allowed(who) or landing.pending.has(who):
+		if (regions != null and not regions.owns(who)) or (not extra and not rig.driver_seat()) or not host._service.product_mutation_allowed(who) or landing.pending.has(who):
 			_note(peer,"unavailable")
 			return
-		var full: bool = regions.hands_occupied(who) if regions != null else not host._service.get_canonical_item_graph_port().earth_hand_ids(who).is_empty()
-		if full:
-			_note(peer,"hands")
-			return
 		var pos: Dictionary = row.position
-		if absf(pos.y)>.45 or Rig.Road.distance(pos,rig.state)>2.35:
+		if not rig.can_board(pos,rig.state,extra):
 			_note(peer,"far")
+			return
+		if extra:
+			passenger = who
+			passenger_session = sid
+			passenger_peer = peer
+			dirty = true
+			print("[kart] passenger grant ",who," ",rig.vehicle)
 			return
 		driver = who
 		epoch += 1
@@ -157,6 +226,18 @@ func receive(peer: String,sid: String,p: Dictionary) -> void:
 		seq = 0
 		dirty = true
 		print("[kart] grant ",who," epoch=",epoch)
+		return
+	if who == passenger and sid == passenger_session:
+		if p.type != "KART_LEAVE":
+			_note(peer,"owner")
+		elif not host._service.product_mutation_allowed(who):
+			_note(peer,"unavailable")
+		else:
+			var landing = _exit_point(who)
+			if landing == null:
+				_note(peer,"blocked")
+			else:
+				_release_passenger("leave",landing)
 		return
 	if who!=driver or sid!=session:
 		_note(peer,"owner")
@@ -246,9 +327,20 @@ func check_pose(p: Dictionary) -> void:
 # Called after the regional movement worker, before the ordinary SM1
 # ownership decision. There is only one player identity and one handoff.
 func project(who: String,record: Dictionary,next: Dictionary) -> void:
+	var support: Dictionary = _contact_step.get(who,{})
+	_contact_step.erase(who)
+	var sid: String = record.get("transport_session_id","")
+	var offset: Variant = null
+	if support.get("session") == sid:
+		var feet := Vector3(next.position.x,next.position.y,next.position.z)
+		if feet.distance_squared_to(support.point) < .000001:
+			offset = Rig.pose(rig.state).affine_inverse() * feet
+	set_deck(who,sid,offset)
 	var at: Vector3
 	var exit_velocity := Vector2.ZERO
-	if driver==who and record.transport_session_id==session:
+	# Region selection uses the same chassis anchor for both riders. Seat
+	# offsets belong to the visual rig, not to separate ownership decisions.
+	if occupant(who) and record.transport_session_id == (session if who == driver else passenger_session):
 		at = Rig.pose(rig.state).origin
 		next.orientation_yaw = wrapf(rig.state.h-PI/2,-PI,PI)
 	elif exits.has(who) and record.transport_session_id==exits[who].session:
@@ -266,7 +358,7 @@ func project(who: String,record: Dictionary,next: Dictionary) -> void:
 
 func regional_row() -> Dictionary:
 	var s := rig.state
-	return {"id":rig.vehicle,"region":region,"driver":driver,"epoch":epoch,"seq":seq,
+	return {"id":rig.vehicle,"region":region,"driver":driver,"passenger":passenger,"epoch":epoch,"seq":seq,
 		"x":s.x,"z":s.z,"heading":s.h,"speed":s.s,"charge":s.q,
 		"revision":rig.impacts.size(),"groups":rig.bodies.size(),"crossings":crossings,"collision":crash.get("id",0)}
 
@@ -274,7 +366,7 @@ func regional_row() -> Dictionary:
 func snapshot(base: bool) -> Dictionary:
 	serial += 1
 	var frame := {"vehicle":rig.vehicle,"serial":serial,"tick":tick,"epoch":epoch,"seq":seq,
-		"driver":driver,"region":region,"crossings":crossings,"motion":rig.state,"crash":crash,
+		"driver":driver,"passenger":passenger,"deck":deck_snapshot(),"region":region,"crossings":crossings,"motion":rig.state,"crash":crash,
 		"damage":rig.impacts.size(),"landed":landed,"loose":rig.loose(),"corrections":corrections,"rejects":rejects}
 	if base:
 		frame["journal"] = rig.impacts
@@ -294,6 +386,10 @@ func send(peer: String,base: bool) -> void:
 
 func advance(now: int) -> void:
 	tick = now
+	for actor in deck_local.keys():
+		var record: Dictionary = host._service.get_player(actor)
+		if not record.get("connected",false) or record.get("transport_session_id") != deck_session[actor] or occupant(actor):
+			set_deck(actor,"",null)
 	if host != null and "_service" in host and host._service != null and host._service.has_method("get_canonical_item_graph_port"):
 		var graph = host._service.get_canonical_item_graph_port()
 		if graph != null:
@@ -304,9 +400,19 @@ func advance(now: int) -> void:
 				send(peer,dirty)
 			dirty = false
 		return
+	if driver == "" and not coasting() and rig.settle_ground(rig.state):
+		rig.show_state(rig.state)
+		dirty = true
 	for who in exits.keys():
 		if tick>exits[who].until:
 			exits.erase(who)
+	if passenger != "":
+		if not rig.has_passenger_seat():
+			_release_passenger("removed",_exit_point(passenger))
+		else:
+			var companion: Dictionary = host._service.get_player(passenger)
+			if not companion.get("connected",false) or companion.get("transport_session_id") != passenger_session:
+				_release_passenger("disconnect")
 	if driver!="":
 		var row: Dictionary = host._service.get_player(driver)
 		if not row.get("connected",false) or row.get("transport_session_id")!=session:
@@ -333,7 +439,7 @@ func advance(now: int) -> void:
 		_advance_local_parts()
 	if pool!=null:
 		return
-	if dirty or tick%30==0 or ((driver!="" or coasting() or flying) and tick%3==0):
+	if dirty or tick%30==0 or ((driver!="" or coasting() or not deck_local.is_empty() or flying) and tick%3==0):
 		for peer in host._peer_to_player:
 			send(peer,dirty)
 		dirty = false
@@ -361,9 +467,10 @@ func trace(start: Vector3,ray: Vector3,reach: float) -> Dictionary:
 	if rig.impacts.size()>=64:
 		return {}
 	var at := Rig.Road.surface(host._earth_soil.map,rig.state)
-	var local := at.affine_inverse()*start+Rig.pose(rig.state).origin
+	var origin := Vector3(rig.state.x,0,rig.state.z)
+	var local := at.affine_inverse()*start+origin
 	var aim := at.basis.inverse()*ray
-	var plane := at.translated_local(-Rig.pose(rig.state).origin)
+	var plane := at.translated_local(-origin)
 	var restore := rig.locate_loose(host._earth_soil.map,plane,true)
 	var h := rig.pick(local,aim,reach)
 	for uid in restore:

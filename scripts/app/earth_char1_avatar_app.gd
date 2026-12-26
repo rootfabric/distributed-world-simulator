@@ -102,6 +102,10 @@ var _r3c2_visual_reuses := 0
 var _kart_view = null
 var _workshop = null
 var _grid_inspector = null
+var _grid_tool := ""
+var _grid_auto := false
+var _grid_dismissed := false
+const GridInspector = preload("res://scripts/world/earth/earth_grid_inspector.gd")
 var _grid_chests := []
 const GridSockets = preload("res://scripts/research/vehicles/earth_sockets.gd")
 
@@ -114,6 +118,14 @@ func _sync_sockets(snapshot: Dictionary) -> void:
 		rows[row.mount_id] = row
 	for view in (_kart_view.views if "views" in _kart_view else [_kart_view]):
 		GridSockets.project(view.rig,rows)
+
+
+func _show_grid_tool() -> void:
+	if not is_instance_valid(_grid_inspector):
+		_grid_inspector = GridInspector.new()
+		_grid_inspector.start(_range)
+	_grid_inspector.show()
+	_grid_inspector.sample(self,get_viewport().get_camera_3d(),true)
 
 
 func _grid_key(event: InputEvent) -> bool:
@@ -148,25 +160,32 @@ func _grid_key(event: InputEvent) -> bool:
 		elif vehicle.begins_with("item/earth/chest/"):
 			_submit_live2_item_action_async("item.pickup",{"item_id":vehicle,"pack_chest":true},feedback)
 		else:
-			_grid_inspector.show_note("Снять с машины — Alt+3")
+			_grid_inspector.show_note("Выберите гаечный ключ и нажмите ЛКМ")
 		return true
 	if not vehicle.begins_with("earth/buggy/"):
 		return true
 	var revision: int = _grid_inspector.selected_revision
 	var payload := {"grid_revision":revision}
-	if click:
+	var install := click and _grid_tool != "wrench"
+	if not install and _grid_tool != "wrench":
+		_grid_inspector.show_note("Выберите гаечный ключ в быстром слоте")
+		return true
+	if install:
 		var pose: Dictionary = _grid_inspector.placement()
 		if pose.is_empty():
 			_grid_inspector.show_note("Выберите деталь в быстром слоте и свободную поверхность")
 			return true
-		payload.merge(pose)
+		if pose.has("factory_slot"):
+			slot = pose.factory_slot
+		else:
+			payload.merge(pose)
+			slot = "p"+str(revision+1)
 		payload["item_id"] = _grid_inspector.placement_item_id
-		slot = "p"+str(revision+1)
 	elif slot.is_empty():
-		_grid_inspector.show_note("Выберите установленную деталь")
+		_grid_inspector.show_note(_grid_inspector.fixed_part_hint())
 		return true
 	payload["mount_id"] = "grid/"+vehicle+"/"+slot
-	_submit_live2_item_action_async("item.mount" if click else "item.detach",payload,feedback)
+	_submit_live2_item_action_async("item.mount" if install else "item.detach",payload,feedback)
 	return true
 
 
@@ -498,14 +517,13 @@ func _input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 			return
 		if event.alt_pressed and shortcut == KEY_B and _can_inspect_grid():
-			if not is_instance_valid(_grid_inspector):
-				_grid_inspector = preload("res://scripts/world/earth/earth_grid_inspector.gd").new()
-				_grid_inspector.start(_range)
-			if _grid_inspector.visible:
+			_grid_auto = false
+			if is_instance_valid(_grid_inspector) and _grid_inspector.visible:
+				_grid_dismissed = true
 				_grid_inspector.close()
 			else:
-				_grid_inspector.show()
-				_grid_inspector.sample(self,get_viewport().get_camera_3d(),true)
+				_grid_dismissed = false
+				_show_grid_tool()
 			get_viewport().set_input_as_handled()
 			return
 	if is_instance_valid(_grid_inspector) and _grid_inspector.visible and _can_inspect_grid() and _grid_key(event):
@@ -787,6 +805,14 @@ func _process(delta: float) -> void:
 			if _moon_view != null:
 				_moon_view.environment_seconds = earth_world.environment_seconds
 		_range.project(earth_world)
+		if _grid_tool != "" and not _grid_dismissed and _can_inspect_grid() and not _live2_build_mode:
+			if not is_instance_valid(_grid_inspector) or not _grid_inspector.visible:
+				_grid_auto = true
+				_show_grid_tool()
+		elif _grid_auto and _grid_tool == "":
+			_grid_auto = false
+			if is_instance_valid(_grid_inspector):
+				_grid_inspector.close()
 		if is_instance_valid(_grid_inspector) and _grid_inspector.visible:
 			if _can_inspect_grid():
 				_grid_inspector.sample(self,get_viewport().get_camera_3d())
@@ -1543,6 +1569,16 @@ func _on_mvp_prediction_updated(
 		presentation_state = _local_motion.present(
 			presentation_state,report,Engine.get_process_frames(),get_process_delta_time(),scale)
 		presentation_state = _guard_body(predicted_state, presentation_state)
+		# Character prediction can be ahead of the buffered vehicle by several
+		# metres. Project only the rendered feet onto the acknowledged support.
+		if _kart_view != null and not _kart_view.mine and predicted_state.get("velocity",{}).get("y",0.0) <= 0:
+			var actor: String = m3_multiplayer_client_runtime.get_local_player_id()
+			for view in (_kart_view.views if "views" in _kart_view else [_kart_view]):
+				var deck = view.deck_point(actor)
+				if deck != null:
+					presentation_state = presentation_state.duplicate()
+					presentation_state.position = {"x":deck.x,"y":deck.y,"z":deck.z}
+					break
 	super._on_mvp_prediction_updated(predicted_state, presentation_state, report)
 	if char1_avatar_presentation != null and not presentation_state.is_empty():
 		char1_avatar_presentation.apply_player_record(presentation_state)
@@ -1595,7 +1631,8 @@ func _on_live2_async_command_result(result: Dictionary) -> void:
 			return
 	if pending.get("kind") == "grid_edit" and is_instance_valid(_grid_inspector):
 		var code: String = result.get("error_code","")
-		var hints := {"GRID_PARK_REQUIRED":"Остановите машину и выйдите","GRID_OUT_OF_REACH":"Подойдите ближе",
+		var hints := {"GRID_WRENCH_REQUIRED":"Выберите гаечный ключ","GRID_SEAT_OCCUPIED":"Кресло занято",
+			"GRID_SEAT_EXISTS":"Пассажирское кресло уже установлено","GRID_PARK_REQUIRED":"Остановите машину и выйдите","GRID_OUT_OF_REACH":"Подойдите ближе",
 			"GRID_OCCUPIED":"Крепление занято","GRID_ACCESS_DENIED":"Доступ только владельцу",
 			"GRID_CLOSE_CHEST":"Закройте сундук","GRID_SUPPORT_IN_USE":"Сначала снимите прикреплённые детали",
 			"GRID_SELECT_PART":"Выберите деталь в быстром слоте","GRID_INVALID_TARGET":"Выберите свободную поверхность","GRID_STALE":"Выберите деталь снова",
@@ -2044,6 +2081,10 @@ func _on_m4_item_graph_updated(snapshot: Dictionary) -> void:
 	var local_id := ""
 	if m3_multiplayer_client_runtime != null and m3_multiplayer_client_runtime.has_method("get_local_player_id"):
 		local_id = m3_multiplayer_client_runtime.get_local_player_id()
+	var tool: String = GridInspector.held(snapshot,local_id).get("kind","")
+	if tool != _grid_tool:
+		_grid_tool = tool
+		_grid_dismissed = false
 	var graph_wood: bool = snapshot.inventories.get(local_id, {}).has("harvest_timber")
 	if graph_wood:
 		_wood_litres = 0.0
@@ -2299,7 +2340,8 @@ func _refresh_range_hud() -> void:
 		_mvp_spectator_enabled, _observer_distance(camera) if _mvp_spectator_enabled else 0.,
 		_char1_third_person, _flight.speed_mps(), _flight.clearance_m)
 	if _kart_view!=null:
-		_range_hud.set_driver(_kart_view.mine, _kart_view._near())
+		var view = _kart_view.selected() if "views" in _kart_view else _kart_view
+		_range_hud.set_driver(_kart_view.mine, _kart_view._near(), view.riding)
 
 
 func _set_mvp_spectator_enabled(enabled: bool) -> void:

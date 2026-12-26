@@ -107,6 +107,10 @@ func placement_checks(ui: Inspector, rig) -> bool:
 	item.location.kind = "CONTAINER"
 	assert(Inspector.held(snapshot,"a").is_empty())
 	item.location.kind = "INVENTORY"
+	item.definition_id = Sockets.WRENCH
+	assert(Inspector.held(snapshot,"a").kind=="wrench")
+	item.definition_id = Sockets.SEAT
+	assert(Inspector.held(snapshot,"a").kind=="seat")
 	item.definition_id = Sockets.MATERIAL
 	assert(Inspector.held(snapshot,"a").kind=="block")
 	item.definition_id = Station.DEFINITION
@@ -132,6 +136,17 @@ func placement_checks(ui: Inspector, rig) -> bool:
 	assert(box.at.is_equal_approx(Vector3(-1,1.2,0)) and box.size.is_equal_approx(Vector3(.82,.8,1.04)))
 	assert(ui.ghost.position == box.at and ui.ghost.mesh.size.is_equal_approx(box.size))
 	assert(not Sockets.placement(rig,"block",data).is_empty())
+	row.held = {"id":"kit","kind":"seat"}
+	ui.display(row)
+	assert(ui.ghost.visible and ui.seat_preview.visible and ui.placement().turn == 2)
+	assert(is_equal_approx(absf(ui.seat_preview.rotation.y), PI))
+	assert(ui.input(event) and ui.placement().turn == 3)
+	var passenger := Sockets.placement(rig,"seat",ui.placement())
+	assert(passenger.at.is_equal_approx(Vector3(-1,1.24,0)))
+	assert(Sockets.placement(rig,"seat",data.merged({"face":-2},true)).is_empty())
+	row.held = {"id":"tool","kind":"wrench"}
+	ui.display(row)
+	assert(not ui.ghost.visible and ui.placement().is_empty())
 	rig.model.owner[rig.model.ids.nose] = 1
 	assert(Sockets.placement(rig,"block",{"support":"core","face":2,"turn":0,"hit_mm":[950,480,0]}).is_empty())
 	assert(Sockets.placement(rig,"block",{"support":"nose","face":2,"turn":0,"hit_mm":[950,720,0]}).is_empty())
@@ -248,6 +263,92 @@ func run() -> void:
 	runtime.item_graph_updated.emit(runtime.get_item_graph_snapshot())
 	ui.sample(app,camera)
 	assert(not ui.ghost.visible and ui.placement().is_empty())
+	assert(not view.rig.has_passenger_seat())
+	var base: String = "grid/"+view.rig.vehicle
+	Sockets.project(view.rig,{base:{"revision":1,"owner":"a"},base+"/p1":{
+		"kind":"seat","item_id":"kit","at_mm":[-1000,1240,0],"size_mm":[640,880,560],
+		"support":"battery","turn":2}})
+	assert(view.rig.has_passenger_seat() and view.rig.mounted_view.get_child_count()==1)
+	# The camera can hit the fixed battery just below the passenger cushion.
+	var at := Transform3D(Basis(Vector3.UP,0.72),Vector3(8,0,25))
+	reg.records.clear()
+	reg.vehicle(view.rig,at,view.shown)
+	var side := at*Vector3(-3,.72,0)
+	var support := reg.nearest(side,at*Vector3(-1,.72,0),side)
+	assert(support.members[support.aim].id == "battery")
+	support.actor = "a"
+	ui.display(support)
+	assert(ui.selected_slot.is_empty())
+	support.held = {"kind":"wrench"}
+	ui.display(support)
+	assert(ui.selected_slot == "p1" and ui.selected_part == "kit")
+	assert("ЛКМ" in ui.text.text)
+	assert(choose(ui,KEY_RIGHT) and ui.selected_slot == "stock_battery")
+	assert(choose(ui,KEY_0) and ui.selected_slot == "p1")
+	var second := support.duplicate()
+	second.members = support.members.duplicate()
+	second.members.append({"id":"extra","slot":"p2"})
+	view.rig.mounts.p2 = {"support":"battery"}
+	assert(ui._wrench_target(second,second.aim) == second.aim)
+	assert(ui._wrench_target(second,second.members.size()-1) == second.members.size()-1)
+	view.rig.mounts.erase("p2")
+	var saved: Dictionary = view.rig.mounts.p1
+	view.rig.mounts.erase("p1")
+	assert(choose(ui,KEY_0) and ui.selected_slot == "stock_battery")
+	reg.vehicle(view.rig,at,view.shown)
+	var stock := reg.nearest(side,at*Vector3(-1,.72,0),side)
+	stock.held = {"kind":"wrench"}
+	stock.actor = "a"
+	ui.display(stock)
+	assert(ui.selected_part == "battery" and ui.selected_slot == "stock_battery")
+	assert("Аккумулятор багги" in ui.text.text and "ЛКМ" in ui.text.text)
+	assert(choose(ui,KEY_RIGHT) and ui.selected_slot == "stock_seat")
+	assert(choose(ui,KEY_0) and ui.selected_slot == "stock_battery")
+	view.rig.mounts.p1 = saved
+	var passenger: Transform3D = view.rig.passenger_seat()
+	assert(passenger.origin.is_equal_approx(Vector3(-1,1.18,0)))
+	assert(passenger.basis.x.is_equal_approx(Vector3.LEFT))
+	view.mine = true
+	view.riding = true
+	view.passenger = "a"
+	var seated := reg.seated(app,Vector3.ZERO)
+	assert(not seated.parked)
+	assert(seated.passenger_part == "kit" and seated.members.back().device)
+	assert(seated.members.back().status == "Пассажир a")
+	view.mine = false
+	view.riding = false
+	view.passenger = ""
+	Sockets.project(view.rig,{})
+	assert(not view.rig.has_passenger_seat())
+	for key: String in Sockets.Modules.NAMES:
+		var definition := Sockets.module_definition(key)
+		var id := Sockets.module_id(view.rig.vehicle,key)
+		var item := {"definition_id":definition,"item_id":id,"quantity":1,
+			"location":{"kind":"INVENTORY","player_id":"a"}}
+		var held := Inspector.held({"inventories":{"a":{"selected_hotbar_index":0,"hotbar":[id]}},"items":[item]},"a")
+		assert(held.kind == "module" and held.key == key)
+		Sockets.project(view.rig,{base:{"owner":"a","revision":2,"missing":{key:true}}})
+		reg.vehicle(view.rig,at,view.shown)
+		var row: Dictionary = reg.records[view.rig.vehicle]
+		for part in row.members:
+			assert(Sockets.module_key(part.id) != key)
+		row.held = held
+		row.actor = "a"
+		row.feet = at*Vector3(-1.8,0,0)
+		ui.display(row)
+		assert(ui.placement().get("factory_slot") == "stock_"+key and ui.ghost.visible)
+		assert(ui.placement_item_id == id)
+		Sockets.project(view.rig,{base:{"owner":"a","revision":3,"battery_charge_j":321.0}})
+		assert(view.rig.part_installed(key))
+		if key == "battery":
+			assert(view.rig.state.q == 321.0)
+	for kind in ["panel","beam"]:
+		var shape := Sockets.placement(view.rig,kind,{"support":"battery","hit_mm":[-1100,800,0],"face":2,"turn":1})
+		assert(not shape.is_empty())
+		view.rig.mounts.p1 = shape
+		var attach := {"support":"p1","hit_mm":Sockets.mm(shape.at+Vector3.UP*shape.size.y*.5),"face":2,"turn":1}
+		assert(not Sockets.placement(view.rig,"block",attach).is_empty())
+		view.rig.mounts.clear()
 	runtime.earth_soil.clear()
 	view.camera.free()
 	view.hud.free()

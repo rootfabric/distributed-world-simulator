@@ -10,6 +10,26 @@ var helm: Node3D
 var grips := []
 
 class Chassis extends Model:
+	var missing := {}
+
+	# Suppress disconnected axles while compiling power, keeping the
+	# permanent damage ledger intact across a workshop refit.
+	func _power() -> void:
+		if missing.is_empty():
+			super._power()
+			return
+		var damage := failed_motors
+		failed_motors = damage.duplicate()
+		for wheel in wheels:
+			var motor: int = axle[wheel]
+			if missing.has("battery") or missing.has(parts[wheel].key) or missing.has(parts[motor].key):
+				failed_motors[motor] = true
+		super._power()
+		failed_motors = damage
+		for wheel in wheels:
+			if missing.has(parts[wheel].key):
+				wheels_live.erase(wheel)
+
 	func _init() -> void:
 		super(true)
 		span = 2.7

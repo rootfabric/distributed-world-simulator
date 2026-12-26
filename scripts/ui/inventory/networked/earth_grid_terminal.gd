@@ -120,7 +120,7 @@ func setup(host) -> void:
 
 func begin(target: Dictionary, page: int, part_id: String) -> void:
 	row = target
-	selected = part_id
+	selected = part_id if part_id else target.get("passenger_part","")
 	expanded = true
 	original = display_name()
 	rename.text = original
@@ -329,7 +329,7 @@ func _list() -> void:
 func _state(part: Dictionary) -> String:
 	if part.has("container_id"):
 		return storage.get(part.container_id,"")
-	if part.slot:
+	if part.slot and not part.get("device",false):
 		return "Закреплён"
 	return part.status.replace("Номинал ","")
 
@@ -492,7 +492,7 @@ func _draw() -> void:
 	if not part:
 		return
 	var dimensions: Vector3 = part.bounds.size
-	var fields := [["Состояние",("Закреплён" if part.slot else part.status) if part.status else "В составе грида"],
+	var fields := [["Состояние",("Закреплён" if part.slot and not part.get("device",false) else part.status) if part.status else "В составе грида"],
 		["Масса","%.2f кг"%part.kg if part.kg>=0 else "Нет данных"],
 		["Размеры","%.2f × %.2f × %.2f м"%[dimensions.x,dimensions.y,dimensions.z]],
 		["Идентификатор",part.id]]

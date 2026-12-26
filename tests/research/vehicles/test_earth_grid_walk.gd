@@ -91,6 +91,45 @@ func mounted_platform(rig, state: Dictionary) -> void:
 	state.x = 0.0
 
 
+func deck_recovery(server) -> void:
+	var state: Dictionary = server.rig.state
+	var actor := "standing"
+	var local := Vector3(.87,.87,-.8)
+	var row := {"logical_player_id":actor,"transport_session_id":"first",
+		"position":{"x":local.x,"y":local.y,"z":local.z}}
+	# A fixed input sequence also runs on a neutral server tick.
+	for step in 100:
+		var before := row.duplicate(true)
+		var result := motor.apply_fixed_tick(before,1,{"jump_pressed":false,"sprint":false},1.0/60.0)
+		row = result.details.player
+		server.project(actor,before,row)
+		var expected: Vector3 = Server.Rig.pose(state)*local
+		var point := Vector3(row.position.x,row.position.y,row.position.z)
+		check(point.distance_to(expected)<.001,"neutral turn keeps exact local contact %d" % step)
+		check(server.deck_local.has(actor),"server records support %d" % step)
+		if step == 25:
+			motor = Movement.new()
+		if step == 51:
+			# Reconciliation rewound by one vehicle snapshot.
+			row.position.x -= .36
+		row.position.x = snappedf(row.position.x,.001)
+		row.position.z = snappedf(row.position.z,.001)
+		state.x += .12
+		state.h += .034
+		state.lift = -.28*sin(step*.03)
+		state.pitch = -.26*sin(step*.03)
+		state.bank = .08*sin(step*.04)
+	var previous: float = row.position.x
+	row.transport_session_id = "second"
+	motor = Movement.new()
+	var fresh := tick(row)
+	check(absf(fresh.position.x-previous)<.001,"a new session cannot inherit a previous seatless anchor")
+	server.set_deck(actor,"first",null)
+	state.merge({"lift":0.0,"pitch":0.0,"bank":0.0},true)
+	state.merge({"x":0.0,"z":0.0,"h":0.0},true)
+	motor = Movement.new()
+
+
 func _run() -> void:
 	Movement.earth_floor = Buildings.Excavation.new()
 	check(walk() > 1.9, "baseline")
@@ -100,6 +139,7 @@ func _run() -> void:
 	var state := server.rig.state
 	state.merge({"x":0.0,"z":0.0,"h":0.0},true)
 	moving_contacts(state)
+	deck_recovery(server)
 	mounted_platform(server.rig,state)
 	var stop := walk()
 	check(stop < -.7 and stop > -1.5, "chassis stops pedestrian")
