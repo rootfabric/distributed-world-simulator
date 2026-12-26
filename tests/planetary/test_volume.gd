@@ -51,13 +51,15 @@ func run_tests() -> void:
 	var roof := tunnel + up * 2.2
 	var old := volume.probe(roof)
 	check(volume.dig(tunnel).is_empty(), "digging air")
+	var path := "user://planet4_check_%d_%d.json" % [OS.get_process_id(), Time.get_ticks_usec()]
+	check(volume.save_checked(path), "write snapshot")
 	var change := volume.dig(roof)
 	check(change.revision == 1 and not volume.probe(roof).solid, "dig removes support")
 	check(volume.dig(roof).is_empty(), "duplicate")
-	var path := "user://planet4_check_%d_%d.json" % [OS.get_process_id(), Time.get_ticks_usec()]
-	check(volume.save_checked(path), "write snapshot")
 	check(volume.save_checked(path) and FileAccess.file_exists(path + ".bak"), "verified backup")
 	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
+	var previous: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path + ".bak"))
+	check(previous.revision == 0 and previous.edits_mm.is_empty() and data.revision == 1, "previous generation")
 	for suffix in ["", ".bak"]:
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(path + suffix))
 	check(data.edits_mm.size() == 1 and volume.field.pages.size() == 1, "only edits saved")
