@@ -6,6 +6,7 @@ var outline := MeshInstance3D.new()
 var lines := ImmediateMesh.new()
 var ink := StandardMaterial3D.new()
 var next_sample := 0
+var selected_id := ""
 
 
 func start(world: Node3D) -> void:
@@ -34,11 +35,13 @@ func start(world: Node3D) -> void:
 
 func close() -> void:
 	hide()
+	selected_id = ""
 	outline.hide()
 	next_sample = 0
 
 
 func display(row: Dictionary) -> void:
+	selected_id = row.get("id","")
 	lines.clear_surfaces()
 	outline.visible = not row.is_empty()
 	if row.is_empty():
@@ -73,4 +76,5 @@ func sample(app, camera: Camera3D) -> void:
 	if camera == null or pos.is_empty():
 		close()
 		return
-	display(registry.inspect(app,camera,Vector3(pos.x,pos.y,pos.z)))
+	var map = app.m3_multiplayer_client_runtime.earth_soil.map
+	display(registry.inspect(app,camera,map.point(pos.x,pos.y,pos.z)))

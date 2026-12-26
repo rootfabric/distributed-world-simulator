@@ -1427,6 +1427,9 @@ func register_runtime_commands(registry, owner_id: String) -> void:
 	if OS.get_environment("DWS_EARTH_WORKSHOP")=="1":
 		_register_command(registry,owner_id,{"id":"workshop","category":"construction",
 			"description":"Мастерская и конструктор секций","usage":"workshop status|editor|save|use|group|room|select|place|put|remove|take|copy|undo"},_workshop_command)
+	if _mvp_free_camera:
+		_register_command(registry,owner_id,{"id":"earth.grid","category":"earth",
+			"description":"Осмотр грида под прицелом (Alt+G)","usage":"earth.grid"},_grid_status)
 	if _mvp_free_camera and OS.get_environment("DWS_EARTH_KART")=="1":
 		_register_command(registry,owner_id,{"id":"earth.kart","category":"earth",
 			"description":"Состояние сетевого багги","usage":"earth.kart"},_kart_status)
@@ -2227,6 +2230,12 @@ func _register_command(registry, owner_id: String, definition: Dictionary, callb
 		super._register_command(registry, owner_id, definition, _command_body_action.bind(callback))
 	else:
 		super._register_command(registry, owner_id, definition, callback)
+
+
+func _grid_status(_args: Array[String]) -> Dictionary:
+	var opened: bool = is_instance_valid(_grid_inspector) and _grid_inspector.visible
+	var details := {"visible":opened,"id":_grid_inspector.selected_id if opened else ""}
+	return {"success":true,"output":JSON.stringify(details),"details":details}
 
 
 func _kart_status(_args: Array[String]) -> Dictionary:

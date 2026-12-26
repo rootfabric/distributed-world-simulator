@@ -35,6 +35,8 @@ func vehicle(rig, pose: Transform3D, motion: Dictionary) -> void:
 		boxes.append(pose*AABB(p.center-p.size*0.5,p.size))
 	var state := "Привод доступен" if rig.usable() else "Движение недоступно"
 	if model.owner[model.battery] == 0:
+		if motion.q <= 0.01:
+			state = "Батарея разряжена"
 		state += "   •   Заряд %.0f %%" % (100.0*motion.q/model.PACK_J)
 	_add(rig.vehicle,"Багги",boxes,parts,state,kg)
 
@@ -96,7 +98,8 @@ func inspect(app, camera: Camera3D, feet: Vector3) -> Dictionary:
 	var model = app._workshop.model if app._workshop != null else fallback
 	if model == fallback:
 		fallback.surfaces.bind(app._buildings,true)
-	var hit: Dictionary = model.ray(tr.origin,-tr.basis.z,Assembly.REACH+tr.origin.distance_to(feet))
+	var reach := Assembly.REACH+tr.origin.distance_to(feet)
+	var hit: Dictionary = model.ray(tr.origin,-tr.basis.z,reach)
 	construction(model,hit.id)
 	station(app._range.station,app._grid_chests)
 	var fleet = app._kart_view
@@ -104,4 +107,5 @@ func inspect(app, camera: Camera3D, feet: Vector3) -> Dictionary:
 		for view in (fleet.views if "views" in fleet else [fleet]):
 			if view.serial > 0:
 				vehicle(view.rig,inv*view.global_transform*Rig.pose(view.shown),view.shown)
-	return nearest(tr.origin,hit.at-tr.basis.z*0.001,feet)
+	var end: Vector3 = hit.at-tr.basis.z*0.001 if hit.id != 0 else tr.origin-tr.basis.z*reach
+	return nearest(tr.origin,end,feet)

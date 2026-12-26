@@ -24,6 +24,8 @@ func run() -> void:
 	ui.display(car)
 	print(ui.text.text)
 	assert(car.parts["Колёса"] == 4 and car.kg > 0 and ui.outline.visible)
+	reg.vehicle(rig,Transform3D.IDENTITY,{"q":0.0})
+	assert("разряжена" in reg.records[rig.vehicle].status)
 	var wheel = rig.model.wheels[0]
 	rig.model.owner[wheel] = 1
 	reg.vehicle(rig,Transform3D.IDENTITY,rig.state)
@@ -78,4 +80,3 @@ func run() -> void:
 	assert(not ui.visible)
 	print("EARTH_GRID_INSPECTOR PASS")
 	quit()
-
