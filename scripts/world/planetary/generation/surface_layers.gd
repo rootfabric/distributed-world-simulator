@@ -87,7 +87,7 @@ func _height(up: Vector3, p: Dictionary) -> float:
 func geography(p: Dictionary, up: Vector3, _inputs: Dictionary, _cell: Dictionary) -> Dictionary:
 	var h: float = _earth._dem.get_surface_height(up) if _earth != null else _height(up, p)
 	var airless: bool = p.climate.source == "airless"
-	var sea: float = p.climate.get("sea_level_m", 0.0)
+	var sea: float = p.climate.sea_level_m if p.climate.source == "procedural" else 0.0
 	var geo := {"elevation_m": h, "sea_level_m": sea, "land": airless or h > sea,
 		"latitude_deg": rad_to_deg(asin(clampf(up.y, -1, 1))), "longitude_deg": rad_to_deg(atan2(-up.z, up.x))}
 	if airless:
@@ -140,4 +140,4 @@ func cover(p: Dictionary, _up: Vector3, inputs: Dictionary, _cell: Dictionary) -
 	viable = viable and s.slope_deg < 45.0 and not s.get("protected", false)
 	if _earth != null:
 		viable = viable and s.biome_code not in [Planner.BIOME_OCEAN, Planner.BIOME_INLAND_WATER, Planner.BIOME_DESERT]
-	return {"catalog": catalog, "eligible": viable, "tree_fraction": counts.trees if viable else 0.0}
+	return {"catalog": catalog, "eligible": viable, "tree_fraction": maxf(0, counts.trees) if viable else 0.0}

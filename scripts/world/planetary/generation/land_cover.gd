@@ -32,11 +32,16 @@ func sample(_p: Dictionary, _up: Vector3, inputs: Dictionary, _cell: Dictionary)
 		if y < 0 or y >= HEIGHT:
 			return MISSING.duplicate()
 		var offset := 3 * (y * WIDTH + x)
+		var result := MISSING.duplicate()
+		var valid := 0
 		for channel in 3:
-			if _grid[offset + channel] == 255:
-				return MISSING.duplicate()
-		return {"source": "worldcover_2020", "trees": _grid[offset] * 0.01,
-			"bare": _grid[offset + 1] * 0.01, "snow_ice": _grid[offset + 2] * 0.01}
+			var raw := _grid[offset + channel]
+			if raw != 255:
+				result[["trees", "bare", "snow_ice"][channel]] = raw * 0.01
+				valid += 1
+		if valid:
+			result.source = "worldcover_2020" if valid == 3 else "worldcover_partial"
+		return result
 	if c.source == "airless":
 		return {"source": "airless", "trees": 0.0, "bare": 1.0, "snow_ice": 0.0}
 	var ice := (1.0 - smoothstep(-6, 4, c.warm_month_c)) * smoothstep(0, 200, c.precip_mm_year)
