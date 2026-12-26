@@ -165,7 +165,7 @@ func _prepare_harvest(actor: String) -> bool:
 		return false
 	if earth_regions != null:
 		var channel = earth_regions.graph
-		if not earth_regions.owns(actor) or channel.busy() or not channel.pending.is_empty() or not channel.loan.is_empty():
+		if not channel.may_harvest(actor) or channel.busy() or not channel.pending.is_empty() or not channel.loan.is_empty():
 			return false
 	for source in [_logging, _hill]:
 		if not _deliver_harvest(source, actor):
@@ -594,6 +594,10 @@ func _resume_picks() -> void:
 			_earth_strike(peer,request.session,request.payload)
 
 
+func _timber_busy(peer: String) -> void:
+	_send(peer,"EARTH_DIG_MISS",{"reject":"BUSY","notice":"Древесина занята. Повторите действие"})
+
+
 func _earth_strike(peer: String, session: String, payload: Dictionary) -> void:
 	var outside_dig: bool = earth_regions!=null and earth_regions.role=="A" and payload.get("tool")=="shovel"
 	if (_earth_houses==null and not outside_dig) or not _is_peer_compatible(peer, session):
@@ -657,9 +661,14 @@ func _earth_strike(peer: String, session: String, payload: Dictionary) -> void:
 		return
 	if tool in ["axe","saw","gather","wall"] and _logging != null:
 		if tool in ["gather","wall"] or _service.get_canonical_item_graph_port().earth_axe_selected(actor):
-			if tool in ["gather","wall"] and not _prepare_harvest(actor):
-				_send(peer,"EARTH_DIG_MISS",{"reject":"BUSY"})
-				return
+			if tool in ["gather","wall"]:
+				if earth_regions != null and not earth_regions.graph.may_harvest(actor):
+					if not earth_regions.graph.reserve_timber(peer,session,actor,payload):
+						_timber_busy(peer)
+					return
+				if not _prepare_harvest(actor):
+					_timber_busy(peer)
+					return
 			var notice := _logging.act(actor,row,pitch,int(serial),sight,_earth_soil,tool=="saw",tool,_hill_players())
 			if not notice.is_empty():
 				if tool in ["gather","wall"]:

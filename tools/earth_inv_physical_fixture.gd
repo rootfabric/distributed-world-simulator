@@ -18,8 +18,9 @@ func _initialize() -> void:
 		quit(1)
 		return
 	var map := timber.builder._map
-	var point := map.point(-33.25, 0.18, -12.4)
-	var pose := Transform3D(map.basis(-33.25, -12.4) * Basis(Vector3.BACK, PI / 2), point)
+	var z := 24.0 if OS.get_environment("DWS_INV_TIMBER_A") == "1" else -12.4
+	var point := map.point(-33.25, 0.18, z)
+	var pose := Transform3D(map.basis(-33.25, z) * Basis(Vector3.BACK, PI / 2), point)
 	timber._add(pose, 0.8, 30.0, "oak")
 	timber.save()
 	var ok := FileAccess.file_exists(timber.filename)

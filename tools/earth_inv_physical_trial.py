@@ -83,6 +83,31 @@ def run(game, report):
     print("players", [state(r)["local_player"]["position"] for r in "ab"], flush=True)
     time.sleep(2)
     note("spawn")
+    if os.getenv("DWS_INV_TIMBER_A") == "1":
+        select(2)
+        walk("a", -31, 26)
+        game.wait(lambda: state("a")["seam_crossings"] == 1, "player a owns region A inventory")
+        walk("a", -33.25, 26)
+        look(0, -.67)
+        snap("timber-A")
+        for pressed in (True, False):
+            call("a", "input.key", key="E", pressed=pressed)
+        time.sleep(1)
+        print("timber A", cmd("a","earth.houses").get("swing"), flush=True)
+        def credited():
+            rows = [pack(r)["harvest"] for r in "ab"]
+            return (rows[0] == rows[1] and len(rows[0]) == 1 and rows[0][0]["quantity"] == 40000
+                    and rows[0][0]["definition_id"] == "item/harvest/wood/oak"
+                    and rows[0][0]["location"].get("player_id") == "a")
+        game.wait(credited, "both see exactly 40 L oak on A", 20)
+        note("gather-A")
+        walk("a", -33.25, 16)
+        game.wait(lambda: state("a")["seam_crossings"] == 2 and credited(), "back on B with same wood")
+        note("return-B")
+        assert report["steps"][-1]["packs"]["a"]["harvest"] == report["steps"][-2]["packs"]["a"]["harvest"]
+        game.wait(lambda: state("a")["item_graph_checksum"] == state("b")["item_graph_checksum"] != "", "same graph")
+        print("TIMBER_A_PASS", game.head, flush=True)
+        return
     look(0, -.67)
     select(5)
     lamp = "item/grip/lamp/1"
