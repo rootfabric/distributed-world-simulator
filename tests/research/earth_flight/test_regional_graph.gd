@@ -57,6 +57,9 @@ func _initialize() -> void:
 
 
 func _run() -> void:
+	_check(Regional.same_checkpoint_value({"slots":[1.0]}, {"slots":[1]}), "JSON integral slot")
+	_check(not Regional.same_checkpoint_value({"slots":[1.5]}, {"slots":[1]}), "fractional mismatch")
+	_check(not Regional.same_checkpoint_value({"slots":[2]}, {"slots":[1]}), "different slot")
 	var client := Client.new()
 	client.outside = Client.Outside.new()
 	client._boundary = Boundary.new()

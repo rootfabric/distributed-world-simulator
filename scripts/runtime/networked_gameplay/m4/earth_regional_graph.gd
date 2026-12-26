@@ -39,6 +39,28 @@ func setup(regions,folder: String) -> void:
 			_fail("REGIONAL_RECOVERY_MISMATCH")
 
 
+static func same_checkpoint_value(a: Variant, b: Variant) -> bool:
+	if a is Dictionary and b is Dictionary:
+		if a.size() != b.size():
+			return false
+		for key in a:
+			if not b.has(key) or not same_checkpoint_value(a[key], b[key]):
+				return false
+		return true
+	if a is Array and b is Array:
+		if a.size() != b.size():
+			return false
+		for i in a.size():
+			if not same_checkpoint_value(a[i], b[i]):
+				return false
+		return true
+	if a is float and b is int:
+		return a == b and int(a) == b
+	if a is int and b is float:
+		return a == b and a == int(b)
+	return typeof(a) == typeof(b) and a == b
+
+
 func restore(image: Dictionary) -> bool:
 	# M6 owns replay and the last committed graph including the read cache.
 	# Never roll it back to an older physical image or reissue a pending lease.
@@ -49,7 +71,7 @@ func restore(image: Dictionary) -> bool:
 		for id in image[table]:
 			# M6 JSON decodes integral values as floats. Compare the same
 			# representation while preserving fractional differences.
-			if rows.get(id)!=image[table][id] and JSON.stringify(rows.get(id),"",true,true)!=JSON.stringify(image[table][id],"",true,true):
+			if not same_checkpoint_value(rows.get(id), image[table][id]):
 				return false
 	var space = link.items.space
 	var world: Dictionary = graph.earth_world_items()
