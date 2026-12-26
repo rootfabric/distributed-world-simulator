@@ -1,0 +1,65 @@
+extends "res://tests/characters/test_avatar_grip_graph.gd"
+
+const Server = preload("res://scripts/research/vehicles/earth_kart_server.gd")
+const Buildings = preload("res://scripts/world/earth/earth_buildings.gd")
+const Movement = Server.Rig.Movement
+const BASE := "item/player/a/mount-bases"
+const CID := "container/earth/buggy/1"
+const ROOT := "grid/earth/buggy/1"
+
+
+func _initialize() -> void:
+	OS.set_environment("DWS_EARTH_MVP","1")
+	call_deferred("run")
+
+
+func run() -> void:
+	Movement.earth_floor = Buildings.Excavation.new()
+	var car := Server.new()
+	root.add_child(car)
+	car.start(null)
+	car.rig.state.merge({"x":-5.0,"z":-1.9,"h":0.0},true)
+	var options := {"playable_sandbox":true,"grip_fixtures":true,"station_fixtures":true}
+	graph.setup("earth",1,options)
+	graph.ensure_player("a")
+	graph.ensure_player("b")
+	var chest := {"mount_id":ROOT+"/chest","item_id":BASE,"grid_revision":0}
+	var block := {"mount_id":ROOT+"/left","item_id":BASE,"grid_revision":1}
+	_act("a","item.mount",chest)
+	if failures:
+		print(graph._items.get(BASE),graph._mounts)
+		quit(1)
+		return
+	var replay := graph.execute("a",1,"op/1","item.mount",chest,CONTEXT)
+	_check(replay.success and graph._items[BASE].quantity == 2,"replay")
+	_act("a","item.mount",chest,"GRID_STALE")
+	_act("b","item.mount",block,"GRID_ACCESS_DENIED")
+	car.rig.state.s = 1.0
+	_act("a","item.mount",block,"GRID_PARK_REQUIRED")
+	car.rig.state.s = 0.0
+	_act("a","item.mount",block)
+	car.rig.Sockets.project(car.rig,graph._mounts)
+	_check(car.rig.grid_owner=="a" and car.rig.mounts.size()==2 and car.rig.mounted_view!=null,"replica")
+	_act("a","container.open",{"container_id":CID})
+	var stash := {"container_id":CID,"source":"hotbar","from_index":0,"target":"external","to_index":0,
+		"item_id":"item/player/a/shovel","expected":""}
+	_act("a","inventory.move_slot",stash)
+	_act("a","container.close",{"container_id":CID})
+	var remove := {"mount_id":ROOT+"/chest","grid_revision":2}
+	_act("a","item.detach",remove,"GRID_EMPTY_AND_CLOSE_CHEST")
+	var restored := Graph.new()
+	restored.setup("earth",1,options)
+	_check(restored.restore_durable_state(graph.export_durable_state()).success,"restore")
+	graph = restored
+	_check(graph._containers[CID].slots.has(stash.item_id),"saved cargo")
+	_act("a","container.open",{"container_id":CID})
+	stash.source = "external"
+	stash.target = "hotbar"
+	_act("a","inventory.move_slot",stash)
+	_act("a","container.close",{"container_id":CID})
+	_act("a","item.detach",remove)
+	_check(graph._items[BASE].quantity==2 and not graph._containers.has(CID),"refund")
+	car.free()
+	Movement.earth_floor = null
+	print("GRID3 failures=",failures)
+	quit(int(failures>0))

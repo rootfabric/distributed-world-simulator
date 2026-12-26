@@ -1,4 +1,4 @@
-extends "res://scripts/runtime/networked_gameplay/m4/earth_chests.gd"
+extends "res://scripts/runtime/networked_gameplay/m4/earth_grid_mounts.gd"
 
 const Grips = preload("res://scripts/characters/grip_profiles.gd")
 const Materials = preload("res://scripts/world/earth/earth_item_materials.gd")
@@ -268,6 +268,13 @@ func _contact_damage(actor: String, id: String, context: Dictionary) -> Dictiona
 
 func _execute(actor: String, command: String, payload: Dictionary, context: Dictionary) -> Dictionary:
 	if _earth_pack():
+		var cid := str(payload.get("container_id","")).strip_edges()
+		if command in ["item.mount","item.detach"] and str(payload.get("mount_id","")).strip_edges().begins_with(Sockets.PREFIX):
+			return _grid_edit(actor,command,payload,context)
+		if cid.begins_with(Sockets.BOX) and command != "container.close":
+			return _vehicle_storage(actor,command,payload,context)
+		if str(payload.get("target_container_id","")).strip_edges().begins_with(Sockets.BOX):
+			return _failure("STATION_SLOT_REQUIRED")
 		if command == "item.strike":
 			return _contact_damage(actor,str(payload.get("item_id","")),context)
 		var station_id := str(payload.get("container_id", "")).strip_edges().begins_with(Station.PREFIX)
@@ -278,7 +285,7 @@ func _execute(actor: String, command: String, payload: Dictionary, context: Dict
 		for field in ["item_id", "source_item_id", "target_item_id"]:
 			var row: Dictionary = _items.get(str(payload.get(field, "")).strip_edges(), {})
 			var storage := str(row.get("location", {}).get("container_id", ""))
-			if row.get("definition_id") == Station.DEFINITION or storage.begins_with(Station.PREFIX):
+			if row.get("definition_id") == Station.DEFINITION or storage.begins_with(Station.PREFIX) or storage.begins_with(Sockets.BOX) or str(row.get("location",{}).get("mount_id","")).begins_with(Sockets.PREFIX):
 				return _failure("STATION_SLOT_REQUIRED")
 		if (command == "item.move_to_container" and station_id) or (command == "item.transfer" and
 				str(payload.get("target_container_id", "")).strip_edges().begins_with(Station.PREFIX)):
@@ -421,7 +428,7 @@ func validate_durable_state(value: Dictionary) -> Dictionary:
 		var key := Grips.kind(item)
 		if key.is_empty():
 			continue
-		if pack and item.location.kind == "CONTAINER" and str(item.location.get("container_id", "")).begins_with(Station.PREFIX):
+		if pack and item.location.kind == "CONTAINER" and (item.location.container_id.begins_with(Station.PREFIX) or item.location.container_id.begins_with(Sockets.BOX)):
 			if item.quantity != 1 or item.has("launch_ms") or item.has("lit"):
 				return _failure("INVALID_STORED_GRIP")
 			continue

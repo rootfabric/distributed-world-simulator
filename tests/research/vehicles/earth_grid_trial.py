@@ -51,6 +51,17 @@ def run(game):
             call(role, "movement.set", look_yaw=math.pi, look_pitch=pitch, ttl_ms=4000)
             time.sleep(.65)
         assert selected()["id"] == vehicle["vehicle"], (role, selected(), vehicle["vehicle"])
+        for revision, key in enumerate(("1","2"), 1):
+            for pressed in (True, False):
+                call(role, "input.key", key=key, pressed=pressed, alt=True)
+            time.sleep(1)
+            print("build", role, selected(), car(role).get("sockets"), flush=True)
+            call(role, "screenshot.capture", filename="mount"+key+".png")
+            game.wait(lambda: selected().get("revision") == revision, "mount "+key, 8)
+        for peer in "ab":
+            fleet = call(peer, "command.execute", line="earth.kart")["result"]["details"]["fleet"]
+            row = fleet["ab".index(role)]
+            assert row["grid_owner"] == role and "chest" in row["sockets"] and len(row["sockets"]) == 2, row
         call(role, "screenshot.capture", filename="grid.png")
         call(role, "movement.set", move_z=-1, look_yaw=0, look_pitch=-.15, ttl_ms=1500)
         time.sleep(2)

@@ -444,7 +444,7 @@ func append_debug(points: PackedVector3Array, bounds: AABB) -> void:
 
 
 func report() -> Dictionary:
-	var details := {"vehicle":rig.vehicle,"crash":confirmed.get("crash",{}),"replay_us":replay_us,
+	var details := {"vehicle":rig.vehicle,"grid_revision":rig.grid_revision,"grid_owner":rig.grid_owner,"sockets":rig.mounts.keys(),"crash":confirmed.get("crash",{}),"replay_us":replay_us,
 		"travel_m":Rig.Road.distance(Rig.Road.spawn(0 if rig.vehicle==Rig.ID else 1),shown),
 		"landed":confirmed.get("landed",0),"impact_wall_us":impact_wall_us,"contact_us":collision_us,"groups":rig.model.owner.values(),"driver":driver,"mine":mine,"epoch":epoch,"seq":seq,"ack":ack,"serial":serial,
 		"shown":shown,"server":confirmed.get("motion",{}),"region":confirmed.get("region",""),

@@ -7,6 +7,11 @@ const DT := 1.0/60
 const START := {"x":Road.SOLO_X,"z":4.0,"h":-PI/2,"s":0.0,"r":0.0,"spin":0.0,"q":1440000.0,"w":0.0,"side":0.0,"lock":0}
 const STOP := 9
 const ID := "earth/buggy/1"
+const Sockets = preload("earth_sockets.gd")
+var mounted_view: Node3D
+var mounts := {}
+var grid_owner := ""
+var grid_revision := 0
 var vehicle := ID
 var state := START.duplicate()
 var impacts := []
@@ -29,6 +34,19 @@ func _ready() -> void:
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	_pin()
 	show_state(state)
+
+
+func refresh_mounts() -> void:
+	if mounted_view != null:
+		mounted_view.free()
+		mounted_view = null
+	if mounts.is_empty() or not is_inside_tree():
+		return
+	mounted_view = Node3D.new()
+	add_child(mounted_view)
+	mounted_view.transform = pose(drawn if not drawn.is_empty() else state)
+	for part in mounts.values():
+		Sockets.draw(mounted_view,part)
 
 
 func _pin() -> void:
@@ -85,6 +103,8 @@ func step(code: int) -> void:
 	s.q = maxf(0,s.q-s.w*DT)
 	model.stores[model.battery].joules = s.q
 	var mass: float = model.groups[0].kg
+	for mounted in mounts.values():
+		mass += mounted.kg
 	var accel := clampf(gas*thrust/mass,-9.81*grip,9.81*grip)
 	s.s = clampf(s.s+accel*DT,-7,14)
 	s.s = move_toward(s.s,0,DT*(9.0*grip if code==STOP else .18+absf(s.s)*rolling/mass))
@@ -111,8 +131,11 @@ func step(code: int) -> void:
 # Same local part bounds as _hits. Detached groups keep their original
 # tangent frame. Client rendering has already rebased the visible bodies,
 # so use their received poses rather than the render transforms there.
-func append_walking_boxes(motion: Dictionary, query: AABB, boxes: Array[AABB], replica: bool) -> void:
-	for uid in bodies:
+func append_walking_boxes(motion: Dictionary, query: AABB, boxes: Array[AABB], replica: bool) -> int:
+	var chassis_end := boxes.size()
+	var groups := bodies.keys()
+	groups.sort()
+	for uid in groups:
 		var at: Transform3D
 		if uid == 0:
 			at = pose(motion)
@@ -124,11 +147,19 @@ func append_walking_boxes(motion: Dictionary, query: AABB, boxes: Array[AABB], r
 		# All part centres lie within two metres of the original chassis origin.
 		if not query.intersects(AABB(at.origin - Vector3.ONE*2.5,Vector3.ONE*5)):
 			continue
+		if uid == 0:
+			for part in mounts.values():
+				var mounted := Movement.walking_box(at * AABB(part.at-part.size*.5,part.size))
+				if mounted.intersects(query):
+					boxes.append(mounted)
 		for id in model.groups[uid].ids:
 			var part: Dictionary = model.parts[id]
 			var box := Movement.walking_box(at * AABB(part.center - part.size*.5, part.size))
 			if box.intersects(query):
 				boxes.append(box)
+		if uid == 0:
+			chassis_end = boxes.size()
+	return chassis_end
 
 
 func blocked(next: Dictionary) -> bool:
@@ -146,6 +177,10 @@ func _hits(at: Transform3D, query: AABB, boxes: Array) -> bool:
 			continue
 		var solid := Movement.solid_box(box)
 		var local := at.affine_inverse() * solid
+		for mounted in mounts.values():
+			var shape := AABB(mounted.at-mounted.size*.5,mounted.size)
+			if local.intersects(shape) and solid.intersects(at * shape):
+				return true
 		for id in model.groups[0].ids:
 			var part: Dictionary = model.parts[id]
 			var bounds := AABB(part.center - part.size*.5,part.size)
@@ -164,6 +199,8 @@ func show_state(s: Dictionary) -> void:
 	if drawn==s:
 		return
 	drawn = s.duplicate()
+	if mounted_view != null:
+		mounted_view.transform = pose(s)
 	main.transform = pose(s).translated_local(model.groups[0].center)
 	set_helm(s.r)
 	for id in model.wheels_live:

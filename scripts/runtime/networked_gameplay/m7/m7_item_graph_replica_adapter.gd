@@ -47,6 +47,9 @@ func convert(canonical_snapshot: Dictionary) -> Dictionary:
 	for item_value in item_rows:
 		if not item_value is Dictionary:
 			return _failure("M7_INVALID_CANONICAL_ITEM")
+		# Earth projects vehicle attachments with the chassis, outside the portable item domain.
+		if str(item_value.get("location",{}).get("mount_id","")).begins_with("grid/earth/buggy/"):
+			continue
 		var add_result := _add_item(domain, Dictionary(item_value), inventory_map, container_map, mount_map)
 		if not bool(add_result.get("success", false)):
 			return add_result
@@ -258,6 +261,8 @@ func _add_mount_sockets(domain: Dictionary, mount_map: Dictionary) -> Dictionary
 	for mount_id_value in mount_map.keys():
 		var mount_id := String(mount_id_value)
 		var mount: Dictionary = mount_map[mount_id]
+		if mount_id.begins_with("grid/earth/buggy/"):
+			continue
 		var canonical_parent_id := String(mount.get("parent_item_id", ""))
 		if canonical_parent_id.is_empty():
 			if not String(mount.get("item_id", "")).is_empty():

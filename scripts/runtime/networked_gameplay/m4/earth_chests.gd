@@ -150,12 +150,13 @@ func _valid_chests(snapshot: Dictionary) -> bool:
 		rows[item.item_id] = item
 	var owners := {}
 	for box in snapshot.containers:
-		if not str(box.container_id).begins_with(Station.PREFIX):
+		var buggy := str(box.container_id).begins_with("container/earth/buggy/")
+		if not buggy and not str(box.container_id).begins_with(Station.PREFIX):
 			continue
 		var chest: Dictionary = rows.get(box.get("owner_item_id", ""), {})
-		if chest.get("definition_id") != Station.DEFINITION or chest.location.kind != "WORLD":
+		if chest.get("definition_id") != Station.DEFINITION or chest.location.kind != ("MOUNT" if buggy else "WORLD"):
 			return false
-		if (chest.get("hits_left") != 1 and chest.get("hits_left") != Station.HITS) or owners.has(chest.item_id) or box.capacity != Station.CAPACITY:
+		if (not buggy and chest.get("hits_left") != 1 and chest.get("hits_left") != Station.HITS) or owners.has(chest.item_id) or box.capacity != Station.CAPACITY:
 			return false
 		owners[chest.item_id] = true
 		var used := {}
