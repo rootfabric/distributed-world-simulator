@@ -62,9 +62,10 @@ func _exit_tree() -> void:
 	Rig.Movement.earth_vehicles.erase(self)
 
 
-func append_walking_boxes(query: AABB, boxes: Array[AABB], actor: String) -> void:
+func append_walking_boxes(query: AABB, boxes: Array[AABB], actor: String) -> int:
 	if serial and (driver.is_empty() or driver != actor):
-		rig.append_walking_boxes(shown, query, boxes, true)
+		return rig.append_walking_boxes(shown, query, boxes, true)
+	return boxes.size()
 
 
 func start(world,client) -> void:

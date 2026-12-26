@@ -9,6 +9,8 @@ var failures := 0
 
 
 func _initialize() -> void:
+	OS.set_environment("DWS_EARTH_MVP","1")
+	motor = Movement.new()
 	call_deferred("_run")
 
 
@@ -29,6 +31,45 @@ func walk(actor := "walker") -> float:
 	return old.position.z
 
 
+func tick(row: Dictionary, jump := false, forward := 0.0) -> Dictionary:
+	var intent := {"jump_pressed":jump,"move_z":forward,"sprint":false}
+	var result := motor.apply_fixed_tick(row,row.get("last_input_sequence",0)+1,intent,1.0/60.0)
+	check(result.success,"fixed tick accepted")
+	return result.details.player
+
+
+func moving_contacts(state: Dictionary) -> void:
+	state.merge({"x":0.0,"z":0.0,"h":0.0},true)
+	var walker := tick({"logical_player_id":"pedestrian","position":{"x":0.0,"y":0.0,"z":-.83}})
+	for i in 10:
+		state.z -= .15
+		walker = tick(walker)
+		check(walker.position.z <= state.z-.75, "moving chassis pushes an idle pedestrian")
+	check(walker.position.z > -2.26, "correction stops at the nearest clear edge")
+	var after := tick(walker)
+	check(after.position == walker.position, "no drift after the car stops")
+	state.z = 0.0
+	var rider := {"logical_player_id":"passenger","position":{"x":.87,"y":0.0,"z":-1.6}}
+	var peak := 0.0
+	for i in 90:
+		rider = tick(rider,i == 0,-.22 if i < 39 else 0.0)
+		peak = maxf(peak,rider.position.y)
+	check(peak > 1.0 and absf(rider.position.y-.87) < .001,"jump and land on wheel")
+	var start := Vector3(rider.position.x,rider.position.y,rider.position.z)
+	for i in 20:
+		state.x += .12
+		state.h += .025
+		rider = tick(rider)
+		var current := Vector3(rider.position.x,rider.position.y,rider.position.z)
+		check(current.distance_to(Server.Rig.pose(state)*start) < .001,"moving and turning deck")
+	rider = tick(rider,true)
+	var airborne: float = rider.position.x
+	state.x += .15
+	rider = tick(rider)
+	check(rider.position.y > .95 and absf(rider.position.x-airborne) < .001,"jump releases support")
+	state.merge({"x":0.0,"z":0.0,"h":0.0},true)
+
+
 func _run() -> void:
 	Movement.earth_floor = Buildings.Excavation.new()
 	check(walk() > 1.9, "baseline")
@@ -37,6 +78,7 @@ func _run() -> void:
 	server.start(null)
 	var state := server.rig.state
 	state.merge({"x":0.0,"z":0.0,"h":0.0},true)
+	moving_contacts(state)
 	var stop := walk()
 	check(stop < -.7 and stop > -1.5, "chassis stops pedestrian")
 	check(not server.rig.blocked(state), "kart does not block itself")
@@ -71,6 +113,7 @@ func _run() -> void:
 	client.shown.merge({"x":0.0,"z":0.0,"h":0.0},true)
 	check(walk() > 1.9, "before first snapshot")
 	client.serial = 1
+	moving_contacts(client.shown)
 	check(walk() == stop, "same stop on client and server")
 	client.camera.free()
 	client.hud.free()

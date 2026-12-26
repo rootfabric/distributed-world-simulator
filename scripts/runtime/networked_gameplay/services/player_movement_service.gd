@@ -212,6 +212,97 @@ func _horizontal_step(feet: Vector3, up: Vector3, travel: Vector3, chart: Vector
 	return target
 
 
+# Store only the previous contact, scoped to the movement service and player.
+# A new session, a replay starting elsewhere or a removed vehicle invalidates it.
+var _deck_contacts := {}
+const MAX_GRID_SHIFT := 2.5
+
+
+func _walking_scene(query: AABB, boxes: Array[AABB], decks: Array, actor: String) -> int:
+	boxes.assign(nearby_solids(query))
+	for group in ["item_obstacles", "timber_obstacles"]:
+		if group in _floor:
+			for obstacle: AABB in _floor.get(group):
+				if query.intersects(obstacle):
+					boxes.append(obstacle)
+	var first := boxes.size()
+	decks.clear()
+	for source in earth_vehicles:
+		var begin := boxes.size()
+		var end: int = source.append_walking_boxes(query, boxes, actor)
+		# Loose bodies block walking, but never carry a rider with the chassis.
+		if end > begin:
+			var motion: Dictionary = source.shown if "shown" in source else source.rig.state
+			decks.append({"first":begin,"end":end,"id":source.get_instance_id(),
+				"pose":source.rig.pose(motion)})
+	return first
+
+
+static func _on_deck(p: Vector3, deck: Dictionary, boxes: Array[AABB]) -> bool:
+	for i in range(deck.first,deck.end):
+		if absf(p.y-boxes[i].end.y) <= CONTACT_M and _over(p,boxes[i]):
+			return true
+	return false
+
+
+static func _blocks_body(p: Vector3, box: AABB) -> bool:
+	return box.end.y > p.y+CONTACT_M and box.position.y < p.y+HEAD_M-CONTACT_M
+
+
+# Reject displacement through a wall or another vehicle. A newly overlapping
+# body may be exited, but a crushed walker cannot teleport through a barrier.
+func _clear_shift(p: Vector3, to: Vector3, boxes: Array[AABB], first: int) -> bool:
+	var distance := p.distance_to(to)
+	if distance > MAX_GRID_SHIFT:
+		return false
+	for i in boxes.size():
+		var box := boxes[i]
+		if not _blocks_body(p,box):
+			continue
+		if _over(to,box):
+			return false
+		if i >= first and _over(p,box):
+			continue
+		var y := box.get_center().y
+		if box.grow(-0.00001).intersects_segment(Vector3(p.x,y,p.z),Vector3(to.x,y,to.z)) != null:
+			return false
+	var steps := maxi(1,ceili(distance/.1))
+	for i in range(1,steps+1):
+		var q := p.lerp(to,float(i)/steps)
+		var at: Vector3 = _floor.map.point(q.x,q.y,q.z)
+		if _floor.near(at) and not _body_fits(at,_floor.map.basis(q.x,q.z).y):
+			return false
+	return true
+
+
+func _vehicle_shift(p: Vector3, boxes: Array[AABB], first: int, decks: Array, contact: Dictionary, overlap: bool) -> Vector3:
+	for deck in decks:
+		if deck.id != contact.get("id") or deck.pose == contact.pose:
+			continue
+		var target: Vector3 = deck.pose * (contact.pose.affine_inverse() * p)
+		if _on_deck(target,deck,boxes) and _clear_shift(p,target,boxes,first):
+			return target
+	if not overlap:
+		return p
+	# The walking capsule is already accounted for in each box. Find the
+	# shortest exit from their union, including stationary pedestrians.
+	var best := p
+	var limit := INF
+	for i in range(first,boxes.size()):
+		var box := boxes[i]
+		if not _blocks_body(p,box):
+			continue
+		for axis in [0,2]:
+			for edge in [box.position[axis]-CONTACT_M,box.end[axis]+CONTACT_M]:
+				var at := p
+				at[axis] = edge
+				var d := p.distance_squared_to(at)
+				if d < limit and _clear_shift(p,at,boxes,first):
+					best = at
+					limit = d
+	return best
+
+
 func project_excavation(old: Dictionary, next: Dictionary, input: Dictionary, dt: float) -> void:
 	if moon_floor != null and MoonSite.contains(old.position.x):
 		_floor_override = moon_floor
@@ -242,17 +333,30 @@ func _project_ground(old: Dictionary, next: Dictionary, input: Dictionary, dt: f
 	var lunar := _floor_override != null
 	var first_vehicle := 0
 	var boxes: Array[AABB] = []
+	var actor: String = old.get("logical_player_id","")
+	var decks := []
+	var contact: Dictionary = _deck_contacts.get(actor,{})
+	_deck_contacts.erase(actor)
 	if not lunar:
 		var query := bounds.grow(maxf(STEP_M, absf(vy) * dt) + 0.1)
-		boxes = nearby_solids(query)
-		for group in ["item_obstacles", "timber_obstacles"]:
-			if group in _floor:
-				for obstacle: AABB in _floor.get(group):
-					if query.intersects(obstacle):
-						boxes.append(obstacle)
-		first_vehicle = boxes.size()
-		for source in earth_vehicles:
-			source.append_walking_boxes(query, boxes, old.get("logical_player_id", ""))
+		first_vehicle = _walking_scene(query,boxes,decks,actor)
+		if contact.get("point") != start or contact.get("session") != old.get("transport_session_id"):
+			contact = {}
+		var overlap := false
+		for i in range(first_vehicle,boxes.size()):
+			if _over(start,boxes[i]) and _blocks_body(start,boxes[i]):
+				overlap = true
+				break
+		if overlap or contact:
+			first_vehicle = _walking_scene(query.grow(MAX_GRID_SHIFT),boxes,decks,actor)
+			var shift := _vehicle_shift(start,boxes,first_vehicle,decks,contact,overlap)
+			if shift != start:
+				start = shift
+				local = map.basis(start.x,start.z)
+				feet = map.point(start.x,start.y,start.z)
+				up = local.y
+				travel = local.x * dx + local.z * dz
+				edited = _floor.near(feet)
 	if not edited and (boxes.is_empty() or prev.y < -CONTACT_M):
 		if moving and (absf(prev.x) > 120.0 or absf(prev.z) > 120.0):
 			var dest: Vector3 = map.inverse_step(feet + travel, local)
@@ -321,12 +425,19 @@ func _project_ground(old: Dictionary, next: Dictionary, input: Dictionary, dt: f
 		pos.z = target.z
 		pos.y = target.y
 	else:
-		pos.x = prev.x
-		pos.z = prev.z
+		pos.x = start.x
+		pos.z = start.z
 		pos.y = snappedf(float(prev.y) + (feet - initial).dot(up), 0.00001)
 		next.velocity.x = 0.0
 		next.velocity.z = 0.0
 	next.velocity.y = _canonical_zero(vy)
+	if vy == 0.0 and not decks.is_empty():
+		var point := Vector3(pos.x,pos.y,pos.z)
+		for deck in decks:
+			if _on_deck(point,deck,boxes):
+				_deck_contacts[actor] = {"id":deck.id,"pose":deck.pose,"point":point,
+					"session":old.get("transport_session_id")}
+				break
 
 
 # Only used when a reset can rebuild solid geometry around a body.
