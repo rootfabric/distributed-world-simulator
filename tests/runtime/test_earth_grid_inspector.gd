@@ -295,6 +295,13 @@ func run() -> void:
 	var saved: Dictionary = view.rig.mounts.p1
 	view.rig.mounts.erase("p1")
 	assert(choose(ui,KEY_0) and ui.selected_slot.is_empty())
+	reg.vehicle(view.rig,at,view.shown)
+	var stock := reg.nearest(side,at*Vector3(-1,.72,0),side)
+	stock.held = {"kind":"wrench"}
+	ui.display(stock)
+	assert(ui.selected_part == "battery" and ui.selected_slot.is_empty())
+	assert(ui.fixed_part_hint().begins_with("Аккумулятор") and "Снять нельзя" in ui.text.text)
+	assert("Alt+колесо" not in ui.text.text and "ЛКМ" not in ui.text.text)
 	view.rig.mounts.p1 = saved
 	var passenger: Transform3D = view.rig.passenger_seat()
 	assert(passenger.origin.is_equal_approx(Vector3(-1,1.18,0)))

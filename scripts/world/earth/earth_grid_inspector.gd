@@ -113,6 +113,8 @@ func input(event: InputEvent) -> bool:
 			_: return false
 	else:
 		return false
+	if step != 0 and _using_wrench(_row) and _row.rig.mounts.is_empty():
+		return true
 	_pinned = step != 0
 	if _pinned:
 		var count := Registry.member_count(_row)
@@ -140,6 +142,11 @@ func _draw_bounds(bounds: AABB, material: Material) -> void:
 
 func _using_wrench(row: Dictionary) -> bool:
 	return row.has("rig") and row.get("held",{}).get("kind") == "wrench"
+
+
+func fixed_part_hint() -> String:
+	var part := Registry.member(_row,_index)
+	return part.label+" — штатная часть багги. Снять нельзя."
 
 
 func _wrench_target(row: Dictionary, aim: int) -> int:
@@ -234,15 +241,17 @@ func display(row: Dictionary) -> void:
 		rows.append(part.status)
 	if part.owner and part.owner != row.owner:
 		rows.append("Владелец детали   "+part.owner)
-	if count > 1:
+	if count > 1 and (not _using_wrench(row) or not row.rig.mounts.is_empty()):
 		rows.append("Alt+колесо / ← →   выбор     Alt+0   прицел")
 	if selected_id.begins_with("earth/buggy/"):
 		var wrench: bool = row.get("held",{}).get("kind") == "wrench"
 		if wrench:
-			if row.rig.mounts.is_empty():
-				rows.append("Съёмных деталей нет")
-			elif not selected_slot:
-				rows.append("Alt+колесо   выбрать съёмную деталь")
+			if not selected_slot:
+				rows.append(fixed_part_hint())
+				if row.rig.mounts.is_empty():
+					rows.append("Ключ снимает добавленные кресла, сундуки и блоки.")
+				else:
+					rows.append("Alt+колесо   выбрать съёмную деталь")
 			elif row.owner and row.owner != row.actor:
 				rows.append("Снять может только владелец "+row.owner)
 			elif not row.parked:

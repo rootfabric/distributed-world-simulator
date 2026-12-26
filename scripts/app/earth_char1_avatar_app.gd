@@ -179,7 +179,7 @@ func _grid_key(event: InputEvent) -> bool:
 		payload["item_id"] = _grid_inspector.placement_item_id
 		slot = "p"+str(revision+1)
 	elif slot.is_empty():
-		_grid_inspector.show_note("Выберите установленную деталь")
+		_grid_inspector.show_note(_grid_inspector.fixed_part_hint())
 		return true
 	payload["mount_id"] = "grid/"+vehicle+"/"+slot
 	_submit_live2_item_action_async("item.mount" if install else "item.detach",payload,feedback)
