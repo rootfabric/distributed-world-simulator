@@ -103,7 +103,13 @@ func sea_level(p: Dictionary) -> float:
 
 func base_height(up: Vector3, p: Dictionary) -> float:
 	if _earth != null:
-		return _earth._dem.get_surface_height(up)
+		var blend := detail_mask(up, p)
+		if blend <= 0.0:
+			return _earth._dem.get_surface_height(up)
+		var dem_height: float = _earth._dem.get_surface_height(up, false)
+		if blend >= 1.0:
+			return dem_height
+		return lerpf(_earth._dem.get_surface_height(up), dem_height, blend)
 	if _moon != null:
 		return _moon.get_surface_height(up)
 	return p.relief_m * _noise.get_noise_3dv(up * p.radius_m)

@@ -62,6 +62,22 @@ func run_tests() -> void:
 	var sahara := point(earth, 23, 10)
 	var alps := point(earth, 45.83, 6.86)
 	var polar := point(earth, -90, 0)
+	# Compare equal 2.4 km windows. Stacking the legacy rock noise used to bury the dune field.
+	var ranges := []
+	for centre in [Body.direction(23, 10), Body.direction(45.83, 6.86), Body.direction(-3, -62)]:
+		var east: Vector3 = centre.cross(Vector3.UP).normalized()
+		var south: Vector3 = east.cross(centre)
+		var lo := INF
+		var hi := -INF
+		for y in range(-12, 13):
+			for x in range(-12, 13):
+				var n: Vector3 = (centre * earth.radius_m() + (east * x + south * y) * 100.0).normalized()
+				var h := earth.terrain.height(n)
+				lo = minf(lo, h)
+				hi = maxf(hi, h)
+		ranges.append(hi - lo)
+	check(ranges[1] > 2.0 * ranges[0] and ranges[0] > 2.0 * ranges[2], "regional relief separation")
+	print("sampled ranges ", ranges)
 	check(sahara.dune_weight > 0.2 and amazon.dune_weight == 0 and alps.dune_weight == 0, "dry dunes")
 	check(alps.ridge_weight > amazon.ridge_weight + 0.2 and polar.ridge_weight < 0.1, "ridge and ice")
 	check(point(earth, 0, 180).delta_m == 0, "ocean")
