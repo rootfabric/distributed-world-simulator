@@ -67,10 +67,13 @@ func _device(model, index: int, motion: Dictionary) -> String:
 	return ""
 
 
-func vehicle(rig, pose: Transform3D, motion: Dictionary) -> void:
+func vehicle(rig, pose: Transform3D, motion: Dictionary, driver := "") -> void:
 	# Keep both picking and outlining in chassis space. A world-space AABB
 	# would select empty space beside a diagonal vehicle.
 	var row := _grid(rig.vehicle,"Багги",rig.grid_owner,rig.grid_revision,pose)
+	row.rig = rig
+	row.motion = motion
+	row.parked = driver.is_empty() and absf(motion.get("s",0)) <= .01 and absf(motion.get("side",0)) <= .01
 	var model = rig.model
 	row.kg = 0.0
 	for i in model.parts.size():
@@ -88,6 +91,7 @@ func vehicle(rig, pose: Transform3D, motion: Dictionary) -> void:
 			SLOTS.get(slot,slot),slot,mount.owner)
 		row.kg += mount.kg
 		if mount.kind == "chest":
+			row.members.back().container_id = mount.container_id
 			records.erase(mount.id)
 	row.status = "Привод доступен" if rig.usable() else "Движение недоступно"
 	if model.owner[model.battery] == 0:
@@ -118,6 +122,7 @@ func station(source, containers: Array) -> void:
 		var chest := _grid(box.owner_item_id,"Сундук",box.get("owner",""))
 		chest.status = "Вместимость %d ячеек" % Station.CAPACITY
 		_part(chest,box.owner_item_id,"Контейнер",[shape])
+		chest.members.back().container_id = box.container_id
 		_publish(chest)
 
 
@@ -159,6 +164,12 @@ func nearest(eye: Vector3, end: Vector3, feet: Vector3) -> Dictionary:
 				result = row.duplicate()
 				result.aim = i if row.box_members.is_empty() else row.box_members[i]
 				result.hit = hit
+				result.feet = feet
+				if row.has("rig"):
+					var box: AABB = row.boxes[i]
+					var relative: Vector3 = (hit-box.get_center())/box.size
+					var axis := relative.abs().max_axis_index()
+					result.face = (axis+1)*signi(roundi(relative[axis]*2))
 	return result
 
 
@@ -177,6 +188,6 @@ func inspect(app, camera: Camera3D, feet: Vector3) -> Dictionary:
 	if fleet != null:
 		for view in (fleet.views if "views" in fleet else [fleet]):
 			if view.serial > 0:
-				vehicle(view.rig,inv*view.global_transform*Rig.pose(view.shown),view.shown)
+				vehicle(view.rig,inv*view.global_transform*Rig.pose(view.shown),view.shown,view.driver)
 	var end: Vector3 = hit.at-tr.basis.z*0.001 if hit.id != 0 else tr.origin-tr.basis.z*reach
 	return nearest(tr.origin,end,feet)
