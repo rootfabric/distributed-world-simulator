@@ -98,6 +98,7 @@ func update_view(app) -> void:
 	var active: bool = not app._seeing_moon() and (not flying or absf(camera.clearance_m) < 2000) and local.length() > 4000
 	var surface = app.earth_world._surface
 	var ground: ShaderMaterial = surface.terrain.material_override
+	ground.set_shader_parameter("planet_material",active)
 	if not link.flush() and link.failed:
 		active = false
 	var teleported := last_eye.distance_to(eye) > 500

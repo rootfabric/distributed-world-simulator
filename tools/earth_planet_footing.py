@@ -42,8 +42,13 @@ def run(game):
             for height in (124, 333, 750, 4):
                 cmd(role, f"earth.spectator earth {site} {height}")
                 time.sleep(1)
-                game.wait(lambda: stream(role)["full_ms"] >= 0, f"LOD {height}", 90)
-                assert stream(role)["pages"] == 98
+                def loaded():
+                    view = stream(role)
+                    if height == 750:
+                        return view["pages"] == view["wanted"] == 0
+                    return view["pages"] == view["wanted"] == 98 and view["full_ms"] >= 0
+                game.wait(loaded, f"LOD {height}", 90)
+                print("LOD", height, stream(role)["pages"], flush=True)
                 call(role, "screenshot.capture", filename=f"lod-{height}.png")
         target = stream(role)["camera_site"]
         cmd(role, "tp")

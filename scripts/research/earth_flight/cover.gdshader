@@ -11,10 +11,12 @@ uniform vec4 chart_to_local = vec4(1.,0.,0.,1.);
 uniform float span;
 uniform int kind;
 varying vec3 color;
+varying float broadleaf;
 varying vec3 local;
 varying float distance_m;
 
 void vertex() {
+	broadleaf = step(.43,INSTANCE_CUSTOM.w);
 	vec2 p = (fract(INSTANCE_CUSTOM.xy-travel/span+.5)-.5)*span;
 	p = chart_to_local.xy*p.x + chart_to_local.zw*p.y;
 	vec3 offset = frame*vec3(p.x,0.,p.y);
@@ -24,7 +26,7 @@ void vertex() {
 	fade *= plane_scale;
 	if (kind==3) {
 		float grove = textureLod(detail_map,INSTANCE_CUSTOM.xy*13.,1.).r;
-		fade *= smoothstep(190.,340.,length(p)) * (.82+.45*INSTANCE_CUSTOM.w);
+		fade *= mix(smoothstep(145.,285.,length(p)),1.,smoothstep(350.,550.,eye)) * (.82+.45*INSTANCE_CUSTOM.w);
 		fade *= smoothstep(-.68,.1,grove);
 		h -= dot(p,p)/(2.*R);
 	}
@@ -38,6 +40,7 @@ void vertex() {
 	// Keep the graded test range and its excavations clear of scatter.
 	if (pad_radii.y > 0.) fade *= smoothstep(pad_radii.y,pad_radii.y+40.,length(pad_delta+offset));
 	vec3 v = (MODEL_MATRIX*vec4(VERTEX,0.)).xyz;
+	if (kind==3) v.xz *= 1.+broadleaf*.7;
 	if (kind==0) v.x += .12*max(0.,v.y)*sin(TIME*1.7+p.x*.8+p.y*.34);
 	if (kind==2) v *= .8+.4*fract(sin(dot(VERTEX,vec3(41.,32.,13.)))*77.);
 	local = VERTEX;
@@ -62,6 +65,10 @@ void vertex() {
 		if (UV.x>1.5) albedo = vec3(.28,.186,.13);
 		albedo *= .62+.48*fract(v.y*.73+.6*length(v.xz));
 	}
+	if (kind==3) {
+		albedo = mix(vec3(.105,.24,.18),vec3(.30,.49,.115),broadleaf);
+		albedo *= (1.28-.48*UV.x)*(.87+.36*INSTANCE_CUSTOM.z);
+	}
 	if (kind==0 && INSTANCE_CUSTOM.b<.045 && UV.x>1.5) albedo = vec3(.99,.78,.37);
 	color = albedo*(.73+.37*INSTANCE_CUSTOM.w)*(.055+day);
 	NORMAL = vec3(0.,1.,0.);
@@ -73,6 +80,10 @@ void fragment() {
 		float tuft = texture(detail_map,p*2.).r+.57*texture(detail_map,p*7.).r;
 		tuft += .24*sin(UV.x*96.+abs(UV.y-.5)*35.);
 		float width = abs(UV.y-.5)*2.;
+		if (kind==3) {
+			vec2 crown = vec2(width,UV.x-.48);
+			if (length(crown) > mix(.74,.42,broadleaf)+.065*tuft && width>.035) discard;
+		}
 		if (tuft < -1.28 + width*1.08 - smoothstep(36.,156.,distance_m)) discard;
 		pigment *= clamp(1.+tuft*.23,.6,1.38);
 	}

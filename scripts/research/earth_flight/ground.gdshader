@@ -50,6 +50,7 @@ varying float lattice_vertex;
 
 // Opt-in Earth MVP flight preview. A zero scale leaves the standard world intact.
 uniform sampler2D planet_heights : filter_linear, repeat_disable;
+uniform bool planet_material = false;
 uniform vec4 planet_region = vec4(0.);
 
 uniform vec4 planet_origin;
@@ -78,7 +79,7 @@ float flight_height(vec3 dir, vec3 offset, float original) {
 	float blend = 1. - smoothstep(2.8, 3.48, max(edge.x,edge.y));
 	if (blend <= 0.) return original;
 	vec2 sample_data = textureLod(planet_heights,(page * 32. + .5) / 225.,0.).rg;
-	return original + blend * sample_data.r;
+	return original + blend * sample_data.r * (1.-smoothstep(350.,550.,eye));
 }
 
 void vertex() {
@@ -371,7 +372,7 @@ void fragment() {
 		green *= mix(vec3(1.),hillside*2.24,.34);
 		green = mix(green,turf*vec3(.92,1.03,.96),.75*(1.-smoothstep(7.,80.,d)));
 		vec3 sand = vec3(.93,.735,.504)*(.83+.41*soil.r+.045*mottling);
-		if (planet_region.w > 0.) {
+		if (planet_material) {
 			// Stable metre-scale litter, turf and gravel over satellite land cover.
 			float patches = detail_sample(surface_m/32.,weights).r;
 			float grit = detail_sample(surface_m/4.,weights).r;
