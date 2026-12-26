@@ -515,6 +515,7 @@ func sample(
 	var resolved_star: String = resolve_light_source_id(star_id)
 	var star_root := Vector3.ZERO
 	var direction_to_star := Vector3.UP
+	var solar_radius_ratio := 0.0
 	var star_idx: int = int(_body_inertial_idx.get(resolved_star, -1))
 	if not resolved_star.is_empty() and star_idx >= 0:
 		_resolve_frame(star_idx)
@@ -522,6 +523,7 @@ func sample(
 		var to_star_root: Vector3 = star_root - observer_root
 		if to_star_root.length_squared() > 1.0e-12:
 			direction_to_star = (observer_basis_root.transposed() * to_star_root).normalized()
+			solar_radius_ratio = minf(1., float(_body_radii.get(resolved_star, 0.)) / to_star_root.length())
 	var observer_inv_basis: Basis = observer_basis_root.transposed()
 
 	var occluder_ids: Array[String] = []
@@ -611,6 +613,7 @@ func sample(
 		"time_s": time_s,
 		"frame_id": frame_id,
 		"star_id": resolved_star,
+		"solar_radius_ratio": solar_radius_ratio,
 		"direction_to_star": direction_to_star,
 		"star_elevation_sine": (local_up_in_frame.dot(direction_to_star) if has_local_up else 0.0),
 		"has_local_up": has_local_up,
@@ -714,6 +717,25 @@ static func sun_light_basis(direction_to_star: Vector3) -> Basis:
 	var dir: Vector3 = direction_to_star.normalized() if direction_to_star.length_squared() > 1.0e-12 else Vector3.UP
 	var up_hint := Vector3.RIGHT if absf(dir.y) > 0.98 else Vector3.UP
 	return Basis.looking_at(-dir, up_hint).orthonormalized()
+
+
+## Common epoch for terrain charts, physical bodies and the flight camera.
+func flight_frames(time_s: float) -> Dictionary:
+	if celestial_system == null or not is_finite(time_s):
+		return {}
+	_sample_stamp += 1
+	if _sample_stamp >= 2000000000:
+		_sample_stamp = 1
+		_c_stamp.fill(0)
+	_cur_time_s = time_s
+	var frames := {}
+	for id in ["earth", "moon", "sun"]:
+		var idx := int(_body_fixed_idx.get(id, -1))
+		if idx < 0:
+			return {}
+		_resolve_frame(idx)
+		frames[id] = Transform3D(_c_basis[idx], _c_origin[idx])
+	return frames
 
 
 func _resolve_frame(idx: int) -> void:

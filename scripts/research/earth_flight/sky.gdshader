@@ -7,6 +7,7 @@ uniform mat3 render_to_tangent = mat3(1.0);
 
 uniform sampler2D moon_map : source_color, filter_linear_mipmap, repeat_enable;
 uniform vec4 moon_disc;
+uniform float solar_radius = .00465;
 uniform mat3 moon_frame;
 uniform vec3 moon_sun_dir = vec3(0.,1.,0.);
 uniform float pixel_angle;
@@ -51,12 +52,12 @@ void sky() {
 		float light = dot(normalize(closest),sunward);
 		float limb = exp(-edge/22000.)*smoothstep(0.,.05,-ray.y)*smoothstep(1500.,20000.,h)*smoothstep(-.16,.17,light);
 		float disc = length(ray-sunward);
-		vec3 space = vec3(1.,.96,.87)*(1.-smoothstep(.0040,.0054,disc)+.035*exp(-disc*36.));
+		vec3 space = vec3(1.,.96,.87)*(1.-smoothstep(solar_radius-.0007,solar_radius+.0007,disc)+.035*exp(-disc*36.));
 		if (moon_disc.w > 0.) {
 			// Outside Earth's atmosphere use the same deep-space sky as
 			// the lunar renderer. Neither sun should pop at the handoff.
-			float solar = length(ray-sunward)/.00465;
-			float edge_px = pixel_angle/.00465;
+			float solar = length(ray-sunward)/solar_radius;
+			float edge_px = pixel_angle/solar_radius;
 			vec3 distant = vec3(1.,.975,.93)*(2.*(1.-smoothstep(1.-edge_px,1.+edge_px,solar))+.11*exp(-solar*.64));
 			space = mix(space,distant,smoothstep(75000.,8000000.,h));
 		}

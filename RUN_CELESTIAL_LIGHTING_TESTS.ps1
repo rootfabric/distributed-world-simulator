@@ -28,6 +28,7 @@ try {
         "res://tests/unit/test_simulation_clock.gd",
         "res://tests/unit/test_reference_frame_graph.gd",
         "res://tests/unit/test_celestial_motion.gd",
+        "res://tests/runtime/test_moon_speed.gd",
         "res://tests/unit/test_atmosphere_layer.gd",
         "res://tests/integration/test_unified_planetary_runtime.gd",
         "res://tests/integration/test_earth_lighting_runtime.gd",

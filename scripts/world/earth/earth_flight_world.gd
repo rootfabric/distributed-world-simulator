@@ -209,6 +209,7 @@ func _apply_celestial_sky_parameters(sky_mat: ShaderMaterial, frame: Basis) -> v
 	var viewport_h: float = maxf(1.0, get_viewport().get_visible_rect().size.y)
 	var pixel_angle: float = 2.0 * tan(deg_to_rad(fov_deg) * 0.5) / viewport_h
 	sky_mat.set_shader_parameter("pixel_angle", pixel_angle)
+	sky_mat.set_shader_parameter("solar_radius", maxf(.000001, last_celestial_sample.get("solar_radius_ratio", .00465)))
 	var sky_optics: Dictionary = celestial_lighting_env.optics_config.get("sky", {}) if celestial_lighting_env != null else {}
 	sky_mat.set_shader_parameter("cloud_amount", float(sky_optics.get("cloud_amount", 0.6)))
 	var targets: Dictionary = last_celestial_sample.get("targets", {})

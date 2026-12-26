@@ -14,6 +14,10 @@ var _actions: Label
 var _reticle: Control
 var cruising := false
 var magnification := 1.
+var in_space := false
+var probe_temperature := 0.
+var overheated := false
+var sun_route := false
 var cruise_speed := 0.
 var lunar := false
 var player_moon := false
@@ -83,6 +87,12 @@ func surface_notice(message: String) -> void:
 
 
 func show_surface(info: Dictionary, flight: bool) -> void:
+	if in_space:
+		_surface.visible = true
+		_surface.text = "Тестовый корпус   ·   %.0f K" % probe_temperature + ("   ·   ПЕРЕГРЕВ" if overheated else "")
+		_surface.add_theme_color_override("font_color", Color("ff9772") if overheated else MINT)
+		return
+	_surface.add_theme_color_override("font_color", MINT)
 	_surface.visible = not lunar and not info.is_empty()
 	if _surface.visible:
 		_surface.text = info.label + ("   ·   F4  Новый сид" if operator and flight else ("   ·   F1  surface" if operator else ""))
@@ -112,6 +122,13 @@ func _line(parent: Control, font_size: int) -> Label:
 func show_climate(state: Dictionary) -> void:
 	_climate.visible = not state.is_empty()
 	if state.is_empty():
+		return
+	if state.has("flux_w_m2"):
+		var name_ru: String = {"space":"Космос", "photosphere":"Фотосфера", "chromosphere":"Хромосфера",
+			"transition":"Переходный слой", "corona":"Корона"}[state.layer]
+		var temp := "   ·   %.0f K" % state.plasma_k if state.plasma_k > 0. else ""
+		_climate.text = "%s%s   ·   %.1f Вт/м²" % [name_ru, temp, state.flux_w_m2]
+		_climate.add_theme_color_override("font_color", SAND)
 		return
 	var sky := "День" if state.sun_elevation_sine > 0.0 else "Ночь"
 	var description: String = {"clear":"ясно", "cloudy":"облачно", "rain":"дождь",
@@ -152,9 +169,11 @@ func refresh(identity: String, seam: Dictionary, peer: String, item: String,
 		var selected := cruise_speed if cruising else speed
 		var speed_text := _metres(selected) + "/с"
 		if selected >= preload("earth_mvp_free_camera.gd").MAX_SPEED:
-			speed_text = "1 c  (%.3f км/с)" % (selected / 1000.)
+			speed_text = "1 а.е./с"
+		elif selected >= 299792458.:
+			speed_text = "%.2f c" % (selected / 299792458.)
 		_location.text = "Наблюдатель   ·   %s   ·   Высота %s" % [speed_text, _metres(altitude)]
-		_location.text += "   ·   Луна" if lunar else "   ·   Земля"
+		_location.text += "   ·   Космос" if in_space else ("   ·   Луна" if lunar else "   ·   Земля")
 		if magnification > 1.:
 			_location.text += "   ·   ×%d" % int(magnification)
 		_peer.text = "Тело в %s   ·   %s   ·   Игрок %s" % [_metres(distance), area, identity.to_upper()]
@@ -163,8 +182,10 @@ func refresh(identity: String, seam: Dictionary, peer: String, item: String,
 		if Time.get_ticks_msec() < _notice_until:
 			_peer.text = _teleport_notice
 		_actions.text = "WASD  Полёт    Колесо  Скорость    F2  Перенос    F3  В тело"
+		if in_space:
+			_actions.text = "WASD  Полёт    Колесо  Скорость    F3  В тело"
 		if cruising:
-			_actions.text = "Курс на лунную площадку    ·    WASD  Взять управление    F3  В тело"
+			_actions.text = ("Курс к Солнцу" if sun_route else "Курс на лунную площадку") + "    ·    WASD  Взять управление    F3  В тело"
 	elif lunar:
 		_actions.text = "ЛКМ  %s    J  Засыпать    K  Уплотнить    F3  Полёт    tp earth  Земля" % ("Кирка" if item == "Кирка" else "Копать")
 	elif item.begins_with("Проба "):

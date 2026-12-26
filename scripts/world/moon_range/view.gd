@@ -126,6 +126,7 @@ func render(camera: Camera3D, dt: float) -> float:
 			"moon", radial, up, ["earth"]
 		)
 		if bool(sample.get("valid", false)) and sample.targets.has("earth"):
+			sky.shader.set_shader_parameter("sun_radius", maxf(.000001, sample.get("solar_radius_ratio", .00465)))
 			sun = sample.direction_to_star
 			last_sun_direction_fixed = sun
 			conditions = Climate.moon(up, sun)
