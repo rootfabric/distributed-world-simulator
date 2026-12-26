@@ -38,9 +38,45 @@ static func paint(canvas: Control, id: String, point: Vector2, factor: float) ->
 			canvas.draw_colored_polygon(PackedVector2Array([outline[i],outline[i+1],top]), color)
 		canvas.draw_set_transform(Vector2.ZERO)
 		return
+	if id.begins_with("item/earth/buggy-wheel_"):
+		id = "wheel"
+	elif id.begins_with("item/earth/buggy-motor_"):
+		id = "motor"
+	elif id == "item/earth/buggy-seat":
+		id = "item/earth/passenger-seat"
+	elif id.ends_with("_bar"):
+		id = "item/earth/hull-beam"
 	var tilted := id in ["item/earth/wrench","item/grip/shovel", "item/grip/lamp", "item/tool/mining", "item/tool/axe"]
 	canvas.draw_set_transform(point, -0.76 if tilted else 0.0, Vector2.ONE * factor)
 	match id:
+		"wheel":
+			canvas.draw_circle(Vector2.ZERO,39,DARK)
+			canvas.draw_circle(Vector2.ZERO,29,EDGE)
+			canvas.draw_circle(Vector2.ZERO,23,INK)
+			for i in 6:
+				canvas.draw_line(Vector2.ZERO,Vector2(26,0).rotated(i*PI/3),STEEL,7,true)
+			canvas.draw_circle(Vector2.ZERO,10,GOLD)
+		"motor":
+			canvas.draw_rect(Rect2(-39,-7,81,14),EDGE)
+			canvas.draw_rect(Rect2(-30,-25,57,50),DARK)
+			for x in [-23,-12,-1,10]:
+				canvas.draw_rect(Rect2(x,-22,6,44),GOLD)
+			canvas.draw_rect(Rect2(21,-25,8,50),STEEL)
+		"item/earth/buggy-battery":
+			canvas.draw_rect(Rect2(-34,-27,68,59),GOLD)
+			canvas.draw_rect(Rect2(-30,-23,60,51),DARK)
+			for x in [-24,10]:
+				canvas.draw_rect(Rect2(x,-36,14,9),EDGE)
+			for x in [-24,-11,2,15]:
+				canvas.draw_rect(Rect2(x,-14,9,32),LIGHT)
+		"item/earth/hull-panel","item/earth/buggy-nose":
+			canvas.draw_rect(Rect2(-38,-26,76,52),GOLD)
+			for y in [-21,16]:
+				canvas.draw_rect(Rect2(-33,y,66,5),DARK)
+		"item/earth/hull-beam":
+			canvas.draw_rect(Rect2(-38,-9,76,18),DARK)
+			for y in [-16,9]:
+				canvas.draw_rect(Rect2(-38,y,76,7),EDGE)
 		"item/earth/wrench":
 			canvas.draw_rect(Rect2(-30,-7,58,14), STEEL)
 			canvas.draw_rect(Rect2(-27,-7,49,4), EDGE)

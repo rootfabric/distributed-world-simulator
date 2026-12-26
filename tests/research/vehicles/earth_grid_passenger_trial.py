@@ -220,6 +220,13 @@ def run(game):
             return
         walk("a", x + 1.65, z)
         equip(wrench, 5)
+        if "--modules" in sys.argv:
+            from earth_modules_trial import exercise
+            exercise(game, car, pack, grid, equip, tap, click, aim, call, trace)
+            for log in game.folder.glob("*/runtime.log"):
+                assert "ERROR:" not in log.read_text(errors="replace"), log
+            passed = True
+            return
         equip(seat, 6)
         tap("6")
         aim(x, 0.8, z - 1)

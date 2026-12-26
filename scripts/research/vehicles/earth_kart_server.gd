@@ -201,7 +201,7 @@ func receive(peer: String,sid: String,p: Dictionary) -> void:
 			_note(peer,"taken")
 			return
 		var landing = regions.teleport if regions != null and regions.role == "A" else host._spatial_link.teleport
-		if (regions != null and not regions.owns(who)) or not rig.usable() or not host._service.product_mutation_allowed(who) or landing.pending.has(who):
+		if (regions != null and not regions.owns(who)) or (not extra and not rig.driver_seat()) or not host._service.product_mutation_allowed(who) or landing.pending.has(who):
 			_note(peer,"unavailable")
 			return
 		var pos: Dictionary = row.position

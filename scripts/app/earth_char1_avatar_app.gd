@@ -175,9 +175,12 @@ func _grid_key(event: InputEvent) -> bool:
 		if pose.is_empty():
 			_grid_inspector.show_note("Выберите деталь в быстром слоте и свободную поверхность")
 			return true
-		payload.merge(pose)
+		if pose.has("factory_slot"):
+			slot = pose.factory_slot
+		else:
+			payload.merge(pose)
+			slot = "p"+str(revision+1)
 		payload["item_id"] = _grid_inspector.placement_item_id
-		slot = "p"+str(revision+1)
 	elif slot.is_empty():
 		_grid_inspector.show_note(_grid_inspector.fixed_part_hint())
 		return true

@@ -550,8 +550,10 @@ func _process(_dt: float) -> void:
 		camera.fov = 82 if cabin else 64
 		camera.current = true
 	var who := "Водитель "+driver.to_upper() if driver!="" else "E   Сесть за руль"
-	if not rig.usable():
-		who = "Багги повреждён"
+	if not rig.driver_seat():
+		who = "Нет водительского кресла"
+	elif not rig.usable():
+		who += "   •   Привод недоступен"
 	if mine:
 		who = "Электропривод    %.1f кВт"%[shown.w/1000.0]
 	if not rig.grid_enabled:

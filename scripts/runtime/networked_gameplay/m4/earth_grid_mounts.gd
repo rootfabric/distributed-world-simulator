@@ -5,22 +5,37 @@ const GRID_REACH_M := 4.0
 const GridSight = preload("res://scripts/world/earth/earth_grip_support.gd")
 
 
+# _add_to_inventory re-enters ensure_player before appending membership.
+var _issuing_kit := {}
+
+
 # Issue the kit once, including on first join from a pre-kit Earth save.
 # Transferring, mounting or losing an item must not reissue it on reconnect.
 func ensure_player(logical_player_id: String) -> void:
 	super.ensure_player(logical_player_id)
 	var actor := logical_player_id.strip_edges().to_lower()
-	if not _earth_pack() or not _inventories.has(actor) or _inventories[actor].get("grid_kit_issued",false):
+	if not _earth_pack() or not _inventories.has(actor):
+		return
+	if _issuing_kit.has(actor):
+		return
+	_issuing_kit[actor] = true
+	_issue_kit(actor,"grid_kit_issued",[Sockets.WRENCH,Sockets.SEAT])
+	_issue_kit(actor,"hull_kit_issued",[Sockets.PANEL,Sockets.BEAM])
+	_issuing_kit.erase(actor)
+
+
+func _issue_kit(actor: String, flag: String, definitions: Array) -> void:
+	if _inventories[actor].get(flag,false):
 		return
 	_note_r31bp1_state_change()
-	# _add_to_inventory re-enters ensure_player before appending membership.
-	_inventories[actor]["grid_kit_issued"] = true
-	for definition in [Sockets.WRENCH,Sockets.SEAT]:
+	_inventories[actor][flag] = true
+	for definition in definitions:
 		var id := "item/player/%s/%s" % [actor,definition.get_file()]
 		if _items.has(id):
 			continue
 		var slot := _first_free_inventory_slot(actor)
 		if slot < 0:
+			_inventories[actor].erase(flag)
 			return
 		_items[id] = {"item_id":id,"definition_id":definition,"quantity":1,"mounted":false,
 			"location":{"kind":"INVENTORY","player_id":actor,"slot_index":slot}}
@@ -49,7 +64,7 @@ func _grid_contact(rig, at: Transform3D, feet: Vector3, eye: Vector3) -> bool:
 	var local_feet := at.inverse()*feet
 	var local_eye := at.inverse()*eye
 	for index in rig.model.parts.size():
-		if rig.model.owner[index] != 0:
+		if not rig.part_installed(rig.model.parts[index].key):
 			continue
 		var part: Dictionary = rig.model.parts[index]
 		if _visible_part(at,local_feet,local_eye,part.center,part.size):
@@ -179,7 +194,85 @@ func _mount_kind(definition: String) -> String:
 		Sockets.MATERIAL: return "block"
 		Station.DEFINITION: return "chest"
 		Sockets.SEAT: return "seat"
+		Sockets.PANEL: return "panel"
+		Sockets.BEAM: return "beam"
 	return ""
+
+
+func _valid_charge(value) -> bool:
+	return typeof(value) in [TYPE_INT,TYPE_FLOAT] and value >= 0 and value <= preload("res://scripts/research/fabric_planet/ev_model.gd").PACK_J
+
+
+func _stock_edit(actor: String, vehicle: String, slot: String, revision: int, command: String, data: Dictionary, ctx: Dictionary) -> Dictionary:
+	var key := slot.trim_prefix("stock_")
+	var root := "grid/"+vehicle
+	var install := command == "item.mount"
+	var missing: Dictionary = _mounts.get(root,{}).get("missing",{}).duplicate()
+	if key.is_empty() or Sockets.module_key(key) != key or install != missing.has(key):
+		return _failure("GRID_INVALID_TARGET")
+	var car = _car_for(vehicle)
+	if car == null:
+		return _failure("GRID_NOT_LOCAL")
+	var rig = car.rig
+	if not rig.model.ids.has(key):
+		return _failure("GRID_INVALID_TARGET")
+	if not install and key == "seat" and car.driver != "":
+		return _failure("GRID_SEAT_OCCUPIED")
+	# The seat and its backrest form a single module. Check both volumes.
+	for part in rig.model.parts:
+		if Sockets.module_key(part.key) != key:
+			continue
+		if rig.model.owner[rig.model.ids[part.key]] != 0 or (not install and not rig.part_installed(part.key)):
+			return _failure("GRID_INVALID_TARGET")
+		var error := _grid_access(actor,vehicle,{"at":part.center,"size":part.size},ctx,command)
+		if error:
+			return _failure(error)
+		if install:
+			var body := AABB(part.center-part.size*.5,part.size).grow(-.000501)
+			for mid: String in _mounts:
+				if mid.get_base_dir() != root:
+					continue
+				var other := _shape(_mounts[mid])
+				if body.intersects(AABB(other.at-other.size*.5,other.size)):
+					return _failure("GRID_OBSTRUCTED")
+	var id := Sockets.module_id(vehicle,key)
+	var definition := Sockets.module_definition(key)
+	var item: Dictionary = _items.get(id,{})
+	var selected := _selected_id(actor)
+	if install:
+		if data.get("item_id") != id or selected != id or not _owned_item(actor,id).success or item.location.kind != "INVENTORY":
+			return _failure("GRID_SELECT_PART")
+		if item.definition_id != definition or item.quantity != 1 or (key == "battery" and not _valid_charge(item.get("charge_j"))):
+			return _failure("GRID_MATERIAL_REQUIRED")
+		_remove_from_source(id,item.location)
+		_items.erase(id)
+		missing.erase(key)
+	else:
+		if _items.get(selected,{}).get("definition_id") != Sockets.WRENCH or not _owned_item(actor,selected).success:
+			return _failure("GRID_WRENCH_REQUIRED")
+		if _items.has(id):
+			return _failure("GRID_ID_CONFLICT")
+		for mid: String in _mounts:
+			if mid.get_base_dir() == root and Sockets.module_key(_mounts[mid].get("support","")) == key:
+				return _failure("GRID_SUPPORT_IN_USE")
+		var index := _first_free_inventory_slot(actor)
+		if index < 0:
+			return _failure("CONTAINER_FULL")
+		item = {"item_id":id,"definition_id":definition,"quantity":1,"mounted":false,
+			"location":{"kind":"INVENTORY","player_id":actor,"slot_index":index}}
+		if key == "battery":
+			item["charge_j"] = rig.state.q
+		_items[id] = item
+		_add_to_inventory(actor,id)
+		missing[key] = true
+	var header := _advance_grid(root,actor,revision)
+	header["missing"] = missing
+	if key == "battery":
+		if install:
+			header["battery_charge_j"] = item.charge_j
+		else:
+			header.erase("battery_charge_j")
+	return _success({"vehicle":vehicle,"slot":slot,"grid_revision":revision+1})
 
 
 func _grid_edit(actor: String, command: String, data: Dictionary, ctx: Dictionary) -> Dictionary:
@@ -196,6 +289,8 @@ func _grid_edit(actor: String, command: String, data: Dictionary, ctx: Dictionar
 		if command != "item.mount":
 			return _failure("GRID_INVALID_SETTINGS")
 		return _vehicle_settings(actor,vehicle,revision,data,ctx)
+	if slot.begins_with("stock_"):
+		return _stock_edit(actor,vehicle,slot,revision,command,data,ctx)
 	var install := command == "item.mount"
 	var row: Dictionary = _mounts.get(mid,{})
 	var id := str(data.get("item_id","") if install else row.get("item_id",""))
@@ -218,7 +313,7 @@ func _grid_edit(actor: String, command: String, data: Dictionary, ctx: Dictionar
 				if kind == "seat" and _mounts[key].get("kind") == "seat":
 					return _failure("GRID_SEAT_EXISTS")
 				mounts[key.get_file()] = _shape(_mounts[key])
-		shape = Sockets.placement({"model":car.rig.model,"mounts":mounts},kind,data)
+		shape = Sockets.placement({"model":car.rig.model,"mounts":mounts,"missing":_mounts.get(root,{}).get("missing",{})},kind,data)
 		if shape.is_empty():
 			return _failure("GRID_INVALID_TARGET")
 		row = {"mount_id":mid,"socket_id":slot,"kind":kind,"support":data.support,
@@ -318,6 +413,12 @@ func _valid_vehicle_mounts(snapshot: Dictionary) -> bool:
 		if str(row.mount_id).begins_with(Sockets.PREFIX):
 			sockets[row.mount_id] = row
 	for item in snapshot.items:
+		var module := Sockets.module_part(item.definition_id)
+		if module:
+			if item.quantity != 1 or item.get("mounted",false) or (module == "battery" and not _valid_charge(item.get("charge_j"))):
+				return false
+			if item.item_id not in [Sockets.module_id("earth/buggy/1",module),Sockets.module_id("earth/buggy/2",module)]:
+				return false
 		items[item.item_id] = item
 	for box in snapshot.containers:
 		boxes[box.container_id] = box
@@ -329,6 +430,17 @@ func _valid_vehicle_mounts(snapshot: Dictionary) -> bool:
 		var header: Dictionary = sockets[root]
 		var rev = header.get("revision")
 		var owner = header.get("owner")
+		var missing = header.get("missing",{})
+		if not missing is Dictionary:
+			return false
+		for key in missing:
+			if not key is String or key == "" or Sockets.module_key(key) != key or not is_same(missing[key],true):
+				return false
+		for key: String in Sockets.Modules.NAMES:
+			if items.has(Sockets.module_id(vehicle,key)) and not missing.has(key):
+				return false
+		if header.has("battery_charge_j") and (missing.has("battery") or not _valid_charge(header.battery_charge_j)):
+			return false
 		if not header.get("grid_enabled",true) is bool:
 			return false
 		if header.has("grid_name") and not _valid_grid_name(header.grid_name,true):
@@ -372,7 +484,7 @@ func _valid_vehicle_mounts(snapshot: Dictionary) -> bool:
 					return false
 				if _reference_model == null:
 					_reference_model = preload("res://scripts/research/vehicles/kart.gd").Chassis.new()
-				var shape := Sockets.placement({"model":_reference_model,"mounts":mounts},row.kind,row)
+				var shape := Sockets.placement({"model":_reference_model,"mounts":mounts,"missing":missing},row.kind,row)
 				if (shape.is_empty() or not Sockets.valid_mm(row.get("at_mm")) or not Sockets.valid_mm(row.get("size_mm"))
 						or not shape.at.is_equal_approx(Sockets.metres(row.at_mm)) or not shape.size.is_equal_approx(Sockets.metres(row.size_mm))):
 					return false

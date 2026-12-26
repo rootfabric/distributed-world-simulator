@@ -10,7 +10,7 @@ static var SIMPLE := {
 	"item/tool/mining": {"shape":"box", "size":Vector3(0.72,0.11,0.50), "kg":2.4, "material":"steel", "color":Color("718999")},
 	"item/mount-base": {"shape":"box", "size":Vector3(0.42,0.18,0.34), "kg":1.6, "material":"steel", "color":Color("526d78")},
 	"item/battery": {"shape":"box", "size":Vector3(0.19,0.25,0.14), "kg":0.6, "material":"aluminum", "color":Color("c58c36")},
-}.merged(preload("earth_harvest.gd").recipes())
+}.merged(preload("earth_harvest.gd").recipes()).merged(preload("res://scripts/research/vehicles/earth_modules.gd").recipes())
 const STRENGTH := {"aluminum":2, "steel":3, "stone":3, "wood":2, "fabric":1}
 
 

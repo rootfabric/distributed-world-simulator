@@ -3,7 +3,7 @@ extends CanvasLayer
 const Registry = preload("earth_grid_registry.gd")
 const Movement = Registry.Station.Movement
 const Sockets = Registry.Rig.Sockets
-const TOOLS := {Sockets.MATERIAL:"block",Registry.Station.DEFINITION:"chest",Sockets.SEAT:"seat",Sockets.WRENCH:"wrench"}
+const TOOLS := {Sockets.PANEL:"panel",Sockets.BEAM:"beam",Sockets.MATERIAL:"block",Registry.Station.DEFINITION:"chest",Sockets.SEAT:"seat",Sockets.WRENCH:"wrench"}
 var ghost := MeshInstance3D.new()
 var box_preview := BoxMesh.new()
 var seat_preview := Node3D.new()
@@ -90,7 +90,7 @@ func show_note(message: String) -> void:
 func input(event: InputEvent) -> bool:
 	if not visible or _row.is_empty():
 		return false
-	if event is InputEventKey and event.pressed and not event.alt_pressed and ghost.visible:
+	if event is InputEventKey and event.pressed and not event.alt_pressed and ghost.visible and _row.get("held",{}).get("kind") != "module":
 		if (event.physical_keycode if event.physical_keycode else event.keycode) == KEY_R:
 			if not event.echo:
 				if _row.get("held",{}).get("kind") == "seat":
@@ -113,15 +113,13 @@ func input(event: InputEvent) -> bool:
 			_: return false
 	else:
 		return false
-	if step != 0 and _using_wrench(_row) and _row.rig.mounts.is_empty():
-		return true
 	_pinned = step != 0
 	if _pinned:
 		var count := Registry.member_count(_row)
 		for offset in range(1,count+1):
 			var index := posmod(_index+step*offset,count)
 			var part := Registry.member(_row,index)
-			if _using_wrench(_row) and part.slot == "":
+			if _using_wrench(_row) and (_wrench_slot(part) == "" or part.id == "back"):
 				continue
 			selected_part = part.id
 			break
@@ -142,6 +140,13 @@ func _draw_bounds(bounds: AABB, material: Material) -> void:
 
 func _using_wrench(row: Dictionary) -> bool:
 	return row.has("rig") and row.get("held",{}).get("kind") == "wrench"
+
+
+func _wrench_slot(part: Dictionary) -> String:
+	if part.slot:
+		return part.slot
+	var key := Sockets.module_key(part.id)
+	return "stock_"+key if key else ""
 
 
 func fixed_part_hint() -> String:
@@ -167,7 +172,7 @@ func _wrench_target(row: Dictionary, aim: int) -> int:
 
 
 func _selection(row: Dictionary) -> int:
-	if selected_id != row.id:
+	if selected_id != row.id or row.get("held",{}).get("kind") == "module":
 		_pinned = false
 	if _pinned:
 		# Keep a chosen wheel or installed device selected across snapshots,
@@ -177,7 +182,7 @@ func _selection(row: Dictionary) -> int:
 				return _index
 		else:
 			for i in row.members.size():
-				if row.members[i].id == selected_part and (not _using_wrench(row) or row.members[i].slot != ""):
+				if row.members[i].id == selected_part and (not _using_wrench(row) or _wrench_slot(row.members[i]) != ""):
 					return i
 		_pinned = false
 	var aim: int = row.get("aim",0)
@@ -212,7 +217,7 @@ func display(row: Dictionary) -> void:
 	selected_id = row.id
 	selected_revision = row.revision
 	selected_part = part.id
-	selected_slot = part.slot
+	selected_slot = _wrench_slot(part) if _using_wrench(row) else part.slot
 	selected_container_id = part.get("container_id","")
 	selected_local = part.bounds.get_center()
 	selected_hit_local = row.get("hit",selected_local)
@@ -241,17 +246,14 @@ func display(row: Dictionary) -> void:
 		rows.append(part.status)
 	if part.owner and part.owner != row.owner:
 		rows.append("Владелец детали   "+part.owner)
-	if count > 1 and (not _using_wrench(row) or not row.rig.mounts.is_empty()):
+	if count > 1:
 		rows.append("Alt+колесо / ← →   выбор     Alt+0   прицел")
 	if selected_id.begins_with("earth/buggy/"):
 		var wrench: bool = row.get("held",{}).get("kind") == "wrench"
 		if wrench:
 			if not selected_slot:
 				rows.append(fixed_part_hint())
-				if row.rig.mounts.is_empty():
-					rows.append("Ключ снимает добавленные кресла, сундуки и блоки.")
-				else:
-					rows.append("Alt+колесо   выбрать съёмную деталь")
+				rows.append("Alt+колесо   выбрать съёмную деталь")
 			elif row.owner and row.owner != row.actor:
 				rows.append("Снять может только владелец "+row.owner)
 			elif not row.parked:
@@ -259,7 +261,8 @@ func display(row: Dictionary) -> void:
 			elif row.feet.distance_to(row.pose*selected_local) > 4.0:
 				rows.append("Подойдите к детали на расстояние до 4 м")
 			else:
-				rows.append("ЛКМ   снять • "+part.label)
+				var label: String = Sockets.Modules.NAMES.get(selected_slot.trim_prefix("stock_"),part.label)
+				rows.append("ЛКМ   снять • "+label)
 		elif selected_slot:
 			rows.append("Для снятия выберите гаечный ключ")
 		if selected_container_id:
@@ -288,6 +291,9 @@ static func held(snapshot: Dictionary, actor: String) -> Dictionary:
 	for item in snapshot.get("items",[]):
 		if item.item_id != slots[i] or item.location.kind != "INVENTORY" or item.location.get("player_id") != actor:
 			continue
+		var key := Sockets.module_part(item.definition_id)
+		if key != "":
+			return {"kind":"module","key":key,"id":item.item_id}
 		if TOOLS.has(item.definition_id) and item.quantity > 0:
 			return {"id":item.item_id,"kind":TOOLS[item.definition_id]}
 	return {}
@@ -322,8 +328,45 @@ static func _obstructed(row: Dictionary, shape: Dictionary) -> bool:
 	return false
 
 
+func _preview_module(row: Dictionary, rows: PackedStringArray) -> void:
+	var key: String = row.held.key
+	var label: String = Sockets.Modules.NAMES[key]
+	if row.held.id != Sockets.module_id(row.id,key):
+		rows.append(label+" • верните на исходный багги")
+		return
+	if not row.rig.missing.has(key):
+		rows.append(label+" • крепление занято")
+		return
+	var reason := ""
+	if row.owner and row.owner != row.actor:
+		reason = "Доступ только владельцу"
+	elif not row.parked:
+		reason = "Остановите багги и освободите кресла"
+	for part in row.rig.model.parts:
+		if Sockets.module_key(part.key) != key:
+			continue
+		_draw_bounds(AABB(part.center-part.size*.5,part.size),detail_ink)
+		if row.feet.distance_to(row.pose*part.center)>4.0:
+			reason = "Подойдите ближе к креплению"
+		if part.key == key:
+			ghost.position = part.center
+			box_preview.size = part.size
+			ghost.mesh = box_preview
+			seat_preview.hide()
+			ghost.show()
+	paint.albedo_color = Color("55ff99a6") if not reason else Color("ff4747a6")
+	rows.append(label+" • штатное крепление")
+	rows.append(reason if reason else "ЛКМ   вернуть на место")
+	if reason.is_empty():
+		placement_item_id = row.held.id
+		_placement = {"factory_slot":"stock_"+key}
+
+
 func _preview(row: Dictionary, rows: PackedStringArray) -> void:
 	var kind: String = row.held.kind
+	if kind == "module":
+		_preview_module(row,rows)
+		return
 	var support := selected_slot if selected_slot else selected_part
 	# Face away from the driver by default on the rear battery. R rotates
 	# relative to this default without affecting chest or block placement.
@@ -376,18 +419,18 @@ func sample(app, camera: Camera3D, force := false) -> void:
 		close()
 		return
 	var map = runtime.earth_soil.map
-	var row := registry.inspect(app,camera,map.point(pos.x,pos.y,pos.z))
+	var actor: String = runtime.get_local_player_id()
+	if _source != runtime or _actor != actor or force:
+		if is_instance_valid(_source) and _source.item_graph_updated.is_connected(_inventory_changed):
+			_source.item_graph_updated.disconnect(_inventory_changed)
+		_source = runtime
+		_actor = actor
+		_source.item_graph_updated.connect(_inventory_changed)
+		_inventory_changed(runtime.get_item_graph_snapshot())
+	var row := registry.inspect(app,camera,map.point(pos.x,pos.y,pos.z),_held)
 	if row.has("rig"):
-		row.actor = runtime.get_local_player_id()
+		row.actor = actor
 		row.player = Vector3(pos.x,pos.y,pos.z)
-		# Avoid duplicating the entire item graph on every camera sample.
-		if _source != runtime or _actor != row.actor or force:
-			if is_instance_valid(_source) and _source.item_graph_updated.is_connected(_inventory_changed):
-				_source.item_graph_updated.disconnect(_inventory_changed)
-			_source = runtime
-			_actor = row.actor
-			_source.item_graph_updated.connect(_inventory_changed)
-			_inventory_changed(runtime.get_item_graph_snapshot())
 		row.held = _held
 	display(row)
 	next_sample = Time.get_ticks_msec() + (40 if ghost.visible else 125)

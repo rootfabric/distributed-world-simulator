@@ -12,6 +12,7 @@ const ID := "earth/buggy/1"
 const Sockets = preload("earth_sockets.gd")
 var mounted_view: Node3D
 var mounts := {}
+var missing := {}
 var grid_owner := ""
 var grid_name := ""
 var grid_enabled := true
@@ -36,6 +37,7 @@ func configure(slot: int) -> void:
 
 func _ready() -> void:
 	super._ready()
+	_refresh_parts()
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	_pin()
 	show_state(state)
@@ -67,6 +69,8 @@ func boarding_distance(pos: Dictionary, motion: Dictionary, extra: bool) -> floa
 		return INF
 	var center := Road.distance(pos,motion)
 	if not extra:
+		if not driver_seat():
+			return INF
 		return center if pos.y <= motion.get("lift",0.0)+SEAT.y+1.0 else INF
 	if center > Sockets.HALF_EXTENT * 1.5 + PASSENGER_REACH:
 		return INF
@@ -86,6 +90,8 @@ func can_board(pos: Dictionary, motion: Dictionary, extra: bool) -> bool:
 
 
 func refresh_mounts() -> void:
+	if main != null:
+		main.mass = driving_mass()
 	if mounted_view != null:
 		mounted_view.free()
 		mounted_view = null
@@ -113,15 +119,61 @@ static func pose(s: Dictionary) -> Transform3D:
 	return Transform3D(axes,Vector3(s.x,s.get("lift",0.0),s.z))
 
 
+func part_installed(key: String) -> bool:
+	return model.ids.has(key) and model.owner[model.ids[key]] == 0 and not missing.has(Sockets.module_key(key))
+
+
+func driver_seat() -> bool:
+	return part_installed("seat") and part_installed("back")
+
+
+func _use_box(id: int) -> bool:
+	return not missing.has(Sockets.module_key(model.parts[id].key))
+
+
+func _refresh_parts() -> void:
+	for id in forms:
+		var present := _use_box(id)
+		forms[id].disabled = not present
+		skins[id].visible = present
+	if main != null:
+		main.mass = driving_mass()
+
+
+func apply_modules(removed: Dictionary, charge: float) -> void:
+	var restored := missing.has("battery") and not removed.has("battery")
+	missing = removed.duplicate()
+	if missing.has("battery"):
+		state.q = 0.0
+	elif restored and charge >= 0.0:
+		state.q = clampf(charge,0.0,Model.PACK_J)
+	model.stores[model.battery].joules = state.q
+	model.running = false
+	model.missing = missing
+	model._power()
+	state.w = 0.0
+	_ground_key.clear()
+	_refresh_parts()
+
+
 func usable() -> bool:
-	for id in [model.ids.seat,model.ids.back,model.ids.column]:
-		if model.owner[id]!=0:
-			return false
-	return model.wheels_live.size()>=3 and not model.pack_failed and model.owner[model.battery]==0
+	if not driver_seat() or not part_installed("column") or not part_installed("battery"):
+		return false
+	if model.wheels_live.size() < 3 or model.pack_failed:
+		return false
+	for wheel in model.wheels_live:
+		var motor: int = model.axle[wheel]
+		if part_installed(model.parts[motor].key) and not model.failed_motors.has(motor):
+			return true
+	return false
 
 
 func driving_mass() -> float:
 	var kg: float = model.groups[0].kg
+	if missing:
+		for id in model.groups[0].ids:
+			if not _use_box(id):
+				kg -= model.parts[id].kg
 	for mounted in mounts.values():
 		kg += mounted.kg
 	return kg
@@ -200,7 +252,7 @@ func settle_ground(s: Dictionary) -> bool:
 
 func step(code: int) -> void:
 	# The mechanical brake remains available even when the pack is isolated.
-	if not grid_enabled and code != STOP:
+	if code != STOP and (not grid_enabled or not usable()):
 		code = 4
 	if state.lock>0:
 		state.lock -= 1
@@ -208,7 +260,7 @@ func step(code: int) -> void:
 	var gas := code%3-1 if code!=STOP else 0
 	var turn := code/3-1 if code!=STOP else 0
 	var s := state
-	var enabled: bool = gas!=0 and s.q>0.01 and usable()
+	var enabled: bool = gas!=0 and s.q>0.01
 	model.stores[model.battery].joules = s.q
 	model.throttle(enabled)
 	if not enabled and s.s==0 and s.side==0 and turn==0 and s.r==0:
@@ -291,6 +343,8 @@ func append_walking_boxes(motion: Dictionary, query: AABB, boxes: Array[AABB], r
 				if mounted.intersects(query):
 					boxes.append(mounted)
 		for id in model.groups[uid].ids:
+			if not _use_box(id):
+				continue
 			var part: Dictionary = model.parts[id]
 			var box := Movement.walking_box(at * AABB(part.center - part.size*.5, part.size))
 			if box.intersects(query):
@@ -331,6 +385,8 @@ func _hits(at: Transform3D, query: AABB, boxes: Array, kind: String) -> bool:
 				last_obstacle = {"kind":kind,"part":mounted.id,"center":pack(solid.get_center()),"size":pack(solid.size)}
 				return true
 		for id in model.groups[0].ids:
+			if not _use_box(id):
+				continue
 			var part: Dictionary = model.parts[id]
 			var bounds := AABB(part.center - part.size*.5,part.size)
 			# Both sets of axes are required for a rotated box on the tangent plane.
@@ -378,6 +434,7 @@ func fracture(hit: Dictionary) -> void:
 		if uid!=0 and uid not in previous:
 			origins[uid] = origins.get(prior[id],hit.get("origin",[state.x,state.z]))
 	impacts.append(hit)
+	_refresh_parts()
 	drawn.clear()
 	_pin()
 	# Loose parts have server-sampled poses. Keep the intact main frame rigid.

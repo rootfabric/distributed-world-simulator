@@ -345,6 +345,8 @@ func _execute(actor: String, command: String, payload: Dictionary, context: Dict
 		if command in ["item.stack", "item.transfer"]:
 			var equipment := [MINING_TOOL_DEFINITION_ID,"item/tool/axe",Sockets.WRENCH,Sockets.SEAT]
 			var target := str(payload.get("target_item_id", "")).strip_edges()
+			if Sockets.module_part(_items.get(target,{}).get("definition_id","")):
+				return _failure("EQUIPMENT_ITEM_MUST_BE_SINGLETON")
 			if _items.get(target, {}).get("definition_id") in equipment:
 				var source := str(payload.get("source_item_id" if command == "item.stack" else "item_id", ""))
 				if _items.get(source, {}).get("definition_id") in equipment:

@@ -283,7 +283,7 @@ func run() -> void:
 	ui.display(support)
 	assert(ui.selected_slot == "p1" and ui.selected_part == "kit")
 	assert("ЛКМ" in ui.text.text)
-	assert(choose(ui,KEY_RIGHT) and ui.selected_slot == "p1")
+	assert(choose(ui,KEY_RIGHT) and ui.selected_slot == "stock_battery")
 	assert(choose(ui,KEY_0) and ui.selected_slot == "p1")
 	var second := support.duplicate()
 	second.members = support.members.duplicate()
@@ -294,14 +294,16 @@ func run() -> void:
 	view.rig.mounts.erase("p2")
 	var saved: Dictionary = view.rig.mounts.p1
 	view.rig.mounts.erase("p1")
-	assert(choose(ui,KEY_0) and ui.selected_slot.is_empty())
+	assert(choose(ui,KEY_0) and ui.selected_slot == "stock_battery")
 	reg.vehicle(view.rig,at,view.shown)
 	var stock := reg.nearest(side,at*Vector3(-1,.72,0),side)
 	stock.held = {"kind":"wrench"}
+	stock.actor = "a"
 	ui.display(stock)
-	assert(ui.selected_part == "battery" and ui.selected_slot.is_empty())
-	assert(ui.fixed_part_hint().begins_with("Аккумулятор") and "Снять нельзя" in ui.text.text)
-	assert("Alt+колесо" not in ui.text.text and "ЛКМ" not in ui.text.text)
+	assert(ui.selected_part == "battery" and ui.selected_slot == "stock_battery")
+	assert("Аккумулятор багги" in ui.text.text and "ЛКМ" in ui.text.text)
+	assert(choose(ui,KEY_RIGHT) and ui.selected_slot == "stock_seat")
+	assert(choose(ui,KEY_0) and ui.selected_slot == "stock_battery")
 	view.rig.mounts.p1 = saved
 	var passenger: Transform3D = view.rig.passenger_seat()
 	assert(passenger.origin.is_equal_approx(Vector3(-1,1.18,0)))
@@ -318,6 +320,35 @@ func run() -> void:
 	view.passenger = ""
 	Sockets.project(view.rig,{})
 	assert(not view.rig.has_passenger_seat())
+	for key: String in Sockets.Modules.NAMES:
+		var definition := Sockets.module_definition(key)
+		var id := Sockets.module_id(view.rig.vehicle,key)
+		var item := {"definition_id":definition,"item_id":id,"quantity":1,
+			"location":{"kind":"INVENTORY","player_id":"a"}}
+		var held := Inspector.held({"inventories":{"a":{"selected_hotbar_index":0,"hotbar":[id]}},"items":[item]},"a")
+		assert(held.kind == "module" and held.key == key)
+		Sockets.project(view.rig,{base:{"owner":"a","revision":2,"missing":{key:true}}})
+		reg.vehicle(view.rig,at,view.shown)
+		var row: Dictionary = reg.records[view.rig.vehicle]
+		for part in row.members:
+			assert(Sockets.module_key(part.id) != key)
+		row.held = held
+		row.actor = "a"
+		row.feet = at*Vector3(-1.8,0,0)
+		ui.display(row)
+		assert(ui.placement().get("factory_slot") == "stock_"+key and ui.ghost.visible)
+		assert(ui.placement_item_id == id)
+		Sockets.project(view.rig,{base:{"owner":"a","revision":3,"battery_charge_j":321.0}})
+		assert(view.rig.part_installed(key))
+		if key == "battery":
+			assert(view.rig.state.q == 321.0)
+	for kind in ["panel","beam"]:
+		var shape := Sockets.placement(view.rig,kind,{"support":"battery","hit_mm":[-1100,800,0],"face":2,"turn":1})
+		assert(not shape.is_empty())
+		view.rig.mounts.p1 = shape
+		var attach := {"support":"p1","hit_mm":Sockets.mm(shape.at+Vector3.UP*shape.size.y*.5),"face":2,"turn":1}
+		assert(not Sockets.placement(view.rig,"block",attach).is_empty())
+		view.rig.mounts.clear()
 	runtime.earth_soil.clear()
 	view.camera.free()
 	view.hud.free()

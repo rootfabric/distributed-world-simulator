@@ -2,6 +2,9 @@ extends RefCounted
 ## The placement packet names a face and a point on it. Geometry, mass and
 ## contact are always reconstructed from the authoritative chassis in M4.
 const PREFIX := "grid/earth/buggy/"
+const Modules = preload("earth_modules.gd")
+const PANEL = Modules.PANEL
+const BEAM = Modules.BEAM
 const BOX := "container/earth/buggy/"
 const MATERIAL := "item/mount-base"
 const SEAT := "item/earth/passenger-seat"
@@ -10,8 +13,8 @@ const CUSHION_Y := .27
 const MAX_MOUNTS := 32
 const HALF_EXTENT := 3.0
 const MAX_HEIGHT := 4.0
-const SIZE := {"block":Vector3(.42,.18,.34),"chest":Vector3(1.04,.8,.82),"seat":Vector3(.64,.88,.56)}
-const MASS := {"block":1.6,"chest":12.0,"seat":9.0}
+const SIZE := {"panel":Vector3(.8,.08,.55),"beam":Vector3(1.2,.14,.14),"block":Vector3(.42,.18,.34),"chest":Vector3(1.04,.8,.82),"seat":Vector3(.64,.88,.56)}
+const MASS := {"panel":3.2,"beam":4.5,"block":1.6,"chest":12.0,"seat":9.0}
 # Save compatibility only. New attachments do not use predetermined positions.
 const SLOTS := {
 	"chest":[Vector3(-.86,1.09,0),Vector3(.64,.58,.90)],
@@ -19,6 +22,22 @@ const SLOTS := {
 	"right":[Vector3(.06,.66,.46),Vector3(.42,.36,.22)],
 	"front":[Vector3(.95,.81,0),Vector3(.42,.18,.34)]}
 const Materials = preload("res://scripts/world/earth/earth_item_materials.gd")
+
+
+static func module_key(part: String) -> String:
+	return Modules.key(part)
+
+
+static func module_part(definition: String) -> String:
+	return Modules.part_for(definition)
+
+
+static func module_definition(key: String) -> String:
+	return Modules.definition(key)
+
+
+static func module_id(vehicle: String,key: String) -> String:
+	return "item/"+vehicle+"/stock_"+module_key(key)
 
 
 static func mm(v: Vector3) -> Array[int]:
@@ -77,13 +96,14 @@ static func placement(rig, kind: String, data: Dictionary) -> Dictionary:
 	# Face contact is legal. Do not let a millimetre packet round through
 	# another part: rack geometry is exact to mm, chassis faces to 0.5 mm.
 	var inside := box.grow(-.000501)
+	var missing: Dictionary = rig.get("missing",{}) if rig is Dictionary else rig.missing
 	for index in rig.model.parts.size():
 		var part: Dictionary = rig.model.parts[index]
 		var body := AABB(part.center-part.size*.5,part.size)
 		if inside.intersects(body):
 			return {}
 		# Reserve detached chassis volumes for repairs and snapshot replay.
-		if rig.model.owner[index] == 0 and part.key == data.support:
+		if rig.model.owner[index] == 0 and part.key == data.support and not missing.has(module_key(part.key)):
 			support = body
 	for slot in rig.mounts:
 		var part: Dictionary = rig.mounts[slot]
@@ -127,6 +147,10 @@ static func project(rig, rows: Dictionary) -> void:
 	var enabled: bool = header.get("grid_enabled",true)
 	if rig.grid_revision == revision and rig.grid_owner == owner and rig.grid_name == title and rig.grid_enabled == enabled:
 		return
+	var removed: Dictionary = header.get("missing",{})
+	if removed != rig.missing:
+		var restored: bool = rig.missing.has("battery") and not removed.has("battery")
+		rig.apply_modules(removed.duplicate(),header.get("battery_charge_j",-1.0) if restored else -1.0)
 	rig.grid_revision = revision
 	rig.grid_owner = owner
 	rig.grid_name = title
@@ -194,6 +218,14 @@ static func draw(parent: Node3D, part: Dictionary) -> void:
 		for side in [-1,1]:
 			_box(node,Vector3.RIGHT*side*d.x*.35,Vector3(.05,d.y,d.z),Color("293743"))
 		_box(node,Vector3(0,d.y*.24,d.z*.5-.013),Vector3(.11,.15,.026),Color("ecc678"))
+	elif part.kind == "panel":
+		_box(node,Vector3.ZERO,d,Color("ef8c29"))
+		for side in [-1,1]:
+			_box(node,Vector3(0,.041,side*.215),Vector3(.75,.002,.024),Color("384d62"))
+	elif part.kind == "beam":
+		for side in [-1,1]:
+			_box(node,Vector3(0,side*.055,0),Vector3(1.2,.03,.14),Color("708b9b"))
+		_box(node,Vector3.ZERO,Vector3(1.2,.08,.045),Color("384d62"))
 	else:
 		_box(node,Vector3.ZERO,d,Color("52768a"))
 		_box(node,Vector3.UP*d.y*.5,Vector3(d.x*.74,.004,.09),Color("ffd66e"))

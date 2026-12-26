@@ -51,6 +51,8 @@ static func part_at(rig: Car,outward: Vector2,offset: Vector2) -> Dictionary:
 	var hit := {}
 	for id in rig.model.groups[0].ids:
 		var p: Dictionary = rig.model.parts[id]
+		if not rig.part_installed(p.key):
+			continue
 		var pos := target.clamp(p.center-p.size*.5,p.center+p.size*.5)
 		var distance := pos.distance_squared_to(target)
 		if distance<best:
