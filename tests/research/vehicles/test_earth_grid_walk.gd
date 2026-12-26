@@ -70,6 +70,27 @@ func moving_contacts(state: Dictionary) -> void:
 	state.merge({"x":0.0,"z":0.0,"h":0.0},true)
 
 
+func mounted_platform(rig, state: Dictionary) -> void:
+	# Same local bounds contract as a mounted building block.
+	rig.mounts["test"] = {"at":Vector3(0,1.5,0),"size":Vector3(.5,.4,.5)}
+	var row := tick({"logical_player_id":"builder","position":{"x":0.0,"y":1.7,"z":0.0}})
+	state.x += .15
+	row = tick(row)
+	check(absf(row.position.x-.15) < .00001,"mounted block carries a rider")
+	var key := Vector2.ZERO
+	Movement.earth_walls[key] = [AABB(Vector3(.21,1.7,-1),Vector3(.04,2,2))]
+	state.x += .15
+	row = tick(row)
+	check(row.position.x < .21,"a platform must not carry through a wall")
+	Movement.earth_walls.erase(key)
+	rig.mounts.erase("test")
+	state.x += .15
+	var falling := tick(row)
+	check(falling.position.y < row.position.y and falling.position.x == row.position.x,
+		"removing the support releases the rider")
+	state.x = 0.0
+
+
 func _run() -> void:
 	Movement.earth_floor = Buildings.Excavation.new()
 	check(walk() > 1.9, "baseline")
@@ -79,6 +100,7 @@ func _run() -> void:
 	var state := server.rig.state
 	state.merge({"x":0.0,"z":0.0,"h":0.0},true)
 	moving_contacts(state)
+	mounted_platform(server.rig,state)
 	var stop := walk()
 	check(stop < -.7 and stop > -1.5, "chassis stops pedestrian")
 	check(not server.rig.blocked(state), "kart does not block itself")
@@ -114,6 +136,7 @@ func _run() -> void:
 	check(walk() > 1.9, "before first snapshot")
 	client.serial = 1
 	moving_contacts(client.shown)
+	mounted_platform(client.rig,client.shown)
 	check(walk() == stop, "same stop on client and server")
 	client.camera.free()
 	client.hud.free()
