@@ -156,7 +156,7 @@ func display(row: Dictionary) -> void:
 		selected_local = Vector3.ZERO
 		selected_hit_local = Vector3.ZERO
 		_pinned = false
-		rows.append("Осмотр грида     Alt+G  •  закрыть")
+		rows.append("Осмотр грида     Alt+B  •  закрыть")
 		rows.append("Наведите прицел на конструкцию до 8 м")
 		text.text = "\n".join(rows)
 		return
@@ -172,7 +172,7 @@ func display(row: Dictionary) -> void:
 	outline.transform = row.pose
 	_draw_bounds(row.bounds,ink)
 	_draw_bounds(part.bounds,detail_ink)
-	rows.append(row.title+"     •     Alt+G  закрыть")
+	rows.append(row.title+"     •     Alt+B  закрыть")
 	rows.append(row.id+"   •   рев. %d" % selected_revision if selected_revision else row.id)
 	rows.append("Владелец   "+(row.owner if row.owner else "не назначен"))
 	var summary := PackedStringArray()

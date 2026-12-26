@@ -461,17 +461,27 @@ func _can_inspect_grid() -> bool:
 
 
 func _input(event: InputEvent) -> void:
-	if event is InputEventKey and event.pressed and not event.echo and event.alt_pressed \
-			and (event.physical_keycode == KEY_G or event.keycode == KEY_G) and _can_inspect_grid():
-		if not is_instance_valid(_grid_inspector):
-			_grid_inspector = preload("res://scripts/world/earth/earth_grid_inspector.gd").new()
-			_grid_inspector.start(_range)
-		if _grid_inspector.visible:
-			_grid_inspector.close()
-		else:
-			_grid_inspector.show()
-		get_viewport().set_input_as_handled()
-		return
+	if event is InputEventKey and event.pressed and not event.echo and event.alt_pressed and _can_inspect_grid():
+		var shortcut: int = event.physical_keycode if event.physical_keycode else event.keycode
+		if shortcut in [KEY_G,KEY_B,KEY_E] and _mvp_inventory_shell is EarthPackShell:
+			if not is_instance_valid(_grid_inspector):
+				_grid_inspector = preload("res://scripts/world/earth/earth_grid_inspector.gd").new()
+				_grid_inspector.start(_range)
+			if shortcut == KEY_B and _grid_inspector.visible:
+				_grid_inspector.close()
+			else:
+				_grid_inspector.show()
+				_grid_inspector.sample(self,get_viewport().get_camera_3d(),true)
+				if shortcut != KEY_B:
+					var target: Dictionary = _grid_inspector._row
+					var part: String = _grid_inspector.selected_part
+					_grid_inspector.close()
+					if target.is_empty():
+						_show_live2_action_feedback("Наведите прицел на конструкцию",false,2000)
+					else:
+						_mvp_inventory_shell.open_terminal(target,1 if shortcut == KEY_E else 0,part)
+			get_viewport().set_input_as_handled()
+			return
 	if is_instance_valid(_grid_inspector) and _grid_inspector.visible and _can_inspect_grid() and _grid_key(event):
 		get_viewport().set_input_as_handled()
 		return
@@ -2315,7 +2325,11 @@ func _register_command(registry, owner_id: String, definition: Dictionary, callb
 
 func _grid_status(_args: Array[String]) -> Dictionary:
 	var opened: bool = is_instance_valid(_grid_inspector) and _grid_inspector.visible
-	var details := {"visible":opened,"id":_grid_inspector.selected_id if opened else ""}
+	var details := {"visible":opened,"terminal":false,"id":_grid_inspector.selected_id if opened else ""}
+	if _mvp_inventory_shell is EarthPackShell and _mvp_inventory_shell.board.terminal_mode:
+		var ui = _mvp_inventory_shell.terminal
+		details.merge({"terminal":true,"tab":ui.tab,"id":ui.row.id,"devices":ui.row.members.size(),
+			"contact":ui.contact,"access":ui.access,"part":ui.selected,"container":ui.wanted},true)
 	if opened:
 		details["part"] = _grid_inspector.selected_part
 		details["slot"] = _grid_inspector.selected_slot
