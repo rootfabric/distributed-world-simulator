@@ -309,6 +309,7 @@ def main():
     parser.add_argument("--surface-mode", choices=("base","rock","drain"), default="drain")
     parser.add_argument("--test", action="store_true")
     parser.add_argument("--planet", action="store_true", help="Earth spectator with server-generated terrain and forests")
+    parser.add_argument("--test-planet-footing", action="store_true", help="Check Earth spawn and slope contacts")
     parser.add_argument("--measure-planet", action="store_true", help="Run the two-client Earth flight trial")
     parser.add_argument("--regional", action="store_true", help="Separate M3 processes for the range and exterior")
     parser.add_argument("--test-regional-items", action="store_true", help="Drop and throw 192 blocks across the regional seam")
@@ -369,6 +370,8 @@ def main():
         args.test = args.regional = True
     if args.test_regional:
         args.test = args.regional = args.test_isolation = True
+    if args.test_planet_footing:
+        args.test = args.planet = args.regional = True
     if args.measure_planet:
         args.test = args.planet = True
     game = Session(args.godot, args.test, args.regional)
@@ -392,7 +395,10 @@ def main():
             from earth_world_trial import prepare
             prepare(game)
         game.boot()
-        if args.measure_planet:
+        if args.test_planet_footing:
+            from earth_planet_footing import run
+            run(game)
+        elif args.measure_planet:
             from earth_planet_trial import run
             run(game)
         elif args.test_station:

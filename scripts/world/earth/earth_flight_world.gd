@@ -12,6 +12,8 @@ const SITE_ELEVATION_M := 969.0
 const SITE_RADII_M := Vector2(132.0, 265.0)
 
 var render_enabled := true
+# Shared by local and remote avatar projection when PLANET is active.
+var planet_chart
 var _surface
 var _sky_environment: Environment
 var _solar_direction: Vector3
@@ -180,7 +182,10 @@ func _process(_delta: float) -> void:
 
 
 func get_surface_height(direction_value: Vector3) -> float:
-	return _surface.get_surface_height(direction_value.normalized())
+	var direction := direction_value.normalized()
+	if planet_chart != null:
+		return planet_chart.surface(planet_chart.anchor.transposed() * direction)
+	return _surface.get_surface_height(direction)
 
 
 func get_canonical_spawn_direction() -> Vector3:

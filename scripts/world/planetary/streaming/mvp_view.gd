@@ -12,7 +12,6 @@ var atlas := Image.create(225,225,false,Image.FORMAT_RF)
 var texture: ImageTexture
 var last_eye := Vector3.ZERO
 var last_sent := 0
-var initial := true
 var token: String
 var arrival := Vector3.ZERO
 var arrival_until := 0
@@ -71,10 +70,6 @@ func update_view(app) -> void:
 			return
 		link = Link.new(socket)
 		link.send({"hello": token})
-	if initial:
-		initial = false
-		var args: Array[String] = ["earth","62.4","94.7","48"]
-		app._command_free_camera(args)
 	var now := Time.get_ticks_msec()
 	var camera = app._flight
 	var flying: bool = app._mvp_spectator_enabled

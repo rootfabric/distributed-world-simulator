@@ -306,6 +306,8 @@ func attach_m3_multiplayer_client(runtime) -> Dictionary:
 		_i2s_prompt_label.add_theme_color_override("font_outline_color", Color.BLACK)
 		_i2s_prompt_label.add_theme_constant_override("outline_size", 4)
 	_grove.bind(runtime.earth_soil)
+	if OS.has_environment("DWS_PLANET_VIEW"):
+		earth_world.planet_chart = runtime.earth_soil.map
 	if OS.has_environment("DWS_PLANET_VIEW") and _planet_preview == null:
 		_planet_preview = load("res://scripts/world/planetary/streaming/mvp_view.gd").new()
 		_range.add_child(_planet_preview)
@@ -2331,10 +2333,6 @@ func _set_mvp_spectator_enabled(enabled: bool) -> void:
 		_camera_moon = _on_moon()
 		_flight_frame.position = Vector3.ZERO
 		_flight.enter(char1_avatar_presentation, earth_explorer.get_camera(), _range.anchor, earth_world)
-		if _planet_preview != null:
-			var chart = m3_multiplayer_client_runtime.earth_soil.map
-			_flight._height = func(up: Vector3): return chart.surface(chart.anchor.transposed() * up)
-			_flight._update_clearance()
 		_base_fov = _flight.fov
 		_zoom = 1.
 	else:

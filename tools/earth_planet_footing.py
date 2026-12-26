@@ -1,0 +1,67 @@
+"""Exercise two observed slope regressions through Earth MVP's LIVE2 adapter."""
+import math
+import time
+
+from live2.live2_automation_client import request
+
+
+def run(game):
+    def call(role, method, **params):
+        reply = request(game.ports[role], game.token, method, params, 45)
+        assert reply["ok"], (role, method, reply.get("error_code"))
+        return reply["result"]
+
+    def cmd(role, line):
+        result = call(role, "command.execute", line=line)["result"]
+        assert result["success"], (role, line, result)
+        return result.get("details", {})
+
+    def player(role):
+        return call(role, "state.get", kind="automation")["automation"]["local_player"]
+
+    def pos(role):
+        return player(role)["position"]
+
+    def stream(role):
+        return cmd(role, "earth.spectator planet")
+
+    sites = {"a": "62.4059835360733 94.714416791238", "b": "45.3070805720715 7.64006277928317"}
+    for role in sites:
+        game.start(role)
+        game.wait(lambda: player(role).get("connected"), role + " joined", 150)
+        game.wait(lambda: (game.folder / role / "range-ready").exists(), role + " range", 100)
+        assert not cmd(role, "earth.spectator status")["active"]
+        p = pos(role)
+        print("SPAWN", role, p, flush=True)
+        assert math.hypot(p["x"], p["z"]) < 100 and abs(p["y"]) < 1
+        call(role, "screenshot.capture", filename="spawn.png")
+    for role, site in sites.items():
+        cmd(role, "earth.spectator earth " + site + " 4")
+        game.wait(lambda: stream(role)["full_ms"] >= 0, role + " forest", 240)
+        target = stream(role)["camera_site"]
+        cmd(role, "tp")
+        game.wait(lambda: not cmd(role, "earth.spectator status")["active"] and abs(pos(role)["y"]) < .05,
+                  role + " landed", 45)
+        time.sleep(2)
+        cmd(role, "character.camera.toggle")
+        time.sleep(.8)
+        p = pos(role)
+        state = stream(role)
+        print("FEET", role, p, state, flush=True)
+        assert math.dist(target[::2], [p["x"], p["z"]]) < .1
+        assert abs(state["body_site"][1] - p["y"]) < .05
+        call(role, "screenshot.capture", filename="standing.png")
+        if role == "a":
+            assert state["trunk_boxes"] > 0
+        call(role, "movement.set", move_z=-1, look_yaw=0, ttl_ms=800)
+        time.sleep(1.5)
+        q = pos(role)
+        print("WALK", role, q, flush=True)
+        assert math.hypot(q["x"]-p["x"], q["z"]-p["z"]) > .25
+        assert abs(q["y"]) < .05
+        call(role, "screenshot.capture", filename="walking.png")
+    assert all(player(r)["connected"] for r in sites)
+    for log in game.folder.glob("*/runtime.log"):
+        text = log.read_text(encoding="utf-8", errors="replace")
+        assert "ERROR:" not in text and "Graphical game client server disconnected" not in text, log
+    print("PLANET_FOOTING_PASS", game.head, flush=True)

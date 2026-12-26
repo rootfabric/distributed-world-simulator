@@ -28,13 +28,13 @@ def run(game):
     for role in "ab":
         game.start(role)
         game.wait(lambda: status(role)["local_player"].get("connected"), role + " joined", 150)
-    if not game.planet:
-        game.wait(lambda: all((game.folder / r / "range-ready").exists() for r in "ab"), "both ranges ready", 90)
-        time.sleep(2)
+    game.wait(lambda: all((game.folder / r / "range-ready").exists() for r in "ab"), "both ranges ready", 90)
+    time.sleep(2)
     if game.planet:
         # A tree from test_earth_timber.gd, two metres north of the camera.
-        game.wait(lambda: all(cmd(r, "earth.spectator status")["active"] for r in "ab"),
-                  "planet cameras ready", 90)
+        for role in "ab":
+            assert not cmd(role, "earth.spectator status")["active"]
+        cmd("b", "earth.spectator earth 62.4 94.7 48")
         cmd("a", "earth.spectator earth 62.3999392398238 94.700360756163 3")
         game.wait(lambda: all(cmd(r, "earth.spectator planet")["full_ms"] >= 0 for r in "ab"),
                   "both forest replicas", 200)

@@ -27,6 +27,9 @@ def run(game):
         game.start(role)
         game.wait(lambda: call(role, "state.get", kind="automation")["automation"]["local_player"].get("connected"),
                   role + " joined", 150)
+        game.wait(lambda: (game.folder / role / "range-ready").exists(), role + " at range", 90)
+        assert not command(role, "earth.spectator status")["details"]["active"]
+        assert command(role, "earth.spectator earth 62.4 94.7 48")["success"]
         game.wait(lambda: complete(role), role + " taiga", 240)
         time.sleep(1)
         call(role, "screenshot.capture", filename="taiga.png")

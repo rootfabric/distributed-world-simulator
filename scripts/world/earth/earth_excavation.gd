@@ -180,6 +180,10 @@ func reset_terrain() -> bool:
 	return true
 
 
+func surface_ready() -> bool:
+	return _pending_revision < 0
+
+
 func near(p: Vector3) -> bool:
 	return (hill != null and hill.lunar) or field.near(p)
 
