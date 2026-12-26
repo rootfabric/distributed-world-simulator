@@ -158,6 +158,43 @@ func observe(id: String, player: bool, position_m: Vector3, velocity: Vector3, n
 			_page(next, wanted, priority + 4)
 	if player:
 		support.append(grove)
+	return _subscribe(id, player, plan, support, wanted, now)
+
+
+# Earth MVP flight mode uses its continuous GPU lattice. Request only visible
+# height and vegetation pages, without voxel tiles or interaction rights.
+func landscape(id: String, eye: Vector3, velocity: Vector3, now: int) -> void:
+	if id.is_empty() or (not views.has(id) and views.size() >= MAX_VIEWS):
+		return
+	if not eye.is_finite() or not velocity.is_finite() or absf(eye.length() - body.radius_m()) > 14000:
+		release(id)
+		return
+	var up := eye.normalized()
+	var altitude := eye.length() - floor_at(up).length()
+	if altitude > 550 + minf(1500, maxf(0, -velocity.dot(up)) * LEAD):
+		release(id)
+		return
+	var level := Worker.Plants.level(body)
+	var cell := Body.address(up, level)
+	var wanted := {}
+	var drift := velocity.slide(up).limit_length(150)
+	for y in range(-1, 2):
+		for z in range(-1, 2):
+			var neighbour := cell + Vector3i(0, y, z)
+			var n := Body.center(neighbour, level)
+			if n == Vector3.ZERO:
+				continue
+			var cost := 0 if y == 0 and z == 0 else 20 + absi(y) + absi(z)
+			if cost > 0:
+				cost -= roundi(5 * drift.dot((n - up).normalized()) / 150)
+			_page(n, wanted, cost)
+	_subscribe(id, false, {}, [], wanted, now)
+	# Initial shader compilation can stall the local viewer for several seconds.
+	views[id].expires = now + 10000
+
+
+func _subscribe(id: String, player: bool, plan: Dictionary, support: Array, wanted: Dictionary, now: int) -> Dictionary:
+	_withdrawn.erase(id)
 	var old: Dictionary = views.get(id, {})
 	var session: int = old.get("session", _serial + 1)
 	var sent: Dictionary = old.get("sent", {})

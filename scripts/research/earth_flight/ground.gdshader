@@ -48,6 +48,23 @@ const float LATTICE_COARSE = 2048.;
 const float GRID_HALF = 33792.;
 varying float lattice_vertex;
 
+// Opt-in Earth MVP flight preview. A zero scale leaves the standard world intact.
+uniform sampler2D planet_heights : filter_linear, repeat_disable;
+uniform vec4 planet_region = vec4(0.);
+
+float flight_height(vec3 dir, float original) {
+	if (planet_region.w <= 0.) return original;
+	int axis = int(abs(planet_region.x)) - 1;
+	vec3 v = axis == 0 ? dir.xyz : (axis == 1 ? dir.yzx : dir.zxy);
+	if (v.x * sign(planet_region.x) < 0.5) return original;
+	vec2 page = (v.yz / abs(v.x) + 1.) * (0.5 * planet_region.w) - planet_region.yz;
+	vec2 edge = abs(page - 1.5);
+	float blend = 1. - smoothstep(1.04, 1.48, max(edge.x,edge.y));
+	if (blend <= 0.) return original;
+	vec2 sample_data = textureLod(planet_heights,(page * 32. + .5) / 97.,0.).rg;
+	return mix(original, sample_data.r / max(sample_data.g, .001), blend * sample_data.g);
+}
+
 void vertex() {
 	cut_depth = 0.;
 	if (!dig_tile) {
@@ -106,7 +123,7 @@ void vertex() {
 		}
 		vec3 offset = frame*(arc*R);
 		planet = frame*up;
-		bed = elevation(offset,planet,spacing);
+		bed = flight_height(planet, elevation(offset,planet,spacing));
 		float h = max(0.,bed);
 		ground = arc*R+up*h-vec3(0.,base+eye,0.);
 		smooth_normal = up;
@@ -114,8 +131,12 @@ void vertex() {
 			float ds = max(.26,spacing*.84);
 			vec3 dx = frame[0]*ds;
 			vec3 dz = frame[2]*ds;
-			float a = elevation(offset+dx,normalize(planet+dx/R),spacing) - elevation(offset-dx,normalize(planet-dx/R),spacing);
-			float b = elevation(offset+dz,normalize(planet+dz/R),spacing) - elevation(offset-dz,normalize(planet-dz/R),spacing);
+			vec3 xp = normalize(planet+dx/R);
+			vec3 xm = normalize(planet-dx/R);
+			vec3 zp = normalize(planet+dz/R);
+			vec3 zm = normalize(planet-dz/R);
+			float a = flight_height(xp,elevation(offset+dx,xp,spacing)) - flight_height(xm,elevation(offset-dx,xm,spacing));
+			float b = flight_height(zp,elevation(offset+dz,zp,spacing)) - flight_height(zm,elevation(offset-dz,zm,spacing));
 			smooth_normal = normalize(up-vec3(a,0.,b)/(2.*ds));
 		}
 		sunlit = 1.;

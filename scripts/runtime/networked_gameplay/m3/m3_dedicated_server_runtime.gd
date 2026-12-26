@@ -781,6 +781,8 @@ func setup(config: Dictionary) -> Dictionary:
 		if OS.get_environment("DWS_EARTH_MVP") == "1":
 			_earth_houses = load("res://scripts/world/earth/earth_buildings.gd").new()
 			add_child(_earth_houses)
+			if OS.has_environment("DWS_PLANET_HOST"):
+				add_child(load("res://scripts/world/planetary/streaming/mvp_host.gd").new())
 			var link := preload("res://scripts/world/earth/earth_building_link.gd").new()
 			if not link.open():
 				stop()

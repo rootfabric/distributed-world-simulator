@@ -6,6 +6,8 @@ var scope := ""
 var serial := -1
 var session := -1
 var _growing := {}
+var flight_mode := false
+var heights := {}
 var pending := {}
 var active := {}
 var wanted := {}
@@ -40,6 +42,7 @@ func clear_view() -> void:
 	pending.clear()
 	wanted.clear()
 	_growing.clear()
+	heights.clear()
 	detail = false
 	serial = -1
 	session = -1
@@ -67,6 +70,7 @@ func _manifest(frame: Dictionary) -> void:
 		if not wanted.has(key):
 			var node: Node3D = active[key]
 			_growing.erase(node)
+			heights.erase(key)
 			if key.w == Worker.OVERVIEW and _retired.is_empty():
 				_retired.append(node)
 			else:
@@ -99,6 +103,8 @@ func receive(frame: Dictionary) -> Dictionary:
 	holder.position = data.origin
 	if key.w == Worker.GROVE:
 		_plants(holder, data)
+	elif flight_mode and key.w == Worker.OVERVIEW:
+		heights[key] = data
 	elif not data.indices.is_empty():
 		var surface := MeshInstance3D.new()
 		var material := StandardMaterial3D.new()
@@ -166,8 +172,11 @@ func _plants(holder: Node3D, data: Dictionary) -> void:
 		var packed: PackedFloat32Array = data.groups[kind]
 		batch.instance_count = floori(packed.size() / 12.0)
 		batch.buffer = packed
-		batch.visible_instance_count = 0
-		_growing[holder] = 0.0
+		if not flight_mode:
+			batch.visible_instance_count = 0
+			_growing[holder] = 0.0
 		var instance := MultiMeshInstance3D.new()
 		instance.multimesh = batch
+		if flight_mode:
+			instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		holder.add_child(instance)

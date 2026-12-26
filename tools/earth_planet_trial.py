@@ -1,0 +1,52 @@
+"""Exercise the optional planet flight stream through Earth MVP's LIVE2 adapter."""
+import json
+import time
+
+from live2.live2_automation_client import request
+
+
+def run(game):
+    def call(role, method, **params):
+        reply = request(game.ports[role], game.token, method, params, 45)
+        if not reply.get("ok"):
+            raise RuntimeError((role, method, reply.get("error_code")))
+        return reply["result"]
+
+    def command(role, line):
+        return call(role, "command.execute", line=line)["result"]
+
+    def report(role):
+        return command(role, "earth.spectator planet")["details"]
+
+    def complete(role):
+        return report(role)["full_ms"] >= 0
+
+    results = []
+    for role in "ab":
+        game.start(role)
+        game.wait(lambda: call(role, "state.get", kind="automation")["automation"]["local_player"].get("connected"),
+                  role + " joined", 150)
+        game.wait(lambda: complete(role), role + " taiga", 90)
+        time.sleep(1)
+        call(role, "screenshot.capture", filename="taiga.png")
+        row = report(role)
+        print(role, "taiga", row, flush=True)
+        assert row["instances"] > 0 and row["pages"] == 18, row
+        results.append([role, "taiga", row])
+    for site, coords in [("desert", "23.00774 10.00871 52"), ("ravine", "62.40688 94.71541 38"),
+                         ("return", "62.4 94.7 48")]:
+        command("a", "earth.spectator earth " + coords)
+        time.sleep(.4)
+        game.wait(lambda: complete("a"), site, 90)
+        time.sleep(.7)
+        call("a", "screenshot.capture", filename=site+".png")
+        row = report("a")
+        print("a", site, row, flush=True)
+        assert row["pages"] == row["wanted"] == 18 and row["full_ms"] > 0, row
+        results.append(["a", site, row])
+    (game.folder / "planet.json").write_text(json.dumps(results, indent=2))
+    for log in game.folder.glob("*/runtime.log"):
+        text = log.read_text(encoding="utf-8", errors="replace")
+        if "ERROR:" in text:
+            raise RuntimeError(str(log))
+    print("PLANET_SIMULATOR_PASS", flush=True)

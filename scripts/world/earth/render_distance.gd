@@ -50,7 +50,8 @@ func _added(node: Node) -> void:
 		_apply_new.call_deferred(node)
 
 
-func _apply_new(node: GeometryInstance3D) -> void:
+# A streamed mesh may already be freed when the deferred call runs.
+func _apply_new(node: Variant) -> void:
 	if not is_instance_valid(node) or not node.is_inside_tree():
 		return
 	var parent: Node = node
