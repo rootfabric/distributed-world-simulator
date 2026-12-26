@@ -237,8 +237,31 @@ func _offer(actor: String) -> void:
 	print("[regions] retire ", role, " ", actor, " epoch=", pose.epoch, " tick=", host._server_tick)
 
 
+# B owns teleport validation and the lunar physics space. Ask the current
+# writer to retire through the ordinary epoch-fenced transfer before applying
+# the queued command. No client coordinates are accepted over this channel.
+func recall_for_teleport(actor: String, job: Dictionary) -> bool:
+	var now := Time.get_ticks_msec()
+	if not job.has("recall_until"):
+		job.recall_until = now + 3000
+	if now >= job.recall_until or not _live(actor) or bindings[actor].session != job.session:
+		return false
+	if ready and not wire.failed and not departing.has(actor) and now >= job.get("retry_at",0):
+		job.retry_at = now + 250
+		wire.send({"op":"teleport_recall","actor":actor,"token":bindings[actor].token,
+			"epoch":generations.get(actor,0)})
+	return true
+
+
 func _dispatch(msg: Dictionary) -> void:
 	match msg.op:
+		"teleport_recall":
+			var actor: String = msg.actor
+			if role == "A" and owns(actor) and _match(actor,msg.token) and msg.epoch == generations.get(actor,0) \
+					and not graph.pinned(actor) and not notifications.has(actor) \
+					and (kart == null or not kart.driving(bindings[actor].session)) \
+					and host._service.get_product_seam_state(actor).get("transfer_state") == "ACTIVE":
+				_offer(actor)
 		"ready":
 			if role == "A":
 				ready = true
