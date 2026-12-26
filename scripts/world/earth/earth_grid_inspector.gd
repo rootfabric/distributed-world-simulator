@@ -1,12 +1,24 @@
 extends CanvasLayer
 
-var registry := preload("earth_grid_registry.gd").new()
+const Registry = preload("earth_grid_registry.gd")
+var registry := Registry.new()
 var text := Label.new()
 var outline := MeshInstance3D.new()
 var lines := ImmediateMesh.new()
 var ink := StandardMaterial3D.new()
+var detail_ink := StandardMaterial3D.new()
 var next_sample := 0
 var selected_id := ""
+var selected_part := ""
+var selected_slot := ""
+var selected_revision := 0
+var selected_local := Vector3.ZERO
+var selected_hit_local := Vector3.ZERO
+var _row := {}
+var _index := 0
+var _pinned := false
+var _note := ""
+var _until := 0
 
 
 func start(world: Node3D) -> void:
@@ -17,13 +29,16 @@ func start(world: Node3D) -> void:
 	outline.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	ink.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	ink.albedo_color = Color("73f4ce")
+	detail_ink.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	detail_ink.albedo_color = Color("ffcb58")
+	detail_ink.no_depth_test = true
 	var panel := PanelContainer.new()
 	add_child(panel)
 	panel.position = Vector2(16,228)
 	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var style := StyleBoxFlat.new()
 	style.bg_color = Color("0c202cf2")
-	style.set_content_margin_all(16)
+	style.set_content_margin_all(14)
 	style.set_corner_radius_all(8)
 	panel.add_theme_stylebox_override("panel",style)
 	text.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -35,37 +50,129 @@ func start(world: Node3D) -> void:
 
 func close() -> void:
 	hide()
-	selected_id = ""
-	outline.hide()
+	_note = ""
+	display({})
 	next_sample = 0
 
 
-func display(row: Dictionary) -> void:
-	selected_id = row.get("id","")
-	lines.clear_surfaces()
-	outline.visible = not row.is_empty()
-	if row.is_empty():
-		text.text = "Осмотр грида     Alt+G  •  закрыть\nНаведите прицел на конструкцию до 8 м"
-		return
-	var rows := PackedStringArray([row.title+"     •     Alt+G  закрыть",row.id,""])
-	var count := 0
-	for kind in row.parts:
-		count += row.parts[kind]
-		rows.append("%s   × %d" % [kind,row.parts[kind]])
-	if row.parts.size() > 1:
-		rows.append("Всего элементов     %d" % count)
-	rows.append("Масса     %.1f кг" % row.kg if row.kg >= 0 else "Масса     нет данных")
-	if row.status:
-		rows.append(row.status)
-	text.text = "\n".join(rows)
-	lines.surface_begin(Mesh.PRIMITIVE_LINES,ink)
-	var box: AABB = row.bounds.grow(0.015)
+func show_note(message: String) -> void:
+	_note = message
+	_until = Time.get_ticks_msec()+3000
+	next_sample = 0
+
+
+func input(event: InputEvent) -> bool:
+	if not visible or _row.is_empty():
+		return false
+	var step := 0
+	if event is InputEventMouseButton and event.alt_pressed and event.pressed:
+		match event.button_index:
+			MOUSE_BUTTON_WHEEL_DOWN: step = 1
+			MOUSE_BUTTON_WHEEL_UP: step = -1
+			_: return false
+	elif event is InputEventKey and event.alt_pressed and event.pressed:
+		match event.physical_keycode if event.physical_keycode else event.keycode:
+			KEY_RIGHT: step = 1
+			KEY_LEFT: step = -1
+			KEY_0: step = 0
+			_: return false
+	else:
+		return false
+	_pinned = step != 0
+	if _pinned:
+		_index = posmod(_index+step,Registry.member_count(_row))
+		selected_part = Registry.member(_row,_index).id
+	display(_row)
+	return true
+
+
+func _draw_bounds(bounds: AABB, material: Material) -> void:
+	lines.surface_begin(Mesh.PRIMITIVE_LINES,material)
+	var box := bounds.grow(0.015)
 	for corner in 8:
 		for bit in [1,2,4]:
 			if not (corner & bit):
 				lines.surface_add_vertex(box.get_endpoint(corner))
 				lines.surface_add_vertex(box.get_endpoint(corner | bit))
 	lines.surface_end()
+
+
+func _selection(row: Dictionary) -> int:
+	if selected_id != row.id:
+		_pinned = false
+	if _pinned:
+		# Keep a chosen wheel or installed device selected across snapshots,
+		# even if another member disappeared ahead of it in the list.
+		if row.members.is_empty():
+			if _index < row.boxes.size():
+				return _index
+		else:
+			for i in row.members.size():
+				if row.members[i].id == selected_part:
+					return i
+		_pinned = false
+	return row.get("aim",0)
+
+
+func display(row: Dictionary) -> void:
+	_row = row
+	lines.clear_surfaces()
+	outline.visible = not row.is_empty()
+	var rows := PackedStringArray()
+	if _note and Time.get_ticks_msec() < _until:
+		rows.append(_note)
+	if row.is_empty():
+		selected_id = ""
+		selected_part = ""
+		selected_slot = ""
+		selected_revision = 0
+		selected_local = Vector3.ZERO
+		selected_hit_local = Vector3.ZERO
+		_pinned = false
+		rows.append("Осмотр грида     Alt+G  •  закрыть")
+		rows.append("Наведите прицел на конструкцию до 8 м")
+		text.text = "\n".join(rows)
+		return
+	_index = _selection(row)
+	var part := Registry.member(row,_index)
+	selected_id = row.id
+	selected_revision = row.revision
+	selected_part = part.id
+	selected_slot = part.slot
+	selected_local = part.bounds.get_center()
+	selected_hit_local = row.get("hit",selected_local)
+	outline.transform = row.pose
+	_draw_bounds(row.bounds,ink)
+	_draw_bounds(part.bounds,detail_ink)
+	rows.append(row.title+"     •     Alt+G  закрыть")
+	rows.append(row.id+"   •   рев. %d" % selected_revision if selected_revision else row.id)
+	rows.append("Владелец   "+(row.owner if row.owner else "не назначен"))
+	var summary := PackedStringArray()
+	for kind in row.parts:
+		summary.append("%s × %d" % [kind,row.parts[kind]])
+	for i in range(0,mini(12,summary.size()),2):
+		rows.append("     ".join(summary.slice(i,i+2)))
+	if summary.size() > 12:
+		rows.append("Других типов   %d" % (summary.size()-12))
+	var count := Registry.member_count(row)
+	rows.append("Всего   %d     •     " % count + ("%.1f кг" % row.kg if row.kg >= 0 else "масса неизвестна"))
+	if row.status:
+		rows.append(row.status)
+	rows.append("────   %d / %d   %s   ────" % [_index+1,count,part.label])
+	rows.append(part.id+"   •   %.1f кг" % part.kg if part.kg >= 0 else part.id)
+	var size: Vector3 = part.bounds.size
+	rows.append("%.2f × %.2f × %.2f м" % [size.x,size.y,size.z])
+	if part.status:
+		rows.append(part.status)
+	if part.owner and part.owner != row.owner:
+		rows.append("Владелец детали   "+part.owner)
+	if count > 1:
+		rows.append("Alt+колесо / ← →   выбор     Alt+0   прицел")
+	if selected_id.begins_with("earth/buggy/"):
+		rows.append("Alt+1   сундук     Alt+2   блок")
+		if selected_slot:
+			rows.append("Alt+3   снять" + ("     Alt+E   открыть" if selected_slot == "chest" else ""))
+	text.text = "\n".join(rows)
 
 
 func sample(app, camera: Camera3D) -> void:

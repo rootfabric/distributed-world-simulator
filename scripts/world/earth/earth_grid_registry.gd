@@ -5,51 +5,109 @@ const Assembly = preload("res://scripts/construction/workshop/assembly.gd")
 const Rig = preload("res://scripts/research/vehicles/earth_kart.gd")
 const NAMES := {"core":"Рама","battery":"Аккумулятор","seat":"Сиденье","column":"Руль",
 	"back":"Спинка","nose":"Капот","wheel":"Колёса","motor":"Двигатели","bumper":"Бамперы",
-	"cube":"Блок","lamp":"Лампа","table":"Верстак","board":"Стенд","section":"Секция"}
+	"block":"Блок","chest":"Сундук","table":"Стол","sign":"Знак","post":"Стойка","tape":"Лента"}
+const SLOTS := {"chest":"Багажник","left":"Слева","right":"Справа","front":"Капот"}
 var records := {}
 var fallback := Assembly.new()
 
 
-func _add(id: String, title: String, boxes: Array, parts: Dictionary, status := "", kg := -1.0) -> void:
+func _grid(id: String, title: String, owner := "", revision := 0, pose := Transform3D.IDENTITY) -> Dictionary:
+	return {"id":id,"title":title,"owner":owner,"revision":revision,"pose":pose,
+		"boxes":[],"members":[],"box_members":[],"parts":{},"status":"","kg":-1.0}
+
+
+func _part(row: Dictionary, id: String, label: String, boxes: Array, kg := -1.0,
+		status := "", slot := "", owner := "") -> void:
 	if boxes.is_empty():
 		return
 	var bounds: AABB = boxes[0]
 	for box: AABB in boxes:
 		bounds = bounds.merge(box)
-	records[id] = {"id":id,"title":title,"bounds":bounds,"boxes":boxes,"parts":parts,"status":status,"kg":kg}
+		row.box_members.append(row.members.size())
+		row.boxes.append(box)
+	row.members.append({"id":id,"label":label,"bounds":bounds,"slot":slot,"kg":kg,
+		"status":status,"owner":owner})
+	row.parts[label] = row.parts.get(label,0)+1
+
+
+func _publish(row: Dictionary) -> void:
+	if row.boxes.is_empty():
+		return
+	var bounds: AABB = row.boxes[0]
+	for box: AABB in row.boxes:
+		bounds = bounds.merge(box)
+	row.bounds = bounds
+	records[row.id] = row
+
+
+# The building surface list may contain thousands of faces. Resolve just the
+# selected one instead of allocating a second copy of the complete building.
+static func member(row: Dictionary, index: int) -> Dictionary:
+	if not row.members.is_empty():
+		return row.members[index]
+	return {"id":str(index+1),"label":"Поверхность","bounds":row.boxes[index],
+		"slot":"","kg":-1.0,"status":"","owner":""}
+
+
+static func member_count(row: Dictionary) -> int:
+	return row.members.size() if not row.members.is_empty() else row.boxes.size()
+
+
+func _device(model, index: int, motion: Dictionary) -> String:
+	if index == model.battery:
+		if model.pack_failed:
+			return "Неисправен"
+		return "Заряд %.0f %%" % (100.0*motion.q/model.PACK_J)
+	if model.motors.has(index):
+		if model.failed_motors.has(index):
+			return "Неисправен"
+		return "Номинал %.1f кВт" % (model.parts[index].load/1000.0)
+	if model.wheels.has(index):
+		return "Шина цела" if model.layers.records[index].pressure > 0 else "Прокол"
+	return ""
 
 
 func vehicle(rig, pose: Transform3D, motion: Dictionary) -> void:
-	var boxes := []
-	var parts := {}
-	var kg := 0.0
+	# Keep both picking and outlining in chassis space. A world-space AABB
+	# would select empty space beside a diagonal vehicle.
+	var row := _grid(rig.vehicle,"Багги",rig.grid_owner,rig.grid_revision,pose)
 	var model = rig.model
+	row.kg = 0.0
 	for i in model.parts.size():
 		if model.owner[i] != 0:
 			continue
 		var p: Dictionary = model.parts[i]
 		var kind: String = p.key.get_slice("_",0)
 		var label: String = NAMES.get(kind,NAMES.get(p.style,kind))
-		parts[label] = parts.get(label,0)+1
-		kg += p.kg
-		boxes.append(pose*AABB(p.center-p.size*0.5,p.size))
-	var state := "Привод доступен" if rig.usable() else "Движение недоступно"
+		_part(row,p.key,label,[AABB(p.center-p.size*0.5,p.size)],p.kg,_device(model,i,motion))
+		row.kg += p.kg
+	for slot in rig.mounts:
+		var mount: Dictionary = rig.mounts[slot]
+		var shape := AABB(mount.at-mount.size*0.5,mount.size)
+		_part(row,mount.id,NAMES.get(mount.kind,mount.kind),[shape],mount.kg,
+			SLOTS.get(slot,slot),slot,mount.owner)
+		row.kg += mount.kg
+		if mount.kind == "chest":
+			records.erase(mount.id)
+	row.status = "Привод доступен" if rig.usable() else "Движение недоступно"
 	if model.owner[model.battery] == 0:
 		if motion.q <= 0.01:
-			state = "Батарея разряжена"
-		state += "   •   Заряд %.0f %%" % (100.0*motion.q/model.PACK_J)
-	_add(rig.vehicle,"Багги",boxes,parts,state,kg)
+			row.status = "Батарея разряжена"
+		row.status += "   •   Заряд %.0f %%" % (100.0*motion.q/model.PACK_J)
+	_publish(row)
 
 
 func station(source, containers: Array) -> void:
-	var boxes := []
-	var count := 0
-	for fixture in source.fixtures.values():
-		if fixture.node.visible:
-			count += 1
-			for box in fixture.boxes:
-				boxes.append(Station.Movement.solid_box(box))
-	_add("earth/station","Станция",boxes,{"Элементы":count})
+	var row := _grid("earth/station","Станция")
+	for key in source.fixtures:
+		var fixture: Dictionary = source.fixtures[key]
+		if not fixture.node.visible:
+			continue
+		var boxes := []
+		for box in fixture.boxes:
+			boxes.append(Station.Movement.solid_box(box))
+		_part(row,key,NAMES.get(key.get_slice("/",0),key),boxes)
+	_publish(row)
 	for box in containers:
 		if not box.container_id.begins_with(Station.PREFIX):
 			continue
@@ -57,37 +115,50 @@ func station(source, containers: Array) -> void:
 		if index < 0 or index >= Station.CHESTS.size():
 			continue
 		var shape := AABB(Station.chest_position(index)-Station.SIZE*0.5,Station.SIZE)
-		_add(box.owner_item_id,"Сундук",[shape],{"Контейнер":1},"Вместимость %d ячеек" % Station.CAPACITY)
+		var chest := _grid(box.owner_item_id,"Сундук",box.get("owner",""))
+		chest.status = "Вместимость %d ячеек" % Station.CAPACITY
+		_part(chest,box.owner_item_id,"Контейнер",[shape])
+		_publish(chest)
 
 
 func construction(model, id: int) -> void:
 	if id < 0:
 		var site: Dictionary = model.surfaces.sites[id]
-		var faces: Array = site.boxes + site.tilted
-		_add("earth/site/%d" % -id,site.title,faces,{"Поверхности":faces.size()})
+		var building := _grid("earth/site/%d" % -id,site.title)
+		building.boxes = site.boxes + site.tilted
+		building.parts["Поверхности"] = building.boxes.size()
+		_publish(building)
 	elif id > 0:
-		var ids: Array = model.connected_ids(id)
-		var boxes := []
-		var parts := {}
-		for member in ids:
-			boxes.append_array(model.shapes[member])
-			var kind: String = model.get_part(member).k
-			var label: String = NAMES.get(kind,kind)
-			parts[label] = parts.get(label,0)+1
-		if ids:
-			_add("earth/workshop/%d" % ids.min(),"Мастерская",boxes,parts,"Ревизия %d" % model.revision)
+		var info: Dictionary = model.grid_info(id)
+		if info.is_empty():
+			return
+		var row := _grid(info.id,"Мастерская",info.owner,info.revision)
+		for uid in info.members:
+			var part: Dictionary = model.get_part(uid)
+			var label: String = Assembly.Parts.LABELS.get(part.k,"Секция" if part.k=="section" else part.k)
+			_part(row,str(uid),label,model.shapes[uid],-1.0,"Повреждения" if part.get("damage",{}) else "")
+		_publish(row)
 
 
 func nearest(eye: Vector3, end: Vector3, feet: Vector3) -> Dictionary:
 	var result := {}
 	for row in records.values():
-		if row.bounds.intersects_segment(eye,end) == null:
+		var inv: Transform3D = row.pose.affine_inverse()
+		var origin := inv*eye
+		var limit := inv*end
+		if row.bounds.intersects_segment(origin,limit) == null:
 			continue
-		for box: AABB in row.boxes:
-			var hit = box.intersects_segment(eye,end)
-			if hit != null and eye.distance_squared_to(hit) < eye.distance_squared_to(end):
-				end = hit
-				result = row if feet.distance_to(hit) <= Assembly.REACH else {}
+		for i in row.boxes.size():
+			var hit = row.boxes[i].intersects_segment(origin,limit)
+			if hit == null or origin.distance_squared_to(hit) >= origin.distance_squared_to(limit):
+				continue
+			limit = hit
+			end = row.pose*hit
+			result = {}
+			if feet.distance_to(end) <= Assembly.REACH:
+				result = row.duplicate()
+				result.aim = i if row.box_members.is_empty() else row.box_members[i]
+				result.hit = hit
 	return result
 
 
