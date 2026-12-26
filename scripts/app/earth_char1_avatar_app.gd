@@ -593,7 +593,7 @@ func _project_body(delta: float) -> void:
 	_flight_frame.position = range_origin - _flight.position if remote_lunar else Vector3.ZERO
 	for peer in _m3_remote_presenters.values():
 		if is_instance_valid(peer):
-			peer.visible = not remote_flight and MoonSite.contains(peer._presented_planar_position.x) == lunar
+			peer.visible = not remote_lunar and MoonSite.contains(peer._presented_planar_position.x) == lunar
 	if _mvp_spectator_enabled:
 		char1_avatar_presentation.visible = not remote_flight and _on_moon() == lunar
 	var camera := get_viewport().get_camera_3d()
