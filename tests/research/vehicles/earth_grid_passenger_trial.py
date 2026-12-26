@@ -192,6 +192,8 @@ def run(game):
         for r in "ab":
             tap("1", r)
             assert bars[r][0] == f"item/player/{r}/shovel"
+        # The camera still targets the passenger seat just mounted.
+        aim(x, 0.8, z + 0.6)
         tap("E")
         game.wait(lambda: all(car(r)["driver"] == "a" for r in "ab"), "driver")
 
