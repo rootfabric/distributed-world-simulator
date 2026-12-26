@@ -7,6 +7,7 @@ extends SceneTree
 
 const App := preload("res://scripts/app/earth_mvp_app.gd")
 const Chart := preload("res://scripts/world/earth/earth_voxel_map.gd")
+const InputBatch = preload("res://scripts/runtime/networked_gameplay/contracts/player_input_batch.gd")
 var failed := false
 
 func _initialize() -> void:
@@ -63,7 +64,49 @@ func _test() -> void:
 	# Zero key vector stays zero.
 	var zero_k: Vector2 = App.map_key_vector_to_planar(1.2e6, 3.4e6, Vector2.ZERO, 0.7)
 	check(zero_k.length_squared() < 1e-12, "zero key stays zero")
+	_test_wire_checksums()
 	print("MOVEMENT_CHART checked=", checked, " worst_angle_deg=", worst_deg, " min_dot=", min_dot)
 	check(worst_deg < 0.5, "key direction follows camera heading within 0.5 deg everywhere")
 	print("EARTH_MOVEMENT_CHART_TEST ", "FAIL" if failed else "PASS")
 	quit(1 if failed else 0)
+
+
+# Regression: mapped key vectors and keyboard look_yaw must survive JSON wire
+# round-trips with valid PlayerInputBatch checksums (prevents server rejecting
+# movement batches with PLAYER_INPUT_BATCH_CHECKSUM_MISMATCH).
+func _test_wire_checksums() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 77
+	var seq := 1
+	var batches_ok := 0
+	var batches_bad := 0
+	for px in [0.0, 2500000.0, 6990000.0, -8000000.0, 4300000.0]:
+		for pz in [0.0, -4500000.0, 3500000.0]:
+			for kv: Vector2 in [Vector2(0, 1), Vector2(1, 0), Vector2(-1, 0), Vector2(0, -1), Vector2(0.6, 0.8), Vector2(0.33, -0.71)]:
+				for ky in range(8):
+					var raw_yaw := float(ky) * 0.785398163397 + rng.randf_range(-0.3, 0.3) * 0.999999999
+					var v: Vector2 = App.map_key_vector_to_planar(px, pz, kv, raw_yaw)
+					var intent := App.prepare_keyboard_wire_intent({
+						"move_x": v.x, "move_z": v.y, "look_yaw": raw_yaw, "look_pitch": 0.0,
+						"jump_pressed": false, "sprint": false,
+						"delta_seconds": 0.0111 + rng.randf() * 0.02,
+					})
+					var inputs := []
+					for j in range(3):
+						inputs.append({
+							"intent": intent,
+							"input_sequence": seq, "client_tick": seq, "client_sent_at_ms": 1000 + seq,
+							"operation_id": "operation/m7/a/input/1/%d" % seq,
+						})
+						seq += 1
+					var b := InputBatch.create("input-batch/test-%d" % seq, "a", 1, inputs)
+					# Exact transport serialization used by eg3_backend_multiplexer.gd: JSON.stringify(payload)
+					var wire_text: String = JSON.stringify(b)
+					var parsed = JSON.parse_string(wire_text)
+					var res: Dictionary = InputBatch.validate(parsed)
+					if bool(res.get("success", false)):
+						batches_ok += 1
+					else:
+						batches_bad += 1
+	print("MOVEMENT_WIRE_CHECKSUM batches_ok=", batches_ok, " bad=", batches_bad)
+	check(batches_bad == 0 and batches_ok >= 600, "all keyboard input batches pass server checksum after real transport JSON round-trip")

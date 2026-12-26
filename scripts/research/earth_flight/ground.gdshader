@@ -272,7 +272,11 @@ void fragment() {
 	vec3 normal = normalize(smooth_normal);
 	// Use field normals for the snow line. Triangle derivatives would
 	// imprint the camera-centred tessellation on exposed ridges.
-	vec2 p = phase+ground.xz;
+	// Texture phase is anchored to the fixed body-fixed chart axes, never
+	// ground.xz (camera-local frame) + phase (spawn axes), which mixed frames
+	// and made rock and snow textures swim and repaint as the camera moved.
+	vec2 p_chart = vec2(dot(n - lattice_cb, lattice_eb), -dot(n - lattice_cb, lattice_nb)) * R;
+	vec2 p = mod(p_chart, 8192.);
 	float close = 1.-smoothstep(12000.,125000.,d);
 	float cloud = textureLod(weather,coords(normalize(n+frame*sunward*.001)),mip).r;
 	vec3 color = satellite;
