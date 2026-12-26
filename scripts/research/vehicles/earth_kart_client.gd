@@ -89,6 +89,7 @@ func start(world,client) -> void:
 	camera.current = false
 	camera.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	process_priority = 50
+	set_notify_transform(true)
 	RenderingServer.frame_pre_draw.connect(_measure_seat)
 	var ui := CanvasLayer.new()
 	ui.layer = 95
@@ -167,6 +168,10 @@ func key(event: InputEvent) -> bool:
 
 
 func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSFORM_CHANGED and is_inside_tree():
+		# The planet can rebase the range after _process, while the two
+		# avatar hosts are top-level. Follow that same transform change.
+		_anchor_occupants()
 	if what==NOTIFICATION_APPLICATION_FOCUS_OUT:
 		held.clear()
 
@@ -407,6 +412,15 @@ func _sample(now: int) -> void:
 		Rig.Road.move(shown,Rig.velocity(shown)*clampi(t-a.time,0,80)*.001)
 
 
+func _anchor_occupants() -> void:
+	if is_instance_valid(rider):
+		var seat := Rig.pose(shown).translated_local(Rig.SEAT-Vector3.UP*.91)
+		rider.global_transform = global_transform * seat.rotated_local(Vector3.UP,PI/2)
+	if is_instance_valid(companion) and is_instance_valid(rig.mounted_view):
+		var anchor := rig.passenger_seat().translated_local(Vector3.DOWN*.91)
+		companion.global_transform = rig.mounted_view.global_transform * anchor.rotated_local(Vector3.UP,PI/2)
+
+
 func _process(_dt: float) -> void:
 	if not serial or not app._m3_attached:
 		return
@@ -438,8 +452,6 @@ func _process(_dt: float) -> void:
 					saved = rider.transform
 					# The standing presenter continues to receive independent locomotion snapshots.
 					rider.top_level = true
-				var seat := at.translated_local(Rig.SEAT-Vector3.UP*.91)
-				rider.global_transform = global_transform*seat.rotated_local(Vector3.UP,PI/2)
 				rider.vehicle_pose = {"kart":true,"grips":rig.grips}
 	var cushion: Transform3D = rig.passenger_seat() if passenger != "" else Transform3D.IDENTITY
 	if passenger != "" and rig.has_passenger_seat():
@@ -452,9 +464,8 @@ func _process(_dt: float) -> void:
 					companion = body
 					companion_saved = body.transform
 					body.top_level = true
-				var anchor := cushion.translated_local(Vector3.DOWN*.91)
-				companion.global_transform = global_transform*at*anchor.rotated_local(Vector3.UP,PI/2)
 				companion.vehicle_pose = {"kart":true,"grips":[null,null]}
+	_anchor_occupants()
 	if mine:
 		var eye := Vector3(-.07,1.46,0) if cabin else Vector3(-5.2,2.65,0)
 		if riding and rig.has_passenger_seat():
