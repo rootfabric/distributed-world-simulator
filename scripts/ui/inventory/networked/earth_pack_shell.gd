@@ -81,6 +81,7 @@ func setup(runtime, actor: String) -> Dictionary:
 	board.crate_requested.connect(toggle_crate)
 	board.move_requested.connect(move_item)
 	board.quick_requested.connect(_queue_quick)
+	board.portion_requested.connect(place_portion)
 	board.drop_requested.connect(drop_item)
 	board.split_requested.connect(split_item)
 	board.organize_requested.connect(organize)
@@ -101,7 +102,7 @@ func _queue_quick(cell: Dictionary) -> void:
 		board.notify_user("Очередь переноса заполнена",true)
 		return
 	for request in _quick_queue:
-		if request.id == cell.item_id:
+		if request.id == cell.item_id and not request.has("amount"):
 			return
 	_quick_queue.append({"id":cell.item_id, "area":cell.area, "slot":cell.source_slot_index, "chest":board.chest_id})
 	_flush_quick()
@@ -114,7 +115,13 @@ func _flush_quick() -> void:
 	var request: Dictionary = _quick_queue.pop_front()
 	var current := board.slot(request.area,request.slot)
 	if request.chest == board.chest_id and current.get("item_id") == request.id:
-		board.quick_move(current)
+		if request.has("amount"):
+			var target := board.slot(request.target,request.index)
+			if not target.is_empty() and (target.item_id == request.expected or (
+					request.expected == "" and target.definition_id == current.definition_id)):
+				place_portion(current,target,request.amount)
+		else:
+			board.quick_move(current)
 
 
 func _process(_delta: float) -> void:
@@ -254,6 +261,29 @@ func stack_items(source: Dictionary, target: Dictionary) -> Dictionary:
 	return _submit("item.stack", {"source_item_id":source.item_id,"target_item_id":target.item_id})
 
 
+func place_portion(source: Dictionary, target: Dictionary, amount: int) -> Dictionary:
+	if not Harvest.is_batch(source.definition_id) or amount <= 0 or amount > source.quantity or target.item_id == source.item_id:
+		return {"success":false,"error_code":"INVALID_SPLIT_QUANTITY"}
+	if not target.item_id.is_empty() and target.definition_id != source.definition_id:
+		board.notify_user("Выберите пустую ячейку или такой же материал",true)
+		return {"success":false,"error_code":"STACK_DEFINITION_MISMATCH"}
+	if not _pending.is_empty():
+		if _quick_queue.size() >= 24:
+			board.notify_user("Очередь переноса заполнена",true)
+			return {"success":false,"error_code":"INVENTORY_PENDING"}
+		_quick_queue.append({"id":source.item_id,"area":source.area,"slot":source.source_slot_index,
+			"chest":board.chest_id,"target":target.area,"index":target.source_slot_index,
+			"expected":target.item_id,"amount":amount})
+		return {"success":true,"queued":true}
+	if amount == source.quantity:
+		return move_item(source,target)
+	var data := {"source":source.area,"from_index":source.source_slot_index,"item_id":source.item_id,
+		"target":target.area,"to_index":target.source_slot_index,"expected":target.item_id,"portion":amount}
+	if "external" in [source.area,target.area]:
+		data["container_id"] = board.chest_id
+	return _submit("inventory.move_slot", data)
+
+
 func move_item(source: Dictionary, target: Dictionary) -> Dictionary:
 	if ("external" not in [source.area, target.area] and Harvest.is_batch(source.definition_id)
 			and target.definition_id == source.definition_id):
@@ -312,7 +342,7 @@ func command(args: Array[String]) -> Dictionary:
 		return {"success": true, "details": data, "output": JSON.stringify(data)}
 	if _open and args.size() == 2 and args[0] in ["sort","merge"]:
 		return organize(args[1],args[0])
-	if _open and args.size() in [3, 4, 5] and args[2].is_valid_int():
+	if _open and args.size() in [3, 4, 5, 6] and args[2].is_valid_int():
 		var source := board.slot(args[1], args[2].to_int() - 1)
 		if not source.is_empty() and not source.item_id.is_empty():
 			if args[0] == "crate" and args.size() == 3:
@@ -324,6 +354,10 @@ func command(args: Array[String]) -> Dictionary:
 					return split_item(source, int(args[3]))
 				if args[0] == "drop":
 					return drop_item(source, int(args[3]))
+			if args[0] == "portion" and args.size() == 6 and args[4].is_valid_int() and args[5].is_valid_int():
+				var destination := board.slot(args[3], args[4].to_int() - 1)
+				if not destination.is_empty():
+					return place_portion(source,destination,int(args[5]))
 			if args[0] in ["move", "stack"] and args.size() == 5 and args[4].is_valid_int():
 				var target := board.slot(args[3], args[4].to_int() - 1)
 				if not target.is_empty():

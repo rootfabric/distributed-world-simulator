@@ -6,12 +6,14 @@ signal drop_requested(source: Dictionary)
 signal partial_drop_requested(source: Dictionary, quantity: int)
 signal split_requested(source: Dictionary, quantity: int)
 signal select_requested(index: int)
+signal portion_requested(source: Dictionary, target: Dictionary, quantity: int)
 signal quick_requested(source: Dictionary)
 signal organize_requested(area: String, mode: String)
 signal close_requested
 
 const Harvest = preload("res://scripts/world/earth/earth_harvest.gd")
 const PAGE_SIZE := 32
+const Station = preload("res://scripts/world/earth/earth_station.gd")
 const BOX_PAGE := 12
 const BOX_PANEL := Rect2(1046,184,338,392)
 const PREV := Rect2(1058,537,44,34)
@@ -56,6 +58,7 @@ var cursor := {}
 var _open := false
 var _pointer := Vector2(-1,-1)
 var _down := Vector2.ZERO
+var _right_drag := false
 var _pressed := false
 var _dragging := false
 var _message := ""
@@ -142,6 +145,7 @@ func _process(_delta: float) -> void:
 func _cancel() -> void:
 	_split = {}
 	_sliding = false
+	_right_drag = false
 	cursor = {}
 	_pressed = false
 	_dragging = false
@@ -249,10 +253,14 @@ func _toolbar() -> bool:
 			return true
 		if SORT_BOX.has_point(_pointer) or MERGE_BOX.has_point(_pointer):
 			_cancel()
+			if SORT_BOX.has_point(_pointer):
+				box_page = 0
 			organize_requested.emit("external","sort" if SORT_BOX.has_point(_pointer) else "merge")
 			return true
 	if SORT_BAG.has_point(_pointer) or MERGE_BAG.has_point(_pointer):
 		_cancel()
+		if SORT_BAG.has_point(_pointer):
+			page = 0
 		organize_requested.emit("player","sort" if SORT_BAG.has_point(_pointer) else "merge")
 		return true
 	return false
@@ -282,9 +290,20 @@ func _gui_input(event: InputEvent) -> void:
 			page = clampi(page + step,0,_last_page())
 		return
 	var cell := _at(_pointer)
+	if event.button_index == MOUSE_BUTTON_RIGHT and not event.pressed and _right_drag:
+		var source := cursor
+		_cancel()
+		if cell.get("item_id") == source.item_id:
+			_quick(source)
+		elif not cell.is_empty():
+			portion_requested.emit(source,cell,int(source.quantity) >> 1)
+		return
 	if event.button_index == MOUSE_BUTTON_RIGHT and event.pressed:
 		if not cursor.is_empty():
-			_cancel()
+			if Harvest.is_batch(cursor.definition_id) and not cell.is_empty() and cell.item_id != cursor.item_id:
+				portion_requested.emit(cursor,cell,1)
+			else:
+				_cancel()
 		elif not cell.get("item_id", "").is_empty():
 			if event.ctrl_pressed and _can_split(cell):
 				_split = cell
@@ -295,6 +314,9 @@ func _gui_input(event: InputEvent) -> void:
 					split_requested.emit(cell, int(cell.quantity) >> 1)
 				else:
 					notify_user("Нужно хотя бы две единицы материала", true)
+			elif _can_split(cell):
+				cursor = cell
+				_right_drag = true
 			else:
 				_quick(cell)
 	if event.button_index != MOUSE_BUTTON_LEFT:
@@ -497,7 +519,7 @@ func _draw() -> void:
 		if not external.is_empty():
 			var portable := chest_id.begins_with("container/cargo/")
 			var title := "Ящик" if portable else "Сундук " + chest_id.get_file()
-			if external.size() == 48:
+			if Station.industrial(chest_id):
 				title = "Пром. ящик"
 			_text(title,Vector2(1064,219),23,MINT,200)
 			_button(SORT_BOX,"Сортировать")
@@ -549,9 +571,11 @@ func _draw() -> void:
 		if info.get("definition_id") == "item/grip/crate" and info.area != "external" and cursor.is_empty():
 			hint = "Двойной щелчок   Открыть или закрыть ящик      ·      G   Выложить      ·      Tab   Закрыть рюкзак"
 		elif _can_split(info) and cursor.is_empty():
-			hint = "Shift + ПКМ   Пополам      ·      Ctrl + ПКМ   Точное количество      ·      Shift + ЛКМ   Перенести"
-		elif not cursor.is_empty() and Harvest.is_batch(cursor.definition_id) and cursor.area != "external":
-			hint = "На такой же материал — объединить      ·      За рамку — бросить      ·      Esc — отменить"
+			hint = "Тянуть ПКМ   Половина      ·      Ctrl + ПКМ   Количество      ·      Shift + ЛКМ   Перенести"
+		elif _right_drag:
+			hint = "Отпустите над ячейкой, чтобы перенести половину"
+		elif not cursor.is_empty() and Harvest.is_batch(cursor.definition_id):
+			hint = "ЛКМ   Вся партия      ·      ПКМ   По одной единице      ·      Esc   Отмена"
 		elif not cursor.is_empty():
 			hint = "За рамку — бросить      ·      Цифра — быстрый доступ      ·      Esc — отменить"
 		_text(hint if _message.is_empty() else _message,Vector2(182,813),20,AMBER if _error else SUB,1236,HORIZONTAL_ALIGNMENT_CENTER)

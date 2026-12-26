@@ -46,6 +46,7 @@ func _run() -> void:
 	board.move_requested.connect(pack.move_item)
 	board.organize_requested.connect(pack.organize)
 	board.quick_requested.connect(pack._queue_quick)
+	board.portion_requested.connect(pack.place_portion)
 	_check(Harvest.apply_receipt(graph,"a",{"source":"test","op":"stock","delta":{OAK:40000,IRON:20}}),"grant")
 	_dispatch("container.open",{"container_id":INDUSTRIAL})
 	pack.set_inventory_visible(true)
@@ -55,6 +56,25 @@ func _run() -> void:
 	for item in pack.command(["status"]).details.batches:
 		if item.definition_id == OAK:
 			oak = str(item.slot)
+	var src: Vector2 = board.rect_for(board.bag[int(oak)-1]).get_center()
+	var other: Vector2 = board.rect_for(board.external[0]).get_center()
+	var drag := InputEventMouseButton.new()
+	drag.button_index = MOUSE_BUTTON_RIGHT
+	drag.pressed = true
+	drag.position = src
+	board._gui_input(drag)
+	drag.position = other
+	drag.pressed = false
+	board._gui_input(drag)
+	_check(board.external[0].quantity == 20000, "right drag half")
+	_click(src)
+	_click(other,MOUSE_BUTTON_RIGHT)
+	_check(board.external[0].quantity == 20001 and board.cursor.quantity == 19999, "place one into a matching stack")
+	_click(board.rect_for(board.bag[20]).get_center(),MOUSE_BUTTON_RIGHT)
+	_check(board.bag[20].quantity == 1 and board.cursor.quantity == 19998,"place one in bag")
+	_key(KEY_ESCAPE)
+	_check(pack.command(["move","player","21","player",oak]).success,"return one")
+	_check(pack.command(["move","external","1","player",oak]).success,"return half")
 	_check(pack.command(["move","player",oak,"external","48"]).success,"slot 48")
 	for i in 3:
 		_click(board.NEXT.get_center())
@@ -82,6 +102,17 @@ func _run() -> void:
 	_click(board.MERGE_BAG.get_center())
 	_check(graph._inventories.a.hotbar == keys, "preserve hotbar")
 	_check(pack.command(["status"]).details.batches.size() == 2,"only matching materials merged")
+	var items: Array = pack.command(["status"]).details.batches
+	var first: Dictionary = items[0]
+	var second: Dictionary = items[1]
+	pack._pending = "test/busy"
+	for row in [first,second]:
+		board._quick(board.slot(row.area,row.slot-1))
+	_check(pack._quick_queue.size()==2,"queue during confirmation")
+	pack.completed({"operation_id":"test/busy","status":"SUCCEEDED"})
+	pack._flush_quick()
+	pack._flush_quick()
+	_check(board._stored==2 and pack._quick_queue.is_empty(),"resolve separate slots after confirmation")
 	var started := Time.get_ticks_usec()
 	for i in 1000:
 		board.totals()

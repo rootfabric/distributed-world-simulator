@@ -10,6 +10,7 @@ const SIZE := Vector3(1.04, 0.8, 0.82)
 const CHESTS := [-2.45, -1.1, 1.1, 2.45]
 const DEFINITION := "item/earth/chest"
 const PREFIX := "container/earth/station/"
+const HITS := 2
 const LEGACY_CAPACITY := 6
 const CARGO_CAPACITY := 12
 const CAPACITY := 24
@@ -30,7 +31,7 @@ static func capacity_for(cid: String) -> int:
 static func chest_size(i: int) -> Vector3:
 	return INDUSTRIAL_SIZE if industrial(container_id(i)) else SIZE
 
-const HITS := 2
+
 var _solids := {}
 var _authority := false
 var _active := -1

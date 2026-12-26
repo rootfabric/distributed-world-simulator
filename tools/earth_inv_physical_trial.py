@@ -273,6 +273,8 @@ def run(game, report):
     assert len(pack()["external"]) == 12
     change_box(f"move {slot(source)} external 12")
     change_box("split external 12 125")
+    change_box("portion external 12 external 1 1")
+    game.wait(lambda: any(x["area"] == "external" and x["quantity"] == 126 for x in batches(oak)), "single unit transferred")
     game.wait(lambda: len([x for x in batches(oak) if x["area"] == "external"]) == 2, "split in crate")
     change_box("sort external")
     game.wait(lambda: pack()["external"][0] == source["item_id"], "sorted crate")
@@ -296,6 +298,25 @@ def run(game, report):
     game.wait(lambda: not pack()["chest"], "empty crate closed")
     drop_box(dry)
     note("unloaded")
+    walk("a", -32, 1)
+    walk("a", 2.45, 1)
+    look(0, -.46)
+    snap("industrial")
+    cmd("a", "player.interact")
+    game.wait(lambda: pack()["chest"] == "container/earth/station/4", "industrial chest opened")
+    assert len(pack()["external"]) == 48
+    change_box(f"move {slot(source)} external 48")
+    game.wait(lambda: pack()["external"][47] == source["item_id"], "stored in last slot")
+    change_box("split external 48 123")
+    change_box("sort external")
+    game.wait(lambda: pack()["external"][0] == source["item_id"], "sorted industrial chest")
+    snap("industrial-open")
+    change_box("merge external")
+    change_box("move external 1 " + slot(source))
+    game.wait(lambda: all(not x for x in pack()["external"]), "industrial chest emptied")
+    assert batches(oak)[0]["quantity"] == source["quantity"]
+    note("industrial")
+    show_bag(False)
     game.wait(lambda: state("a")["item_graph_checksum"] == state("b")["item_graph_checksum"] != "",
               "same canonical graph")
     for log in game.folder.glob("*/runtime.log"):

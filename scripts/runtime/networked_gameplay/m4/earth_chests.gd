@@ -181,23 +181,54 @@ func _merge_material(id: String, target: String) -> Dictionary:
 	return _success({"item_id":target, "quantity":count})
 
 
+func _valid_portion(id: String, amount: Variant) -> bool:
+	return Batches.is_batch(_items[id].definition_id) and typeof(amount) in [TYPE_INT, TYPE_FLOAT] and (
+		is_finite(amount) and amount == int(amount) and amount > 0 and amount < _items[id].quantity)
+
+
+# Both endpoints have already been checked against the authoritative slots.
+func _place_portion(actor: String, cid: String, id: String, payload: Dictionary) -> Dictionary:
+	if not _valid_portion(id, payload.portion):
+		return _failure("INVALID_SPLIT_QUANTITY")
+	var amount := int(payload.portion)
+	var target: String = payload.expected
+	if not target.is_empty():
+		if target == id or not _items.has(target) or _items[target].definition_id != _items[id].definition_id:
+			return _failure("STACK_DEFINITION_MISMATCH")
+		_items[id].quantity -= amount
+		_items[target].quantity += amount
+		return _success({"item_id":target,"moved_quantity":amount})
+	var index := int(payload.to_index)
+	if payload.target == "external":
+		return _transfer_to_container_slot(actor,id,amount,cid,index)
+	if payload.target == "player":
+		return _transfer_to_inventory_slot(actor,id,amount,index)
+	var part := _extract_transfer_item(id,amount)
+	_items[part].location = {"kind":"INVENTORY","player_id":actor}
+	_add_to_inventory(actor,part)
+	_write_slot(actor,"hotbar",index,part)
+	return _success({"item_id":part,"moved_quantity":amount})
+
+
 func _move_chest_slot(actor: String, cid: String, payload: Dictionary) -> Dictionary:
-	var inv: Dictionary = _containers[cid]
-	if payload.has("organize") and payload.get("source") == "external":
+	var inv: Dictionary = _containers.get(cid,{})
+	if not cid.is_empty() and payload.has("organize") and payload.get("source") == "external":
 		return _organize(actor, cid, str(payload.organize))
 	var id := str(payload.get("item_id", ""))
 	if id.is_empty() or not _items.has(id):
 		return _failure("ITEM_NOT_FOUND")
 	var src := str(payload.get("source", ""))
 	var dst := str(payload.get("target", ""))
-	if "external" not in [src,dst]:
+	if cid.is_empty() and ("external" in [src,dst] or not payload.has("portion")):
+		return _failure("INVALID_SLOT_REQUEST")
+	if not cid.is_empty() and "external" not in [src,dst]:
 		return _failure("INVALID_SLOT_REQUEST")
 	if payload.has("divide"):
 		var amount = payload.divide
 		var index = payload.get("from_index")
 		if src != "external" or not _valid_slot("player", index) or index >= inv.capacity or _container_slot_occupant(cid, int(index)) != id:
 			return _failure("INVENTORY_SLOT_CHANGED")
-		if not Batches.is_batch(_items[id].definition_id) or not _valid_slot("player", amount) or amount < 1 or amount >= _items[id].quantity:
+		if not _valid_portion(id,amount):
 			return _failure("INVALID_SPLIT_QUANTITY")
 		var free := _first_free_container_slot(cid)
 		if free < 0:
@@ -214,6 +245,8 @@ func _move_chest_slot(actor: String, cid: String, payload: Dictionary) -> Dictio
 				return _failure("INVENTORY_SLOT_CHANGED")
 		elif not _valid_slot(end[0], index) or _occupant(actor, end[0], index) != end[2]:
 			return _failure("INVENTORY_SLOT_CHANGED")
+	if payload.has("portion"):
+		return _place_portion(actor,cid,id,payload)
 	if not payload.expected.is_empty():
 		return _merge_material(id, payload.expected)
 	var item: Dictionary = _items[id]
