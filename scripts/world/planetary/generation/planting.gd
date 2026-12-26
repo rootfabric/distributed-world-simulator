@@ -56,7 +56,7 @@ static func page(body: Body, cell: Vector3i) -> Array:
 				size = body.forest.size(kind, f, rng)
 			elif vegetated and rng.randf() < f.canopy:
 				kind = body.forest.tree(h, f, rng)
-				size = body.forest.size(kind, f, rng)
+				size = body.forest.size(kind, f, rng, true)
 				mode = "trunk"
 			elif rng.randf() < h.stones:
 				kind = "stone"

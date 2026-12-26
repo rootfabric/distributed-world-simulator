@@ -101,6 +101,11 @@ static func sample(p: Dictionary, up: Vector3, d: Dictionary, _cell: Dictionary)
 	var slope := 1 - smoothstep(0.5 * limit, limit, t.slope_deg)
 	h.roots = roots
 	h.trees = green * forest * roots * slope * smoothstep(0.08, 0.83, light)
+	# Temperate Earth woodland. Keep zero suitability and real clearings intact.
+	if p.get("body_id") == "earth":
+		var lat := absf(up.y)
+		var belt := smoothstep(0.54,0.68,lat) * (1.0-smoothstep(0.81,0.9,lat))
+		h.trees = 1.0 - pow(1.0-h.trees,1.0+2.8*belt)
 	var shallow := smoothstep(0, 0.45, thickness / depth) * soil
 	var meadow: float = green + 0.23 * rest * cold + 0.19 * h.weights.alpine * (1 - dry)
 	h.understory = meadow * shallow * smoothstep(0, 7, warm) * smoothstep(0.02, 0.62, light) * (1 - steep)

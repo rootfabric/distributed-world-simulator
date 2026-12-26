@@ -119,8 +119,16 @@ func grass(h: Dictionary, f: Dictionary, rng: RandomNumberGenerator) -> String:
 	return choose("steppe" if rng.randf() < h.weights.steppe * h.light else "meadow", rng)
 
 
-func size(kind: String, f: Dictionary, rng: RandomNumberGenerator) -> Vector3:
+func size(kind: String, f: Dictionary, rng: RandomNumberGenerator, tree_model := false) -> Vector3:
 	var model: Dictionary = models[kind]
-	var height := lerpf(model.min_m, model.max_m, 0.55 * rng.randf() + 0.45 * f.vigor)
+	return dimensions(model, rng.randf(), f.vigor, tree_model)
+
+
+static func dimensions(model: Dictionary, age: float, vigor: float, tree_model := true) -> Vector3:
+	var maturity := 0.55 * age + 0.45 * vigor
+	if tree_model:
+		# Retain young stems among mature and dominant crowns.
+		maturity = lerpf(0.16 * vigor, maturity, smoothstep(0.0,0.22,age))
+	var height := lerpf(model.min_m, model.max_m, maturity)
 	var width: float = height * model.width_ratio
 	return Vector3(width, height, width)

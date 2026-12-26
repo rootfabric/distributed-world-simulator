@@ -27,7 +27,7 @@ void vertex() {
 	fade *= plane_scale;
 	if (kind==3) {
 		float grove = textureLod(detail_map,INSTANCE_CUSTOM.xy*13.,1.).r;
-		fade *= mix(smoothstep(145.,285.,length(p)),1.,smoothstep(650.,950.,eye)) * (.82+.45*INSTANCE_CUSTOM.w);
+		fade *= mix(smoothstep(145.,285.,length(p)),1.,smoothstep(650.,950.,eye)) * (1.43+.52*fract(INSTANCE_CUSTOM.w*3.17));
 		fade *= smoothstep(-.68,.1,grove);
 		h -= dot(p,p)/(2.*R);
 	}
@@ -43,7 +43,7 @@ void vertex() {
 		line *= 1.-smoothstep(.79,.96,latitude);
 		float habitat = (1.-arid)*(1.-ice)*smoothstep(4.,18.,h);
 		habitat *= 1.-smoothstep(line-540.,line+80.,h+INSTANCE_CUSTOM.z*140.);
-		fade *= smoothstep(INSTANCE_CUSTOM.z,INSTANCE_CUSTOM.z+.065,habitat*.76);
+		fade *= smoothstep(INSTANCE_CUSTOM.z,INSTANCE_CUSTOM.z+.065,habitat*(.49+.45*smoothstep(.54,.68,latitude)*(1.-smoothstep(.81,.9,latitude))));
 	} else if (kind!=2) {
 		float density = pad_radii.y > 0. ? smoothstep(INSTANCE_CUSTOM.z,INSTANCE_CUSTOM.z+.04,growth) : growth;
 		fade *= forest*smoothstep(3.,9.,h)*density;
@@ -53,7 +53,7 @@ void vertex() {
 	// Keep the graded test range and its excavations clear of scatter.
 	if (pad_radii.y > 0.) fade *= smoothstep(pad_radii.y,pad_radii.y+40.,length(pad_delta+offset));
 	vec3 shape = VERTEX;
-	if (kind==3) shape.xz *= 1.+broadleaf*.7;
+	if (kind==3) shape.xz *= 1.12+broadleaf*1.15;
 	vec3 v = (MODEL_MATRIX*vec4(shape,0.)).xyz;
 	if (kind==0) v.x += .12*max(0.,v.y)*sin(TIME*1.7+p.x*.8+p.y*.34);
 	if (kind==2) v *= .8+.4*fract(sin(dot(VERTEX,vec3(41.,32.,13.)))*77.);

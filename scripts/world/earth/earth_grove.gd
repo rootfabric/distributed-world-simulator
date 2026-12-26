@@ -267,6 +267,9 @@ func _advance(budget_us: int) -> void:
 
 
 class Builder:
+	const Forest = preload("res://scripts/world/planetary/generation/forest.gd")
+	var _models: Dictionary = Forest.catalog().get("models", {}) if OS.get_environment("DWS_PLANET_SURFACE") == "1" else {}
+
 	var task := -1
 	var jobs := []
 	var _map := Map.new()
@@ -335,7 +338,11 @@ class Builder:
 			if lod >= DISTANT and height < LOD_MIN_HEIGHT[lod - DISTANT]:
 				return
 			var detailed: bool = lod <= TALL and height >= LOD_MIN_HEIGHT[lod]
-			_place(groups, kind, p, rng, Vector3(width, height, width), not detailed)
+			var size := Vector3(width, height, width)
+			if not _models.is_empty():
+				var species: String = ["spruce","pine","birch","oak"][kind]
+				size = Forest.dimensions(_models[species], (height-6.0)/7.0, 0.5+0.4*cover)
+			_place(groups, kind, p, rng, size, not detailed)
 		if lod <= MEDIUM:
 			_undergrowth(p, cover, depth, tree, lod, rng, groups)
 

@@ -119,7 +119,7 @@ func setup(materials: Array[ShaderMaterial], distant := false) -> void:
 		add_child(layer)
 
 	if distant:
-		_layer(materials,3,172,FAR_SPAN)
+		_layer(materials,3,254,FAR_SPAN)
 		var source := layers.back() as MultiMeshInstance3D
 		source.custom_aabb = AABB(Vector3.ONE*-6000.,Vector3.ONE*12000.)
 		source.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

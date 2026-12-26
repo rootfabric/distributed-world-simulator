@@ -3,26 +3,26 @@
     "spruce": {
       "mesh": "res://assets/earth/treegen/spruce.res",
       "min_m": 7,
-      "max_m": 15,
-      "width_ratio": 0.38
+      "max_m": 32,
+      "width_ratio": 0.31
     },
     "pine": {
       "mesh": "res://assets/earth/treegen/pine.res",
       "min_m": 7,
-      "max_m": 14,
-      "width_ratio": 0.4
+      "max_m": 31,
+      "width_ratio": 0.255
     },
     "birch": {
       "mesh": "res://assets/earth/treegen/birch.res",
-      "min_m": 5,
-      "max_m": 12,
-      "width_ratio": 0.49
+      "min_m": 6,
+      "max_m": 25,
+      "width_ratio": 0.55
     },
     "oak": {
       "mesh": "res://assets/earth/treegen/oak.res",
       "min_m": 7,
-      "max_m": 14,
-      "width_ratio": 0.56
+      "max_m": 29,
+      "width_ratio": 0.52
     },
     "hazel": {
       "mesh": "res://assets/earth/treegen/hazel.res",
