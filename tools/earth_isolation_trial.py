@@ -30,11 +30,14 @@ def exercise(game, call, command, capture, walk, look, pos, trace):
     walk("a", 32, 16)
     look("a", 0, -.13)
     walk("b", 18, 18)  # cross halfway between the x=16 and x=20 posts
+    look("b", -.52, -.12)
+    capture("b", "towers-inside")
     walk("b", 18, 32)
     look("b", -.52, -.12)
-    game.wait(lambda: status()["region_id"].endswith("/b") and view("b")["previews"] == 3,
-              "on A with cheap projections", 15)
+    game.wait(lambda: status()["region_id"].endswith("/b") and view("b")["previews"] == 0,
+              "near towers stay detailed on A", 15)
     assert view("a")["previews"] == 0
+    capture("b", "towers-outside")
     input_event("input.key", key="F4")
     game.wait(lambda: all(view(r)["probe"] == 2 for r in "ab"), "probe")
     if game.regional:
@@ -89,7 +92,7 @@ def exercise(game, call, command, capture, walk, look, pos, trace):
             frozen = house("b")
             stalled = measure(-.4)
             assert frozen["moving"] > 0 and house("b") == frozen
-            assert view("b")["previews"] == 3 and view("b")["pending_meshes"] == 0
+            assert view("b")["previews"] == 0 and view("b")["pending_meshes"] == 0
         finally:
             solver.resume()
         recovered = measure(.4)
@@ -111,7 +114,7 @@ def exercise(game, call, command, capture, walk, look, pos, trace):
     walk("b", 18, 32)
     walk("b", 18, 18)
     game.wait(lambda: status()["region_id"].endswith("/a") and view("b")["previews"] == 0
-              and not view("b")["pending_meshes"] and house("b") == final, "back on B with full base", 40)
+              and not view("b")["pending_meshes"] and house("b") == final, "still detailed after returning to B", 40)
     assert game.earth.last_route["b"][0] == "B"
     trace.append(dict(isolation=stalled, final=final))
     for path in game.folder.glob("*/runtime.log"):
