@@ -59,7 +59,7 @@ func run_tests() -> void:
 		var r := satellite.generate_cell(c, 11)
 		results.append(r)
 		for item in r.layers.caves.instances:
-			check(item.type == "lava_tube" and item.id == r.cell_id + "/caves/0", "basalt cave")
+			check(item.type in Layers.Geology.DRY_TYPES and item.id == r.cell_id + "/caves/0", "basalt cave")
 			count += 1
 			preview_cell = c
 		check(satellite.generate_cell(c, 12).layers.caves.instances.is_empty(), "LOD duplication")
@@ -82,7 +82,7 @@ func run_tests() -> void:
 	for up in [Vector3.UP, Vector3.RIGHT, Vector3.FORWARD]:
 		var r := moon.sample(up)
 		check(r.layers.terrain.base_m == chart.get_surface_height(up), "lunar height")
-		check(not r.layers.cover.eligible and r.layers.caves.probability == 0, "lunar isolation")
+		check(not r.layers.cover.eligible and r.layers.geology.surface == "regolith" and r.layers.geology.weights.keys().all(func(kind): return kind in Layers.Geology.DRY_TYPES), "lunar isolation")
 	var earth := Layers.create(profiles.earth)
 	var pad := earth.sample(Layers.EarthMap.direction(0, 0))
 	check(pad.layers.site.protected and pad.layers.caves.probability == 0, "pad protection")
@@ -105,7 +105,7 @@ func run_tests() -> void:
 				families[site.lithology] = true
 				for item in region.layers.caves.instances:
 					planned += 1
-					check(item.wire.size() == 9 and site.weights[item.type] > 0, "earth wire")
+					check(item.wire.size() == 9 and region.layers.geology.weights[item.type] > 0, "earth wire")
 	check(families.size() > 1 and planned > 0 and land < 864, "Earth diversity")
 	print("earth samples=864 land=", land, " lithologies=", families.size(), " caves=", planned)
 	print("satellite caves=", count, " earth pad=", pad.layers.site.elevation_m)

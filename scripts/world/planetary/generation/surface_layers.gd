@@ -1,5 +1,6 @@
 extends RefCounted
 ## Reference providers for body-fixed queries. No world writes or physics.
+const Geology = preload("geology.gd")
 const Generator = preload("body_generator.gd")
 const EarthMap = preload("res://scripts/world/earth/earth_voxel_map.gd")
 const Chart = preload("res://scripts/world/moon_range/chart.gd")
@@ -10,12 +11,13 @@ var _earth: EarthMap
 var _planner: Planner
 var _moon: Chart
 var _noise: FastNoiseLite
+var _province: FastNoiseLite
 
 
 static func create(profile: Dictionary) -> Generator:
 	var generator := Generator.new()
 	var source := new()
-	if not generator.configure(profile) or not source._setup(profile):
+	if not Geology.valid(profile) or not generator.configure(profile) or not source._setup(profile):
 		return null
 	var fields := preload("climate_fields.gd").new()
 	var coverage := preload("land_cover.gd").new()
@@ -30,7 +32,8 @@ static func create(profile: Dictionary) -> Generator:
 	generator.add_layer("site", ["geography", "climate", "land_cover", "terrain"], source.site)
 	generator.add_layer("land_cover", ["geography", "climate"], coverage.sample)
 	generator.add_layer("cover", ["site", "land_cover", "climate"], source.cover)
-	generator.add_layer("caves", ["site"], preload("cave_layer.gd").plan)
+	generator.add_layer("geology", ["site", "climate", "geography", "land_cover", "terrain"], Geology.sample)
+	generator.add_layer("caves", ["geology"], preload("cave_layer.gd").plan)
 	return generator if generator.compile_layers() else null
 
 
@@ -71,6 +74,10 @@ func _setup(p: Dictionary) -> bool:
 			if not p.get("rock") is String or p.rock.is_empty():
 				return false
 			_noise = FastNoiseLite.new()
+			if p.geology.has("provinces"):
+				_province = FastNoiseLite.new()
+				_province.seed = int(p.seed) ^ 0x561713
+				_province.frequency = 1.0 / p.geology.province_m
 			_noise.seed = int(p.seed)
 			_noise.frequency = 1.0 / p.wavelength_m
 		_:
@@ -85,7 +92,19 @@ static func _number(value) -> bool:
 func rock_at(up: Vector3, p: Dictionary) -> String:
 	if _earth != null:
 		return _planner.lithology_at(up)
+	if _province != null:
+		var types: Array = p.geology.provinces
+		var value := smoothstep(-0.5, 0.5, _province.get_noise_3dv(up * p.radius_m))
+		return types[mini(types.size() - 1, floori(value * types.size()))]
 	return "regolith" if _moon != null else p.rock
+
+
+func protected_zone(up: Vector3, p: Dictionary, margin: float) -> bool:
+	if _earth != null:
+		return up.distance_to(_earth._dem.pad_center) * p.radius_m <= _planner.protect_pad_radius_m + margin
+	if _moon != null:
+		return up.distance_to(Chart.SITE.y) * p.radius_m <= 300.0 + margin
+	return false
 
 
 func detail_mask(up: Vector3, p: Dictionary) -> float:
@@ -138,6 +157,10 @@ func site(p: Dictionary, up: Vector3, inputs: Dictionary, _cell: Dictionary) -> 
 		for field in ["x", "z", "local_y"]:
 			info.erase(field)
 		info.protected = protected
+		info.regional_weights = info.weights
+		info.regional_probability = info.p_cave
+		for field in ["weights", "p_cave", "weight_sum"]:
+			info.erase(field)
 		return info
 	var h: float = inputs.terrain.elevation_m
 	var slope: float = inputs.terrain.slope_deg
@@ -149,10 +172,17 @@ func site(p: Dictionary, up: Vector3, inputs: Dictionary, _cell: Dictionary) -> 
 		biome = "ocean"
 	elif climate.moisture >= 0.1:
 		biome = "cold" if climate.temp_c < 0 else "temperate"
+	var landform := "interior"
+	if climate.source != "airless" and inputs.geography.land and h - inputs.geography.sea_level_m < 150:
+		for axis in [Vector3.RIGHT, Vector3.UP, Vector3.BACK]:
+			var v: Vector3 = axis * minf(0.03, 4200.0 / p.radius_m)
+			if minf(base_height((up + v).normalized(), p), base_height((up - v).normalized(), p)) <= inputs.geography.sea_level_m:
+				landform = "coast"
+				break
 	return {"elevation_m": h, "slope_deg": slope, "biome": biome, "moisture": climate.moisture,
+		"landform": landform,
 		"temp_c": climate.temp_c, "lithology": rock,
-		"p_cave": p.lava_probability if rock == "basalt" and inputs.geography.land else 0.0,
-		"weights": {"lava_tube": 1.0}}
+		"protected": detail_mask(up, p) == 0.0}
 
 
 func cover(p: Dictionary, _up: Vector3, inputs: Dictionary, _cell: Dictionary) -> Dictionary:

@@ -28,6 +28,14 @@ func configure(profile: Dictionary) -> bool:
 	return true
 
 
+func profile_key() -> String:
+	return JSON.stringify(_profile, "", true, true).sha256_text()
+
+
+func cave_level() -> int:
+	return int(_profile.cave_level)
+
+
 func radius_m() -> float:
 	return _profile.radius_m
 

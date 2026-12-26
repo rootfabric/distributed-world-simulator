@@ -72,7 +72,7 @@ func _vertex(q: Vector3i, allow_coarse := true) -> int:
 	vertices.append(local)
 	normals.append(n.normalized() if n.length_squared() > 1e-14 else (p - Field.CENTER).normalized())
 	depth.append(metres)
-	colors.append(Field.Materials.TYPES[field.material(metres) if material.is_empty() else material].tint)
+	colors.append(Field.Materials.TYPES[field.surface_material(p, metres) if material.is_empty() else material].tint)
 	return id
 
 
