@@ -22,7 +22,7 @@ static func create(profile: Dictionary) -> Generator:
 		return null
 	var fields := preload("climate_fields.gd").new()
 	var coverage := preload("land_cover.gd").new()
-	if not fields.setup(profile) or not coverage.setup(profile):
+	if not fields.setup(profile) or not coverage.setup(profile) or not generator.forest.setup(profile):
 		return null
 	generator.terrain = preload("terrain.gd").new()
 	if not generator.terrain.setup(profile, source, fields, coverage):
@@ -36,6 +36,7 @@ static func create(profile: Dictionary) -> Generator:
 	generator.add_layer("geology", ["site", "climate", "geography", "land_cover", "terrain"], Geology.sample)
 	generator.add_layer("regional_cover", ["geography", "climate", "land_cover"], coverage.blended)
 	generator.add_layer("habitat", ["site", "terrain", "geology", "geography", "climate", "regional_cover", "cover"], Habitat.sample)
+	generator.add_layer("forest", ["habitat", "terrain", "climate"], generator.forest.sample)
 	generator.add_layer("caves", ["geology"], preload("cave_layer.gd").plan)
 	return generator if generator.compile_layers() else null
 

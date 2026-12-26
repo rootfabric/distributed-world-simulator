@@ -1,33 +1,10 @@
 extends RefCounted
 const Body = preload("body_generator.gd")
 const SIDE := 16
-# A profile selects a recipe set. Species keys also name the existing unit meshes.
-const FORESTS := {
-	"earth_manual_v1": {"taiga": {"spruce": 5, "pine": 3, "birch": 1},
-		"temperate": {"oak": 4, "birch": 3, "pine": 2}, "tropical": {"oak": 1}},
-	"test_manual": {"taiga": {"pine": 1}, "temperate": {"birch": 1}, "tropical": {"birch": 1}}
-}
 
 
 static func level(body: Body) -> int:
 	return clampi(roundi(log(body.radius_m() * 2 / 96.0) / log(2)), 0, 24)
-
-
-static func species(h: Dictionary, recipes: Dictionary, rng: RandomNumberGenerator) -> String:
-	var pick: float = rng.randf() * (h.weights.taiga + h.weights.temperate + h.weights.tropical)
-	for zone in ["taiga", "temperate", "tropical"]:
-		pick -= h.weights[zone]
-		if pick < 0:
-			var pool: Dictionary = recipes[zone]
-			var total := 0
-			for weight in pool.values():
-				total += weight
-			var ticket := rng.randi_range(0, total - 1)
-			for kind in pool:
-				ticket -= pool[kind]
-				if ticket < 0:
-					return kind
-	return ""
 
 
 # Within an active volume, reject roots over natural voids or player cuts.
@@ -37,6 +14,16 @@ static func supported(item: Dictionary, volume) -> bool:
 	return probe.get("solid", false)
 
 
+static func candidate(cell: Vector3i, lod: int, i: int, rng: RandomNumberGenerator) -> Vector3:
+	var axis := cell.x >> 1
+	var n := Vector3.ZERO
+	n[axis] = 1.0 if cell.x % 2 == 0 else -1.0
+	n[(axis + 1) % 3] = 2.0 * (cell.y + (i % SIDE + rng.randf_range(0.21, 0.79)) / SIDE) / (1 << lod) - 1
+	n[(axis + 2) % 3] = 2.0 * (cell.z + (floori(float(i) / SIDE) + rng.randf_range(0.21, 0.79)) / SIDE) / (1 << lod) - 1
+	# Apply the cube Jacobian once for each independent stratum.
+	return n.normalized() if rng.randf() < 1.0 / pow(n.length(), 3) else Vector3.ZERO
+
+
 static func page(body: Body, cell: Vector3i) -> Array:
 	var lod := level(body)
 	var owner := body.generate_cell(cell, lod)
@@ -44,52 +31,73 @@ static func page(body: Body, cell: Vector3i) -> Array:
 		return []
 	var result := []
 	var rng := RandomNumberGenerator.new()
-	var noise := FastNoiseLite.new()
-	noise.frequency = 0.035
-	var axis := cell.x >> 1
+	var vegetated := not body.forest.recipe.is_empty()
 	for i in SIDE * SIDE:
-		var key: String = owner.cell_id + "/flora2/" + str(i)
-		rng.seed = key.hash()
-		var n := Vector3.ZERO
-		n[axis] = 1.0 if cell.x % 2 == 0 else -1.0
-		n[(axis + 1) % 3] = 2.0 * (cell.y + (i % SIDE + rng.randf_range(0.21, 0.79)) / SIDE) / (1 << lod) - 1
-		n[(axis + 2) % 3] = 2.0 * (cell.z + (floori(float(i) / SIDE) + rng.randf_range(0.21, 0.79)) / SIDE) / (1 << lod) - 1
-		# Apply the cube Jacobian once, before exclusive species selection.
-		if rng.randf() >= 1.0 / pow(n.length(), 3):
-			continue
-		var up := n.normalized()
-		var d: Dictionary = body.sample(up).layers
-		var h: Dictionary = d.habitat
-		var point: Vector3 = up * (body.radius_m() + d.terrain.elevation_m)
-		var grove := smoothstep(-0.58, 0.18, noise.get_noise_3dv(point))
-		var kind := ""
-		var mode := "visual"
-		var size := Vector3.ONE
-		var recipes: Dictionary = FORESTS.get(d.cover.catalog, {})
-		if not recipes.is_empty() and rng.randf() < h.trees * grove:
-			kind = species(h, recipes, rng)
-			var height := rng.randf_range(6, 13)
-			var width := height * (0.38 if kind in ["spruce", "pine"] else 0.52)
-			size = Vector3(width, height, width)
-			mode = "trunk"
-		elif rng.randf() < h.stones:
-			kind = "stone"
-			var diameter := rng.randf_range(0.12, 0.95 + h.scree)
-			size = Vector3.ONE * diameter
-			if diameter >= 0.72:
-				mode = "static"
-			elif diameter >= 0.48 and h.scree > 0.16:
-				mode = "loose"
-		elif not recipes.is_empty() and rng.randf() < h.understory:
-			var shade: float = smoothstep(0.05, 0.75, h.trees * grove)
-			if rng.randf() < 0.22 * grove * h.roots:
-				kind = "hazel" if rng.randf() < shade else "rose"
-				size *= rng.randf_range(0.78, 1.85)
+		var occupied := Vector3.INF
+		for layer in (2 if vegetated else 1):
+			var key: String = owner.cell_id + ("/flora3/" if vegetated else "/flora2/") + str(i)
+			if layer == 1:
+				key += "/lower"
+			rng.seed = key.hash()
+			var up := candidate(cell, lod, i, rng)
+			if up == Vector3.ZERO:
+				continue
+			var d: Dictionary = body.sample(up).layers
+			var h: Dictionary = d.habitat
+			var f: Dictionary = d.forest
+			var point: Vector3 = up * (body.radius_m() + d.terrain.elevation_m)
+			var kind := ""
+			var mode := "visual"
+			var size := Vector3.ONE
+			if layer == 1:
+				if rng.randf() >= f.lower or point.distance_squared_to(occupied) < 0.81:
+					continue
+				kind = body.forest.lower(h, f, rng)
+				size = body.forest.size(kind, f, rng)
+			elif vegetated and rng.randf() < f.canopy:
+				kind = body.forest.tree(h, f, rng)
+				size = body.forest.size(kind, f, rng)
+				mode = "trunk"
+			elif rng.randf() < h.stones:
+				kind = "stone"
+				var diameter := rng.randf_range(0.12, 0.95 + h.scree)
+				size = Vector3.ONE * diameter
+				if diameter >= 0.72:
+					mode = "static"
+				elif diameter >= 0.48 and h.scree > 0.16:
+					mode = "loose"
 			else:
-				var prairie: float = smoothstep(0.1, 0.8, h.weights.steppe) * h.open_ground
-				kind = "woodland" if rng.randf() < shade else ("prairie" if rng.randf() < prairie else "meadow")
-				size *= rng.randf_range(0.38, 0.67)
-		if not kind.is_empty():
+				continue
+			if layer == 1:
+				tufts(result, body, cell, lod, key, point, occupied, f)
+			occupied = point
 			result.append({"id": key, "kind": kind, "mode": mode, "point": point,
 				"size": size, "yaw": rng.randf_range(0, TAU), "biome": h.biome})
 	return result
+
+
+# A clump belongs to its anchor page. Recheck each offset against the terrain,
+# including shores and protected areas. Offsets never mint objects on a neighbour.
+static func tufts(result: Array, body: Body, cell: Vector3i, lod: int, key: String,
+		anchor: Vector3, occupied: Vector3, stand: Dictionary) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = (key + "/grass").hash()
+	var up := anchor.normalized()
+	var east := up.cross(Vector3.UP if absf(up.y) < 0.95 else Vector3.RIGHT).normalized()
+	var north := up.cross(east)
+	var phase := rng.randf_range(0, TAU)
+	var count := rng.randi_range(2, 4) + roundi(3 * stand.edge)
+	for i in count:
+		var angle := phase + i * 2.4
+		var offset := (east * cos(angle) + north * sin(angle)) * rng.randf_range(0.45, 1.75)
+		var direction := (anchor + offset).normalized()
+		if Body.address(direction, lod) != cell:
+			continue
+		var d: Dictionary = body.sample(direction).layers
+		var point: Vector3 = direction * (body.radius_m() + d.terrain.elevation_m)
+		if point.distance_squared_to(occupied) < 0.49 or rng.randf() >= d.habitat.understory:
+			continue
+		var kind := body.forest.grass(d.habitat, d.forest, rng)
+		result.append({"id": key + "/grass/" + str(i), "kind": kind, "mode": "visual",
+			"point": point, "size": body.forest.size(kind, d.forest, rng),
+			"yaw": rng.randf_range(0, TAU), "biome": d.habitat.biome})

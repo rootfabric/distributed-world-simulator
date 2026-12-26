@@ -4,6 +4,8 @@ var objects: Node3D
 var trunk: StaticBody3D
 var meshes := {}
 var show_objects := true
+var show_crowns := true
+var crowns: Node3D
 var relief_range := 0.0
 
 
@@ -14,6 +16,12 @@ func _process(delta: float) -> bool:
 		if is_instance_valid(objects):
 			objects.visible = show_objects
 	keys[KEY_V] = pressed
+	var toggle := Input.is_key_pressed(KEY_T)
+	if toggle and not keys.get(KEY_T, false):
+		show_crowns = not show_crowns
+		if is_instance_valid(crowns):
+			crowns.visible = show_crowns
+	keys[KEY_T] = toggle
 	return super._process(delta)
 
 
@@ -23,10 +31,18 @@ func _boot() -> void:
 	presets.append(["earth", 46.20129, 7.51139, 0, "Скальные уступы", "857f72"])
 	presets.append(["earth", 62.40688, 94.71541, 0, "Лесной овраг", "687648"])
 	presets.append(["earth", 23.00774, 10.00871, 0, "Барханы", "e6b675"])
-	index = 6
+	index = 0
 	pitch = 0.47
-	for name in ["spruce", "pine", "birch", "oak", "hazel", "rose", "woodland", "meadow", "prairie"]:
-		meshes[name] = load("res://assets/earth/treegen/" + name + ".res")
+	var catalog := preload("res://scripts/world/planetary/generation/forest.gd").catalog()
+	if catalog.is_empty():
+		quit(1)
+		return
+	for kind in catalog.models:
+		meshes[kind] = load(catalog.models[kind].mesh)
+		if not meshes[kind] is Mesh:
+			push_error("Missing vegetation mesh " + kind)
+			quit(1)
+			return
 	var rock := SphereMesh.new()
 	rock.radial_segments = 7
 	rock.rings = 3
@@ -89,23 +105,29 @@ func populate(body, cell, patch, rotation) -> void:
 	objects = Node3D.new()
 	objects.visible = show_objects
 	root.add_child(objects)
+	crowns = Node3D.new()
+	crowns.visible = show_crowns
+	objects.add_child(crowns)
+	var batches := {}
 	trunk = null
 	var trees := 0
 	var stones := 0
 	var page := collect_pages(body, cell)
 	var profile: Dictionary = profiles[(presets[index] if custom.is_empty() else custom)[0]]
 	for item in page:
-		var instance := MeshInstance3D.new()
-		instance.mesh = meshes[item.kind]
 		var pos: Vector3 = rotation * contact(item.point, patch, cell, patch_level(body, 0))
 		var scale: Vector3 = item.size
 		var frame := Basis(Vector3.UP, item.yaw)
 		if item.kind == "stone":
 			stones += 1
 			pos.y += scale.y * 0.21
+		var group := "trees" if item.mode == "trunk" else "other"
+		if not batches.has(group):
+			batches[group] = {}
+		if not batches[group].has(item.kind):
+			batches[group][item.kind] = []
+		batches[group][item.kind].append(Transform3D(frame.scaled_local(scale), pos))
 		if item.mode == "visual":
-			objects.add_child(instance)
-			instance.transform = Transform3D(frame.scaled_local(scale), pos)
 			continue
 		var collider := CollisionShape3D.new()
 		var host: PhysicsBody3D
@@ -132,11 +154,22 @@ func populate(body, cell, patch, rotation) -> void:
 			else:
 				host = StaticBody3D.new()
 		host.add_child(collider)
-		host.add_child(instance)
 		host.position = pos
-		instance.basis = frame.scaled_local(scale)
 		objects.add_child(host)
-	var h: Dictionary = body.sample(patch.origin.normalized()).layers.habitat
+	for group in batches:
+		for kind in batches[group]:
+			var transforms: Array = batches[group][kind]
+			var batch := MultiMesh.new()
+			batch.transform_format = MultiMesh.TRANSFORM_3D
+			batch.mesh = meshes[kind]
+			batch.instance_count = transforms.size()
+			for i in transforms.size():
+				batch.set_instance_transform(i, transforms[i])
+			var layer := MultiMeshInstance3D.new()
+			layer.multimesh = batch
+			(crowns if group == "trees" else objects).add_child(layer)
+	var centre: Dictionary = body.sample(patch.origin.normalized()).layers
+	var h: Dictionary = centre.habitat
 	var low := INF
 	var high := -INF
 	for vertex in patch.vertices:
@@ -144,7 +177,7 @@ func populate(body, cell, patch, rotation) -> void:
 		low = minf(low, y)
 		high = maxf(high, y)
 	label.text = label.text.replace("1–6  место", "1–6 места   7 скалы   8 овраг   9 пески")
-	label.text += "\nPLANET-6    %s · %s    деревья %d    подлесок %d    камни %d" % [
+	label.text += "\nPLANET-7    %s · %s    деревья %d    подлесок %d    камни %d" % [
 		h.biome, h.soil, trees, page.size() - trees - stones, stones]
 	var mix := PackedStringArray()
 	for zone in h.weights:
@@ -153,6 +186,8 @@ func populate(body, cell, patch, rotation) -> void:
 	label.text += "\nСвет %.0f%%    опора корней %.0f%%    %s" % [100 * h.light, 100 * h.roots, " · ".join(mix)]
 	relief_range = high - low
 	label.text += "   Перепад %.1f м    V показать/скрыть объекты" % relief_range
+	label.text += "\nПолог %.0f%%    опушка %.0f%%    поляна %.0f%%     T показать/скрыть деревья" % [
+		100 * centre.forest.canopy, 100 * centre.forest.edge, 100 * centre.forest.glade]
 	paint_ground(body, patch)
 
 
@@ -177,6 +212,8 @@ func paint_ground(body, patch: Dictionary) -> void:
 				tint = Color("597989") if h.biome == "water" else Color("92877e")
 			for zone in h.weights:
 				tint += PALETTE[zone] * h.weights[zone]
+			tint = tint.lerp(Color("9ba551"), layers.forest.glade * h.understory * 0.7)
+			tint = tint.darkened(layers.forest.canopy * 0.32)
 			tint.a = 1
 			var rock: float = smoothstep(26, 58, layers.terrain.slope_deg) * (1 - layers.terrain.dune_weight)
 			samples.append(tint.lerp(Color("756c60"), maxf(rock, h.scree * 0.7)))
