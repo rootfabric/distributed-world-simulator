@@ -180,6 +180,13 @@ func attach_m3_multiplayer_client(runtime) -> Dictionary:
 	if not result.success or not _mvp_free_camera:
 		return result
 	if _range == null:
+		# Earth Flight already draws the spherical cloud shell in air.gdshaderinc.
+		# The legacy flat patch follows the player's origin even in orbit.
+		if atmosphere_initialized and atmosphere_manager.atmospheres.has("earth"):
+			for plugin in atmosphere_manager.atmospheres["earth"].plugins:
+				if plugin.get_plugin_id() == "earth_low_clouds":
+					plugin.enabled = false
+					plugin.set_layer_active(false)
 		_range = RangeView.new()
 		_range.name = "EarthRange"
 		add_child(_range)
@@ -538,22 +545,35 @@ func _cross_space() -> void:
 
 
 func _update_i2s_projection() -> void:
-	var show_earth := not _mvp_free_camera or not _seeing_moon()
-	if _i2s_world_runtime.visible != show_earth:
-		_i2s_world_runtime.visible = show_earth
-		# Hiding a Node3D alone leaves its Area3D children in physics queries.
-		_i2s_world_runtime.process_mode = Node.PROCESS_MODE_INHERIT if show_earth else Node.PROCESS_MODE_DISABLED
-	if not show_earth:
-		_clear_i2s_focus()
+	var lunar := _mvp_free_camera and _seeing_moon()
+	if lunar and _moon_view != null:
+		# Wait for this frame's lunar floating origin in _project_body.
 		return
+	if _i2s_spatial_projector != null:
+		_i2s_spatial_projector.lunar = lunar
 	super._update_i2s_projection()
 
 
 func _resolve_i2s_focus_target():
 	# The aim-cone fallback can select a target even without a physics hit.
-	if _mvp_free_camera and (_mvp_spectator_enabled or _on_moon()):
+	if _mvp_free_camera and _mvp_spectator_enabled:
 		return null
 	return super._resolve_i2s_focus_target()
+
+
+var _observer_shift := Vector3.ZERO
+
+
+func _view_render_origin(player_origin: Vector3) -> Vector3:
+	_observer_shift = Vector3.ZERO
+	if _mvp_spectator_enabled and _flight != null and not _camera_moon:
+		var eye: Vector3 = _range.anchor * _flight.position
+		if player_origin.distance_squared_to(eye) > 512. * 512.:
+			# Move the entire range and the item projector together. Keep the
+			# logical body in player coordinates for the HUD and teleport.
+			_observer_shift = _range.anchor.basis.transposed() * (eye - player_origin)
+			return eye
+	return player_origin
 
 
 func _project_body(delta: float) -> void:
@@ -573,17 +593,23 @@ func _project_body(delta: float) -> void:
 	# body-fixed doubles. This also preserves sub-metre precision in GLES.
 	# On a vertical approach the landing site is already at the origin.
 	# Do not toggle the avatar and all its shadow casters mid-descent.
-	var lateral := Vector2(_flight.position.x,_flight.position.z)
-	var remote_flight := _mvp_spectator_enabled and lunar and (lateral.length_squared() > 512.*512. or _flight.position.y < -512.)
-	_flight_frame.position = -_flight.position if remote_flight else Vector3.ZERO
+	var range_origin := _range.to_local(Vector3.ZERO)
+	var remote_lunar := _mvp_spectator_enabled and lunar and _flight.position.distance_squared_to(range_origin) > 512. * 512.
+	var remote_flight := remote_lunar or _observer_shift != Vector3.ZERO
+	# The parent range can itself be millions of metres from the eye.
+	_flight_frame.position = range_origin - _flight.position if remote_lunar else Vector3.ZERO
 	for peer in _m3_remote_presenters.values():
 		if is_instance_valid(peer):
-			peer.visible = not remote_flight and MoonSite.contains(peer._presented_planar_position.x) == lunar
+			peer.visible = not remote_lunar and MoonSite.contains(peer._presented_planar_position.x) == lunar
 	if _mvp_spectator_enabled:
 		char1_avatar_presentation.visible = not remote_flight and _on_moon() == lunar
 	var camera := get_viewport().get_camera_3d()
 	if lunar and camera != null:
 		_moon_view.global_transform = _flight_frame.global_transform * _lunar_anchor().affine_inverse()
+		if _i2s_spatial_projector != null and is_instance_valid(_i2s_world_runtime):
+			_i2s_spatial_projector.lunar = true
+			_i2s_spatial_projector.moon_transform = _moon_view.global_transform
+			super._update_i2s_projection()
 		var altitude := _moon_view.render(camera,delta)
 		if camera == _flight:
 			_flight.clearance_m = altitude
@@ -1300,9 +1326,20 @@ func _on_mvp_prediction_updated(
 	presentation_state: Dictionary,
 	report: Dictionary
 ) -> void:
+	# Detached input has no local steps to predict. The active regional
+	# replica supplies the parked body, including falling after teleport.
+	if _mvp_free_camera and _mvp_spectator_enabled:
+		return
 	if _range!=null and _m3_attached and not _mvp_spectator_enabled:
+		var p: Dictionary = presentation_state.get("position",{})
+		var scale := 1.0
+		if p.has("x") and p.has("z"):
+			if MoonSite.contains(p.x):
+				scale = cos(p.z/_moon_datum())
+			else:
+				scale = cos(EarthChart.LAT-p.z/EarthChart.SEA_R)/cos(EarthChart.LAT)
 		presentation_state = _local_motion.present(
-			presentation_state,report,Engine.get_process_frames(),get_process_delta_time())
+			presentation_state,report,Engine.get_process_frames(),get_process_delta_time(),scale)
 		presentation_state = _guard_body(predicted_state, presentation_state)
 	super._on_mvp_prediction_updated(predicted_state, presentation_state, report)
 	if char1_avatar_presentation != null and not presentation_state.is_empty():
@@ -1310,7 +1347,7 @@ func _on_mvp_prediction_updated(
 
 
 func _submit_i2s_command_async(kind: String, payload: Dictionary, operation_id: String = "") -> Dictionary:
-	if _mvp_free_camera and kind in ["item.pickup", "container.open"] and _on_moon():
+	if _mvp_free_camera and kind == "container.open" and _on_moon():
 		return _grip_error("MOON_WORLD_ITEM_UNAVAILABLE", "Этот предмет находится на Земле")
 	if kind == "item.pickup" and _carry_items.has(payload.get("item_id", "")) and _i2s_world_runtime != null:
 		var target = _i2s_world_runtime.get_presentation(payload.item_id)
@@ -1349,7 +1386,7 @@ func _on_live2_async_command_result(result: Dictionary) -> void:
 			return
 	super._on_live2_async_command_result(result)
 	if result.get("error_code") == "MOON_WORLD_ITEM_UNAVAILABLE":
-		_show_live2_action_feedback("Положить или подобрать предмет можно на Земле",false)
+		_show_live2_action_feedback("Это действие доступно только на Земле",false)
 	if _mvp_inventory_shell is EarthPackShell:
 		_mvp_inventory_shell.completed(result)
 	if result.get("operation_id", "") == _last_grip_result.get("operation_id", "pending"):
@@ -1921,7 +1958,7 @@ func _refresh_ux0_product_hud() -> void:
 # Logical positions are independent of the camera-relative render origin.
 func _observer_positions(camera: Camera3D) -> PackedVector3Array:
 	var eye := _flight.position if camera == _flight else _range.to_local(camera.global_position)
-	var body := _range.to_local(char1_avatar_presentation.global_position)
+	var body := _range.to_local(char1_avatar_presentation.global_position) - _observer_shift
 	if _seeing_moon():
 		eye = _lunar_anchor()*eye
 	if _on_moon():
@@ -2127,6 +2164,10 @@ func _command_free_camera(args: Array[String]) -> Dictionary:
 			_cruising = false
 			_flight.travel(Vector3(args[1].to_float(), args[2].to_float(), args[3].to_float()))
 			_cross_space()
+			# travel() computes Earth clearance. Report the actual lunar height
+			# even before the next frame updates the floating render origin.
+			if _camera_moon:
+				_flight.clearance_m = m3_multiplayer_client_runtime.moon_soil.map.distance(_lunar_anchor()*_flight.position)
 		"status": pass
 		_: return {"success": false, "error_code": "SPECTATOR_UNKNOWN_ACTION"}
 	var active := get_viewport().get_camera_3d()

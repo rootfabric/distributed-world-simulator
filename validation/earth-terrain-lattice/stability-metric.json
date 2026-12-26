@@ -1,0 +1,89 @@
+{
+ "pairs": [
+  {
+   "series": "walk lateral (eye 1.7)",
+   "pair": "walk-e1.7-l0.0 -> walk-e1.7-l0.3",
+   "peaks_before": 0.091,
+   "peaks_after": 0.051,
+   "valley_before": 2.745,
+   "valley_after": 2.746
+  },
+  {
+   "series": "walk lateral (eye 1.7)",
+   "pair": "walk-e1.7-l0.3 -> walk-e1.7-l0.6",
+   "peaks_before": 0.103,
+   "peaks_after": 0.054,
+   "valley_before": 1.633,
+   "valley_after": 1.658
+  },
+  {
+   "series": "walk lateral (eye 1.7)",
+   "pair": "walk-e1.7-l0.6 -> walk-e1.7-l0.9",
+   "peaks_before": 0.096,
+   "peaks_after": 0.054,
+   "valley_before": 1.666,
+   "valley_after": 1.709
+  },
+  {
+   "series": "air lateral (eye 8.0)",
+   "pair": "air-e8.0-l0.0 -> air-e8.0-l0.3",
+   "peaks_before": 0.084,
+   "peaks_after": 0.046,
+   "valley_before": 0.073,
+   "valley_after": 0.058
+  },
+  {
+   "series": "air lateral (eye 8.0)",
+   "pair": "air-e8.0-l0.3 -> air-e8.0-l0.6",
+   "peaks_before": 0.087,
+   "peaks_after": 0.042,
+   "valley_before": 0.065,
+   "valley_after": 0.06
+  },
+  {
+   "series": "air lateral (eye 8.0)",
+   "pair": "air-e8.0-l0.6 -> air-e8.0-l1.2",
+   "peaks_before": 0.144,
+   "peaks_after": 0.094,
+   "valley_before": 0.117,
+   "valley_after": 0.115
+  },
+  {
+   "series": "air lateral (eye 8.0)",
+   "pair": "air-e8.0-l1.2 -> air-e8.0-l2.4",
+   "peaks_before": 0.199,
+   "peaks_after": 0.172,
+   "valley_before": 0.206,
+   "valley_after": 0.193
+  },
+  {
+   "series": "height change",
+   "pair": "height-e8.0 -> height-e7.6",
+   "peaks_before": 6.577,
+   "peaks_after": 0.146,
+   "valley_before": 6.355,
+   "valley_after": 0.12
+  },
+  {
+   "series": "height change",
+   "pair": "height-e7.6 -> height-e7.4",
+   "peaks_before": 5.671,
+   "peaks_after": 0.078,
+   "valley_before": 4.97,
+   "valley_after": 0.074
+  },
+  {
+   "series": "height change",
+   "pair": "height-e7.4 -> height-e5.9",
+   "peaks_before": 7.319,
+   "peaks_after": 0.506,
+   "valley_before": 4.215,
+   "valley_after": 0.486
+  }
+ ],
+ "summary": {
+  "before_mean": 2.121,
+  "after_mean": 0.423,
+  "ratio": 5.01
+ }
+}

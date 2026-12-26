@@ -41,6 +41,10 @@ const RANGE_MARGIN := 0.25
 var _earth_range := OS.get_environment("DWS_EARTH_MVP") == "1"
 
 static func range_distance(x: float, z: float) -> float:
+	# Only the station host (M3-B) owns the Moon's terrain and physics
+	# space. The disjoint lunar chart must never hand off to exterior Earth.
+	if preload("res://scripts/world/moon_range/site.gd").contains(x):
+		return -RANGE_HALF_SIZE
 	var d := (Vector2(x, z) - RANGE_CENTRE).abs()
 	return maxf(d.x, d.y) - RANGE_HALF_SIZE
 

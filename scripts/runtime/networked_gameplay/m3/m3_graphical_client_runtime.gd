@@ -264,6 +264,14 @@ func send_avatar_pose(pose: Dictionary) -> bool:
 	return super.send_avatar_pose(pose)
 
 
+func _reconcile_prediction_from_snapshot(snapshot: Dictionary) -> void:
+	# While A owns the player, B still replicates its last transfer pose.
+	# Do not publish it on the shared prediction signal. _accept_owner
+	# reseeds B from the handoff before it resumes local prediction.
+	if not exterior:
+		super._reconcile_prediction_from_snapshot(snapshot)
+
+
 func _outside_prediction(predicted: Dictionary, shown: Dictionary, report: Dictionary) -> void:
 	if exterior:
 		prediction_updated.emit(predicted,shown,report)
@@ -473,6 +481,7 @@ func setup(config: Dictionary) -> Dictionary:
 		hill.setup(earth_soil)
 		moon_soil = preload("res://scripts/world/moon_range/terrain.gd").new()
 		MoonSite.configure(moon_hill,moon_soil)
+		moon_soil.rigid_items = true
 	_resource_mining_snapshot.clear()
 	_resource_snapshot_updates = 0
 	_resource_delta_updates = 0
@@ -614,7 +623,9 @@ func _handle_message(payload: Dictionary) -> void:
 		"EARTH_LOOSE":
 			_loose_frame("B",payload)
 		"EARTH_OBJECTS":
-			if earth_soil != null and payload.get("objects") is Dictionary:
+			if moon_soil != null and payload.get("moon_objects") is Dictionary:
+				moon_soil.receive_objects(payload.moon_objects)
+			elif earth_soil != null and payload.get("objects") is Dictionary:
 				_item_view(payload.objects,false)
 				earth_soil.fixture_damage = payload.get("fixtures",{})
 		"EARTH_HOUSE_FRAME":

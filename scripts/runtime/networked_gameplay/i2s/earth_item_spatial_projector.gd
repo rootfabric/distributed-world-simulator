@@ -6,6 +6,8 @@ const EarthSurfaceRenderProjector = preload(
 const RESULT_SCHEMA := "planet_simulator.i2s_earth_item_spatial_projection.v1"
 
 const Movement = preload("res://scripts/runtime/networked_gameplay/services/player_movement_service.gd")
+var lunar := false
+var moon_transform := Transform3D.IDENTITY
 var _earth_world
 var _anchor_direction: Vector3 = Vector3.ZERO
 
@@ -39,6 +41,14 @@ func set_anchor_direction(anchor_direction: Vector3) -> Dictionary:
 func project_transform(canonical_transform: Transform3D) -> Dictionary:
 	if _earth_world == null or _anchor_direction.length_squared() <= 0.5:
 		return _failure("I2S_EARTH_PROJECTOR_NOT_CONFIGURED")
+	var p := canonical_transform.origin
+	if lunar or Movement.moon_floor != null:
+		if Movement.MoonSite.contains(p.x) != lunar or Movement.moon_floor == null:
+			return _success({"transform":Transform3D.IDENTITY,"visible":false})
+		if lunar:
+			var chart = Movement.moon_floor.map
+			var fixed := Transform3D(chart.basis(p.x,p.z)*canonical_transform.basis,chart.point(p.x,p.y,p.z))
+			return _success({"transform":moon_transform*fixed,"visible":true})
 	var anchor_surface_value = _earth_world.call("get_surface_point", _anchor_direction)
 	if typeof(anchor_surface_value) != TYPE_VECTOR3:
 		return _failure("I2S_EARTH_PROJECTION_INVALID")

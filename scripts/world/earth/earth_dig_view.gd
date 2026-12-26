@@ -38,7 +38,7 @@ func project_moon(surface, eye: Vector3) -> void:
 		mat.set_shader_parameter("chart_eye",residual)
 		mat.set_shader_parameter("pad_frame",surface.basis)
 	for key in [&"eye",&"frame",&"base",&"origin0",&"origin1",&"origin2",&"origin3",
-			&"bed_phase",&"regional_phase",&"sunward",&"scatter_x",&"scatter_z",&"pad_active",&"pad_eye"]:
+			&"bed_phase",&"regional_phase",&"sunward",&"plane_weights",&"scatter_x",&"scatter_y",&"scatter_z",&"pad_active",&"pad_eye"]:
 		_material.set_shader_parameter(key,base.get_shader_parameter(key))
 
 
