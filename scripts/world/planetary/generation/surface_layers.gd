@@ -1,5 +1,6 @@
 extends RefCounted
 ## Reference providers for body-fixed queries. No world writes or physics.
+const Habitat = preload("habitat.gd")
 const Geology = preload("geology.gd")
 const Generator = preload("body_generator.gd")
 const EarthMap = preload("res://scripts/world/earth/earth_voxel_map.gd")
@@ -17,7 +18,7 @@ var _province: FastNoiseLite
 static func create(profile: Dictionary) -> Generator:
 	var generator := Generator.new()
 	var source := new()
-	if not Geology.valid(profile) or not generator.configure(profile) or not source._setup(profile):
+	if not Habitat.valid(profile) or not Geology.valid(profile) or not generator.configure(profile) or not source._setup(profile):
 		return null
 	var fields := preload("climate_fields.gd").new()
 	var coverage := preload("land_cover.gd").new()
@@ -33,7 +34,8 @@ static func create(profile: Dictionary) -> Generator:
 	generator.add_layer("land_cover", ["geography", "climate"], coverage.sample)
 	generator.add_layer("cover", ["site", "land_cover", "climate"], source.cover)
 	generator.add_layer("geology", ["site", "climate", "geography", "land_cover", "terrain"], Geology.sample)
-	generator.add_layer("habitat", ["site", "terrain", "geology", "geography", "climate", "land_cover", "cover"], preload("habitat.gd").sample)
+	generator.add_layer("regional_cover", ["geography", "climate", "land_cover"], coverage.blended)
+	generator.add_layer("habitat", ["site", "terrain", "geology", "geography", "climate", "regional_cover", "cover"], Habitat.sample)
 	generator.add_layer("caves", ["geology"], preload("cave_layer.gd").plan)
 	return generator if generator.compile_layers() else null
 

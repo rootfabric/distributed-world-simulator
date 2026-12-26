@@ -48,7 +48,7 @@ static func page(body: Body, cell: Vector3i) -> Array:
 	noise.frequency = 0.035
 	var axis := cell.x >> 1
 	for i in SIDE * SIDE:
-		var key: String = owner.cell_id + "/flora1/" + str(i)
+		var key: String = owner.cell_id + "/flora2/" + str(i)
 		rng.seed = key.hash()
 		var n := Vector3.ZERO
 		n[axis] = 1.0 if cell.x % 2 == 0 else -1.0
@@ -81,11 +81,13 @@ static func page(body: Body, cell: Vector3i) -> Array:
 			elif diameter >= 0.48 and h.scree > 0.16:
 				mode = "loose"
 		elif not recipes.is_empty() and rng.randf() < h.understory:
-			if rng.randf() < 0.22 * grove:
-				kind = "hazel" if h.trees > 0.35 else "rose"
+			var shade: float = smoothstep(0.05, 0.75, h.trees * grove)
+			if rng.randf() < 0.22 * grove * h.roots:
+				kind = "hazel" if rng.randf() < shade else "rose"
 				size *= rng.randf_range(0.78, 1.85)
 			else:
-				kind = "woodland" if h.trees * grove > 0.35 else ("prairie" if h.weights.steppe > 0.45 else "meadow")
+				var prairie: float = smoothstep(0.1, 0.8, h.weights.steppe) * h.open_ground
+				kind = "woodland" if rng.randf() < shade else ("prairie" if rng.randf() < prairie else "meadow")
 				size *= rng.randf_range(0.38, 0.67)
 		if not kind.is_empty():
 			result.append({"id": key, "kind": kind, "mode": mode, "point": point,
