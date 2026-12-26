@@ -294,7 +294,7 @@ func send(peer: String,base: bool) -> void:
 
 func advance(now: int) -> void:
 	tick = now
-	if host != null and "_service" in host and host._service != null:
+	if host != null and "_service" in host and host._service != null and host._service.has_method("get_canonical_item_graph_port"):
 		var graph = host._service.get_canonical_item_graph_port()
 		if graph != null:
 			Rig.Sockets.project(rig,graph._mounts)

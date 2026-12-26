@@ -86,7 +86,11 @@ def run(game):
             shovel = pack()["hotbar"][0]
             before = car(role)["mass_kg"]
             move("hotbar", "external")
-            game.wait(lambda: pack()["external"][0] == shovel and car(role)["mass_kg"] > before, "cargo mass")
+            time.sleep(1.5)
+            print("cargo", shovel, pack(), before, car(role)["mass_kg"], car(role)["grid_revision"], flush=True)
+            call(role, "screenshot.capture", filename="cargo-check.png")
+            game.wait(lambda: pack()["external"][0] == shovel, "hotbar to chest")
+            game.wait(lambda: car(role)["mass_kg"] > before, "cargo mass")
             call(role, "screenshot.capture", filename="cargo.png")
             move("external", "hotbar")
             game.wait(lambda: pack()["hotbar"][0] == shovel and car(role)["mass_kg"] == before, "unload")
