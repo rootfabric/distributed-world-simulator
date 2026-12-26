@@ -24,7 +24,7 @@ var search := LineEdit.new()
 var scroll := ScrollContainer.new()
 var entries := VBoxContainer.new()
 var tabs := []
-var action := Button.new()
+var action: Button
 var backdrop := ColorRect.new()
 var next_refresh := 0
 var last_list := []

@@ -1,0 +1,77 @@
+extends SceneTree
+
+const Shell = preload("res://scripts/ui/inventory/networked/earth_pack_shell.gd")
+const Registry = preload("res://scripts/world/earth/earth_grid_registry.gd")
+var failures := 0
+
+class Host extends Node:
+	var sent := []
+	func _submit_i2s_command_async(kind,payload):
+		sent.append([kind,payload.container_id])
+		return {"success":true}
+
+	func _submit_live2_item_action_async(kind,payload,_context):
+		sent.append([kind,payload.container_id])
+		return {"success":true,"pending":true,"operation_id":str(sent.size())}
+
+func _check(value: bool, label: String) -> void:
+	if not value:
+		failures += 1
+		push_error(label)
+
+func _initialize() -> void:
+	call_deferred("_run")
+
+func _run() -> void:
+	var host := Host.new()
+	root.add_child(host)
+	var shell := Shell.new()
+	host.add_child(shell)
+	shell.setup(null,"a")
+	var registry := Registry.new()
+	var row := registry._grid("earth/buggy/1","Багги","a")
+	row.feet = Vector3.ZERO
+	row.rig = true
+	row.parked = true
+	var box := AABB(Vector3.ZERO,Vector3.ONE)
+	registry._part(row,"battery","Аккумулятор",[box],85.0,"Заряд 82%")
+	for i in [1,2]:
+		registry._part(row,"part"+str(i),"Сундук",[box],12.0)
+		row.members.back().container_id = "box"+str(i)
+	shell.open_terminal(row,0,"battery")
+	var ui = shell.terminal
+	ui.set_process(false)
+	await process_frame
+	_check(ui.visible and ui.entries.get_child_count()==3 and ui.contact,"terminal")
+	ui.search.text = "заряд"
+	ui._list()
+	_check(ui.entries.get_child_count()==1,"filter")
+	ui.search.text = ""
+	ui._list()
+	ui.entries.get_child(2).pressed.emit()
+	ui.action.pressed.emit()
+	_check(host.sent == [["container.open","box2"]] and not shell.board.terminal_ready,"second container")
+	shell.board.chest_id = "box2"
+	shell.completed({"operation_id":"1","status":"SUCCEEDED"})
+	ui._refresh()
+	_check(shell.board.terminal_ready,"acknowledged")
+	ui.entries.get_child(0).pressed.emit()
+	_check(not shell.board.terminal_ready and host.sent.back()[1]=="box1","hide prior contents")
+	shell.board.chest_id = "box1"
+	shell.completed({"operation_id":"2","status":"SUCCEEDED"})
+	ui._refresh()
+	row.feet = Vector3(7,0,0)
+	ui._refresh()
+	_check(not ui.contact and not shell.board.terminal_ready,"lost contact")
+	ui.tabs[2].pressed.emit()
+	_check(not ui.scroll.visible and not shell.board.terminal_cargo,"production")
+	ui.dismiss()
+	_check(not ui.visible and not shell.board.terminal_mode and host.sent.back()==["container.close","box1"],"close")
+	shell.open_terminal(row,1,"battery")
+	_check(ui.visible and ui.access=="GRID_OUT_OF_REACH" and host.sent.size()==3,"reopen out of reach")
+	ui.dismiss()
+	host.queue_free()
+	await process_frame
+	await process_frame
+	print("GRID_TERMINAL failures=",failures)
+	quit(int(failures>0))
