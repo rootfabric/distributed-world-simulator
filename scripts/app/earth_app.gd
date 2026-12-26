@@ -185,6 +185,10 @@ func _ready() -> void:
 	})
 
 
+func _view_render_origin(player_origin: Vector3) -> Vector3:
+	return player_origin
+
+
 func _process(delta: float) -> void:
 	if not initialized or earth_explorer == null:
 		return
@@ -209,7 +213,7 @@ func _process(delta: float) -> void:
 	)
 	earth_world.update_for_view(
 		earth_local_position,
-		earth_local_position,
+		_view_render_origin(earth_local_position),
 		true,
 		delta
 	)

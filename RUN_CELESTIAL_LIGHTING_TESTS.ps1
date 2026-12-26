@@ -35,6 +35,8 @@ try {
         "res://tests/world/test_surface_climate.gd",
         "res://tests/research/earth_flight/test_earth_mvp_terrain.gd",
         "res://tests/research/earth_flight/test_earth_mvp_camera.gd",
+        "res://tests/research/earth_flight/test_earth_lattice.gd",
+        "res://tests/research/earth_flight/test_cover_travel_lock.gd",
         "res://tests/research/surface_cave/test_celestial_lighting_stand.gd",
         "res://tests/world/test_moon_celestial_view_transform.gd",
         "res://tests/research/surface_cave/regional.gd"

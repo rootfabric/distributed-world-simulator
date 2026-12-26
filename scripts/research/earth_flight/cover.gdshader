@@ -4,8 +4,10 @@ render_mode cull_disabled, specular_disabled, ambient_light_disabled;
 #include "res://scripts/research/earth_flight/terrain.gdshaderinc"
 
 uniform float growth;
+uniform float plane_scale = 1.;
 uniform mat3 tangent_to_world;
 uniform vec2 travel;
+uniform vec4 chart_to_local = vec4(1.,0.,0.,1.);
 uniform float span;
 uniform int kind;
 varying vec3 color;
@@ -14,10 +16,12 @@ varying float distance_m;
 
 void vertex() {
 	vec2 p = (fract(INSTANCE_CUSTOM.xy-travel/span+.5)-.5)*span;
+	p = chart_to_local.xy*p.x + chart_to_local.zw*p.y;
 	vec3 offset = frame*vec3(p.x,0.,p.y);
 	vec3 n = normalize(frame[1]+offset/R);
 	float h = elevation(offset,n,.2);
 	float fade = 1.-smoothstep(kind==0?.13:.32,.49,length(vec3(p,eye))/span);
+	fade *= plane_scale;
 	float forest = 1.-smoothstep(1730.,2180.,h+INSTANCE_CUSTOM.z*195.);
 	if (kind!=2) {
 		float density = pad_radii.y > 0. ? smoothstep(INSTANCE_CUSTOM.z,INSTANCE_CUSTOM.z+.04,growth) : growth;
@@ -35,7 +39,12 @@ void vertex() {
 	vec3 relative = vec3(p.x,h-base-eye,p.y)+v*fade;
 	if (pad_radii.y > 0.) {
 		// MVP parents this layer to a rotating camera-relative frame.
-		POSITION = PROJECTION_MATRIX * VIEW_MATRIX * vec4(MODEL_MATRIX[3].xyz + tangent_to_world*vec3(p.x,h-base-eye,p.y) + v*fade,1.);
+		// The surface origin is the eye. Project the displacement directly:
+		// adding a planet-sized translation first discards sub-metre motion.
+		vec3 delta = tangent_to_world*vec3(p.x,h-base-eye,p.y) + v*fade;
+		vec3 view = mat3(VIEW_MATRIX)*delta;
+		if (IN_SHADOW_PASS) view += MODELVIEW_MATRIX[3].xyz;
+		POSITION = PROJECTION_MATRIX * vec4(view,1.);
 	} else {
 		POSITION = PROJECTION_MATRIX*VIEW_MATRIX*vec4(relative,1.);
 	}

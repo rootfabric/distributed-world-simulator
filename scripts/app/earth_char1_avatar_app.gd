@@ -196,6 +196,13 @@ func attach_m3_multiplayer_client(runtime) -> Dictionary:
 	if not result.success or not _mvp_free_camera:
 		return result
 	if _range == null:
+		# Earth Flight already draws the spherical cloud shell in air.gdshaderinc.
+		# The legacy flat patch follows the player's origin even in orbit.
+		if atmosphere_initialized and atmosphere_manager.atmospheres.has("earth"):
+			for plugin in atmosphere_manager.atmospheres["earth"].plugins:
+				if plugin.get_plugin_id() == "earth_low_clouds":
+					plugin.enabled = false
+					plugin.set_layer_active(false)
 		_range = RangeView.new()
 		_range.name = "EarthRange"
 		add_child(_range)
@@ -662,6 +669,21 @@ func _resolve_i2s_focus_target():
 	return super._resolve_i2s_focus_target()
 
 
+var _remote_earth_view := false
+
+
+func _view_render_origin(player_origin: Vector3) -> Vector3:
+	_remote_earth_view = false
+	if _mvp_spectator_enabled and _flight != null and not _camera_moon and not _orbit.space:
+		var eye: Vector3 = _range.anchor * _flight.position
+		if player_origin.distance_squared_to(eye) > 512. * 512.:
+			# Move the entire range and the item projector together. Keep the
+			# logical body in player coordinates for the HUD and teleport.
+			_remote_earth_view = true
+			return eye
+	return player_origin
+
+
 func _project_body(delta: float) -> void:
 	var lunar := _seeing_moon()
 	if _orbit.space and _mvp_spectator_enabled:
@@ -695,12 +717,14 @@ func _project_body(delta: float) -> void:
 	# body-fixed doubles. This also preserves sub-metre precision in GLES.
 	# On a vertical approach the landing site is already at the origin.
 	# Do not toggle the avatar and all its shadow casters mid-descent.
-	var lateral := Vector2(_flight.position.x,_flight.position.z)
-	var remote_flight := _mvp_spectator_enabled and lunar and (lateral.length_squared() > 512.*512. or _flight.position.y < -512.)
-	_flight_frame.position = -_flight.position if remote_flight else Vector3.ZERO
+	var range_origin := _range.to_local(Vector3.ZERO)
+	var remote_lunar := _mvp_spectator_enabled and lunar and _flight.position.distance_squared_to(range_origin) > 512. * 512.
+	var remote_flight := remote_lunar or _remote_earth_view
+	# The parent range can itself be millions of metres from the eye.
+	_flight_frame.position = range_origin - _flight.position if remote_lunar else Vector3.ZERO
 	for peer in _m3_remote_presenters.values():
 		if is_instance_valid(peer):
-			peer.visible = not remote_flight and MoonSite.contains(peer._presented_planar_position.x) == lunar
+			peer.visible = not remote_lunar and MoonSite.contains(peer._presented_planar_position.x) == lunar
 	if _mvp_spectator_enabled:
 		char1_avatar_presentation.visible = not remote_flight and _on_moon() == lunar
 	var camera := get_viewport().get_camera_3d()

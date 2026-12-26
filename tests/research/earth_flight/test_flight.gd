@@ -17,10 +17,15 @@ func _test() -> void:
 	sim.set_process(false)
 	var earth = sim.earth
 	var mesh = earth.terrain.mesh
+	var lattice_meshes := []
+	for mi in earth.lattice_levels:
+		lattice_meshes.append(mi.mesh)
 	check(mesh.surface_get_array_len(0)==earth.RINGS*earth.SECTORS+1,"fixed rings")
+	check(earth.lattice_levels.size()==earth.LATTICE_LEVELS,"lattice levels")
 	for site in range(sim.SITES.size()):
 		sim._home(site)
 		sim._update_camera()
+		check(earth.materials[0].get_shader_parameter("lattice_on")==true,"lattice follows the camera")
 		check(is_finite(sim.grade) and sim.grade >= 0. and sim.grade < 9000.,"site elevation")
 		print("SITE ",site+1,"  ",sim.grade)
 		if site == 2:
@@ -31,8 +36,12 @@ func _test() -> void:
 			for tree in earth.cover.trees:
 				if tree.z>.52:
 					var step := Vector2(-.18,0.)
-					var origin := Vector2(tree.x+.37,tree.y)
-					var shifted: Vector2 = earth.cover.slide(origin,step,sim.grade)
+					var axis: int = earth.cover.weights.max_axis_index()
+					var origin: Vector2 = Vector2(tree.x,tree.y) + earth.cover.projections[axis].affine_inverse() * Vector2(.37,0.)
+					var saved: Vector2 = earth.cover.centers[axis]
+					earth.cover.centers[axis] = origin
+					var shifted: Vector2 = earth.cover.slide(step,sim.grade)
+					earth.cover.centers[axis] = saved
 					check(shifted.x>step.x,"trunk blocks walker")
 					tested = true
 					break
@@ -73,6 +82,7 @@ func _test() -> void:
 		check(peak==sim.ORBIT and sim.altitude==0. and not sim.flight,"orbit round trip")
 		check(sim.frame.y.is_normalized() and sim.frame.determinant()>.99999,"orientation")
 		check(earth.terrain.mesh==mesh,"mesh reuse")
+		check(earth.lattice_levels.size()==earth.LATTICE_LEVELS,"lattice reuse")
 		if sideways:
 			check(sim.traverse_m>5000000.,"long traverse")
 		else:
