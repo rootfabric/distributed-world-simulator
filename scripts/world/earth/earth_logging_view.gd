@@ -46,13 +46,16 @@ func part(id: String) -> MeshInstance3D:
 
 
 func _tree(data: Dictionary, cell: Vector2i) -> Dictionary:
-	if data.has("range_tree"):
-		return PlanetTrees.unpack(data.range_tree)
 	if data.has("planet_tree"):
 		return PlanetTrees.unpack(data.planet_tree)
 	var groups := {}
 	builder._cluster(cell,Space.Grove.SIMPLE,groups)
-	return groups[Space.Grove.STAND][0]
+	var tree: Dictionary = groups[Space.Grove.STAND][0]
+	if data.has("range_tree"):
+		# The local origin is also the exact key for hiding the uncut instance.
+		var saved := PlanetTrees.unpack(data.range_tree)
+		tree.pose = Transform3D(saved.pose.basis,tree.pose.origin)
+	return tree
 
 
 func receive(grove: Space.Grove, data: Dictionary) -> void:

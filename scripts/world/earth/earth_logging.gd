@@ -171,6 +171,11 @@ func open(folder: String) -> bool:
 		if tree.is_empty():
 			return false
 		var wood := Timber.new(tree)
+		if not data.has("range_tree") and _saved_range.has(cell) and data.levels.size() != wood.graph.bonds.size():
+			# A transitional PLANET save may already use the new dimensions.
+			_saved_range.erase(cell)
+			tree = tree_at(cell)
+			wood = Timber.new(tree)
 		if data.levels.size() != wood.graph.bonds.size():
 			return false
 		timber[cell] = wood

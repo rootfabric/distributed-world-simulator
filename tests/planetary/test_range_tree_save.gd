@@ -6,7 +6,8 @@ func _initialize() -> void:
 	quit(1)
 	OS.set_environment("DWS_PLANET_SURFACE","1")
 	var cell := Vector2i(4,-12)
-	for legacy in [true,false]:
+	for version in ["legacy","transitional","current"]:
+		var legacy: bool = version == "legacy"
 		var book := Logging.new()
 		var folder := "user://range-tree-" + str(Time.get_ticks_usec())
 		assert(book.open(folder))
@@ -16,7 +17,7 @@ func _initialize() -> void:
 		book.timber[cell] = Logging.Timber.new(tree)
 		book.timber[cell].graph.bonds[0].damage = 0.25
 		book.save()
-		if legacy:
+		if version != "current":
 			var reader := FileAccess.open(book.filename,FileAccess.READ)
 			var state: Dictionary = reader.get_var(false)
 			reader.close()
