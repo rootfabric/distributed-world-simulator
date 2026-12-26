@@ -3,7 +3,7 @@ extends SceneTree
 const Physics = preload("res://scripts/world/earth/earth_fabric_compiler.gd")
 const Hill = preload("res://scripts/world/earth/hill/hill_session.gd")
 const App = preload("res://scripts/app/earth_char1_avatar_app.gd")
-const Board = preload("res://scripts/ui/inventory/networked/earth_pack_board.gd")
+const Shell = preload("res://scripts/ui/inventory/networked/earth_pack_shell.gd")
 const Space = preload("res://scripts/world/earth/earth_fabric_space.gd")
 
 
@@ -16,6 +16,15 @@ func _initialize() -> void:
 	assert(is_equal_approx(ore.kg, 192.1875))
 	hill.h.accounts["a/0"][iron] = 0
 	assert(hill.backpack("a")[iron].units == 1)
+	var shell := Shell.new()
+	shell._actor = "a"
+	shell._hill = hill
+	assert(shell.command(["status"]).details.deposits[iron].units == 1)
+	hill.h.accounts["a/3"][iron] = 0
+	hill.h.revision += 1
+	assert(shell.command(["status"]).details.deposits.is_empty())
+	shell.board.free()
+	shell.free()
 	var items := {
 		"root":{"definition_id":"item/grip/crate","location":{"kind":"WORLD"}},
 		"box":{"definition_id":"item/grip/crate","location":{"kind":"CONTAINER","container_id":"outer"}},

@@ -98,6 +98,19 @@ func restore_contacts(scope: String, previous: Dictionary) -> void:
 		entry.quiet = 0
 
 
+func update_release(id: String, next: Dictionary) -> void:
+	var entry: Dictionary = bodies[id]
+	entry.release = next
+	var body: RigidBody3D = entry.body
+	var kg: float = entry.dry_kg + next.get("extra_kg", 0.0)
+	if kg != body.mass:
+		body.constant_force *= kg / body.mass
+		body.mass = kg
+		entry.model.kg = kg
+		body.sleeping = false
+		entry.quiet = 0
+
+
 func reconcile(items: Dictionary) -> void:
 	# Called only with a committed M4 world set, never a pending transaction.
 	for id in bodies.keys():
@@ -110,13 +123,7 @@ func reconcile(items: Dictionary) -> void:
 			var next: Dictionary = items[id]
 			var prior: Dictionary = entry.release
 			if next.key == prior.key and next.at == prior.at and next.launch == prior.launch:
-				var kg: float = entry.dry_kg + next.get("extra_kg", 0.0)
-				body.constant_force *= kg / body.mass
-				body.mass = kg
-				entry.model.kg = kg
-				entry.release = next
-				body.sleeping = false
-				entry.quiet = 0
+				update_release(id, next)
 				continue
 		var center := body.position
 		if regional != null:

@@ -172,7 +172,13 @@ func earth_carried_ids(actor: String) -> Array:
 # not the moving target used to judge pickup distance.
 func earth_world_items(lunar := false) -> Dictionary:
 	var items := {}
-	var cargo := ItemPhysics.cargo_masses(_items, _containers)
+	# Static station chests do not have a simulated portable body.
+	var cargo := {}
+	for container in _containers.values():
+		var owner: Dictionary = _items.get(container.owner_item_id, {})
+		if owner.get("location", {}).get("kind") == "WORLD" and not Materials.key(owner).is_empty():
+			cargo = ItemPhysics.cargo_masses(_items, _containers)
+			break
 	for id in _items:
 		var item: Dictionary = _items[id]
 		var key := Materials.key(item) if _earth_pack() else Grips.kind(item)

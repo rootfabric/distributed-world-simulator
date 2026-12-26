@@ -152,7 +152,8 @@ func get_report() -> Dictionary:
 
 func command(args: Array[String]) -> Dictionary:
 	if args.is_empty() or args[0] == "status":
-		var data := {"deposits":board.deposits, "wood_kg":board.wood_kg, "wood_litres":board.wood_litres, "visible": _open, "pending": _pending, "last": _last,
+		_refresh_materials()
+		var data := {"deposits":board.deposits.duplicate(true), "wood_kg":board.wood_kg, "wood_litres":board.wood_litres, "visible": _open, "pending": _pending, "last": _last,
 			"player": [], "hotbar": [], "external": [], "chest": board.chest_id, "selected": -1}
 		for cell in board.bag + board.bar + board.external:
 			data[cell.area].append(cell.item_id)

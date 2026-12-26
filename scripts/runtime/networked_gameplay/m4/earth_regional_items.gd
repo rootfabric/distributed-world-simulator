@@ -99,7 +99,7 @@ func graph_changed(changes: Dictionary,local: bool,releases: Dictionary) -> Dict
 			epochs[id] = releases[id]
 			_shadow(id)
 		elif space.bodies.has(id):
-			space.bodies[id].release = world[id]
+			space.update_release(id, world[id])
 	return created
 
 
@@ -147,6 +147,7 @@ func _take(state: Dictionary) -> void:
 		if not remote.has(id) or state.epoch != epochs[id]+1:
 			return
 		remote.erase(id)
+		space.update_release(id, state.release)
 	elif space.bodies.has(id):
 		return
 	else:
