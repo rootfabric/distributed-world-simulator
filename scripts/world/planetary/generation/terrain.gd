@@ -24,6 +24,10 @@ func setup(p: Dictionary, source, climate, cover) -> bool:
 		return false
 	_profile = p.duplicate(true)
 	_settings = _profile.terrain
+	if _settings.has("overlay_m"):
+		var limit = _settings.overlay_m
+		if typeof(limit) not in [TYPE_FLOAT, TYPE_INT] or not is_finite(limit) or limit <= 0:
+			return false
 	for key in ["intensity", "scale_m", "wind_deg", "impacts", "hardness"]:
 		var value = _settings.get(key)
 		if typeof(value) not in [TYPE_FLOAT, TYPE_INT] or not is_finite(value):
@@ -208,6 +212,11 @@ func _shape(up: Vector3, h: float) -> Dictionary:
 	if strength > 0 and _local > 0:
 		forms = _forms(up, q, w, warp) * strength
 	var delta := (impact + shape * _scale) * strength + forms.x - forms.y + forms.z
+	if _settings.has("overlay_m"):
+		# Preserve the authored slopes. Only superimpose local landforms.
+		var limit: float = _settings.overlay_m
+		forms *= limit / (limit + absf(forms.x) + absf(forms.y) + absf(forms.z))
+		delta = forms.x - forms.y + forms.z
 	if not airless and h > sea:
 		delta = maxf(delta, -0.9 * (h - sea))
 	return {"outcrop_m": forms.x, "ravine_m": forms.y, "sand_crest_m": forms.z,
@@ -217,6 +226,10 @@ func _shape(up: Vector3, h: float) -> Dictionary:
 
 func protected_zone(up: Vector3, margin := 0.0) -> bool:
 	return _source.protected_zone(up, _profile, margin)
+
+
+func displacement(up: Vector3) -> float:
+	return _shape(up, _source.base_height(up, _profile)).delta_m
 
 
 func height(up: Vector3) -> float:

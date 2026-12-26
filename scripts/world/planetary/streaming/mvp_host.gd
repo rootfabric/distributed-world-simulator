@@ -3,7 +3,8 @@ extends Node
 ## peers holding this launch's capability may request landscape data.
 const Authority = preload("surface_authority.gd")
 const Link = preload("surface_link.gd")
-var surface := Authority.new()
+var surface: Authority
+var active_key := ""
 var listener := TCPServer.new()
 var peers := {}
 var sequence := 0
@@ -13,17 +14,30 @@ var token: String
 func _ready() -> void:
 	var settings := OS.get_environment("DWS_PLANET_HOST").split(",")
 	token = settings[1]
-	var profile: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(Authority.Worker.Layers.PROFILES)).earth
-	profile.terrain.local_relief = 1.0
-	add_child(surface)
-	if not surface.setup(profile, "res://artifacts/planet-cache") or listener.listen(int(settings[0]), "127.0.0.1") != OK:
+	if listener.listen(int(settings[0]), "127.0.0.1") != OK:
 		push_error("Planet preview startup failed")
 		set_process(false)
-		return
-	print("PLANET_HOST_READY")
+
+
+func _configure(key: String) -> bool:
+	var profile := Authority.Worker.Layers.earth_overlay(key)
+	if surface != null:
+		surface.free()
+	surface = Authority.new()
+	add_child(surface)
+	if not surface.setup(profile, "res://artifacts/planet-cache"):
+		return false
+	active_key = key
+	print("PLANET_HOST_READY ", key)
+	return true
 
 
 func _process(_delta: float) -> void:
+	var key: String = get_parent()._earth_soil.map.relief.key
+	if active_key != key and not _configure(key):
+		push_error("Planet preview profile failed")
+		set_process(false)
+		return
 	var now := Time.get_ticks_msec()
 	if listener.is_connection_available() and peers.size() < 4:
 		sequence += 1

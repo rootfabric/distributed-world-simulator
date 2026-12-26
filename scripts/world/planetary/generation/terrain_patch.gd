@@ -8,7 +8,7 @@ const TOP := 4
 const BOTTOM := 8
 
 
-static func build(body: Body, cell: Vector3i, level: int, segments: int, stitch := 0) -> Dictionary:
+static func build(body: Body, cell: Vector3i, level: int, segments: int, stitch := 0, overlay := false) -> Dictionary:
 	var up := Body.center(cell, level)
 	if up == Vector3.ZERO or body.terrain == null or segments < 2 or segments > 256:
 		return {}
@@ -20,6 +20,7 @@ static func build(body: Body, cell: Vector3i, level: int, segments: int, stitch 
 	var size := (1 << level) * segments
 	var vertices := PackedVector3Array()
 	var indices := PackedInt32Array()
+	var offsets := PackedFloat32Array()
 	vertices.resize(side * side)
 	for j in side:
 		for i in side:
@@ -28,7 +29,12 @@ static func build(body: Body, cell: Vector3i, level: int, segments: int, stitch 
 			n[(axis + 1) % 3] = 2.0 * (cell.y * segments + i) / size - 1.0
 			n[(axis + 2) % 3] = 2.0 * (cell.z * segments + j) / size - 1.0
 			n = n.normalized()
-			vertices[j * side + i] = n * (body.radius_m() + body.terrain.height(n)) - origin
+			if overlay:
+				offsets.append(body.terrain.displacement(n))
+			else:
+				vertices[j * side + i] = n * (body.radius_m() + body.terrain.height(n)) - origin
+	if overlay:
+		return {"origin": origin, "offsets": offsets}
 	for i in range(1, segments, 2):
 		for edge in [LEFT, RIGHT, TOP, BOTTOM]:
 			if not (stitch & edge):

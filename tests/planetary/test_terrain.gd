@@ -55,7 +55,32 @@ func patches(a: Body, b: Body, face: int) -> void:
 		check(seam.distance_to(expected) < 0.001, "stitched boundary")
 
 
+func check_overlay() -> void:
+	var chart := Layers.EarthMap.new()
+	chart._planet_enabled = false
+	var physical := Layers.EarthMap.new()
+	physical._planet_enabled = true
+	for key in ["drain 20260726", "rock 1337"]:
+		chart.relief = Layers.EarthMap.Elevation.Relief.new(key)
+		physical.relief = Layers.EarthMap.Elevation.Relief.new(key)
+		var model := Layers.create(Layers.earth_overlay(key))
+		var peak := 0.0
+		for site in [Vector2(62.4,94.7), Vector2(62.40688,94.71541), Vector2(23.00774,10.00871), Vector2(46.20129,7.51139)]:
+			for i in range(-12, 13):
+				var n := Body.direction(site.x + i * 0.0001, site.y)
+				var local := chart.anchor.transposed() * n
+				var original := chart.surface(local)
+				var delta := model.terrain.displacement(n)
+				peak = maxf(peak, absf(delta))
+				check(absf(delta) <= 3.0, "bounded overlay")
+				check(absf(model.terrain.height(n) - original - delta) < 0.001, "preserve authored height")
+				check(absf(physical.surface(local) - original - delta) < 0.001, "player floor")
+		check(peak > 0.01, "active overlay")
+		print("OVERLAY ", key, " max_m=", peak)
+
+
 func run_tests() -> void:
+	check_overlay()
 	var p: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(Layers.PROFILES))
 	var variant: Dictionary = p.earth.duplicate(true)
 	variant.terrain.local_relief = 1.0

@@ -120,6 +120,8 @@ func _build(cell: Vector3i) -> Dictionary:
 			"normals": tile.normals, "colors": tile.colors}
 	var level := Plants.level(body)
 	if key.w == OVERVIEW:
+		if _job.profile.terrain.has("overlay_m"):
+			return Patch.build(body, cell, level, 32, 0, true)
 		var patch := Patch.build(body, cell, level, 32)
 		patch.normals = Patch.vertex_normals(patch)
 		return patch

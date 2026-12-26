@@ -19,7 +19,6 @@ var dirty := false
 var first_ms := -1
 var trees_ms := -1
 var full_ms := -1
-var align_camera := false
 var previous_us := 0
 var frames := []
 var publish_us := 0
@@ -45,7 +44,6 @@ func report() -> Dictionary:
 
 func _reset(now: int) -> void:
 	start = now
-	align_camera = true
 	frames.clear()
 	previous_us = 0
 	publish_us = 0
@@ -70,8 +68,10 @@ func update_view(app) -> void:
 		app._command_free_camera(args)
 	var now := Time.get_ticks_msec()
 	var camera = app._flight
-	var eye: Vector3 = app._range.anchor * camera.position
-	var active: bool = app._mvp_spectator_enabled and not app._camera_moon and absf(camera.clearance_m) < 2000 and camera.position.length() > 4000
+	var flying: bool = app._mvp_spectator_enabled
+	var local: Vector3 = camera.position if flying else app._range.to_local(app.char1_avatar_presentation.global_position)
+	var eye: Vector3 = app._range.anchor * local
+	var active: bool = not app._seeing_moon() and (not flying or absf(camera.clearance_m) < 2000) and local.length() > 4000
 	var surface = app.earth_world._surface
 	var ground: ShaderMaterial = surface.terrain.material_override
 	if not link.flush() and link.failed:
@@ -105,6 +105,9 @@ func update_view(app) -> void:
 		var msg := link.read()
 		if msg.is_empty():
 			break
+		if msg.has("keys") and not replica.scope.is_empty() and msg.scope != replica.scope:
+			replica.clear_view()
+			_reset(now)
 		var receipt := replica.receive(msg)
 		if msg.has("keys"):
 			dirty = true
@@ -121,22 +124,6 @@ func update_view(app) -> void:
 		dirty = false
 	var cell := Worker.Layers.Generator.address(eye, _level())
 	var present := replica.active.has(Vector4i(cell.x, cell.y, cell.z, Worker.OVERVIEW))
-	if active and present and region.w > 0:
-		var axis := cell.x >> 1
-		var uv := Vector2(eye[(axis+1)%3], eye[(axis+2)%3]) / absf(eye[axis])
-		var pixel := ((uv + Vector2.ONE) * (0.5 * region.w) - Vector2(region.y, region.z)) * 32.0
-		var index := Vector2i(pixel.round())
-		if Rect2i(0, 0, 97, 97).has_point(index) and atlas.get_pixelv(index).g > 0:
-			var distance := eye.length() - Chart.RADIUS - maxf(atlas.get_pixelv(index).r, 0.0)
-			if align_camera:
-				align_camera = false
-				var correction: Vector3 = eye.normalized() * (camera.clearance_m - distance)
-				camera.position += app._range.anchor.basis.inverse() * correction
-				last_eye += correction
-				print("PLANET_ALIGNMENT ", distance, " -> ", camera.clearance_m)
-			else:
-				camera.clearance_m = distance
-			camera.near = clampf(0.1 + camera.clearance_m * 0.008, 0.1, 24000.0)
 	if active and full_ms < 0 and present and first_ms >= 0 and replica.active.size() == replica.wanted.size():
 		full_ms = Time.get_ticks_msec() - start
 		for key in replica.active:
@@ -169,8 +156,7 @@ func _upload(ground: ShaderMaterial, eye: Vector3) -> void:
 		var page: Dictionary = replica.heights[key]
 		for j in 33:
 			for i in 33:
-				var p: Vector3 = page.origin + page.vertices[j * 33 + i]
-				atlas.set_pixel(x * 32 + i, y * 32 + j, Color(p.length() - Chart.RADIUS,1,0))
+				atlas.set_pixel(x * 32 + i, y * 32 + j, Color(page.offsets[j * 33 + i],1,0))
 		region = Vector4(axis if centre.x % 2 == 0 else -axis, centre.y-1, centre.z-1, 1 << level)
 	if region.w > 0:
 		if texture == null:

@@ -12,6 +12,9 @@ const PARALLEL := SEA_R * cos(LAT)
 static var _shared_fields := {}
 var _dem: Elevation
 var anchor: Basis
+var _planet_enabled := OS.get_environment("DWS_PLANET_SURFACE") == "1"
+var _overlay
+var _overlay_key := ""
 var relief: Elevation.Relief:
 	get: return _dem.relief
 	set(value): _dem.relief = value
@@ -80,6 +83,12 @@ func surface(up: Vector3) -> float:
 		else:
 			_dem.fields = _shared_fields.images
 			_dem.alpine = _shared_fields.alpine
+	if _planet_enabled and (world - _dem.pad_center).length() * RADIUS > 4000.0:
+		if _overlay_key != relief.key:
+			var layers = load("res://scripts/world/planetary/generation/surface_layers.gd")
+			_overlay = layers.create(layers.earth_overlay(relief.key)).terrain
+			_overlay_key = relief.key
+		return _overlay.height(world.normalized())
 	return _dem.get_surface_height(world.normalized())
 
 

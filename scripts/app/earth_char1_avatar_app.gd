@@ -2326,6 +2326,10 @@ func _set_mvp_spectator_enabled(enabled: bool) -> void:
 		_camera_moon = _on_moon()
 		_flight_frame.position = Vector3.ZERO
 		_flight.enter(char1_avatar_presentation, earth_explorer.get_camera(), _range.anchor, earth_world)
+		if _planet_preview != null:
+			var chart = m3_multiplayer_client_runtime.earth_soil.map
+			_flight._height = func(up: Vector3): return chart.surface(chart.anchor.transposed() * up)
+			_flight._update_clearance()
 		_base_fov = _flight.fov
 		_zoom = 1.
 	else:
@@ -2370,6 +2374,12 @@ func _command_free_camera(args: Array[String]) -> Dictionary:
 		"planet":
 			if _planet_preview != null:
 				var data: Dictionary = _planet_preview.report()
+				if not _seeing_moon():
+					var points := _observer_positions(get_viewport().get_camera_3d())
+					var chart = m3_multiplayer_client_runtime.earth_soil.map
+					data.camera_site = _vector_to_array(chart.inverse(points[0]))
+					if not _on_moon():
+						data.body_site = _vector_to_array(chart.inverse(points[1]))
 				return {"success": true, "details": data, "output": JSON.stringify(data)}
 			return {"success": false, "output": "Planet preview disabled"}
 		"timing": return _time_frames(args)

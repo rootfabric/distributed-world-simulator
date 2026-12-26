@@ -15,6 +15,16 @@ var _noise: FastNoiseLite
 var _province: FastNoiseLite
 
 
+static func earth_overlay(key: String) -> Dictionary:
+	var profile: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(PROFILES)).earth
+	profile.terrain.local_relief = 1.0
+	profile.terrain.overlay_m = 3.0
+	profile.terrain.overlay_start_m = 4000.0
+	profile.relief_mode = key.get_slice(" ", 0)
+	profile.seed = key.get_slice(" ", 1).to_int()
+	return profile
+
+
 static func create(profile: Dictionary) -> Generator:
 	var generator := Generator.new()
 	var source := new()
@@ -114,6 +124,8 @@ func protected_zone(up: Vector3, p: Dictionary, margin: float) -> bool:
 func detail_mask(up: Vector3, p: Dictionary) -> float:
 	if _earth != null:
 		var r: float = _planner.protect_pad_radius_m
+		if p.terrain.has("overlay_m"):
+			r = maxf(r, p.terrain.get("overlay_start_m", 0.0))
 		return smoothstep(r, r + 350.0, up.distance_to(_earth._dem.pad_center) * p.radius_m)
 	if _moon != null:
 		return smoothstep(300.0, 650.0, up.distance_to(Chart.SITE.y) * p.radius_m)
@@ -126,6 +138,8 @@ func sea_level(p: Dictionary) -> float:
 
 func base_height(up: Vector3, p: Dictionary) -> float:
 	if _earth != null:
+		if p.terrain.has("overlay_m"):
+			return _earth._dem.get_surface_height(up)
 		var blend := detail_mask(up, p)
 		if blend <= 0.0:
 			return _earth._dem.get_surface_height(up)

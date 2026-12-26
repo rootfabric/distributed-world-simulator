@@ -1,5 +1,6 @@
 """Exercise the optional planet flight stream through Earth MVP's LIVE2 adapter."""
 import json
+import math
 import time
 
 from live2.live2_automation_client import request
@@ -44,6 +45,35 @@ def run(game):
         print("a", site, row, flush=True)
         assert row["pages"] == row["wanted"] == 18 and row["full_ms"] > 0, row
         results.append(["a", site, row])
+    def status():
+        return command("a", "earth.spectator status")["details"]
+
+    before = status()
+    site = report("a")["camera_site"]
+    for pressed in (True, False):
+        call("a", "input.key", key="F2", pressed=pressed)
+    game.wait(lambda: status()["teleport"] != before["teleport"], "teleport reply", 35)
+    after = status()
+    reply = after["teleport"]
+    print("PLANET_TP", before["camera"], reply, flush=True)
+    assert not after["active"] and "position" in reply
+    target = before["camera"]
+    assert math.dist(site, [reply["position"][k] for k in "xyz"]) < .01
+
+    def landed():
+        pos = call("a", "state.get", kind="automation")["automation"]["local_player"]["position"]
+        return abs(pos["y"]) < .1 and not status()["active"]
+
+    game.wait(landed, "landed", 45)
+    time.sleep(1)
+    body = status()["body"]
+    call("a", "screenshot.capture", filename="landed.png")
+    stream = report("a")
+    print("PLANET_LANDED", body, stream, flush=True)
+    assert stream["instances"] == results[-1][2]["instances"] and stream["pages"] == 18
+    assert abs(math.dist(target, body) - 48) < 1.0
+    assert math.dist(site[::2], stream["body_site"][::2]) < .1
+    results.append(["a", "landed", {"target": target, "body": body}])
     (game.folder / "planet.json").write_text(json.dumps(results, indent=2))
     for log in game.folder.glob("*/runtime.log"):
         text = log.read_text(encoding="utf-8", errors="replace")

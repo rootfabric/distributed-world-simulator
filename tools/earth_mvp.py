@@ -157,6 +157,7 @@ class Session:
                    DWS_PLAYTEST_DATA_ROOT=str(data), APPDATA=str(data), LOCALAPPDATA=str(data),
                    USERPROFILE=str(data), HOME=str(data))
         # The key is private to this session's server and the local operator.
+        env["DWS_PLANET_SURFACE"] = "1" if self.planet else "0"
         env.pop("DWS_EARTH_PROBE_KEY", None)
         for k in list(env):
             if k.startswith(("DWS_M3_PAIR_", "DWS_BUILDING_")):
@@ -250,6 +251,7 @@ class Session:
         env = dict(os.environ, BREAKPOINT_RUNTIME_DISABLED="1", DWS_BUILDING_KEY=key,
                    DWS_BUILDING_READY=str(ready), DWS_WORKER_REGION=name[-1] if self.regional else "", APPDATA=str(data), LOCALAPPDATA=str(data),
                    USERPROFILE=str(data), HOME=str(data))
+        env["DWS_PLANET_SURFACE"] = "1" if self.planet else "0"
         env.pop("DWS_EARTH_PROBE_KEY", None)
         args = [self.exe, "--path", str(ROOT), "--headless", "--max-fps", "60",
                 "--audio-driver", "Dummy", "--script", "res://scripts/world/earth/earth_building_worker.gd"]
