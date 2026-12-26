@@ -11,7 +11,7 @@ const CENTER := Vector3(0, -6371969, 0)
 const SEA := 6371000.0
 const SOIL_DEPTH := 0.60
 const HALO := 0.75
-var map := PlanetMap.new()
+var map: PlanetMap
 var hill
 var lunar_chart
 var cell := FINE
@@ -21,6 +21,11 @@ var pages := {} # 16 m chunk -> centres in integer mm
 var _natural := {}
 var _samples := {}
 var _profiles := {"default": {"top": Materials.SOIL, "metres": SOIL_DEPTH, "base": Materials.ROCK}}
+
+
+func _init(with_earth_map := true) -> void:
+	if with_earth_map:
+		map = PlanetMap.new()
 
 
 static func tile_of(point: Vector3) -> Vector3i:
@@ -91,6 +96,10 @@ func natural(point: Vector3) -> float:
 	if point.x * point.x + (point.z + 60.0) ** 2 < 131.0 ** 2 and radial.y > 0.0:
 		return level - 969.0
 	return level - map.surface(radial / radius)
+
+
+func surface_material(_point: Vector3, depth: float) -> String:
+	return material(depth)
 
 
 func material(depth: float) -> String:
