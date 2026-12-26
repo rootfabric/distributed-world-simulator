@@ -44,20 +44,23 @@ func run() -> void:
 	Input.action_release("move_forward")
 	var travelled := camera.position.distance_to(base)
 	print("Manual distance in 1 s: ", travelled, " m")
-	check(absf(travelled-36.)<.00001,"default distance in 1s")
+	check(absf(travelled-9.)<.00001,"default distance in 1s")
 	camera.position = base
-	check(camera.speed_mps()==36.,"default")
+	check(camera.speed_mps()==9.,"default")
 	for i in 10:
 		camera.adjust_speed(1.)
-		check(camera.speed_mps()==36.*pow(8.,i+1),"wheel "+str(i+1))
+		check(camera.speed_mps()==9.*pow(2.,i+1),"wheel "+str(i+1))
+	for i in 7:
+		camera.adjust_speed(1.)
+		check(camera.speed_mps()==9216.*pow(8.,i+1),"fast wheel "+str(i+1))
 	camera.adjust_speed(1.)
-	check(camera.speed_mps()==C,"11 steps without Shift")
+	check(camera.speed_mps()==C,"18 steps without Shift")
 	Input.action_press("boost")
 	check(camera.speed_mps()==C,"Shift cap")
 	Input.action_release("boost")
 	camera.adjust_speed(100.)
 	camera.adjust_speed(-1.)
-	check(camera.speed_mps()==38654705664.,"immediate slowdown")
+	check(camera.speed_mps()==19327352832.,"immediate slowdown")
 	camera.adjust_speed(.5)
 	camera.adjust_speed(.5)
 	check(camera.speed_mps()==C,"fractional wheel")
@@ -67,7 +70,7 @@ func run() -> void:
 	Input.action_release("move_forward")
 	check(absf(camera.position.distance_to(base)-C)<.001,"one AU in one second")
 	camera.position = base
-	for value in [.28125, 9., 18., 36., 288., 1.e6, 1.e11, C]:
+	for value in [.28125, 9., 18., 36., 288., 9215., 9216., 9217., 1.e6, 1.e11, C]:
 		camera.set_speed_mps(value)
 		check(is_equal_approx(camera.speed_mps(),value),"speed command %s" % value)
 	var clock = preload("res://scripts/simulation/time/simulation_clock.gd").new()
@@ -136,8 +139,8 @@ func run() -> void:
 	rig._manual_flight(0., Vector3(0.,-30000000.,0.))
 	check(rig._camera_moon and camera.position.distance_to(local.origin)<.001, "manual return")
 	system.free()
-	camera.adjust_speed(-11.)
-	check(camera.speed_mps()==36.,"back to default")
+	camera.adjust_speed(-18.)
+	check(camera.speed_mps()==9.,"back to default")
 	camera.adjust_speed(-100.)
 	check(camera.speed_mps()==9./32.,"minimum")
 	check(Camera.CRUISE_LIMIT==7800000.,"cruise unchanged")
