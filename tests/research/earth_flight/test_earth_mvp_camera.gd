@@ -34,7 +34,7 @@ func _test() -> void:
 	if not InputMap.has_action("boost"):
 		InputMap.add_action("boost")
 	camera.enter(body, eye, anchor, world)
-	check(camera.speed_mps() == 36.0, "start")
+	check(camera.speed_mps() == 9.0, "start")
 	camera.adjust_speed(-100)
 	check(camera.speed_mps() > 0.0 and camera.speed_mps() < 1.0, "precision speed")
 	camera.adjust_speed(100)
@@ -74,7 +74,7 @@ func _test() -> void:
 	check(camera.basis.is_equal_approx(start.basis), "no horizon rotation")
 
 	camera.enter(body, eye, anchor, world)
-	check(camera.speed_mps() == 36.0 and camera.clearance_m < 5.0, "re-entry")
+	check(camera.speed_mps() == 9.0 and camera.clearance_m < 5.0, "re-entry")
 	camera.travel(Vector3.UP * 99000000.0)
 	check(camera.clearance_m > 66000000.0, "unbounded altitude")
 	check(camera.basis.is_equal_approx(start.basis), "no automatic pitch")
