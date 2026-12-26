@@ -1,0 +1,229 @@
+{
+  "head": "5033f4f1e752c8f809e61edaa72028e7765c1bce",
+  "trial": "earth-pair-f503205b4a",
+  "summary": {
+    "all": {
+      "ack_us": {
+        "median_ms": 176.8,
+        "p95_ms": 312.0,
+        "max_ms": 359.798
+      },
+      "commit_us": {
+        "median_ms": 92.3,
+        "p95_ms": 130.5,
+        "max_ms": 139.046
+      }
+    },
+    "internal": {
+      "ack_us": {
+        "median_ms": 172.9,
+        "p95_ms": 222.6,
+        "max_ms": 222.591
+      },
+      "commit_us": {
+        "median_ms": 94.5,
+        "p95_ms": 139.0,
+        "max_ms": 139.046
+      }
+    },
+    "bag": {
+      "ack_us": {
+        "median_ms": 178.8,
+        "p95_ms": 312.0,
+        "max_ms": 359.798
+      },
+      "commit_us": {
+        "median_ms": 91.5,
+        "p95_ms": 114.4,
+        "max_ms": 130.482
+      }
+    }
+  },
+  "transfers": [
+    {
+      "route": "bag_to_industrial",
+      "ack_us": 166398,
+      "commit_us": 64849
+    },
+    {
+      "route": "industrial_internal",
+      "ack_us": 203105,
+      "commit_us": 106832
+    },
+    {
+      "route": "industrial_to_bag",
+      "ack_us": 164301,
+      "commit_us": 84142
+    },
+    {
+      "route": "bag_to_industrial",
+      "ack_us": 151083,
+      "commit_us": 77236
+    },
+    {
+      "route": "industrial_internal",
+      "ack_us": 140980,
+      "commit_us": 69752
+    },
+    {
+      "route": "industrial_to_bag",
+      "ack_us": 240280,
+      "commit_us": 80696
+    },
+    {
+      "route": "bag_to_industrial",
+      "ack_us": 198562,
+      "commit_us": 87912
+    },
+    {
+      "route": "industrial_internal",
+      "ack_us": 167448,
+      "commit_us": 79940
+    },
+    {
+      "route": "industrial_to_bag",
+      "ack_us": 182384,
+      "commit_us": 99935
+    },
+    {
+      "route": "bag_to_industrial",
+      "ack_us": 172967,
+      "commit_us": 77501
+    },
+    {
+      "route": "industrial_internal",
+      "ack_us": 163933,
+      "commit_us": 85211
+    },
+    {
+      "route": "industrial_to_bag",
+      "ack_us": 299584,
+      "commit_us": 85597
+    },
+    {
+      "route": "bag_to_industrial",
+      "ack_us": 160481,
+      "commit_us": 85148
+    },
+    {
+      "route": "industrial_internal",
+      "ack_us": 179194,
+      "commit_us": 97037
+    },
+    {
+      "route": "industrial_to_bag",
+      "ack_us": 192005,
+      "commit_us": 96323
+    },
+    {
+      "route": "bag_to_industrial",
+      "ack_us": 175229,
+      "commit_us": 84832
+    },
+    {
+      "route": "industrial_internal",
+      "ack_us": 161981,
+      "commit_us": 74987
+    },
+    {
+      "route": "industrial_to_bag",
+      "ack_us": 294955,
+      "commit_us": 100458
+    },
+    {
+      "route": "bag_to_industrial",
+      "ack_us": 162430,
+      "commit_us": 98436
+    },
+    {
+      "route": "industrial_internal",
+      "ack_us": 158332,
+      "commit_us": 90871
+    },
+    {
+      "route": "industrial_to_bag",
+      "ack_us": 169174,
+      "commit_us": 87901
+    },
+    {
+      "route": "bag_to_industrial",
+      "ack_us": 174444,
+      "commit_us": 92594
+    },
+    {
+      "route": "industrial_internal",
+      "ack_us": 183648,
+      "commit_us": 96984
+    },
+    {
+      "route": "industrial_to_bag",
+      "ack_us": 174688,
+      "commit_us": 90378
+    },
+    {
+      "route": "bag_to_industrial",
+      "ack_us": 311953,
+      "commit_us": 100217
+    },
+    {
+      "route": "industrial_internal",
+      "ack_us": 178428,
+      "commit_us": 103418
+    },
+    {
+      "route": "industrial_to_bag",
+      "ack_us": 173050,
+      "commit_us": 95867
+    },
+    {
+      "route": "bag_to_industrial",
+      "ack_us": 160794,
+      "commit_us": 88289
+    },
+    {
+      "route": "industrial_internal",
+      "ack_us": 200682,
+      "commit_us": 118474
+    },
+    {
+      "route": "industrial_to_bag",
+      "ack_us": 187222,
+      "commit_us": 114387
+    },
+    {
+      "route": "bag_to_industrial",
+      "ack_us": 290753,
+      "commit_us": 112367
+    },
+    {
+      "route": "industrial_internal",
+      "ack_us": 222591,
+      "commit_us": 139046
+    },
+    {
+      "route": "industrial_to_bag",
+      "ack_us": 210858,
+      "commit_us": 130482
+    },
+    {
+      "route": "bag_to_industrial",
+      "ack_us": 210442,
+      "commit_us": 112772
+    },
+    {
+      "route": "industrial_internal",
+      "ack_us": 164965,
+      "commit_us": 92055
+    },
+    {
+      "route": "industrial_to_bag",
+      "ack_us": 359798,
+      "commit_us": 109988
+    },
+    {
+      "route": "bag_to_regular",
+      "ack_us": 401226,
+      "commit_us": 134882
+    }
+  ]
+}
