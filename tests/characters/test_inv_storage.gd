@@ -178,24 +178,30 @@ func _run() -> void:
 	_key(KEY_G)
 	_check(board.external[2].quantity == 5, "drop six from eleven in open chest")
 	var from_cell: Dictionary = board.external[2]
-	var dest: Dictionary = board.external[3]
+	var dest: Dictionary = board.bag[21]
 	pack.dispatch = func(_kind, _data): return {"success":true, "pending":true, "operation_id":"preview"}
 	pack.place_portion(from_cell,dest,2)
 	_check(board.preview_cell(from_cell).quantity == 3 and board.preview_cell(dest).quantity == 2,"instant split")
 	_check(from_cell.quantity == 5 and dest.item_id.is_empty(),"projection remains authoritative")
 	pack.place_portion(from_cell,dest,1)
 	_check(board.preview_cell(dest).quantity == 3,"queued portion visible")
-	_act("b","container.close",{"container_id":INDUSTRIAL},"",near)
+	_act("b","inventory.move_slot",{"container_id":INDUSTRIAL,"source":"external","from_index":2,
+		"item_id":from_cell.item_id,"divide":1},"",near)
 	pack.accept_snapshot(graph.create_snapshot())
-	pack.completed({"operation_id":"preview","status":"SUCCEEDED"})
+	var taken := _act("a","inventory.move_slot",{"source":"external","target":"player",
+		"container_id":INDUSTRIAL,"from_index":2,"to_index":21,"item_id":from_cell.item_id,
+		"expected":"","portion":2},"",near)
+	pack.completed({"operation_id":"preview","status":"SUCCEEDED","details":taken.details})
 	pack._flush_quick()
 	_check(pack._quick_queue.size() == 1 and pack._pending.is_empty(),"unrelated snapshot cannot release next transfer")
-	pack._pending = "preview"
+	pack.accept_snapshot(graph.create_snapshot())
+	pack._flush_quick()
+	_check(pack._pending == "preview" and pack._quick_queue.is_empty(),"own snapshot releases second portion")
 	pack.completed({"operation_id":"preview","status":"REJECTED"})
 	_check(board.previews.is_empty() and pack._quick_queue.is_empty(),"reject rolls back all previews")
 	pack.dispatch = _dispatch
 	var move := {"source":"external","target":"external","container_id":INDUSTRIAL,
-		"from_index":2,"to_index":3,"item_id":from_cell.item_id,"expected":""}
+		"from_index":2,"to_index":5,"item_id":from_cell.item_id,"expected":""}
 	var receipt := _act("a","inventory.move_slot",move,"",near)
 	var op := "op/%d" % sequence
 	var history := graph.export_replay_state()
@@ -203,7 +209,7 @@ func _run() -> void:
 	_check(graph.restore_replay_state(history).success,"restore receipts")
 	var revision: int = graph._revision
 	var replay := graph.execute("a",1,op,"inventory.move_slot",move,near)
-	_check(replay.replay and replay.revision == receipt.revision and graph._revision == revision,"replay once")
+	_check(replay.replay and replay.details.transfer_revision == receipt.revision and replay.revision == receipt.revision and graph._revision == revision,"replay once")
 	_check(graph.execute("a",1,op,"inventory.move_slot",move.merged({"to_index":4},true),near).error_code == "OPERATION_REPLAY_CONFLICT","reject changed retry")
 	var started := Time.get_ticks_usec()
 	for i in 1000:

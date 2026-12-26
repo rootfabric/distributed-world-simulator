@@ -219,12 +219,14 @@ func accept_snapshot(snapshot: Dictionary) -> void:
 	if not _preview.is_empty():
 		var current := board.slot(_preview.area,_preview.slot)
 		var target := board.slot(_preview.target,_preview.index)
-		# A simultaneous deposit may exactly replace the amount taken.
-		# Either endpoint changing invalidates the local prediction.
-		if (board.chest_id != _preview.chest or current.get("item_id") != _preview.id
-				or current.get("quantity") != _preview.before
-				or target.get("item_id") != _preview.expected
-				or target.get("quantity") != _preview.target_before):
+		# In the absence of a receipt revision, prefer the private endpoint.
+		# Another player can update the shared stack before our command runs.
+		var source_changed: bool = current.get("item_id") != _preview.id or current.get("quantity") != _preview.before
+		var target_changed: bool = target.get("item_id") != _preview.expected or target.get("quantity") != _preview.target_before
+		var applied: bool = source_changed if _preview.target == "external" and _preview.area != "external" else target_changed
+		if _preview.has("revision"):
+			applied = projection._last_revision >= _preview.revision
+		if board.chest_id != _preview.chest or applied:
 			_preview.clear()
 	_update_preview()
 	if lost_chest and _open:
@@ -275,6 +277,14 @@ func completed(result: Dictionary) -> void:
 	_last = {"operation_id": _pending, "status": result.status, "error": result.get("error_code", "")}
 	_pending = ""
 	var failed: bool = result.status != "SUCCEEDED"
+	var revision := int(result.get("details",{}).get("transfer_revision",-1))
+	if not failed and revision >= 0:
+		_sent_revision = revision - 1
+		if projection._last_revision >= revision:
+			_preview.clear()
+			_update_preview()
+		elif not _preview.is_empty():
+			_preview["revision"] = revision
 	if failed:
 		board._cancel()
 		_sent_revision = -1

@@ -113,7 +113,9 @@ func execute(actor: String, epoch: int, operation: String, kind: String, payload
 			"inventory.move_slot", "inventory.select_hotbar", "item.split", "item.stack",
 			"container.open", "container.close"]:
 		result.erase("snapshot")
-		_ledger[operation].result.erase("snapshot")
+		if result.success and kind in ["inventory.move_slot","item.stack"]:
+			result.details["transfer_revision"] = result.revision
+		_ledger[operation].result = result.duplicate(true)
 	_tag_live_replay6(actor, operation, existed)
 	return result
 
