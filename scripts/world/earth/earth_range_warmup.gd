@@ -37,9 +37,15 @@ func start(player: Camera3D, towers: Node3D) -> void:
 	position = Vector3(5, 2, -25)
 	rotation = Vector3(0, PI, 0)
 	await RenderingServer.frame_post_draw
-	lamp.queue_free()
 	if current and is_instance_valid(player):
 		player.make_current()
+		# Include the near terrain, hands and avatar in the shadow pass.
+		lamp.reparent(player, false)
+		lamp.rotation = Vector3(-0.7, PI, 0)
+		await RenderingServer.frame_post_draw
+		await RenderingServer.frame_post_draw
+	if is_instance_valid(lamp):
+		lamp.queue_free()
 	# First-person rebinding and staged tower meshes may still be pending.
 	# Bound the wait even if construction continues while joining.
 	for frame in 24:

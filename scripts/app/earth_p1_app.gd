@@ -392,10 +392,13 @@ func _update_i2s_prompt(target) -> void:
 		String(descriptor.get("definition_id", ""))
 	)
 	var quantity := int(descriptor.get("quantity", 1))
+	var amount := " ×%d" % quantity if quantity > 1 else ""
+	if String(descriptor.get("definition_id", "")).begins_with("item/harvest/wood/"):
+		amount = " %s л" % String.num(quantity / 1000.0, 3)
 	_i2s_prompt_label.text = "E — %s · %s%s" % [
 		prompt,
 		definition_name,
-		" ×%d" % quantity if quantity > 1 else "",
+		amount,
 	]
 	_i2s_prompt_label.visible = true
 
