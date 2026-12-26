@@ -1,5 +1,6 @@
 extends "res://tests/characters/test_avatar_grip_graph.gd"
 
+const World = preload("res://scripts/runtime/networked_gameplay/i2s/canonical_world_item_runtime.gd")
 const Pack = preload("res://scripts/ui/inventory/networked/earth_pack_shell.gd")
 const Harvest = preload("res://scripts/world/earth/earth_harvest.gd")
 const OAK := "item/harvest/wood/oak"
@@ -12,7 +13,7 @@ func _initialize() -> void:
 	_run.call_deferred()
 
 
-func _dispatch(kind: String, payload: Dictionary) -> Dictionary:
+func _dispatch(kind: String, payload: Dictionary, _op := "") -> Dictionary:
 	var answer := _act("a", kind, payload)
 	pack.accept_snapshot(graph.create_snapshot())
 	return answer
@@ -109,6 +110,17 @@ func _run() -> void:
 		_check(pack.board.chest_id == "container/cargo/" + CRATE, "double-click reopens crate")
 		_check(pack.command(["move","external","1","player","36"]).success, "unload")
 		_check(pack.command(["status"]).details.crates[0].kg == 4.0, "dry mass restored")
+		_check(pack.command(["move","player","36","external","1"]).success, "reload")
+		_check(pack.command(["drop",crate.area,str(crate.slot)]).success, "drop loaded crate")
+		var world := World.new()
+		root.add_child(world)
+		_check(world.setup(world,"a",_dispatch).success, "I2S setup")
+		_check(world.accept_snapshot(graph.create_snapshot()).success, "I2S cargo snapshot")
+		var crate_target = world.get_presentation(CRATE)
+		_check(crate_target.get_interaction_descriptor(null).type == "world_item", "portable crate remains a pickup")
+		_check(world.interact_world_item(CRATE).success, "pickup loaded crate")
+		_check(is_equal_approx(pack.command(["status"]).details.crates[0].kg, 4.65625), "cargo survived pickup")
+		world.free()
 	pack.free()
 	print("INV_HARVEST_VISUAL failures=", failures)
 	quit(int(failures > 0))

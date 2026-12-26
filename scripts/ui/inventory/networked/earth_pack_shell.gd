@@ -44,6 +44,7 @@ var board := Board.new()
 var _actor := ""
 var _hill
 var _hill_revision := -1
+var _hill_in_graph := false
 var dispatch: Callable
 var _open := false
 var _pending := ""
@@ -78,7 +79,7 @@ func _process(_delta: float) -> void:
 
 
 func _refresh_materials() -> void:
-	if _hill == null or _hill_revision == _hill.h.revision:
+	if _hill_in_graph or _hill == null or _hill_revision == _hill.h.revision:
 		return
 	_hill_revision = _hill.h.revision
 	board.deposits = _hill.backpack(_actor)
@@ -98,6 +99,13 @@ func accept_snapshot(snapshot: Dictionary) -> void:
 	var view := projection.build_screen(_actor)
 	if not view.success:
 		return
+	var owner: Dictionary = projection._snapshot.inventories.get(_actor, {})
+	_hill_in_graph = owner.has("harvest_hill")
+	if _hill_in_graph:
+		board.deposits = {}
+	if owner.has("harvest_timber"):
+		board.wood_litres = 0.0
+		board.wood_kg = 0.0
 	var items := {}
 	var containers := {}
 	for item in projection._snapshot.items:

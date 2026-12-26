@@ -265,6 +265,9 @@ func _contact_damage(actor: String, id: String, context: Dictionary) -> Dictiona
 	else:
 		if _containers.has(CARGO + id):
 			var pose := PlayableStateCodec.transform_from_dto(item.transform)
+			var soil = Support.soil_at(pose.origin.x)
+			if soil != null:
+				pose = soil.item_poses.get(id, pose)
 			var slots: Array = _containers[CARGO + id].slots
 			for index in slots.size():
 				var child: Dictionary = _items[slots[index]]

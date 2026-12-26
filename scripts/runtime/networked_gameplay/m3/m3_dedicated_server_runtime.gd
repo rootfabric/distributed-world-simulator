@@ -1275,7 +1275,8 @@ func _publish_join_replica_extensions(peer_id: String) -> void:
 		if _moon_objects != null:
 			_send_objects(peer_id,{"moon_objects":_moon_objects.snapshot().objects})
 		if _logging != null:
-			_send(peer_id,"EARTH_SWING",{"wood":_logging.inventory(_peer_to_player.get(peer_id,""))})
+			if _logging.inventory_graph == null:
+				_send(peer_id,"EARTH_SWING",{"wood":_logging.inventory(_peer_to_player.get(peer_id,""))})
 			for change in _logging.snapshot():
 				_send(peer_id,"EARTH_SWING",{"wood":change})
 		_update_tower_interest(peer_id,true)

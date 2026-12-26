@@ -365,6 +365,10 @@ func _rebuild_container_owner_index(snapshot: Dictionary) -> void:
 		var container: Dictionary = container_value
 		var container_id := String(container.get("container_id", "")).strip_edges().to_lower()
 		var owner_item_id := String(container.get("owner_item_id", "")).strip_edges().to_lower()
+		# A portable crate opens from the backpack. In the world its owner
+		# remains a pickup target even after the first use of its storage.
+		if container_id == "container/cargo/" + owner_item_id:
+			continue
 		if not container_id.is_empty() and not owner_item_id.is_empty():
 			_container_by_owner_item[owner_item_id] = container_id
 

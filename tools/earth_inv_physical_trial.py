@@ -1,0 +1,264 @@
+"""Earth two-region harvesting check. Only a log is seeded before startup."""
+import json
+import math
+import os
+from pathlib import Path
+import subprocess
+import time
+
+from earth_mvp import GODOT, ROOT, Session, preflight
+from live2.live2_automation_client import request
+
+
+def run(game, report):
+    def call(role, method, **params):
+        reply = request(game.ports[role], game.token, method, params, 45)
+        if not reply.get("ok"):
+            raise RuntimeError((role, method, reply.get("error_code")))
+        return reply["result"]
+
+    def cmd(role, line):
+        out = call(role, "command.execute", line=line)["result"]
+        assert out["success"], (role, line, out)
+        return out.get("details", out)
+
+    def state(role):
+        return call(role, "state.get", kind="automation")["automation"]
+
+    def pack(role="a"):
+        return cmd(role, "inventory.pack status")
+
+    def look(yaw, pitch, role="a"):
+        call(role, "movement.set", look_yaw=yaw, look_pitch=pitch, ttl_ms=5500)
+        time.sleep(.6)
+
+    def snap(name, role="a"):
+        call(role, "screenshot.capture", filename=name + ".png")
+
+    def note(label):
+        print(label, flush=True)
+        report["steps"].append(dict(stage=label, packs={r: pack(r) for r in "ab"}))
+
+    def select(slot):
+        cmd("a", f"inventory.hotbar.select {slot}")
+        game.wait(lambda: pack()["selected"] == slot, f"selected {slot}")
+
+    for role in "ab":
+        game.start(role)
+        game.wait(lambda: state(role)["local_player"].get("connected"), role+" joined", 160)
+    game.wait(lambda: all((game.folder / r / "range-ready").exists() for r in "ab"), "both ready", 100)
+    print("players", [state(r)["local_player"]["position"] for r in "ab"], flush=True)
+    time.sleep(2)
+    note("spawn")
+    look(0, -.67)
+    select(5)
+    lamp = "item/grip/lamp/1"
+    cmd("a", "character.grip pickup " + lamp)
+    game.wait(lambda: cmd("a", "character.pose")["engine"]["body"].get("grip") == "lamp", "lamp held")
+    for i, lit in enumerate((True, False, True, False)):
+        start = time.perf_counter()
+        cmd("a", "player.flashlight.toggle")
+        local = cmd("a", "character.pose")["engine"]["body"]
+        while local["light"] != lit and time.perf_counter() - start < 4.0:
+            local = cmd("a", "character.pose")["engine"]["body"]
+        elapsed = round((time.perf_counter() - start)*1000, 1)
+        assert local["light"] == lit, local
+        game.wait(lambda: all(cmd(r, "character.grip")["items"][lamp]["lit"] == lit for r in "ab"),
+                  f"both lamp={lit}, local LIVE.2 sample {elapsed} ms")
+        sample = cmd("a", "character.pose")["lamp_sample"]
+        report["lamp"].append(dict(lit=lit, local_sample_ms=elapsed, confirmed=True, rendered=sample))
+        print("rendered", sample, flush=True)
+        assert sample["enabled"] == lit and 1 <= sample["frames"] <= 2, sample
+        if i < 2:
+            snap("lamp-" + ("on" if lit else "off"))
+    select(1)
+    look(math.pi, -.67)
+    snap("log")
+    for pitch in (-.67, -.74, -.82, -.6):
+        look(math.pi, pitch)
+        for pressed in (True, False):
+            call("a", "input.key", key="H", pressed=pressed)
+        time.sleep(1)
+        house = cmd("a", "earth.houses")
+        print("timber", house.get("wood"), house.get("swing"), flush=True)
+        if not house["wood"]:
+            break
+    note("gather")
+    for pitch in (.48, .44, .40, .37):
+        look(0, pitch)
+        snap("hill-" + str(round(100*pitch)))
+        cmd("a", "hill dig")
+        time.sleep(2)
+        hill = cmd("a", "hill info")
+        print("hill", hill["revision"], hill["last"], hill["accounts"], flush=True)
+        if hill["revision"]:
+            break
+    note("dig")
+    cmd("a", "inventory.toggle")
+    game.wait(lambda: pack()["visible"], "pack open")
+    snap("backpack")
+    print("backpack", pack()["batches"], flush=True)
+    oak = "item/harvest/wood/oak"
+    iron = "item/harvest/mineral/iron-ore"
+
+    def batches(definition, role="a"):
+        return [row for row in pack(role)["batches"] if row["definition_id"] == definition]
+
+    def slot(row):
+        return f'{row["area"]} {row["slot"]}'
+
+    def total(definition, role="a"):
+        return sum(row["quantity"] for row in pack(role)["harvest"] if row["definition_id"] == definition)
+
+    def walk(role, x, z):
+        for _ in range(15):
+            p = state(role)["local_player"]["position"]
+            dx, dz = x-p["x"], z-p["z"]
+            dist = math.hypot(dx, dz)
+            if dist < .22:
+                return
+            dt = max(.33, min(dist / 7, 1.2))
+            denom = max(12*dt, dist)
+            call(role, "movement.set", move_x=dx/denom, move_z=-dz/denom,
+                 sprint=True, ttl_ms=round(1000*dt), look_yaw=0, look_pitch=0)
+            time.sleep(dt+.55)
+        raise AssertionError((role, x, z, p))
+
+    def visible(role, ident):
+        return ident in cmd(role, "world.items.status")["v0_p1"]["presentation_item_ids"]
+
+    def settle(label):
+        game.wait(lambda: not pack()["pending"], label)
+        result = pack()["last"]
+        assert result["status"] == "SUCCEEDED", (label, result)
+
+    wood = batches(oak)
+    ore = batches(iron)
+    assert len(wood) == 1 and wood[0]["quantity"] == 40000 and abs(wood[0]["kg"]-30) < .001, wood
+    assert len(ore) == 1 and ore[0]["quantity"] >= 2, ore
+    assert abs(ore[0]["kg"] - 4100*ore[0]["quantity"]/64) < .001, ore
+    expected = {oak:40000, iron:ore[0]["quantity"]}
+    for kind, quantity in ((oak, 500), (iron, 1)):
+        cmd("a", f"inventory.pack split {slot(batches(kind)[0])} {quantity}")
+        settle("split "+kind)
+        game.wait(lambda: len(batches(kind)) == 2, "two stacks")
+        left, right = batches(kind)
+        assert total(kind) == expected[kind]
+        cmd("a", f"inventory.pack stack {slot(right)} {slot(left)}")
+        settle("stack "+kind)
+        game.wait(lambda: len(batches(kind)) == 1 and total(kind) == expected[kind], "one stack")
+    note("split-stack")
+    cmd("a", "inventory.toggle")
+    game.wait(lambda: not pack()["visible"], "pack closed")
+    crate = "item/grip/crate/1"
+    look(.5, -.6)
+    cmd("a", "character.grip pickup " + crate)
+    game.wait(lambda: any(c["item_id"] == crate for c in pack()["crates"]), "crate picked up")
+    walk("a", -33.25, -5)
+    walk("b", -30.45, -5)
+    for kind, quantity in ((oak, 500), (iron, 1)):
+        label = kind.rsplit("/", 1)[1]
+        look(-math.pi/2, -.75)
+        look(math.pi/2, -.75, "b")
+        cmd("a", "inventory.toggle")
+        game.wait(lambda: pack()["visible"], "pack opened")
+        cmd("a", f"inventory.pack drop {slot(batches(kind)[0])} {quantity}")
+        settle("drop "+kind)
+        cmd("a", "inventory.toggle")
+
+        def world(role):
+            return [row for row in pack(role)["harvest"]
+                    if row["definition_id"] == kind and row["location"]["kind"] == "WORLD"]
+        game.wait(lambda: all(len(world(r)) == 1 for r in "ab"), "world pickup replicated")
+        ident = world("b")[0]["item_id"]
+        game.wait(lambda: all(visible(r, ident) for r in "ab"), "world model on both clients")
+        assert all(world(r)[0]["quantity"] == quantity and total(kind, r) == expected[kind] for r in "ab")
+        note("drop-" + label)
+        time.sleep(.6)
+        snap("drop-"+label, "b")
+        cmd("b", "player.interact")
+        game.wait(lambda: not world("a") and batches(kind, "b"), "picked up "+kind)
+        assert batches(kind, "b")[0]["quantity"] == quantity
+        assert all(total(kind, r) == expected[kind] for r in "ab")
+        note("pickup-" + label)
+    before = pack("b")["batches"]
+    for z, count in ((24, 1), (16, 2)):
+        walk("b", -30.45, z)
+        game.wait(lambda: state("b")["seam_crossings"] == count, "regional crossing " + str(count))
+        assert pack("b")["batches"] == before
+        note("crossing-"+str(count))
+
+    def carried_crate():
+        return next(c for c in pack()["crates"] if c["item_id"] == crate)
+
+    def change_box(action):
+        cmd("a", "inventory.pack " + action)
+        settle(action)
+
+    def show_bag(opened):
+        if pack()["visible"] != opened:
+            cmd("a", "inventory.toggle")
+            game.wait(lambda: pack()["visible"] == opened, "pack visibility")
+
+    def drop_box(kg):
+        change_box("drop " + slot(carried_crate()))
+        show_bag(False)
+        grams = round(1000*kg)
+        game.wait(lambda: all(cmd(r,"character.grip")["items"][crate].get("grams") == grams
+                              for r in "ab"), f"both clients see {grams} g")
+        report.setdefault("crate_grams", []).append(grams)
+        time.sleep(.9)
+
+    look(math.pi, -.75)
+    show_bag(True)
+    empty = carried_crate()
+    dry = empty["kg"]
+    initial = pack()["totals"]["kg"]
+    source = batches(oak)[0]
+    change_box("crate " + slot(empty))
+    game.wait(lambda: pack()["chest"].endswith(crate), "crate opened")
+    change_box(f"move {slot(source)} external 1")
+    game.wait(lambda: math.isclose(carried_crate()["cargo_kg"], source["kg"]), "crate loaded")
+    assert math.isclose(pack()["totals"]["kg"], initial)
+    note("loaded")
+    snap("loaded")
+    change_box("crate " + slot(empty))
+    game.wait(lambda: not pack()["chest"], "crate closed")
+    drop_box(dry + source["kg"])
+    cmd("a", "character.grip pickup " + crate)
+    game.wait(lambda: any(c["item_id"] == crate for c in pack()["crates"]), "loaded crate recovered")
+    show_bag(True)
+    change_box("crate " + slot(carried_crate()))
+    game.wait(lambda: pack()["external"] and pack()["external"][0] == source["item_id"], "load preserved")
+    change_box("move external 1 " + slot(source))
+    game.wait(lambda: carried_crate()["cargo_kg"] == 0, "crate emptied")
+    change_box("crate " + slot(carried_crate()))
+    game.wait(lambda: not pack()["chest"], "empty crate closed")
+    drop_box(dry)
+    note("unloaded")
+    game.wait(lambda: state("a")["item_graph_checksum"] == state("b")["item_graph_checksum"] != "",
+              "same canonical graph")
+    for log in game.folder.glob("*/runtime.log"):
+        assert "ERROR:" not in log.read_text(encoding="utf-8",errors="replace"), log
+    print("EARTH_INV_PHYSICAL_PASS", game.head, flush=True)
+
+
+
+if __name__ == "__main__":
+    os.environ.update(DWS_EARTH_MVP="1", DWS_DUEL="0", DWS_EARTH_KART="0",
+                      DWS_EARTH_SURFACE="drain 20260726", DWS_EARTH_TEST_START="-33.25,0,-14.4",
+                      BREAKPOINT_RUNTIME_DISABLED="1", DWS_INV_LAMP_PROBE="1")
+    preflight(GODOT)
+    session = Session(GODOT, test=True, regional=True)
+    report = dict(head=session.head, passed=False, lamp=[], steps=[])
+    try:
+        subprocess.run([str(Path(GODOT).with_suffix(".console.exe")), "--headless", "--path", str(ROOT),
+                        "--script", "res://tools/earth_inv_physical_fixture.gd", "--", session.slot],
+                       check=True, timeout=60)
+        session.boot()
+        run(session, report)
+        session.check()
+        report["passed"] = True
+    finally:
+        (session.folder / "harvest.json").write_text(json.dumps(report, indent=2))
+        session.close()

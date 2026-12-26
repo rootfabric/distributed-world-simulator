@@ -1393,7 +1393,7 @@ func _on_mvp_prediction_updated(
 
 
 func _submit_i2s_command_async(kind: String, payload: Dictionary, operation_id: String = "") -> Dictionary:
-	if _mvp_free_camera and kind == "container.open" and _on_moon():
+	if _mvp_free_camera and kind == "container.open" and _on_moon() and not str(payload.get("container_id", "")).begins_with("container/cargo/"):
 		return _grip_error("MOON_WORLD_ITEM_UNAVAILABLE", "Этот предмет находится на Земле")
 	if kind == "item.pickup" and _carry_items.has(payload.get("item_id", "")) and _i2s_world_runtime != null:
 		var target = _i2s_world_runtime.get_presentation(payload.item_id)

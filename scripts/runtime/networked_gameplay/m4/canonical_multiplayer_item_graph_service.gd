@@ -377,6 +377,9 @@ func _execute(actor: String, kind: String, payload: Dictionary, context: Diction
 		if location.get("kind") == "CONTAINER": container_ids.append(String(location.get("container_id", "")))
 		if _live_spatial6 and kind != "container.close":
 			for container_id in container_ids:
+				if _earth_pack() and container_id.begins_with(CARGO):
+					# Ownership and exact slots are checked by _cargo_action.
+					continue
 				if not _containers.has(container_id): return _failure("CONTAINER_NOT_FOUND")
 				var owner_item: Dictionary = _items.get(_containers[container_id].get("owner_item_id", ""), {})
 				if owner_item.get("location", {}).get("kind") != "WORLD": return _failure("LIVE_ITEM_CONTAINER_WORLD_BINDING_REQUIRED")

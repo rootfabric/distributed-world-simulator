@@ -9,11 +9,15 @@ func _earth_pack() -> bool:
 func _inventory_capacity(actor: String) -> int:
 	if not _earth_pack():
 		return PLAYER_INVENTORY_CAPACITY
-	var count: int = _inventories.get(actor, {}).get("inventory", []).size()
-	var highest := count
-	for id in _inventories.get(actor, {}).get("inventory", []):
-		highest = maxi(highest, int(_items.get(id, {}).get("location", {}).get("slot_index", -1)))
-	return (floori(highest / 32.0) + 2) * 32
+	var inv: Dictionary = _inventories.get(actor, {})
+	var count: int = inv.get("inventory", []).size()
+	return maxi(int(inv.get("pack_capacity", 64)), (floori(count / 32.0) + 2) * 32)
+
+
+func _add_to_inventory(actor: String, id: String) -> void:
+	super._add_to_inventory(actor, id)
+	if _earth_pack() and _inventory_capacity(actor) > 64:
+		_inventories[actor]["pack_capacity"] = _inventory_capacity(actor)
 
 
 func _seed_sandbox_player(actor: String) -> void:
@@ -151,7 +155,7 @@ func _validate_pack_slots(snapshot: Dictionary) -> Dictionary:
 					return _failure("DUPLICATE_EARTH_ITEM_SLOT")
 				continue
 			var index = loc.get("slot_index")
-			if not _valid_slot("player", index) or occupied.has(int(index)):
+			if not _valid_slot("player", index) or index >= inv.get("pack_capacity", 64) or occupied.has(int(index)):
 				return _failure("INVALID_EARTH_PACK_SLOT")
 			occupied[int(index)] = true
 	return _success()

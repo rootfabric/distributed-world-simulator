@@ -200,15 +200,15 @@ func _valid_chests(snapshot: Dictionary) -> bool:
 				cursor = {"container_id":parent,"owner_item_id":parent.trim_prefix(CARGO)}
 				if not rows.has(cursor.owner_item_id):
 					return false
+		elif str(box.container_id).begins_with(Station.PREFIX):
+			var chest: Dictionary = rows.get(box.get("owner_item_id", ""), {})
+			if chest.get("definition_id") != Station.DEFINITION or chest.location.kind != "WORLD":
+				return false
+			if (chest.get("hits_left") != 1 and chest.get("hits_left") != Station.HITS) or owners.has(chest.item_id) or box.capacity != Station.CAPACITY:
+				return false
+			owners[chest.item_id] = true
+		else:
 			continue
-		if not str(box.container_id).begins_with(Station.PREFIX):
-			continue
-		var chest: Dictionary = rows.get(box.get("owner_item_id", ""), {})
-		if chest.get("definition_id") != Station.DEFINITION or chest.location.kind != "WORLD":
-			return false
-		if (chest.get("hits_left") != 1 and chest.get("hits_left") != Station.HITS) or owners.has(chest.item_id) or box.capacity != Station.CAPACITY:
-			return false
-		owners[chest.item_id] = true
 		var used := {}
 		for id in box.slots:
 			var index = rows[id].location.get("slot_index")
