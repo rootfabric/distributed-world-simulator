@@ -1,0 +1,120 @@
+{
+  "before_camera_fix": {
+    "head": "16ec4e6d682d035987c36726e56567e7546b7b7f",
+    "results": [
+      {
+        "site": "moon_0_180",
+        "tracks": 500,
+        "median_px": 0.0012,
+        "p95_px": 0.0235,
+        "step_mae": 4.9269,
+        "return_mae": 0.009
+      },
+      {
+        "site": "moon_35.264_45",
+        "tracks": 500,
+        "median_px": 0.0016,
+        "p95_px": 0.0153,
+        "step_mae": 3.411,
+        "return_mae": 0.0044
+      },
+      {
+        "site": "earth_-41_174",
+        "tracks": 500,
+        "median_px": 0.0912,
+        "p95_px": 0.369,
+        "step_mae": 6.1639,
+        "return_mae": 0.3692
+      },
+      {
+        "site": "earth_46_8",
+        "tracks": 211,
+        "median_px": 0.0028,
+        "p95_px": 20.2555,
+        "step_mae": 8.5097,
+        "return_mae": 2.7591
+      },
+      {
+        "site": "earth_32_102",
+        "tracks": 500,
+        "median_px": 0.0022,
+        "p95_px": 0.2027,
+        "step_mae": 7.316,
+        "return_mae": 0.1473
+      },
+      {
+        "site": "moon_0_0",
+        "tracks": 492,
+        "median_px": 11.6946,
+        "p95_px": 13.2384,
+        "step_mae": 23.801,
+        "return_mae": 16.7904
+      }
+    ]
+  },
+  "final_run": {
+    "head": "458773809ab116ea8580cfdc326ae653307260e5",
+    "results": [
+      {
+        "site": "moon_0_180",
+        "tracks": 500,
+        "median_px": 0.0,
+        "p95_px": 0.0,
+        "step_mae": 4.9257,
+        "return_mae": 0.0,
+        "forward_m": 2.09,
+        "dropped_item": "item/grip/shovel/1"
+      },
+      {
+        "site": "moon_35.264_45",
+        "tracks": 500,
+        "median_px": 0.0,
+        "p95_px": 0.0,
+        "step_mae": 3.4106,
+        "return_mae": 0.0,
+        "forward_m": 2.2004,
+        "dropped_item": "item/grip/shovel/1"
+      },
+      {
+        "site": "earth_-41_174",
+        "tracks": 500,
+        "median_px": 0.0924,
+        "p95_px": 0.3455,
+        "step_mae": 6.1371,
+        "return_mae": 0.3705,
+        "forward_m": 2.0903,
+        "dropped_item": "item/grip/shovel/1"
+      },
+      {
+        "site": "earth_46_8",
+        "tracks": 198,
+        "median_px": 0.0034,
+        "p95_px": 0.0324,
+        "step_mae": 8.1361,
+        "return_mae": 0.0196,
+        "forward_m": 2.0895,
+        "dropped_item": "item/grip/shovel/1"
+      },
+      {
+        "site": "earth_32_102",
+        "tracks": 500,
+        "median_px": 0.0042,
+        "p95_px": 0.0364,
+        "step_mae": 7.2837,
+        "return_mae": 0.0539,
+        "forward_m": 2.0893,
+        "dropped_item": "item/grip/shovel/1"
+      },
+      {
+        "site": "moon_0_0",
+        "tracks": 500,
+        "median_px": 0.0002,
+        "p95_px": 0.0012,
+        "step_mae": 19.4675,
+        "return_mae": 0.0014,
+        "forward_m": 2.09,
+        "dropped_item": "item/grip/shovel/1"
+      }
+    ]
+  }
+}
