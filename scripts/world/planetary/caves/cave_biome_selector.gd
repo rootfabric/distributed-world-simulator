@@ -177,7 +177,7 @@ func inspect_point(x: float, z: float, map) -> Dictionary:
 	return evaluate_site(u, h_msl, local_y, slope_deg, near_sea, x, z, map == null)
 
 
-func inspect_direction(u_body: Vector3, map) -> Dictionary:
+func inspect_direction(u_body: Vector3, map, climate := {}) -> Dictionary:
 	# Exact global planet direction path (no tangent-plane distortion on world maps).
 	var u := u_body.normalized()
 	var dem = map._dem
@@ -199,11 +199,11 @@ func inspect_direction(u_body: Vector3, map) -> Dictionary:
 			if float(dem.get_surface_height((u * 6371000.0 + dir_v * 4200.0).normalized())) <= 0.01:
 				near_sea = true
 				break
-	return evaluate_site(u, h_msl, h_msl - 969.0, slope_deg, near_sea, 999999.0 + u.x * 100000.0, u.z * 100000.0, true)
+	return evaluate_site(u, h_msl, h_msl - 969.0, slope_deg, near_sea, 999999.0 + u.x * 100000.0, u.z * 100000.0, true, climate)
 
 
-func evaluate_site(u: Vector3, h_msl: float, local_y: float, slope_deg: float, near_sea: bool, x: float, z: float, skip_local_protection := false) -> Dictionary:
-	var st: Dictionary = pipeline.sample_dem(u, h_msl)
+func evaluate_site(u: Vector3, h_msl: float, local_y: float, slope_deg: float, near_sea: bool, x: float, z: float, skip_local_protection := false, climate := {}) -> Dictionary:
+	var st: Dictionary = pipeline.sample_dem(u, h_msl, climate)
 	var code := int(st.get("biome_code", BIOME_GRASSLAND))
 	var bname := String(pipeline.biome_name(code))
 	var h_e := h_msl
@@ -217,7 +217,7 @@ func evaluate_site(u: Vector3, h_msl: float, local_y: float, slope_deg: float, n
 	var belt_dry := clampf(1.0 - absf(abs_lat - 25.0) / 18.0, 0.0, 1.0)
 	var eq_humid := clampf(1.0 - abs_lat / 12.0, 0.0, 1.0) if temp > 20.0 else 0.0
 	var arid_raw := float(st.get("aridity", 0.5))
-	var arid := clampf(arid_raw + 0.18 * belt_dry - 0.12 * eq_humid, 0.0, 1.0)
+	var arid := arid_raw if not climate.is_empty() else clampf(arid_raw + 0.18 * belt_dry - 0.12 * eq_humid, 0.0, 1.0)
 	var climate_zone := _climate_zone(abs_lat, temp, moist, arid, snow, h_msl)
 
 	var glacier_ok := (snow > 0.56 and h_msl > 1900.0 and slope_deg < 15.0) or (abs_lat > 73.0 and h_msl > 250.0 and slope_deg < 14.0 and snow > 0.55)
