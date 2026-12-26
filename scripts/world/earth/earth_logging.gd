@@ -24,6 +24,7 @@ var nearby := []
 const PlanetTrees = preload("res://scripts/world/planetary/streaming/earth_trunks.gd")
 var planet_source: Callable
 var planet_roots := {}
+var _saved_range := {}
 var filename := ""
 signal storage_failed
 
@@ -154,6 +155,18 @@ func open(folder: String) -> bool:
 				var root: Transform3D = planet_roots[cell].pose
 				root.origin = _rebase(root.origin, source)
 				planet_roots[cell].pose = root
+		else:
+			# Old range saves only contain damage per bond. Recreate the
+			# original stem before checking the number of bonds.
+			var groups := {}
+			builder._cluster(cell,Grove.SIMPLE,groups,true)
+			if groups.is_empty():
+				return false
+			var original: Dictionary = groups[Grove.STAND][0]
+			if data.has("range_tree"):
+				var saved := PlanetTrees.unpack(data.range_tree)
+				original.pose = Transform3D(saved.pose.basis,original.pose.origin)
+			_saved_range[cell] = original
 		var tree := tree_at(cell)
 		if tree.is_empty():
 			return false
@@ -214,6 +227,8 @@ func _pause(body: RigidBody3D) -> void:
 func tree_at(cell: Vector2i) -> Dictionary:
 	if planet_roots.has(cell):
 		return planet_roots[cell]
+	if _saved_range.has(cell):
+		return _saved_range[cell]
 	return super.tree_at(cell)
 
 
@@ -379,6 +394,8 @@ func packet(id: int) -> Dictionary:
 		data["cut"] = timber[row.source].cut
 		if planet_roots.has(row.source):
 			data["planet_tree"] = PlanetTrees.pack(planet_roots[row.source])
+		else:
+			data["range_tree"] = PlanetTrees.pack(tree_at(row.source))
 	return data
 
 
@@ -390,6 +407,8 @@ func tree_packet(cell: Vector2i) -> Dictionary:
 	var data := {"id":key(cell),"surface":builder._map.relief.key,"cell":[cell.x,cell.y],"cut":wood.cut,"levels":levels}
 	if planet_roots.has(cell):
 		data["planet_tree"] = PlanetTrees.pack(planet_roots[cell])
+	else:
+		data["range_tree"] = PlanetTrees.pack(tree_at(cell))
 	if notches.has(cell):
 		data["notch"] = notches[cell]
 	if falling.has(cell):

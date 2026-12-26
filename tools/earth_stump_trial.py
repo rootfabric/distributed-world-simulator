@@ -55,7 +55,7 @@ def run(game):
     time.sleep(2)
     call("a", "screenshot.capture", filename="trunk.png")
     stem = "tree/1074035357/16058492" if game.planet else "tree/4/-12"
-    for attempt in range(6):
+    for attempt in range(16):
         cmd("a", "player.primary")
         time.sleep(1)
         view = cmd("a", "earth.houses")

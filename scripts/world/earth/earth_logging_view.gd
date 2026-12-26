@@ -46,6 +46,8 @@ func part(id: String) -> MeshInstance3D:
 
 
 func _tree(data: Dictionary, cell: Vector2i) -> Dictionary:
+	if data.has("range_tree"):
+		return PlanetTrees.unpack(data.range_tree)
 	if data.has("planet_tree"):
 		return PlanetTrees.unpack(data.planet_tree)
 	var groups := {}

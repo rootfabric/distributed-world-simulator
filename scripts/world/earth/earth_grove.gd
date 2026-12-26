@@ -314,7 +314,7 @@ class Builder:
 		return start + Vector2i(pick % stride, pick / stride)
 
 
-	func _cluster(cell: Vector2i, lod: int, groups: Dictionary) -> void:
+	func _cluster(cell: Vector2i, lod: int, groups: Dictionary, legacy := false) -> void:
 		var rng := RandomNumberGenerator.new()
 		rng.seed = SEED + cell.x * 4096 + cell.y
 		var delta := (Vector2(cell) + Vector2(0.5, 0.5)) * STEP
@@ -339,7 +339,7 @@ class Builder:
 				return
 			var detailed: bool = lod <= TALL and height >= LOD_MIN_HEIGHT[lod]
 			var size := Vector3(width, height, width)
-			if not _models.is_empty():
+			if not legacy and not _models.is_empty():
 				var species: String = ["spruce","pine","birch","oak"][kind]
 				size = Forest.dimensions(_models[species], (height-6.0)/7.0, 0.5+0.4*cover)
 			_place(groups, kind, p, rng, size, not detailed)
