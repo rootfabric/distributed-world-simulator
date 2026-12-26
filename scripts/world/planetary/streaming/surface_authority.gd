@@ -117,6 +117,15 @@ func _window(target: Vector3, wanted: Dictionary, priority: int) -> Array:
 	return keys
 
 
+func _page(target: Vector3, wanted: Dictionary, priority: int) -> Vector4i:
+	var cell := Body.address(target, Worker.Plants.level(body))
+	var overview := Vector4i(cell.x, cell.y, cell.z, Worker.OVERVIEW)
+	var grove := Vector4i(cell.x, cell.y, cell.z, Worker.GROVE)
+	wanted[overview] = mini(wanted.get(overview, 1000), priority - 6)
+	wanted[grove] = mini(wanted.get(grove, 1000), priority + 8)
+	return grove
+
+
 func release(id: String) -> void:
 	if views.erase(id):
 		_serial += 1
@@ -136,17 +145,17 @@ func observe(id: String, player: bool, position_m: Vector3, velocity: Vector3, n
 	var wanted := {}
 	var priority := 0 if player else 12
 	var support := _window(plan.landing, wanted, priority)
+	var grove := _page(plan.landing, wanted, priority)
 	# Retain current support during lateral motion. Prefetch a second window ahead.
 	if plan.height < 10:
 		support = _window(plan.current, wanted, priority - 5)
+		grove = _page(plan.current, wanted, priority - 5)
 		var side := velocity.slide(position_m.normalized())
 		if side.length() > 0.5:
 			var ahead: Vector3 = plan.current + side.limit_length(8) * 0.5
-			_window(floor_at(ahead.normalized()), wanted, priority + 4)
-	var cell := Body.address(plan.landing, Worker.Plants.level(body))
-	wanted[Vector4i(cell.x, cell.y, cell.z, Worker.OVERVIEW)] = priority - 6
-	var grove := Vector4i(cell.x, cell.y, cell.z, Worker.GROVE)
-	wanted[grove] = priority + 8
+			var next := floor_at(ahead.normalized())
+			_window(next, wanted, priority + 4)
+			_page(next, wanted, priority + 4)
 	if player:
 		support.append(grove)
 	var old: Dictionary = views.get(id, {})
