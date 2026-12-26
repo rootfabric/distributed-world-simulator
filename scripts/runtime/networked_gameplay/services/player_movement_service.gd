@@ -193,6 +193,10 @@ func _horizontal_step(feet: Vector3, up: Vector3, travel: Vector3, chart: Vector
 			if not can_step or earth_floor.distance(probe + up * STEP_M) < 0.0:
 				return feet
 			lift = STEP_M + _contact(probe + up * STEP_M, up, 0.0, lift - STEP_M)
+	# With obstacles the target is in the tangent plane of the previous
+	# point. Its chart altitude already includes the slope under the new foot.
+	if not edited and not boxes.is_empty() and goal.y < 0.0:
+		lift = maxf(lift, -goal.y)
 	if lift > 0:
 		if _vertical(chart, lift, boxes) < lift or _vertical(goal, lift, boxes) < lift:
 			return feet
@@ -204,7 +208,7 @@ func _horizontal_step(feet: Vector3, up: Vector3, travel: Vector3, chart: Vector
 	if can_step and lift == 0.0:
 		var drop := _vertical(goal, -SNAP_M, boxes)
 		if not edited:
-			drop = maxf(drop, -chart.y)
+			drop = maxf(drop, -goal.y)
 		elif earth_floor.distance(target + up * drop) <= 0.0:
 			drop = _contact(target, up, 0.0, drop)
 		if drop > -SNAP_M and (not edited or _body_fits(target + up * drop, up)):
@@ -328,6 +332,13 @@ func _project_ground(old: Dictionary, next: Dictionary, input: Dictionary, dt: f
 	var moving := travel.length_squared() > 1e-16
 	var edited: bool = _floor.near(feet)
 	var vy := float(old.get("velocity", {}).get("y", 0.0))
+	# Recover shallow stationary penetration left by older slope contacts.
+	# Never promote a subterranean or still-streaming excavation to the surface.
+	if _floor_override == null and not edited and vy == 0.0 and prev.y < -CONTACT_M \
+			and prev.y >= -PLAYGROUND_GROUND_EPSILON_M and _floor.has_method("surface_ready") and _floor.surface_ready():
+		prev = prev.duplicate()
+		prev.y = 0.0
+		feet = map.point(prev.x, 0.0, prev.z)
 	var start := Vector3(prev.x, prev.y, prev.z)
 	var bounds := AABB(start, Vector3.UP * HEAD_M).expand(start + Vector3(dx, 0, dz))
 	var lunar := _floor_override != null

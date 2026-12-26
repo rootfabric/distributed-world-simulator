@@ -1,0 +1,131 @@
+{
+  "models": {
+    "spruce": {
+      "mesh": "res://assets/earth/treegen/spruce.res",
+      "min_m": 7,
+      "max_m": 32,
+      "width_ratio": 0.31
+    },
+    "pine": {
+      "mesh": "res://assets/earth/treegen/pine.res",
+      "min_m": 7,
+      "max_m": 31,
+      "width_ratio": 0.255
+    },
+    "birch": {
+      "mesh": "res://assets/earth/treegen/birch.res",
+      "min_m": 6,
+      "max_m": 25,
+      "width_ratio": 0.55
+    },
+    "oak": {
+      "mesh": "res://assets/earth/treegen/oak.res",
+      "min_m": 7,
+      "max_m": 29,
+      "width_ratio": 0.52
+    },
+    "hazel": {
+      "mesh": "res://assets/earth/treegen/hazel.res",
+      "min_m": 0.8,
+      "max_m": 1.85,
+      "width_ratio": 1
+    },
+    "rose": {
+      "mesh": "res://assets/earth/treegen/rose.res",
+      "min_m": 0.6,
+      "max_m": 1.42,
+      "width_ratio": 1
+    },
+    "woodland": {
+      "mesh": "res://assets/earth/treegen/woodland.res",
+      "min_m": 0.35,
+      "max_m": 0.64,
+      "width_ratio": 1
+    },
+    "meadow": {
+      "mesh": "res://assets/earth/treegen/meadow.res",
+      "min_m": 0.4,
+      "max_m": 0.72,
+      "width_ratio": 1
+    },
+    "prairie": {
+      "mesh": "res://assets/earth/treegen/prairie.res",
+      "min_m": 0.38,
+      "max_m": 0.8,
+      "width_ratio": 1
+    }
+  },
+  "catalogs": {
+    "earth_manual_v1": {
+      "stand_m": 145,
+      "gap_m": 52,
+      "density": 1,
+      "taiga": {
+        "spruce": 5,
+        "pine": 3,
+        "birch": 1
+      },
+      "temperate": {
+        "oak": 4,
+        "birch": 3,
+        "pine": 2
+      },
+      "tropical": {
+        "oak": 1
+      },
+      "edge": {
+        "birch": 4,
+        "pine": 1
+      },
+      "shrubs": {
+        "hazel": 3,
+        "rose": 1
+      },
+      "fringe": {
+        "rose": 3,
+        "hazel": 1
+      },
+      "shade": {
+        "woodland": 1
+      },
+      "meadow": {
+        "meadow": 1
+      },
+      "steppe": {
+        "prairie": 1
+      }
+    },
+    "test_manual": {
+      "stand_m": 84,
+      "gap_m": 34,
+      "density": 0.88,
+      "taiga": {
+        "pine": 1
+      },
+      "temperate": {
+        "birch": 1
+      },
+      "tropical": {
+        "birch": 1
+      },
+      "edge": {
+        "birch": 1
+      },
+      "shrubs": {
+        "hazel": 1
+      },
+      "fringe": {
+        "rose": 1
+      },
+      "shade": {
+        "woodland": 1
+      },
+      "meadow": {
+        "meadow": 1
+      },
+      "steppe": {
+        "prairie": 1
+      }
+    }
+  }
+}

@@ -134,6 +134,7 @@ class Session:
         self.processes = {}
         self.workers = {}
         self.shader_cache = ROOT / "artifacts" / "earth-shader-cache"
+        self.planet = False
         self.client_data = {}
         self.earth = RangeEarth(exe, self.folder / "spatial")
         print(self.folder, flush=True)
@@ -156,6 +157,7 @@ class Session:
                    DWS_PLAYTEST_DATA_ROOT=str(data), APPDATA=str(data), LOCALAPPDATA=str(data),
                    USERPROFILE=str(data), HOME=str(data))
         # The key is private to this session's server and the local operator.
+        env["DWS_PLANET_SURFACE"] = "1" if self.planet else "0"
         env.pop("DWS_EARTH_PROBE_KEY", None)
         for k in list(env):
             if k.startswith(("DWS_M3_PAIR_", "DWS_BUILDING_")):
@@ -167,6 +169,10 @@ class Session:
                            DWS_M3_PAIR_PORT=str(self.bridge_port), DWS_M3_PAIR_KEY=self.admission)
             else:
                 env["DWS_M3_PAIR_CLIENT"] = str(self.outside_port)
+        env.pop("DWS_PLANET_HOST", None)
+        env.pop("DWS_PLANET_VIEW", None)
+        if self.planet and not outside:
+            env["DWS_PLANET_HOST" if server else "DWS_PLANET_VIEW"] = self.planet
         if server or role == "a":
             env["DWS_EARTH_PROBE_KEY"] = self.probe_key
         engine = [self.exe, "--path", str(ROOT), "--max-fps", "60", "--disable-vsync"]
@@ -245,6 +251,7 @@ class Session:
         env = dict(os.environ, BREAKPOINT_RUNTIME_DISABLED="1", DWS_BUILDING_KEY=key,
                    DWS_BUILDING_READY=str(ready), DWS_WORKER_REGION=name[-1] if self.regional else "", APPDATA=str(data), LOCALAPPDATA=str(data),
                    USERPROFILE=str(data), HOME=str(data))
+        env["DWS_PLANET_SURFACE"] = "1" if self.planet else "0"
         env.pop("DWS_EARTH_PROBE_KEY", None)
         args = [self.exe, "--path", str(ROOT), "--headless", "--max-fps", "60",
                 "--audio-driver", "Dummy", "--script", "res://scripts/world/earth/earth_building_worker.gd"]
@@ -301,6 +308,9 @@ def main():
     parser.add_argument("--surface-seed", type=int, default=20260726)
     parser.add_argument("--surface-mode", choices=("base","rock","drain"), default="drain")
     parser.add_argument("--test", action="store_true")
+    parser.add_argument("--planet", action="store_true", help="Earth spectator with server-generated terrain and forests")
+    parser.add_argument("--test-planet-footing", action="store_true", help="Check Earth spawn and slope contacts")
+    parser.add_argument("--measure-planet", action="store_true", help="Run the two-client Earth flight trial")
     parser.add_argument("--regional", action="store_true", help="Separate M3 processes for the range and exterior")
     parser.add_argument("--test-regional-items", action="store_true", help="Drop and throw 192 blocks across the regional seam")
     parser.add_argument("--test-regional", action="store_true", help="Suspend the neighbouring M3 during gameplay")
@@ -360,7 +370,13 @@ def main():
         args.test = args.regional = True
     if args.test_regional:
         args.test = args.regional = args.test_isolation = True
+    if args.test_planet_footing:
+        args.test = args.planet = args.regional = True
+    if args.measure_planet:
+        args.test = args.planet = True
     game = Session(args.godot, args.test, args.regional)
+    if args.planet:
+        game.planet = f"{free_port(socket.SOCK_STREAM)},{secrets.token_hex(24)}"
     try:
         game.moon = args.test_moon
         game.border = args.test_border
@@ -379,7 +395,13 @@ def main():
             from earth_world_trial import prepare
             prepare(game)
         game.boot()
-        if args.test_station:
+        if args.test_planet_footing:
+            from earth_planet_footing import run
+            run(game)
+        elif args.measure_planet:
+            from earth_planet_trial import run
+            run(game)
+        elif args.test_station:
             from earth_station_trial import run
             run(game, check_fleet=True)
         elif args.test:

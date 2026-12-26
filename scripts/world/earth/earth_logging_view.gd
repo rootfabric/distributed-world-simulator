@@ -1,4 +1,5 @@
 extends Node3D
+const PlanetTrees = preload("res://scripts/world/planetary/streaming/earth_trunks.gd")
 const Space = preload("res://tools/treegen/trunk_space.gd")
 const Cut = preload("res://tools/treegen/trunk_cut.gd")
 var builder := Space.Grove.Builder.new()
@@ -44,6 +45,19 @@ func part(id: String) -> MeshInstance3D:
 	return pieces[id]
 
 
+func _tree(data: Dictionary, cell: Vector2i) -> Dictionary:
+	if data.has("planet_tree"):
+		return PlanetTrees.unpack(data.planet_tree)
+	var groups := {}
+	builder._cluster(cell,Space.Grove.SIMPLE,groups,data.has("range_tree"))
+	var tree: Dictionary = groups[Space.Grove.STAND][0]
+	if data.has("range_tree"):
+		# The local origin is also the exact key for hiding the uncut instance.
+		var saved := PlanetTrees.unpack(data.range_tree)
+		tree.pose = Transform3D(saved.pose.basis,tree.pose.origin)
+	return tree
+
+
 func receive(grove: Space.Grove, data: Dictionary) -> void:
 	if data.has("gone"):
 		loose.erase(data.gone)
@@ -62,9 +76,7 @@ func receive(grove: Space.Grove, data: Dictionary) -> void:
 				pieces[id] = pieces[key]
 				pieces.erase(key)
 			else:
-				var entries := {}
-				builder._cluster(cell,Space.Grove.SIMPLE,entries)
-				var row: Dictionary = entries[Space.Grove.STAND][0]
+				var row := _tree(data,cell)
 				var node := part(id)
 				node.mesh = Cut.split(Space.Grove.TEMPLATES[row.group],data.cut/row.pose.basis.y.length())[1]
 				node.set_meta("offset",top_offset(row,data.cut))
@@ -106,12 +118,11 @@ func receive(grove: Space.Grove, data: Dictionary) -> void:
 	# The join snapshot for timber can precede terrain on a different channel.
 	if data.has("surface") and data.surface != builder._map.relief.key:
 		builder._map.relief = Space.Grove.Soil.Relief.new(data.surface)
-	var groups := {}
-	builder._cluster(Vector2i(data.cell[0],data.cell[1]),Space.Grove.SIMPLE,groups)
-	var tree: Dictionary = groups[Space.Grove.STAND][0]
+	var tree := _tree(data,Vector2i(data.cell[0],data.cell[1]))
 	var standing := part(root_id)
 	standing.transform = tree.pose
-	grove.hide_tree(tree.pose.origin)
+	if not data.has("planet_tree"):
+		grove.hide_tree(tree.pose.origin)
 	var mesh: ArrayMesh = Space.Grove.TEMPLATES[tree.group]
 	var height: float = tree.pose.basis.y.length()
 	if data.cut == 0:

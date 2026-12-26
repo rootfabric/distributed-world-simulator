@@ -1,0 +1,135 @@
+{
+  "earth": {
+    "body_id": "earth",
+    "source": "earth",
+    "radius_m": 6371000,
+    "gravity_m_s2": 9.80665,
+    "seed": 20260726,
+    "version": 4,
+    "relief_mode": "drain",
+    "vegetation_catalog": "earth_manual_v1",
+    "cave_level": 15,
+    "climate": {
+      "source": "power_2001_2020"
+    },
+    "land_cover": "worldcover_2020",
+    "terrain": {
+      "intensity": 1,
+      "scale_m": 450,
+      "wind_deg": 28,
+      "impacts": 0,
+      "hardness": 0.55
+    },
+    "geology": {
+      "volcanism": 0.9,
+      "fracturing": 0.65,
+      "cave_density": 1,
+      "mantle_m": 0.75
+    }
+  },
+  "moon": {
+    "body_id": "moon",
+    "source": "lunar",
+    "radius_m": 1737400,
+    "gravity_m_s2": 1.62,
+    "seed": 392,
+    "version": 3,
+    "cave_level": 13,
+    "climate": {
+      "source": "airless"
+    },
+    "land_cover": "procedural",
+    "terrain": {
+      "intensity": 1,
+      "scale_m": 650,
+      "wind_deg": 0,
+      "impacts": 0.86,
+      "hardness": 0.55
+    },
+    "geology": {
+      "volcanism": 0.45,
+      "fracturing": 0.8,
+      "cave_density": 1,
+      "mantle_m": 0.6
+    }
+  },
+  "test_satellite": {
+    "body_id": "test_satellite",
+    "source": "procedural",
+    "radius_m": 420000,
+    "gravity_m_s2": 0.48,
+    "seed": 782,
+    "version": 3,
+    "cave_level": 11,
+    "relief_m": 2800,
+    "wavelength_m": 75000,
+    "rock": "basalt",
+    "equator_c": -34,
+    "polar_drop_c": 58,
+    "lava_probability": 0.12,
+    "climate": {
+      "source": "airless"
+    },
+    "land_cover": "procedural",
+    "terrain": {
+      "intensity": 1,
+      "scale_m": 490,
+      "wind_deg": 0,
+      "impacts": 1,
+      "hardness": 0.55
+    },
+    "geology": {
+      "volcanism": 0.95,
+      "fracturing": 0.45,
+      "cave_density": 1,
+      "mantle_m": 0.45
+    }
+  },
+  "test_planet": {
+    "body_id": "test_planet",
+    "version": 3,
+    "source": "procedural",
+    "radius_m": 4200000,
+    "gravity_m_s2": 7.1,
+    "seed": 7283,
+    "relief_m": 4500,
+    "wavelength_m": 710000,
+    "rock": "basalt",
+    "cave_level": 15,
+    "lava_probability": 0.12,
+    "vegetation_catalog": "test_manual",
+    "climate": {
+      "source": "procedural",
+      "equator_c": 32,
+      "polar_drop_c": 64,
+      "lapse_c_per_km": 5.5,
+      "humidity": 0.62,
+      "rain_mm_year": 1800,
+      "weather_scale_m": 1200000,
+      "seasonality_c": 12,
+      "sea_level_m": -200
+    },
+    "land_cover": "procedural",
+    "terrain": {
+      "intensity": 1,
+      "scale_m": 550,
+      "wind_deg": 115,
+      "impacts": 0.02,
+      "hardness": 0.55
+    },
+    "geology": {
+      "volcanism": 0.7,
+      "fracturing": 0.65,
+      "cave_density": 1,
+      "mantle_m": 0.8,
+      "provinces": [
+        "sandstone",
+        "limestone",
+        "basalt",
+        "clay",
+        "granite"
+      ],
+      "province_m": 86000
+    }
+  }
+}

@@ -267,6 +267,9 @@ func _advance(budget_us: int) -> void:
 
 
 class Builder:
+	const Forest = preload("res://scripts/world/planetary/generation/forest.gd")
+	var _models: Dictionary = Forest.catalog().get("models", {}) if OS.get_environment("DWS_PLANET_SURFACE") == "1" else {}
+
 	var task := -1
 	var jobs := []
 	var _map := Map.new()
@@ -311,7 +314,7 @@ class Builder:
 		return start + Vector2i(pick % stride, pick / stride)
 
 
-	func _cluster(cell: Vector2i, lod: int, groups: Dictionary) -> void:
+	func _cluster(cell: Vector2i, lod: int, groups: Dictionary, legacy := false, restoring := false) -> void:
 		var rng := RandomNumberGenerator.new()
 		rng.seed = SEED + cell.x * 4096 + cell.y
 		var delta := (Vector2(cell) + Vector2(0.5, 0.5)) * STEP
@@ -320,6 +323,9 @@ class Builder:
 		var depth := maxf(outside.x, outside.y)
 		if depth < 7.0 or delta.length_squared() > (RADIUS - 4.0) ** 2:
 			return
+		if not restoring and not legacy and not _models.is_empty() and delta.length_squared() > 2200.0*2200.0:
+			if float(posmod(hash(cell),10000))/10000.0 < smoothstep(2200,3000,delta.length()):
+				return
 		if depth < 55 and (absf(delta.x) < 15.0 or absf(delta.y) < 11.0):
 			return
 		var p := CENTER + delta
@@ -335,7 +341,11 @@ class Builder:
 			if lod >= DISTANT and height < LOD_MIN_HEIGHT[lod - DISTANT]:
 				return
 			var detailed: bool = lod <= TALL and height >= LOD_MIN_HEIGHT[lod]
-			_place(groups, kind, p, rng, Vector3(width, height, width), not detailed)
+			var size := Vector3(width, height, width)
+			if not legacy and not _models.is_empty():
+				var species: String = ["spruce","pine","birch","oak"][kind]
+				size = Forest.dimensions(_models[species], (height-6.0)/7.0, 0.5+0.4*cover)
+			_place(groups, kind, p, rng, size, not detailed)
 		if lod <= MEDIUM:
 			_undergrowth(p, cover, depth, tree, lod, rng, groups)
 

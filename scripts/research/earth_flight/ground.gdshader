@@ -48,6 +48,40 @@ const float LATTICE_COARSE = 2048.;
 const float GRID_HALF = 33792.;
 varying float lattice_vertex;
 
+// Opt-in Earth MVP flight preview. A zero scale leaves the standard world intact.
+uniform sampler2D planet_heights : filter_linear, repeat_disable;
+uniform bool planet_material = false;
+uniform vec4 planet_region = vec4(0.);
+
+uniform vec4 planet_origin;
+uniform vec2 planet_uv;
+uniform vec2 planet_tile;
+
+float flight_height(vec3 dir, vec3 offset, float original) {
+	if (planet_region.w <= 0.) return original;
+	int axis = int(abs(planet_region.x)) - 1;
+	vec3 v = axis == 0 ? dir.xyz : (axis == 1 ? dir.yzx : dir.zxy);
+	if (v.x * sign(planet_region.x) < 0.5) return original;
+	float major = max(abs(v.x),max(abs(v.y),abs(v.z)));
+	vec2 uv = v.yz / major;
+	if (major > abs(v.x)) {
+		if (abs(v.y) >= abs(v.z)) uv.x = sign(v.y)*(2.-abs(v.x)/major);
+		else uv.y = sign(v.z)*(2.-abs(v.x)/major);
+	}
+	vec2 page = (uv + 1.) * (0.5 * planet_region.w) - planet_region.yz;
+	if (planet_origin.w == planet_region.x && major == abs(v.x) && length(offset)<1200.) {
+		vec3 delta = axis == 0 ? offset.xyz : (axis == 1 ? offset.yzx : offset.zxy);
+		float dm = delta.x * sign(planet_region.x);
+		page = planet_origin.xy + (planet_tile-planet_region.yz)
+			+ (delta.yz-planet_uv*dm)*(.5*planet_region.w/(planet_origin.z+dm));
+	}
+	vec2 edge = abs(page - 3.5);
+	float blend = 1. - smoothstep(2.8, 3.48, max(edge.x,edge.y));
+	if (blend <= 0.) return original;
+	vec2 sample_data = textureLod(planet_heights,(page * 32. + .5) / 225.,0.).rg;
+	return original + blend * sample_data.r * (1.-smoothstep(650.,950.,eye));
+}
+
 void vertex() {
 	cut_depth = 0.;
 	if (!dig_tile) {
@@ -106,7 +140,7 @@ void vertex() {
 		}
 		vec3 offset = frame*(arc*R);
 		planet = frame*up;
-		bed = elevation(offset,planet,spacing);
+		bed = flight_height(planet,offset, elevation(offset,planet,spacing));
 		float h = max(0.,bed);
 		ground = arc*R+up*h-vec3(0.,base+eye,0.);
 		smooth_normal = up;
@@ -114,8 +148,12 @@ void vertex() {
 			float ds = max(.26,spacing*.84);
 			vec3 dx = frame[0]*ds;
 			vec3 dz = frame[2]*ds;
-			float a = elevation(offset+dx,normalize(planet+dx/R),spacing) - elevation(offset-dx,normalize(planet-dx/R),spacing);
-			float b = elevation(offset+dz,normalize(planet+dz/R),spacing) - elevation(offset-dz,normalize(planet-dz/R),spacing);
+			vec3 xp = normalize(planet+dx/R);
+			vec3 xm = normalize(planet-dx/R);
+			vec3 zp = normalize(planet+dz/R);
+			vec3 zm = normalize(planet-dz/R);
+			float a = flight_height(xp,offset+dx,elevation(offset+dx,xp,spacing)) - flight_height(xm,offset-dx,elevation(offset-dx,xm,spacing));
+			float b = flight_height(zp,offset+dz,elevation(offset+dz,zp,spacing)) - flight_height(zm,offset-dz,elevation(offset-dz,zm,spacing));
 			smooth_normal = normalize(up-vec3(a,0.,b)/(2.*ds));
 		}
 		sunlit = 1.;
@@ -334,6 +372,21 @@ void fragment() {
 		green *= mix(vec3(1.),hillside*2.24,.34);
 		green = mix(green,turf*vec3(.92,1.03,.96),.75*(1.-smoothstep(7.,80.,d)));
 		vec3 sand = vec3(.93,.735,.504)*(.83+.41*soil.r+.045*mottling);
+		if (planet_material) {
+			// Stable metre-scale litter, turf and gravel over satellite land cover.
+			float patches = detail_sample(surface_m/32.,weights).r;
+			float grit = detail_sample(surface_m/4.,weights).r;
+			float shade = smoothstep(-.35,.38, satellite.g-satellite.r + .48*broad + .3*mottling);
+			float litter = smoothstep(-.25,.32,patches+.24*grit+.35*shade-.22);
+			vec3 humus = mix(vec3(.23,.15,.082),vec3(.087,.128,.052),shade);
+			humus *= .60 + .85*soil.r + .18*grit;
+			float scree = smoothstep(.08,.39,1.-slope+.075*patches+.052*grit);
+			vec3 cover = mix(green,humus,litter*.79);
+			cover = mix(cover,soil*vec3(.78,.71,.59),scree);
+			float near_ground = 1.-smoothstep(145.,1150.,d);
+			green = mix(green,cover,near_ground);
+			sand *= 1. + near_ground*(.065*patches + .06*grit);
+		}
 		color = mix(green,sand,max(dry,1.-smoothstep(2.,13.,bed+broad*2.)));
 		color = mix(color,stone*vec3(.97,1.,1.055)*(.88+.13*broad),crag);
 		color = mix(color,vec3(.82,.88,.93)*(.92+.14*soil.r),snow);

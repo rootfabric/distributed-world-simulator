@@ -21,6 +21,10 @@ var next_id := 0
 var changes := []
 var sawdust := 0.0
 var nearby := []
+const PlanetTrees = preload("res://scripts/world/planetary/streaming/earth_trunks.gd")
+var planet_source: Callable
+var planet_roots := {}
+var _saved_range := {}
 var filename := ""
 signal storage_failed
 
@@ -145,10 +149,37 @@ func open(folder: String) -> bool:
 			row.at.origin = _rebase(row.at.origin,source)
 	for cell in state.trees:
 		var data: Dictionary = state.trees[cell]
+		if data.has("planet_tree"):
+			planet_roots[cell] = PlanetTrees.unpack(data.planet_tree)
+			if source != null:
+				var root: Transform3D = planet_roots[cell].pose
+				root.origin = _rebase(root.origin, source)
+				planet_roots[cell].pose = root
+		else:
+			# Old range saves only contain damage per bond. Recreate the
+			# original stem before checking the number of bonds.
+			var groups := {}
+			builder._cluster(cell,Grove.SIMPLE,groups,true)
+			if groups.is_empty():
+				return false
+			var original: Dictionary = groups[Grove.STAND][0]
+			if data.has("range_tree"):
+				var saved := PlanetTrees.unpack(data.range_tree)
+				original.pose = Transform3D(saved.pose.basis,original.pose.origin)
+			_saved_range[cell] = original
 		var tree := tree_at(cell)
 		if tree.is_empty():
 			return false
 		var wood := Timber.new(tree)
+		if not data.has("range_tree") and _saved_range.has(cell) and data.levels.size() != wood.graph.bonds.size():
+			# A transitional PLANET save may already use the new dimensions.
+			var regenerated := {}
+			builder._cluster(cell,Grove.SIMPLE,regenerated,false,true)
+			if regenerated.is_empty():
+				return false
+			tree = regenerated[Grove.STAND][0]
+			_saved_range[cell] = tree
+			wood = Timber.new(tree)
 		if data.levels.size() != wood.graph.bonds.size():
 			return false
 		timber[cell] = wood
@@ -202,6 +233,37 @@ func _pause(body: RigidBody3D) -> void:
 	body.collision_mask = 0
 
 
+func tree_at(cell: Vector2i) -> Dictionary:
+	if planet_roots.has(cell):
+		return planet_roots[cell]
+	if _saved_range.has(cell):
+		return _saved_range[cell]
+	return super.tree_at(cell)
+
+
+func _focus_planet(points: Array) -> void:
+	if not planet_source.is_valid():
+		return
+	for cell in planet_roots.keys():
+		if not active.has(cell) and not timber.has(cell):
+			planet_roots.erase(cell)
+	for p: Vector3 in points:
+		if p.length() < 1900:
+			continue
+		var world := builder._map.anchor * (p - Grove.Map.CENTER)
+		for rows: Dictionary in planet_source.call(world):
+			for cell in rows:
+				if active.has(cell):
+					continue
+				var row: Array = rows[cell]
+				var pose: Transform3D = row[2]
+				if pose.origin.distance_squared_to(world) > ENTER * ENTER:
+					continue
+				if not planet_roots.has(cell):
+					planet_roots[cell] = PlanetTrees.local_tree(row, builder._map.anchor)
+				_spawn(cell, planet_roots[cell].pose)
+
+
 func update_players(points: Array) -> void:
 	nearby = points
 	for cell in falling:
@@ -220,6 +282,7 @@ func update_players(points: Array) -> void:
 			body.sleeping = false
 	# A distant log must not keep its own neighbourhood awake.
 	focus(points)
+	_focus_planet(points)
 	var persist := false
 	for id in logs:
 		var entry: Dictionary = logs[id]
@@ -338,6 +401,10 @@ func packet(id: int) -> Dictionary:
 	if row.has("source"):
 		data["source"] = [row.source.x,row.source.y]
 		data["cut"] = timber[row.source].cut
+		if planet_roots.has(row.source):
+			data["planet_tree"] = PlanetTrees.pack(planet_roots[row.source])
+		else:
+			data["range_tree"] = PlanetTrees.pack(tree_at(row.source))
 	return data
 
 
@@ -347,6 +414,10 @@ func tree_packet(cell: Vector2i) -> Dictionary:
 	for edge in wood.graph.bonds:
 		levels.append(edge.damage)
 	var data := {"id":key(cell),"surface":builder._map.relief.key,"cell":[cell.x,cell.y],"cut":wood.cut,"levels":levels}
+	if planet_roots.has(cell):
+		data["planet_tree"] = PlanetTrees.pack(planet_roots[cell])
+	else:
+		data["range_tree"] = PlanetTrees.pack(tree_at(cell))
 	if notches.has(cell):
 		data["notch"] = notches[cell]
 	if falling.has(cell):
@@ -525,7 +596,12 @@ func obstacles(chart) -> Array:
 	for body in active.values():
 		var shape: CylinderShape3D = body.get_child(0).shape
 		var half := Vector3(shape.radius+0.25,shape.height*0.5,shape.radius+0.25)
-		result.append(AABB(chart.inverse(body.position)-half,half*2))
+		var center: Vector3 = chart.inverse(body.position)
+		if planet_source.is_valid():
+			# The x coordinate is measured along the spawn parallel.
+			var latitude: float = Grove.Map.LAT - center.z / Grove.Map.SEA_R
+			half.x *= cos(Grove.Map.LAT) / maxf(0.0001, absf(cos(latitude)))
+		result.append(AABB(center-half,half*2))
 	for id in colliders:
 		var row: Dictionary = logs[id]
 		if row.get("wall",false):

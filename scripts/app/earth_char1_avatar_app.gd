@@ -65,6 +65,7 @@ var _step_offset := 0.0
 var _local_motion := preload("res://scripts/world/earth/earth_local_motion.gd").new()
 var _flight: FreeCamera
 var _flight_frame: Node3D
+var _planet_preview
 var char1_avatar_presentation
 var _char1_setup_error := ""
 var _char1_third_person_camera: Camera3D
@@ -305,6 +306,11 @@ func attach_m3_multiplayer_client(runtime) -> Dictionary:
 		_i2s_prompt_label.add_theme_color_override("font_outline_color", Color.BLACK)
 		_i2s_prompt_label.add_theme_constant_override("outline_size", 4)
 	_grove.bind(runtime.earth_soil)
+	if OS.has_environment("DWS_PLANET_VIEW"):
+		earth_world.planet_chart = runtime.earth_soil.map
+	if OS.has_environment("DWS_PLANET_VIEW") and _planet_preview == null:
+		_planet_preview = load("res://scripts/world/planetary/streaming/mvp_view.gd").new()
+		_range.add_child(_planet_preview)
 	if not runtime.earth_soil.surface_changed.is_connected(_surface_changed):
 		runtime.earth_soil.surface_changed.connect(_surface_changed)
 	_surface_changed(runtime.earth_soil.map.relief)
@@ -793,6 +799,8 @@ func _process(delta: float) -> void:
 			else:
 				_grid_inspector.close()
 		_project_body(delta)
+		if _planet_preview != null and _m3_attached:
+			_planet_preview.update_view(self)
 		# Sample the interval against the previous rendered view, never the
 		# provisional Earth height written between frames by a camera command.
 		if _flight != null:
@@ -886,6 +894,9 @@ func _command_teleport(args: Array[String]) -> Dictionary:
 
 func _on_teleport(packet: Dictionary) -> void:
 	if packet.has("position") and not packet.has("error"):
+		if _planet_preview != null and packet.get("body") == "earth":
+			var site: Dictionary = packet.position
+			_planet_preview.follow_arrival(m3_multiplayer_client_runtime.earth_soil.map.point(site.x,site.y,site.z))
 		_pick_due = 0
 		_set_mvp_spectator_enabled(false)
 	elif _range_hud != null:
@@ -1304,6 +1315,11 @@ func _receive_wood(change: Dictionary) -> void:
 			_mvp_inventory_shell.board.wood_kg = change.get("kg", _wood_litres * 0.5)
 			_mvp_inventory_shell.board.queue_redraw()
 	else:
+		if _planet_preview != null and change.has("planet_tree") and change.has("cell"):
+			var felled := Vector2i(change.cell[0],change.cell[1])
+			_planet_preview.replica.replace_tree(felled)
+			for layer in _planet_preview.forest.pages.values():
+				_planet_preview.replica._hide(layer,felled)
 		_logging_view.receive(_grove,change)
 
 
@@ -2361,6 +2377,18 @@ func _command_free_camera(args: Array[String]) -> Dictionary:
 		return {"success": false, "error_code": "SPECTATOR_NOT_READY"}
 	var op := "status" if args.is_empty() else args[0]
 	match op:
+		"planet":
+			if _planet_preview != null:
+				var data: Dictionary = _planet_preview.report()
+				if not _seeing_moon():
+					var points := _observer_positions(get_viewport().get_camera_3d())
+					var chart = m3_multiplayer_client_runtime.earth_soil.map
+					data.camera_site = _vector_to_array(chart.inverse(points[0]))
+					if not _mvp_spectator_enabled and not _on_moon():
+						data.body_site = _vector_to_array(chart.inverse(points[1]))
+						data.trunk_boxes = m3_multiplayer_client_runtime.earth_soil.timber_obstacles.size()
+				return {"success": true, "details": data, "output": JSON.stringify(data)}
+			return {"success": false, "output": "Planet preview disabled"}
 		"timing": return _time_frames(args)
 		"forest":
 			var report := _grove.stream_status()

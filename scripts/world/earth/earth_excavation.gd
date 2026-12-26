@@ -126,6 +126,7 @@ func _open_pages(pages: Pages, key: String) -> bool:
 
 func _set_surface(key: String) -> void:
 	map.relief = Relief.new(key)
+	map.prepare_overlay()
 	field.clear_cache(true)
 
 
@@ -177,6 +178,10 @@ func reset_terrain() -> bool:
 	_pending_revision = -1
 	_replace({},0)
 	return true
+
+
+func surface_ready() -> bool:
+	return _pending_revision < 0
 
 
 func near(p: Vector3) -> bool:

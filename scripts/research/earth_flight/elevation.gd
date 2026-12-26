@@ -62,7 +62,7 @@ func _triplanar(img: Image, p: Vector3, w: Vector3) -> float:
 
 
 # Same height and coastline function as terrain.gdshaderinc, at full resolution.
-func get_surface_height(n: Vector3) -> float:
+func get_surface_height(n: Vector3, include_detail := true) -> float:
 	var blend := 1.0
 	if pad_radii.y > 0.0:
 		blend = smoothstep(pad_radii.x, pad_radii.y, (n - pad_center).length() * RADIUS)
@@ -74,6 +74,8 @@ func get_surface_height(n: Vector3) -> float:
 	var weight := 1.-smoothstep(.36,.495,maxf(absf(uv.x),absf(uv.y))) if coord.y > 0. else 0.
 	if weight > 0.:
 		h = lerpf(h,_sample(fields.alps,uv+Vector2.ONE*.5),weight)
+	if not include_detail:
+		return lerpf(pad_height, maxf(0.0, h), blend)
 	var w := n*n
 	w *= w
 	w /= w.x+w.y+w.z
