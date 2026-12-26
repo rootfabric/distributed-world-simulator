@@ -144,6 +144,8 @@ func update_view(app) -> void:
 			break
 		if msg.has("crowns"):
 			forest.receive(msg,replica)
+			if Time.get_ticks_usec() - before > 2200:
+				break
 			continue
 		if msg.has("keys"):
 			forest.reset(msg.scope)

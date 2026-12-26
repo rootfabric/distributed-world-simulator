@@ -95,9 +95,9 @@ func _process(_delta: float) -> void:
 			for i in 3:
 				if not peer.link.flush():
 					break
-				var frame := surface.pull(id)
+				var frame := forest.pull(id) if i == 2 else surface.pull(id)
 				if frame.is_empty():
-					frame = forest.pull(id)
+					frame = surface.pull(id) if i == 2 else forest.pull(id)
 				if frame.is_empty():
 					break
 				peer.link.send(frame)

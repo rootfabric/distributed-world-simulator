@@ -103,7 +103,7 @@ def run(game):
     cmd("a", "earth.spectator earth 46.64609951335 7.98639524957 415")
     game.wait(lambda: stream("a")["full_ms"] >= 0 and stream("a")["lod_trees"] > 0
               and abs(stream("a")["camera_site"][0]+3963.477748)<.1, "ridge revisit", 150)
-    time.sleep(4)
+    time.sleep(8)
     print("REVISIT", stream("a"), flush=True)
     call("a", "screenshot.capture", filename="revisit.png")
     assert all(player(r)["connected"] for r in sites)

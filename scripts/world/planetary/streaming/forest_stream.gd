@@ -21,7 +21,7 @@ func _init() -> void:
 				if maxi(absi(x),absi(y)) == r:
 					var offset := Vector3i(0,x,y)
 					# A first pass across the slopes, then close the gaps.
-					if r <= 4 or (r <= 15 and posmod(x*7+y*11,5)==0):
+					if r <= 3 or (r <= 18 and posmod(x*7+y*11,13)==0):
 						offsets.append(offset)
 					else:
 						fill.append(offset)
@@ -55,7 +55,7 @@ func observe(id: String, eye: Vector3, surface: Authority) -> void:
 	for key in sent.keys():
 		if sent[key].distance_squared_to(up) > pow(3300.0/surface.body.radius_m(),2):
 			sent.erase(key)
-	views[id] = {"centre":centre,"level":level,"sent":sent,"cursor":0,"queue":[],"up":up}
+	views[id] = {"centre":centre,"level":level,"sent":sent,"cursor":0,"warm":0,"queue":[],"up":up}
 
 
 func _pack(key: Vector4i, origin: Vector3, trunks: Dictionary) -> Dictionary:
@@ -89,6 +89,22 @@ func tick(surface: Authority) -> void:
 							watcher.queue.append(pages[lane.key])
 	if views.is_empty() or scope != surface.scope:
 		return
+	# Cached pages must not wait for a miss closer to the camera.
+	for view in views.values():
+		for i in 128:
+			if view.warm >= offsets.size() or view.queue.size() >= 32:
+				break
+			var cell := Authority.fold_page(view.centre+offsets[view.warm],view.level)
+			view.warm += 1
+			var key := Vector4i(cell.x,cell.y,cell.z,Worker.CROWNS)
+			if view.sent.has(key) or not pages.has(key):
+				continue
+			var up: Vector3 = pages[key].origin.normalized()
+			if up.distance_to(view.up)*surface.body.radius_m() > 2550:
+				continue
+			view.sent[key] = up
+			if not pages[key].ids.is_empty():
+				view.queue.append(pages[key])
 	for lane in lanes:
 		if lane.task >= 0:
 			continue
