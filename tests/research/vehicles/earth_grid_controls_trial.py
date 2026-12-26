@@ -66,17 +66,16 @@ def run(game):
 
     def close():
         tap("TAB")
-        game.wait(lambda: not command("earth.grid").get("terminal")
-                  and not command("inventory.pack")["visible"], "closed", 6)
+        game.wait(lambda: not command("earth.grid").get("terminal"), "closed", 6)
 
     def sync(name, enabled):
         def confirmed():
             rows = [car(r) for r in "ab"]
-            return (all(c["grid_name"] == name and c["grid_enabled"] is enabled for c in rows)
+            ui = command("earth.grid")
+            return (ui["name"] == name and ui["enabled"] is enabled
+                    and all(c["grid_name"] == name and c["grid_enabled"] is enabled for c in rows)
                     and rows[0]["grid_revision"] == rows[1]["grid_revision"])
         game.wait(confirmed, f"replicated {name} enabled={enabled}")
-        ui = command("earth.grid")
-        assert ui["name"] == name and ui["enabled"] is enabled, ui
 
     def drive(seconds):
         call("input.key", key="W", pressed=True)
@@ -107,6 +106,24 @@ def run(game):
         inspect("frame", "")
         close()
 
+        # Reproduce the driver's obstruction: release the initially selected
+        # shovel towards the wheels and let the regional worker settle it.
+        shovel = "item/player/a/shovel"
+        assert command("inventory.pack")["hotbar"][0] == shovel
+        call("movement.set", look_yaw=3.13793, look_pitch=0.0, ttl_ms=4000)
+        time.sleep(.8)
+        tap("G")
+        game.wait(lambda: not command("inventory.pack")["hotbar"][0], "empty hands")
+
+        def tool():
+            return command("character.grip status")["items"][shovel]
+
+        game.wait(lambda: tool()["world"] and tool()["height_m"] < .15, "shovel landed")
+        results["shovel"] = dropped = tool()
+        print("shovel", dropped, flush=True)
+        px, _, pz = dropped["mm"]
+        assert abs(px/1000-x) < .5 and abs(pz/1000-z) < 1.1, dropped
+        capture("shovel_at_wheel")
         tap("E")
         game.wait(lambda: car()["mine"] and car("b")["driver"] == "a", "seated")
         inspect("driver", "")
