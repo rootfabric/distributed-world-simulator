@@ -3,21 +3,36 @@ extends "projection.gd"
 const Utils = preload("res://scripts/network/contracts/network_contract_utils.gd")
 var model := Model.new()
 var seen := {}
+var store := preload("workshop_store.gd").new()
+var failed := false
+signal storage_failed
 
 
-func start(buildings: Node = null) -> void:
+func start(buildings: Node = null, folder := "") -> bool:
 	model.library.directory = OS.get_environment("DWS_WORKSHOP_LIBRARY")
 	if buildings!=null:
 		model.surfaces.bind(buildings)
 		buildings.workshop_pick = _pick
 		buildings.workshop_strike = _strike
+	if not store.open(folder,model):
+		return false
+	if buildings!=null:
 		model.surfaces.replaced.connect(_site_changed)
-	model.seed_room()
 	apply(model,true)
+	return true
+
+
+func _commit() -> bool:
+	if not store.save(model):
+		failed = true
+		storage_failed.emit()
+		return false
+	apply(model,true)
+	return true
 
 
 func _site_changed(_site: int) -> void:
-	if not model.reconcile_mounts():
+	if failed or not model.reconcile_mounts():
 		return
 	_broadcast()
 
@@ -28,19 +43,24 @@ func _pick(eye: Vector3,ray: Vector3,reach: float) -> Dictionary:
 
 
 func _strike(hit: Dictionary,joules: float) -> Dictionary:
+	if failed:
+		return {}
 	var event := model.impact(hit,joules)
 	_broadcast()
 	return event
 
 
 func _broadcast() -> void:
-	apply(model,true)
+	if not _commit():
+		return
 	var host := get_parent()
 	for peer in host._peer_to_player:
 		publish(host,peer)
 
 
 func publish(host, peer: String, reason := "", ack := 0, joined := false) -> void:
+	if failed:
+		return
 	var actor: String = host._peer_to_player[peer]
 	var frame := model.snapshot()
 	frame["note"] = reason
@@ -55,7 +75,7 @@ func publish(host, peer: String, reason := "", ack := 0, joined := false) -> voi
 
 
 func receive(host, peer: String, session: String, packet: Dictionary) -> void:
-	if not host._is_peer_compatible(peer,session) or host._peer_to_session.get(peer)!=session or not host._peer_to_player.has(peer):
+	if failed or not host._is_peer_compatible(peer,session) or host._peer_to_session.get(peer)!=session or not host._peer_to_player.has(peer):
 		return
 	var actor: String = host._peer_to_player[peer]
 	var user: Dictionary = host._service.get_player(actor)
@@ -80,7 +100,8 @@ func receive(host, peer: String, session: String, packet: Dictionary) -> void:
 	var before := model.revision
 	var note := model.execute(actor,rev,args,Vector3(at.x,at.y,at.z),players)
 	if model.revision!=before:
-		apply(model,true)
+		if not _commit():
+			return
 		for other in host._peer_to_player:
 			if other!=peer:
 				publish(host,other)

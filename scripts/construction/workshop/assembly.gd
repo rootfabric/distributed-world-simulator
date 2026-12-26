@@ -20,6 +20,7 @@ const LIGHT := [
 var rows := []
 var revision := 0
 var serial := 0
+var grid_serial := 0
 var books := {}
 var held := {}
 var undo := {}
@@ -47,11 +48,12 @@ func load_frame(frame: Dictionary) -> void:
 	rows = frame.rows
 	revision = frame.rev
 	serial = frame.serial
+	grid_serial = frame.get("grid_serial",0)
 	rebuild()
 
 
 func snapshot() -> Dictionary:
-	return {"rev":revision,"serial":serial,"rows":rows.duplicate(true),"retired":surfaces.retired.duplicate()}
+	return {"rev":revision,"serial":serial,"grid_serial":grid_serial,"rows":rows.duplicate(true),"retired":surfaces.retired.duplicate()}
 
 
 func get_part(id: int) -> Dictionary:
@@ -363,11 +365,43 @@ static func valid(args: Array) -> bool:
 	return Parts.parse_turn(args[5])>=0
 
 
-# Traverse actual shared faces as well as explicit mounts. Independent floor
-# tiles and adjoining wall sections do not necessarily share a parent id.
+# Only the server assigns these fields. A copied template never keeps the
+# original grid's identity. A move of an entire assembly does.
+func _assign_grid(group: Array, who: String, parent := 0) -> void:
+	var base := get_part(parent) if parent>0 else {}
+	if base.is_empty():
+		grid_serial += 1
+	for row in group:
+		row["grid_id"] = base.get("grid_id",grid_serial)
+		row["grid_owner"] = base.get("grid_owner",who)
+
+
+func grid_info(id: int) -> Dictionary:
+	var row := get_part(id)
+	if row.is_empty():
+		return {}
+	var members := connected_ids(id)
+	return {"id":"earth/workshop/%d"%row.get("grid_id",members.min()),
+		"owner":row.get("grid_owner",""),"revision":revision,"members":members}
+
+
+func can_edit(id: int, who: String) -> bool:
+	var owner: String = get_part(id).get("grid_owner","")
+	return owner.is_empty() or owner==who
+
+
 func connected_ids(start: int) -> Array:
 	if start<=0 or not shapes.has(start):
 		return []
+	var selected := get_part(start)
+	if selected.has("grid_id"):
+		var members := [start]
+		for row in rows:
+			if row.id!=start and row.get("grid_id")==selected.grid_id:
+				members.append(row.id)
+		return members
+	# Legacy untagged drafts have no server identity. Keep their geometric
+	# selection only for preview/import, never for a tagged assembly.
 	var ids := [start]
 	var visited := {start:true}
 	var cursor := 0
@@ -547,8 +581,20 @@ func _replace_module(who: String,args: Array,feet: Vector3,players: Array) -> St
 		return reason
 	books[who] = [Blueprint.prototype(title,pieces)]
 	if id<0:
+		_assign_grid([row],who)
+		# Rows are parent-first. Copy before rebinding to preserve undo.
+		var rebound := {row.id:true}
+		for index in range(1,next.size()):
+			var member: Dictionary = next[index]
+			if rebound.has(member.parent):
+				rebound[member.id] = true
+				next[index] = member.duplicate()
+				next[index].grid_id = row.grid_id
+				next[index].grid_owner = who
 		serial += 1
 		surfaces.set_retired(surfaces.retired+[id])
+	else:
+		_assign_grid([row],who,id)
 	rows = next
 	return ""
 
@@ -558,6 +604,18 @@ func execute(who: String, expected: int, args: Array, feet: Vector3, players: Ar
 		return "Состояние изменилось, повторите"
 	if not valid(args):
 		return "Некорректная команда"
+	var target := 0
+	match args[0]:
+		"put": target = int(args[6])
+		"take","remove": target = int(args[1])
+		"replace":
+			target = int(args[2])
+			if target<0:
+				for row in rows:
+					if row.parent==target and not can_edit(row.id,who):
+						return "На здании есть чужое крепление"
+	if not can_edit(target,who):
+		return "Изменять эту конструкцию может только владелец"
 	var before := {"rows":rows.duplicate(),"held":held.get(who,[]),"actor":who,"retired":surfaces.retired.duplicate()}
 	match args[0]:
 		"replace":
@@ -578,6 +636,7 @@ func execute(who: String, expected: int, args: Array, feet: Vector3, players: Ar
 			var reason := check(group,feet,players)
 			if reason!="":
 				return reason
+			_assign_grid(group,who)
 			rows.append_array(group)
 			serial += group.size()
 		"put":
@@ -591,6 +650,8 @@ func execute(who: String, expected: int, args: Array, feet: Vector3, players: Ar
 			var reason := check(group,feet,players)
 			if not reason.is_empty():
 				return reason
+			if args[1]!="held" or spec.parent>0:
+				_assign_grid(group,who,spec.parent)
 			rows.append_array(group)
 			if args[1]=="held":
 				held.erase(who)
@@ -608,7 +669,12 @@ func execute(who: String, expected: int, args: Array, feet: Vector3, players: Ar
 			if args[0]=="take":
 				if not held.get(who,[]).is_empty():
 					return "Сначала установите снятый узел"
-				held[who] = group
+				if group.size()!=connected_ids(group[0].id).size():
+					var detached := group.duplicate(true)
+					_assign_grid(detached,who)
+					held[who] = detached
+				else:
+					held[who] = group
 			elif group.size()>1:
 				return "Есть крепления · X снимает узел целиком"
 			for row in group:
@@ -671,4 +737,5 @@ func seed_room() -> void:
 	add.call("crate",990,-458,0,12,serial)
 	var cube: int = add.call("cube",1390,-370)
 	add.call("cube",1390,-370,0,50,cube)
+	_assign_grid(rows,"")
 	rebuild()

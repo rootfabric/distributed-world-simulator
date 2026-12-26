@@ -509,6 +509,8 @@ func aim(camera: Camera3D, feet: Vector3) -> void:
 		spec.y -= roundi(bounds.position.y*100)
 	var group := Blueprint.perimeter(spec,template[0],model.serial,2,2,covered) if room else Model.expand(spec,model.serial,template,selected=="held")
 	invalid = model.check(group,feet,[feet])
+	if not room and parent>0 and net!=null and net.has_method("get_local_player_id") and not model.can_edit(parent,net.get_local_player_id()):
+		invalid = "Изменять эту конструкцию может только владелец"
 	if hit.get("tilted",false):
 		invalid = "Выберите плоскую грань"
 	if room and covered and group.is_empty():
