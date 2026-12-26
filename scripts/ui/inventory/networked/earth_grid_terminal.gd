@@ -25,6 +25,7 @@ var scroll := ScrollContainer.new()
 var entries := VBoxContainer.new()
 var tabs := []
 var action: Button
+var selected_button: Button
 var backdrop := ColorRect.new()
 var next_refresh := 0
 var last_list := []
@@ -106,6 +107,8 @@ func begin(target: Dictionary, page: int, part_id: String) -> void:
 	show()
 	shell.set_inventory_visible(true)
 	switch_tab(page)
+	if page == 0 and is_instance_valid(selected_button):
+		scroll.ensure_control_visible.call_deferred(selected_button)
 
 
 func dismiss() -> void:
@@ -174,8 +177,9 @@ func _list() -> void:
 		var query := search.text.strip_edges().to_lower()
 		for part in row.get("members",[]):
 			var title := _title(part)
-			if query.is_empty() or (title+" "+part.status+" "+part.id).to_lower().contains(query):
-				rows.append([part.id,title+"    "+part.status,part.id == selected])
+			var state := _state(part)
+			if query.is_empty() or (title+" "+state+" "+part.id).to_lower().contains(query):
+				rows.append([part.id,title+"    "+state,part.id == selected])
 	elif tab == 1:
 		for cid in containers:
 			rows.append([cid,"Сундук "+str(containers[cid])+"    "+str(storage.get(cid,"")),cid == wanted])
@@ -185,12 +189,15 @@ func _list() -> void:
 	for child in entries.get_children():
 		entries.remove_child(child)
 		child.queue_free()
+	selected_button = null
 	for data in rows:
 		var b := _button(entries,data[1],_choose.bind(data[0]),Rect2(0,0,0,56))
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		b.clip_text = true
 		b.tooltip_text = data[1]
 		_highlight(b,data[2])
+		if data[2]:
+			selected_button = b
 	if rows.is_empty():
 		var empty := Label.new()
 		empty.text = "Нет совпадений" if tab == 0 else "Нет контейнеров"
@@ -198,7 +205,22 @@ func _list() -> void:
 		entries.add_child(empty)
 
 
+func _state(part: Dictionary) -> String:
+	if part.has("container_id"):
+		return storage.get(part.container_id,"")
+	if part.slot:
+		return "Закреплён"
+	return part.status.replace("Номинал ","")
+
+
 func _title(part: Dictionary) -> String:
+	var id: String = part.id
+	if id in ["front_bar","rear_bar"]:
+		return "Передний бампер" if id == "front_bar" else "Задний бампер"
+	if id.begins_with("motor_") or id.begins_with("wheel_"):
+		var side := "лев." if id.ends_with("_l") else "прав."
+		var axle := "перед." if "_front_" in id else "зад."
+		return ("Двигатель" if id.begins_with("motor_") else "Колесо")+" · "+axle+" "+side
 	if part.get("container_id","") != "":
 		return "Сундук "+str(containers.get(part.container_id,1))
 	return part.label + ("  ·  "+part.id.get_file() if row.parts.get(part.label,0)>1 else "")
@@ -289,9 +311,9 @@ func _draw() -> void:
 	var mass := "%.1f кг"%row.kg if row.kg >= 0 else "Масса неизвестна"
 	_text(row.title,32,59,39,TEXT,410)
 	_text(row.id,34,87,18,DIM,415)
-	_text("%s    ·    %d деталей    ·    %s"%[mass,Registry.member_count(row),row.owner if row.owner else "Без владельца"],460,56,23,DIM,590)
+	_text("%s    ·    %d деталей    ·    %s"%[mass,Registry.member_count(row),"Владелец "+row.owner if row.owner else "Без владельца"],460,56,23,DIM,590)
 	_text("В пределах 4 м" if contact else "Вне контакта",1100,56,22,MINT if contact else GOLD,265)
-	var hint := ERRORS.get(access,access) as String if access != "OK" else "1–3   Вкладки      ·      Tab / Esc   Закрыть"
+	var hint: String = ERRORS.get(access,access) if access != "OK" else "1–3   Вкладки      ·      Tab / Esc   Закрыть"
 	_text(hint,32,880,22,GOLD if access != "OK" else DIM)
 	if tab == 1:
 		draw_rect(Rect2(1220,184,348,656),Color("112632"))
@@ -314,11 +336,17 @@ func _draw() -> void:
 	if not part:
 		return
 	var dimensions: Vector3 = part.bounds.size
-	var fields := [["Состояние",part.status if part.status else "В составе грида"],
+	var fields := [["Состояние",("Закреплён" if part.slot else part.status) if part.status else "В составе грида"],
 		["Масса","%.2f кг"%part.kg if part.kg>=0 else "Нет данных"],
 		["Размеры","%.2f × %.2f × %.2f м"%[dimensions.x,dimensions.y,dimensions.z]],
 		["Идентификатор",part.id]]
-	if part.has("container_id"):
+	if part.slot and row.has("rig") and is_instance_valid(row.rig):
+		var support: String = row.rig.mounts.get(part.slot,{}).get("support","")
+		for parent in row.members:
+			if support and support in [parent.id,parent.slot]:
+				fields.append(["Опора",_title(parent)])
+				break
+	if part.has("container_id") and fields.size() < 5:
 		fields.append(["Занято ячеек",storage.get(part.container_id,"—")])
 	var y := 432
 	for field in fields:
