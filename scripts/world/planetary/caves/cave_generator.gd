@@ -6,7 +6,7 @@ extends RefCounted
 ## format used by EarthVoxelPages / EarthExcavation and works unmodified with
 ## EarthField.add_cut, SurfaceNet, join_frames()/receive() and dig().
 
-const Catalog = preload("res://scripts/research/caves/cave_catalog.gd")
+const Catalog = preload("res://scripts/world/planetary/caves/cave_catalog.gd")
 const Pages = preload("res://scripts/world/earth/earth_voxel_pages.gd")
 const Field = preload("res://scripts/research/surface_cave/earth_field.gd")
 

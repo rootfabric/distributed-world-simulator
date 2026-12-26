@@ -12,8 +12,8 @@ extends RefCounted
 ## so every peer reproduces identical R=1 m stamps locally via generate_from_descriptor()
 ## without touching .v1 pages, store.revision or pad_edited.
 
-const Catalog = preload("res://scripts/research/caves/cave_catalog.gd")
-const CaveGen = preload("res://scripts/research/caves/cave_generator.gd")
+const Catalog = preload("res://scripts/world/planetary/caves/cave_catalog.gd")
+const CaveGen = preload("res://scripts/world/planetary/caves/cave_generator.gd")
 const EarthPipeline = preload("res://scripts/world/planetary/earth_rule_pipeline.gd")
 const Elev = preload("res://scripts/research/earth_flight/elevation.gd")
 
