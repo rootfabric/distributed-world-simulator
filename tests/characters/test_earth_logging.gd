@@ -108,8 +108,9 @@ func _run() -> void:
 	for id in client.loose:
 		var row_view: Dictionary = client.loose[id]
 		var eye: Vector3 = row_view.at.origin + Vector3.UP * 1.5
-		assert(not client.pickup_prompt(eye,Vector3.DOWN,null).is_empty())
-		assert(client.pickup_prompt(eye + Vector3.UP * 5,Vector3.DOWN,null).is_empty())
+		assert(not client.pickup_prompt(eye,Vector3.DOWN,INF).is_empty())
+		assert(client.pickup_prompt(eye,Vector3.DOWN,0.01).is_empty())
+		assert(client.pickup_prompt(eye + Vector3.UP * 5,Vector3.DOWN,INF).is_empty())
 	var log_mesh: ArrayMesh = client.pieces["3"].mesh
 	assert(log_mesh.get_surface_count()==2)
 	assert(log_mesh.surface_get_material(0).albedo_texture == Grove.TEMPLATES[Grove.BIRCH].surface_get_material(0).albedo_texture)

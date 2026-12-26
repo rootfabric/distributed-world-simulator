@@ -577,7 +577,8 @@ func _resolve_i2s_focus_target():
 		if camera != null:
 			_timber_prompt = _logging_view.pickup_prompt(
 				_logging_view.to_local(camera.global_position),
-				-(_logging_view.global_basis.inverse() * camera.global_basis.z).normalized(), other)
+				-(_logging_view.global_basis.inverse() * camera.global_basis.z).normalized(),
+				_i2s_direct_distance if is_instance_valid(other) else INF)
 			if not _timber_prompt.is_empty():
 				return null
 	return other

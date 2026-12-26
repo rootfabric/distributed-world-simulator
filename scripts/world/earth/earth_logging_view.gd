@@ -8,7 +8,7 @@ var loose := {}
 
 # Use the replicated timber axis even when the mesh origin is at the stump.
 # Only the server can remove the piece and credit its volume.
-func pickup_prompt(eye: Vector3, forward: Vector3, other: Node3D) -> String:
+func pickup_prompt(eye: Vector3, forward: Vector3, direct_distance: float) -> String:
 	var end := eye + forward * Space.REACH
 	var best := INF
 	var prompt := ""
@@ -23,10 +23,8 @@ func pickup_prompt(eye: Vector3, forward: Vector3, other: Node3D) -> String:
 		var distance := eye.distance_to(pair[1])
 		if distance > Space.REACH or gap >= maxf(0.25, row.radius):
 			continue
-		if is_instance_valid(other):
-			var offset := to_local(other.global_position) - eye
-			if offset.length() < distance and offset.cross(forward).length() <= maxf(gap, 0.08):
-				continue
+		if direct_distance <= distance:
+			continue
 		var score := gap + distance * 0.002
 		if score < best:
 			best = score
