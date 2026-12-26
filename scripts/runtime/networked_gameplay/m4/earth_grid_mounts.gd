@@ -184,6 +184,8 @@ func _vehicle_storage(actor: String, command: String, payload: Dictionary, ctx: 
 		return _failure("INVALID_SLOT")
 	if command == "item.drop" and payload.get("source") != "external":
 		return _failure("INVALID_SLOT")
+	if command == "item.drop" and ctx.get("terrain_blocked",false):
+		return _failure("ITEM_INTERACTION_OCCLUDED")
 	var result := _chest_transfer(actor,command,cid,payload,ctx)
 	if result.success:
 		_mounts[mid]["cargo_g"] = _cargo_g(_containers[cid],_items)

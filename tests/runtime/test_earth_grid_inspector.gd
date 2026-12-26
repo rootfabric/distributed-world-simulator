@@ -132,6 +132,10 @@ func placement_checks(ui: Inspector, rig) -> bool:
 	assert(box.at.is_equal_approx(Vector3(-1,1.2,0)) and box.size.is_equal_approx(Vector3(.82,.8,1.04)))
 	assert(ui.ghost.position == box.at and ui.ghost.mesh.size.is_equal_approx(box.size))
 	assert(not Sockets.placement(rig,"block",data).is_empty())
+	rig.model.owner[rig.model.ids.nose] = 1
+	assert(Sockets.placement(rig,"block",{"support":"core","face":2,"turn":0,"hit_mm":[950,480,0]}).is_empty())
+	assert(Sockets.placement(rig,"block",{"support":"nose","face":2,"turn":0,"hit_mm":[950,720,0]}).is_empty())
+	rig.model.owner[rig.model.ids.nose] = 0
 	for bad in [{"support":"none"},{"face":-2},{"face":0},{"turn":4},{"turn":0.5},
 			{"hit_mm":[-1000,801,0]},{"hit_mm":[-1000,800,550]},{"hit_mm":[0,INF,0]},{"hit_mm":[]}]:
 		assert(Sockets.placement(rig,"block",data.merged(bad,true)).is_empty())

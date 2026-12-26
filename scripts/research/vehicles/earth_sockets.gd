@@ -73,13 +73,12 @@ static func placement(rig, kind: String, data: Dictionary) -> Dictionary:
 	# another part: rack geometry is exact to mm, chassis faces to 0.5 mm.
 	var inside := box.grow(-.000501)
 	for index in rig.model.parts.size():
-		if rig.model.owner[index] != 0:
-			continue
 		var part: Dictionary = rig.model.parts[index]
 		var body := AABB(part.center-part.size*.5,part.size)
 		if inside.intersects(body):
 			return {}
-		if part.key == data.support:
+		# Reserve detached chassis volumes for repairs and snapshot replay.
+		if rig.model.owner[index] == 0 and part.key == data.support:
 			support = body
 	for slot in rig.mounts:
 		var part: Dictionary = rig.mounts[slot]
