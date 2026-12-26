@@ -56,7 +56,10 @@ func run() -> void:
 		root.add_child(view)
 		check(view.receive(scene.region.previews[site]),"preview")
 		var mat = view.preview.multimesh.mesh.material
-		check(mat.shader==Frame.Piece.Grid.finish(panel.source).shader,"same shader "+frame.material_id)
+		var source := Frame.Piece.Grid.finish(panel.source).shader.code.replace("\r\n","\n")
+		check(source.contains(Frame.Preview.PANEL_VERTEX),"panel vertex contract")
+		check(mat.shader.code==source.replace(Frame.Preview.PANEL_VERTEX,Frame.Preview.BOX_VERTEX),
+				"unchanged surface "+frame.material_id)
 		var data := Marshalls.base64_to_raw(blob).to_float32_array()
 		check(Vector3(data[12],data[13],data[14]).is_equal_approx(Vector3(3,1.5,0.15)),"panel coordinates")
 		check(view.receive(frame.stream.snapshot()),"full state")

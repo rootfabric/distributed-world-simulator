@@ -1,10 +1,8 @@
 shader_type spatial;
 render_mode cull_disabled;
-uniform bool preview_box = false;
-uniform float deck_scale = 1.0;
 varying vec3 world;
 void vertex(){
-	#include "tower_coordinates.gdshaderinc"
+	world = VERTEX;
 }
 float hash2(vec2 p){
 	return fract(52.982*fract(dot(p,vec2(0.06711056,0.00583715))));

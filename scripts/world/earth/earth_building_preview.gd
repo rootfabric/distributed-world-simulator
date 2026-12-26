@@ -8,6 +8,40 @@ const House = preload("res://scripts/research/fabric_planet/m8_house.gd")
 const Grid = preload("res://scripts/research/fabric_planet/rubble_grid.gd")
 
 
+# Keep the imported FABRIC shaders unchanged. Only the panel coordinate
+# input differs for instanced unit boxes. Share the complete fragment code.
+const PANEL_VERTEX := "void vertex(){\n\tworld = VERTEX;\n}"
+const BOX_VERTEX := """
+uniform float deck_scale = 1.0;
+void vertex(){
+	// Unit boxes carry the original panel centre and depth scale.
+	vec3 size = vec3(length(MODEL_MATRIX[0].xyz), length(MODEL_MATRIX[1].xyz),
+		length(MODEL_MATRIX[2].xyz) / abs(INSTANCE_CUSTOM.w));
+	if (INSTANCE_CUSTOM.w < 0.0) {
+		size.y /= deck_scale;
+	}
+	world = INSTANCE_CUSTOM.xyz + VERTEX * size;
+}
+"""
+static var finishes := {}
+
+
+static func _finish(material_id: String) -> ShaderMaterial:
+	if not finishes.has(material_id):
+		var source: Shader = Grid.FINISH[{"concrete":0,"stone":1,"steel":2}[material_id]]
+		var code := source.code.replace("\r\n","\n")
+		var surface := ShaderMaterial.new()
+		if not code.contains(PANEL_VERTEX):
+			push_error("Unexpected FABRIC vertex shader: "+source.resource_path)
+			surface.shader = source
+		else:
+			surface.shader = Shader.new()
+			surface.shader.code = code.replace(PANEL_VERTEX,BOX_VERTEX)
+			surface.set_shader_parameter("deck_scale",House.SPAN/3.0)
+		finishes[material_id] = surface
+	return finishes[material_id]
+
+
 static func encode(rows: Dictionary) -> String:
 	var data := PackedFloat32Array()
 	for key in rows:
@@ -45,11 +79,7 @@ static func encode(rows: Dictionary) -> String:
 
 func setup(material_id: String) -> void:
 	var box := BoxMesh.new()
-	var surface := ShaderMaterial.new()
-	surface.shader = Grid.FINISH[{"concrete":0,"stone":1,"steel":2}[material_id]]
-	surface.set_shader_parameter("preview_box",true)
-	surface.set_shader_parameter("deck_scale",House.SPAN/3.0)
-	box.material = surface
+	box.material = _finish(material_id)
 	multimesh = MultiMesh.new()
 	multimesh.transform_format = MultiMesh.TRANSFORM_3D
 	multimesh.use_custom_data = true
