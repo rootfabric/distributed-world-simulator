@@ -46,6 +46,9 @@ var hist_floor_min: float = 0.0
 var hist_floor_max: float = 1.0
 var hist_bin_w: float = 0.001
 var cum_vol_ml := PackedFloat64Array() # size HIST_BINS + 1
+var cum_area_m2 := PackedFloat64Array() # size HIST_BINS + 1 (cumulative basin area below bin top)
+var initial_level0_m: float = 0.0
+var initial_macro_vol_ml: int = 0
 var level_calib_offset_m: float = 0.0 # exact calibration so initial macro_level == initial level to 0.0 mm
 
 # External macro inflow/outflow rate (river inflow positive, drain negative):
@@ -127,7 +130,9 @@ func build_from_floor_array(floors: PackedFloat32Array, grid_nx: int, grid_nz: i
 		bin_areas[b_idx] += area_m2
 
 	cum_vol_ml.resize(HIST_BINS + 1)
+	cum_area_m2.resize(HIST_BINS + 1)
 	cum_vol_ml[0] = 0.0
+	cum_area_m2[0] = 0.0
 	var v_cur: float = 0.0
 	var a_before: float = 0.0
 	for b in HIST_BINS:
@@ -135,11 +140,15 @@ func build_from_floor_array(floors: PackedFloat32Array, grid_nx: int, grid_nz: i
 		v_cur += (a_before * hist_bin_w + ab * hist_bin_w * 0.5) * ML_PER_M3
 		a_before += ab
 		cum_vol_ml[b + 1] = v_cur
+		cum_area_m2[b + 1] = a_before
 
 	# Exact initial integer ml total water volume in basin at level0_m (sum of per-column volumes):
+	initial_level0_m = level0_m
 	macro_vol_ml = _exact_basin_volume_ml(level0_m)
+	initial_macro_vol_ml = macro_vol_ml
 	active_vol_sum_ml = 0
 	active_list.clear()
+	level_calib_offset_m = 0.0
 	level_calib_offset_m = level0_m - macro_level_m()
 	last_level_for_patches = level0_m
 	ledger_initial_ml = total_volume_ml()
@@ -183,6 +192,48 @@ func macro_level_m() -> float:
 
 func patch_level_m(ci: int) -> float:
 	return floor_y[ci] + (float(vol_patch[ci]) * 1e-6) / area_m2
+
+
+## Exact basin water surface area at current macro level (O(log 8192) table lookup, square meters).
+func water_area_m2() -> float:
+	if cum_area_m2.size() != HIST_BINS + 1:
+		return 0.0
+	var y_raw: float = clampf(macro_level_m() - level_calib_offset_m, hist_floor_min, hist_floor_max)
+	var pos: float = (y_raw - hist_floor_min) / maxf(hist_bin_w, 1e-6)
+	var b0: int = clampi(int(pos), 0, HIST_BINS - 1)
+	var t: float = clampf(pos - float(b0), 0.0, 1.0)
+	return lerpf(cum_area_m2[b0], cum_area_m2[b0 + 1], t)
+
+
+## Public exact integer-ml macro volume addition/removal (external source or sink).
+func change_macro_volume_m3(volume_m3: float) -> int:
+	return _change_macro_ml(int(round(volume_m3 * ML_PER_M3)))
+
+
+## Fast reset to initial lake level without rebuilding bathymetry or static floor texture.
+func reset_lake() -> void:
+	for i in active_list.size():
+		var ci: int = int(active_list[i])
+		active_flag[ci] = 0
+		vol_patch[ci] = 0
+	for i in dev_values.size():
+		dev_values[i] = 0.0
+	dev_dirty_any = true
+	active_list.clear()
+	active_vol_sum_ml = 0
+	macro_vol_ml = initial_macro_vol_ml
+	level_calib_offset_m = 0.0
+	level_calib_offset_m = initial_level0_m - macro_level_m()
+	ledger_initial_ml = total_volume_ml()
+	ledger_external_in_ml = 0
+	ledger_external_out_ml = 0
+	_inflow_rem_ml = 0.0
+	macro_inflow_m3s = 0.0
+	ripples.clear()
+	mean_tick_ms = 0.0
+	mean_tick_count = 0
+	last_tick_ms = 0.0
+	max_active_seen = 0
 
 
 func total_volume_ml() -> int:

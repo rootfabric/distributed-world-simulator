@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scenes/research/water/big_lake_lab.gd" id="1_big_lake_lab"]
+
+[node name="BigLakeLab" type="Node3D"]
+script = ExtResource("1_big_lake_lab")
