@@ -76,6 +76,21 @@ static func page(body: Body, cell: Vector3i) -> Array:
 	return result
 
 
+# Fold a crossing offset at the page edge, including cube corners. Dropping
+# it instead leaves a sparse strip of grass on both sides of every boundary.
+static func fold(point: Vector3, cell: Vector3i, lod: int) -> Vector3:
+	if Body.address(point, lod) == cell:
+		return point.normalized()
+	var axis := cell.x >> 1
+	var n := point / absf(point[axis])
+	for k in [1, 2]:
+		var coord: int = (axis + k) % 3
+		var local := (n[coord] + 1) * 0.5 * (1 << lod) - cell[k]
+		local = clampf(1 - absf(fposmod(local, 2) - 1), 1e-6, 1 - 1e-6)
+		n[coord] = 2 * (cell[k] + local) / (1 << lod) - 1
+	return n.normalized()
+
+
 # A clump belongs to its anchor page. Recheck each offset against the terrain,
 # including shores and protected areas. Offsets never mint objects on a neighbour.
 static func tufts(result: Array, body: Body, cell: Vector3i, lod: int, key: String,
@@ -90,9 +105,7 @@ static func tufts(result: Array, body: Body, cell: Vector3i, lod: int, key: Stri
 	for i in count:
 		var angle := phase + i * 2.4
 		var offset := (east * cos(angle) + north * sin(angle)) * rng.randf_range(0.45, 1.75)
-		var direction := (anchor + offset).normalized()
-		if Body.address(direction, lod) != cell:
-			continue
+		var direction := fold(anchor + offset, cell, lod)
 		var d: Dictionary = body.sample(direction).layers
 		var point: Vector3 = direction * (body.radius_m() + d.terrain.elevation_m)
 		if point.distance_squared_to(occupied) < 0.49 or rng.randf() >= d.habitat.understory:

@@ -71,6 +71,11 @@ func _initialize() -> void:
 		if absf(other.sample(variant, n, d, {}).canopy - f.canopy) > 0.1:
 			changed += 1
 	check(inside > 15 and open > 15 and edge > 15 and changed > 50, "groves, glades, margins and seed")
+	for face in 6:
+		var corner := Vector3i(face, 0, 0)
+		var point := -Vector3.ONE * (1.0 + 0.1 / (1 << lod))
+		point[face >> 1] = 1 if face % 2 == 0 else -1
+		check(Layers.Generator.address(Plants.fold(point, corner, lod), lod) == corner, "grass corner")
 	var a := Vector3(1, 1 - 1e-11, 0).normalized()
 	var b := Vector3(1 - 1e-11, 1, 0).normalized()
 	check(Layers.Generator.address(a, lod).x != Layers.Generator.address(b, lod).x, "cross face")
