@@ -1,5 +1,7 @@
 extends Control
 
+const Modules = preload("res://scripts/research/vehicles/earth_modules.gd")
+
 signal crate_requested(source: Dictionary)
 signal move_requested(source: Dictionary, target: Dictionary)
 signal drop_requested(source: Dictionary)
@@ -153,6 +155,12 @@ func apply_view(player_cells: Array, hotbar_cells: Array, chest: String = "", co
 				cell.display_name = "Кирка"
 			elif cell.definition_id == "item/beacon":
 				cell.display_name = "Маяк"
+			elif Modules.label(cell.definition_id):
+				cell.display_name = Modules.label(cell.definition_id)
+			elif cell.definition_id == "item/earth/wrench":
+				cell.display_name = "Гаечный ключ"
+			elif cell.definition_id == "item/earth/passenger-seat":
+				cell.display_name = "Пассажирское кресло"
 			elif cell.definition_id == "item/mount-base":
 				cell.display_name = "Монтажный блок"
 			elif cell.definition_id == "item/earth/chest":
@@ -717,7 +725,17 @@ func _draw() -> void:
 			var stats := measures_for(info)
 			if not stats.is_empty():
 				_text("%.3f кг · %.3f л" % [stats.kg, stats.litres],Vector2(1071,521),18,MINT,293)
-			if kind == "crate":
+			if info.definition_id == "item/earth/wrench":
+				_text("В быстрый слот → ЛКМ снять",Vector2(1071,552),17,SUB,293)
+			elif Modules.part_for(info.definition_id):
+				_text("В быстрый слот → ЛКМ на багги",Vector2(1071,552),17,SUB,293)
+				_text("Вернуть на штатное место",Vector2(1071,577),17,SUB,293)
+			elif Modules.HULL.has(info.definition_id):
+				_text("R поворот • ЛКМ установить",Vector2(1071,552),17,SUB,293)
+			elif info.definition_id == "item/earth/passenger-seat":
+				_text("В быстрый слот → R поворот",Vector2(1071,552),17,SUB,293)
+				_text("ЛКМ на верхнюю грань",Vector2(1071,577),17,SUB,293)
+			elif kind == "crate":
 				_text("В том числе груз  %.3f кг" % cargo.get(info.item_id, 0.0), Vector2(1071,551),17,SUB,293)
 		elif not deposits.is_empty():
 			_text("Добыча на холме",Vector2(1070,222),22,MINT)

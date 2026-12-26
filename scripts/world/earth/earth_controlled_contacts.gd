@@ -32,10 +32,12 @@ static func sample(regions,map,known: Dictionary) -> Dictionary:
 		var rig = car.rig
 		var s: Dictionary = rig.state
 		var at := Car.Road.surface(map,s)
+		var local_pose := Car.pose(s)
+		local_pose.origin = Vector3.UP*local_pose.origin.y
 		var v := Car.velocity(s)
 		var key := _car_key(regions,car)
 		var row := {"key":key,"kg":rig.driving_mass(),"vehicle":true,
-			"at":at*Transform3D(Basis(Vector3.UP,s.h),Vector3.ZERO).translated_local(rig.model.groups[0].center),
+			"at":at*local_pose.translated_local(rig.model.groups[0].center),
 			"axes":at.basis,"velocity":at.basis*Vector3(v.x,0,v.y)}
 		if known.get(rig.vehicle)!=key:
 			known[rig.vehicle] = key
@@ -76,7 +78,7 @@ static func apply(regions,rows: Dictionary) -> void:
 				# The parked controller has no drive ticks to consume a velocity.
 				var moved := s.duplicate()
 				Car.Road.move(moved,dv.limit_length(2.)*.05)
-				var at := Vector3(moved.x,0,moved.z)
+				var at := Car.pose(moved).origin
 				if Move.clear_of_walls(at,1.65,Vector2.ONE)==at:
 					s.x = moved.x
 					s.z = moved.z

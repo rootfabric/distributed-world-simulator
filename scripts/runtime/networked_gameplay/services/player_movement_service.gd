@@ -212,10 +212,35 @@ func _horizontal_step(feet: Vector3, up: Vector3, travel: Vector3, chart: Vector
 	return target
 
 
-# Store only the previous contact, scoped to the movement service and player.
-# A new session, a replay starting elsewhere or a removed vehicle invalidates it.
+# Store the support in chassis space. Recomputing it from a rounded player
+# position every tick would accumulate drift even when no one is walking.
 var _deck_contacts := {}
 const MAX_GRID_SHIFT := 2.5
+
+
+func _deck_contact(actor: String, start: Vector3, old: Dictionary, vy: float) -> Dictionary:
+	var cached: Dictionary = _deck_contacts.get(actor,{})
+	_deck_contacts.erase(actor)
+	if actor.is_empty() or vy != 0.0 or _floor_override != null:
+		return {}
+	if cached:
+		if cached.session != old.get("transport_session_id"):
+			return {}
+		if start.distance_to(cached.point) <= CONTACT_M:
+			return cached
+	# A region handoff or a replay can replace the world position. Only
+	# restore from an explicit vehicle anchor, never from proximity alone.
+	for source in earth_vehicles:
+		if not "deck_local" in source or not source.deck_local.has(actor):
+			continue
+		if "deck_session" in source and source.deck_session.get(actor) != old.get("transport_session_id",""):
+			continue
+		var anchor: Vector3 = source.deck_local[actor]
+		var motion: Dictionary = source.shown if "shown" in source else source.rig.state
+		var target: Vector3 = source.rig.pose(motion) * anchor
+		if absf(start.y-target.y) <= STEP_M and start.distance_to(target) <= MAX_GRID_SHIFT:
+			return {"id":source.get_instance_id(),"anchor":anchor}
+	return {}
 
 
 func _walking_scene(query: AABB, boxes: Array[AABB], decks: Array, actor: String) -> int:
@@ -233,12 +258,22 @@ func _walking_scene(query: AABB, boxes: Array[AABB], decks: Array, actor: String
 		# Loose bodies block walking, but never carry a rider with the chassis.
 		if end > begin:
 			var motion: Dictionary = source.shown if "shown" in source else source.rig.state
-			decks.append({"first":begin,"end":end,"id":source.get_instance_id(),
+			decks.append({"first":begin,"end":end,"id":source.get_instance_id(),"source":source,
 				"pose":source.rig.pose(motion)})
 	return first
 
 
 static func _on_deck(p: Vector3, deck: Dictionary, boxes: Array[AABB]) -> bool:
+	# On a slope the top of a world AABB is higher than the actual
+	# footrest. Test the carried point against the original local boxes.
+	if not deck.pose.basis.y.is_equal_approx(Vector3.UP):
+		var local: Vector3 = deck.pose.affine_inverse()*p
+		var bounds: Array[AABB] = []
+		var end: int = deck.source.rig.append_walking_boxes({"x":0.0,"z":0.0,"h":0.0},
+			AABB(local,Vector3.ZERO).grow(CONTACT_M*2),bounds,true)
+		for i in end:
+			if absf(local.y-bounds[i].end.y) <= CONTACT_M and _over(local,bounds[i]):
+				return true
 	for i in range(deck.first,deck.end):
 		if absf(p.y-boxes[i].end.y) <= CONTACT_M and _over(p,boxes[i]):
 			return true
@@ -251,13 +286,19 @@ static func _blocks_body(p: Vector3, box: AABB) -> bool:
 
 # Reject displacement through a wall or another vehicle. A newly overlapping
 # body may be exited, but a crushed walker cannot teleport through a barrier.
-func _clear_shift(p: Vector3, to: Vector3, boxes: Array[AABB], first: int) -> bool:
+func _clear_shift(p: Vector3, to: Vector3, boxes: Array[AABB], first: int, carrier := {}) -> bool:
 	var distance := p.distance_to(to)
 	if distance > MAX_GRID_SHIFT:
 		return false
 	for i in boxes.size():
 		var box := boxes[i]
 		if not _blocks_body(p,box):
+			continue
+		if carrier and i >= carrier.first and i < carrier.end:
+			# The chassis moves with the feet. Its new world boxes cannot
+			# obstruct the path between the old and the new anchor.
+			if _over(to,box) and not _local_clear(carrier,to):
+				return false
 			continue
 		if _over(to,box):
 			return false
@@ -275,12 +316,25 @@ func _clear_shift(p: Vector3, to: Vector3, boxes: Array[AABB], first: int) -> bo
 	return true
 
 
+# World-aligned boxes grow during turns. Resolve ambiguous overlaps against
+# the unrotated chassis only, excluding loose bodies from this local test.
+func _local_clear(deck: Dictionary, point: Vector3) -> bool:
+	var feet: Vector3 = deck.pose.affine_inverse() * point
+	var probe := AABB(feet,Vector3.UP*HEAD_M).grow(CONTACT_M)
+	var bounds: Array[AABB] = []
+	var end: int = deck.source.rig.append_walking_boxes({"x":0.0,"z":0.0,"h":0.0},probe,bounds,true)
+	for i in end:
+		if _blocks_body(feet,bounds[i]) and _over(feet,bounds[i]):
+			return false
+	return true
+
+
 func _vehicle_shift(p: Vector3, boxes: Array[AABB], first: int, decks: Array, contact: Dictionary, overlap: bool) -> Vector3:
 	for deck in decks:
-		if deck.id != contact.get("id") or deck.pose == contact.pose:
+		if deck.id != contact.get("id"):
 			continue
-		var target: Vector3 = deck.pose * (contact.pose.affine_inverse() * p)
-		if _on_deck(target,deck,boxes) and _clear_shift(p,target,boxes,first):
+		var target: Vector3 = deck.pose * contact.anchor
+		if _on_deck(target,deck,boxes) and _clear_shift(p,target,boxes,first,deck):
 			return target
 	if not overlap:
 		return p
@@ -335,13 +389,11 @@ func _project_ground(old: Dictionary, next: Dictionary, input: Dictionary, dt: f
 	var boxes: Array[AABB] = []
 	var actor: String = old.get("logical_player_id","")
 	var decks := []
-	var contact: Dictionary = _deck_contacts.get(actor,{})
-	_deck_contacts.erase(actor)
+	var contact := _deck_contact(actor,start,old,vy)
+	var carried := false
 	if not lunar:
 		var query := bounds.grow(maxf(STEP_M, absf(vy) * dt) + 0.1)
 		first_vehicle = _walking_scene(query,boxes,decks,actor)
-		if contact.get("point") != start or contact.get("session") != old.get("transport_session_id"):
-			contact = {}
 		var overlap := false
 		for i in range(first_vehicle,boxes.size()):
 			if _over(start,boxes[i]) and _blocks_body(start,boxes[i]):
@@ -350,6 +402,10 @@ func _project_ground(old: Dictionary, next: Dictionary, input: Dictionary, dt: f
 		if overlap or contact:
 			first_vehicle = _walking_scene(query.grow(MAX_GRID_SHIFT),boxes,decks,actor)
 			var shift := _vehicle_shift(start,boxes,first_vehicle,decks,contact,overlap)
+			for deck in decks:
+				if contact.get("id") == deck.id and shift.is_equal_approx(deck.pose*contact.anchor):
+					carried = _on_deck(shift,deck,boxes)
+					break
 			if shift != start:
 				start = shift
 				local = map.basis(start.x,start.z)
@@ -357,7 +413,7 @@ func _project_ground(old: Dictionary, next: Dictionary, input: Dictionary, dt: f
 				up = local.y
 				travel = local.x * dx + local.z * dz
 				edited = _floor.near(feet)
-	if not edited and (boxes.is_empty() or prev.y < -CONTACT_M):
+	if not edited and not carried and (boxes.is_empty() or prev.y < -CONTACT_M):
 		if moving and (absf(prev.x) > 120.0 or absf(prev.z) > 120.0):
 			var dest: Vector3 = map.inverse_step(feet + travel, local)
 			pos.x = snappedf(dest.x, 0.000001)
@@ -377,7 +433,7 @@ func _project_ground(old: Dictionary, next: Dictionary, input: Dictionary, dt: f
 		var toe: float = earth_floor.distance(feet + travel.normalized() * 0.19)
 		if absf(toe) <= CONTACT_M:
 			floor_gap = toe
-	var grounded := vy <= 0.0 and (floor_gap <= CONTACT_M or _vertical(start, -0.002, boxes) >= -CONTACT_M)
+	var grounded := vy <= 0.0 and (carried or floor_gap <= CONTACT_M or _vertical(start, -0.002, boxes) >= -CONTACT_M)
 	if not lunar and input.get("jump_pressed", false) and prev.y < -CONTACT_M:
 		vy = CLIMB_SPEED_MPS
 	elif grounded:
@@ -427,7 +483,7 @@ func _project_ground(old: Dictionary, next: Dictionary, input: Dictionary, dt: f
 	else:
 		pos.x = start.x
 		pos.z = start.z
-		pos.y = snappedf(float(prev.y) + (feet - initial).dot(up), 0.00001)
+		pos.y = snappedf(start.y + (feet - initial).dot(up), 0.00001)
 		next.velocity.x = 0.0
 		next.velocity.z = 0.0
 	next.velocity.y = _canonical_zero(vy)
@@ -435,8 +491,10 @@ func _project_ground(old: Dictionary, next: Dictionary, input: Dictionary, dt: f
 		var point := Vector3(pos.x,pos.y,pos.z)
 		for deck in decks:
 			if _on_deck(point,deck,boxes):
-				_deck_contacts[actor] = {"id":deck.id,"pose":deck.pose,"point":point,
-					"session":old.get("transport_session_id")}
+				_deck_contacts[actor] = {"id":deck.id,"anchor":deck.pose.affine_inverse()*point,
+					"point":point,"session":old.get("transport_session_id")}
+				if deck.source.has_method("record_deck"):
+					deck.source.record_deck(actor,point,old.get("transport_session_id",""))
 				break
 
 

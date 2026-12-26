@@ -83,6 +83,7 @@ func run() -> void:
 	_act("a","item.mount",{"mount_id":ROOT+"/p3","grid_revision":2,"item_id":CHEST,
 		"support":"battery","face":2,"hit_mm":[-1000,800,0],"turn":1})
 	_check(graph._items[CHEST].grid_name=="Груз №1","cargo keeps name")
+	_select(WRENCH,6)
 	_act("a","item.detach",{"mount_id":ROOT+"/p3","grid_revision":3})
 	_restore(options)
 	var replica := {}

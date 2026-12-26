@@ -341,12 +341,15 @@ func _execute(actor: String, command: String, payload: Dictionary, context: Dict
 		if (command == "item.move_to_container" and station_id) or (command == "item.transfer" and
 				str(payload.get("target_container_id", "")).strip_edges().begins_with(Station.PREFIX)):
 			return _failure("STATION_SLOT_REQUIRED")
-		# Mining tools are individual P5 instances even after pickup by a peer.
+		# Tools and seats keep their individual IDs across transfers.
 		if command in ["item.stack", "item.transfer"]:
+			var equipment := [MINING_TOOL_DEFINITION_ID,"item/tool/axe",Sockets.WRENCH,Sockets.SEAT]
 			var target := str(payload.get("target_item_id", "")).strip_edges()
-			if _items.get(target, {}).get("definition_id") in [MINING_TOOL_DEFINITION_ID,"item/tool/axe"]:
+			if Sockets.module_part(_items.get(target,{}).get("definition_id","")):
+				return _failure("EQUIPMENT_ITEM_MUST_BE_SINGLETON")
+			if _items.get(target, {}).get("definition_id") in equipment:
 				var source := str(payload.get("source_item_id" if command == "item.stack" else "item_id", ""))
-				if _items.get(source, {}).get("definition_id") in [MINING_TOOL_DEFINITION_ID,"item/tool/axe"]:
+				if _items.get(source, {}).get("definition_id") in equipment:
 					return _failure("EQUIPMENT_ITEM_MUST_BE_SINGLETON")
 		if command == "item.drop" and (payload.has("source") or payload.has("from_index")):
 			if (typeof(payload.get("source")) != TYPE_STRING

@@ -3,7 +3,7 @@ extends RefCounted
 const Station = preload("res://scripts/world/earth/earth_station.gd")
 const Assembly = preload("res://scripts/construction/workshop/assembly.gd")
 const Rig = preload("res://scripts/research/vehicles/earth_kart.gd")
-const NAMES := {"core":"Рама","battery":"Аккумулятор","seat":"Сиденье","column":"Руль",
+const NAMES := {"panel":"Панель корпуса","beam":"Балка корпуса","core":"Рама","battery":"Аккумулятор","seat":"Сиденье","column":"Руль",
 	"back":"Спинка","nose":"Капот","wheel":"Колёса","motor":"Двигатели","bumper":"Бамперы",
 	"block":"Блок","chest":"Сундук","table":"Стол","sign":"Знак","post":"Стойка","tape":"Лента"}
 const SLOTS := {"chest":"Багажник","left":"Слева","right":"Справа","front":"Капот"}
@@ -67,7 +67,7 @@ func _device(model, index: int, motion: Dictionary) -> String:
 	return ""
 
 
-func vehicle(rig, pose: Transform3D, motion: Dictionary, driver := "") -> void:
+func vehicle(rig, pose: Transform3D, motion: Dictionary, driver := "", passenger := "") -> void:
 	# Keep both picking and outlining in chassis space. A world-space AABB
 	# would select empty space beside a diagonal vehicle.
 	var row := _grid(rig.vehicle,"Багги",rig.grid_owner,rig.grid_revision,pose)
@@ -75,12 +75,13 @@ func vehicle(rig, pose: Transform3D, motion: Dictionary, driver := "") -> void:
 	row["grid_name"] = rig.get("grid_name") if rig.get("grid_name") else ""
 	row["enabled"] = rig.get("grid_enabled") != false
 	row["driver"] = driver
+	row["passenger"] = passenger
 	row.motion = motion
-	row.parked = driver.is_empty() and absf(motion.get("s",0)) <= .01 and absf(motion.get("side",0)) <= .01
+	row.parked = driver.is_empty() and passenger.is_empty() and absf(motion.get("s",0)) <= .01 and absf(motion.get("side",0)) <= .01
 	var model = rig.model
 	row.kg = 0.0
 	for i in model.parts.size():
-		if model.owner[i] != 0:
+		if model.owner[i] != 0 or rig.missing.has(Rig.Sockets.module_key(model.parts[i].key)):
 			continue
 		var p: Dictionary = model.parts[i]
 		var kind: String = p.key.get_slice("_",0)
@@ -95,14 +96,20 @@ func vehicle(rig, pose: Transform3D, motion: Dictionary, driver := "") -> void:
 	for slot in rig.mounts:
 		var mount: Dictionary = rig.mounts[slot]
 		var shape := AABB(mount.at-mount.size*0.5,mount.size)
-		_part(row,mount.id,NAMES.get(mount.kind,mount.kind),[shape],mount.kg,
+		var label: String = "Пассажирское кресло" if mount.kind == "seat" else NAMES.get(mount.kind,mount.kind)
+		_part(row,mount.id,label,[shape],mount.kg,
 			SLOTS.get(slot,slot),slot,mount.owner)
 		row.kg += mount.kg
+		if mount.kind == "seat":
+			row.members.back()["device"] = true
+			row.members.back().status = "Свободно" if passenger == "" else "Пассажир "+passenger
 		if mount.kind == "chest":
 			row.members.back().container_id = mount.container_id
 			records.erase(mount.id)
 	row.status = ("Привод доступен" if rig.usable() else "Движение недоступно") if row.enabled else "Питание отключено"
-	if model.owner[model.battery] == 0:
+	if rig.missing.has("battery"):
+		row.status = "Аккумулятор снят"
+	elif model.owner[model.battery] == 0:
 		if motion.q <= 0.01:
 			row.status = "Батарея разряжена"
 		row.status += "   •   Заряд %.0f %%" % (100.0*motion.q/model.PACK_J)
@@ -198,15 +205,20 @@ func seated(app, feet: Vector3) -> Dictionary:
 		return {}
 	var view = fleet.selected() if "views" in fleet else fleet
 	var inv: Transform3D = app._range.global_transform.affine_inverse()
-	vehicle(view.rig,inv*view.global_transform*Rig.pose(view.shown),view.shown,view.driver)
+	vehicle(view.rig,inv*view.global_transform*Rig.pose(view.shown),view.shown,view.driver,view.passenger if "passenger" in view else "")
 	var target: Dictionary = records.get(view.rig.vehicle,{})
 	if target:
 		target.feet = feet
 		target["seated"] = true
+		if "riding" in view and view.riding:
+			for mount in view.rig.mounts.values():
+				if mount.kind == "seat":
+					target["passenger_part"] = mount.id
+					break
 	return target
 
 
-func inspect(app, camera: Camera3D, feet: Vector3) -> Dictionary:
+func inspect(app, camera: Camera3D, feet: Vector3, fitting := {}) -> Dictionary:
 	records.clear()
 	var inv: Transform3D = app._range.global_transform.affine_inverse()
 	var tr := inv*camera.global_transform
@@ -221,6 +233,14 @@ func inspect(app, camera: Camera3D, feet: Vector3) -> Dictionary:
 	if fleet != null:
 		for view in (fleet.views if "views" in fleet else [fleet]):
 			if view.serial > 0:
-				vehicle(view.rig,inv*view.global_transform*Rig.pose(view.shown),view.shown,view.driver)
+				vehicle(view.rig,inv*view.global_transform*Rig.pose(view.shown),view.shown,view.driver,view.passenger if "passenger" in view else "")
+				# Let the crosshair hit the empty socket even if the ray
+				# would pass through the gap left by the removed wheel.
+				if fitting.get("kind") == "module" and view.rig.missing.has(fitting.key) and fitting.id == Rig.Sockets.module_id(view.rig.vehicle,fitting.key):
+					var row: Dictionary = records[view.rig.vehicle]
+					for part in view.rig.model.parts:
+						if Rig.Sockets.module_key(part.key) == fitting.key:
+							_part(row,part.key,"Крепление",[AABB(part.center-part.size*.5,part.size)],0.0)
+					_publish(row)
 	var end: Vector3 = hit.at-tr.basis.z*0.001 if hit.id != 0 else tr.origin-tr.basis.z*reach
 	return nearest(tr.origin,end,feet)

@@ -26,14 +26,14 @@ func start(server) -> void:
 
 func busy(who: String) -> bool:
 	for car in cars:
-		if car.driver==who or car.exits.has(who):
+		if car.occupant(who) or car.exits.has(who):
 			return true
 	return false
 
 
 func driving(sid: String) -> bool:
 	for car in cars:
-		if car.session==sid and sid!="":
+		if car.driving(sid):
 			return true
 	return false
 
@@ -87,7 +87,7 @@ func send(peer: String,base: bool) -> void:
 						part.append(roundi(value*1000))
 					flying.append(part)
 			rows.append([shot.serial,shot.tick,shot.epoch,shot.seq,shot.driver,shot.region,
-				shot.crossings,Contact.Car.encode_motion(shot.motion),shot.damage,shot.crash.get("id",0),flying,shot.rejects,shot.landed])
+				shot.crossings,Contact.Car.encode_motion(shot.motion),shot.damage,shot.crash.get("id",0),flying,shot.rejects,shot.landed,shot.passenger,shot.deck])
 	var frame := {"fleet":rows,"contact_us":last_collision_us}
 	if base:
 		if not host._send_on_channel(peer,"KART_BASE",frame,host.RealtimeChannelPolicy.RESYNC,"RELIABLE_ORDERED"):
@@ -109,11 +109,11 @@ func advance(now: int) -> void:
 	var active := false
 	var budget := 0
 	for car in cars:
-		if regions != null and not regions.owns_car(car):
-			car.tick = now
-			continue
+		# Project replicated mounts on proxies too, before a lease can change.
 		car.advance(now)
-		active = active or car.coasting() or car.driver!="" or not car.flying.is_empty()
+		if regions != null and not regions.owns_car(car):
+			continue
+		active = active or not car.deck_local.is_empty() or car.coasting() or car.driver!="" or not car.flying.is_empty()
 		budget = maxi(budget,1 if car.coasting() else car.queue.size())
 	var struck := false
 	# Normal packets contain three ticks. Replay recovered history in bounded
