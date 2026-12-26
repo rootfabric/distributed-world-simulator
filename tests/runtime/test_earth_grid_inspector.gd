@@ -292,6 +292,10 @@ func run() -> void:
 	assert(ui._wrench_target(second,second.aim) == second.aim)
 	assert(ui._wrench_target(second,second.members.size()-1) == second.members.size()-1)
 	view.rig.mounts.erase("p2")
+	var saved: Dictionary = view.rig.mounts.p1
+	view.rig.mounts.erase("p1")
+	assert(choose(ui,KEY_0) and ui.selected_slot.is_empty())
+	view.rig.mounts.p1 = saved
 	var passenger: Transform3D = view.rig.passenger_seat()
 	assert(passenger.origin.is_equal_approx(Vector3(-1,1.18,0)))
 	assert(passenger.basis.x.is_equal_approx(Vector3.LEFT))

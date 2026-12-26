@@ -151,7 +151,7 @@ func _wrench_target(row: Dictionary, aim: int) -> int:
 	var candidate := -1
 	for i in row.members.size():
 		var slot: String = row.members[i].slot
-		if slot == "" or row.rig.mounts[slot].get("support","") != hit.id:
+		if slot == "" or row.rig.mounts.get(slot,{}).get("support","") != hit.id:
 			continue
 		if candidate != -1:
 			return aim
