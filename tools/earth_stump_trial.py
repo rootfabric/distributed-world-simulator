@@ -72,7 +72,7 @@ def run(game):
     data = {"head":game.head, "session":game.folder.name, "wood":{r:cmd(r,"earth.houses")["wood"] for r in "ab"}}
     if game.planet:
         start = pos("a")
-        call("a", "movement.set", move_z=-1, look_yaw=0, ttl_ms=1200)
+        call("a", "movement.set", move_z=1, look_yaw=0, ttl_ms=1200)
         time.sleep(1.7)
         stopped = pos("a")
         travel = start["z"] - stopped["z"]
