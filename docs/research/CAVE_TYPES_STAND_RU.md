@@ -346,7 +346,25 @@ RUN_CAVE_TESTS.cmd
    (ширина хода, диаметр ствола, высоту щели, размер валунной пустоты и т.п.), а в
    статистике рядом показываются фактические размеры следа и длины.
 
-## 7. Файлы решения
+## 7. Биомы и часть планеты (этап прототипа порта в симулятор)
+
+Добавлен проверяемый прототип планировщика пещер по биому и региону планеты. Полный разбор переноса в текущий симулятор (архитектура `EarthExcavation`/`ground.gdshader`/`SurfaceNet`/M3, измерения производительности, план этапов и human gates) вынесен в отдельный документ: **[CAVE_PORT_TO_SIMULATOR_RU.md](CAVE_PORT_TO_SIMULATOR_RU.md)**.
+
+Что появилось в стенде:
+- Кнопка сверху **«Карта биомов»** — карта планеты Земли (`960×480`) по реальному DEM и штатному `EarthRulePipeline.sample_dem`. Переключение режимов: цвета биомов или цвета преобладающего типа пещер (яркость = вероятность появления). Клик по точке карты (или двойной клик, или кнопка «Пещера в точке (по биому места)») делает честный ролл правил этой точки планеты: пещера может выпасть или не выпасть — карта показывает её локальную вероятность.
+- В левой панели строка **«Пещера по биому»** с 7 пресетами биомов/регионов планеты (карст на влажных карбонатах, лава на базальтах, эолика на сухом песчанике, морской грот у берега, высокогорные трещины, суффозия в лёссе, ледниковый мулен на ледяной шапке). Выбранный биом и порода точки планеты выбирают тип, длину, размер и разветвлённость; геометрия строится на подходящем склоне локального воксельного чарта стенда (см. оговорку про локальный чарт в `CAVE_PORT_TO_SIMULATOR_RU.md`).
+- Файлы прототипа: `scripts/research/caves/cave_biome_selector.gd`, `scripts/research/caves/biome_map_view.gd`, тест `tests/research/caves/test_biome_cave_port.gd` (`CAVE_BIOME_PORT_TEST PASS`).
+- `RUN_CAVE_TESTS.cmd` теперь прогоняет последовательно **оба** headless теста (`test_cave_generator.gd` и `test_biome_cave_port.gd`) и возвращает ненулевой код выхода при падении любого из них.
+
+Автоматический сбор кадров биомного прототипа:
+
+```powershell
+& $GodotBin --path $ProjectDir --resolution 1600x1000 res://scenes/research/caves/cave_lab.tscn -- --biome-tour="C:\distributed-world-simulator\artifacts\cave-types-r1\biome_tour"
+```
+
+Признак успеха — строка `CAVE_BIOME_TOUR_PASS`, код выхода `0`, файл `biome_tour_report.json` и PNG двух карт планеты и 7 пресетов пещер.
+
+## 8. Файлы решения
 
 * `scripts/research/caves/cave_catalog.gd` — каталог 10 типов, тексты, диапазоны и цвета пород.
 * `scripts/research/caves/cave_generator.gd` — детерминированный генератор ходов, залов, сечений и входов в стандартные штампы R = 1 м (`pages` + `meta` для схемы/камер).
@@ -359,4 +377,7 @@ RUN_CAVE_TESTS.cmd
 * `scripts/research/caves/cave_schematic.gd` — 2D схема профиля/плана с масштабом.
 * `scripts/research/caves/cave_lab.gd`, `scenes/research/caves/cave_lab.tscn`, `scripts/research/caves/run_cave_lab.gd` — интерактивный стенд, UI, режимы камеры, галерея, автопрогон и self-test.
 * `tests/research/caves/test_cave_generator.gd` — headless тесты совместимости и генерации.
-* `RUN_CAVE_STAND.cmd`, `RUN_CAVE_TESTS.cmd` — команды запуска для пользователя.
+* `scripts/research/caves/cave_biome_selector.gd` — прототип планировщика пещер по биому, широтному климатическому поясу, литологии и рельефу.
+* `scripts/research/caves/biome_map_view.gd` — оверлей карты планеты биомов и режимов пещер с выбором точки.
+* `tests/research/caves/test_biome_cave_port.gd` — headless тест биомного планировщика и формата дескрипторов.
+* `RUN_CAVE_STAND.cmd`, `RUN_CAVE_TESTS.cmd` — команды запуска и обоих тестов для пользователя.

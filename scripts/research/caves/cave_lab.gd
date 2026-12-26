@@ -12,6 +12,20 @@ const SchemScript = preload("res://scripts/research/caves/cave_schematic.gd")
 const CaveFieldScript = preload("res://scripts/research/caves/cave_field.gd")
 const ExplorerScript = preload("res://scripts/research/surface_cave/explorer.gd")
 const DigScript = preload("res://scripts/world/earth/earth_excavation.gd")
+const BiomeSelectorScript = preload("res://scripts/research/caves/cave_biome_selector.gd")
+const BiomeMapViewScript = preload("res://scripts/research/caves/biome_map_view.gd")
+const ElevScript = preload("res://scripts/research/earth_flight/elevation.gd")
+const ReliefScript = preload("res://scripts/world/earth/earth_relief.gd")
+
+const BIOME_PRESETS := [
+	{"name": "Карст влажного леса (Альпы, карбонаты)", "lat": 46.5, "lon": 11.0, "types": ["karst_dendritic", "karst_labyrinth", "karst_shaft"], "lith": "limestone", "landform": "", "czone": ["temperate_humid", "equatorial_humid"]},
+	{"name": "Лавовая трубка (базальтовый пояс)", "lat": 28.3, "lon": -16.6, "types": ["lava_tube"], "lith": "basalt", "landform": ""},
+	{"name": "Эоловые гроты пустыни (песчаник)", "lat": 23.5, "lon": 46.0, "types": ["aeolian_alcove"], "lith": "sandstone", "landform": "", "czone": ["subtropical_dry", "arid_dry"]},
+	{"name": "Морской грот в береговом склоне", "lat": 43.2, "lon": 6.0, "types": ["sea_cave"], "lith": "", "landform": "coast"},
+	{"name": "Высокогорные тектонические трещины", "lat": 45.95, "lon": 7.8, "types": ["tectonic_fissure"], "lith": "", "landform": ["steep_rock", "mountain"]},
+	{"name": "Суффозионные трубы (лёсс/тундра)", "lat": 63.0, "lon": 90.0, "types": ["suffosion_pipe"], "lith": "clay", "landform": ["plain", "hillslope"]},
+	{"name": "Ледниковый мулен на ледниковом куполе", "lat": 72.0, "lon": -38.0, "types": ["glacier_moulin"], "lith": "", "landform": "glacier"},
+]
 
 const SUN_PLANET_DIR := Vector3(0.48, 0.76, 0.43)
 
@@ -122,6 +136,15 @@ var _fly_look_drag := false
 var _tour_dir := ""
 var _quick_dir := ""
 var _gshots_dir := ""
+var _biome_tour_dir := ""
+var biome_selector = null
+var biome_preset_opt: OptionButton = null
+var biome_map_overlay: ColorRect = null
+var biome_map_view: Control = null
+var _biome_map_job := {}
+var _last_biome_info := {}
+var _has_biome_info := false
+var _biome_active_preset_idx := -1
 var _run_self_test_flag := false
 var _initial_done := false
 var last_self_test := {}
@@ -143,11 +166,13 @@ func _ready() -> void:
 	# Parse command-line args (both after `--` and direct user flags).
 	var parsed_args := OS.get_cmdline_user_args().duplicate()
 	for a in OS.get_cmdline_args():
-		if (a == "--self-test" or a.begins_with("--auto-tour=") or a.begins_with("--quick-shots=") or a.begins_with("--gallery-shots=")) and not parsed_args.has(a):
+		if (a == "--self-test" or a.begins_with("--auto-tour=") or a.begins_with("--quick-shots=") or a.begins_with("--gallery-shots=") or a.begins_with("--biome-tour=")) and not parsed_args.has(a):
 			parsed_args.append(a)
 	for arg in parsed_args:
 		if arg.begins_with("--auto-tour="):
 			_tour_dir = arg.get_slice("=", 1)
+		elif arg.begins_with("--biome-tour="):
+			_biome_tour_dir = arg.get_slice("=", 1)
 		elif arg.begins_with("--quick-shots="):
 			_quick_dir = arg.get_slice("=", 1)
 		elif arg.begins_with("--gallery-shots="):
@@ -171,7 +196,7 @@ func _ready() -> void:
 	request_generate()
 	_initial_done = true
 
-	if _tour_dir != "" or _quick_dir != "" or _gshots_dir != "" or _run_self_test_flag:
+	if _tour_dir != "" or _quick_dir != "" or _gshots_dir != "" or _biome_tour_dir != "" or _run_self_test_flag:
 		# Hard watchdog: never leave a hung automated process running.
 		get_tree().create_timer(900.0).timeout.connect(func():
 			print("CAVE_AUTOMATION_WATCHDOG_TIMEOUT")
@@ -182,6 +207,8 @@ func _ready() -> void:
 		call_deferred("_run_quick_shots", _quick_dir)
 	elif _gshots_dir != "":
 		call_deferred("_run_gallery_shots", _gshots_dir)
+	elif _biome_tour_dir != "":
+		call_deferred("_run_biome_tour", _biome_tour_dir)
 	elif _run_self_test_flag:
 		call_deferred("_run_self_test")
 
@@ -378,6 +405,17 @@ func _build_ui() -> void:
 	type_option.focus_mode = Control.FOCUS_NONE
 	type_option.item_selected.connect(func(idx: int): _select_type_index(idx))
 	single_box.add_child(type_option)
+	single_box.add_child(_make_label("Пещера по биому и региону планеты:", 11, Color(0.55, 0.90, 0.80), false))
+	var biome_row := HBoxContainer.new()
+	biome_preset_opt = OptionButton.new()
+	biome_preset_opt.focus_mode = Control.FOCUS_NONE
+	biome_preset_opt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	for bp: Dictionary in BIOME_PRESETS:
+		biome_preset_opt.add_item(String(bp.name))
+	biome_preset_opt.add_theme_font_size_override("font_size", 10)
+	biome_row.add_child(biome_preset_opt)
+	biome_row.add_child(_make_button("По биому", func(): _generate_biome_preset_cave(biome_preset_opt.selected)))
+	single_box.add_child(biome_row)
 	group_lbl = _make_label("", 11, Color(0.62, 0.86, 0.90))
 	single_box.add_child(group_lbl)
 
@@ -461,6 +499,7 @@ func _build_ui() -> void:
 	site_option.add_item("Окрестности старта (ровная поляна)")
 	site_option.add_item("Холмы и балки (вне площадки)")
 	site_option.add_item("Альпийский склон (DEM Альп)")
+	site_option.add_item("Место с карты биомов (координаты)")
 	site_option.focus_mode = Control.FOCUS_NONE
 	site_option.item_selected.connect(func(idx: int):
 		site_idx = idx
@@ -634,11 +673,39 @@ func _build_ui() -> void:
 		["Авто-срез", func(): auto_cutaway()],
 		["Свет", func(): toggle_lights()],
 		["Все типы (G)", func(): if gallery_mode: leave_gallery() else: enter_gallery()],
+		["Карта биомов", func(): toggle_biome_map()],
 	]
 	for item in qb_items:
 		var b := _make_button(item[0], item[1])
 		quick_bar.add_child(b)
 	canvas.add_child(quick_bar)
+
+	# Planet biome & cave-regime map overlay (hidden by default).
+	biome_map_overlay = ColorRect.new()
+	biome_map_overlay.color = Color(0.06, 0.08, 0.11, 1.0)
+	biome_map_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
+	biome_map_overlay.visible = false
+	biome_map_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
+	canvas.add_child(biome_map_overlay)
+	biome_map_view = BiomeMapViewScript.new()
+	biome_map_view.set_anchors_preset(Control.PRESET_FULL_RECT)
+	biome_map_overlay.add_child(biome_map_view)
+	biome_map_view.site_picked.connect(func(_lat: float, _lon: float): _refresh_biome_map_status())
+	biome_map_view.site_generate_requested.connect(func(): _generate_biome_at_map_point())
+	var map_btns := VBoxContainer.new()
+	map_btns.anchor_left = 1.0
+	map_btns.anchor_right = 1.0
+	map_btns.offset_left = -340.0
+	map_btns.offset_right = -22.0
+	map_btns.offset_top = 376.0
+	map_btns.offset_bottom = 520.0
+	map_btns.add_theme_constant_override("separation", 8)
+	map_btns.add_child(_make_button("Переключить: Биомы / Типы пещер", func():
+		biome_map_view.mode_biomes = not bool(biome_map_view.mode_biomes)
+		biome_map_view.queue_redraw()))
+	map_btns.add_child(_make_button("Пещера в точке (по биому места)", func(): _generate_biome_at_map_point()))
+	map_btns.add_child(_make_button("Закрыть карту (Esc)", func(): close_biome_map()))
+	biome_map_overlay.add_child(map_btns)
 
 	_populate_gallery_type_list()
 
@@ -712,6 +779,9 @@ func _apply_site_preset() -> void:
 			site_ox = m.x
 			site_oz = m.y
 			site_heading = 0.9
+		3:
+			# Coordinates supplied by biome map / biome planner: keep site_ox, site_oz, site_heading.
+			pass
 
 
 func _sync_ui_from_params(full_ranges: bool) -> void:
@@ -1020,6 +1090,10 @@ func _update_status_labels() -> void:
 	stats.append("В поле cuts: %d штампов" % int(vol.active_cuts))
 	stats.append("Меш-тайлов: %d   Треугольников: %d" % [int(vol.last_meshed_tiles), int(vol.last_total_tris)])
 	stats.append("Сборка сетки: %.2f с   Генерация: %d мс" % [float(vol.rebuild_ms) / 1000.0, int(current_cave.get("gen_ms", 0))])
+	if _has_biome_info and absf(float(_last_biome_info.get("origin_x", 999999.0)) - site_ox) < 0.5 and absf(float(_last_biome_info.get("origin_z", 999999.0)) - site_oz) < 0.5:
+		stats.append("Биом: %s (%s)" % [str(_last_biome_info.get("biome_ru", "")), str(_last_biome_info.get("climate_zone", ""))])
+		stats.append("Порода: %s · рельеф: %s" % [str(_last_biome_info.get("lithology_ru", "")), str(_last_biome_info.get("landform", ""))])
+		stats.append("Вероятность в ячейке: %.0f%% · цель: %.1f°/%.1f°" % [float(_last_biome_info.get("p_cave_local", 0.0)) * 100.0, float(_last_biome_info.get("target_lat_deg", _last_biome_info.get("origin_lat_deg", 0.0))), float(_last_biome_info.get("target_lon_deg", _last_biome_info.get("origin_lon_deg", 0.0)))])
 	stats.append("SHA256 вокселей: %s" % str(vol.checksum).substr(0, 16))
 	var cam_p := camera.global_position
 	stats.append("Камера: %s   Режим: %s" % [_fmt_v(cam_p), _mode_name_ru()])
@@ -1657,6 +1731,10 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_E:
 				dig_from_camera()
 			KEY_ESCAPE:
+				if biome_map_overlay != null and biome_map_overlay.visible:
+					close_biome_map()
+					get_viewport().set_input_as_handled()
+					return
 				get_viewport().gui_release_focus()
 				if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 					Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
@@ -1800,6 +1878,7 @@ func _physics_process(delta: float) -> void:
 func _process(delta: float) -> void:
 	if vol != null:
 		vol.poll_jobs()
+	_poll_biome_map_build()
 	if gallery_mode:
 		for plot in gallery_plots:
 			plot.vol.poll_jobs()
@@ -1830,6 +1909,288 @@ func _process(delta: float) -> void:
 # ---------------------------------------------------------------------------
 # Automated verification & tour for evidence (runs inside real scene)
 # ---------------------------------------------------------------------------
+
+const BIOME_MAP_W := 960
+const BIOME_MAP_H := 480
+
+
+func _ensure_biome_selector() -> void:
+	if biome_selector == null:
+		biome_selector = BiomeSelectorScript.new()
+		biome_selector.setup(20260726, "earth")
+		biome_selector.warm_dem(map)
+
+
+func _apply_biome_result(res: Dictionary) -> bool:
+	if res.is_empty() or not bool(res.get("found", false)) or not res.has("descriptor"):
+		return false
+	if gallery_mode:
+		leave_gallery()
+	_ensure_biome_selector()
+	close_biome_map()
+	var d: Dictionary = res.descriptor
+	cave_type = String(d.type)
+	length_val = float(d.length)
+	size_val = float(d.size)
+	branch_val = float(d.branching)
+	seed_val = int(d.seed) % 10000000
+	site_ox = float(d.origin_x)
+	site_oz = float(d.origin_z)
+	site_heading = float(d.heading)
+	site_idx = 3
+	cut_mode = 1
+	cut_offset = 0.0
+	_last_biome_info = res.duplicate(true)
+	_last_biome_info["origin_x"] = site_ox
+	_last_biome_info["origin_z"] = site_oz
+	_last_biome_info["attempts"] = int(res.get("attempts", 1))
+	_has_biome_info = true
+
+	_sync_ui_from_params(false)
+	type_option.select(Catalog.index_of(cave_type))
+	site_option.select(3)
+	request_generate()
+	return true
+
+
+func _generate_biome_preset_cave(preset_idx: int) -> void:
+	_ensure_biome_selector()
+	preset_idx = clampi(preset_idx, 0, BIOME_PRESETS.size() - 1)
+	_biome_active_preset_idx = preset_idx
+	var bp: Dictionary = BIOME_PRESETS[preset_idx]
+	# User pressing button retries with fresh seed until rules roll a cave for that target biome.
+	var res: Dictionary = {}
+	var czone_arr: Array = bp.get("czone", [])
+	for attempt in range(6):
+		var tag := "%d_%d_%d" % [int(seed_val), int(Time.get_ticks_msec() % 100000), attempt]
+		res = biome_selector.plan_biome_cave_at_target(float(bp.lat), float(bp.lon), map, bp.types, String(bp.lith), bp.get("landform", ""), true, 350, tag, 6.5, czone_arr)
+		if bool(res.get("found", false)):
+			break
+	if _apply_biome_result(res):
+		if biome_preset_opt != null:
+			biome_preset_opt.select(preset_idx)
+		banner_lbl.text = "%s · Биом: %s · Порода: %s" % [str(bp.name), str(res.get("biome_ru", "")), str(res.get("lithology_ru", ""))]
+	else:
+		banner_lbl.text = "Для биома «%s» пещер в окрестности не найдено (слабая пригодность пород/климата) — попробуйте другой сид" % str(bp.name)
+
+
+func toggle_biome_map() -> void:
+	if biome_map_overlay == null:
+		return
+	if biome_map_overlay.visible:
+		close_biome_map()
+	else:
+		open_biome_map()
+
+
+func open_biome_map() -> void:
+	if gallery_mode:
+		leave_gallery()
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	biome_map_overlay.visible = true
+	biome_map_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
+	# Place overlay above other canvas controls except mouse-blocking root order:
+	biome_map_overlay.get_parent().move_child(biome_map_overlay, -1)
+	_start_biome_map_build()
+	_refresh_biome_map_status()
+
+
+func close_biome_map() -> void:
+	if biome_map_overlay != null:
+		biome_map_overlay.visible = false
+		biome_map_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+
+func _refresh_biome_map_status() -> void:
+	if biome_map_view == null or biome_selector == null:
+		return
+	var lat: float = float(biome_map_view.selected_lat)
+	var lon: float = float(biome_map_view.selected_lon)
+	var xz: Vector2 = biome_selector.local_xz_for_lat_lon(lat, lon, map)
+	# Skip local tangent outside comfortable hemisphere on status read; point build clamps.
+	var u_t: Vector3 = ElevScript.direction(lat, lon)
+	var ul: Vector3 = map.anchor.transposed() * u_t
+	if ul.y < 0.22:
+		biome_map_view.status_text = "(для постройки пещеры выберите точку ближе к северному полушарию/к стартовому чарту; карта планеты глобальна)"
+		biome_map_view.queue_redraw()
+		return
+	var info: Dictionary = biome_selector.inspect_point(xz.x, xz.y, map)
+	biome_map_view.status_text = "Биом: %s | Порода: %s | P(пещер/ячейка 320м): %.0f%%" % [str(info.biome_ru), str(info.lithology_ru), float(info.p_cave) * 100.0]
+	biome_map_view.queue_redraw()
+
+
+func _generate_biome_at_map_point() -> void:
+	_ensure_biome_selector()
+	var lat: float = float(biome_map_view.selected_lat)
+	var lon: float = float(biome_map_view.selected_lon)
+	# Pure unfiltered biome roll at clicked planet point; retry a few nearby planet cells on miss.
+	var res: Dictionary = {}
+	for attempt in range(12):
+		res = biome_selector.plan_biome_cave_at_target(lat + float(attempt) * 0.04, lon + float(attempt % 3) * 0.03, map, [], "", "", true, 16, "mapclick_%d" % attempt)
+		if bool(res.get("found", false)):
+			break
+	if _apply_biome_result(res):
+		banner_lbl.text = "Место планеты (%.1f°, %.1f°) · Биом: %s · P=%.0f%%" % [lat, lon, str(res.get("biome_ru", "")), float(res.get("p_cave_local", 0.0)) * 100.0]
+	else:
+		biome_map_view.status_text = "В этой точке ролл биома не создал пещеру (P=%.0f%% на ячейку; биом %s, порода %s). Кликните рядом или ещё раз." % [float(res.get("p_cave_local", 0.0)) * 100.0, str(res.get("biome_ru", "")), str(res.get("lithology_ru", ""))]
+		biome_map_view.queue_redraw()
+
+
+func _start_biome_map_build() -> void:
+	if not _biome_map_job.is_empty() or map == null:
+		return
+	_ensure_biome_selector()
+	var shared_fields: Dictionary = map._dem.fields
+	var shared_alpine: Basis = map._dem.alpine
+	var relief_key: String = map.relief.key
+	var bands := 4
+	var band_h := int(BIOME_MAP_H / bands)
+	var out_b := []
+	out_b.resize(bands)
+	var out_r := []
+	out_r.resize(bands)
+	var dems := []
+	var ids := []
+	for b in range(bands):
+		var dem = ElevScript.new()
+		dem.fields = shared_fields
+		dem.alpine = shared_alpine
+		dem.relief = ReliefScript.new(relief_key)
+		dems.append(dem)
+		ids.append(WorkerThreadPool.add_task(_biome_map_band_task.bind(b, b * band_h, band_h, dem, out_b, out_r), false, "biome_map_band_%d" % b))
+	_biome_map_job = {"ids": ids, "out_b": out_b, "out_r": out_r, "dems": dems, "done": false}
+	biome_map_view.status_text = "Строится карта биомов и литологических поясов (фоновые потоки)…"
+	biome_map_view.queue_redraw()
+
+
+static func _biome_map_band_task(band_idx: int, y0: int, h_band: int, dem, out_b: Array, out_r: Array) -> void:
+	var sel = BiomeSelectorScript.new()
+	sel.setup(20260726, "earth")
+	var img_b := Image.create(BIOME_MAP_W, h_band, false, Image.FORMAT_RGB8)
+	var img_r := Image.create(BIOME_MAP_W, h_band, false, Image.FORMAT_RGB8)
+	for ry in range(h_band):
+		var iy := y0 + ry
+		var lat := 90.0 - (float(iy) + 0.5) / float(BIOME_MAP_H) * 180.0
+		for ix in range(BIOME_MAP_W):
+			var lon := (float(ix) + 0.5) / float(BIOME_MAP_W) * 360.0 - 180.0
+			var u := ElevScript.direction(lat, lon)
+			var info: Dictionary = sel.evaluate_global_fast(u, dem)
+			var bc := int(info.biome_code)
+			var col_b: Color = BiomeMapViewScript.BIOME_COLORS[clampi(bc, 0, 7)]
+			if bc != 0:
+				var sh := clampf(0.78 + float(info.elevation_m) / 4500.0, 0.78, 1.18)
+				col_b = Color(clampf(col_b.r * sh, 0.0, 1.0), clampf(col_b.g * sh, 0.0, 1.0), clampf(col_b.b * sh, 0.0, 1.0))
+			img_b.set_pixel(ix, ry, col_b)
+			# Regime map color: dominant cave type weight color, intensity by p_cave.
+			var p_c := float(info.p_cave)
+			var col_r := Color(0.08, 0.14, 0.26) if str(info.biome) == "ocean" else Color(0.25, 0.24, 0.23)
+			if p_c > 0.01 and str(info.landform) != "sea":
+				var best_t := "karst_dendritic"
+				var best_w := -1.0
+				for tid: String in Catalog.IDS:
+					var wv := float((info.weights as Dictionary).get(tid, 0.0))
+					if wv > best_w:
+						best_w = wv
+						best_t = tid
+				var tc: Color = BiomeMapViewScript.CAVE_COLORS.get(best_t, Color.WHITE)
+				var inten := clampf(p_c / 0.34, 0.22, 1.0)
+				col_r = Color(0.18, 0.18, 0.17).lerp(tc, inten)
+			img_r.set_pixel(ix, ry, col_r)
+	out_b[band_idx] = img_b
+	out_r[band_idx] = img_r
+
+
+func _poll_biome_map_build() -> void:
+	if _biome_map_job.is_empty() or bool(_biome_map_job.get("done", false)):
+		return
+	for id: int in _biome_map_job.ids:
+		if not WorkerThreadPool.is_task_completed(id):
+			return
+	for id2: int in _biome_map_job.ids:
+		WorkerThreadPool.wait_for_task_completion(id2)
+	var full_b := Image.create(BIOME_MAP_W, BIOME_MAP_H, false, Image.FORMAT_RGB8)
+	var full_r := Image.create(BIOME_MAP_W, BIOME_MAP_H, false, Image.FORMAT_RGB8)
+	var bands: int = (_biome_map_job.out_b as Array).size()
+	var band_h := int(BIOME_MAP_H / bands)
+	for b in range(bands):
+		full_b.blit_rect(_biome_map_job.out_b[b], Rect2i(0, 0, BIOME_MAP_W, band_h), Vector2i(0, b * band_h))
+		full_r.blit_rect(_biome_map_job.out_r[b], Rect2i(0, 0, BIOME_MAP_W, band_h), Vector2i(0, b * band_h))
+	for d in _biome_map_job.dems:
+		d.free()
+	_biome_map_job["done"] = true
+	biome_map_view.setup_textures(full_b, full_r)
+	_refresh_biome_map_status()
+
+
+func _run_biome_tour(out_dir: String) -> void:
+	DirAccess.make_dir_recursive_absolute(out_dir)
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	await _wait_studio_mesh()
+	_ensure_biome_selector()
+	open_biome_map()
+	var tw0 := Time.get_ticks_msec()
+	while (_biome_map_job.is_empty() or not bool(_biome_map_job.get("done", false))) and Time.get_ticks_msec() - tw0 < 60000:
+		await get_tree().process_frame
+	for i in range(6):
+		await get_tree().process_frame
+	biome_map_view.mode_biomes = true
+	biome_map_view.queue_redraw()
+	var m1: bool = await _save_shot(out_dir.path_join("planet_map_biomes.png"))
+	biome_map_view.mode_biomes = false
+	biome_map_view.queue_redraw()
+	for i2 in range(3):
+		await get_tree().process_frame
+	var m2: bool = await _save_shot(out_dir.path_join("planet_map_cave_regimes.png"))
+	close_biome_map()
+
+	var cases := []
+	var all_ok := m1 and m2
+	for idx in range(BIOME_PRESETS.size()):
+		var bp: Dictionary = BIOME_PRESETS[idx]
+		# Fixed tag for reproducible evidence across runs.
+		var res: Dictionary = {}
+		var czone_arr: Array = bp.get("czone", [])
+		for attempt in range(4):
+			res = biome_selector.plan_biome_cave_at_target(float(bp.lat), float(bp.lon), map, bp.types, String(bp.lith), bp.get("landform", ""), true, 450, "tour_%d_%d" % [idx, attempt], 6.5, czone_arr)
+			if bool(res.get("found", false)):
+				break
+		_biome_active_preset_idx = idx
+		var ok_case := _apply_biome_result(res)
+		if biome_preset_opt != null:
+			biome_preset_opt.select(idx)
+		if ok_case:
+			ok_case = await _wait_studio_mesh()
+			if ok_case:
+				cut_mode = 1
+				cut_offset = 0.0
+				view_overview(true)
+				var slug := String(current_cave.type)
+				var shot_ok: bool = await _save_shot(out_dir.path_join("biome_%02d_%s_cutaway.png" % [idx + 1, slug]))
+				ok_case = shot_ok and ok_case
+		var entry := {"preset": String(bp.name), "ok": ok_case}
+		if res.get("found", false):
+			entry["descriptor"] = res.get("wire", [])
+			entry["biome"] = res.get("biome", "")
+			entry["lithology"] = res.get("lithology", "")
+			entry["landform"] = res.get("landform", "")
+			entry["p_cave_local"] = res.get("p_cave_local", 0.0)
+			entry["attempts"] = res.get("attempts", 0)
+			entry["lat_deg"] = snappedf(float(res.get("target_lat_deg", res.get("origin_lat_deg", 0.0))), 0.01)
+			entry["lon_deg"] = snappedf(float(res.get("target_lon_deg", res.get("origin_lon_deg", 0.0))), 0.01)
+			entry["climate_zone"] = res.get("climate_zone", "")
+		if ok_case:
+			entry["stamps"] = int(current_cave.stamps)
+			entry["main_length_m"] = snappedf(float(current_cave.main_length_m), 0.1)
+			entry["sha256"] = str(vol.checksum).substr(0, 16)
+		cases.append(entry)
+		all_ok = all_ok and ok_case
+	var report := {"map_biomes_ok": m1, "map_regimes_ok": m2, "all_ok": all_ok, "cases": cases}
+	var jf := FileAccess.open(out_dir.path_join("biome_tour_report.json"), FileAccess.WRITE)
+	jf.store_string(JSON.stringify(report, "  "))
+	jf.close()
+	print("CAVE_BIOME_TOUR_PASS" if all_ok else "CAVE_BIOME_TOUR_FAIL")
+	_shutdown_quit(0 if all_ok else 1)
+
 func _wait_studio_mesh(timeout_ms := 90000) -> bool:
 	var t0 := Time.get_ticks_msec()
 	while busy_mesh and Time.get_ticks_msec() - t0 < timeout_ms:
