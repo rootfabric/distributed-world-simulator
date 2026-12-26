@@ -115,7 +115,7 @@ func populate(_body, _cell, _patch, _rotation) -> void:
 func _process(delta: float) -> bool:
 	if not camera.is_inside_tree():
 		return false
-	for key in [KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6, KEY_B, KEY_L]:
+	for key in range(KEY_1, KEY_1 + presets.size()) + [KEY_B, KEY_L]:
 		var pressed := Input.is_key_pressed(key)
 		if pressed and not keys.get(key, false):
 			select_key(key)
@@ -130,7 +130,7 @@ func _process(delta: float) -> bool:
 
 
 func select_key(key: int) -> void:
-	if key >= KEY_1 and key <= KEY_6:
+	if key >= KEY_1 and key < KEY_1 + presets.size():
 		custom.clear()
 		index = key - KEY_1
 	elif key == KEY_B:

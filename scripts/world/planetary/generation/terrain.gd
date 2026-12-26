@@ -15,6 +15,8 @@ var _controls := {}
 var _impacts := {}
 var _radius: float
 var _scale: float
+var _local := 0.0
+var _wind_axis := Vector3.ZERO
 
 
 func setup(p: Dictionary, source, climate, cover) -> bool:
@@ -28,6 +30,12 @@ func setup(p: Dictionary, source, climate, cover) -> bool:
 			return false
 		if key in ["intensity", "impacts", "hardness"] and (value < 0 or value > 1):
 			return false
+	var local = _settings.get("local_relief", 0.0)
+	if typeof(local) not in [TYPE_FLOAT, TYPE_INT] or not is_finite(local) or local < 0 or local > 1:
+		return false
+	_local = local
+	var angle := deg_to_rad(_settings.wind_deg)
+	_wind_axis = Vector3(cos(angle), 0, sin(angle))
 	_radius = p.radius_m
 	_scale = _settings.scale_m
 	if _scale < 1 or _scale > _radius * 0.05 or absf(_settings.wind_deg) > 360:
@@ -123,6 +131,32 @@ func _craters(pos: Vector3, spacing: float, band: int) -> float:
 	return delta
 
 
+## Metre-scale forms use the same continuous body frame as the control field.
+## X = exposed rock, Y = incision depth, Z = wind-blown sand.
+func _forms(up: Vector3, q: Vector3, w: Vector4, warp: float) -> Vector3:
+	var p := q * 4.5
+	var district := _noise.get_noise_3dv(p * 0.41 + Vector3(7, 2, 3))
+	var contour := _noise.get_noise_3dv(p + Vector3.ONE * (0.12 * warp))
+	var grit := _noise.get_noise_3dv(p * 6.3)
+	var rock := maxf(w.x, w.y * 0.75) * smoothstep(-0.18, 0.35, district)
+	var ledge := smoothstep(0.06, 0.21, contour + grit * 0.036)
+	var outcrop := rock * ledge * (0.036 + 0.006 * grit)
+	var cut := 0.0
+	if _profile.climate.source != "airless":
+		var channel := absf(contour + 0.06 * grit)
+		var erosion := (1 - w.z) * smoothstep(-0.05, 0.36, -district)
+		cut = erosion * (1 - smoothstep(0.0, 0.23, channel)) * (0.012 + 0.018 * w.x)
+	var sand := 0.0
+	if w.z > 0:
+		# Curved crests with a gentle windward ramp and a short slip face.
+		var across := up.cross(_wind_axis)
+		var transverse := _noise.get_noise_3dv(p * 1.65 - _wind_axis * p.dot(_wind_axis) * 1.35)
+		var phase := fposmod(2.3 * p.dot(_wind_axis) + 0.52 * transverse * transverse + 0.08 * warp, 1.0)
+		var crest := smoothstep(0.06, 0.76, phase) * (1 - smoothstep(0.76, 0.97, phase))
+		sand = w.z * across.length_squared() * (1 - smoothstep(0.25, 0.84, absf(transverse))) * crest * 0.009
+	return Vector3(outcrop, cut, sand) * (_scale * _local)
+
+
 func _shape(up: Vector3, h: float) -> Dictionary:
 	var sea: float = _source.sea_level(_profile)
 	var airless: bool = _profile.climate.source == "airless"
@@ -147,10 +181,14 @@ func _shape(up: Vector3, h: float) -> Dictionary:
 	var impact := 0.0
 	if strength > 0.0 and _settings.impacts > 0:
 		impact = _craters(pos, _scale * 3, 0) + _craters(pos, _scale * 0.55, 1)
-	var delta := (impact + shape * _scale) * strength
+	var forms := Vector3.ZERO
+	if strength > 0 and _local > 0:
+		forms = _forms(up, q, w, warp) * strength
+	var delta := (impact + shape * _scale) * strength + forms.x - forms.y + forms.z
 	if not airless and h > sea:
 		delta = maxf(delta, -0.9 * (h - sea))
-	return {"base_m": h, "elevation_m": h + delta, "delta_m": delta, "crater_m": impact * strength,
+	return {"outcrop_m": forms.x, "ravine_m": forms.y, "sand_crest_m": forms.z,
+		"base_m": h, "elevation_m": h + delta, "delta_m": delta, "crater_m": impact * strength,
 		"ridge_weight": w.x, "plateau_weight": w.y, "dune_weight": w.z, "exposure": w.w}
 
 
@@ -165,7 +203,7 @@ func height(up: Vector3) -> float:
 func sample(_p: Dictionary, up: Vector3, inputs: Dictionary, _cell: Dictionary) -> Dictionary:
 	var result := _shape(up, inputs.geography.elevation_m)
 	var tangent := up.cross(Vector3.UP if absf(up.y) < 0.95 else Vector3.RIGHT).normalized()
-	var step := _scale * 0.01
+	var step := _scale * (0.002 if _local > 0 and _settings.intensity > 0 else 0.01)
 	var gradient := Vector3.ZERO
 	for axis in [tangent, up.cross(tangent)]:
 		var v: Vector3 = axis * (step / _radius)
