@@ -14,6 +14,12 @@ const CELL := .125
 const MAP := preload("res://assets/lunar_flight/moon.jpg")
 const GROUND := preload("res://scripts/research/lunar_flight/ground.gdshader")
 const STONES := preload("res://scripts/research/lunar_flight/stones.gdshader")
+# Each orthogonal projection owns a fixed pair of body axes. The primary
+# projection drives the near clipmap. Materials and rock fields overlap
+# across its boundaries, including both geographic poles.
+const PLANES := [Basis(Vector3.FORWARD,Vector3.RIGHT,Vector3.DOWN),
+	Basis.IDENTITY, Basis(Vector3.RIGHT,Vector3.BACK,Vector3.DOWN)]
+
 var terrain := MeshInstance3D.new()
 var stones := Node3D.new()
 var rock_layers: Array[MultiMeshInstance3D] = []
@@ -61,6 +67,17 @@ func setup(_logger = null) -> void:
 	_scatter(0, 39, 0.53, 0.073)
 	_scatter(5, 32, 2.35, 0.30)
 	_scatter(4, 25, 11.0, 0.97)
+	# Share the same rock meshes between projections. Only overlapping faces
+	# draw extra instances, faded by the same weights as the contact map.
+	for _axis in [1,2]:
+		for i in 4:
+			var copy := rock_layers[i].duplicate() as MultiMeshInstance3D
+			var mat := copy.material_override.duplicate() as ShaderMaterial
+			copy.material_override = mat
+			stones.add_child(copy)
+			materials.append(mat)
+			rock_layers.append(copy)
+			layer_ranges.append(layer_ranges[i])
 	var mask := Image.create_from_data(CONTACT_SIDE,CONTACT_SIDE,false,Image.FORMAT_RGBA8,contact)
 	mask.generate_mipmaps()
 	ground.set_shader_parameter("contact_map", ImageTexture.create_from_image(mask))
@@ -190,32 +207,72 @@ func grid_phases(travel: Vector2) -> PackedVector2Array:
 		step *= 2.
 	return phases
 
-func update_surface(frame: Basis, eye_height: float, ground_height: float, to_sun: Vector3, travel: Vector2) -> void:
+static func surface_frame(up: Vector3) -> Basis:
+	var plane: Basis = PLANES[up.abs().max_axis_index()]
+	var east := plane.x.slide(up).normalized()
+	return Basis(east,up,east.cross(up))
+
+
+# Maps a displacement in the fixed plane to its tangent displacement.
+# The dropped coordinate follows from dot(offset, up) == 0.
+static func tangent_map(frame: Basis, plane: Basis) -> Basis:
+	var n := frame.y
+	var axis := plane.y / plane.y.dot(n)
+	return frame.transposed() * Basis(plane.x-axis*plane.x.dot(n),plane.y,plane.z-axis*plane.z.dot(n))
+
+
+func update_surface(frame: Basis, eye_height: float, ground_height: float, to_sun: Vector3, _travel := Vector2.ZERO) -> void:
 	var light := frame.inverse() * to_sun
 	sun.basis = Basis.looking_at(-light, Vector3.RIGHT if absf(light.y) > 0.98 else Vector3.UP)
-	for i in range(rock_layers.size()):
-		rock_layers[i].visible = eye_height < layer_ranges[i]
+	var nadir := frame.y * MOON_RADIUS
+	var axis := frame.y.abs().max_axis_index()
+	var plane: Basis = PLANES[axis]
+	# Keep the far arc oriented consistently with the near grid.
+	if frame.y[axis] < 0.:
+		plane.z = -plane.z
+	var travel := Vector2(plane.x.dot(nadir),plane.z.dot(nadir))
+	materials[0].set_shader_parameter("grid_map",tangent_map(frame,plane))
+	materials[0].set_shader_parameter("grid_basis",frame.transposed()*surface_frame(frame.y))
 	# Switching shadow_enabled compiled another shader variant mid-flight.
 	# The empty shadow atlas is cheap once the last rocks have faded.
 	sun.directional_shadow_max_distance = maxf(135., eye_height*.012)
 	materials[0].set_shader_parameter("grid_phase",grid_phases(travel))
-	materials[0].set_shader_parameter("regional_phase", travel.posmod(32768.0))
-	var phase_x := Vector4.ZERO
-	var phase_z := Vector4.ZERO
-	for i in range(4):
-		var uv := travel.posmod(spans[i])/spans[i]
-		phase_x[i] = uv.x
-		phase_z[i] = uv.y
-	materials[0].set_shader_parameter("scatter_x",phase_x)
-	materials[0].set_shader_parameter("scatter_z",phase_z)
-	for mat in materials:
+	materials[0].set_shader_parameter("regional_phase", nadir.posmod(4096.0))
+	var weights := Vector3.ZERO
+	for i in 3:
+		weights[i] = smoothstep(.4,.65,absf(frame.y[i]))
+	weights /= weights.x + weights.y + weights.z
+	materials[0].set_shader_parameter("plane_weights",weights)
+	for i in 3:
+		var phase := Vector4.ZERO
+		for j in 4:
+			phase[j] = fposmod(nadir[i],spans[j])/spans[j]
+		materials[0].set_shader_parameter("scatter_"+"xyz"[i],phase)
+	for i in range(rock_layers.size()):
+		var face := i >> 2
+		var node := rock_layers[i]
+		node.visible = eye_height < layer_ranges[i] and weights[face] > 0.
+		if not node.visible:
+			continue
+		var mat := node.material_override as ShaderMaterial
+		var axes: Basis = PLANES[face]
+		var root := Vector2(axes.x.dot(nadir),axes.z.dot(nadir))
+		mat.set_shader_parameter("travel",root.posmod(spans[i%4]))
+		mat.set_shader_parameter("rock_phase",root.posmod(128.))
+		mat.set_shader_parameter("rock_map",tangent_map(frame,axes))
+		var east := axes.x.slide(frame.y).normalized()
+		mat.set_shader_parameter("rock_basis",frame.transposed()*Basis(east,frame.y,east.cross(frame.y)))
+		mat.set_shader_parameter("rock_weight",sqrt(weights[face]))
+	for i in materials.size():
+		if i > 0 and not rock_layers[i-1].visible:
+			continue
+		var mat := materials[i]
 		mat.set_shader_parameter("frame", frame)
 		mat.set_shader_parameter("sunward", light)
 		mat.set_shader_parameter("eye", eye_height)
 		mat.set_shader_parameter("base", ground_height)
-		mat.set_shader_parameter("bed_phase", travel.posmod(128.0))
-		var wrap := 128.0 if mat.shader == GROUND else float(mat.get_shader_parameter("span"))
-		mat.set_shader_parameter("travel", travel.posmod(wrap))
-		for i in range(4):
-			var p := frame.y * (MOON_RADIUS / PERIODS[i])
-			mat.set_shader_parameter("origin%d" % i, p - p.floor())
+		if i == 0:
+			mat.set_shader_parameter("bed_phase", nadir.posmod(128.0))
+		for band in range(4):
+			var p := frame.y * (MOON_RADIUS / PERIODS[band])
+			mat.set_shader_parameter("origin%d" % band, p - p.floor())

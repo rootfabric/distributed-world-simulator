@@ -12,9 +12,6 @@ var stream := preload("stream.gd").new()
 var soil
 var environment_seconds := 0.0
 var conditions := {}
-var previous_up := Vector3.ZERO
-var previous_east := Vector3.ZERO
-var travel := Vector2.ZERO
 
 
 func setup(runtime) -> void:
@@ -69,7 +66,7 @@ func _prime_renderer() -> void:
 	preview.add_child(camera)
 	var sun := SITE * preload("site.gd").SUN.normalized()
 	var base := surface.get_surface_height(SITE.y)
-	surface.update_surface(SITE,2.,base,sun,Vector2.ZERO)
+	surface.update_surface(SITE,2.,base,sun)
 	sky.update(SITE,origin.length()+2.,sun,.02,0.)
 	preview.add_child(surface.sun.duplicate())
 	preview.add_child(surface.terrain.duplicate())
@@ -98,15 +95,7 @@ func render(camera: Camera3D, dt: float) -> float:
 	var eye := to_local(camera.global_position)
 	var radial := origin + SITE * eye
 	var up := radial.normalized() if radial.length_squared() > .01 else SITE.y
-	var east := Vector3.UP.cross(up)
-	# Transport the texture and clipmap axes through the geographic poles.
-	var arc := (up-previous_up)*Surface.MOON_RADIUS
-	if arc.length_squared() <= 10000.:
-		east = previous_east.slide(up)
-	if east.length_squared() < 1.e-16:
-		east = SITE.x
-	east = east.normalized()
-	var frame := Basis(east,up,east.cross(up))
+	var frame := Surface.surface_frame(up)
 	var base := surface.get_surface_height(up)
 	var height := radial.length() - Surface.MOON_RADIUS - base
 	var sun := Surface.Chart.sunlight(environment_seconds)
@@ -123,14 +112,7 @@ func render(camera: Camera3D, dt: float) -> float:
 	ground.set_shader_parameter("pad_active",nearby)
 	ground.set_shader_parameter("pad_eye",eye)
 	ground.set_shader_parameter("pad_frame",surface.basis)
-	# Accumulate true tangent metres. A degree of longitude shrinks towards the poles.
-	previous_east = east
-	if arc.length_squared() > 10000.:
-		travel = Vector2(atan2(-up.z,up.x),-asin(clampf(up.y,-1.,1.)))*Surface.MOON_RADIUS
-	else:
-		travel += Vector2(arc.dot(east),arc.dot(frame.z))
-	previous_up = up
-	surface.update_surface(frame,height,base,sun,travel)
+	surface.update_surface(frame,height,base,sun)
 	stream.update(soil,mesh,eye)
 	mesh.project_moon(surface,eye)
 	sky.update(frame,radial.length(),sun,deg_to_rad(camera.fov)/get_viewport().size.y,dt)
