@@ -120,6 +120,25 @@ func run() -> void:
 		check(server.model.grid_info(id).owner=="a","durable owner")
 		check(server.model.grid_info(id).grid_name=="Garage" and not server.model.grid_info(id).enabled,"durable grid settings")
 		edit("q","remove %d"%(id+2),false)
+		# Replacing a static site adopts the complete attached subtree.
+		var site_root := server.model.get_part(id+1).duplicate()
+		var attachment := server.model.get_part(id).duplicate()
+		attachment.parent = site_root.id
+		var adopted := [site_root,attachment,server.model.get_part(id+2)]
+		server.model._rebind_site(adopted,site_root,"b")
+		check(not adopted[2].has("grid_name") and not adopted[2].has("grid_enabled"),"adopt defaults")
+		check(server.model.get_part(id+2).grid_name=="Garage","undo source retained")
+		var migrated := Model.new()
+		migrated.serial = server.model.serial
+		migrated.grid_serial = server.model.grid_serial
+		migrated.rows = adopted
+		var store := preload("res://scripts/construction/workshop/workshop_store.gd").new()
+		var path := folder.path_join("rebind")
+		check(store.open(path,Model.new()) and store.save(migrated),"save rebound site")
+		var reopened := Model.new()
+		check(store.open(path,reopened) and reopened.grid_info(id+2).enabled,"restart after adoption")
+		DirAccess.remove_absolute(store.filename)
+		DirAccess.remove_absolute(path)
 		var prior := server.model.snapshot()
 		var ack: int = host.frames.p.ack
 		server.store.filename = folder.path_join("missing/denied")

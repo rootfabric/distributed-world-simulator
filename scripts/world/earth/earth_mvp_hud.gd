@@ -172,13 +172,13 @@ func refresh(identity: String, seam: Dictionary, peer: String, item: String,
 	elif item.begins_with("Топор"):
 		_actions.text = "%s    ЛКМ  Рубить    N  Доски    E  Собрать    U  Стенка 40 л" % item
 	elif item == "Кирка":
-		_actions.text = "ЛКМ  Удар киркой     E  Подобрать     Tab  Рюкзак     V  Камера     F3  Полёт"
+		_actions.text = "ЛКМ  Удар киркой     E  Подобрать     Tab  Грид / рюкзак     V  Камера     F3  Полёт"
 	elif item == "Лопата":
-		_actions.text = "ЛКМ  Копать    J  Засыпать    K  Уплотнить    Y  Передать    G  Положить    Tab  Рюкзак"
+		_actions.text = "ЛКМ  Копать    J  Засыпать    K  Уплотнить    Y  Передать    G  Положить    Tab  Грид / рюкзак"
 	elif not item.is_empty():
-		_actions.text = "%s     Y  Передать     G  Положить     T  Бросить     Tab  Рюкзак" % item
+		_actions.text = "%s     Y  Передать     G  Положить     T  Бросить     Tab  Грид / рюкзак" % item
 	else:
-		_actions.text = "1 – 0  Выбрать     E  Подобрать     Tab  Рюкзак     V  Камера     F3  Полёт"
+		_actions.text = "1 – 0  Выбрать     E  Подобрать     Tab  Грид / рюкзак     V  Камера     F3  Полёт"
 	if operator and not lunar and not flight and item in ["","Кирка"]:
 		_actions.text += "     F4  Пистолет"
 
@@ -391,7 +391,7 @@ func meter_command(mode: String,client) -> Dictionary:
 
 func set_driver(driving: bool, nearby: bool) -> void:
 	if driving:
-		_actions.text = "W / S  Ход      A / D  Руль      Пробел  Тормоз      C  Камера      E  Выйти"
+		_actions.text = "W / S  Ход      A / D  Руль      Пробел  Тормоз      C  Камера      Tab  Грид      E  Выйти"
 		_reticle.visible = false
 	elif nearby:
 		_actions.text = _actions.text.replace("E  Подобрать", "E  Багги")

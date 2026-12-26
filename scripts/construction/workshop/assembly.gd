@@ -477,13 +477,17 @@ func _assign_grid(group: Array, who: String, parent := 0) -> void:
 	if base.is_empty():
 		grid_serial += 1
 	for row in group:
-		row["grid_id"] = base.get("grid_id",grid_serial)
-		row["grid_owner"] = base.get("grid_owner",who)
-		for field in ["grid_name","grid_enabled"]:
-			if base.has(field):
-				row[field] = base[field]
-			else:
-				row.erase(field)
+		_inherit_grid(row,base,who)
+
+
+func _inherit_grid(row: Dictionary, base: Dictionary, who: String) -> void:
+	row["grid_id"] = base.get("grid_id",grid_serial)
+	row["grid_owner"] = base.get("grid_owner",who)
+	for field in ["grid_name","grid_enabled"]:
+		if base.has(field):
+			row[field] = base[field]
+		else:
+			row.erase(field)
 
 
 func grid_info(id: int) -> Dictionary:
@@ -693,21 +697,24 @@ func _replace_module(who: String,args: Array,feet: Vector3,players: Array) -> St
 	books[who] = [Blueprint.prototype(title,pieces)]
 	if id<0:
 		_assign_grid([row],who)
-		# Rows are parent-first. Copy before rebinding to preserve undo.
-		var rebound := {row.id:true}
-		for index in range(1,next.size()):
-			var member: Dictionary = next[index]
-			if rebound.has(member.parent):
-				rebound[member.id] = true
-				next[index] = member.duplicate()
-				next[index].grid_id = row.grid_id
-				next[index].grid_owner = who
+		_rebind_site(next,row,who)
 		serial += 1
 		surfaces.set_retired(surfaces.retired+[id])
 	else:
 		_assign_grid([row],who,id)
 	rows = next
 	return ""
+
+
+func _rebind_site(next: Array, row: Dictionary, who: String) -> void:
+	# Rows are parent-first. Copy before rebinding to preserve undo.
+	var rebound := {row.id:true}
+	for index in range(1,next.size()):
+		var member: Dictionary = next[index]
+		if rebound.has(member.parent):
+			rebound[member.id] = true
+			next[index] = member.duplicate()
+			_inherit_grid(next[index],row,who)
 
 
 func execute(who: String, expected: int, args: Array, feet: Vector3, players: Array) -> String:
