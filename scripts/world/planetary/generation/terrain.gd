@@ -138,7 +138,7 @@ func _shape(up: Vector3, h: float) -> Dictionary:
 	var ridge := 0.34 - absf(_noise.get_noise_3dv(q + Vector3.ONE * (0.15 * warp)))
 	var shelves := smoothstep(-0.09, 0.09, broad + 0.07 * warp) - 0.5
 	var wind := deg_to_rad(_settings.wind_deg)
-	var phase := TAU * (q.dot(Vector3(cos(wind), 0, sin(wind))) * 2.6 + 0.43 * warp)
+	var phase := TAU * (q.dot(Vector3(cos(wind), 0, sin(wind))) * 2.6 + 0.23 * warp)
 	var dune := sin(phase) + 0.24 * sin(2.0 * phase + 0.6)
 	var plain := 0.012 * broad + 0.002 * small
 	var cliff := smoothstep(-0.12, 0.12, warp + small * 0.13) - 0.5
