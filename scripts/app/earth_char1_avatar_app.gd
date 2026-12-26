@@ -101,6 +101,73 @@ var _r3c2_visual_reuses := 0
 
 var _kart_view = null
 var _workshop = null
+var _grid_inspector = null
+var _grid_chests := []
+const GridSockets = preload("res://scripts/research/vehicles/earth_sockets.gd")
+
+
+func _sync_sockets(snapshot: Dictionary) -> void:
+	if _kart_view == null or not snapshot.has("mounts"):
+		return
+	var rows := {}
+	for row in snapshot.mounts:
+		rows[row.mount_id] = row
+	for view in (_kart_view.views if "views" in _kart_view else [_kart_view]):
+		GridSockets.project(view.rig,rows)
+
+
+func _grid_key(event: InputEvent) -> bool:
+	if _grid_inspector.input(event):
+		return true
+	var click: bool = event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT
+	var key := 0
+	if click:
+		if not event.pressed:
+			return true
+		_grid_inspector.sample(self,get_viewport().get_camera_3d(),true)
+	elif event is InputEventKey and event.pressed and not event.echo:
+		key = event.physical_keycode if event.physical_keycode else event.keycode
+		if not event.alt_pressed:
+			if key >= KEY_0 and key <= KEY_9:
+				_mvp_inventory_shell.select_hotbar(9 if key == KEY_0 else key-KEY_1)
+				return true
+			return false
+		if key not in [KEY_3,KEY_E,KEY_F]:
+			return false
+	else:
+		return false
+	var vehicle: String = _grid_inspector.selected_id
+	var slot: String = _grid_inspector.selected_slot
+	var cid: String = _grid_inspector.selected_container_id
+	var feedback := {"kind":"grid_edit","pending_text":"Проверка…","success_text":"Конструкция обновлена","error_prefix":"Монтаж"}
+	if key == KEY_E or key == KEY_F:
+		if cid.is_empty():
+			_grid_inspector.show_note("Выберите сундук")
+		elif key == KEY_E:
+			_submit_i2s_command_async("container.open",{"container_id":cid})
+		elif vehicle.begins_with("item/earth/chest/"):
+			_submit_live2_item_action_async("item.pickup",{"item_id":vehicle,"pack_chest":true},feedback)
+		else:
+			_grid_inspector.show_note("Снять с машины — Alt+3")
+		return true
+	if not vehicle.begins_with("earth/buggy/"):
+		return true
+	var revision: int = _grid_inspector.selected_revision
+	var payload := {"grid_revision":revision}
+	if click:
+		var pose: Dictionary = _grid_inspector.placement()
+		if pose.is_empty():
+			_grid_inspector.show_note("Выберите деталь в быстром слоте и свободную поверхность")
+			return true
+		payload.merge(pose)
+		payload["item_id"] = _grid_inspector.placement_item_id
+		slot = "p"+str(revision+1)
+	elif slot.is_empty():
+		_grid_inspector.show_note("Выберите установленную деталь")
+		return true
+	payload["mount_id"] = "grid/"+vehicle+"/"+slot
+	_submit_live2_item_action_async("item.mount" if click else "item.detach",payload,feedback)
+	return true
 
 
 func _ready() -> void:
@@ -281,6 +348,7 @@ func attach_m3_multiplayer_client(runtime) -> Dictionary:
 			_kart_view.start(self,runtime)
 		else:
 			_kart_view.bind(runtime)
+		_sync_sockets(runtime.get_item_graph_snapshot())
 	if not runtime.earth_house_frame.is_connected(_buildings.receive):
 		var loose := preload("res://scripts/world/earth/earth_loose_view.gd").new()
 		_range.add_child(loose)
@@ -388,7 +456,61 @@ func _apply_m3_network_input(delta: float) -> void:
 	super._apply_m3_network_input(delta)
 
 
+func _can_inspect_grid(allow_seated := false) -> bool:
+	return _range != null and _m3_attached and local_input_enabled and not _on_moon() \
+		and not _mvp_spectator_enabled and not _mvp_inventory_visible \
+		and (_workshop == null or not _workshop.board.visible) \
+		and (allow_seated or _kart_view == null or not _kart_view.mine) \
+		and (get("developer_console") == null or not get("developer_console").is_open())
+
+
+func _open_grid_terminal(page: int) -> bool:
+	var registry = preload("res://scripts/world/earth/earth_grid_registry.gd").new()
+	var runtime = m3_multiplayer_client_runtime
+	var pos: Dictionary = runtime.get_local_player_record().get("position",{})
+	var camera := get_viewport().get_camera_3d()
+	if pos.is_empty() or camera == null or runtime.earth_soil == null:
+		return false
+	var feet: Vector3 = runtime.earth_soil.map.point(pos.x,pos.y,pos.z)
+	var target := registry.seated(self,feet)
+	var part := ""
+	if not target:
+		target = registry.inspect(self,camera,feet)
+		if target and not target.members.is_empty():
+			part = target.members[target.aim].id
+	if is_instance_valid(_grid_inspector):
+		_grid_inspector.close()
+	if not target:
+		return false
+	_mvp_inventory_shell.open_terminal(target,page,part)
+	return true
+
+
 func _input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo and _mvp_inventory_shell is EarthPackShell:
+		var shortcut: int = event.physical_keycode if event.physical_keycode else event.keycode
+		if _can_inspect_grid(true) and (shortcut == KEY_TAB or (event.alt_pressed and shortcut in [KEY_G,KEY_E])):
+			if not _open_grid_terminal(1 if shortcut == KEY_E else 0):
+				if shortcut == KEY_TAB:
+					_set_mvp_inventory_visible(true)
+				else:
+					_show_live2_action_feedback("Наведите прицел на конструкцию",false,2000)
+			get_viewport().set_input_as_handled()
+			return
+		if event.alt_pressed and shortcut == KEY_B and _can_inspect_grid():
+			if not is_instance_valid(_grid_inspector):
+				_grid_inspector = preload("res://scripts/world/earth/earth_grid_inspector.gd").new()
+				_grid_inspector.start(_range)
+			if _grid_inspector.visible:
+				_grid_inspector.close()
+			else:
+				_grid_inspector.show()
+				_grid_inspector.sample(self,get_viewport().get_camera_3d(),true)
+			get_viewport().set_input_as_handled()
+			return
+	if is_instance_valid(_grid_inspector) and _grid_inspector.visible and _can_inspect_grid() and _grid_key(event):
+		get_viewport().set_input_as_handled()
+		return
 	if _workshop!=null and _m3_attached and local_input_enabled and not _mvp_spectator_enabled and not _mvp_inventory_visible:
 		if (get("developer_console")==null or not get("developer_console").is_open()) and _workshop.input(event):
 			get_viewport().set_input_as_handled()
@@ -665,6 +787,11 @@ func _process(delta: float) -> void:
 			if _moon_view != null:
 				_moon_view.environment_seconds = earth_world.environment_seconds
 		_range.project(earth_world)
+		if is_instance_valid(_grid_inspector) and _grid_inspector.visible:
+			if _can_inspect_grid():
+				_grid_inspector.sample(self,get_viewport().get_camera_3d())
+			else:
+				_grid_inspector.close()
 		_project_body(delta)
 		# Sample the interval against the previous rendered view, never the
 		# provisional Earth height written between frames by a camera command.
@@ -1435,10 +1562,11 @@ func _submit_i2s_command_async(kind: String, payload: Dictionary, operation_id: 
 func _submit_live2_item_action_async(kind: String, payload: Dictionary, context: Dictionary) -> Dictionary:
 	var result := super._submit_live2_item_action_async(kind, payload, context)
 	var backpack_action := _mvp_free_camera and kind in [
+		"item.mount", "item.detach",
 		"inventory.move_slot", "inventory.select_hotbar", "item.drop", "item.equip",
 		"item.stack", "item.split", "item.pickup",
 		"container.open", "container.close"]
-	if result.success and (backpack_action or _carry_items.has(payload.get("item_id", ""))):
+	if result.success and (backpack_action or payload.get("pack_chest") == true or _carry_items.has(payload.get("item_id", ""))):
 		var pending: Dictionary = _live2_pending_actions[result.operation_id]
 		pending["grip_command"] = kind
 		pending["payload"] = payload.duplicate()
@@ -1465,6 +1593,14 @@ func _on_live2_async_command_result(result: Dictionary) -> void:
 				and m3_multiplayer_client_runtime.get_local_player_record().get("transport_session_id") == pending.session
 				and m4_execute_item_command_async(pending.grip_command, pending.payload, op).success):
 			return
+	if pending.get("kind") == "grid_edit" and is_instance_valid(_grid_inspector):
+		var code: String = result.get("error_code","")
+		var hints := {"GRID_PARK_REQUIRED":"Остановите машину и выйдите","GRID_OUT_OF_REACH":"Подойдите ближе",
+			"GRID_OCCUPIED":"Крепление занято","GRID_ACCESS_DENIED":"Доступ только владельцу",
+			"GRID_CLOSE_CHEST":"Закройте сундук","GRID_SUPPORT_IN_USE":"Сначала снимите прикреплённые детали",
+			"GRID_SELECT_PART":"Выберите деталь в быстром слоте","GRID_INVALID_TARGET":"Выберите свободную поверхность","GRID_STALE":"Выберите деталь снова",
+			"GRID_OBSTRUCTED":"Освободите место для детали","GRID_NOT_LOCAL":"Машина в другом регионе"}
+		_grid_inspector.show_note(hints.get(code,code if code != "" else "Конструкция обновлена"))
 	if not _light_preview.is_empty() and op == _light_preview.op:
 		if result.get("status") == "SUCCEEDED":
 			_light_preview["accepted"] = true
@@ -1487,6 +1623,9 @@ func register_runtime_commands(registry, owner_id: String) -> void:
 	if OS.get_environment("DWS_EARTH_WORKSHOP")=="1":
 		_register_command(registry,owner_id,{"id":"workshop","category":"construction",
 			"description":"Мастерская и конструктор секций","usage":"workshop status|editor|save|use|group|room|select|place|put|remove|take|copy|undo"},_workshop_command)
+	if _mvp_free_camera:
+		_register_command(registry,owner_id,{"id":"earth.grid","category":"earth",
+			"description":"Осмотр грида под прицелом (Alt+G)","usage":"earth.grid"},_grid_status)
 	if _mvp_free_camera and OS.get_environment("DWS_EARTH_KART")=="1":
 		_register_command(registry,owner_id,{"id":"earth.kart","category":"earth",
 			"description":"Состояние сетевого багги","usage":"earth.kart"},_kart_status)
@@ -1876,14 +2015,19 @@ func _sync_chests(snapshot: Dictionary) -> void:
 	if _range == null or _i2s_world_runtime == null or snapshot.is_empty():
 		return
 	var mask := 0
+	_grid_chests.clear()
 	for box in snapshot.containers:
 		if not box.container_id.begins_with(RangeStation.PREFIX):
 			continue
+		var chest := _live2_item_by_id(box.owner_item_id)
+		if chest.get("location",{}).get("kind") != "WORLD":
+			continue
+		_grid_chests.append({"container_id":box.container_id,"capacity":box.capacity,"owner_item_id":box.owner_item_id,
+			"grid_name":chest.get("grid_name",""),"grid_revision":chest.get("grid_revision",0)})
 		var index := int(box.container_id.get_file()) - 1
 		mask |= 1 << index
 		var target = _i2s_world_runtime.get_presentation(box.owner_item_id)
 		if is_instance_valid(target):
-			var chest := _live2_item_by_id(box.owner_item_id)
 			target.show_chest(box.slots.size(), box.container_id in snapshot.open_containers.values(), chest.hits_left)
 	_range.station.sync(mask)
 
@@ -1893,6 +2037,7 @@ func _on_m4_item_graph_updated(snapshot: Dictionary) -> void:
 	if snapshot.is_empty():
 		return
 	_sync_chests(snapshot)
+	_sync_sockets(snapshot)
 	_carry_items.clear()
 	_carriers.clear()
 	_pick_users.clear()
@@ -2304,6 +2449,25 @@ func _register_command(registry, owner_id: String, definition: Dictionary, callb
 		super._register_command(registry, owner_id, definition, _command_body_action.bind(callback))
 	else:
 		super._register_command(registry, owner_id, definition, callback)
+
+
+func _grid_status(_args: Array[String]) -> Dictionary:
+	var opened: bool = is_instance_valid(_grid_inspector) and _grid_inspector.visible
+	var details := {"visible":opened,"terminal":false,"id":_grid_inspector.selected_id if opened else ""}
+	if _mvp_inventory_shell is EarthPackShell and _mvp_inventory_shell.board.terminal_mode:
+		var ui = _mvp_inventory_shell.terminal
+		details.merge({"terminal":true,"tab":ui.tab,"id":ui.row.id,"devices":ui.device_count(),
+			"blocks":ui.block_count(),"name":ui.display_name(),"enabled":ui.row.get("enabled",true),"revision":ui.row.revision,
+			"contact":ui.contact,"access":ui.access,"part":ui.selected,"container":ui.wanted},true)
+	if opened:
+		details["part"] = _grid_inspector.selected_part
+		details["slot"] = _grid_inspector.selected_slot
+		details["revision"] = _grid_inspector.selected_revision
+		details["note"] = _grid_inspector._note
+		details["placement"] = _grid_inspector.placement()
+		details["item"] = _grid_inspector.placement_item_id
+		details["container"] = _grid_inspector.selected_container_id
+	return {"success":true,"output":JSON.stringify(details),"details":details}
 
 
 func _kart_status(_args: Array[String]) -> Dictionary:

@@ -116,7 +116,10 @@ func part(row: Dictionary, server: bool, ghost := "") -> Node3D:
 			collider.basis = axes
 			node.add_child(collider)
 		else:
-			mesh(node,box,item[1] if ghost.is_empty() else ghost,kind,axes,item[4] if item.size()>4 else "")
+			var shade: String = item[1] if ghost.is_empty() else ghost
+			if not row.get("grid_enabled",true) and shade in ["lens","charge"]:
+				shade = "rubber"
+			mesh(node,box,shade,kind,axes,item[4] if item.size()>4 else "")
 	if server or not ghost.is_empty() or row.has("damage"):
 		return node
 	match row.k:

@@ -529,6 +529,9 @@ class ProjectControlArchitectureCompatibilityTests(unittest.TestCase):
     INVENTORY_BASE = "999c00c23c0777923f74014b6c6405783465ff8e"
     INVENTORY_M4_TREE = "8d2c9824baa811bb388c0bc1a0418f682bfb667f"
 
+    INVENTORY_MAIN = "2e6a13e536e1c539abe29a566aba728c01d27190"
+    GRID_M4_TREE = "6c291d335213eabfe43e2791c4067df4c8d2d656"
+
     def _reviewed_m4_tail(self, main):
         # Walk first-parent changes, including changes reverted before the tip.
         # The merge SHA of #947 is unknown before integration. Bind that one
@@ -538,12 +541,12 @@ class ProjectControlArchitectureCompatibilityTests(unittest.TestCase):
         changes = git("log", "--first-parent", "--reverse", "--format=%H",
                       self.REGIONAL_MAIN + ".." + main, "--", m4).splitlines()
         self.assertEqual([self.FABRIC_MAIN, self.PLANET_MAIN], changes[:2])
-        self.assertLessEqual(len(changes), 3, changes)
+        self.assertLessEqual(len(changes), 4, changes)
         expected = [
             {"earth_backpack.gd", "earth_regional_graph.gd"},  # #941
             {"canonical_multiplayer_grip.gd"},  # #944
         ]
-        if len(changes) == 3:
+        if len(changes) >= 3:
             self.assertEqual(self.INVENTORY_BASE, git("merge-base", self.INVENTORY_BASE, changes[2]))
             self.assertEqual(self.INVENTORY_M4_TREE, git("rev-parse", changes[2] + ":" + m4))
             expected.append({
@@ -552,6 +555,13 @@ class ProjectControlArchitectureCompatibilityTests(unittest.TestCase):
                 "canonical_multiplayer_item_graph_service_p1.gd",
                 "earth_backpack.gd", "earth_chests.gd",
                 "earth_regional_graph.gd", "earth_regional_items.gd",
+            })
+        if len(changes) == 4:
+            self.assertEqual(self.INVENTORY_MAIN, changes[2])
+            self.assertEqual(self.GRID_M4_TREE, git("rev-parse", changes[3] + ":" + m4))
+            expected.append({
+                "canonical_multiplayer_grip.gd", "earth_chests.gd",
+                "earth_grid_mounts.gd", "earth_regional_graph.gd",
             })
         reviewed = set()
         for commit, names in zip(changes, expected, strict=True):

@@ -68,7 +68,46 @@ func _initialize() -> void:
 	call_deferred("run")
 
 
+func _drive_from_station() -> void:
+	var old = Car.Movement.earth_floor
+	var soil := preload("res://scripts/world/earth/earth_regional_terrain.gd").new()
+	Car.Movement.earth_floor = soil
+	var buggy := Car.new()
+	root.add_child(buggy)
+	buggy.state.merge({"x":-5.0,"z":1.85,"h":0.0},true)
+	# Station shovel dropped by the driver before boarding. Its broad-phase
+	# box overlaps the lower corner of the front left wheel at rest.
+	var pose := Transform3D(Basis(Vector3.UP,-3.091),Vector3(-5.032,.011,1.185))
+	soil.update_item_obstacles({"shovel":{"key":"shovel"}},{"shovel":pose})
+	check(soil.item_obstacles.size()==1 and buggy.blocked(buggy.state),"non-worker static obstacle")
+	soil.rigid_items = true
+	buggy.grid_enabled = false
+	check(buggy.usable(),"unpowered seat remains available")
+	var parked := buggy.state.duplicate()
+	for i in 10:
+		buggy.step(8)
+	check(buggy.state == parked and buggy.model.watts == 0,"power off no drive or drain")
+	buggy.grid_enabled = true
+	for i in 30:
+		buggy.step(5)
+	check(buggy.state.x > -4 and buggy.state.s > 0 and buggy.stops == 0,"drive over loose station shovel")
+	check(soil.item_obstacles.size()==1,"preserve pedestrian item obstacle")
+	buggy.grid_enabled = false
+	var charge: float = buggy.state.q
+	var speed: float = buggy.state.s
+	buggy.step(5)
+	check(buggy.state.s > 0 and buggy.state.s < speed and buggy.state.q == charge and buggy.state.w == 0,"coast without power")
+	for i in 45:
+		buggy.step(Car.STOP)
+	check(buggy.state.s==0 and buggy.state.q==charge,"brake remains mechanical")
+	soil.timber_obstacles = [Car.Movement.walking_box(AABB(Car.pose(buggy.state).origin,Vector3.ONE))]
+	check(buggy.blocked(buggy.state),"regional timber still solid")
+	buggy.free()
+	Car.Movement.earth_floor = old
+
+
 func run() -> void:
+	_drive_from_station()
 	var view := preload("res://scripts/research/vehicles/earth_kart_client.gd").new()
 	var frame := Node3D.new()
 	root.add_child(frame)

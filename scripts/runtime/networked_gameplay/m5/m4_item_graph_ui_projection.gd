@@ -244,6 +244,7 @@ func _build_mount_container(transient_overlay: Dictionary) -> Dictionary:
 	var pending_ids := PackedStringArray(transient_overlay.get("pending_item_ids", []))
 	var cells: Array[Dictionary] = []
 	var mounts: Array = Array(_snapshot.get("mounts", [])).duplicate(true)
+	mounts = mounts.filter(func(row): return not str(row.get("mount_id","")).begins_with("grid/earth/buggy/"))
 	mounts.sort_custom(func(a, b): return String(a.get("mount_id", "")) < String(b.get("mount_id", "")))
 	for slot_index in range(mounts.size()):
 		var mount: Dictionary = mounts[slot_index]

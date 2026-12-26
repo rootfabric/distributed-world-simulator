@@ -171,4 +171,4 @@ func _test_damage(view: Node) -> void:
 	check(m.ray(Vector3(12,.25,6),ray,3.3).id==0,"beyond pickaxe reach")
 	for i in 3:
 		m.impact(m.ray(Vector3(12,.25,3),ray),1200)
-	check(m.rows.is_empty(),"unsupported fragments and dependent cube removed")
+	check(m.rows.size()==1 and m.rows[0].k=="cube" and m.rows[0].parent==0 and m.rows[0].y==0,"dependent cube survives destroyed column and lands")

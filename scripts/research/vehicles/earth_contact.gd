@@ -67,8 +67,8 @@ func solve(a,b, remote = null, deferred := {}) -> bool:
 		if touching and not overlap(sa,sb,.16):
 			touching = false
 		return false
-	var ma: float = a.rig.model.groups[0].kg
-	var mb: float = b.rig.model.groups[0].kg
+	var ma: float = a.rig.driving_mass()
+	var mb: float = b.rig.driving_mass()
 	var ia := 1.0/ma if a.driver!="" or sa.s!=0 or sa.side!=0 else 0.0
 	var ib := 1.0/mb if b.driver!="" or sb.s!=0 or sb.side!=0 else 0.0
 	if ia+ib==0:

@@ -2,11 +2,19 @@ extends "kart.gd"
 ## Tangent-plane drive at 60 Hz. The owner and the M3 validator run identical
 ## steps on the compiled power graph. No client integrates remote chassis forces.
 const Movement = preload("res://scripts/runtime/networked_gameplay/services/player_movement_service.gd")
+const RegionalTerrain = preload("res://scripts/world/earth/earth_regional_terrain.gd")
 const Road = preload("earth_road.gd")
 const DT := 1.0/60
 const START := {"x":Road.SOLO_X,"z":4.0,"h":-PI/2,"s":0.0,"r":0.0,"spin":0.0,"q":1440000.0,"w":0.0,"side":0.0,"lock":0}
 const STOP := 9
 const ID := "earth/buggy/1"
+const Sockets = preload("earth_sockets.gd")
+var mounted_view: Node3D
+var mounts := {}
+var grid_owner := ""
+var grid_name := ""
+var grid_enabled := true
+var grid_revision := 0
 var vehicle := ID
 var state := START.duplicate()
 var impacts := []
@@ -15,6 +23,7 @@ var settled := {}
 var anchors := {}
 var steps := 0
 var stops := 0
+var last_obstacle := {}
 var drawn := {}
 
 
@@ -29,6 +38,19 @@ func _ready() -> void:
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	_pin()
 	show_state(state)
+
+
+func refresh_mounts() -> void:
+	if mounted_view != null:
+		mounted_view.free()
+		mounted_view = null
+	if mounts.is_empty() or not is_inside_tree():
+		return
+	mounted_view = Node3D.new()
+	add_child(mounted_view)
+	mounted_view.transform = pose(drawn if not drawn.is_empty() else state)
+	for part in mounts.values():
+		Sockets.draw(mounted_view,part)
 
 
 func _pin() -> void:
@@ -52,7 +74,17 @@ func usable() -> bool:
 	return model.wheels_live.size()>=3 and not model.pack_failed and model.owner[model.battery]==0
 
 
+func driving_mass() -> float:
+	var kg: float = model.groups[0].kg
+	for mounted in mounts.values():
+		kg += mounted.kg
+	return kg
+
+
 func step(code: int) -> void:
+	# The mechanical brake remains available even when the pack is isolated.
+	if not grid_enabled and code != STOP:
+		code = 4
 	if state.lock>0:
 		state.lock -= 1
 		code = 4
@@ -84,7 +116,7 @@ func step(code: int) -> void:
 	s.w = model.watts*ratio
 	s.q = maxf(0,s.q-s.w*DT)
 	model.stores[model.battery].joules = s.q
-	var mass: float = model.groups[0].kg
+	var mass := driving_mass()
 	var accel := clampf(gas*thrust/mass,-9.81*grip,9.81*grip)
 	s.s = clampf(s.s+accel*DT,-7,14)
 	s.s = move_toward(s.s,0,DT*(9.0*grip if code==STOP else .18+absf(s.s)*rolling/mass))
@@ -96,6 +128,8 @@ func step(code: int) -> void:
 	next.h = heading
 	Road.move(next,velocity(next)*DT)
 	if blocked(next):
+		if stops == 0:
+			print("[kart] contact ",vehicle," ",last_obstacle)
 		s.s = 0.0
 		s.side = 0.0
 		stops += 1
@@ -108,26 +142,77 @@ func step(code: int) -> void:
 
 # Movement boxes are expanded for a walking player's centre. Use the
 # unpadded XZ area against the still attached parts of the compiled chassis.
+# Same local part bounds as _hits. Detached groups keep their original
+# tangent frame. Client rendering has already rebased the visible bodies,
+# so use their received poses rather than the render transforms there.
+func append_walking_boxes(motion: Dictionary, query: AABB, boxes: Array[AABB], replica: bool) -> int:
+	var chassis_end := boxes.size()
+	var groups := bodies.keys()
+	groups.sort()
+	for uid in groups:
+		var at: Transform3D
+		if uid == 0:
+			at = pose(motion)
+		else:
+			if replica and not settled.has(uid):
+				continue
+			var body: Transform3D = settled[uid] if replica else bodies[uid].transform
+			at = body.translated_local(-model.groups[uid].center)
+		# A diagonal build can extend beyond the stock chassis.
+		var radius := 5.0 if uid == 0 and not mounts.is_empty() else 2.5
+		if not query.intersects(AABB(at.origin-Vector3.ONE*radius,Vector3.ONE*radius*2)):
+			continue
+		if uid == 0:
+			for part in mounts.values():
+				var mounted := Movement.walking_box(at * AABB(part.at-part.size*.5,part.size))
+				if mounted.intersects(query):
+					boxes.append(mounted)
+		for id in model.groups[uid].ids:
+			var part: Dictionary = model.parts[id]
+			var box := Movement.walking_box(at * AABB(part.center - part.size*.5, part.size))
+			if box.intersects(query):
+				boxes.append(box)
+		if uid == 0:
+			chassis_end = boxes.size()
+	return chassis_end
+
+
 func blocked(next: Dictionary) -> bool:
 	var at := pose(next)
 	var query := AABB(at.origin-Vector3(2,0,2),Vector3(4,1.65,4))
-	if _hits(at,query,Movement.nearby_solids(query)):
+	for part in mounts.values():
+		query = query.merge(at * AABB(part.at-part.size*.5,part.size))
+	if _hits(at,query,Movement.nearby_solids(query),"wall"):
 		return true
 	var soil = Movement.earth_floor
-	return soil != null and (_hits(at,query,soil.timber_obstacles) or _hits(at,query,soil.item_obstacles))
+	if soil == null:
+		return false
+	if _hits(at,query,soil.timber_obstacles,"timber"):
+		return true
+	# The regional worker already resolves finite-mass vehicle/item contacts.
+	# Treating walking AABBs as walls as well pins a wheel on a dropped tool.
+	if soil is RegionalTerrain and soil.rigid_items:
+		return false
+	return _hits(at,query,soil.item_obstacles,"item")
 
 
-func _hits(at: Transform3D, query: AABB, boxes: Array) -> bool:
+func _hits(at: Transform3D, query: AABB, boxes: Array, kind: String) -> bool:
 	for box: AABB in boxes:
 		if not query.intersects(box):
 			continue
 		var solid := Movement.solid_box(box)
 		var local := at.affine_inverse() * solid
+		for mounted in mounts.values():
+			var shape := AABB(mounted.at-mounted.size*.5,mounted.size)
+			if local.intersects(shape) and solid.intersects(at * shape):
+				last_obstacle = {"kind":kind,"part":mounted.id,"center":pack(solid.get_center()),"size":pack(solid.size)}
+				return true
 		for id in model.groups[0].ids:
 			var part: Dictionary = model.parts[id]
 			var bounds := AABB(part.center - part.size*.5,part.size)
 			# Both sets of axes are required for a rotated box on the tangent plane.
 			if local.intersects(bounds) and solid.intersects(at * bounds):
+				last_obstacle = {"kind":kind,"part":part.key,"center":pack(solid.get_center()),"size":pack(solid.size)}
 				return true
 	return false
 
@@ -141,6 +226,8 @@ func show_state(s: Dictionary) -> void:
 	if drawn==s:
 		return
 	drawn = s.duplicate()
+	if mounted_view != null:
+		mounted_view.transform = pose(s)
 	main.transform = pose(s).translated_local(model.groups[0].center)
 	set_helm(s.r)
 	for id in model.wheels_live:

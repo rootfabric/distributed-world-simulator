@@ -157,7 +157,12 @@ func submit(peer: String,session: String,packet: Dictionary) -> void:
 		_reject(peer,op,"P1A_WAIT_PRIOR_PERIODIC")
 		return
 	var portable := str(payload.get("container_id","")).begins_with("container/cargo/") and kind in ["container.open","inventory.move_slot","item.drop"]
-	if role=="A" and not portable and (str(payload.get("target_container_id","")).begins_with("container/earth/station/") or kind in ["container.open","container.strike","item.mount","item.detach"] or
+	var cid := str(payload.get("container_id",""))
+	var mobile: bool = (kind in ["item.mount","item.detach"] and str(payload.get("mount_id","")).begins_with("grid/earth/buggy/")) or graph._mounted_chest(cid)
+	if role=="A" and world and graph._items[id].definition_id == "item/earth/chest":
+		_reject(peer,op,"REGION_FIXTURE_OUT_OF_RANGE")
+		return
+	if role=="A" and not mobile and not portable and (str(payload.get("target_container_id","")).begins_with("container/earth/station/") or kind in ["container.open","container.strike","item.mount","item.detach"] or
 			payload.get("source")=="external" or str(payload.get("container_id","")).begins_with("container/earth/station/")):
 		_reject(peer,op,"REGION_FIXTURE_OUT_OF_RANGE")
 		return
@@ -461,6 +466,12 @@ func save(force: bool) -> bool:
 		var row: Dictionary = graph._items[id]
 		if row.location.kind=="WORLD" and owns_world(id):
 			items[id] = row
+	for mid in graph._mounts:
+		if mid.begins_with("grid/earth/buggy/"):
+			var entry: Dictionary = graph._mounts[mid]
+			mounts[mid] = entry
+			if not entry.item_id.is_empty():
+				items[entry.item_id] = graph._items[entry.item_id]
 	var previous := -1
 	while previous!=items.size():
 		previous = items.size()

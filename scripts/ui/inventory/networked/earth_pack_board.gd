@@ -41,6 +41,21 @@ const PANEL := Rect2(181,63,1238,776)
 const CLOSE := Rect2(1230,91,145,53)
 
 const ItemPhysics = preload("res://scripts/world/earth/earth_fabric_compiler.gd")
+# The grid terminal owns the backdrop, tabs and keyboard. Only its cargo
+# pane may interact with the confirmed external container.
+const TERMINAL_BOX_PAGE := 12
+const TERMINAL_STORAGE := Rect2(827,184,383,656)
+var terminal_mode := false:
+	set(value):
+		if terminal_mode != value:
+			box_page = 0
+		terminal_mode = value
+var terminal_cargo := false
+var terminal_ready := false:
+	set(value):
+		if terminal_ready and not value:
+			_cancel()
+		terminal_ready = value
 var deposits := {}
 var wood_kg := 0.0
 var wood_litres := 0.0
@@ -139,7 +154,9 @@ func apply_view(player_cells: Array, hotbar_cells: Array, chest: String = "", co
 			elif cell.definition_id == "item/beacon":
 				cell.display_name = "Маяк"
 			elif cell.definition_id == "item/mount-base":
-				cell.display_name = "Основание"
+				cell.display_name = "Монтажный блок"
+			elif cell.definition_id == "item/earth/chest":
+				cell.display_name = "Сундук багги" if cell.item_id.ends_with("/chest") else "Сундук №" + cell.item_id.get_file()
 			elif cell.definition_id == "item/battery":
 				cell.display_name = "Батарея"
 	if not _split.is_empty():
@@ -197,16 +214,29 @@ func _visible_bag() -> Array:
 	return bag.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE)
 
 
+func _box_page_size() -> int:
+	return TERMINAL_BOX_PAGE if terminal_mode else BOX_PAGE
+
+
 func _last_box_page() -> int:
-	return maxi(0, ceili(external.size() / float(BOX_PAGE)) - 1)
+	return maxi(0, ceili(external.size() / float(_box_page_size())) - 1)
 
 
 func _visible_box() -> Array:
-	return external.slice(box_page * BOX_PAGE, (box_page + 1) * BOX_PAGE)
+	var count := _box_page_size()
+	return external.slice(box_page * count, (box_page + 1) * count)
 
 
 func rect_for(cell: Dictionary) -> Rect2:
 	var index: int = cell.source_slot_index
+	if terminal_mode:
+		if cell.area == "external":
+			index %= TERMINAL_BOX_PAGE
+			return Rect2(856 + index % 3 * 111, 256 + floori(index / 3.0) * 111, 103, 103)
+		if cell.area == "hotbar":
+			return Rect2(56 + index * 73, 679, 65, 65)
+		index %= PAGE_SIZE
+		return Rect2(56 + index % 8 * 91, 256 + floori(index / 8.0) * 91, 83, 83)
 	if cell.area == "external":
 		index %= BOX_PAGE
 		return Rect2(845 + index % 8 * 80, 148 + floori(index / 8.0) * 80, 74, 74)
@@ -220,6 +250,8 @@ func rect_for(cell: Dictionary) -> Rect2:
 
 func _at(point: Vector2) -> Dictionary:
 	for cell in _visible_bag() + bar + _visible_box():
+		if terminal_mode and not terminal_ready and cell.area == "external":
+			continue
 		if rect_for(cell).has_point(point):
 			if cursor.is_empty() and previews.get(cell.area, {}).has(cell.source_slot_index):
 				return {}
@@ -236,7 +268,7 @@ func _quick(cell: Dictionary) -> void:
 
 func quick_move(cell: Dictionary) -> void:
 	var targets := bar if cell.area == "player" else bag
-	if not external.is_empty():
+	if not external.is_empty() and cell.definition_id != "item/earth/chest":
 		targets = bag + bar if cell.area == "external" else external
 	if Harvest.stackable(cell.definition_id):
 		for target in targets:
@@ -318,7 +350,7 @@ func _close_rect() -> Rect2:
 
 
 func _release_outside() -> bool:
-	if cursor.is_empty() or _panel().has_point(_pointer):
+	if terminal_mode or cursor.is_empty() or _panel().has_point(_pointer):
 		return false
 	var source := cursor
 	var amount := transfer.remaining_quantity
@@ -353,6 +385,8 @@ func _toolbar() -> bool:
 
 
 func _gui_input(event: InputEvent) -> void:
+	if terminal_mode and (not terminal_cargo or not terminal_ready):
+		return
 	if not _open or not event is InputEventMouse:
 		return
 	_pointer = event.position
@@ -370,12 +404,17 @@ func _gui_input(event: InputEvent) -> void:
 	accept_event()
 	if event.pressed and event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
 		var step := 1 if event.button_index == MOUSE_BUTTON_WHEEL_DOWN else -1
-		if not external.is_empty() and STORAGE.has_point(_pointer):
+		var storage := TERMINAL_STORAGE if terminal_mode else STORAGE
+		if not external.is_empty() and storage.has_point(_pointer):
 			box_page = clampi(box_page + step,0,_last_box_page())
 		else:
 			page = clampi(page + step,0,_last_page())
 		return
 	var cell := _at(_pointer)
+	if terminal_mode and event.button_index == MOUSE_BUTTON_RIGHT:
+		if event.pressed and not cell.get("item_id","").is_empty():
+			_quick(cell)
+		return
 	if event.button_index == MOUSE_BUTTON_RIGHT and not event.pressed and _right_drag:
 		_right_drag = false
 		_pressed = false
@@ -407,15 +446,15 @@ func _gui_input(event: InputEvent) -> void:
 			_place(cell)
 		_pressed = false
 		return
-	if _release_outside() or _toolbar():
+	if not terminal_mode and (_release_outside() or _toolbar()):
 		return
 	if event.shift_pressed and not cell.get("item_id","").is_empty():
 		_quick(cell)
 		return
-	if event.double_click and cell.get("definition_id") == "item/grip/crate" and cell.area != "external":
+	if not terminal_mode and event.double_click and cell.get("definition_id") == "item/grip/crate" and cell.area != "external":
 		_cancel()
 		crate_requested.emit(cell)
-	elif _close_rect().has_point(_pointer):
+	elif not terminal_mode and _close_rect().has_point(_pointer):
 		close_requested.emit()
 	elif not cursor.is_empty():
 		_place(cell)
@@ -425,7 +464,7 @@ func _gui_input(event: InputEvent) -> void:
 		select_requested.emit(cell.source_slot_index)
 
 func _input(event: InputEvent) -> void:
-	if not _open or not event is InputEventKey or not event.pressed or event.echo:
+	if terminal_mode or not _open or not event is InputEventKey or not event.pressed or event.echo:
 		return
 	var key: int = event.physical_keycode if event.physical_keycode else event.keycode
 	if not _split.is_empty():
@@ -575,7 +614,42 @@ func _draw_split() -> void:
 	_button(SPLIT_OK,"Разделить",valid)
 
 
+func _terminal_inventory() -> void:
+	_box(Rect2(32,184,775,656),Color("10202a"),LINE,16)
+	_box(TERMINAL_STORAGE,Color("10202a"),LINE,16)
+	_text("Рюкзак", Vector2(56,230),30)
+	var used := bag.filter(func(c): return not c.item_id.is_empty()).size()
+	_text("%d / %d" % [used,bag.size()],Vector2(620,230),24,MINT,155,HORIZONTAL_ALIGNMENT_RIGHT)
+	_text("Быстрый доступ",Vector2(56,657),24)
+	if _last_page() > 0:
+		_text("Колесо мыши   %d / %d" % [page+1,_last_page()+1],Vector2(395,230),19,SUB)
+	for cell in _visible_bag() + bar:
+		_cell(cell)
+	_text("Контейнер",Vector2(856,230),30)
+	if terminal_ready and not external.is_empty():
+		var stored := external.filter(func(c): return not c.item_id.is_empty()).size()
+		_text("%d / %d" % [stored,external.size()],Vector2(1075,230),24,MINT,106,HORIZONTAL_ALIGNMENT_RIGHT)
+		if _last_box_page() > 0:
+			_text("Колесо мыши   %d / %d" % [box_page+1,_last_box_page()+1],Vector2(847,808),19,SUB,343,HORIZONTAL_ALIGNMENT_CENTER)
+		for cell in _visible_box():
+			_cell(cell)
+		var info := _at(_pointer) if cursor.is_empty() else cursor
+		if not info.get("item_id","").is_empty():
+			_text(info.display_name,Vector2(847,732),23,TEXT,343,HORIZONTAL_ALIGNMENT_CENTER)
+			_text(info.get("storage",_amount(info)),Vector2(847,768),21,SUB,343,HORIZONTAL_ALIGNMENT_CENTER)
+		if not cursor.is_empty():
+			Icons.paint(self,cursor.definition_id,_pointer + Vector2(20,24),0.72)
+	else:
+		_text("Нет доступа к ячейкам",Vector2(847,410),23,SUB,343,HORIZONTAL_ALIGNMENT_CENTER)
+	var hint := "ЛКМ   Перетащить      ·      ПКМ или Shift+ЛКМ   Переложить" if terminal_ready else "Перенос недоступен"
+	_text(hint if _message.is_empty() else _message,Vector2(56,804),22,AMBER if not _message.is_empty() and _error else SUB,727)
+
+
 func _draw() -> void:
+	if terminal_mode:
+		if terminal_cargo and _open:
+			_terminal_inventory()
+		return
 	if bar.is_empty():
 		return
 	if _open:

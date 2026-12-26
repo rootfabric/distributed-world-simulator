@@ -65,6 +65,8 @@ var _hill
 var _hill_revision := -1
 var _hill_in_graph := false
 var dispatch: Callable
+var terminal
+var storage_summary := {}
 var _open := false
 var _pending := ""
 var _timing_start := 0
@@ -202,6 +204,14 @@ func accept_snapshot(snapshot: Dictionary) -> void:
 	var view := projection.build_screen(_actor)
 	if not view.success:
 		return
+	storage_summary.clear()
+	var storage := {}
+	for box in snapshot.get("containers", []):
+		storage_summary[box.container_id] = "%d / %d" % [box.slots.size(),box.capacity]
+		storage[box.get("owner_item_id", "")] = "%d / %d ячеек" % [box.slots.size(), box.capacity]
+	for cell in view.player.cells + view.hotbar.cells:
+		if cell.definition_id == "item/earth/chest" and storage.has(cell.item_id):
+			cell["storage"] = storage[cell.item_id]
 	var owner: Dictionary = projection._snapshot.inventories.get(_actor, {})
 	_hill_in_graph = owner.has("harvest_hill")
 	if _hill_in_graph:
@@ -229,12 +239,23 @@ func accept_snapshot(snapshot: Dictionary) -> void:
 		if board.chest_id != _preview.chest or applied:
 			_preview.clear()
 	_update_preview()
-	if lost_chest and _open:
+	if lost_chest and _open and not board.terminal_mode:
 		set_inventory_visible(false)
+
+func open_terminal(row: Dictionary, page: int, part: String) -> void:
+	if terminal == null:
+		terminal = preload("res://scripts/ui/inventory/networked/earth_grid_terminal.gd").new()
+		terminal.setup(self)
+		terminal.storage = storage_summary
+	terminal.begin(row,page,part)
+
 
 func set_inventory_visible(value: bool) -> void:
 	if value == _open:
 		return
+	if not value and board.terminal_mode:
+		_close_after_move = terminal.opening != ""
+		terminal.finish()
 	_open = value
 	if value:
 		_refresh_materials()
@@ -255,12 +276,20 @@ func is_inventory_visible() -> bool:
 	return _open
 
 func _submit(kind: String, payload: Dictionary) -> Dictionary:
+	# Recheck queued transfers at dispatch, including partial stacks.
+	if board.terminal_mode and kind in ["inventory.move_slot","item.drop"] and payload.has("container_id"):
+		if not board.terminal_cargo or not board.terminal_ready or payload.container_id != board.chest_id:
+			return {"success":false,"error_code":"EXTERNAL_CONTAINER_NOT_OPEN"}
 	if not _pending.is_empty():
 		board.notify_user("Дождитесь подтверждения переноса", true)
 		return {"success": false, "error_code": "INVENTORY_PENDING"}
 	_timing_start = Time.get_ticks_usec()
 	var prior := projection._last_revision
-	var result: Dictionary = dispatch.call(kind, payload)
+	var result: Dictionary
+	if kind in ["container.open","item.mount"] and board.terminal_mode:
+		result = get_parent()._submit_live2_item_action_async(kind,payload,{"kind":"grid_storage","pending_text":"Запрос к гриду…","success_text":"Грид обновлён","error_prefix":"Грид"})
+	else:
+		result = dispatch.call(kind, payload)
 	if result.get("pending", false):
 		_pending = result.operation_id
 		_sent_revision = prior if kind in ["inventory.move_slot","item.stack"] else -1
@@ -270,6 +299,8 @@ func _submit(kind: String, payload: Dictionary) -> Dictionary:
 	return result
 
 func completed(result: Dictionary) -> void:
+	if terminal != null:
+		terminal.completed(result)
 	if _pending.is_empty() or _pending != result.get("operation_id"):
 		return
 	if OS.get_environment("DWS_INV_TIMING") == "1":
@@ -364,6 +395,11 @@ func move_item(source: Dictionary, target: Dictionary) -> Dictionary:
 		"source": source.area, "from_index": source.source_slot_index,
 		"target": target.area, "to_index": target.source_slot_index}
 	if "external" in [source.area, target.area]:
+		if board.terminal_mode and not (board.terminal_cargo and board.terminal_ready):
+			return {"success":false,"error_code":"EXTERNAL_CONTAINER_NOT_OPEN"}
+		if source.get("definition_id") == "item/earth/chest":
+			board.notify_user("Нельзя вложить сундук в другой сундук", true)
+			return {"success": false, "error_code": "CHEST_NESTING_FORBIDDEN"}
 		if not target.item_id.is_empty() and not (Harvest.stackable(source.definition_id) and source.definition_id == target.definition_id):
 			board.notify_user("Выберите свободную ячейку", true)
 			return {"success": false, "error_code": "TARGET_SLOT_OCCUPIED"}
@@ -371,12 +407,17 @@ func move_item(source: Dictionary, target: Dictionary) -> Dictionary:
 	return _send_transfer("inventory.move_slot", payload, source, target, source.quantity)
 
 func drop_item(source: Dictionary, quantity := -1) -> Dictionary:
+	if source.get("definition_id") == "item/earth/chest":
+		board.notify_user("Выберите сундук в быстром слоте и нажмите Alt+B у багги", true)
+		return {"success": false, "error_code": "STATION_SLOT_REQUIRED"}
 	if quantity != -1 and (quantity < 1 or quantity > source.quantity or not Harvest.stackable(source.definition_id)):
 		board.notify_user("Проверьте количество материала в рюкзаке", true)
 		return {"success":false,"error_code":"INVALID_SPLIT_QUANTITY"}
 	var payload := {"item_id": source.item_id, "quantity": quantity,
 		"source": source.area, "from_index": source.source_slot_index}
 	if source.area == "external":
+		if board.terminal_mode and not (board.terminal_cargo and board.terminal_ready):
+			return {"success":false,"error_code":"EXTERNAL_CONTAINER_NOT_OPEN"}
 		payload["container_id"] = board.chest_id
 	return _submit("item.drop", payload)
 
