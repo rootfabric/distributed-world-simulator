@@ -27,6 +27,7 @@ var previous_us := 0
 var frames := []
 var publish_us := 0
 var count := 0
+var reduced := false
 
 
 func _ready() -> void:
@@ -156,6 +157,17 @@ func update_view(app) -> void:
 				for mesh in replica.active[key].get_children():
 					count += mesh.multimesh.instance_count
 		print("PLANET_VIEW ", report())
+	# Withdraw batches progressively as the distant canopy fills the centre.
+	var fraction := 1.0 - smoothstep(350.0,550.0,float(camera.clearance_m)) if flying else 1.0
+	if fraction < 1.0 or reduced:
+		for key in replica.active:
+			if key.w == Worker.GROVE:
+				for child in replica.active[key].get_children():
+					var batch: MultiMesh = child.multimesh
+					var limit := roundi(batch.instance_count * fraction) if fraction < 1.0 else -1
+					if batch.visible_instance_count != limit:
+						batch.visible_instance_count = limit
+		reduced = fraction < 1.0
 	replica.visible = active and region.w > 0
 	if is_instance_valid(surface.cover):
 		surface.cover.planet_active = active

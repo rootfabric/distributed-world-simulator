@@ -39,8 +39,9 @@ void vertex() {
 	if (kind==2) fade *= smoothstep(.15,1.2,h);
 	// Keep the graded test range and its excavations clear of scatter.
 	if (pad_radii.y > 0.) fade *= smoothstep(pad_radii.y,pad_radii.y+40.,length(pad_delta+offset));
-	vec3 v = (MODEL_MATRIX*vec4(VERTEX,0.)).xyz;
-	if (kind==3) v.xz *= 1.+broadleaf*.7;
+	vec3 shape = VERTEX;
+	if (kind==3) shape.xz *= 1.+broadleaf*.7;
+	vec3 v = (MODEL_MATRIX*vec4(shape,0.)).xyz;
 	if (kind==0) v.x += .12*max(0.,v.y)*sin(TIME*1.7+p.x*.8+p.y*.34);
 	if (kind==2) v *= .8+.4*fract(sin(dot(VERTEX,vec3(41.,32.,13.)))*77.);
 	local = VERTEX;
