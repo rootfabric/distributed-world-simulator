@@ -21,9 +21,13 @@ static func create(profile: Dictionary) -> Generator:
 	var coverage := preload("land_cover.gd").new()
 	if not fields.setup(profile) or not coverage.setup(profile):
 		return null
+	generator.terrain = preload("terrain.gd").new()
+	if not generator.terrain.setup(profile, source, fields, coverage):
+		return null
+	generator.add_layer("terrain", ["geography"], generator.terrain.sample)
 	generator.add_layer("geography", [], source.geography)
 	generator.add_layer("climate", ["geography"], fields.sample)
-	generator.add_layer("site", ["geography", "climate", "land_cover"], source.site)
+	generator.add_layer("site", ["geography", "climate", "land_cover", "terrain"], source.site)
 	generator.add_layer("land_cover", ["geography", "climate"], coverage.sample)
 	generator.add_layer("cover", ["site", "land_cover", "climate"], source.cover)
 	generator.add_layer("caves", ["site"], preload("cave_layer.gd").plan)
@@ -78,16 +82,37 @@ static func _number(value) -> bool:
 	return typeof(value) in [TYPE_FLOAT, TYPE_INT] and is_finite(value)
 
 
-func _height(up: Vector3, p: Dictionary) -> float:
+func rock_at(up: Vector3, p: Dictionary) -> String:
+	if _earth != null:
+		return _planner.lithology_at(up)
+	return "regolith" if _moon != null else p.rock
+
+
+func detail_mask(up: Vector3, p: Dictionary) -> float:
+	if _earth != null:
+		var r: float = _planner.protect_pad_radius_m
+		return smoothstep(r, r + 350.0, up.distance_to(_earth._dem.pad_center) * p.radius_m)
+	if _moon != null:
+		return smoothstep(300.0, 650.0, up.distance_to(Chart.SITE.y) * p.radius_m)
+	return 1.0
+
+
+func sea_level(p: Dictionary) -> float:
+	return p.climate.sea_level_m if p.climate.source == "procedural" else 0.0
+
+
+func base_height(up: Vector3, p: Dictionary) -> float:
+	if _earth != null:
+		return _earth._dem.get_surface_height(up)
 	if _moon != null:
 		return _moon.get_surface_height(up)
 	return p.relief_m * _noise.get_noise_3dv(up * p.radius_m)
 
 
 func geography(p: Dictionary, up: Vector3, _inputs: Dictionary, _cell: Dictionary) -> Dictionary:
-	var h: float = _earth._dem.get_surface_height(up) if _earth != null else _height(up, p)
+	var h: float = base_height(up, p)
 	var airless: bool = p.climate.source == "airless"
-	var sea: float = p.climate.sea_level_m if p.climate.source == "procedural" else 0.0
+	var sea := sea_level(p)
 	var geo := {"elevation_m": h, "sea_level_m": sea, "land": airless or h > sea,
 		"latitude_deg": rad_to_deg(asin(clampf(up.y, -1, 1))), "longitude_deg": rad_to_deg(atan2(-up.z, up.x))}
 	if airless:
@@ -99,7 +124,7 @@ func site(p: Dictionary, up: Vector3, inputs: Dictionary, _cell: Dictionary) -> 
 	var climate: Dictionary = inputs.climate
 	if _earth != null:
 		climate["tree_fraction"] = inputs.land_cover.trees
-		var info := _planner.inspect_direction(up, _earth, climate)
+		var info := _planner.inspect_direction(up, _earth, climate, inputs.terrain)
 		var protected: bool = up.distance_to(_earth._dem.pad_center) * p.radius_m < _planner.protect_pad_radius_m
 		if protected:
 			info.p_cave = 0.0
@@ -108,15 +133,9 @@ func site(p: Dictionary, up: Vector3, inputs: Dictionary, _cell: Dictionary) -> 
 			info.erase(field)
 		info.protected = protected
 		return info
-	var h: float = inputs.geography.elevation_m
-	var east := up.cross(Vector3.UP if absf(up.y) < 0.95 else Vector3.RIGHT).normalized()
-	var step := minf(30.0, p.radius_m * 0.001)
-	var gradient := Vector2.ZERO
-	for i in 2:
-		var tangent := east if i == 0 else up.cross(east)
-		gradient[i] = (_height((up + tangent * step / p.radius_m).normalized(), p) - h) / step
-	var slope := rad_to_deg(atan(gradient.length()))
-	var rock: String = "regolith" if _moon != null else p.rock
+	var h: float = inputs.terrain.elevation_m
+	var slope: float = inputs.terrain.slope_deg
+	var rock := rock_at(up, p)
 	var biome := "barren"
 	if _moon != null:
 		biome = "regolith"

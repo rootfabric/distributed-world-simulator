@@ -1,7 +1,9 @@
 extends RefCounted
 ## One generator per worker. Layers read declared inputs and own one result each.
 ## Keys use the body frame, never the render origin, visitor or server process.
+const Terrain = preload("terrain.gd")
 var _profile := {}
+var terrain: Terrain
 var _layers := {}
 var _order := []
 
