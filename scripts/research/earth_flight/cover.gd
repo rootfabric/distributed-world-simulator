@@ -3,6 +3,9 @@ extends Node3D
 const SHADER := preload("res://scripts/research/earth_flight/cover.gdshader")
 var layers: Array[MultiMeshInstance3D] = []
 var rng := RandomNumberGenerator.new()
+var projections: Array[Transform2D] = [Transform2D.IDENTITY, Transform2D.IDENTITY, Transform2D.IDENTITY]
+var centers := [Vector2.ZERO, Vector2.ZERO, Vector2.ZERO]
+var weights := Vector3.UP
 const TREE_SPAN := 465.
 var trees := PackedVector4Array()
 var tree_factor := 0.
@@ -96,29 +99,72 @@ func setup(materials: Array[ShaderMaterial]) -> void:
 	_layer(materials,0,108,32.)
 	_layer(materials,1,34,TREE_SPAN)
 	_layer(materials,2,24,76.)
+	# Share geometry across the three body-fixed projections. Only draw
+	# additional layers near a change of dominant axis.
+	for i in 6:
+		var source := layers[i % 3]
+		var layer := MultiMeshInstance3D.new()
+		layer.multimesh = source.multimesh
+		layer.custom_aabb = source.custom_aabb
+		var mat := source.material_override.duplicate() as ShaderMaterial
+		layer.material_override = mat
+		materials.append(mat)
+		layers.append(layer)
+		add_child(layer)
+
+
+func project(frame: Basis, root: Basis, radius: float) -> int:
+	var q := root.transposed() * frame.y
+	for axis in 3:
+		weights[axis] = smoothstep(.45,.57,absf(q[axis]))
+		if weights[axis] == 0.:
+			continue
+		var e := root[2 if axis == 0 else 0]
+		var z := e.cross(root[axis])
+		centers[axis] = Vector2(frame.y.dot(e),frame.y.dot(z))*radius
+		var m := Transform2D(Vector2(frame.x.dot(e),frame.x.dot(z)),
+			Vector2(frame.z.dot(e),frame.z.dot(z)),Vector2.ZERO)
+		projections[axis] = m.affine_inverse()
+	weights /= weights.x + weights.y + weights.z
+	return q.abs().max_axis_index()
+
 
 # Foot capsule sliding along the trunks in the local tangent plane.
-func slide(at: Vector2, movement: Vector2, height: float) -> Vector2:
+func slide(movement: Vector2, height: float) -> Vector2:
 	if tree_factor<.03 or height<3. or height>2180. or movement.is_zero_approx():
 		return movement
-	var center := at.posmod(TREE_SPAN)
+	for axis in 3:
+		if weights[axis] > 0.:
+			movement = _slide_plane(axis, movement, height)
+	return movement
+
+
+func _slide_plane(axis: int, movement: Vector2, height: float) -> Vector2:
+	var center: Vector2 = centers[axis].posmod(TREE_SPAN)
 	var half := Vector2.ONE*TREE_SPAN*.5
 	for tree in trees:
 		var delta := (center-Vector2(tree.x,tree.y)+half).posmod(TREE_SPAN)-half
+		delta = projections[axis] * delta
 		if delta.length_squared()>1.:
 			continue
-		var size := tree.z*tree_factor*(1.-smoothstep(1730.,2180.,height+tree.w*195.))
+		var size := sqrt(weights[axis])*tree.z*tree_factor*(1.-smoothstep(1730.,2180.,height+tree.w*195.))
 		var radius := .26+.16*size
 		var end := delta+movement
 		if size>.22 and end.length_squared()<radius*radius and delta.dot(movement)<0.:
 			return end.normalized()*minf(radius,delta.length())-delta
 	return movement
 
-func update_ranges(eye: float, travel: Vector2, plants: float, latitude: float, tree_density := -1.0) -> void:
+func update_ranges(eye: float, plants: float, latitude: float, tree_density := -1.0) -> void:
 	tree_factor = tree_density if tree_density >= 0.0 else plants*smoothstep(.23,.46,latitude)
-	for layer in layers:
+	for i in layers.size():
+		var layer := layers[i]
+		var axis := (i / 3 + 1) % 3
+		var to_local_plane := projections[axis]
+		var travel: Vector2 = centers[axis]
 		var mat: ShaderMaterial = layer.material_override
 		var span: float = mat.get_shader_parameter("span")
-		layer.visible = eye < span*.5
+		layer.visible = eye < span*.5 and weights[axis] > 0.
+		mat.set_shader_parameter("plane_scale",sqrt(weights[axis]))
 		mat.set_shader_parameter("travel",travel.posmod(span))
+		mat.set_shader_parameter("chart_to_local", Vector4(to_local_plane.x.x, to_local_plane.x.y, to_local_plane.y.x, to_local_plane.y.y))
 		mat.set_shader_parameter("growth",tree_factor if span == TREE_SPAN else plants)

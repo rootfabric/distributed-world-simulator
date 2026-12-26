@@ -58,18 +58,26 @@ def exercise(game, command, capture, walk, look, pos, trace, act, grip, shovel):
     act("a", "pickup shovel", "a")
     transfer("a", "moon", "C")
     check_items("b")
-    for action in ("drop", "throw"):
+    look("a", 0, -.45)
+    for action in ("drop", "pickup " + shovel):
         sent = command("a", "character.grip " + action)
-        def blocked():
+        assert sent["success"], sent
+        def resolved():
             status = grip("a")
             last = status["last"]
             if last.get("operation_id") != sent["operation_id"] or last["status"] == "PENDING":
                 return False
-            assert last["error_code"] == "MOON_WORLD_ITEM_UNAVAILABLE", last
-            assert status["items"][shovel]["owner"] == "a"
-            trace.append(dict(blocked=action, result=last))
+            assert last["status"] == "SUCCEEDED", last
+            row = status["items"][shovel]
+            if action == "drop":
+                if not row["world"] or not row.get("rest") or row["owner"]:
+                    return False
+                assert not grip("b")["items"][shovel]["world"]
+            elif row["owner"] != "a" or row["world"]:
+                return False
+            trace.append(dict(lunar_action=action, result=last, pose=row))
             return True
-        game.wait(blocked, "protected shovel " + action, 8)
+        game.wait(resolved, "lunar shovel " + action, 12)
     command("a", "spec moon .000155 -.00053 4")
     time.sleep(.6)
     capture("a", "rim")

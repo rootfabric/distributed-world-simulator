@@ -11,6 +11,9 @@ var _outer := {}
 var _centers := {}
 var _patches := {}
 var _profile := ""
+var _center := Field.CENTER
+var _radius := Field.SEA
+var _step := 4.0 / Field.SEA
 var _dirty := false
 const SurfaceNet = preload("res://scripts/research/surface_cave/adaptive_mesh.gd")
 
@@ -142,14 +145,13 @@ func _build(block: Vector2i, edits: Array) -> void:
 # function on equiangular cube faces without evaluating empty 3D cells.
 # Keys include the face. Local origins keep sub-metre accuracy at antipodes.
 const PATCH_CELLS := 8
-const PATCH_STEP := 4.0 / Field.SEA
 
 
 func _patch_key(up: Vector3) -> Vector3i:
 	var i := up.abs().max_axis_index()
 	return Vector3i(i if up[i] > 0 else i+3,
-		floori(atan(up[(i+1)%3] / absf(up[i])) / PATCH_STEP),
-		floori(atan(up[(i+2)%3] / absf(up[i])) / PATCH_STEP))
+		floori(atan(up[(i+1)%3] / absf(up[i])) / _step),
+		floori(atan(up[(i+2)%3] / absf(up[i])) / _step))
 
 
 func _patch(key: Vector3i, map) -> CollisionShape3D:
@@ -160,11 +162,11 @@ func _patch(key: Vector3i, map) -> CollisionShape3D:
 	var vertices := PackedVector3Array()
 	var faces := PackedVector3Array()
 	for y in PATCH_CELLS+1:
-		d[(i+2)%3] = tan((key.z + float(y)/PATCH_CELLS) * PATCH_STEP)
+		d[(i+2)%3] = tan((key.z + float(y)/PATCH_CELLS) * _step)
 		for x in PATCH_CELLS+1:
-			d[(i+1)%3] = tan((key.y + float(x)/PATCH_CELLS) * PATCH_STEP)
+			d[(i+1)%3] = tan((key.y + float(x)/PATCH_CELLS) * _step)
 			var up := d.normalized()
-			var p: Vector3 = Field.CENTER + up * (Field.SEA + map.surface(up))
+			var p: Vector3 = _center + up * (map.level(up) if _profile == "moon" else Field.SEA + map.surface(up))
 			if x == 0 and y == 0:
 				origin = p
 			var b := vertices.size()
@@ -192,10 +194,10 @@ func _clean(p: Vector3, soil) -> bool:
 		return false
 	# Use the full dual grid near edits, including the halo of adjacent
 	# shapes. Compare directions so falling bodies above a shaft never cap it.
-	var up := (p - Field.CENTER).normalized()
+	var up := (p - _center).normalized()
 	for tile: Vector3i in soil.field.cuts:
-		var delta := (Vector3(tile)*Field.TILE - Field.CENTER).normalized() - up
-		if delta.length_squared() * Field.SEA * Field.SEA < 24.*24.:
+		var delta := (Vector3(tile)*Field.TILE - _center).normalized() - up
+		if delta.length_squared() * _radius * _radius < 24.*24.:
 			return false
 	return true
 
@@ -206,8 +208,13 @@ func focus_bodies(points: Array, soil) -> void:
 	for point: Vector3 in points:
 		if absf(point.x)>60 or absf(point.z)>60 or point.y < -128.0:
 			centers[Field.tile_of(point)] = true
-	if _profile != soil.map.relief.key:
-		_profile = soil.map.relief.key
+	var lunar: bool = soil.field.lunar_chart != null
+	var profile: String = "moon" if lunar else soil.map.relief.key
+	if _profile != profile:
+		_profile = profile
+		_center = soil.map.center if lunar else Field.CENTER
+		_radius = soil.map.datum if lunar else Field.SEA
+		_step = 4.0 / _radius
 		for shape in _patches.values():
 			shape.free()
 		_patches.clear()
@@ -221,7 +228,7 @@ func focus_bodies(points: Array, soil) -> void:
 	for c: Vector3i in centers:
 		var p := (Vector3(c)+Vector3.ONE*.5)*Field.TILE
 		if _clean(p,soil):
-			var at := _patch_key((p - Field.CENTER).normalized())
+			var at := _patch_key((p - _center).normalized())
 			for x in range(-1,2):
 				for y in range(-1,2):
 					radial[at+Vector3i(0,x,y)] = true
@@ -231,7 +238,7 @@ func focus_bodies(points: Array, soil) -> void:
 				for z in range(-1,2):
 					var key := c+Vector3i(x,y,z)
 					var block := Vector2i(floori(float(key.x)/SIDE),floori(float(key.z)/SIDE))
-					if not _shapes.has(block):
+					if not _shapes.has(block) or absf(p.y) > 160.:
 						needed[key] = true
 	for key in _patches.keys():
 		if not radial.has(key):

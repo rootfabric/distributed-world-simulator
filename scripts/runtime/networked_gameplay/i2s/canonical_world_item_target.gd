@@ -126,6 +126,13 @@ func _apply_carry_item(key: String, record: Dictionary) -> void:
 # Reproject the Area3D itself (including the pickup shape) when the
 # floating origin moves. The release transform remains an immutable M4 DTO.
 func supported_transform(pose: Transform3D) -> Transform3D:
+	if Support.Moon.contains(pose.origin.x) and Support.Movement.moon_floor != null:
+		_soil = Support.Movement.moon_floor
+		if _carry_visual != null:
+			_carry_visual.transform = Transform3D.IDENTITY
+		_flight_time = 1.0
+		set_process(false)
+		return _soil.item_poses.get(canonical_item_id,pose)
 	if _profile.is_empty() and Support.Movement.earth_floor != null and Materials.SIMPLE.has(canonical_definition_id):
 		return Support.Movement.earth_floor.item_poses.get(canonical_item_id,pose)
 	if _profile.is_empty() or Support.Movement.earth_floor == null:

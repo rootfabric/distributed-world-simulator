@@ -10,21 +10,13 @@ uniform vec3 origin1;
 uniform vec3 origin2;
 uniform vec3 origin3;
 uniform vec2 travel;
-uniform vec2 bed_phase;
+uniform vec3 bed_phase;
 uniform sampler2D bed : repeat_enable, filter_linear_mipmap_anisotropic;
 
 // Keep the same relief filter throughout the walking area. In particular,
 // do not subtract the grain under the viewer from all the surrounding land.
 float terrain_spacing(float dist) {
-	return max(.15,max(eye*.002,dist*.020));
-}
-
-float local_bed(vec2 pos) {
-	float range_m = length(vec3(pos,eye));
-	if (range_m >= 145.) { return 0.; }
-	float lod = log2(max(8.,range_m*.78));
-	float h = textureLod(bed, (bed_phase+pos)/16.,lod).b;
-	return (h-.5)*.39*smoothstep(12.,40.,range_m)*(1.-smoothstep(48.,145.,range_m));
+	return max(.15,dist*.020);
 }
 
 // A texel of the broadest band spans 402 m. Fixed-point texture filtering

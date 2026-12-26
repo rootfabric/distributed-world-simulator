@@ -322,7 +322,7 @@ func _resolve_i2s_focus_target():
 	var best_score := -INF
 	for item_id in _i2s_world_runtime.get_presentation_item_ids():
 		var target = _i2s_world_runtime.get_presentation(item_id)
-		if target == null or not is_instance_valid(target):
+		if target == null or not is_instance_valid(target) or not target.is_visible_in_tree():
 			continue
 		var offset: Vector3 = target.global_position - origin
 		var distance := offset.length()
