@@ -52,7 +52,7 @@ static func preview(generator: Generator, cell: Vector3i, level: int) -> Diction
 		var key := Vector2(x, z)
 		if not heights.has(key):
 			var ray := (origin + frame * Vector3(x, 0, z)).normalized()
-			var height: float = generator.sample(ray).layers.site.elevation_m
+			var height: float = generator.terrain.height(ray)
 			heights[key] = (radius + height) * ray.dot(up) - origin.length()
 		return heights[key]
 	var geometry := Planner.CaveGen.new().generate(params)

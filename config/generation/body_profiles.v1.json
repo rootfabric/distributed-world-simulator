@@ -5,14 +5,21 @@
     "radius_m": 6371000,
     "gravity_m_s2": 9.80665,
     "seed": 20260726,
-    "version": 2,
+    "version": 3,
     "relief_mode": "drain",
     "vegetation_catalog": "earth_manual_v1",
     "cave_level": 15,
     "climate": {
       "source": "power_2001_2020"
     },
-    "land_cover": "worldcover_2020"
+    "land_cover": "worldcover_2020",
+    "terrain": {
+      "intensity": 1,
+      "scale_m": 450,
+      "wind_deg": 28,
+      "impacts": 0,
+      "hardness": 0.55
+    }
   },
   "moon": {
     "body_id": "moon",
@@ -20,12 +27,19 @@
     "radius_m": 1737400,
     "gravity_m_s2": 1.62,
     "seed": 392,
-    "version": 1,
+    "version": 2,
     "cave_level": 13,
     "climate": {
       "source": "airless"
     },
-    "land_cover": "procedural"
+    "land_cover": "procedural",
+    "terrain": {
+      "intensity": 1,
+      "scale_m": 650,
+      "wind_deg": 0,
+      "impacts": 0.86,
+      "hardness": 0.55
+    }
   },
   "test_satellite": {
     "body_id": "test_satellite",
@@ -33,7 +47,7 @@
     "radius_m": 420000,
     "gravity_m_s2": 0.48,
     "seed": 782,
-    "version": 1,
+    "version": 2,
     "cave_level": 11,
     "relief_m": 2800,
     "wavelength_m": 75000,
@@ -44,11 +58,18 @@
     "climate": {
       "source": "airless"
     },
-    "land_cover": "procedural"
+    "land_cover": "procedural",
+    "terrain": {
+      "intensity": 1,
+      "scale_m": 490,
+      "wind_deg": 0,
+      "impacts": 1,
+      "hardness": 0.55
+    }
   },
   "test_planet": {
     "body_id": "test_planet",
-    "version": 1,
+    "version": 2,
     "source": "procedural",
     "radius_m": 4200000,
     "gravity_m_s2": 7.1,
@@ -70,6 +91,13 @@
       "seasonality_c": 12,
       "sea_level_m": -200
     },
-    "land_cover": "procedural"
+    "land_cover": "procedural",
+    "terrain": {
+      "intensity": 1,
+      "scale_m": 550,
+      "wind_deg": 115,
+      "impacts": 0.02,
+      "hardness": 0.55
+    }
   }
 }

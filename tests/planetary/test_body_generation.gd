@@ -81,7 +81,7 @@ func run_tests() -> void:
 	var chart := Layers.Chart.new()
 	for up in [Vector3.UP, Vector3.RIGHT, Vector3.FORWARD]:
 		var r := moon.sample(up)
-		check(r.layers.site.elevation_m == chart.get_surface_height(up), "lunar height")
+		check(r.layers.terrain.base_m == chart.get_surface_height(up), "lunar height")
 		check(not r.layers.cover.eligible and r.layers.caves.probability == 0, "lunar isolation")
 	var earth := Layers.create(profiles.earth)
 	var pad := earth.sample(Layers.EarthMap.direction(0, 0))

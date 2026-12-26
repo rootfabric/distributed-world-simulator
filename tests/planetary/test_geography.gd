@@ -17,7 +17,7 @@ func _initialize() -> void:
 func at(body: Layers.Generator, lat: float, lon: float) -> Dictionary:
 	var r: Dictionary = body.sample(Layers.Generator.direction(lat, lon)).layers
 	check(r.site.temp_c == r.climate.temp_c and r.site.moisture == r.climate.moisture, "site climate")
-	check(is_equal_approx(r.geography.elevation_m, r.site.elevation_m), "site height")
+	check(r.geography.elevation_m == r.terrain.base_m and r.terrain.elevation_m == r.site.elevation_m, "site height")
 	return r
 
 

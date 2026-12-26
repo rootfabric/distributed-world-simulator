@@ -177,22 +177,26 @@ func inspect_point(x: float, z: float, map) -> Dictionary:
 	return evaluate_site(u, h_msl, local_y, slope_deg, near_sea, x, z, map == null)
 
 
-func inspect_direction(u_body: Vector3, map, climate := {}) -> Dictionary:
+func inspect_direction(u_body: Vector3, map, climate := {}, terrain := {}) -> Dictionary:
 	# Exact global planet direction path (no tangent-plane distortion on world maps).
 	var u := u_body.normalized()
 	var dem = map._dem
-	var h_msl: float = float(dem.get_surface_height(u))
-	# Approximate slope along body tangent basis for global regime map.
+	var h_msl: float
+	var slope_deg: float
 	var east := Vector3.UP.cross(u)
 	if east.length_squared() < 1e-6:
 		east = Vector3.RIGHT
 	east = east.normalized()
 	var north := u.cross(east).normalized()
-	var d_m := 300.0
-	var da := h_msl - float(dem.get_surface_height((u * 6371000.0 - east * d_m).normalized()))
-	var db := h_msl - float(dem.get_surface_height((u * 6371000.0 - north * d_m).normalized()))
-	var grad := Vector2(da / d_m, db / d_m).length()
-	var slope_deg := rad_to_deg(atan(grad))
+	if terrain.is_empty():
+		h_msl = dem.get_surface_height(u)
+		var d_m := 300.0
+		var da := h_msl - float(dem.get_surface_height((u * 6371000.0 - east * d_m).normalized()))
+		var db := h_msl - float(dem.get_surface_height((u * 6371000.0 - north * d_m).normalized()))
+		slope_deg = rad_to_deg(atan(Vector2(da / d_m, db / d_m).length()))
+	else:
+		h_msl = terrain.elevation_m
+		slope_deg = terrain.slope_deg
 	var near_sea := false
 	if h_msl > 0.0 and h_msl < 450.0:
 		for dir_v: Vector3 in [east, -east, north, -north]:
