@@ -13,6 +13,8 @@ const AUTOMATION_KEYS := {
 	"ESC": KEY_ESCAPE,
 	"ESCAPE": KEY_ESCAPE,
 	"G": KEY_G,
+	"LEFT": KEY_LEFT,
+	"RIGHT": KEY_RIGHT,
 	"B": KEY_B,
 	"N": KEY_N,
 	"H": KEY_H,

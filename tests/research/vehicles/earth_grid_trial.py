@@ -63,6 +63,41 @@ def run(game):
             row = fleet["ab".index(role)]
             assert row["grid_owner"] == role and "chest" in row["sockets"] and len(row["sockets"]) == 2, row
         call(role, "screenshot.capture", filename="grid.png")
+        if role == "a":
+            def tap(key):
+                for pressed in (True, False):
+                    call(role, "input.key", key=key, pressed=pressed, alt=True)
+                time.sleep(.35)
+
+            def pack():
+                return call(role, "command.execute", line="inventory.pack")["result"]["details"]
+
+            def move(src, dst):
+                result = call(role, "command.execute", line=f"inventory.pack move {src} 1 {dst} 1")["result"]
+                assert result["success"], result
+
+            if selected()["slot"] == "left":
+                tap("LEFT")
+            print("cargo selection", selected(), flush=True)
+            assert selected()["slot"] == "chest"
+            call(role, "screenshot.capture", filename="chest.png")
+            tap("E")
+            game.wait(lambda: pack()["visible"] and pack()["chest"] == "container/earth/buggy/1", "open cargo")
+            shovel = pack()["hotbar"][0]
+            before = car(role)["mass_kg"]
+            move("hotbar", "external")
+            game.wait(lambda: pack()["external"][0] == shovel and car(role)["mass_kg"] > before, "cargo mass")
+            call(role, "screenshot.capture", filename="cargo.png")
+            move("external", "hotbar")
+            game.wait(lambda: pack()["hotbar"][0] == shovel and car(role)["mass_kg"] == before, "unload")
+            call(role, "command.execute", line="inventory.toggle")
+            game.wait(lambda: not pack()["chest"] and not pack()["visible"], "closed")
+            tap("G")
+            if selected()["slot"] == "left":
+                tap("LEFT")
+            assert selected()["slot"] == "chest", selected()
+            tap("3")
+            game.wait(lambda: car(role)["sockets"] == ["left"], "remove empty chest")
         call(role, "movement.set", move_z=-1, look_yaw=0, look_pitch=-.15, ttl_ms=1500)
         time.sleep(2)
         final = player(role)["position"]

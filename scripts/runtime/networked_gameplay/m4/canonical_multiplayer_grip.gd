@@ -418,6 +418,8 @@ func validate_durable_state(value: Dictionary) -> Dictionary:
 		return result
 	var pack: bool = value.snapshot.get("playable_sandbox", false) and OS.get_environment("DWS_EARTH_MVP") == "1"
 	if pack:
+		if not _valid_vehicle_mounts(value.snapshot):
+			return _failure("INVALID_VEHICLE_MOUNT")
 		if not _valid_chests(value.snapshot):
 			return _failure("INVALID_EARTH_CHEST")
 		var valid := _validate_pack_slots(value.snapshot)

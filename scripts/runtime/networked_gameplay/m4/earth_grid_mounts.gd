@@ -129,8 +129,70 @@ func _vehicle_storage(actor: String, command: String, payload: Dictionary, ctx: 
 	if command == "container.open":
 		_open_containers[actor] = cid
 		return _success({"container_id":cid,"spatially_validated":true})
-	if command != "inventory.move_slot" or _open_containers.get(actor) != cid:
+	if command not in ["inventory.move_slot","item.drop"] or _open_containers.get(actor) != cid:
 		return _failure("EXTERNAL_CONTAINER_NOT_OPEN")
 	if (payload.get("source")=="external") == (payload.get("target")=="external"):
 		return _failure("INVALID_SLOT")
-	return _move_chest_slot(actor,cid,payload)
+	if command == "item.drop" and payload.get("source") != "external":
+		return _failure("INVALID_SLOT")
+	var result := _chest_transfer(actor,command,cid,payload,ctx)
+	if result.success:
+		var kg := 0.0
+		for id in _containers[cid].slots:
+			kg += Sockets.cargo_kg(_items[id])
+		var root := Sockets.PREFIX+cid.get_file()
+		_mounts[root+"/chest"]["cargo_kg"] = kg
+		_mounts[root].revision += 1
+	return result
+
+
+func _valid_vehicle_mounts(snapshot: Dictionary) -> bool:
+	var sockets := {}
+	var items := {}
+	var boxes := {}
+	for row in snapshot.mounts:
+		if str(row.mount_id).begins_with(Sockets.PREFIX):
+			sockets[row.mount_id] = row
+	for item in snapshot.items:
+		items[item.item_id] = item
+	for box in snapshot.containers:
+		if str(box.container_id).begins_with(Sockets.BOX):
+			boxes[box.container_id] = box
+	for index: String in ["1","2"]:
+		var vehicle := "earth/buggy/"+index
+		var root := "grid/"+vehicle
+		if not sockets.has(root):
+			continue
+		var header: Dictionary = sockets[root]
+		var rev = header.get("revision")
+		var owner = header.get("owner")
+		if not owner is String or owner.is_empty() or not snapshot.inventories.has(owner) or header.item_id != "":
+			return false
+		if typeof(rev) not in [TYPE_FLOAT,TYPE_INT] or not is_finite(rev) or rev < 1 or rev != int(rev):
+			return false
+		sockets.erase(root)
+		for slot in Sockets.SLOTS:
+			var mid := root+"/"+str(slot)
+			if not sockets.has(mid):
+				continue
+			var id := Sockets.part_id(vehicle,slot)
+			if sockets[mid].get("socket_id") != slot or sockets[mid].item_id != id or not items.has(id):
+				return false
+			var part: Dictionary = items[id]
+			if part.location.get("owner_player_id") != owner or part.quantity != 1:
+				return false
+			if slot == "chest":
+				var cid := Sockets.BOX+index
+				if boxes.get(cid,{}).get("owner_item_id") != id or part.definition_id != Station.DEFINITION:
+					return false
+				var kg := 0.0
+				for stored in boxes[cid].slots:
+					kg += Sockets.cargo_kg(items[stored])
+				var saved = sockets[mid].get("cargo_kg",0.0)
+				if typeof(saved) not in [TYPE_FLOAT,TYPE_INT] or not is_equal_approx(saved,kg):
+					return false
+				boxes.erase(cid)
+			elif part.definition_id != Sockets.MATERIAL:
+				return false
+			sockets.erase(mid)
+	return sockets.is_empty() and boxes.is_empty()

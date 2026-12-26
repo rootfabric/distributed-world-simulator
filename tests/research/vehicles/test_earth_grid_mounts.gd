@@ -45,8 +45,27 @@ func run() -> void:
 		"item_id":"item/player/a/shovel","expected":""}
 	_act("a","inventory.move_slot",stash)
 	_act("a","container.close",{"container_id":CID})
-	var remove := {"mount_id":ROOT+"/chest","grid_revision":2}
+	car.rig.Sockets.project(car.rig,graph._mounts)
+	_check(car.rig.mounts.chest.kg > 3.2,"loaded mass")
+	var remove := {"mount_id":ROOT+"/chest","grid_revision":3}
 	_act("a","item.detach",remove,"GRID_EMPTY_AND_CLOSE_CHEST")
+	var valid := graph.export_durable_state()
+	for field in ["owner","revision","header","box"]:
+		var bad: Dictionary = valid.duplicate(true)
+		for header in bad.snapshot.mounts:
+			if header.mount_id == ROOT:
+				match field:
+					"owner": header.owner = "b"
+					"revision": header.revision = -1
+					"header": bad.snapshot.mounts.erase(header)
+					"box":
+						for box in bad.snapshot.containers:
+							if box.container_id == CID:
+								box.container_id += "/other"
+				break
+		bad.snapshot = Graph.Utils.finalize_json_checksum(bad.snapshot)
+		bad = Graph.Utils.finalize_json_checksum(bad)
+		_check(not graph.restore_durable_state(bad).success,"corrupt "+field)
 	var restored := Graph.new()
 	restored.setup("earth",1,options)
 	_check(restored.restore_durable_state(graph.export_durable_state()).success,"restore")
@@ -57,6 +76,7 @@ func run() -> void:
 	stash.target = "hotbar"
 	_act("a","inventory.move_slot",stash)
 	_act("a","container.close",{"container_id":CID})
+	remove.grid_revision = 4
 	_act("a","item.detach",remove)
 	_check(graph._items[BASE].quantity==2 and not graph._containers.has(CID),"refund")
 	car.free()

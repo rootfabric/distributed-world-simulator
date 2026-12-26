@@ -11,6 +11,16 @@ const SLOTS := {
 const Materials = preload("res://scripts/world/earth/earth_item_materials.gd")
 
 
+static func cargo_kg(item: Dictionary) -> float:
+	var key := Materials.key(item)
+	if Materials.SIMPLE.has(key):
+		return Materials.SIMPLE[key].kg * item.quantity
+	var total := 0.0
+	for part in preload("res://scripts/world/earth/earth_fabric_compiler.gd").RECIPES.get(key,{}).get("parts",[]):
+		total += part.kg
+	return total * item.quantity
+
+
 static func part_id(vehicle: String, slot: String) -> String:
 	return "item/earth/%s/buggy/%s/%s" % ["chest" if slot=="chest" else "block",vehicle.get_file(),slot]
 
@@ -26,10 +36,11 @@ static func project(rig, rows: Dictionary) -> void:
 	rig.grid_owner = owner
 	rig.mounts.clear()
 	for slot in SLOTS:
-		var id: String = rows.get(root+"/"+slot,{}).get("item_id","")
+		var socket: Dictionary = rows.get(root+"/"+slot,{})
+		var id: String = socket.get("item_id","")
 		if id != "":
 			rig.mounts[slot] = {"id":id,"owner":owner,"kind":"chest" if slot=="chest" else "block",
-				"at":SLOTS[slot][0],"size":SLOTS[slot][1],"kg":Materials.SIMPLE[MATERIAL].kg}
+				"at":SLOTS[slot][0],"size":SLOTS[slot][1],"kg":Materials.SIMPLE[MATERIAL].kg+socket.get("cargo_kg",0.0)}
 	rig.refresh_mounts()
 
 

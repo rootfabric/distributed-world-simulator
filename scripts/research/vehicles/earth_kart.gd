@@ -70,6 +70,13 @@ func usable() -> bool:
 	return model.wheels_live.size()>=3 and not model.pack_failed and model.owner[model.battery]==0
 
 
+func driving_mass() -> float:
+	var kg: float = model.groups[0].kg
+	for mounted in mounts.values():
+		kg += mounted.kg
+	return kg
+
+
 func step(code: int) -> void:
 	if state.lock>0:
 		state.lock -= 1
@@ -102,9 +109,7 @@ func step(code: int) -> void:
 	s.w = model.watts*ratio
 	s.q = maxf(0,s.q-s.w*DT)
 	model.stores[model.battery].joules = s.q
-	var mass: float = model.groups[0].kg
-	for mounted in mounts.values():
-		mass += mounted.kg
+	var mass := driving_mass()
 	var accel := clampf(gas*thrust/mass,-9.81*grip,9.81*grip)
 	s.s = clampf(s.s+accel*DT,-7,14)
 	s.s = move_toward(s.s,0,DT*(9.0*grip if code==STOP else .18+absf(s.s)*rolling/mass))

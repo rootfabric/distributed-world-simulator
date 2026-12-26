@@ -64,6 +64,10 @@ func _chest_action(actor: String, action: String, payload: Dictionary, context: 
 			return _strike_chest(cid, chest)
 	if _open_containers.get(actor) != cid:
 		return _failure("EXTERNAL_CONTAINER_NOT_OPEN")
+	return _chest_transfer(actor,action,cid,payload,context)
+
+
+func _chest_transfer(actor: String, action: String, cid: String, payload: Dictionary, context: Dictionary) -> Dictionary:
 	if action == "item.drop":
 		var id := str(payload.get("item_id", ""))
 		var index = payload.get("from_index")
