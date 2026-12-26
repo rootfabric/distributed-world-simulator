@@ -1,0 +1,494 @@
+{
+  "head": "212412123a8c9046759bc092c6bd422bc8a50398",
+  "passed": true,
+  "lamp": [],
+  "steps": [
+    {
+      "stage": "spawn",
+      "packs": {
+        "a": {
+          "deposits": {},
+          "wood_kg": 0.0,
+          "wood_litres": 0.0,
+          "visible": false,
+          "pending": "",
+          "last": {},
+          "totals": {
+            "kg": 14.840000000000002,
+            "litres": 301.91837849014973,
+            "complete": true
+          },
+          "harvest": [],
+          "batches": [],
+          "crates": [],
+          "page": 1,
+          "player": [
+            "item/player/a/beacons",
+            "item/player/a/mount-bases",
+            "item/player/a/battery",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ],
+          "hotbar": [
+            "item/player/a/shovel",
+            "item/player/a/axe",
+            "item/player/a/p5-mining-tool",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ],
+          "external": [],
+          "chest": "",
+          "selected": 1
+        },
+        "b": {
+          "deposits": {},
+          "wood_kg": 0.0,
+          "wood_litres": 0.0,
+          "visible": false,
+          "pending": "",
+          "last": {},
+          "totals": {
+            "kg": 14.840000000000002,
+            "litres": 301.91837849014973,
+            "complete": true
+          },
+          "harvest": [],
+          "batches": [],
+          "crates": [],
+          "page": 1,
+          "player": [
+            "item/player/b/beacons",
+            "item/player/b/mount-bases",
+            "item/player/b/battery",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ],
+          "hotbar": [
+            "item/player/b/shovel",
+            "item/player/b/axe",
+            "item/player/b/p5-mining-tool",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ],
+          "external": [],
+          "chest": "",
+          "selected": 1
+        }
+      }
+    },
+    {
+      "stage": "gather-A",
+      "packs": {
+        "a": {
+          "deposits": {},
+          "wood_kg": 0.0,
+          "wood_litres": 0.0,
+          "visible": false,
+          "pending": "",
+          "last": {
+            "operation_id": "operation/m4/a/inventory-select_hotbar/async/9120/78618/920",
+            "status": "SUCCEEDED",
+            "error": ""
+          },
+          "totals": {
+            "kg": 44.839999999999996,
+            "litres": 341.91837849014973,
+            "complete": true
+          },
+          "harvest": [
+            {
+              "definition_id": "item/harvest/wood/oak",
+              "item_id": "item/batch/b8ddcebff60820df93ce873b/0",
+              "location": {
+                "kind": "INVENTORY",
+                "player_id": "a",
+                "slot_index": 3.0
+              },
+              "mounted": false,
+              "quantity": 40000.0
+            }
+          ],
+          "batches": [
+            {
+              "item_id": "item/batch/b8ddcebff60820df93ce873b/0",
+              "definition_id": "item/harvest/wood/oak",
+              "quantity": 40000,
+              "area": "player",
+              "slot": 4,
+              "kg": 30.0,
+              "litres": 40.0
+            }
+          ],
+          "crates": [],
+          "page": 1,
+          "player": [
+            "item/player/a/beacons",
+            "item/player/a/mount-bases",
+            "item/player/a/battery",
+            "item/batch/b8ddcebff60820df93ce873b/0",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ],
+          "hotbar": [
+            "item/player/a/shovel",
+            "item/player/a/axe",
+            "item/player/a/p5-mining-tool",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ],
+          "external": [],
+          "chest": "",
+          "selected": 2
+        },
+        "b": {
+          "deposits": {},
+          "wood_kg": 0.0,
+          "wood_litres": 0.0,
+          "visible": false,
+          "pending": "",
+          "last": {},
+          "totals": {
+            "kg": 14.840000000000002,
+            "litres": 301.91837849014973,
+            "complete": true
+          },
+          "harvest": [
+            {
+              "definition_id": "item/harvest/wood/oak",
+              "item_id": "item/batch/b8ddcebff60820df93ce873b/0",
+              "location": {
+                "kind": "INVENTORY",
+                "player_id": "a",
+                "slot_index": 3.0
+              },
+              "mounted": false,
+              "quantity": 40000.0
+            }
+          ],
+          "batches": [],
+          "crates": [],
+          "page": 1,
+          "player": [
+            "item/player/b/beacons",
+            "item/player/b/mount-bases",
+            "item/player/b/battery",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ],
+          "hotbar": [
+            "item/player/b/shovel",
+            "item/player/b/axe",
+            "item/player/b/p5-mining-tool",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ],
+          "external": [],
+          "chest": "",
+          "selected": 1
+        }
+      }
+    },
+    {
+      "stage": "return-B",
+      "packs": {
+        "a": {
+          "deposits": {},
+          "wood_kg": 0.0,
+          "wood_litres": 0.0,
+          "visible": false,
+          "pending": "",
+          "last": {
+            "operation_id": "operation/m4/a/inventory-select_hotbar/async/9120/78618/920",
+            "status": "SUCCEEDED",
+            "error": ""
+          },
+          "totals": {
+            "kg": 44.839999999999996,
+            "litres": 341.91837849014973,
+            "complete": true
+          },
+          "harvest": [
+            {
+              "definition_id": "item/harvest/wood/oak",
+              "item_id": "item/batch/b8ddcebff60820df93ce873b/0",
+              "location": {
+                "kind": "INVENTORY",
+                "player_id": "a",
+                "slot_index": 3.0
+              },
+              "mounted": false,
+              "quantity": 40000.0
+            }
+          ],
+          "batches": [
+            {
+              "item_id": "item/batch/b8ddcebff60820df93ce873b/0",
+              "definition_id": "item/harvest/wood/oak",
+              "quantity": 40000,
+              "area": "player",
+              "slot": 4,
+              "kg": 30.0,
+              "litres": 40.0
+            }
+          ],
+          "crates": [],
+          "page": 1,
+          "player": [
+            "item/player/a/beacons",
+            "item/player/a/mount-bases",
+            "item/player/a/battery",
+            "item/batch/b8ddcebff60820df93ce873b/0",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ],
+          "hotbar": [
+            "item/player/a/shovel",
+            "item/player/a/axe",
+            "item/player/a/p5-mining-tool",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ],
+          "external": [],
+          "chest": "",
+          "selected": 2
+        },
+        "b": {
+          "deposits": {},
+          "wood_kg": 0.0,
+          "wood_litres": 0.0,
+          "visible": false,
+          "pending": "",
+          "last": {},
+          "totals": {
+            "kg": 14.840000000000002,
+            "litres": 301.91837849014973,
+            "complete": true
+          },
+          "harvest": [
+            {
+              "definition_id": "item/harvest/wood/oak",
+              "item_id": "item/batch/b8ddcebff60820df93ce873b/0",
+              "location": {
+                "kind": "INVENTORY",
+                "player_id": "a",
+                "slot_index": 3.0
+              },
+              "mounted": false,
+              "quantity": 40000.0
+            }
+          ],
+          "batches": [],
+          "crates": [],
+          "page": 1,
+          "player": [
+            "item/player/b/beacons",
+            "item/player/b/mount-bases",
+            "item/player/b/battery",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ],
+          "hotbar": [
+            "item/player/b/shovel",
+            "item/player/b/axe",
+            "item/player/b/p5-mining-tool",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ],
+          "external": [],
+          "chest": "",
+          "selected": 1
+        }
+      }
+    }
+  ]
+}

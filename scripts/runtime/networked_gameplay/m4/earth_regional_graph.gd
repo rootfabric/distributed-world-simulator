@@ -12,8 +12,11 @@ var clock := {"A":0,"B":0}
 var pending := {}
 var loan := {}
 var external := {}
+# Populated only during the synchronous callback for an A-granted timber action.
+var _timber_grant := {}
 var root := ""
 var saved := 0
+var _started := 0
 var dirty := true
 var next_save := 0
 var last_world := {}
@@ -29,6 +32,7 @@ func setup(regions,folder: String) -> void:
 	graph = host._service.get_canonical_item_graph_port()
 	# The legacy outpost remains available to construction and mining.
 	graph.spatial_executor = null
+	graph.regional_receipts = true
 	root = folder.path_join("regional-"+role)
 	if DirAccess.make_dir_recursive_absolute(root)!=OK:
 		_fail("REGIONAL_DIRECTORY")
@@ -39,6 +43,28 @@ func setup(regions,folder: String) -> void:
 			_fail("REGIONAL_RECOVERY_MISMATCH")
 
 
+static func same_checkpoint_value(a: Variant, b: Variant) -> bool:
+	if a is Dictionary and b is Dictionary:
+		if a.size() != b.size():
+			return false
+		for key in a:
+			if not b.has(key) or not same_checkpoint_value(a[key], b[key]):
+				return false
+		return true
+	if a is Array and b is Array:
+		if a.size() != b.size():
+			return false
+		for i in a.size():
+			if not same_checkpoint_value(a[i], b[i]):
+				return false
+		return true
+	if a is float and b is int:
+		return a == b and int(a) == b
+	if a is int and b is float:
+		return a == b and a == int(b)
+	return typeof(a) == typeof(b) and a == b
+
+
 func restore(image: Dictionary) -> bool:
 	# M6 owns replay and the last committed graph including the read cache.
 	# Never roll it back to an older physical image or reissue a pending lease.
@@ -47,7 +73,9 @@ func restore(image: Dictionary) -> bool:
 	for table in ["items","inventories","mounts","containers"]:
 		var rows: Dictionary = graph.get("_"+table)
 		for id in image[table]:
-			if rows.get(id)!=image[table][id]:
+			# M6 JSON decodes integral values as floats. Compare the same
+			# representation while preserving fractional differences.
+			if not same_checkpoint_value(rows.get(id), image[table][id]):
 				return false
 	var space = link.items.space
 	var world: Dictionary = graph.earth_world_items()
@@ -128,15 +156,17 @@ func submit(peer: String,session: String,packet: Dictionary) -> void:
 	if not pending.is_empty() or busy() or conflict:
 		_reject(peer,op,"P1A_WAIT_PRIOR_PERIODIC")
 		return
+	var portable := str(payload.get("container_id","")).begins_with("container/cargo/") and kind in ["container.open","inventory.move_slot","item.drop"]
 	var cid := str(payload.get("container_id",""))
 	var mobile: bool = (kind in ["item.mount","item.detach"] and str(payload.get("mount_id","")).begins_with("grid/earth/buggy/")) or graph._mounted_chest(cid)
 	if role=="A" and world and graph._items[id].definition_id == "item/earth/chest":
 		_reject(peer,op,"REGION_FIXTURE_OUT_OF_RANGE")
 		return
-	if role=="A" and not mobile and (str(payload.get("target_container_id","")).begins_with("container/earth/station/") or kind in ["container.open","container.strike","item.mount","item.detach"] or
+	if role=="A" and not mobile and not portable and (str(payload.get("target_container_id","")).begins_with("container/earth/station/") or kind in ["container.open","container.strike","item.mount","item.detach"] or
 			payload.get("source")=="external" or str(payload.get("container_id","")).begins_with("container/earth/station/")):
 		_reject(peer,op,"REGION_FIXTURE_OUT_OF_RANGE")
 		return
+	_started = Time.get_ticks_usec()
 	pending = {"actor":actor,"op":op,"kind":kind,"peer":peer,"session":session,"packet":packet,
 		"id":id,"target":target,"remote":false}
 	if graph.earth_contact_operation==op:
@@ -163,9 +193,44 @@ func capture(tx: Dictionary) -> void:
 	tx.revision = graph._revision
 
 
+func reserve_timber(peer: String, session: String, actor: String, packet: Dictionary) -> bool:
+	if role != "B" or link.owns(actor) or link.departing.has(actor) or not link._live(actor):
+		return false
+	var epoch: int = link.generations.get(actor,0)
+	if packet.get("m3_epoch") != epoch or link.bindings[actor].session != session:
+		return false
+	if not pending.is_empty() or not loan.is_empty() or busy() or link.wire.failed:
+		return false
+	var op := "timber/" + Crypto.new().generate_random_bytes(12).hex_encode()
+	pending = {"actor":actor,"target":"","peer":peer,"session":session,"op":op,
+		"timber":true,"epoch":epoch,"packet":packet,"remote":true,"until":Time.get_ticks_msec()+1200}
+	link.wire.send({"op":"graph","kind":"reserve","operation":op,"actor":actor,"item":"",
+		"target_epoch":epoch,"timber_token":link.bindings[actor].token})
+	return true
+
+
+func may_harvest(actor: String) -> bool:
+	return link.owns(actor) or _timber_grant.get("actor","") == actor
+
+
+func _execute_timber() -> void:
+	var tx := pending
+	if Time.get_ticks_msec() > tx.until or link.generations.get(tx.actor) != tx.epoch or link.owns(tx.actor) or (
+			link.departing.has(tx.actor) or not link._live(tx.actor) or link.bindings[tx.actor].session != tx.session):
+		_cancel("REGION_ACTOR_RETIRED")
+		return
+	# The ordered graph stream delivers any outstanding receipts and the new
+	# harvest before release. No client-supplied amount enters this path.
+	pending = {}
+	_timber_grant = tx
+	host._earth_strike(tx.peer,tx.session,tx.packet)
+	_timber_grant = {}
+	link.wire.send({"op":"graph","kind":"release","operation":tx.op})
+
+
 func capture_external(actor: String,op: String) -> bool:
 	# Legacy station recipes can also produce or consume inventory rows.
-	if not link.owns(actor) or not pending.is_empty() or not loan.is_empty() or busy():
+	if not may_harvest(actor) or not pending.is_empty() or not loan.is_empty() or busy():
 		return false
 	external = {"op":op,"actor":actor,"remote":false,"prior":{}}
 	for key in graph._ledger:
@@ -202,7 +267,10 @@ func _cancel(reason: String) -> void:
 	var tx := pending
 	_unlock()
 	if host._peer_to_session.get(tx.peer)==tx.session:
-		_reject(tx.peer,tx.op,reason)
+		if tx.get("timber",false):
+			host._timber_busy(tx.peer)
+		else:
+			_reject(tx.peer,tx.op,reason)
 
 
 func committed(operation: String) -> bool:
@@ -238,6 +306,8 @@ func committed(operation: String) -> bool:
 	var message := {"op":"graph","kind":"commit","operation":operation,
 		"version":clock[role],"patch":patch,"receipts":receipts,"reserved":tx.remote,
 		"advance":graph._revision-tx.revision,"seen":clock[other]}
+	if not _timber_grant.is_empty():
+		message["timber_lease"] = _timber_grant.op
 	var created: Dictionary = link.items.graph_changed(patch.get("_items",{}),true,{})
 	message["releases"] = created
 	if _publish_via_b:
@@ -246,6 +316,8 @@ func committed(operation: String) -> bool:
 	if not save(true):
 		return false
 	link.wire.send(message)
+	if OS.get_environment("DWS_INV_TIMING") == "1":
+		print("INV_COMMIT ",Time.get_ticks_usec()-_started," ",operation)
 	print("[region-graph] commit ",role," ",tx.actor," ",operation," version=",clock[role])
 	_unlock()
 	publish()
@@ -270,6 +342,9 @@ func publish() -> void:
 func _apply(message: Dictionary) -> void:
 	if message.version<=clock[other]:
 		return
+	if message.has("timber_lease") and (not loan.has("timber_token") or loan.operation != message.timber_lease):
+		link.wire.failed = true
+		return
 	if message.version!=clock[other]+1 or (message.reserved and loan.get("operation")!=message.operation):
 		link.wire.failed = true
 		return
@@ -285,11 +360,16 @@ func _apply(message: Dictionary) -> void:
 	graph._tick += message.advance
 	graph._ledger.merge(message.receipts,true)
 	graph._note_replay_projection_mutation()
+	# A passive mirror can receive M4 changes without any movement input.
+	# Schedule its M6 checkpoint before it can restart from a stale read cache.
+	if host.has_method("note_regional_inventory_update"):
+		host.note_regional_inventory_update()
 	clock[other] = message.version
 	link.items.graph_changed(message.patch.get("_items",{}),false,message.releases)
 	_invalidate()
 	if message.reserved:
 		loan = {}
+	if message.reserved or message.has("timber_lease"):
 		if not save(true):
 			return
 	# Concurrent edits and restored A journals require a merged snapshot.
@@ -307,6 +387,8 @@ func accept(message: Dictionary) -> void:
 			if message.actor!="":
 				grant = grant and link.owns(message.actor) and link._live(message.actor) and (
 					message.target_epoch==link.generations.get(message.actor,0))
+			if message.has("timber_token"):
+				grant = grant and role == "A" and link._match(message.actor,message.timber_token)
 			if message.item!="":
 				grant = grant and owns_world(message.item) and (
 					message.lease==link.items.epochs.get(message.item,-2)
@@ -316,7 +398,9 @@ func accept(message: Dictionary) -> void:
 			link.wire.send({"op":"graph","kind":"grant","operation":message.operation,"ok":grant})
 		"grant":
 			if pending.get("op")==message.operation and pending.has("until") and not pending.has("before"):
-				if message.ok:
+				if message.ok and pending.get("timber",false):
+					_execute_timber()
+				elif message.ok:
 					_execute()
 				else:
 					_cancel("REGION_CONTACT_BUSY")

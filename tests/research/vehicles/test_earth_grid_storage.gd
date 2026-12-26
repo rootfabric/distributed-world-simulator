@@ -22,6 +22,14 @@ func run() -> void:
 	graph.setup("earth",1,options)
 	graph.ensure_player("a")
 	graph.ensure_player("b")
+	var nested := {"crate":{"definition_id":"item/grip/crate","quantity":1},
+		"load":{"definition_id":"item/grip/shovel","quantity":2}}
+	var box := {"slots":["crate"]}
+	var cargo := {"container/cargo/crate":{"slots":["load"]}}
+	var empty_mass := graph._cargo_g(box,nested,{})
+	_check(graph._cargo_g(box,nested,cargo) > empty_mass,"mounted crate includes contents")
+	cargo["container/cargo/crate"].slots.append("crate")
+	_check(graph._cargo_g(box,nested,cargo) == -1,"reject cyclic cargo")
 	for i in [1,2]:
 		var id := "item/earth/chest/"+str(i)
 		var near := _position(Vector3(-2.45 if i==1 else -1.1,0,0))

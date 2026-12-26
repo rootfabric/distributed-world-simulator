@@ -41,7 +41,7 @@ func _initialize() -> void:
 	shell._actor = "a"
 	shell.accept_snapshot(graph.create_snapshot())
 	var cell := shell.board.slot("player", index)
-	_check(cell.get("display_name") == "Сундук №1" and cell.get("storage") == "2 / 6 ячеек", "bag shows storage")
+	_check(cell.get("display_name") == "Сундук №1" and cell.get("storage") == "2 / 24 ячеек", "bag shows storage")
 	var material: Dictionary = graph._items["item/player/a/mount-bases"]
 	_check(shell.board.slot("player", material.location.slot_index).get("display_name") == "Монтажный блок", "block label")
 	var other := near.duplicate(true)
@@ -70,13 +70,18 @@ func _initialize() -> void:
 		"to_index": index, "expected": "", "item_id": ID})
 	_check(graph._containers[CID] == before and before.slots.size() == 2, "same box and contents")
 	_check(graph._occupant("a", "player", index) == ID, "returned to bag")
-	# No implicit hotbar placement when only hotbar keys are available.
+	# A full first page expands the bag without occupying a hotbar key.
 	for slot in graph.PLAYER_INVENTORY_CAPACITY:
 		if graph._occupant("a", "player", slot).is_empty():
 			var extra := "item/test/full/%d" % slot
 			graph._items[extra] = {"item_id": extra, "definition_id": "item/battery", "quantity": 1,
 				"mounted": false, "location": {"kind": "INVENTORY", "player_id": "a", "slot_index": slot}}
 			graph._add_to_inventory("a", extra)
-	_act("a", "item.pickup", {"item_id": "item/earth/chest/2", "pack_chest": true}, "CONTAINER_FULL", other)
+	_act("a", "item.pickup", {"item_id": "item/earth/chest/2", "pack_chest": true}, "", other)
+	var second_id := "item/earth/chest/2"
+	var location: Dictionary = graph._items[second_id].location
+	_check(location.kind == "INVENTORY" and location.slot_index >= graph.PLAYER_INVENTORY_CAPACITY,
+		"second chest expands inventory")
+	_check(second_id not in graph._inventories.a.hotbar, "no implicit hotbar placement")
 	print("EARTH_CHEST_CARRY actions=", sequence, " failures=", failures)
 	quit(int(failures > 0))

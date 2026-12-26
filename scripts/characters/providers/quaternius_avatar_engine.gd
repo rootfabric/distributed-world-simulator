@@ -113,6 +113,9 @@ func _select_motion() -> void:
 
 func set_body_pose(pose: Dictionary) -> void:
 	body_pose.targets = pose
+	# A held light can change between animation ticks.
+	if pose.get("grip") == "lamp" and not pose.has("kart") and is_instance_valid(body_pose.lamp):
+		body_pose.lamp.set_lit(pose.get("light", false))
 	_select_motion()
 
 

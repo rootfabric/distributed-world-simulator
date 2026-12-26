@@ -108,12 +108,19 @@ func _shape(row: Dictionary) -> Dictionary:
 	return {"at":Sockets.metres(row.at_mm),"size":Sockets.metres(row.size_mm)}
 
 
-func _cargo_g(box: Dictionary, items: Dictionary) -> int:
+func _cargo_g(box: Dictionary, items: Dictionary, containers: Dictionary) -> int:
+	# Portable crates retain their own slots inside a mounted chest.
+	var pending: Array = box.slots.duplicate()
+	var seen := {}
 	var kg := 0.0
-	for id in box.slots:
-		if not items.has(id):
+	while not pending.is_empty():
+		var id: String = pending.pop_back()
+		if seen.has(id) or not items.has(id):
 			return -1
+		seen[id] = true
 		kg += Sockets.cargo_kg(items[id])
+		if containers.has(CARGO + id):
+			pending.append_array(containers[CARGO + id].slots)
 	return roundi(kg*1000.0)
 
 
@@ -202,7 +209,7 @@ func _grid_edit(actor: String, command: String, data: Dictionary, ctx: Dictionar
 			return _failure("GRID_CLOSE_CHEST")
 		if install:
 			row["container_id"] = cid
-			row["cargo_g"] = _cargo_g(_containers[cid],_items)
+			row["cargo_g"] = _cargo_g(_containers[cid],_items,_containers)
 	if install:
 		if item.quantity > 1:
 			id = Sockets.part_id(vehicle,slot)
@@ -258,7 +265,7 @@ func _vehicle_storage(actor: String, command: String, payload: Dictionary, ctx: 
 		return _failure("ITEM_INTERACTION_OCCLUDED")
 	var result := _chest_transfer(actor,command,cid,payload,ctx)
 	if result.success:
-		_mounts[mid]["cargo_g"] = _cargo_g(_containers[cid],_items)
+		_mounts[mid]["cargo_g"] = _cargo_g(_containers[cid],_items,_containers)
 		_mounts[root].revision += 1
 	return result
 
@@ -327,7 +334,7 @@ func _valid_vehicle_mounts(snapshot: Dictionary) -> bool:
 					return false
 			if chest:
 				var cid = Sockets.BOX+index if legacy else row.get("container_id")
-				if boxes.get(cid,{}).get("owner_item_id") != id or row.get("cargo_g",0) != _cargo_g(boxes[cid],items):
+				if boxes.get(cid,{}).get("owner_item_id") != id or row.get("cargo_g",0) != _cargo_g(boxes[cid],items,boxes):
 					return false
 			elif row.has("container_id") or row.has("cargo_g"):
 				return false

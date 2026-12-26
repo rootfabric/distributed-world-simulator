@@ -520,11 +520,55 @@ class ProjectControlArchitectureCompatibilityTests(unittest.TestCase):
 
     PRE_EARTH_MAIN = "2f24e415d955eb1cccf8b64cc5bfb2395a2112a1"
     EARTH_MAIN = "185f80d21c55abea0a4694bad924f709cd5f9e25"
-    FABRIC_MAIN = "e8993aee8926874b6ccd1d234a383f3692f57610"
-    PLANET_MAIN = "edf827cf7868ae6c91c0269d234bb96056716dd4"
     REGIONAL_MAIN = "dbdfd95c7ab8c826cc2ada9ff6c27f03dba48952"
     LOGGING_MAIN = "a6c1de3508e2a20bd824e53aeefdf24cb15566a1"
     STATION_MAIN = "bdc5b8dfd23e0f996d1e7b6ee042b8436baa0621"
+
+    FABRIC_MAIN = "e8993aee8926874b6ccd1d234a383f3692f57610"
+    PLANET_MAIN = "edf827cf7868ae6c91c0269d234bb96056716dd4"
+    INVENTORY_BASE = "999c00c23c0777923f74014b6c6405783465ff8e"
+    INVENTORY_M4_TREE = "8d2c9824baa811bb388c0bc1a0418f682bfb667f"
+
+    INVENTORY_MAIN = "2e6a13e536e1c539abe29a566aba728c01d27190"
+    GRID_M4_TREE = "6c291d335213eabfe43e2791c4067df4c8d2d656"
+
+    def _reviewed_m4_tail(self, main):
+        # Walk first-parent changes, including changes reverted before the tip.
+        # The merge SHA of #947 is unknown before integration. Bind that one
+        # transition to the exact reviewed M4 tree, never to a branch name.
+        git = pc._core.git
+        m4 = "scripts/runtime/networked_gameplay/m4"
+        changes = git("log", "--first-parent", "--reverse", "--format=%H",
+                      self.REGIONAL_MAIN + ".." + main, "--", m4).splitlines()
+        self.assertEqual([self.FABRIC_MAIN, self.PLANET_MAIN], changes[:2])
+        self.assertLessEqual(len(changes), 4, changes)
+        expected = [
+            {"earth_backpack.gd", "earth_regional_graph.gd"},  # #941
+            {"canonical_multiplayer_grip.gd"},  # #944
+        ]
+        if len(changes) >= 3:
+            self.assertEqual(self.INVENTORY_BASE, git("merge-base", self.INVENTORY_BASE, changes[2]))
+            self.assertEqual(self.INVENTORY_M4_TREE, git("rev-parse", changes[2] + ":" + m4))
+            expected.append({
+                "canonical_multiplayer_grip.gd",
+                "canonical_multiplayer_item_graph_service.gd",
+                "canonical_multiplayer_item_graph_service_p1.gd",
+                "earth_backpack.gd", "earth_chests.gd",
+                "earth_regional_graph.gd", "earth_regional_items.gd",
+            })
+        if len(changes) == 4:
+            self.assertEqual(self.INVENTORY_MAIN, changes[2])
+            self.assertEqual(self.GRID_M4_TREE, git("rev-parse", changes[3] + ":" + m4))
+            expected.append({
+                "canonical_multiplayer_grip.gd", "earth_chests.gd",
+                "earth_grid_mounts.gd", "earth_regional_graph.gd",
+            })
+        reviewed = set()
+        for commit, names in zip(changes, expected, strict=True):
+            delta = git("diff", "--no-renames", "--name-only", commit + "^1", commit, "--", m4)
+            self.assertEqual({m4 + "/" + name for name in names}, set(delta.splitlines()))
+            reviewed.update(delta.splitlines())
+        return reviewed
 
     def test_x_historical_r2_and_refreshed_r3_passports_use_correct_compatibility_mode(self):
         # Live passport and ownership checks remain strict. The Earth merge touched
@@ -580,24 +624,14 @@ class ProjectControlArchitectureCompatibilityTests(unittest.TestCase):
             delta = pc._core.git("diff", "--no-renames", "--name-only",
                                  before_regional, self.REGIONAL_MAIN, "--", m4)
             self.assertEqual(regional, set(delta.splitlines()))
-            # Pin the exact M4 changes in PRs #941 and #944 without
-            # broadening the set of permitted dependencies.
-            before_fabric = self.FABRIC_MAIN + "^1"
-            before_planet = self.PLANET_MAIN + "^1"
-            for start, end, expected in (
-                (before_fabric, self.FABRIC_MAIN, {m4 + "earth_backpack.gd", m4 + "earth_regional_graph.gd"}),
-                (before_planet, self.PLANET_MAIN, {m4 + "canonical_multiplayer_grip.gd"}),
-            ):
-                delta = pc._core.git("diff", "--no-renames", "--name-only", start, end, "--", m4)
-                self.assertEqual(expected, set(delta.splitlines()), (start, end))
-            self.assertLessEqual(paths, reviewed | station | logging | regional)
+            tail = self._reviewed_m4_tail("origin/main")
+            self.assertLessEqual(paths, reviewed | station | logging | regional | tail)
             for start, end in (
                 (self.EARTH_MAIN, before_station),
                 (self.STATION_MAIN, before_logging),
                 (self.LOGGING_MAIN, before_regional),
-                (self.REGIONAL_MAIN, before_fabric),
-                (self.FABRIC_MAIN, before_planet),
-                (self.PLANET_MAIN, "origin/main"),
+                (self.REGIONAL_MAIN, self.FABRIC_MAIN + "^1"),
+                (self.FABRIC_MAIN, self.PLANET_MAIN + "^1"),
             ):
                 subsequent = pc._core.git("diff", "--no-renames", "--name-only", start, end)
                 self.assertEqual(set(), paths.intersection(subsequent.splitlines()), (start, end))

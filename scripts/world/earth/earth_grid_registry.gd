@@ -126,11 +126,12 @@ func station(source, containers: Array) -> void:
 		var index := int(box.container_id.get_file())-1
 		if index < 0 or index >= Station.CHESTS.size():
 			continue
-		var shape := AABB(Station.chest_position(index)-Station.SIZE*0.5,Station.SIZE)
+		var size := Station.chest_size(index)
+		var shape := AABB(Station.chest_position(index)-size*0.5,size)
 		var chest := _grid(box.owner_item_id,"Сундук",box.get("owner",""))
 		chest["grid_name"] = box.get("grid_name","")
 		chest.revision = box.get("grid_revision",0)
-		chest.status = "Вместимость %d ячеек" % Station.CAPACITY
+		chest.status = "Вместимость %d ячеек" % box.get("capacity",Station.capacity_for(box.container_id))
 		_part(chest,box.owner_item_id,"Контейнер",[shape])
 		chest.members.back().container_id = box.container_id
 		_publish(chest)

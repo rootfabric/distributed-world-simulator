@@ -5,6 +5,12 @@ const Row = preload("res://scripts/world/earth/earth_tower_row.gd")
 const Seam = preload("res://scripts/runtime/networked_gameplay/user1/user1_product_seam_gameplay_service.gd")
 var failures := 0
 
+class CargoGraph:
+	var world := {}
+	func earth_world_items() -> Dictionary:
+		return world
+
+
 class Observer:
 	const RealtimeChannelPolicy = preload("res://scripts/network/realtime/realtime_channel_policy.gd")
 	var _peer_to_player := {"peer":"b"}
@@ -175,6 +181,13 @@ func run() -> void:
 	var item := {"key":"lamp","at":Transform3D(Basis.IDENTITY,Vector3(18,4,19)),"launch":1}
 	b.space.reconcile({"lamp":item})
 	var lamp: RigidBody3D = b.space.bodies.lamp.body
+	var cargo := CargoGraph.new()
+	b.regions.graph = {"graph":cargo}
+	cargo.world = {"lamp":item.duplicate()}
+	cargo.world.lamp["extra_kg"] = 8.0
+	b.graph_changed({"lamp":true}, true, {})
+	b.space.reconcile(cargo.world)
+	check(is_equal_approx(lamp.mass,8.38),"regional mass after release update")
 	lamp.position.z = 20.3
 	lamp.linear_velocity = Vector3(1,2,8)
 	lamp.angular_velocity = Vector3(1,3,5)
@@ -184,8 +197,13 @@ func run() -> void:
 	a.accept(take)
 	a.accept(take)
 	var other: RigidBody3D = a.space.bodies.lamp.body
+	check(is_equal_approx(other.mass,8.38),"regional mass after handoff")
 	check(a.received==1 and not other.freeze and other.transform==lamp.transform,"one active lease")
 	check(other.linear_velocity==Vector3(1,2,8) and other.angular_velocity==Vector3(1,3,5),"motion preserved")
+	a.regions.graph = {"graph":cargo}
+	cargo.world = {"lamp":item}
+	a.graph_changed({"lamp":true}, true, {})
+	check(is_equal_approx(other.mass,0.38),"unload on A")
 	other.position.z = 19.95
 	a.space._physics_process(.016)
 	check(a.sent==0,"hysteresis")
@@ -194,6 +212,7 @@ func run() -> void:
 	a.space._physics_process(.016)
 	var back: Dictionary = a.regions.wire.messages.pop_front()
 	b.accept(back)
+	check(is_equal_approx(lamp.mass,0.38),"unloaded mass restored on B")
 	b.project(old_view)
 	check(not lamp.freeze and is_equal_approx(lamp.position.z,19.6) and a.space.bodies.is_empty(),"return without stale rollback")
 	lamp.position.z = 21.5
