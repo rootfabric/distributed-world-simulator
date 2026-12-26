@@ -116,7 +116,8 @@ func _manifest(frame: Dictionary) -> void:
 			var node: Node3D = active[key]
 			_growing.erase(node)
 			heights.erase(key)
-			if flight_mode and key.w == Worker.GROVE and node.position.distance_to(flight_eye) < 1200.0:
+			if flight_mode and key.w == Worker.GROVE and node.position.distance_to(flight_eye) < 1200.0 \
+					and not node.get_meta("trunks").is_empty():
 				for child in node.get_children():
 					if child.has_meta("planet_range"):
 						child.queue_free()

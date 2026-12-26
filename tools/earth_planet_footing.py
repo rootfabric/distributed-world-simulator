@@ -40,12 +40,18 @@ def run(game):
         cmd("a", f"earth.spectator earth 46.64609951335 {lon} {height}")
         time.sleep(1)
         expected = 98 if height < 950 else 0
-        game.wait(lambda: stream("a")["wanted"] == expected and stream("a")["pages"] == expected,
+        def ridge_loaded():
+            view = stream("a")
+            return (view["wanted"] == view["pages"] == expected
+                    and (height != 415 or view["retained_trees"] > 0))
+        game.wait(ridge_loaded,
                   f"ridge {height}", 150)
         report = stream("a")
         print("RIDGE", height, report, flush=True)
         if height == 415:
-            assert 0 < report["trailing"] <= 64
+            assert 0 < report["trailing"] <= 64 and report["retained_trees"] > 0
+        if height == 1050:
+            assert report["trailing"] == 0
         call("a", "screenshot.capture", filename=f"ridge-{height}.png")
     for role, site in sites.items():
         cmd(role, "earth.spectator earth " + site + " 4")
