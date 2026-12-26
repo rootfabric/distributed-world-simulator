@@ -11,6 +11,7 @@ var active := {}
 var wanted := {}
 var models := {}
 var detail := false
+var _prefer_detail := false
 var _retired := []
 
 
@@ -39,6 +40,7 @@ func clear_view() -> void:
 	pending.clear()
 	wanted.clear()
 	_growing.clear()
+	detail = false
 	serial = -1
 	session = -1
 	scope = ""
@@ -70,6 +72,7 @@ func _manifest(frame: Dictionary) -> void:
 			else:
 				node.queue_free()
 			active.erase(key)
+	_refresh_detail()
 
 
 func receive(frame: Dictionary) -> Dictionary:
@@ -121,6 +124,8 @@ func receive(frame: Dictionary) -> Dictionary:
 		for old in _retired:
 			old.queue_free()
 		_retired.clear()
+	if _prefer_detail and not detail:
+		_refresh_detail()
 	return {"scope": scope, "session": session, "key": key}
 
 
@@ -137,7 +142,16 @@ func _process(delta: float) -> void:
 
 
 func set_detail(enabled: bool) -> void:
-	detail = enabled
+	_prefer_detail = enabled
+	_refresh_detail()
+
+
+func _refresh_detail() -> void:
+	detail = _prefer_detail and not wanted.is_empty()
+	for key in wanted:
+		if key.w == Worker.TILE and not active.has(key):
+			detail = false
+			break
 	for holder in _retired:
 		holder.visible = not detail
 	for key in active:
