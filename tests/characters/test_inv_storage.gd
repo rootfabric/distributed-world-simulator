@@ -142,14 +142,26 @@ func _run() -> void:
 	var single: Dictionary = board.external[2]
 	graph.ensure_player("b")
 	_act("b","container.open",{"container_id":INDUSTRIAL},"",near)
-	_check(Harvest.apply_receipt(graph,"b",{"source":"test","op":"peer","delta":{OAK:10}}),"peer stock")
+	_check(Harvest.apply_receipt(graph,"b",{"source":"test","op":"peer","delta":{OAK:1}}),"peer stock")
 	var peer_id := "item/batch/peer/0"
 	_act("b","inventory.move_slot",{"container_id":INDUSTRIAL,"source":"player","target":"external",
 		"from_index":graph._items[peer_id].location.slot_index,"to_index":2,"item_id":peer_id,
 		"expected":single.item_id},"",near)
-	_check(single.quantity == 1 and graph._items[single.item_id].quantity == 11,"old view")
-	_check(pack.place_portion(single,board.bag[21],1).success,"take one from changed stack")
-	_check(board.bag[21].quantity == 1 and board.external[2].quantity == 10,"honour exact amount")
+	_check(single.quantity == 1 and graph._items[single.item_id].quantity == 2,"old view")
+	# A single snapshot may contain both a deposit and a withdrawal.
+	pack.dispatch = func(_kind, _payload): return {"success":true,"pending":true,"operation_id":"concurrent"}
+	_check(pack.place_portion(single,board.bag[21],1).success,"preview withdrawal")
+	pack.completed({"operation_id":"concurrent","status":"SUCCEEDED"})
+	pack.dispatch = _dispatch
+	_dispatch("inventory.move_slot",{"source":"external","target":"player","container_id":INDUSTRIAL,
+		"from_index":2,"to_index":21,"item_id":single.item_id,"expected":"","portion":1})
+	_check(board.previews.is_empty(),"confirmation retires pending withdrawal")
+	_check(board.bag[21].quantity == 1 and board.external[2].quantity == 1,"honour exact amount")
+	_check(Harvest.apply_receipt(graph,"b",{"source":"test","op":"more","delta":{OAK:9}}),"peer refill")
+	peer_id = "item/batch/more/0"
+	_act("b","inventory.move_slot",{"container_id":INDUSTRIAL,"source":"player","target":"external",
+		"from_index":graph._items[peer_id].location.slot_index,"to_index":2,"item_id":peer_id,
+		"expected":single.item_id},"",near)
 	_check(pack.place_portion(board.bag[21],board.external[2],1).success,"last unit into stack")
 	_check(board.bag[21].item_id.is_empty() and board.external[2].quantity == 11,"last unit cleared")
 	var supplies := 0
@@ -173,6 +185,12 @@ func _run() -> void:
 	_check(from_cell.quantity == 5 and dest.item_id.is_empty(),"projection remains authoritative")
 	pack.place_portion(from_cell,dest,1)
 	_check(board.preview_cell(dest).quantity == 3,"queued portion visible")
+	_act("b","container.close",{"container_id":INDUSTRIAL},"",near)
+	pack.accept_snapshot(graph.create_snapshot())
+	pack.completed({"operation_id":"preview","status":"SUCCEEDED"})
+	pack._flush_quick()
+	_check(pack._quick_queue.size() == 1 and pack._pending.is_empty(),"unrelated snapshot cannot release next transfer")
+	pack._pending = "preview"
 	pack.completed({"operation_id":"preview","status":"REJECTED"})
 	_check(board.previews.is_empty() and pack._quick_queue.is_empty(),"reject rolls back all previews")
 	pack.dispatch = _dispatch

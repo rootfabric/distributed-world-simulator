@@ -100,7 +100,7 @@ func _transfer_request(source: Dictionary, target: Dictionary, amount: int) -> D
 
 
 func _send_transfer(kind: String, data: Dictionary, source: Dictionary, target: Dictionary, amount: int) -> Dictionary:
-	if not _pending.is_empty():
+	if not _pending.is_empty() or not _preview.is_empty():
 		if _quick_queue.size() >= 24:
 			board.notify_user("Очередь переноса заполнена",true)
 			return {"success":false,"error_code":"INVENTORY_PENDING"}
@@ -113,6 +113,7 @@ func _send_transfer(kind: String, data: Dictionary, source: Dictionary, target: 
 	if sent.get("pending",false):
 		_preview = _transfer_request(source,target,amount)
 		_preview["before"] = source.quantity
+		_preview["target_before"] = target.quantity
 		_update_preview()
 	return sent
 
@@ -152,7 +153,7 @@ func _queue_quick(cell: Dictionary) -> void:
 
 
 func _flush_quick() -> void:
-	if not _pending.is_empty() or _quick_queue.is_empty() or projection._last_revision <= _sent_revision:
+	if not _pending.is_empty() or not _preview.is_empty() or _quick_queue.is_empty() or projection._last_revision <= _sent_revision:
 		return
 	# Re-resolve free slots only once the previous move is visible locally.
 	var request: Dictionary = _quick_queue.pop_front()
@@ -217,7 +218,13 @@ func accept_snapshot(snapshot: Dictionary) -> void:
 	board.apply_view(view.player.cells, view.hotbar.cells, view.external_container_id, view.external.get("cells", []))
 	if not _preview.is_empty():
 		var current := board.slot(_preview.area,_preview.slot)
-		if current.get("item_id") != _preview.id or current.get("quantity") != _preview.before or board.chest_id != _preview.chest:
+		var target := board.slot(_preview.target,_preview.index)
+		# A simultaneous deposit may exactly replace the amount taken.
+		# Either endpoint changing invalidates the local prediction.
+		if (board.chest_id != _preview.chest or current.get("item_id") != _preview.id
+				or current.get("quantity") != _preview.before
+				or target.get("item_id") != _preview.expected
+				or target.get("quantity") != _preview.target_before):
 			_preview.clear()
 	_update_preview()
 	if lost_chest and _open:
