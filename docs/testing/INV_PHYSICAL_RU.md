@@ -41,3 +41,19 @@ python -u tools/earth_inv_recovery_trial.py artifacts/earth-pair-ИМЯ
 Для ручной игры Tab открывает рюкзак, колесо листает страницы, Shift и правая
 кнопка разделяют партию. Перетащить на совместимую партию для объединения.
 G выбрасывает партию, Shift+G — половину. Двойной щелчок открывает свой ящик.
+
+## Контроль подбора за границей
+
+Для проверки владельца A в отдельном процессе Windows PowerShell из корня проекта
+
+```powershell
+$env:DWS_INV_TIMBER_A = '1'
+try {
+    python -X utf8 -u tools/earth_inv_physical_trial.py
+} finally {
+    Remove-Item Env:DWS_INV_TIMBER_A
+}
+```
+
+Игрок a с топором идёт в A к бревну, нажимает E один раз и возвращается в B.
+Оба клиента должны видеть одну и ту же партию дуба. Успех обозначен TIMBER_A_PASS.

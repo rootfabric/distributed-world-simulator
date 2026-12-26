@@ -18,6 +18,13 @@ class Host:
 	var _p1b_item_pending := {}
 	var _r3c2_postcommit_pending := {}
 	var _peer_to_player := {}
+	var _peer_to_session := {"peer":"session"}
+	var denied := 0
+	var strikes := 0
+	func _timber_busy(_peer):
+		denied += 1
+	func _earth_strike(_peer,_session,_packet):
+		strikes += 1
 	const RealtimeChannelPolicy := {"ITEM": "ITEM"}
 	var views := []
 	func _send_on_channel(_peer,kind,view,_channel,_delivery):
@@ -34,6 +41,8 @@ class Link:
 	var departing := {}
 	var bindings := {}
 	var wire := Outbox.new()
+	func _match(actor, token):
+		return bindings.get(actor,{}).get("token") == token
 	func _live(_actor):
 		return true
 	func owns(actor):
@@ -225,9 +234,39 @@ func _station_pair(folder: String, legacy: bool) -> void:
 		link.items.space.free()
 
 
+func _timber_reservation(a: Link, b: Link) -> void:
+	var packet := {"m3_epoch":1,"tool":"gather"}
+	for link in [a,b]:
+		link.bindings["b"] = {"session":"session","token":"pair"}
+	_check(not b.graph.may_harvest("b"), "mirror has no harvesting authority")
+	_check(not b.graph.reserve_timber("peer","session","b",{"m3_epoch":0}), "reject old epoch")
+	_check(b.graph.reserve_timber("peer","session","b",packet), "reserve wood")
+	var request: Dictionary = b.wire.messages.pop_front()
+	request.timber_token = "wrong"
+	a.graph.accept(request)
+	b.graph.accept(a.wire.messages.pop_front())
+	a.graph.accept(b.wire.messages.pop_front())
+	_check(b.host.denied==1 and b.host.strikes==0 and a.graph.loan.is_empty(), "reject mismatched pair")
+	for expire in [true,false]:
+		_check(b.graph.reserve_timber("peer","session","b",packet), "reserve on B")
+		a.graph.accept(b.wire.messages.pop_front())
+		_check(a.graph.pinned("b"), "pin on A before mutation")
+		var grant: Dictionary = a.wire.messages.pop_front()
+		if expire:
+			b.graph.pending.until = -1
+		b.graph.accept(grant)
+		b.graph.accept(grant)
+		a.graph.accept(b.wire.messages.pop_front())
+		_check(not a.graph.pinned("b") and not b.graph.may_harvest("b"), "release after callback")
+		_check(b.host.strikes == (0 if expire else 1), "late or duplicate grant ignored")
+	for link in [a,b]:
+		link.bindings.clear()
+
+
 func _pair(folder: String) -> void:
 	var a := _node("A",folder)
 	var b := _node("B",folder)
+	_timber_reservation(a,b)
 	var first := _mutation(b,"a","op/1","item.pickup",{"item_id":LAMP})
 	var second := _mutation(a,"b","op/2","inventory.select_hotbar",{"selected_hotbar_index":8})
 	a.graph.accept(first)
