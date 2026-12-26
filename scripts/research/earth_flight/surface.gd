@@ -51,6 +51,7 @@ func setup(env: Environment, with_cover: bool = true) -> void:
 	var noise := _texture("detail")
 	var ground := ShaderMaterial.new()
 	ground.shader = preload("res://scripts/research/earth_flight/ground.gdshader")
+	ground.set_shader_parameter("planet_region",Vector4.ZERO)
 	ground.set_shader_parameter("rock",preload("res://assets/earth_flight/rock_face_03.jpg"))
 	ground.set_shader_parameter("earth_day",preload("res://assets/earth_flight/8k_earth_daymap.jpg"))
 	ground.set_shader_parameter("earth_night",preload("res://assets/earth_flight/8k_earth_nightmap.jpg"))
@@ -254,7 +255,7 @@ func _setup_local_cover() -> void:
 	cover = Cover.new()
 	add_child(cover)
 	var sky := materials.pop_back() as ShaderMaterial
-	cover.setup(materials)
+	cover.setup(materials, not OS.get_environment("DWS_PLANET_VIEW").is_empty())
 	materials.append(sky)
 	for layer in cover.layers:
 		for key in [&"dem", &"alps", &"patch_frame", &"periods", &"detail_map", &"pad_radii", &"pad_height", &"joint_map", &"joint_period", &"joint_rise", &"relief_period"]:
@@ -265,9 +266,22 @@ func update_surface(frame: Basis, eye: float, base: float, solar: Vector3, _trav
 	sun.basis = Basis.looking_at(-light, Vector3.RIGHT if absf(light.y) > .98 else Vector3.UP)
 	sun.directional_shadow_max_distance = maxf(105.,eye*.012)
 	_update_lattice(frame)
+	# Subtract the atlas origin in double precision before shading sub-metre normals.
+	var region: Vector4 = materials[0].get_shader_parameter("planet_region")
+	if region.w > 0.0:
+		var axis := int(absf(region.x))-1
+		var v := frame.y * RADIUS
+		var major := absf(v[axis])
+		if major > RADIUS * .5:
+			var uv := Vector2(v[(axis+1)%3],v[(axis+2)%3]) / major
+			var page := (uv + Vector2.ONE) * (.5*region.w) - Vector2(region.y,region.z)
+			materials[0].set_shader_parameter("planet_origin",Vector4(page.x,page.y,major,region.x))
+			materials[0].set_shader_parameter("planet_uv",uv)
+			materials[0].set_shader_parameter("planet_tile",Vector2(region.y,region.z))
 	var uv := _uv(frame.y)
 	var texel := uv*Vector2(8192.,4096.)-Vector2.ONE*.5
-	if not climate.is_empty() and cover == null and eye < Cover.TREE_SPAN * 0.5:
+	var span := Cover.TREE_SPAN if OS.get_environment("DWS_PLANET_VIEW").is_empty() else Cover.FAR_SPAN
+	if not climate.is_empty() and cover == null and eye < span * 0.5:
 		if (frame.y - pad_center).length() * RADIUS > pad_radii.y - Cover.TREE_SPAN * 0.5:
 			_setup_local_cover()
 	if cover != null:

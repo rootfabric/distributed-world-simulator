@@ -157,7 +157,7 @@ func update_view(app) -> void:
 		print("PLANET_VIEW ", report())
 	replica.visible = active and region.w > 0
 	if is_instance_valid(surface.cover):
-		surface.cover.visible = not replica.visible
+		surface.cover.planet_active = active
 	if active:
 		publish_us = maxi(publish_us, Time.get_ticks_usec() - before)
 

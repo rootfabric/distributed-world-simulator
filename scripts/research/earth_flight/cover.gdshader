@@ -19,9 +19,15 @@ void vertex() {
 	p = chart_to_local.xy*p.x + chart_to_local.zw*p.y;
 	vec3 offset = frame*vec3(p.x,0.,p.y);
 	vec3 n = normalize(frame[1]+offset/R);
-	float h = elevation(offset,n,.2);
+	float h = elevation(offset,n,kind==3 ? max(.5,length(p)*.012) : .2);
 	float fade = 1.-smoothstep(kind==0?.13:.32,.49,length(vec3(p,eye))/span);
 	fade *= plane_scale;
+	if (kind==3) {
+		float grove = textureLod(detail_map,INSTANCE_CUSTOM.xy*13.,1.).r;
+		fade *= smoothstep(190.,340.,length(p)) * (.82+.45*INSTANCE_CUSTOM.w);
+		fade *= smoothstep(-.68,.1,grove);
+		h -= dot(p,p)/(2.*R);
+	}
 	float forest = 1.-smoothstep(1730.,2180.,h+INSTANCE_CUSTOM.z*195.);
 	if (kind!=2) {
 		float density = pad_radii.y > 0. ? smoothstep(INSTANCE_CUSTOM.z,INSTANCE_CUSTOM.z+.04,growth) : growth;
@@ -51,7 +57,7 @@ void vertex() {
 	float day = smoothstep(-.13,.14,sunward.y);
 	vec3 albedo = vec3(.52,.48,.425);
 	if (kind==0) albedo = mix(vec3(.155,.245,.064),vec3(.445,.475,.229),smoothstep(-.02,.18,v.y));
-	if (kind==1) {
+	if (kind==1 || kind==3) {
 		albedo = mix(vec3(.08,.162,.105),vec3(.205,.296,.18),smoothstep(-1.,1.,dot(normalize(v.xz+vec2(.01)),sunward.xz)));
 		if (UV.x>1.5) albedo = vec3(.28,.186,.13);
 		albedo *= .62+.48*fract(v.y*.73+.6*length(v.xz));
@@ -62,7 +68,7 @@ void vertex() {
 }
 void fragment() {
 	vec3 pigment = color;
-	if (kind==1 && UV.x<1.5) {
+	if ((kind==1 || kind==3) && UV.x<1.5) {
 		vec2 p = (local.xz+local.y*vec2(.34,.65))*.18;
 		float tuft = texture(detail_map,p*2.).r+.57*texture(detail_map,p*7.).r;
 		tuft += .24*sin(UV.x*96.+abs(UV.y-.5)*35.);

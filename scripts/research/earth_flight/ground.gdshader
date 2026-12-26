@@ -52,7 +52,11 @@ varying float lattice_vertex;
 uniform sampler2D planet_heights : filter_linear, repeat_disable;
 uniform vec4 planet_region = vec4(0.);
 
-float flight_height(vec3 dir, float original) {
+uniform vec4 planet_origin;
+uniform vec2 planet_uv;
+uniform vec2 planet_tile;
+
+float flight_height(vec3 dir, vec3 offset, float original) {
 	if (planet_region.w <= 0.) return original;
 	int axis = int(abs(planet_region.x)) - 1;
 	vec3 v = axis == 0 ? dir.xyz : (axis == 1 ? dir.yzx : dir.zxy);
@@ -64,6 +68,12 @@ float flight_height(vec3 dir, float original) {
 		else uv.y = sign(v.z)*(2.-abs(v.x)/major);
 	}
 	vec2 page = (uv + 1.) * (0.5 * planet_region.w) - planet_region.yz;
+	if (planet_origin.w == planet_region.x && major == abs(v.x) && length(offset)<1200.) {
+		vec3 delta = axis == 0 ? offset.xyz : (axis == 1 ? offset.yzx : offset.zxy);
+		float dm = delta.x * sign(planet_region.x);
+		page = planet_origin.xy + (planet_tile-planet_region.yz)
+			+ (delta.yz-planet_uv*dm)*(.5*planet_region.w/(planet_origin.z+dm));
+	}
 	vec2 edge = abs(page - 3.5);
 	float blend = 1. - smoothstep(2.8, 3.48, max(edge.x,edge.y));
 	if (blend <= 0.) return original;
@@ -129,7 +139,7 @@ void vertex() {
 		}
 		vec3 offset = frame*(arc*R);
 		planet = frame*up;
-		bed = flight_height(planet, elevation(offset,planet,spacing));
+		bed = flight_height(planet,offset, elevation(offset,planet,spacing));
 		float h = max(0.,bed);
 		ground = arc*R+up*h-vec3(0.,base+eye,0.);
 		smooth_normal = up;
@@ -141,8 +151,8 @@ void vertex() {
 			vec3 xm = normalize(planet-dx/R);
 			vec3 zp = normalize(planet+dz/R);
 			vec3 zm = normalize(planet-dz/R);
-			float a = flight_height(xp,elevation(offset+dx,xp,spacing)) - flight_height(xm,elevation(offset-dx,xm,spacing));
-			float b = flight_height(zp,elevation(offset+dz,zp,spacing)) - flight_height(zm,elevation(offset-dz,zm,spacing));
+			float a = flight_height(xp,offset+dx,elevation(offset+dx,xp,spacing)) - flight_height(xm,offset-dx,elevation(offset-dx,xm,spacing));
+			float b = flight_height(zp,offset+dz,elevation(offset+dz,zp,spacing)) - flight_height(zm,offset-dz,elevation(offset-dz,zm,spacing));
 			smooth_normal = normalize(up-vec3(a,0.,b)/(2.*ds));
 		}
 		sunlit = 1.;
@@ -372,7 +382,7 @@ void fragment() {
 			float scree = smoothstep(.08,.39,1.-slope+.075*patches+.052*grit);
 			vec3 cover = mix(green,humus,litter*.79);
 			cover = mix(cover,soil*vec3(.78,.71,.59),scree);
-			float near_ground = 1.-smoothstep(65.,260.,d);
+			float near_ground = 1.-smoothstep(145.,1150.,d);
 			green = mix(green,cover,near_ground);
 			sand *= 1. + near_ground*(.065*patches + .06*grit);
 		}
