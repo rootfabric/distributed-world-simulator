@@ -8,12 +8,34 @@ const CID := "container/earth/buggy/1"
 const ROOT := "grid/earth/buggy/1"
 
 
+class TestSpace extends Node3D:
+	var ground := StaticBody3D.new()
+
+
+func _worker_contacts() -> void:
+	for order in [["car","player"],["player","car"]]:
+		var space := TestSpace.new()
+		root.add_child(space)
+		space.add_child(space.ground)
+		var worker := preload("res://scripts/world/earth/earth_controlled_contacts.gd").new()
+		worker.hulls["car"] = [[Transform3D.IDENTITY,Vector3.ONE]]
+		for id in order:
+			var vehicle: bool = id == "car"
+			var row := {"kg":80.0,"at":Transform3D.IDENTITY,"vehicle":vehicle}
+			var body := worker._spawn(space,id,row)
+			if not worker.bodies.is_empty():
+				_check(worker.bodies[order[0]].body in body.get_collision_exceptions(),"one contact resolver")
+			worker.bodies[id] = {"body":body,"vehicle":vehicle}
+		space.free()
+
+
 func _initialize() -> void:
 	OS.set_environment("DWS_EARTH_MVP","1")
 	call_deferred("run")
 
 
 func run() -> void:
+	_worker_contacts()
 	Movement.earth_floor = Buildings.Excavation.new()
 	var car := Server.new()
 	root.add_child(car)
@@ -37,6 +59,9 @@ func run() -> void:
 	car.rig.state.s = 1.0
 	_act("a","item.mount",block,"GRID_PARK_REQUIRED")
 	car.rig.state.s = 0.0
+	var far := CONTEXT.duplicate(true)
+	far.player_position.z = 12.0
+	_act("a","item.mount",block,"GRID_OUT_OF_REACH",far)
 	_act("a","item.mount",block)
 	car.rig.Sockets.project(car.rig,graph._mounts)
 	_check(car.rig.grid_owner=="a" and car.rig.mounts.size()==2 and car.rig.mounted_view!=null,"replica")
@@ -83,6 +108,11 @@ func run() -> void:
 	remove.grid_revision = 4
 	_act("a","item.detach",remove)
 	_check(graph._items[BASE].quantity==2 and not graph._containers.has(CID),"refund")
+	_act("a","item.mount",{"mount_id":ROOT+"/right","grid_revision":5,"item_id":BASE})
+	_act("a","item.mount",{"mount_id":ROOT+"/front","grid_revision":6,"item_id":BASE})
+	_check(not graph._items.has(BASE),"last material consumed")
+	_act("a","item.mount",{"mount_id":ROOT+"/chest","grid_revision":7,"item_id":BASE},"GRID_MATERIAL_REQUIRED")
+	_act("a","item.detach",{"mount_id":ROOT+"/front","grid_revision":7})
 	car.free()
 	Movement.earth_floor = null
 	print("GRID3 failures=",failures)
