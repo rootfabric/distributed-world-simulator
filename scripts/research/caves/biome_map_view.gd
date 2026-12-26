@@ -5,7 +5,7 @@ extends Control
 signal site_picked(lat_deg: float, lon_deg: float)
 signal site_generate_requested
 
-const Catalog = preload("res://scripts/research/caves/cave_catalog.gd")
+const Catalog = preload("res://scripts/world/planetary/caves/cave_catalog.gd")
 
 # Same biome palette as ProceduralEarthWorld._display_color debug_view == 1.
 const BIOME_COLORS := [

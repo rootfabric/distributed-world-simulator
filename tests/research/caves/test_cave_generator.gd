@@ -5,8 +5,8 @@ extends SceneTree
 ## Run with double Godot:
 ##   godot...console.exe --headless --path <worktree> --script res://tests/research/caves/test_cave_generator.gd
 
-const Catalog = preload("res://scripts/research/caves/cave_catalog.gd")
-const Gen = preload("res://scripts/research/caves/cave_generator.gd")
+const Catalog = preload("res://scripts/world/planetary/caves/cave_catalog.gd")
+const Gen = preload("res://scripts/world/planetary/caves/cave_generator.gd")
 const Vol = preload("res://scripts/research/caves/cave_volume.gd")
 const CaveFieldScript = preload("res://scripts/research/caves/cave_field.gd")
 const FastNet = preload("res://scripts/research/caves/fast_net.gd")

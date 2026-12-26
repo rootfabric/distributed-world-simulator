@@ -1,8 +1,8 @@
 extends SceneTree
 ## Headless verification of biome/planet-part cave planning and porting data contracts.
 
-const Sel = preload("res://scripts/research/caves/cave_biome_selector.gd")
-const Catalog = preload("res://scripts/research/caves/cave_catalog.gd")
+const Sel = preload("res://scripts/world/planetary/caves/cave_biome_selector.gd")
+const Catalog = preload("res://scripts/world/planetary/caves/cave_catalog.gd")
 const Elev = preload("res://scripts/research/earth_flight/elevation.gd")
 const VoxelMap = preload("res://scripts/world/earth/earth_voxel_map.gd")
 const Pages = preload("res://scripts/world/earth/earth_voxel_pages.gd")

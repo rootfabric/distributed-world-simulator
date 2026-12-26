@@ -353,7 +353,7 @@ RUN_CAVE_TESTS.cmd
 Что появилось в стенде:
 - Кнопка сверху **«Карта биомов»** — карта планеты Земли (`960×480`) по реальному DEM и штатному `EarthRulePipeline.sample_dem`. Переключение режимов: цвета биомов или цвета преобладающего типа пещер (яркость = вероятность появления). Клик по точке карты (или двойной клик, или кнопка «Пещера в точке (по биому места)») делает честный ролл правил этой точки планеты: пещера может выпасть или не выпасть — карта показывает её локальную вероятность.
 - В левой панели строка **«Пещера по биому»** с 7 пресетами биомов/регионов планеты (карст на влажных карбонатах, лава на базальтах, эолика на сухом песчанике, морской грот у берега, высокогорные трещины, суффозия в лёссе, ледниковый мулен на ледяной шапке). Выбранный биом и порода точки планеты выбирают тип, длину, размер и разветвлённость; геометрия строится на подходящем склоне локального воксельного чарта стенда (см. оговорку про локальный чарт в `CAVE_PORT_TO_SIMULATOR_RU.md`).
-- Файлы прототипа: `scripts/research/caves/cave_biome_selector.gd`, `scripts/research/caves/biome_map_view.gd`, тест `tests/research/caves/test_biome_cave_port.gd` (`CAVE_BIOME_PORT_TEST PASS`).
+- Файлы прототипа: `scripts/world/planetary/caves/cave_biome_selector.gd`, `scripts/research/caves/biome_map_view.gd`, тест `tests/research/caves/test_biome_cave_port.gd` (`CAVE_BIOME_PORT_TEST PASS`).
 - `RUN_CAVE_TESTS.cmd` теперь прогоняет последовательно **оба** headless теста (`test_cave_generator.gd` и `test_biome_cave_port.gd`) и возвращает ненулевой код выхода при падении любого из них.
 
 Автоматический сбор кадров биомного прототипа:
@@ -366,8 +366,8 @@ RUN_CAVE_TESTS.cmd
 
 ## 8. Файлы решения
 
-* `scripts/research/caves/cave_catalog.gd` — каталог 10 типов, тексты, диапазоны и цвета пород.
-* `scripts/research/caves/cave_generator.gd` — детерминированный генератор ходов, залов, сечений и входов в стандартные штампы R = 1 м (`pages` + `meta` для схемы/камер).
+* `scripts/world/planetary/caves/cave_catalog.gd` — каталог 10 типов, тексты, диапазоны и цвета пород.
+* `scripts/world/planetary/caves/cave_generator.gd` — детерминированный генератор ходов, залов, сечений и входов в стандартные штампы R = 1 м (`pages` + `meta` для схемы/камер).
 * `scripts/research/caves/cave_field.gd` — `CaveField` (наследник `EarthField`) с быстрым точным сэмплингом плотности и учётом `mesh_cell`.
 * `scripts/research/caves/height_grid.gd` — параллельный предрасчёт высот `map.surface` на локальной сетке с потоко-локальными кропами DEM (без глобальных мьютексов `Image`).
 * `scripts/research/caves/fast_net.gd` — потоковый мешер Surface Nets с локальными буферами, совпадающий с `adaptive_mesh.gd` в области полостей.
@@ -377,7 +377,7 @@ RUN_CAVE_TESTS.cmd
 * `scripts/research/caves/cave_schematic.gd` — 2D схема профиля/плана с масштабом.
 * `scripts/research/caves/cave_lab.gd`, `scenes/research/caves/cave_lab.tscn`, `scripts/research/caves/run_cave_lab.gd` — интерактивный стенд, UI, режимы камеры, галерея, автопрогон и self-test.
 * `tests/research/caves/test_cave_generator.gd` — headless тесты совместимости и генерации.
-* `scripts/research/caves/cave_biome_selector.gd` — прототип планировщика пещер по биому, широтному климатическому поясу, литологии и рельефу.
+* `scripts/world/planetary/caves/cave_biome_selector.gd` — прототип планировщика пещер по биому, широтному климатическому поясу, литологии и рельефу.
 * `scripts/research/caves/biome_map_view.gd` — оверлей карты планеты биомов и режимов пещер с выбором точки.
 * `tests/research/caves/test_biome_cave_port.gd` — headless тест биомного планировщика и формата дескрипторов.
 * `RUN_CAVE_STAND.cmd`, `RUN_CAVE_TESTS.cmd` — команды запуска и обоих тестов для пользователя.

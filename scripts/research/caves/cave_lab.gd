@@ -3,8 +3,8 @@ extends Node3D
 ## the Earth MVP relief and stored in the simulation's voxel field format
 ## (standard 1 m cut spheres in EarthField.cuts + 16 m EarthVoxelPages .v1 files).
 
-const Catalog = preload("res://scripts/research/caves/cave_catalog.gd")
-const CaveGen = preload("res://scripts/research/caves/cave_generator.gd")
+const Catalog = preload("res://scripts/world/planetary/caves/cave_catalog.gd")
+const CaveGen = preload("res://scripts/world/planetary/caves/cave_generator.gd")
 const VolScript = preload("res://scripts/research/caves/cave_volume.gd")
 const ViewScript = preload("res://scripts/research/caves/voxel_view.gd")
 const DiscScript = preload("res://scripts/research/caves/surface_disc.gd")
@@ -12,7 +12,7 @@ const SchemScript = preload("res://scripts/research/caves/cave_schematic.gd")
 const CaveFieldScript = preload("res://scripts/research/caves/cave_field.gd")
 const ExplorerScript = preload("res://scripts/research/surface_cave/explorer.gd")
 const DigScript = preload("res://scripts/world/earth/earth_excavation.gd")
-const BiomeSelectorScript = preload("res://scripts/research/caves/cave_biome_selector.gd")
+const BiomeSelectorScript = preload("res://scripts/world/planetary/caves/cave_biome_selector.gd")
 const BiomeMapViewScript = preload("res://scripts/research/caves/biome_map_view.gd")
 const ElevScript = preload("res://scripts/research/earth_flight/elevation.gd")
 const ReliefScript = preload("res://scripts/world/earth/earth_relief.gd")
