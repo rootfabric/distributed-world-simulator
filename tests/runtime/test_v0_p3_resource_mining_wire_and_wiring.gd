@@ -122,7 +122,11 @@ func _test_earth_product_routes_through_p3_presentation() -> void:
 			if world_value is Dictionary and String(world_value.get("id", "")) == "earth":
 				earth_runtime = String(world_value.get("runtime_script", ""))
 				break
-	_assert(earth_runtime == P3_APP_PATH, "Earth product catalog routes through P3 resource-mining adapter")
+	# Earth MVP R2 installs the avatar subclass as the product entry point.
+	var adapter := load(earth_runtime) as Script if not earth_runtime.is_empty() else null
+	while adapter != null and adapter.resource_path != P3_APP_PATH:
+		adapter = adapter.get_base_script()
+	_assert(adapter != null and adapter == runtime_script, "Earth product catalog routes through P3 resource-mining adapter")
 
 
 func _test_resource_focus_conflict_policy() -> void:
@@ -145,6 +149,10 @@ func _test_resource_focus_conflict_policy() -> void:
 		ordinary,
 		false
 	)
+	ordinary.hide()
+	_assert(runtime._p3_interaction_focus_score(origin, forward, ordinary, false) == -INF,
+		"hidden items on the other celestial body cannot win focus")
+	ordinary.show()
 	var resource_score: float = runtime._p3_interaction_focus_score(
 		origin,
 		forward,

@@ -1358,7 +1358,7 @@ func _on_live2_async_command_result(result: Dictionary) -> void:
 			return
 	super._on_live2_async_command_result(result)
 	if result.get("error_code") == "MOON_WORLD_ITEM_UNAVAILABLE":
-		_show_live2_action_feedback("Положить или подобрать предмет можно на Земле",false)
+		_show_live2_action_feedback("Это действие доступно только на Земле",false)
 	if _mvp_inventory_shell is EarthPackShell:
 		_mvp_inventory_shell.completed(result)
 	if result.get("operation_id", "") == _last_grip_result.get("operation_id", "pending"):
