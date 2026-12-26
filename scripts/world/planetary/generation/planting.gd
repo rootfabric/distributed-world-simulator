@@ -54,24 +54,25 @@ static func page(body: Body, cell: Vector3i) -> Array:
 		n[axis] = 1.0 if cell.x % 2 == 0 else -1.0
 		n[(axis + 1) % 3] = 2.0 * (cell.y + (i % SIDE + rng.randf_range(0.21, 0.79)) / SIDE) / (1 << lod) - 1
 		n[(axis + 2) % 3] = 2.0 * (cell.z + (floori(float(i) / SIDE) + rng.randf_range(0.21, 0.79)) / SIDE) / (1 << lod) - 1
+		# Apply the cube Jacobian once, before exclusive species selection.
+		if rng.randf() >= 1.0 / pow(n.length(), 3):
+			continue
 		var up := n.normalized()
 		var d: Dictionary = body.sample(up).layers
 		var h: Dictionary = d.habitat
 		var point: Vector3 = up * (body.radius_m() + d.terrain.elevation_m)
 		var grove := smoothstep(-0.58, 0.18, noise.get_noise_3dv(point))
-		# Cube projection area correction near edges and corners.
-		var density := 1.0 / pow(n.length(), 3)
 		var kind := ""
 		var mode := "visual"
 		var size := Vector3.ONE
 		var recipes: Dictionary = FORESTS.get(d.cover.catalog, {})
-		if not recipes.is_empty() and rng.randf() < h.trees * grove * density:
+		if not recipes.is_empty() and rng.randf() < h.trees * grove:
 			kind = species(h, recipes, rng)
 			var height := rng.randf_range(6, 13)
 			var width := height * (0.38 if kind in ["spruce", "pine"] else 0.52)
 			size = Vector3(width, height, width)
 			mode = "trunk"
-		elif rng.randf() < h.stones * density:
+		elif rng.randf() < h.stones:
 			kind = "stone"
 			var diameter := rng.randf_range(0.12, 0.95 + h.scree)
 			size = Vector3.ONE * diameter
@@ -79,7 +80,7 @@ static func page(body: Body, cell: Vector3i) -> Array:
 				mode = "static"
 			elif diameter >= 0.48 and h.scree > 0.16:
 				mode = "loose"
-		elif not recipes.is_empty() and rng.randf() < h.understory * density:
+		elif not recipes.is_empty() and rng.randf() < h.understory:
 			if rng.randf() < 0.22 * grove:
 				kind = "hazel" if h.trees > 0.35 else "rose"
 				size *= rng.randf_range(0.78, 1.85)
