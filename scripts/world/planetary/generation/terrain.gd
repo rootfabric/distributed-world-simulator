@@ -154,6 +154,10 @@ func _shape(up: Vector3, h: float) -> Dictionary:
 		"ridge_weight": w.x, "plateau_weight": w.y, "dune_weight": w.z, "exposure": w.w}
 
 
+func protected_zone(up: Vector3, margin := 0.0) -> bool:
+	return _source.protected_zone(up, _profile, margin)
+
+
 func height(up: Vector3) -> float:
 	return _shape(up, _source.base_height(up, _profile)).elevation_m
 

@@ -5,7 +5,7 @@
     "radius_m": 6371000,
     "gravity_m_s2": 9.80665,
     "seed": 20260726,
-    "version": 3,
+    "version": 4,
     "relief_mode": "drain",
     "vegetation_catalog": "earth_manual_v1",
     "cave_level": 15,
@@ -19,6 +19,12 @@
       "wind_deg": 28,
       "impacts": 0,
       "hardness": 0.55
+    },
+    "geology": {
+      "volcanism": 0.9,
+      "fracturing": 0.65,
+      "cave_density": 1,
+      "mantle_m": 0.75
     }
   },
   "moon": {
@@ -27,7 +33,7 @@
     "radius_m": 1737400,
     "gravity_m_s2": 1.62,
     "seed": 392,
-    "version": 2,
+    "version": 3,
     "cave_level": 13,
     "climate": {
       "source": "airless"
@@ -39,6 +45,12 @@
       "wind_deg": 0,
       "impacts": 0.86,
       "hardness": 0.55
+    },
+    "geology": {
+      "volcanism": 0.45,
+      "fracturing": 0.8,
+      "cave_density": 1,
+      "mantle_m": 0.6
     }
   },
   "test_satellite": {
@@ -47,7 +59,7 @@
     "radius_m": 420000,
     "gravity_m_s2": 0.48,
     "seed": 782,
-    "version": 2,
+    "version": 3,
     "cave_level": 11,
     "relief_m": 2800,
     "wavelength_m": 75000,
@@ -65,11 +77,17 @@
       "wind_deg": 0,
       "impacts": 1,
       "hardness": 0.55
+    },
+    "geology": {
+      "volcanism": 0.95,
+      "fracturing": 0.45,
+      "cave_density": 1,
+      "mantle_m": 0.45
     }
   },
   "test_planet": {
     "body_id": "test_planet",
-    "version": 2,
+    "version": 3,
     "source": "procedural",
     "radius_m": 4200000,
     "gravity_m_s2": 7.1,
@@ -98,6 +116,20 @@
       "wind_deg": 115,
       "impacts": 0.02,
       "hardness": 0.55
+    },
+    "geology": {
+      "volcanism": 0.7,
+      "fracturing": 0.65,
+      "cave_density": 1,
+      "mantle_m": 0.8,
+      "provinces": [
+        "sandstone",
+        "limestone",
+        "basalt",
+        "clay",
+        "granite"
+      ],
+      "province_m": 86000
     }
   }
 }

@@ -5,7 +5,7 @@ const Generator = preload("body_generator.gd")
 
 
 static func plan(p: Dictionary, _up: Vector3, inputs: Dictionary, cell: Dictionary) -> Dictionary:
-	var s: Dictionary = inputs.site
+	var s: Dictionary = inputs.geology
 	var result := {"probability": s.p_cave, "instances": []}
 	if cell.level != int(p.cave_level) or s.p_cave <= 0:
 		return result
