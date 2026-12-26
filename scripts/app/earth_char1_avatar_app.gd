@@ -2427,7 +2427,7 @@ func _command_free_camera(args: Array[String]) -> Dictionary:
 				_flight._update_clearance()
 			_cross_space()
 		"speed":
-			if args.size() != 2 or not args[1].is_valid_float() or not is_finite(args[1].to_float()) or args[1].to_float() < FreeCamera.SPEED/32. or args[1].to_float() > FreeCamera.MAX_SPEED:
+			if args.size() != 2 or not args[1].is_valid_float() or not is_finite(args[1].to_float()) or args[1].to_float() < FreeCamera.MIN_SPEED or args[1].to_float() > FreeCamera.MAX_SPEED:
 				return {"success":false,"output":"spec speed <м/с>   0.28125 … 149597870700"}
 			_set_mvp_spectator_enabled(true)
 			_cruising = false

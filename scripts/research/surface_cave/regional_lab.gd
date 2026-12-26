@@ -552,7 +552,7 @@ func _setup_celestial_stand() -> void:
 			dynamic_default = true
 
 	dynamic_sun_enabled = true
-	simulation_clock.set_time_scale(60.0)
+	simulation_clock.set_time_scale(1.0)
 	_stand_needs_initial_morning = true
 	set_dynamic_sun_enabled(dynamic_default, true)
 

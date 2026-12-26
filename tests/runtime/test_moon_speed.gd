@@ -37,21 +37,39 @@ func run() -> void:
 	camera._anchor = Transform3D(Basis.IDENTITY,Vector3.UP*Site.EARTH_SITE_RADIUS)
 	camera._radius = Site.EARTH_SITE_RADIUS
 	camera._height = func(_direction): return 0.
-	check(camera.speed_mps()==9.,"default")
-	for i in 33:
+	var base := camera.position
+	Input.action_press("move_forward")
+	for i in 60:
+		camera.fly(1./60.)
+	Input.action_release("move_forward")
+	var travelled := camera.position.distance_to(base)
+	print("Manual distance in 1 s: ", travelled, " m")
+	check(absf(travelled-36.)<.00001,"default distance in 1s")
+	camera.position = base
+	check(camera.speed_mps()==36.,"default")
+	for i in 10:
 		camera.adjust_speed(1.)
-		check(camera.speed_mps()==9.*pow(2.,i+1),"wheel "+str(i+1))
+		check(camera.speed_mps()==36.*pow(8.,i+1),"wheel "+str(i+1))
 	camera.adjust_speed(1.)
-	check(camera.speed_mps()==C,"34 steps without Shift")
+	check(camera.speed_mps()==C,"11 steps without Shift")
 	Input.action_press("boost")
 	check(camera.speed_mps()==C,"Shift cap")
 	Input.action_release("boost")
 	camera.adjust_speed(100.)
 	camera.adjust_speed(-1.)
-	check(camera.speed_mps()==77309411328.,"immediate slowdown")
+	check(camera.speed_mps()==38654705664.,"immediate slowdown")
 	camera.adjust_speed(.5)
 	camera.adjust_speed(.5)
 	check(camera.speed_mps()==C,"fractional wheel")
+	Input.action_press("move_forward")
+	for i in 60:
+		camera.fly(1./60.)
+	Input.action_release("move_forward")
+	check(absf(camera.position.distance_to(base)-C)<.001,"one AU in one second")
+	camera.position = base
+	for value in [.28125, 9., 18., 36., 288., 1.e6, 1.e11, C]:
+		camera.set_speed_mps(value)
+		check(is_equal_approx(camera.speed_mps(),value),"speed command %s" % value)
 	var clock = preload("res://scripts/simulation/time/simulation_clock.gd").new()
 	clock.setup({"initial_time_s":23667042.900366, "time_scale":600.})
 	rig.simulation_clock = clock
@@ -118,8 +136,8 @@ func run() -> void:
 	rig._manual_flight(0., Vector3(0.,-30000000.,0.))
 	check(rig._camera_moon and camera.position.distance_to(local.origin)<.001, "manual return")
 	system.free()
-	camera.adjust_speed(-34.)
-	check(camera.speed_mps()==9.,"back to default")
+	camera.adjust_speed(-11.)
+	check(camera.speed_mps()==36.,"back to default")
 	camera.adjust_speed(-100.)
 	check(camera.speed_mps()==9./32.,"minimum")
 	check(Camera.CRUISE_LIMIT==7800000.,"cruise unchanged")

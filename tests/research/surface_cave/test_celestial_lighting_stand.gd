@@ -42,6 +42,7 @@ func _run() -> void:
 	check((lab.sun.basis.z as Vector3).angle_to(sun_dir_lab) < 0.001, "DirectionalLight3D rays align with model sun direction")
 	check((snap.get("sun_basis_z") as Vector3).distance_to(sun_dir_lab) < 0.001, "light basis.z points toward model Sun")
 
+	check(lab.simulation_clock.time_scale == 1.0, "real time at startup")
 	# Pause freezes time and sun while camera movement still changes view.
 	lab.set_paused(true)
 	var t_pause: float = lab.simulation_clock.get_time_seconds()

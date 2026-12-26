@@ -64,6 +64,8 @@ def main():
 
             if role == "a":
                 # The second client must receive an edit made before it joined.
+                initial = command(game, "a", "lighting.status")
+                record("startup clock before admin commands", initial["time_scale"] == scale, initial["time_scale"])
                 _command_raw(game, "a", f"admin.speed {scale}")
 
         # Wait until lighting status command is live on both clients.
