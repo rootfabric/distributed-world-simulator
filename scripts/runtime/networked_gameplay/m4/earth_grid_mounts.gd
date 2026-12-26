@@ -1,6 +1,7 @@
 extends "res://scripts/runtime/networked_gameplay/m4/earth_chests.gd"
 
 const Sockets = preload("res://scripts/research/vehicles/earth_sockets.gd")
+const GRID_REACH_M := 4.0
 const GridSight = preload("res://scripts/world/earth/earth_grip_support.gd")
 
 
@@ -11,7 +12,38 @@ func _car_for(vehicle: String):
 	return null
 
 
-func _grid_access(actor: String, vehicle: String, shape: Dictionary, context: Dictionary, installing: bool) -> String:
+# Compare in chassis coordinates to avoid granting access in the empty
+# corners of a rotated world AABB. The terminal never supplies a contact.
+func _visible_part(at: Transform3D, feet: Vector3, eye: Vector3, center: Vector3, size: Vector3) -> bool:
+	var half := size*.5
+	var nearest := feet.clamp(center-half,center+half)
+	if feet.distance_squared_to(nearest) > GRID_REACH_M*GRID_REACH_M:
+		return false
+	var face := eye.clamp(center-half,center+half)
+	return GridSight.clear_segment(at*eye,at*face)
+
+
+func _grid_contact(rig, at: Transform3D, feet: Vector3, eye: Vector3) -> bool:
+	var local_feet := at.inverse()*feet
+	var local_eye := at.inverse()*eye
+	for index in rig.model.parts.size():
+		if rig.model.owner[index] != 0:
+			continue
+		var part: Dictionary = rig.model.parts[index]
+		if _visible_part(at,local_feet,local_eye,part.center,part.size):
+			return true
+	# Read authoritative M4 rows even before the next physics projection.
+	var root: String = "grid/"+rig.vehicle
+	for mid: String in _mounts:
+		if mid.get_base_dir() != root:
+			continue
+		var part := _shape(_mounts[mid])
+		if _visible_part(at,local_feet,local_eye,part.at,part.size):
+			return true
+	return false
+
+
+func _grid_access(actor: String, vehicle: String, shape: Dictionary, context: Dictionary, command: String) -> String:
 	if shape.is_empty() or not _validate_authority_context(context).success:
 		return "GRID_INVALID_TARGET"
 	var car = _car_for(vehicle)
@@ -27,9 +59,11 @@ func _grid_access(actor: String, vehicle: String, shape: Dictionary, context: Di
 	var center: Vector3 = at * Vector3(shape.at)
 	var feet := _context_vector(context,"player_position")
 	var eye := _context_vector(context,"interaction_origin")
-	if feet.distance_to(center) > 4.0 or not GridSight.clear_segment(eye,center):
+	if command in ["container.open","inventory.move_slot","item.drop"]:
+		return "" if _grid_contact(rig,at,feet,eye) else "GRID_OUT_OF_REACH"
+	if feet.distance_to(center) > GRID_REACH_M or not GridSight.clear_segment(eye,center):
 		return "GRID_OUT_OF_REACH"
-	if not installing:
+	if command != "item.mount":
 		return ""
 	var size: Vector3 = shape.size
 	var box := at * AABB(Vector3(shape.at)-size*.5,size)
@@ -117,7 +151,7 @@ func _grid_edit(actor: String, command: String, data: Dictionary, ctx: Dictionar
 			"at_mm":Sockets.mm(shape.at),"size_mm":Sockets.mm(shape.size)}
 	elif item.is_empty():
 		return _failure("MOUNT_EMPTY")
-	var error := _grid_access(actor,vehicle,shape,ctx,install)
+	var error := _grid_access(actor,vehicle,shape,ctx,command)
 	if error != "":
 		return _failure(error)
 	if item.definition_id == Station.DEFINITION:
@@ -172,7 +206,7 @@ func _vehicle_storage(actor: String, command: String, payload: Dictionary, ctx: 
 		return _failure("CONTAINER_NOT_FOUND")
 	var mid: String = _items[_containers[cid].owner_item_id].location.mount_id
 	var root := mid.get_base_dir()
-	var error := _grid_access(actor,root.trim_prefix("grid/"),_shape(_mounts[mid]),ctx,false)
+	var error := _grid_access(actor,root.trim_prefix("grid/"),_shape(_mounts[mid]),ctx,command)
 	if error != "":
 		return _failure(error)
 	if command == "container.open":
