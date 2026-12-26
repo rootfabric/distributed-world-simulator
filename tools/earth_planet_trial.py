@@ -65,7 +65,8 @@ def run(game):
         return abs(pos["y"]) < .1 and math.dist([pos["x"], pos["z"]], site[::2]) < .1 and not status()["active"]
 
     game.wait(landed, "landed", 45)
-    time.sleep(1)
+    time.sleep(5)
+    assert call("a", "state.get", kind="automation")["automation"]["local_player"]["connected"]
     body = status()["body"]
     call("a", "screenshot.capture", filename="landed.png")
     stream = report("a")
@@ -78,6 +79,6 @@ def run(game):
     (game.folder / "planet.json").write_text(json.dumps(results, indent=2))
     for log in game.folder.glob("*/runtime.log"):
         text = log.read_text(encoding="utf-8", errors="replace")
-        if "ERROR:" in text:
+        if "ERROR:" in text or "Graphical game client server disconnected" in text:
             raise RuntimeError(str(log))
     print("PLANET_SIMULATOR_PASS", flush=True)

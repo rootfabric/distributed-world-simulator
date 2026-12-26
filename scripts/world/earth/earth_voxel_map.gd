@@ -13,6 +13,10 @@ static var _shared_fields := {}
 var _dem: Elevation
 var anchor: Basis
 var _planet_enabled := OS.get_environment("DWS_PLANET_SURFACE") == "1"
+# One Earth provider per active profile on the simulation thread. Worker
+# generators have their own mutable noise caches and never use this map.
+static var _shared_overlay: WeakRef
+static var _shared_overlay_key := ""
 var _overlay
 var _overlay_key := ""
 var relief: Elevation.Relief:
@@ -72,6 +76,24 @@ func inverse_step(p: Vector3, previous: Basis) -> Vector3:
 	return result
 
 
+func prepare_overlay() -> void:
+	if not _planet_enabled or _overlay_key == relief.key:
+		return
+	_overlay = null
+	if Thread.is_main_thread() and _shared_overlay_key == relief.key:
+		_overlay = _shared_overlay.get_ref()
+	if _overlay == null:
+		var layers = load("res://scripts/world/planetary/generation/surface_layers.gd")
+		_overlay = layers.create(layers.earth_overlay(relief.key)).terrain
+		if Thread.is_main_thread():
+			_shared_overlay = weakref(_overlay)
+			_shared_overlay_key = relief.key
+			if _shared_fields.is_empty():
+				var source = _overlay._source._earth._dem
+				_shared_fields = {"images":source.fields, "alpine":source.alpine}
+	_overlay_key = relief.key
+
+
 func surface(up: Vector3) -> float:
 	var world := anchor * up
 	if (world - _dem.pad_center).length_squared() * RADIUS * RADIUS <= _dem.pad_radii.x ** 2:
@@ -84,10 +106,7 @@ func surface(up: Vector3) -> float:
 			_dem.fields = _shared_fields.images
 			_dem.alpine = _shared_fields.alpine
 	if _planet_enabled and (world - _dem.pad_center).length() * RADIUS > 4000.0:
-		if _overlay_key != relief.key:
-			var layers = load("res://scripts/world/planetary/generation/surface_layers.gd")
-			_overlay = layers.create(layers.earth_overlay(relief.key)).terrain
-			_overlay_key = relief.key
+		prepare_overlay()
 		return _overlay.height(world.normalized())
 	return _dem.get_surface_height(world.normalized())
 

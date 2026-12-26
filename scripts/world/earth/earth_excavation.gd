@@ -126,6 +126,7 @@ func _open_pages(pages: Pages, key: String) -> bool:
 
 func _set_surface(key: String) -> void:
 	map.relief = Relief.new(key)
+	map.prepare_overlay()
 	field.clear_cache(true)
 
 
