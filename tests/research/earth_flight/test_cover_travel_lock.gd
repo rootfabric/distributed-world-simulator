@@ -1,10 +1,8 @@
 extends SceneTree
 
 # Regression test for spectator grass/tree sliding far from spawn.
-# cover.gdshader shifts its grid in camera-local axes (frame.x, frame.z); cover
-# travel must integrate camera motion projected onto those same axes, not the
-# chord projection onto spawn axes (which diverges thousands of km from spawn).
-
+# The scatter grid is anchored in body coordinates. Compare the local
+# displacement after transforming a cell through the actual tangent inverse.
 const SurfaceScript := preload("res://scripts/research/earth_flight/surface.gd")
 const R := 6371000.0
 var failed := false
@@ -54,10 +52,16 @@ func _run() -> void:
 		var dp_new := (_fract_centred(inst / span - tv / span + Vector2(0.5, 0.5)) - _fract_centred(inst / span - prev_local / span + Vector2(0.5, 0.5))) * span
 		var dp_legacy := (_fract_centred(inst / span - legacy / span + Vector2(0.5, 0.5)) - _fract_centred(inst / span - prev_legacy / span + Vector2(0.5, 0.5))) * span
 		if step_i > 0:
-			max_new_err_m = maxf(max_new_err_m, (dp_new + step_local).length())
+			max_new_err_m = maxf(max_new_err_m, (s.cover_to_local * dp_new + step_local).length())
 			max_legacy_err_m = maxf(max_legacy_err_m, (dp_legacy + step_local).length())
 		prev_local = tv
 		prev_legacy = legacy
+	var saved: Vector2 = s.cover_travel
+	for up in [-cur_up, Vector3.UP, Vector3.DOWN, cur_up]:
+		var tangent: Vector3 = up.cross(Vector3.RIGHT).normalized()
+		s.update_surface(Basis(tangent, up, tangent.cross(up)), 2., 100., Vector3.UP, Vector2.ZERO)
+		check(s.cover_to_local.is_finite(), "finite polar transform")
+	check(saved == s.cover_travel, "same cells after antipodal detour")
 	print("COVER_TRAVEL step error (new) = ", max_new_err_m, " m, legacy = ", max_legacy_err_m, " m")
 	check(max_new_err_m < 0.001, "cover_travel pins grass/tree positions to ground")
 	check(max_legacy_err_m > 0.001, "legacy travel slides cover (non-vacuous control)")

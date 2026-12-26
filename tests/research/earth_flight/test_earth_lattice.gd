@@ -81,6 +81,8 @@ func _test() -> void:
 	check(shader.contains("const float GRID_HALF = %.0f.;" % Surface.GRID_HALF), "shader grid half")
 	check(shader.contains("const float LATTICE_COARSE = %d.;" % int(Surface.LATTICE_COARSE)), "shader coarse")
 
+	check(not shader.contains("NORMAL.x"), "Godot discards normal lengths")
+	check(shader.contains("spacing = c*(1.+clamp("), "LOD footprint reconstructed from level and rim")
 	var surface := Surface.new()
 	surface.setup(Environment.new(), false)
 	var variants := []
@@ -95,6 +97,20 @@ func _test() -> void:
 	var tested := 0
 	# Test through the real update_surface pipeline at different camera positions.
 	surface.set_lattice_chart(Vector3.UP, Vector3.RIGHT)
+	# Visit the same physical point from different faces and bearings.
+	for up in [Vector3.UP, Vector3.DOWN, Vector3.RIGHT, Vector3.LEFT, Vector3.FORWARD,
+			Vector3.BACK, Vector3(1.,1.,1.).normalized(), Vector3(-.4,.6,.8).normalized()]:
+		var axis: Vector3 = Vector3.FORWARD if absf(up.z) < .9 else Vector3.RIGHT
+		var e: Vector3 = axis.cross(up).normalized()
+		var frame := Basis(e, up, e.cross(up))
+		surface.update_surface(frame, 6., 0., Vector3.UP, Vector2.ZERO)
+		var phase: Vector3 = surface.materials[0].get_shader_parameter("phase")
+		var center := surface.chart_center
+		check(center.dot(up) >= .577, "bounded gnomonic scale")
+		check(phase.is_equal_approx((up * Surface.RADIUS).posmod(8192.)), "body phase")
+		surface.update_surface(frame.rotated(e,PI), 1., 0., Vector3.UP, Vector2.ZERO)
+		surface.update_surface(Basis(-e,up,-e.cross(up)), 1., 0., Vector3.UP, Vector2.ONE)
+		check(surface.chart_center == center and surface.materials[0].get_shader_parameter("phase") == phase, "phase and chart survive detour")
 	for trial in 24:
 		# Pick camera nadir via gnomonic chart metres in [-30 km, +30 km] and around boundaries.
 		var site := Vector2(rng.randf_range(-20000.0, 20000.0), rng.randf_range(-20000.0, 20000.0))

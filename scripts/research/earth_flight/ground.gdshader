@@ -7,9 +7,9 @@ uniform sampler2D earth_day : source_color, filter_linear_mipmap, repeat_enable;
 uniform sampler2D earth_night : source_color, filter_linear_mipmap, repeat_enable;
 uniform sampler2D rock : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D meadow : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
-uniform sampler2D fields_tex : source_color, filter_linear_mipmap, repeat_enable;
+uniform sampler2D fields_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D gravel : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
-uniform vec2 phase;
+uniform vec3 phase;
 uniform float climate_snow = 0.;
 uniform sampler2D dig_mask : filter_nearest, repeat_disable;
 uniform bool dig_active = false;
@@ -89,16 +89,15 @@ void vertex() {
 			up = v/vn;
 			arc = vec3(up.x,-dot(v.xz,v.xz)/((v.y+vn)*vn),up.z);
 			dist = length(p-lattice_fine);
-			// Per-vertex filter footprint baked into the mesh (surface.gd). Inside
-			// the morph band it is the level's constant c (no height breathing with
-			// camera distance); on the outer two rings it rises to 2c where morph is
-			// already 1, matching the next coarser level's inner rim at spacing = 2c.
-			spacing = max(.05, NORMAL.x);
+			// Godot encodes NORMAL as a unit direction. Reconstruct the footprint
+			// from the mesh index instead. Only the fully collapsed rim changes.
+			float edge = max(abs(ij.x),abs(ij.y));
+			spacing = c*(1.+clamp((edge-LATTICE_CELLS*.5+2.)*.5,0.,1.));
 		} else {
-			// With the lattice present the disc starts inside its square. Without
+			// At a cube corner radial gnomonic scale reaches 1/3. Start inside even there. Without
 			// it (far side of the chart) the disc still covers the nadir.
 			float t = VERTEX.y;
-			dist = lattice_on ? GRID_HALF*.9*exp(log(1.63*R/(GRID_HALF*.9))*t) : exp(log(1.+1.63*R)*t)-1.;
+			dist = lattice_on ? GRID_HALF*.30*exp(log(1.63*R/(GRID_HALF*.30))*t) : exp(log(1.+1.63*R)*t)-1.;
 			float angle = dist/R;
 			float s = sin(angle*.5);
 			arc = vec3(VERTEX.x*sin(angle),-2.*s*s,VERTEX.z*sin(angle));
@@ -182,6 +181,12 @@ bool in_cut(vec3 point, float margin) {
 		slot = (slot+1) & header.x;
 	}
 	return false;
+}
+
+vec3 detail_sample(vec3 point, vec3 w) {
+	return texture(detail_map, point.zy).rgb * w.x
+		+ texture(detail_map, point.xz).rgb * w.y
+		+ texture(detail_map, point.xy).rgb * w.z;
 }
 
 vec3 triplanar(sampler2D field, vec3 point, vec3 w) {
@@ -272,11 +277,12 @@ void fragment() {
 	vec3 normal = normalize(smooth_normal);
 	// Use field normals for the snow line. Triangle derivatives would
 	// imprint the camera-centred tessellation on exposed ridges.
-	// Texture phase is anchored to the fixed body-fixed chart axes, never
-	// ground.xz (camera-local frame) + phase (spawn axes), which mixed frames
-	// and made rock and snow textures swim and repaint as the camera moved.
-	vec2 p_chart = vec2(dot(n - lattice_cb, lattice_eb), -dot(n - lattice_cb, lattice_nb)) * R;
-	vec2 p = mod(p_chart, 8192.);
+	// Reconstruct body-fixed metres locally. Avoid mod in the fragment
+	// path so implicit texture derivatives remain continuous across wraps.
+	vec3 surface_m = phase + frame * (ground + vec3(0.,base+eye,0.));
+	vec3 weights = n*n;
+	weights *= weights;
+	weights /= dot(weights,vec3(1.));
 	float close = 1.-smoothstep(12000.,125000.,d);
 	float cloud = textureLod(weather,coords(normalize(n+frame*sunward*.001)),mip).r;
 	vec3 color = satellite;
@@ -284,8 +290,8 @@ void fragment() {
 	if (close>0. && bed > -12.) {
 		float temp = abs(n.y);
 		float dry = smoothstep(.032,.103,satellite.r-satellite.b)*smoothstep(.35,.6,satellite.r);
-		float mottling = texture(detail_map,p/8192.).r;
-		float broad = texture(detail_map,p/1024.).r;
+		float mottling = detail_sample(surface_m/8192.,weights).r;
+		float broad = detail_sample(surface_m/1024.,weights).r;
 		float crag = 1.-smoothstep(.59,.86,slope+.047*broad);
 		float line = 4870.-4350.*pow(temp,2.3)+mottling*95.+broad*41.;
 		float snow = smoothstep(-375.,110.,bed-line-1950.*(1.-slope));
@@ -293,22 +299,20 @@ void fragment() {
 		snow = max(snow,smoothstep(.89,.98,temp)*smoothstep(.42,.8,satellite.b));
 		// The observer sample is local. Fade into the distant satellite map.
 		snow = max(snow,climate_snow*smoothstep(0.,3.,bed)*smoothstep(.4,.8,slope)*(1.-smoothstep(500.,2500.,d)));
-		vec3 turf = texture(meadow,p/8.).rgb;
-		vec3 hillside = texture(fields_tex,p/128.).rgb;
-		vec3 soil = texture(gravel,p/16.).rgb;
-		// Integer cycles per 128 m keep the rock and sand phases continuous
-		// across both axes of the 8192 m floating texture origin.
-		vec2 stone_uv = vec2(dot(p,vec2(4.,3.)),bed*5.+p.y)/128.;
-		vec3 stone = texture(rock,stone_uv).rgb;
+		vec3 turf = triplanar(meadow,surface_m/8.,weights).rgb;
+		vec3 hillside = triplanar(fields_tex,surface_m/128.,weights).rgb;
+		vec3 soil = triplanar(gravel,surface_m/16.,weights).rgb;
+		vec3 stone = triplanar(rock,surface_m/32.,weights);
 		if (relief_mode > 0) {
 			// Project onto the exposed face instead of smearing one UV
 			// direction up a cliff. Both periods divide the phase wrap.
-			vec3 w = normal*normal;
+			vec3 body_normal = frame*normal;
+			vec3 w = body_normal*body_normal;
 			w *= w;
 			w /= dot(w,vec3(1.));
-			vec3 face = vec3(p.x,bed,p.y);
-			float bend = texture(detail_map,p/256.).r;
-			face.y += 1.8*bend + 3.2*broad;
+			vec3 face = surface_m;
+			float bend = detail_sample(surface_m/256.,weights).r;
+			face += n*(1.8*bend + 3.2*broad);
 			vec3 blocks = triplanar(rock,face/32.,w);
 			vec3 chips = triplanar(rock,face.zyx/8.,w.zyx);
 			stone = mix(blocks,chips,.22+.28*smoothstep(-.8,.9,bend));
@@ -330,12 +334,12 @@ void fragment() {
 		color = mix(green,sand,max(dry,1.-smoothstep(2.,13.,bed+broad*2.)));
 		color = mix(color,stone*vec3(.97,1.,1.055)*(.88+.13*broad),crag);
 		color = mix(color,vec3(.82,.88,.93)*(.92+.14*soil.r),snow);
-		float flecks = texture(detail_map,p/128.).r;
+		float flecks = detail_sample(surface_m/128.,weights).r;
 		float forest_tint = smoothstep(-.54,.54,broad+.8*mottling)*(1.-max(max(snow,crag),dry));
 		float grove = smoothstep(40.,310.,d)*(1.-smoothstep(1760.,2130.,bed))*forest_tint;
 		color = mix(color,vec3(.082,.165,.107)*(.91+.21*flecks),grove*.8);
-		color *= clamp(.99+.062*flecks+.034*texture(detail_map,p/32.).r,.65,1.22);
-		vec2 dune = fract(p/128.);
+		color *= clamp(.99+.062*flecks+.034*detail_sample(surface_m/32.,weights).r,.65,1.22);
+		vec2 dune = fract((surface_m.xz + surface_m.y*vec2(1.,-1.))/128.);
 		float drift = sin(TAU*dot(dune,vec2(41.,61.)));
 		float sand_ripples = sin(TAU*dot(dune,vec2(1080.,244.))+2.*flecks+drift);
 		color *= 1.+dry*.062*sand_ripples*(1.-smoothstep(2.,10.,d));
@@ -379,7 +383,7 @@ void fragment() {
 	sea *= 1.-smoothstep(33000.,240000.,d);
 	// The water colour belongs to the exposed sea level, never the walls.
 	if (dig_tile) sea *= 1.-smoothstep(.005,.1,cut_depth);
-	if (sea>0.) color = mix(color,ocean(ray,up,d,p,light,TIME),sea);
+	if (sea>0.) color = mix(color,ocean(ray,up,d,surface_m.xz+surface_m.y*vec2(1.,-1.),light,TIME),sea);
 	if (dig_tile) {
 		// Soft local fill in shafts and galleries, fading with distance.
 		float fill = .18+.50*max(0.,dot(normal,-ray));

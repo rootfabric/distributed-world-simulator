@@ -20,8 +20,7 @@ const LATTICE_CELLS := LATTICE_SPAN * 2
 const GRID_HALF := LATTICE_CELL * (1 << (LATTICE_LEVELS - 1)) * LATTICE_SPAN
 # The nadir's chart metres are split so float32 keeps lattice positions exact.
 const LATTICE_COARSE := 2048.0
-# Beyond this angle from the chart centre the chart is re-anchored once.
-const CHART_REDIRECTION := 0.7
+
 const Cover := preload("res://scripts/research/earth_flight/cover.gd")
 var terrain := MeshInstance3D.new()
 var lattice := Node3D.new()
@@ -32,7 +31,8 @@ var sun := DirectionalLight3D.new()
 var materials: Array[ShaderMaterial] = []
 var cover: Cover
 var cover_travel := Vector2.ZERO
-var _cover_prev_nadir := Vector3.ZERO
+var _chart_root := Basis.IDENTITY
+var cover_to_local := Transform2D.IDENTITY
 var biome: Image
 var chart_center := Vector3.ZERO
 var chart_east := Vector3.UP
@@ -149,21 +149,11 @@ func _disc() -> ArrayMesh:
 static func _lattice_variants(level: int) -> Array:
 	var n := LATTICE_CELLS + 1
 	var half_hole := SPAN_HALF
-	var c: float = LATTICE_CELL * (1 << level)
 	var points := PackedVector3Array()
 	points.resize(n * n)
-	# Static per-vertex LOD footprint (read from NORMAL.x by the vertex shader
-	# before NORMAL is overwritten). Only vertices with max(|ix|,|iy|) >= SPAN-2
-	# deviate from c; those all have ring >= SPAN-4 = 62 cells (> morph end 60),
-	# so every vertex whose spacing differs from c has morph == 1 (fixed position).
-	var norms := PackedVector3Array()
-	norms.resize(n * n)
 	for i in n:
 		for j in n:
 			points[i * n + j] = Vector3(j - LATTICE_SPAN, 2. + level, i - LATTICE_SPAN)
-			var m: float = maxf(absf(float(j - LATTICE_SPAN)), absf(float(i - LATTICE_SPAN)))
-			var t_out: float = clampf((m - float(LATTICE_SPAN - 2)) / 2.0, 0.0, 1.0)
-			norms[i * n + j] = Vector3(c * (1.0 + t_out), 0.0, 0.0)
 	var out := []
 	for py in (2 if level > 0 else 1):
 		for px in (2 if level > 0 else 1):
@@ -177,7 +167,6 @@ static func _lattice_variants(level: int) -> Array:
 			var arrays := []
 			arrays.resize(Mesh.ARRAY_MAX)
 			arrays[Mesh.ARRAY_VERTEX] = points
-			arrays[Mesh.ARRAY_NORMAL] = norms
 			arrays[Mesh.ARRAY_INDEX] = faces
 			var m := ArrayMesh.new()
 			m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
@@ -208,14 +197,24 @@ func _select_level_meshes(fine: Vector2) -> void:
 # Body-fixed tangent chart for the lattice. East is projected onto the tangent
 # plane; north completes the frame. Unset, it follows the first rendered frame.
 func set_lattice_chart(center: Vector3, east: Vector3) -> void:
-	chart_center = center.normalized()
-	chart_east = (east - chart_center * east.dot(chart_center)).normalized()
+	var up := center.normalized()
+	var x := east.slide(up).normalized()
+	_chart_root = Basis(x, up, x.cross(up))
+	_select_chart(up)
+
+
+# Six fixed gnomonic faces, independent of camera bearing and arrival route.
+func _select_chart(up: Vector3) -> void:
+	var q := _chart_root.transposed() * up
+	var axis := q.abs().max_axis_index()
+	chart_center = _chart_root[axis] * signf(q[axis])
+	chart_east = _chart_root[2 if axis == 0 else 0]
 	chart_north = chart_center.cross(chart_east)
+
 
 func _update_lattice(frame: Basis) -> void:
 	var up := frame.y
-	if chart_center == Vector3.ZERO or up.dot(chart_center) < CHART_REDIRECTION:
-		set_lattice_chart(up, frame.x)
+	_select_chart(up)
 	var mat := materials[0]
 	# Gnomonic metres of the nadir in the chart plane.
 	var sec := 1.0 / up.dot(chart_center)
@@ -261,17 +260,7 @@ func _setup_local_cover() -> void:
 		for key in [&"dem", &"alps", &"patch_frame", &"periods", &"detail_map", &"pad_radii", &"pad_height", &"joint_map", &"joint_period", &"joint_rise", &"relief_period"]:
 			layer.material_override.set_shader_parameter(key, materials[0].get_shader_parameter(key))
 
-func update_surface(frame: Basis, eye: float, base: float, solar: Vector3, travel: Vector2, climate := {}) -> void:
-	# cover.gdshader shifts its grid in camera-local axes (frame.x, frame.z), so
-	# travel must track camera displacement projected on those same axes, not the
-	# chord projection onto spawn axes (which diverges thousands of km from spawn
-	# and made grass/trees slide and rearrange during spectator flight).
-	if _cover_prev_nadir.length_squared() > 0.0 and _cover_prev_nadir.dot(frame.y) > 0.999:
-		var d_world := (frame.y - _cover_prev_nadir) * RADIUS
-		cover_travel += Vector2(d_world.dot(frame.x), d_world.dot(frame.z))
-	else:
-		cover_travel = travel
-	_cover_prev_nadir = frame.y
+func update_surface(frame: Basis, eye: float, base: float, solar: Vector3, _travel: Vector2, climate := {}) -> void:
 	var light := frame.transposed()*solar
 	sun.basis = Basis.looking_at(-light, Vector3.RIGHT if absf(light.y) > .98 else Vector3.UP)
 	sun.directional_shadow_max_distance = maxf(105.,eye*.012)
@@ -281,6 +270,10 @@ func update_surface(frame: Basis, eye: float, base: float, solar: Vector3, trave
 	if not climate.is_empty() and cover == null and eye < Cover.TREE_SPAN * 0.5:
 		if (frame.y - pad_center).length() * RADIUS > pad_radii.y - Cover.TREE_SPAN * 0.5:
 			_setup_local_cover()
+	if cover != null:
+		var axis := cover.project(frame, _chart_root, RADIUS)
+		cover_travel = cover.centers[axis]
+		cover_to_local = cover.projections[axis]
 	if pad_radii.y > 0.0:
 		var centers := Basis(relief.center(frame.y, 0), relief.center(frame.y, 1), relief.center(frame.y, 2))
 		var joints := Basis(relief.center(frame.y, 0, true), relief.center(frame.y, 1, true), relief.center(frame.y, 2, true))
@@ -295,7 +288,7 @@ func update_surface(frame: Basis, eye: float, base: float, solar: Vector3, trave
 		if cover != null:
 			for layer in cover.layers:
 				layer.material_override.set_shader_parameter("tangent_to_world", global_basis)
-			cover.update_ranges(eye, cover_travel, climate.grass_density, absf(frame.y.y), climate.tree_density)
+			cover.update_ranges(eye, climate.grass_density, absf(frame.y.y), climate.tree_density)
 	elif cover != null and biome != null:
 		# Use the same land-cover mask for nearby instances and foot contacts.
 		var x := floori(texel.x)
@@ -305,7 +298,7 @@ func update_surface(frame: Basis, eye: float, base: float, solar: Vector3, trave
 			biome.get_pixel((x+1)&8191,mini(4095,y+1)),texel.x-x),texel.y-y)
 		var dry := smoothstep(.35,.6,rgb.r)*smoothstep(.032,.103,rgb.r-rgb.b)
 		var plants := (1.-dry)*(1.-smoothstep(.80,.94,absf(frame.y.y)))
-		cover.update_ranges(eye,cover_travel,plants,absf(frame.y.y))
+		cover.update_ranges(eye,plants,absf(frame.y.y))
 	for mat in materials:
 		mat.set_shader_parameter("frame",frame)
 		mat.set_shader_parameter("sunward",light)
@@ -320,7 +313,8 @@ func update_surface(frame: Basis, eye: float, base: float, solar: Vector3, trave
 		for i in range(3):
 			var p := frame.y * (RADIUS/PERIODS[i])
 			mat.set_shader_parameter("center%d"%i,p-p.floor())
-	materials[0].set_shader_parameter("phase",travel.posmod(8192.))
+	# Reduce in CPU double precision before adding small camera-relative metres.
+	materials[0].set_shader_parameter("phase", (frame.y * RADIUS).posmod(8192.0))
 
 static func _f32_vec2(v: Vector2) -> Vector2:
 	var b := PackedByteArray()

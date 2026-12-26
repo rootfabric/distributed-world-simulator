@@ -36,8 +36,12 @@ func _test() -> void:
 			for tree in earth.cover.trees:
 				if tree.z>.52:
 					var step := Vector2(-.18,0.)
-					var origin := Vector2(tree.x+.37,tree.y)
-					var shifted: Vector2 = earth.cover.slide(origin,step,sim.grade)
+					var axis: int = earth.cover.weights.max_axis_index()
+					var origin: Vector2 = Vector2(tree.x,tree.y) + earth.cover.projections[axis].affine_inverse() * Vector2(.37,0.)
+					var saved: Vector2 = earth.cover.centers[axis]
+					earth.cover.centers[axis] = origin
+					var shifted: Vector2 = earth.cover.slide(step,sim.grade)
+					earth.cover.centers[axis] = saved
 					check(shifted.x>step.x,"trunk blocks walker")
 					tested = true
 					break

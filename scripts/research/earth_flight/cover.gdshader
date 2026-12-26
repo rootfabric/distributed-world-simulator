@@ -4,8 +4,10 @@ render_mode cull_disabled, specular_disabled, ambient_light_disabled;
 #include "res://scripts/research/earth_flight/terrain.gdshaderinc"
 
 uniform float growth;
+uniform float plane_scale = 1.;
 uniform mat3 tangent_to_world;
 uniform vec2 travel;
+uniform vec4 chart_to_local = vec4(1.,0.,0.,1.);
 uniform float span;
 uniform int kind;
 varying vec3 color;
@@ -14,10 +16,12 @@ varying float distance_m;
 
 void vertex() {
 	vec2 p = (fract(INSTANCE_CUSTOM.xy-travel/span+.5)-.5)*span;
+	p = chart_to_local.xy*p.x + chart_to_local.zw*p.y;
 	vec3 offset = frame*vec3(p.x,0.,p.y);
 	vec3 n = normalize(frame[1]+offset/R);
 	float h = elevation(offset,n,.2);
 	float fade = 1.-smoothstep(kind==0?.13:.32,.49,length(vec3(p,eye))/span);
+	fade *= plane_scale;
 	float forest = 1.-smoothstep(1730.,2180.,h+INSTANCE_CUSTOM.z*195.);
 	if (kind!=2) {
 		float density = pad_radii.y > 0. ? smoothstep(INSTANCE_CUSTOM.z,INSTANCE_CUSTOM.z+.04,growth) : growth;
