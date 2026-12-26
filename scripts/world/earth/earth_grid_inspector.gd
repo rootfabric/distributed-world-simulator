@@ -115,8 +115,14 @@ func input(event: InputEvent) -> bool:
 		return false
 	_pinned = step != 0
 	if _pinned:
-		_index = posmod(_index+step,Registry.member_count(_row))
-		selected_part = Registry.member(_row,_index).id
+		var count := Registry.member_count(_row)
+		for offset in range(1,count+1):
+			var index := posmod(_index+step*offset,count)
+			var part := Registry.member(_row,index)
+			if _using_wrench(_row) and part.slot == "":
+				continue
+			selected_part = part.id
+			break
 	display(_row)
 	return true
 
@@ -132,6 +138,27 @@ func _draw_bounds(bounds: AABB, material: Material) -> void:
 	lines.surface_end()
 
 
+func _using_wrench(row: Dictionary) -> bool:
+	return row.has("rig") and row.get("held",{}).get("kind") == "wrench"
+
+
+func _wrench_target(row: Dictionary, aim: int) -> int:
+	var hit: Dictionary = row.members[aim]
+	if hit.slot != "":
+		return aim
+	# A close view can pick the battery under the seat. Resolve only a
+	# unique attachment on that support. Never guess between two items.
+	var candidate := -1
+	for i in row.members.size():
+		var slot: String = row.members[i].slot
+		if slot == "" or row.rig.mounts[slot].get("support","") != hit.id:
+			continue
+		if candidate != -1:
+			return aim
+		candidate = i
+	return candidate if candidate != -1 else aim
+
+
 func _selection(row: Dictionary) -> int:
 	if selected_id != row.id:
 		_pinned = false
@@ -143,10 +170,11 @@ func _selection(row: Dictionary) -> int:
 				return _index
 		else:
 			for i in row.members.size():
-				if row.members[i].id == selected_part:
+				if row.members[i].id == selected_part and (not _using_wrench(row) or row.members[i].slot != ""):
 					return i
 		_pinned = false
-	return row.get("aim",0)
+	var aim: int = row.get("aim",0)
+	return _wrench_target(row,aim) if _using_wrench(row) else aim
 
 
 func display(row: Dictionary) -> void:
@@ -210,12 +238,25 @@ func display(row: Dictionary) -> void:
 		rows.append("Alt+колесо / ← →   выбор     Alt+0   прицел")
 	if selected_id.begins_with("earth/buggy/"):
 		var wrench: bool = row.get("held",{}).get("kind") == "wrench"
-		if selected_slot:
-			rows.append(("ЛКМ   снять ключом" if wrench else "Для снятия выберите гаечный ключ") + ("     Alt+E   открыть" if selected_container_id else ""))
-		elif wrench:
-			rows.append("Наведите ключ на установленную деталь")
+		if wrench:
+			if row.rig.mounts.is_empty():
+				rows.append("Съёмных деталей нет")
+			elif not selected_slot:
+				rows.append("Alt+колесо   выбрать съёмную деталь")
+			elif row.owner and row.owner != row.actor:
+				rows.append("Снять может только владелец "+row.owner)
+			elif not row.parked:
+				rows.append("Остановите багги и освободите оба кресла")
+			elif row.feet.distance_to(row.pose*selected_local) > 4.0:
+				rows.append("Подойдите к детали на расстояние до 4 м")
+			else:
+				rows.append("ЛКМ   снять • "+part.label)
+		elif selected_slot:
+			rows.append("Для снятия выберите гаечный ключ")
+		if selected_container_id:
+			rows.append("Alt+E   открыть")
 		if _pinned:
-			rows.append("Alt+0   вернуться к установке")
+			rows.append("Alt+0   вернуться к выбору прицелом")
 		elif row.get("held",{}).is_empty():
 			rows.append("Выберите блок, сундук или кресло в быстром слоте")
 		elif not wrench:

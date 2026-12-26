@@ -269,6 +269,29 @@ func run() -> void:
 		"kind":"seat","item_id":"kit","at_mm":[-1000,1240,0],"size_mm":[640,880,560],
 		"support":"battery","turn":2}})
 	assert(view.rig.has_passenger_seat() and view.rig.mounted_view.get_child_count()==1)
+	# The camera can hit the fixed battery just below the passenger cushion.
+	var at := Transform3D(Basis(Vector3.UP,0.72),Vector3(8,0,25))
+	reg.records.clear()
+	reg.vehicle(view.rig,at,view.shown)
+	var side := at*Vector3(-3,.72,0)
+	var support := reg.nearest(side,at*Vector3(-1,.72,0),side)
+	assert(support.members[support.aim].id == "battery")
+	support.actor = "a"
+	ui.display(support)
+	assert(ui.selected_slot.is_empty())
+	support.held = {"kind":"wrench"}
+	ui.display(support)
+	assert(ui.selected_slot == "p1" and ui.selected_part == "kit")
+	assert("ЛКМ" in ui.text.text)
+	assert(choose(ui,KEY_RIGHT) and ui.selected_slot == "p1")
+	assert(choose(ui,KEY_0) and ui.selected_slot == "p1")
+	var second := support.duplicate()
+	second.members = support.members.duplicate()
+	second.members.append({"id":"extra","slot":"p2"})
+	view.rig.mounts.p2 = {"support":"battery"}
+	assert(ui._wrench_target(second,second.aim) == second.aim)
+	assert(ui._wrench_target(second,second.members.size()-1) == second.members.size()-1)
+	view.rig.mounts.erase("p2")
 	var passenger: Transform3D = view.rig.passenger_seat()
 	assert(passenger.origin.is_equal_approx(Vector3(-1,1.18,0)))
 	assert(passenger.basis.x.is_equal_approx(Vector3.LEFT))
