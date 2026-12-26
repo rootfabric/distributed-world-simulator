@@ -97,6 +97,8 @@ var _r3c2_visual_reuses := 0
 
 var _kart_view = null
 var _workshop = null
+var _grid_inspector = null
+var _grid_chests := []
 
 
 func _ready() -> void:
@@ -384,7 +386,26 @@ func _apply_m3_network_input(delta: float) -> void:
 	super._apply_m3_network_input(delta)
 
 
+func _can_inspect_grid() -> bool:
+	return _range != null and _m3_attached and local_input_enabled and not _on_moon() \
+		and not _mvp_spectator_enabled and not _mvp_inventory_visible \
+		and (_workshop == null or not _workshop.board.visible) \
+		and (_kart_view == null or not _kart_view.mine) \
+		and (get("developer_console") == null or not get("developer_console").is_open())
+
+
 func _input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo and event.alt_pressed \
+			and (event.physical_keycode == KEY_G or event.keycode == KEY_G) and _can_inspect_grid():
+		if not is_instance_valid(_grid_inspector):
+			_grid_inspector = preload("res://scripts/world/earth/earth_grid_inspector.gd").new()
+			_grid_inspector.start(_range)
+		if _grid_inspector.visible:
+			_grid_inspector.close()
+		else:
+			_grid_inspector.show()
+		get_viewport().set_input_as_handled()
+		return
 	if _workshop!=null and _m3_attached and local_input_enabled and not _mvp_spectator_enabled and not _mvp_inventory_visible:
 		if (get("developer_console")==null or not get("developer_console").is_open()) and _workshop.input(event):
 			get_viewport().set_input_as_handled()
@@ -639,6 +660,11 @@ func _process(delta: float) -> void:
 			if _moon_view != null:
 				_moon_view.environment_seconds = earth_world.environment_seconds
 		_range.project(earth_world)
+		if is_instance_valid(_grid_inspector) and _grid_inspector.visible:
+			if _can_inspect_grid():
+				_grid_inspector.sample(self,get_viewport().get_camera_3d())
+			else:
+				_grid_inspector.close()
 		_project_body(delta)
 		# Sample the interval against the previous rendered view, never the
 		# provisional Earth height written between frames by a camera command.
@@ -1788,9 +1814,11 @@ func _sync_chests(snapshot: Dictionary) -> void:
 	if _range == null or _i2s_world_runtime == null or snapshot.is_empty():
 		return
 	var mask := 0
+	_grid_chests.clear()
 	for box in snapshot.containers:
 		if not box.container_id.begins_with(RangeStation.PREFIX):
 			continue
+		_grid_chests.append({"container_id":box.container_id,"owner_item_id":box.owner_item_id})
 		var index := int(box.container_id.get_file()) - 1
 		mask |= 1 << index
 		var target = _i2s_world_runtime.get_presentation(box.owner_item_id)
