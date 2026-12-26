@@ -3,12 +3,16 @@ extends CanvasLayer
 const Registry = preload("earth_grid_registry.gd")
 const Movement = Registry.Station.Movement
 const Sockets = Registry.Rig.Sockets
+const TOOLS := {Sockets.MATERIAL:"block",Registry.Station.DEFINITION:"chest",Sockets.SEAT:"seat",Sockets.WRENCH:"wrench"}
 var ghost := MeshInstance3D.new()
+var box_preview := BoxMesh.new()
+var seat_preview := Node3D.new()
 var paint := StandardMaterial3D.new()
 var selected_container_id := ""
 var placement_item_id := ""
 var _placement := {}
 var _turn := 0
+var _seat_turn := 0
 var _source
 var _held := {}
 var _actor := ""
@@ -38,11 +42,16 @@ func start(world: Node3D) -> void:
 	world.add_child(outline)
 	outline.mesh = lines
 	outline.add_child(ghost)
-	ghost.mesh = BoxMesh.new()
+	ghost.mesh = box_preview
 	ghost.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	paint.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	paint.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	ghost.material_override = paint
+	ghost.add_child(seat_preview)
+	Sockets.draw(seat_preview,{"kind":"seat","size":Sockets.SIZE.seat,"at":Vector3.ZERO})
+	for mesh in seat_preview.get_child(0).get_children():
+		mesh.material_override = paint
+		mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	outline.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	ink.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	ink.albedo_color = Color("73f4ce")
@@ -84,7 +93,10 @@ func input(event: InputEvent) -> bool:
 	if event is InputEventKey and event.pressed and not event.alt_pressed and ghost.visible:
 		if (event.physical_keycode if event.physical_keycode else event.keycode) == KEY_R:
 			if not event.echo:
-				_turn = (_turn+1)%4
+				if _row.get("held",{}).get("kind") == "seat":
+					_seat_turn = (_seat_turn+1)%4
+				else:
+					_turn = (_turn+1)%4
 				display(_row)
 			return true
 	var step := 0
@@ -197,13 +209,16 @@ func display(row: Dictionary) -> void:
 	if count > 1:
 		rows.append("Alt+колесо / ← →   выбор     Alt+0   прицел")
 	if selected_id.begins_with("earth/buggy/"):
+		var wrench: bool = row.get("held",{}).get("kind") == "wrench"
 		if selected_slot:
-			rows.append("Alt+3   снять" + ("     Alt+E   открыть" if selected_container_id else ""))
+			rows.append(("ЛКМ   снять ключом" if wrench else "Для снятия выберите гаечный ключ") + ("     Alt+E   открыть" if selected_container_id else ""))
+		elif wrench:
+			rows.append("Наведите ключ на установленную деталь")
 		if _pinned:
 			rows.append("Alt+0   вернуться к установке")
 		elif row.get("held",{}).is_empty():
-			rows.append("Выберите блок или сундук в быстром слоте")
-		else:
+			rows.append("Выберите блок, сундук или кресло в быстром слоте")
+		elif not wrench:
 			_preview(row,rows)
 	elif selected_container_id:
 		rows.append("Alt+F   взять сундук с содержимым")
@@ -223,8 +238,8 @@ static func held(snapshot: Dictionary, actor: String) -> Dictionary:
 	for item in snapshot.get("items",[]):
 		if item.item_id != slots[i] or item.location.kind != "INVENTORY" or item.location.get("player_id") != actor:
 			continue
-		if item.definition_id in [Sockets.MATERIAL,Registry.Station.DEFINITION] and item.quantity > 0:
-			return {"id":item.item_id,"kind":"block" if item.definition_id == Sockets.MATERIAL else "chest"}
+		if TOOLS.has(item.definition_id) and item.quantity > 0:
+			return {"id":item.item_id,"kind":TOOLS[item.definition_id]}
 	return {}
 
 
@@ -258,9 +273,14 @@ static func _obstructed(row: Dictionary, shape: Dictionary) -> bool:
 
 
 func _preview(row: Dictionary, rows: PackedStringArray) -> void:
-	var data := {"support":selected_slot if selected_slot else selected_part,
-		"hit_mm":Sockets.mm(selected_hit_local),"face":int(row.face),"turn":_turn}
 	var kind: String = row.held.kind
+	var support := selected_slot if selected_slot else selected_part
+	# Face away from the driver by default on the rear battery. R rotates
+	# relative to this default without affecting chest or block placement.
+	var turn := _turn
+	if kind == "seat":
+		turn = (_seat_turn + (2 if support == "battery" else 0)) % 4
+	var data := {"support":support,"hit_mm":Sockets.mm(selected_hit_local),"face":int(row.face),"turn":turn}
 	var shape := Sockets.candidate(kind,data)
 	if shape.is_empty():
 		return
@@ -272,12 +292,19 @@ func _preview(row: Dictionary, rows: PackedStringArray) -> void:
 		reason = "Остановите багги и выйдите из него"
 	elif row.feet.distance_to(row.pose*shape.at) > 4.0:
 		reason = "Подойдите ближе"
+	elif kind == "seat" and row.rig.has_passenger_seat():
+		reason = "Пассажирское кресло уже установлено"
+	elif kind == "seat" and row.face != 2:
+		reason = "Установите кресло на верхнюю грань"
 	elif Sockets.placement(row.rig,kind,data).is_empty() or (row.has("player") and _obstructed(row,shape)):
 		reason = "Место занято или вне границ"
 	else:
 		_placement = data
 	ghost.position = shape.at
-	ghost.mesh.size = shape.size
+	seat_preview.visible = kind == "seat"
+	seat_preview.rotation.y = turn*PI*.5
+	box_preview.size = shape.size
+	ghost.mesh = null if seat_preview.visible else box_preview
 	paint.albedo_color = Color("55ff99a6") if not reason else Color("ff4747a6")
 	ghost.show()
 	if kind == "chest":
@@ -285,7 +312,8 @@ func _preview(row: Dictionary, rows: PackedStringArray) -> void:
 		var latch: Vector3 = shape.at+rotation*Vector3(0,.192,.397)
 		var size := (rotation*Vector3(.11,.15,.026)).abs()
 		_draw_bounds(AABB(latch-size*.5,size),detail_ink)
-	rows.append("%s   •   R   поворот %d°" % [Registry.NAMES[kind],90*_turn])
+	var label: String = "Пассажирское кресло" if kind == "seat" else Registry.NAMES[kind]
+	rows.append("%s   •   R   поворот %d°" % [label,90*turn])
 	rows.append(reason if reason else "ЛКМ   установить")
 
 

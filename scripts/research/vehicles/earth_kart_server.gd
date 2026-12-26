@@ -10,6 +10,9 @@ var pool
 var queue := []
 var crash := {}
 var driver := ""
+var passenger := ""
+var passenger_session := ""
+var passenger_peer := ""
 var session := ""
 var epoch := 1
 var seq := 0
@@ -38,7 +41,7 @@ func _exit_tree() -> void:
 
 
 func append_walking_boxes(query: AABB, boxes: Array[AABB], actor: String) -> int:
-	if driver.is_empty() or driver != actor:
+	if not occupant(actor):
 		return rig.append_walking_boxes(rig.state, query, boxes, false)
 	return boxes.size()
 
@@ -51,7 +54,24 @@ func start(server) -> void:
 
 
 func driving(sid: String) -> bool:
-	return session==sid and sid!=""
+	return sid != "" and sid in [session, passenger_session]
+
+
+func occupant(who: String) -> bool:
+	return who != "" and who in [driver, passenger]
+
+
+func _release_passenger(reason: String, place: Variant = null) -> void:
+	if passenger.is_empty():
+		return
+	if place != null:
+		exits[passenger] = {"at":place, "velocity":Rig.velocity(rig.state) if reason == "leave" else Vector2.ZERO,
+			"session":passenger_session, "until":tick+120}
+	print("[kart] passenger release ",passenger," ",reason)
+	passenger = ""
+	passenger_session = ""
+	passenger_peer = ""
+	dirty = true
 
 
 func _note(peer: String,reason: String) -> void:
@@ -81,7 +101,9 @@ func _release(reason: String,place: Variant=null) -> void:
 	dirty = true
 
 
-func _exit_point() -> Variant:
+func _exit_point(leaving := "") -> Variant:
+	if leaving.is_empty():
+		leaving = driver
 	for side in [1,-1]:
 		var allowed := true
 		var at := Vector3.ZERO
@@ -102,7 +124,7 @@ func _exit_point() -> Variant:
 						if box.intersects_segment(at, at+Vector3.UP*Rig.Movement.HEAD_M)!=null:
 							allowed = false
 		for other in host._peer_to_player.values():
-			if other!=driver and Rig.Road.distance({"x":at.x,"z":at.z},host._service.get_player(other).position)<.74:
+			if other!=leaving and Rig.Road.distance({"x":at.x,"z":at.z},host._service.get_player(other).position)<.74:
 				allowed = false
 		if allowed:
 			return at
@@ -131,11 +153,19 @@ func receive(peer: String,sid: String,p: Dictionary) -> void:
 			_note(peer,"stale")
 		return
 	if p.type=="KART_ENTER":
-		if driver!="" or exits.has(who) or (pool!=null and pool.busy(who)):
+		var seat = p.get("seat","driver")
+		if seat not in ["driver","passenger"]:
+			_note(peer,"unavailable")
+			return
+		var extra: bool = seat == "passenger"
+		if extra and (not rig.has_passenger_seat() or absf(rig.state.s) > .25 or absf(rig.state.side) > .25):
+			_note(peer,"park")
+			return
+		if occupant(who) or (passenger != "" if extra else driver != "") or exits.has(who) or (pool!=null and pool.busy(who)):
 			_note(peer,"taken")
 			return
 		var landing = regions.teleport if regions != null and regions.role == "A" else host._spatial_link.teleport
-		if not rig.usable() or not host._service.product_mutation_allowed(who) or landing.pending.has(who):
+		if (regions != null and not regions.owns(who)) or not rig.usable() or not host._service.product_mutation_allowed(who) or landing.pending.has(who):
 			_note(peer,"unavailable")
 			return
 		var full: bool = regions.hands_occupied(who) if regions != null else not host._service.get_canonical_item_graph_port().earth_hand_ids(who).is_empty()
@@ -145,6 +175,13 @@ func receive(peer: String,sid: String,p: Dictionary) -> void:
 		var pos: Dictionary = row.position
 		if absf(pos.y)>.45 or Rig.Road.distance(pos,rig.state)>2.35:
 			_note(peer,"far")
+			return
+		if extra:
+			passenger = who
+			passenger_session = sid
+			passenger_peer = peer
+			dirty = true
+			print("[kart] passenger grant ",who," ",rig.vehicle)
 			return
 		driver = who
 		epoch += 1
@@ -157,6 +194,18 @@ func receive(peer: String,sid: String,p: Dictionary) -> void:
 		seq = 0
 		dirty = true
 		print("[kart] grant ",who," epoch=",epoch)
+		return
+	if who == passenger and sid == passenger_session:
+		if p.type != "KART_LEAVE":
+			_note(peer,"owner")
+		elif not host._service.product_mutation_allowed(who):
+			_note(peer,"unavailable")
+		else:
+			var landing = _exit_point(who)
+			if landing == null:
+				_note(peer,"blocked")
+			else:
+				_release_passenger("leave",landing)
 		return
 	if who!=driver or sid!=session:
 		_note(peer,"owner")
@@ -248,7 +297,9 @@ func check_pose(p: Dictionary) -> void:
 func project(who: String,record: Dictionary,next: Dictionary) -> void:
 	var at: Vector3
 	var exit_velocity := Vector2.ZERO
-	if driver==who and record.transport_session_id==session:
+	# Region selection uses the same chassis anchor for both riders. Seat
+	# offsets belong to the visual rig, not to separate ownership decisions.
+	if occupant(who) and record.transport_session_id == (session if who == driver else passenger_session):
 		at = Rig.pose(rig.state).origin
 		next.orientation_yaw = wrapf(rig.state.h-PI/2,-PI,PI)
 	elif exits.has(who) and record.transport_session_id==exits[who].session:
@@ -266,7 +317,7 @@ func project(who: String,record: Dictionary,next: Dictionary) -> void:
 
 func regional_row() -> Dictionary:
 	var s := rig.state
-	return {"id":rig.vehicle,"region":region,"driver":driver,"epoch":epoch,"seq":seq,
+	return {"id":rig.vehicle,"region":region,"driver":driver,"passenger":passenger,"epoch":epoch,"seq":seq,
 		"x":s.x,"z":s.z,"heading":s.h,"speed":s.s,"charge":s.q,
 		"revision":rig.impacts.size(),"groups":rig.bodies.size(),"crossings":crossings,"collision":crash.get("id",0)}
 
@@ -274,7 +325,7 @@ func regional_row() -> Dictionary:
 func snapshot(base: bool) -> Dictionary:
 	serial += 1
 	var frame := {"vehicle":rig.vehicle,"serial":serial,"tick":tick,"epoch":epoch,"seq":seq,
-		"driver":driver,"region":region,"crossings":crossings,"motion":rig.state,"crash":crash,
+		"driver":driver,"passenger":passenger,"region":region,"crossings":crossings,"motion":rig.state,"crash":crash,
 		"damage":rig.impacts.size(),"landed":landed,"loose":rig.loose(),"corrections":corrections,"rejects":rejects}
 	if base:
 		frame["journal"] = rig.impacts
@@ -307,6 +358,13 @@ func advance(now: int) -> void:
 	for who in exits.keys():
 		if tick>exits[who].until:
 			exits.erase(who)
+	if passenger != "":
+		if not rig.has_passenger_seat():
+			_release_passenger("removed",_exit_point(passenger))
+		else:
+			var companion: Dictionary = host._service.get_player(passenger)
+			if not companion.get("connected",false) or companion.get("transport_session_id") != passenger_session:
+				_release_passenger("disconnect")
 	if driver!="":
 		var row: Dictionary = host._service.get_player(driver)
 		if not row.get("connected",false) or row.get("transport_session_id")!=session:

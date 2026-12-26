@@ -532,6 +532,9 @@ class ProjectControlArchitectureCompatibilityTests(unittest.TestCase):
     INVENTORY_MAIN = "2e6a13e536e1c539abe29a566aba728c01d27190"
     GRID_M4_TREE = "6c291d335213eabfe43e2791c4067df4c8d2d656"
 
+    GRID_MAIN = "bbe87737e55dcedd5c4147c86236e07fabfa2063"
+    PASSENGER_M4_TREE = "59a9603ac67a5e6bc81672d8e95ec4b1a67f5e7b"
+
     def _reviewed_m4_tail(self, main):
         # Walk first-parent changes, including changes reverted before the tip.
         # The merge SHA of #947 is unknown before integration. Bind that one
@@ -541,7 +544,7 @@ class ProjectControlArchitectureCompatibilityTests(unittest.TestCase):
         changes = git("log", "--first-parent", "--reverse", "--format=%H",
                       self.REGIONAL_MAIN + ".." + main, "--", m4).splitlines()
         self.assertEqual([self.FABRIC_MAIN, self.PLANET_MAIN], changes[:2])
-        self.assertLessEqual(len(changes), 4, changes)
+        self.assertLessEqual(len(changes), 5, changes)
         expected = [
             {"earth_backpack.gd", "earth_regional_graph.gd"},  # #941
             {"canonical_multiplayer_grip.gd"},  # #944
@@ -556,13 +559,17 @@ class ProjectControlArchitectureCompatibilityTests(unittest.TestCase):
                 "earth_backpack.gd", "earth_chests.gd",
                 "earth_regional_graph.gd", "earth_regional_items.gd",
             })
-        if len(changes) == 4:
+        if len(changes) >= 4:
             self.assertEqual(self.INVENTORY_MAIN, changes[2])
             self.assertEqual(self.GRID_M4_TREE, git("rev-parse", changes[3] + ":" + m4))
             expected.append({
                 "canonical_multiplayer_grip.gd", "earth_chests.gd",
                 "earth_grid_mounts.gd", "earth_regional_graph.gd",
             })
+        if len(changes) == 5:
+            self.assertEqual(self.GRID_MAIN, changes[3])
+            self.assertEqual(self.PASSENGER_M4_TREE, git("rev-parse", changes[4] + ":" + m4))
+            expected.append({"canonical_multiplayer_grip.gd", "earth_grid_mounts.gd"})
         reviewed = set()
         for commit, names in zip(changes, expected, strict=True):
             delta = git("diff", "--no-renames", "--name-only", commit + "^1", commit, "--", m4)

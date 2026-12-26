@@ -5,6 +5,28 @@ const GRID_REACH_M := 4.0
 const GridSight = preload("res://scripts/world/earth/earth_grip_support.gd")
 
 
+# Issue the kit once, including on first join from a pre-kit Earth save.
+# Transferring, mounting or losing an item must not reissue it on reconnect.
+func ensure_player(logical_player_id: String) -> void:
+	super.ensure_player(logical_player_id)
+	var actor := logical_player_id.strip_edges().to_lower()
+	if not _earth_pack() or not _inventories.has(actor) or _inventories[actor].get("grid_kit_issued",false):
+		return
+	_note_r31bp1_state_change()
+	# _add_to_inventory re-enters ensure_player before appending membership.
+	_inventories[actor]["grid_kit_issued"] = true
+	for definition in [Sockets.WRENCH,Sockets.SEAT]:
+		var id := "item/player/%s/%s" % [actor,definition.get_file()]
+		if _items.has(id):
+			continue
+		var slot := _first_free_inventory_slot(actor)
+		if slot < 0:
+			return
+		_items[id] = {"item_id":id,"definition_id":definition,"quantity":1,"mounted":false,
+			"location":{"kind":"INVENTORY","player_id":actor,"slot_index":slot}}
+		_add_to_inventory(actor,id)
+
+
 func _car_for(vehicle: String):
 	for car in Station.Movement.earth_vehicles:
 		if "host" in car and car.rig.vehicle == vehicle and (car.regions == null or car.regions.owns_car(car)):
@@ -57,7 +79,7 @@ func _grid_access(actor: String, vehicle: String, shape: Dictionary, context: Di
 	# A seated owner may cut the power while moving. The server owns the seat.
 	if settings and car.driver == actor:
 		return ""
-	if car.driver != "" or absf(rig.state.s) > .01 or absf(rig.state.side) > .01:
+	if car.driver != "" or car.passenger != "" or absf(rig.state.s) > .01 or absf(rig.state.side) > .01:
 		return "GRID_PARK_REQUIRED"
 	var at: Transform3D = rig.pose(rig.state)
 	var feet := _context_vector(context,"player_position")
@@ -152,6 +174,14 @@ func _vehicle_settings(actor: String, vehicle: String, revision: int, data: Dict
 	return _success({"vehicle":vehicle,"grid_revision":revision+1,field:value})
 
 
+func _mount_kind(definition: String) -> String:
+	match definition:
+		Sockets.MATERIAL: return "block"
+		Station.DEFINITION: return "chest"
+		Sockets.SEAT: return "seat"
+	return ""
+
+
 func _grid_edit(actor: String, command: String, data: Dictionary, ctx: Dictionary) -> Dictionary:
 	var mid := str(data.get("mount_id",""))
 	var root := mid.get_base_dir()
@@ -176,7 +206,8 @@ func _grid_edit(actor: String, command: String, data: Dictionary, ctx: Dictionar
 			return _failure("GRID_INVALID_TARGET")
 		if id == "" or id != _selected_id(actor) or not _owned_item(actor,id).success or item.location.kind != "INVENTORY":
 			return _failure("GRID_SELECT_PART")
-		if item.definition_id not in [Sockets.MATERIAL,Station.DEFINITION]:
+		var kind := _mount_kind(item.definition_id)
+		if kind.is_empty() or (kind == "seat" and item.quantity != 1):
 			return _failure("GRID_MATERIAL_REQUIRED")
 		var car = _car_for(vehicle)
 		if car == null:
@@ -184,8 +215,9 @@ func _grid_edit(actor: String, command: String, data: Dictionary, ctx: Dictionar
 		var mounts := {}
 		for key: String in _mounts:
 			if key.get_base_dir() == root:
+				if kind == "seat" and _mounts[key].get("kind") == "seat":
+					return _failure("GRID_SEAT_EXISTS")
 				mounts[key.get_file()] = _shape(_mounts[key])
-		var kind := "chest" if item.definition_id == Station.DEFINITION else "block"
 		shape = Sockets.placement({"model":car.rig.model,"mounts":mounts},kind,data)
 		if shape.is_empty():
 			return _failure("GRID_INVALID_TARGET")
@@ -194,9 +226,17 @@ func _grid_edit(actor: String, command: String, data: Dictionary, ctx: Dictionar
 			"at_mm":Sockets.mm(shape.at),"size_mm":Sockets.mm(shape.size)}
 	elif item.is_empty():
 		return _failure("MOUNT_EMPTY")
+	elif item.definition_id == Sockets.SEAT:
+		var car = _car_for(vehicle)
+		if car != null and car.passenger != "":
+			return _failure("GRID_SEAT_OCCUPIED")
 	var error := _grid_access(actor,vehicle,shape,ctx,command)
 	if error != "":
 		return _failure(error)
+	if not install:
+		var tool := _selected_id(actor)
+		if _items.get(tool,{}).get("definition_id") != Sockets.WRENCH or not _owned_item(actor,tool).success:
+			return _failure("GRID_WRENCH_REQUIRED")
 	if item.definition_id == Station.DEFINITION:
 		var cid := ""
 		for key in _containers:
@@ -306,6 +346,7 @@ func _valid_vehicle_mounts(snapshot: Dictionary) -> bool:
 			return false
 		order.sort_custom(func(a,b): return _sequence(a) < _sequence(b))
 		var mounts := {}
+		var has_seat := false
 		for slot: String in order:
 			var mid := root+"/"+slot
 			var row: Dictionary = sockets[mid]
@@ -316,15 +357,18 @@ func _valid_vehicle_mounts(snapshot: Dictionary) -> bool:
 			if part.location.get("owner_player_id") != owner or part.quantity != 1 or part.location.get("mount_id") != mid or part.get("mounted") != true:
 				return false
 			var legacy := Sockets.SLOTS.has(slot)
-			var chest: bool = part.definition_id == Station.DEFINITION
-			if not chest and part.definition_id != Sockets.MATERIAL:
+			var kind := _mount_kind(part.definition_id)
+			var chest := kind == "chest"
+			if kind.is_empty() or (kind == "seat" and (legacy or has_seat)):
 				return false
+			if kind == "seat":
+				has_seat = true
 			if legacy:
 				if id != Sockets.part_id(vehicle,slot) or chest != (slot == "chest") or row.has("support"):
 					return false
 			else:
 				var number := _sequence(slot)
-				if number < 1 or number > rev or slot != "p"+str(number) or row.get("kind") != ("chest" if chest else "block"):
+				if number < 1 or number > rev or slot != "p"+str(number) or row.get("kind") != kind:
 					return false
 				if _reference_model == null:
 					_reference_model = preload("res://scripts/research/vehicles/kart.gd").Chassis.new()

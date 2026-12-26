@@ -38,9 +38,28 @@ static func paint(canvas: Control, id: String, point: Vector2, factor: float) ->
 			canvas.draw_colored_polygon(PackedVector2Array([outline[i],outline[i+1],top]), color)
 		canvas.draw_set_transform(Vector2.ZERO)
 		return
-	var tilted := id in ["item/grip/shovel", "item/grip/lamp", "item/tool/mining", "item/tool/axe"]
+	var tilted := id in ["item/earth/wrench","item/grip/shovel", "item/grip/lamp", "item/tool/mining", "item/tool/axe"]
 	canvas.draw_set_transform(point, -0.76 if tilted else 0.0, Vector2.ONE * factor)
 	match id:
+		"item/earth/wrench":
+			canvas.draw_rect(Rect2(-30,-7,58,14), STEEL)
+			canvas.draw_rect(Rect2(-27,-7,49,4), EDGE)
+			canvas.draw_rect(Rect2(-18,-3,30,6), GOLD)
+			canvas.draw_circle(Vector2(-32,0),12,EDGE,true,-1,true)
+			canvas.draw_circle(Vector2(-32,0),6,INK,true,-1,true)
+			canvas.draw_colored_polygon(PackedVector2Array([Vector2(10,-6),Vector2(21,-17),Vector2(34,-17),
+				Vector2(42,-9),Vector2(26,-9),Vector2(20,0),Vector2(26,9),Vector2(42,9),Vector2(34,17),
+				Vector2(21,17),Vector2(10,6)]),EDGE)
+			canvas.draw_line(Vector2(13,5),Vector2(23,15),STEEL,3,true)
+		"item/earth/passenger-seat":
+			canvas.draw_rect(Rect2(-26,23,52,12),STEEL)
+			canvas.draw_rect(Rect2(-32,-39,19,59),DARK)
+			canvas.draw_rect(Rect2(-29,-37,6,55),GOLD)
+			canvas.draw_rect(Rect2(-18,-33,10,32),STEEL)
+			canvas.draw_rect(Rect2(-32,6,68,19),DARK)
+			canvas.draw_rect(Rect2(-18,4,54,8),EDGE)
+			canvas.draw_rect(Rect2(31,12,6,9),GOLD)
+			canvas.draw_rect(Rect2(-31,33,62,4),EDGE)
 		"item/grip/lamp":
 			canvas.draw_rect(Rect2(-43,-12,65,24), INK)
 			canvas.draw_rect(Rect2(-40,-10,57,18), DARK)

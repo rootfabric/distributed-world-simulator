@@ -40,6 +40,20 @@ func _ready() -> void:
 	show_state(state)
 
 
+func passenger_seat() -> Transform3D:
+	for part in mounts.values():
+		if part.kind == "seat":
+			# The humanoid anchor is at hip height, 11 cm above the cushion,
+			# matching SEAT (0.77) over the driver seat top (0.66).
+			var offset: Vector3 = Vector3.UP * (Sockets.CUSHION_Y + .11 - part.size.y*.5)
+			return Transform3D(Basis(Vector3.UP,int(part.turn)*PI*.5),part.at + offset)
+	return Transform3D.IDENTITY
+
+
+func has_passenger_seat() -> bool:
+	return passenger_seat() != Transform3D.IDENTITY
+
+
 func refresh_mounts() -> void:
 	if mounted_view != null:
 		mounted_view.free()

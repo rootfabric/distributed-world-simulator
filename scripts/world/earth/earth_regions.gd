@@ -191,28 +191,45 @@ func _apply(actor: String, pose: Dictionary, take: bool) -> bool:
 
 
 func _claim(msg: Dictionary) -> void:
-	var actor: String = msg.actor
-	if owns(actor) or msg.pose.epoch != generations.get(actor,0):
-		activating.erase(actor)
-		return
-	if not _apply(actor, msg.pose, true):
-		# A local commit can briefly close SM1. Retry only this actor with
-		# the original session token. Never roll back a retired writer on time.
-		activating[actor] = msg
-		return
-	activating.erase(actor)
-	generations[actor] = msg.pose.epoch + 1
+	# One retirement transfers the car and all occupied seats. Do not expose
+	# ownership of either player until both projections are accepted by SM1.
+	var poses: Dictionary = msg.poses
+	for data in msg.cars:
+		if car_owners.get(data.id,"B") == role or data.lease != car_epochs.get(data.id,0):
+			return
+	for actor in poses:
+		if owns(actor) or poses[actor].epoch != generations.get(actor,0):
+			activating.erase(msg.actor)
+			return
+	var disconnected := []
+	for actor in poses:
+		var pose: Dictionary = poses[actor]
+		if not msg.cars.is_empty() and not _match(actor,pose.token):
+			# A rider disconnected while the private ordered packet was in
+			# flight. A replacement session must never inherit that seat.
+			disconnected.append(actor)
+		elif not _apply(actor,pose,true):
+			activating[msg.actor] = msg
+			return
+	activating.erase(msg.actor)
+	for actor in poses:
+		if actor not in disconnected:
+			generations[actor] = poses[actor].epoch + 1
 	if not graph.save(true):
 		return
-	var peer: String = bindings[actor].peer
-	host._peer_input_buffers.erase(peer)
-	for car in msg.cars:
-		_accept_car(car, true)
-	notifications[actor] = {"epoch":generations[actor], "region":role,
-		"pose":msg.pose.position, "input":msg.pose.last_input_sequence}
-	_notify(actor)
-	wire.send({"op":"accepted", "actor":actor, "epoch":generations[actor]})
-	print("[regions] active ", role, " ", actor, " epoch=", generations[actor], " tick=", host._server_tick)
+	for data in msg.cars:
+		_accept_car(data, true, disconnected)
+	for actor in poses:
+		var pose: Dictionary = poses[actor]
+		if actor in disconnected:
+			wire.send({"op":"unseated", "actor":actor, "epoch":pose.epoch+1})
+			continue
+		host._peer_input_buffers.erase(bindings[actor].peer)
+		notifications[actor] = {"epoch":generations[actor], "region":role,
+			"pose":pose.position, "input":pose.last_input_sequence}
+		_notify(actor)
+		wire.send({"op":"accepted", "actor":actor, "epoch":generations[actor]})
+		print("[regions] active ", role, " ", actor, " epoch=", generations[actor], " tick=", host._server_tick)
 
 
 func _notify(actor: String) -> void:
@@ -221,20 +238,47 @@ func _notify(actor: String) -> void:
 		notifications.erase(actor)
 
 
-func _offer(actor: String) -> void:
-	var pose := _pose(actor)
+func _can_cross(actor: String) -> bool:
+	if not _live(actor) or not owns(actor) or graph.pinned(actor) or notifications.has(actor):
+		return false
+	if other.get(actor) != bindings[actor].token:
+		return false
+	var seam: Dictionary = host._service.get_product_seam_state(actor)
+	var target := "A" if seam.region_id == "region/user1/b" else "B"
+	return target != role and seam.transfer_state == "ACTIVE"
+
+
+func _offer(actor: String) -> bool:
+	var poses := {actor:_pose(actor)}
 	var cars := []
 	for car in _cars():
-		if car.driver == actor and owns_car(car):
-			cars.append(_car_data(car, true))
-			_release_car(car)
+		if not owns_car(car) or not car.occupant(actor):
+			continue
+		if not car.exits.is_empty():
+			return false
+		# Players may cross on different simulation ticks or be pinned by
+		# separate inventory commits. Keep the car here until both can move.
+		for rider in [car.driver,car.passenger]:
+			if rider != "" and rider != actor:
+				if not _can_cross(rider):
+					return false
+				poses[rider] = _pose(rider)
+		if car.driver.is_empty() and car.region != role:
+			car.region = role
+			car.crossings += 1
+		cars.append(_car_data(car, true))
+		_release_car(car)
+		break
 	# Retire before enqueueing. No timeout can create a second writer.
-	departing[actor] = pose.epoch + 1
+	for rider in poses:
+		departing[rider] = poses[rider].epoch + 1
 	if not graph.save(true):
-		return
-	host._peer_input_buffers.erase(bindings[actor].peer)
-	wire.send({"op":"take", "actor":actor, "pose":pose, "cars":cars})
-	print("[regions] retire ", role, " ", actor, " epoch=", pose.epoch, " tick=", host._server_tick)
+		return false
+	for rider in poses:
+		host._peer_input_buffers.erase(bindings[rider].peer)
+		print("[regions] retire ", role, " ", rider, " epoch=", poses[rider].epoch, " tick=", host._server_tick)
+	wire.send({"op":"take", "actor":actor, "poses":poses, "cars":cars})
+	return true
 
 
 # B owns teleport validation and the lunar physics space. Ask the current
@@ -299,7 +343,7 @@ func _dispatch(msg: Dictionary) -> void:
 		"m4":
 			items.accept(msg)
 		"take_empty_car":
-			if msg.car.driver == "":
+			if msg.car.driver == "" and msg.car.passenger == "":
 				_accept_car(msg.car, true)
 		"vehicle_hit":
 			apply_hit(msg)
@@ -324,9 +368,10 @@ func _dispatch(msg: Dictionary) -> void:
 				waiting = 0
 		"take":
 			_claim(msg)
-		"accepted":
+		"accepted", "unseated":
 			if departing.get(msg.actor) == msg.epoch:
-				generations[msg.actor] = msg.epoch
+				if msg.op == "accepted":
+					generations[msg.actor] = msg.epoch
 				departing.erase(msg.actor)
 				graph.save(true)
 		_:
@@ -373,11 +418,9 @@ func after_tick(tick: int) -> void:
 		peers[actor] = bindings[actor].token
 		if not owns(actor):
 			continue
-		var seam: Dictionary = host._service.get_product_seam_state(actor)
-		var target := "A" if seam.region_id == "region/user1/b" else "B"
-		if target != role and not graph.pinned(actor) and not notifications.has(actor) and seam.transfer_state == "ACTIVE" and other.get(actor) == peers[actor] and now-last_receive < FRESH_MS:
-			_offer(actor)
-		elif waiting == 0 and now >= due:
+		if now-last_receive < FRESH_MS and _can_cross(actor) and _offer(actor):
+			continue
+		if waiting == 0 and now >= due:
 			players[actor] = _pose(actor)
 	if now-last_receive < FRESH_MS:
 		_transfer_empty_cars()
@@ -432,7 +475,7 @@ func owns_car(car) -> bool:
 func _transfer_empty_cars() -> void:
 	const Seam = preload("res://scripts/runtime/networked_gameplay/user1/user1_product_seam_gameplay_service.gd")
 	for car in _cars():
-		if not owns_car(car) or car.driver!="" or not car.exits.is_empty():
+		if not owns_car(car) or car.driver!="" or car.passenger!="" or not car.exits.is_empty():
 			continue
 		var at: Dictionary = car.rig.state
 		var distance := Seam.range_distance(at.x,at.z)
@@ -453,12 +496,12 @@ func _release_car(car) -> void:
 
 func _car_data(car, take: bool) -> Dictionary:
 	return {"id":car.rig.vehicle, "lease":car_epochs.get(car.rig.vehicle, 0), "state":car.rig.state,
-		"driver":car.driver, "epoch":car.epoch, "seq":car.seq, "crossings":car.crossings,
+		"driver":car.driver, "passenger":car.passenger, "epoch":car.epoch, "seq":car.seq, "crossings":car.crossings,
 		"region":car.region,"crash":car.crash, "impacts":car.rig.impacts, "landed":car.landed,
 		"flying":car.flying, "loose":car.rig.loose(), "queue":car.queue.duplicate(true) if take else []}
 
 
-func _accept_car(data: Dictionary, take: bool) -> void:
+func _accept_car(data: Dictionary, take: bool, disconnected: Array = []) -> void:
 	for car in _cars():
 		if data.id != car.rig.vehicle or owns_car(car) or data.lease != car_epochs.get(data.id, 0):
 			continue
@@ -472,6 +515,10 @@ func _accept_car(data: Dictionary, take: bool) -> void:
 		car.rig.state = data.state
 		car.driver = data.driver
 		car.session = bindings.get(car.driver, {}).get("session", "")
+		car.dirty = car.dirty or car.passenger != data.passenger
+		car.passenger = data.passenger
+		car.passenger_session = bindings.get(car.passenger, {}).get("session", "")
+		car.passenger_peer = bindings.get(car.passenger, {}).get("peer", "")
 		car.dirty = car.dirty or car.epoch != data.epoch or car.rig.impacts.size() != data.impacts.size() or car.landed != data.landed
 		car.epoch = data.epoch
 		car.seq = data.seq
@@ -486,6 +533,10 @@ func _accept_car(data: Dictionary, take: bool) -> void:
 			car.rig.fracture(data.impacts[car.rig.impacts.size()])
 		car.rig.show_state(data.state)
 		car.rig.show_loose(data.loose)
+		if car.passenger in disconnected:
+			car._release_passenger("disconnect")
+		if car.driver in disconnected:
+			car._release("disconnect")
 		car.dirty = car.dirty or take
 
 

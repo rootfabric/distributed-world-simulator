@@ -67,7 +67,7 @@ func _device(model, index: int, motion: Dictionary) -> String:
 	return ""
 
 
-func vehicle(rig, pose: Transform3D, motion: Dictionary, driver := "") -> void:
+func vehicle(rig, pose: Transform3D, motion: Dictionary, driver := "", passenger := "") -> void:
 	# Keep both picking and outlining in chassis space. A world-space AABB
 	# would select empty space beside a diagonal vehicle.
 	var row := _grid(rig.vehicle,"Багги",rig.grid_owner,rig.grid_revision,pose)
@@ -75,6 +75,7 @@ func vehicle(rig, pose: Transform3D, motion: Dictionary, driver := "") -> void:
 	row["grid_name"] = rig.get("grid_name") if rig.get("grid_name") else ""
 	row["enabled"] = rig.get("grid_enabled") != false
 	row["driver"] = driver
+	row["passenger"] = passenger
 	row.motion = motion
 	row.parked = driver.is_empty() and absf(motion.get("s",0)) <= .01 and absf(motion.get("side",0)) <= .01
 	var model = rig.model
@@ -95,9 +96,13 @@ func vehicle(rig, pose: Transform3D, motion: Dictionary, driver := "") -> void:
 	for slot in rig.mounts:
 		var mount: Dictionary = rig.mounts[slot]
 		var shape := AABB(mount.at-mount.size*0.5,mount.size)
-		_part(row,mount.id,NAMES.get(mount.kind,mount.kind),[shape],mount.kg,
+		var label: String = "Пассажирское кресло" if mount.kind == "seat" else NAMES.get(mount.kind,mount.kind)
+		_part(row,mount.id,label,[shape],mount.kg,
 			SLOTS.get(slot,slot),slot,mount.owner)
 		row.kg += mount.kg
+		if mount.kind == "seat":
+			row.members.back()["device"] = true
+			row.members.back().status = "Свободно" if passenger == "" else "Пассажир "+passenger
 		if mount.kind == "chest":
 			row.members.back().container_id = mount.container_id
 			records.erase(mount.id)
@@ -198,11 +203,16 @@ func seated(app, feet: Vector3) -> Dictionary:
 		return {}
 	var view = fleet.selected() if "views" in fleet else fleet
 	var inv: Transform3D = app._range.global_transform.affine_inverse()
-	vehicle(view.rig,inv*view.global_transform*Rig.pose(view.shown),view.shown,view.driver)
+	vehicle(view.rig,inv*view.global_transform*Rig.pose(view.shown),view.shown,view.driver,view.passenger if "passenger" in view else "")
 	var target: Dictionary = records.get(view.rig.vehicle,{})
 	if target:
 		target.feet = feet
 		target["seated"] = true
+		if "riding" in view and view.riding:
+			for mount in view.rig.mounts.values():
+				if mount.kind == "seat":
+					target["passenger_part"] = mount.id
+					break
 	return target
 
 
@@ -221,6 +231,6 @@ func inspect(app, camera: Camera3D, feet: Vector3) -> Dictionary:
 	if fleet != null:
 		for view in (fleet.views if "views" in fleet else [fleet]):
 			if view.serial > 0:
-				vehicle(view.rig,inv*view.global_transform*Rig.pose(view.shown),view.shown,view.driver)
+				vehicle(view.rig,inv*view.global_transform*Rig.pose(view.shown),view.shown,view.driver,view.passenger if "passenger" in view else "")
 	var end: Vector3 = hit.at-tr.basis.z*0.001 if hit.id != 0 else tr.origin-tr.basis.z*reach
 	return nearest(tr.origin,end,feet)

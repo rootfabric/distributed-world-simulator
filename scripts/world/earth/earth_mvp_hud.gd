@@ -389,8 +389,11 @@ func meter_command(mode: String,client) -> Dictionary:
 	return {"success":true,"details":data,"output":message if mode!="status" else JSON.stringify(data)}
 
 
-func set_driver(driving: bool, nearby: bool) -> void:
-	if driving:
+func set_driver(driving: bool, nearby: bool, passenger := false) -> void:
+	if passenger:
+		_actions.text = "Пассажир      V  Камера      Tab  Кресло      E  Выйти"
+		_reticle.visible = false
+	elif driving:
 		_actions.text = "W / S  Ход      A / D  Руль      Пробел  Тормоз      C  Камера      Tab  Грид      E  Выйти"
 		_reticle.visible = false
 	elif nearby:

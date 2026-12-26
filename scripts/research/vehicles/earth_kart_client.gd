@@ -3,7 +3,7 @@ extends Node3D
 ## echo. A passenger elsewhere on the network uses a separate delayed timeline.
 const Rig = preload("earth_kart.gd")
 const BUFFER_MS := 100
-const NOTES := {"owner":"Управляет другой игрок","taken":"Кресло занято","hands":"Освободите руки — выберите пустой слот",
+const NOTES := {"park":"Остановите багги и проверьте наличие кресла","owner":"Управляет другой игрок","taken":"Кресло занято","hands":"Освободите руки — выберите пустой слот",
 	"blocked":"Нет места для выхода","unavailable":"Багги недоступен",
 	"far":"Подойдите к багги","stale":"Управление уже передано"}
 var pool
@@ -23,6 +23,10 @@ var epoch := 0
 var ack := 0
 var seq := 0
 var driver := ""
+var passenger := ""
+var riding := false
+var companion
+var companion_saved := Transform3D.IDENTITY
 var mine := false
 var held := {}
 var history := []
@@ -63,7 +67,7 @@ func _exit_tree() -> void:
 
 
 func append_walking_boxes(query: AABB, boxes: Array[AABB], actor: String) -> int:
-	if serial and (driver.is_empty() or driver != actor):
+	if serial and (actor.is_empty() or actor not in [driver,passenger]):
 		return rig.append_walking_boxes(shown, query, boxes, true)
 	return boxes.size()
 
@@ -108,7 +112,7 @@ func bind(client) -> void:
 
 
 func has_driver(id: String) -> bool:
-	return driver==id
+	return not id.is_empty() and id in [driver,passenger]
 
 
 func _near() -> bool:
@@ -130,10 +134,14 @@ func key(event: InputEvent) -> bool:
 		return false
 	if code==KEY_E and (mine or _near()):
 		if not event.echo:
-			if driver!="" and not mine:
-				_tell(NOTES.taken)
+			var extra: bool = event.shift_pressed or driver != ""
+			if mine:
+				net.send_vehicle("KART_LEAVE",{"epoch":epoch,"vehicle":rig.vehicle})
+			elif extra and (passenger != "" or not rig.has_passenger_seat()):
+				_tell(NOTES.taken if passenger != "" or driver != "" else "Установите пассажирское кресло")
 			else:
-				net.send_vehicle("KART_LEAVE" if mine else "KART_ENTER",{"epoch":epoch,"vehicle":rig.vehicle})
+				net.send_vehicle("KART_ENTER",{"epoch":epoch,"vehicle":rig.vehicle,
+					"seat":"passenger" if extra else "driver"})
 		return true
 	if not mine:
 		return false
@@ -142,7 +150,7 @@ func key(event: InputEvent) -> bool:
 			cabin = not cabin
 			app.char1_avatar_presentation.set_first_person_mode(cabin)
 		return true
-	if code in [KEY_W,KEY_S,KEY_A,KEY_D,KEY_SPACE]:
+	if not riding and code in [KEY_W,KEY_S,KEY_A,KEY_D,KEY_SPACE]:
 		if code in [KEY_W,KEY_S] and key_time<0:
 			key_time = Time.get_ticks_usec()
 			inputs_at_start = seq
@@ -168,7 +176,7 @@ func _receive(p: Dictionary) -> void:
 			return
 		if p.type=="KART_FRAME":
 			var x: Array = p.fleet[0 if rig.vehicle==Rig.ID else 1]
-			if x.size()!=13:
+			if x.size() not in [13,14]:
 				return
 			var loose := []
 			for part in x[10]:
@@ -176,7 +184,7 @@ func _receive(p: Dictionary) -> void:
 					[part[4]*.001,part[5]*.001,part[6]*.001]])
 			_receive({"type":p.type,"vehicle":rig.vehicle,"serial":x[0],"tick":x[1],"epoch":x[2],
 				"seq":x[3],"driver":x[4],"region":x[5],"crossings":x[6],"motion":Rig.decode_motion(x[7]),
-				"damage":x[8],"impact":x[9],"loose":loose,"rejects":x[11],"landed":x[12]})
+				"damage":x[8],"impact":x[9],"loose":loose,"rejects":x[11],"landed":x[12],"passenger":x[13] if x.size()>13 else ""})
 			return
 		var row = JSON.parse_string(p.fleet[0 if rig.vehicle==Rig.ID else 1])
 		if row is Dictionary and row.get("vehicle")==rig.vehicle:
@@ -201,13 +209,23 @@ func _clear_rider() -> void:
 	rider = null
 
 
-func _change(who: String,generation: int) -> void:
+func _clear_companion() -> void:
+	if is_instance_valid(companion):
+		companion.vehicle_pose = {}
+		companion.transform = companion_saved
+	companion = null
+
+
+func _change(who: String,generation: int,guest := "") -> void:
 	_clear_rider()
+	_clear_companion()
 	if mine:
 		camera.current = false
 		app.set_char1_camera_third_person(previous_camera)
 	driver = who
-	mine = who!="" and who==net.get_local_player_id()
+	passenger = guest
+	riding = guest != "" and guest == net.get_local_player_id()
+	mine = riding or (who!="" and who==net.get_local_player_id())
 	epoch = generation
 	cabin = false
 	held.clear()
@@ -255,11 +273,16 @@ func _apply(p: Dictionary,now: int) -> void:
 	rig.show_loose(p.loose)
 	serial = int(p.serial)
 	var change: bool = p.epoch!=epoch or p.driver!=driver
-	if change:
-		_change(p.driver,int(p.epoch))
+	var guest: String = p.get("passenger","")
+	# A passenger change must never reset the driver's prediction or input sequence.
+	if change or (guest != passenger and (riding or guest == net.get_local_player_id())):
+		_change(p.driver,int(p.epoch),guest)
 		rig.state = p.motion.duplicate()
 		shown = p.motion.duplicate()
 		seq = int(p.seq)
+	elif guest != passenger:
+		_clear_companion()
+		passenger = guest
 	ack = int(p.seq)
 	confirmed = p
 	if collision or damaged:
@@ -268,7 +291,7 @@ func _apply(p: Dictionary,now: int) -> void:
 		collision_us = int(p.get("contact_us",0))
 		shown = p.motion.duplicate()
 		rig.state = p.motion.duplicate()
-		if mine:
+		if mine and not riding:
 			while history and history.front().seq<=ack:
 				history.pop_front()
 			for item in history:
@@ -280,7 +303,7 @@ func _apply(p: Dictionary,now: int) -> void:
 			impact_wall_us = roundi(Time.get_unix_time_from_system()*1e6)
 			_tell("Удар   %.1f кДж   •   %.1f м/с"%[p.crash.energy*.001,p.crash.closing])
 		replay_us = Time.get_ticks_usec()-begin
-	if mine:
+	if mine and not riding:
 		if key_time>=0 and first_ack<0 and ack>inputs_at_start and absf(p.motion.s)>.001:
 			first_ack = Time.get_ticks_usec()-key_time
 		while history and history.front().seq<=ack:
@@ -316,6 +339,8 @@ func _physics_process(_dt: float) -> void:
 	if not net.get_local_player_record().get("connected",false):
 		_change("",epoch)
 		return
+	if riding:
+		return
 	if not app.local_input_enabled or app._mvp_inventory_visible or app._mvp_spectator_enabled or (app.get("developer_console")!=null and app.developer_console.is_open()):
 		held.clear()
 	if not rig.grid_enabled:
@@ -345,7 +370,7 @@ func _physics_process(_dt: float) -> void:
 
 
 func _sample(now: int) -> void:
-	if mine:
+	if mine and not riding:
 		shown = rig.state.duplicate()
 		return
 	if not frames:
@@ -372,7 +397,7 @@ func _process(_dt: float) -> void:
 		return
 	var now := Time.get_ticks_msec()
 	_sample(now)
-	if mine and pool!=null:
+	if mine and not riding and pool!=null:
 		pool.limit_view(self,now)
 	var at := Rig.pose(shown)
 	if last_frame_time>0 and driver!="":
@@ -388,9 +413,9 @@ func _process(_dt: float) -> void:
 	if mine and key_time>=0 and first_visual<0 and absf(shown.s)>.001:
 		first_visual = Time.get_ticks_usec()-key_time
 	if driver!="":
-		var presenter = app.char1_avatar_presentation if mine else app._m3_remote_presenters.get(driver)
+		var presenter = app.char1_avatar_presentation if mine and not riding else app._m3_remote_presenters.get(driver)
 		if is_instance_valid(presenter):
-			var avatar = presenter._host if mine else presenter._avatar_host
+			var avatar = presenter._host if mine and not riding else presenter._avatar_host
 			if is_instance_valid(avatar):
 				if avatar!=rider:
 					_clear_rider()
@@ -399,10 +424,28 @@ func _process(_dt: float) -> void:
 				var seat := at.translated_local(Rig.SEAT-Vector3.UP*.91)
 				rider.global_transform = global_transform*seat.rotated_local(Vector3.UP,PI/2)
 				rider.vehicle_pose = {"kart":true,"grips":rig.grips}
+	var cushion: Transform3D = rig.passenger_seat() if passenger != "" else Transform3D.IDENTITY
+	if passenger != "" and rig.has_passenger_seat():
+		var guest_view = app.char1_avatar_presentation if riding else app._m3_remote_presenters.get(passenger)
+		if is_instance_valid(guest_view):
+			var body = guest_view._host if riding else guest_view._avatar_host
+			if is_instance_valid(body):
+				if companion != body:
+					_clear_companion()
+					companion = body
+					companion_saved = body.transform
+				var anchor := cushion.translated_local(Vector3.DOWN*.91)
+				companion.global_transform = global_transform*at*anchor.rotated_local(Vector3.UP,PI/2)
+				companion.vehicle_pose = {"kart":true,"grips":[null,null]}
 	if mine:
 		var eye := Vector3(-.07,1.46,0) if cabin else Vector3(-5.2,2.65,0)
-		camera.transform = at.translated_local(eye)
-		camera.look_at(to_global(at*Vector3(1.5,1,0)),global_basis.y)
+		if riding and rig.has_passenger_seat():
+			var seat_view := at * cushion
+			camera.transform = seat_view.translated_local(Vector3(.12,.7,0) if cabin else Vector3(-4,2.15,0))
+			camera.look_at(to_global(seat_view*Vector3(1.5,.58,0)),global_basis.y)
+		else:
+			camera.transform = at.translated_local(eye)
+			camera.look_at(to_global(at*Vector3(1.5,1,0)),global_basis.y)
 		camera.fov = 82 if cabin else 64
 		camera.current = true
 	var who := "Водитель "+driver.to_upper() if driver!="" else "E   Сесть за руль"
@@ -412,6 +455,10 @@ func _process(_dt: float) -> void:
 		who = "Электропривод    %.1f кВт"%[shown.w/1000.0]
 	if not rig.grid_enabled:
 		who = "Питание отключено   •   Tab   Терминал" if mine else who+"   •   Питание отключено"
+	if riding:
+		who = "Пассажир   •   E   Выйти   •   V   Камера"
+	elif not mine and rig.has_passenger_seat() and passenger == "":
+		who += "   •   Shift+E   Пассажир" if driver == "" else "   •   E   Сесть пассажиром"
 	hud.visible = mine or _near() or now<until
 	if not hud.visible and not app._mvp_spectator_enabled:
 		var eye := get_viewport().get_camera_3d()
@@ -451,10 +498,14 @@ func append_debug(points: PackedVector3Array, bounds: AABB) -> void:
 
 
 func report() -> Dictionary:
+	var seat_error := -1.0
+	if is_instance_valid(companion) and rig.has_passenger_seat():
+		var expected: Transform3D = global_transform * Rig.pose(shown) * rig.passenger_seat()
+		seat_error = companion.global_position.distance_to(expected * (Vector3.DOWN * .91))
 	var details := {"grid_name":rig.grid_name,"grid_enabled":rig.grid_enabled,"stops":rig.stops,"last_obstacle":rig.last_obstacle,
 		"vehicle":rig.vehicle,"mass_kg":rig.driving_mass(),"grid_revision":rig.grid_revision,"grid_owner":rig.grid_owner,"sockets":rig.mounts.keys(),"crash":confirmed.get("crash",{}),"replay_us":replay_us,
 		"travel_m":Rig.Road.distance(Rig.Road.spawn(0 if rig.vehicle==Rig.ID else 1),shown),
-		"landed":confirmed.get("landed",0),"impact_wall_us":impact_wall_us,"contact_us":collision_us,"groups":rig.model.owner.values(),"driver":driver,"mine":mine,"epoch":epoch,"seq":seq,"ack":ack,"serial":serial,
+		"landed":confirmed.get("landed",0),"impact_wall_us":impact_wall_us,"contact_us":collision_us,"groups":rig.model.owner.values(),"driver":driver,"passenger":passenger,"riding":riding,"passenger_visible":is_instance_valid(companion),"seat_error_m":seat_error,"mine":mine,"epoch":epoch,"seq":seq,"ack":ack,"serial":serial,
 		"shown":shown,"server":confirmed.get("motion",{}),"region":confirmed.get("region",""),
 		"crossings":confirmed.get("crossings",0),"damage":rig.impacts.size(),"bodies":rig.bodies.size(),
 		"wheels":rig.model.wheels_live.size(),"broken":rig.model.graph.broken,"usable":rig.usable(),
