@@ -99,10 +99,12 @@ func _run() -> void:
 	_check(pack.command(["move","player","21","player",oak]).success,"return one")
 	_check(pack.command(["move","external","1","player",oak]).success,"return half")
 	_check(pack.command(["move","player",oak,"external","48"]).success,"slot 48")
-	for i in 3:
-		_click(board.NEXT.get_center())
+	_check(board._visible_box().size() == 48 and board._visible_bag().size() == 32,"both grids visible")
+	for cell in board._visible_box() + board._visible_bag():
+		var rect: Rect2 = board.rect_for(cell)
+		_check(board.WIDE.encloses(rect) and board._at(rect.get_center()) == cell,"visible hit target")
 	var corner: Vector2 = board.rect_for(board.external[47]).get_center()
-	_check(board._at(corner).quantity == 40000, "last page hit")
+	_check(board._at(corner).quantity == 40000, "slot 48 without scrolling")
 	_click(corner,MOUSE_BUTTON_RIGHT,true)
 	_check(not board._split.is_empty(),"exact popup")
 	for k in [KEY_1,KEY_2,KEY_3]:
@@ -121,8 +123,8 @@ func _run() -> void:
 	_check(board._stored == 1,"merge single command")
 	_check(pack.command(["move","external","1","player",oak]).success,"take all")
 	_check(pack.command(["split","player",oak,"120"]).success,"bag split")
-	_click(board.SORT_BAG.get_center())
-	_click(board.MERGE_BAG.get_center())
+	_click(board.WIDE_SORT.get_center())
+	_click(board.WIDE_MERGE.get_center())
 	_check(graph._inventories.a.hotbar == keys, "preserve hotbar")
 	_check(pack.command(["status"]).details.batches.size() == 2,"only matching materials merged")
 	var items: Array = pack.command(["status"]).details.batches
@@ -211,6 +213,26 @@ func _run() -> void:
 	var replay := graph.execute("a",1,op,"inventory.move_slot",move,near)
 	_check(replay.replay and replay.details.transfer_revision == receipt.revision and replay.revision == receipt.revision and graph._revision == revision,"replay once")
 	_check(graph.execute("a",1,op,"inventory.move_slot",move.merged({"to_index":4},true),near).error_code == "OPERATION_REPLAY_CONFLICT","reject changed retry")
+	pack.accept_snapshot(graph.create_snapshot())
+	var battery: Dictionary = board.bag.filter(func(c): return c.definition_id == "item/battery")[0]
+	var battery_id: String = battery.item_id
+	_click(board.rect_for(battery).get_center())
+	_click(Vector2(30,400))
+	_check(graph._items[battery_id].location.kind == "WORLD" and board.bag[battery.source_slot_index].item_id.is_empty(),"click outside drops battery")
+	_dispatch("item.pickup",{"item_id":battery_id})
+	_check(graph._items[battery_id].location.kind == "INVENTORY","recover dropped battery")
+	var box_item: Dictionary = board.external[5]
+	drag.button_index = MOUSE_BUTTON_LEFT
+	drag.position = board.rect_for(box_item).get_center()
+	drag.pressed = true
+	board._gui_input(drag)
+	motion.position = Vector2(1590,400)
+	board._gui_input(motion)
+	drag.position = motion.position
+	drag.pressed = false
+	board._gui_input(drag)
+	_check(graph._items[box_item.item_id].location.kind == "WORLD" and board.external[5].item_id.is_empty(),"drag outside drops from chest")
+	_dispatch("item.pickup",{"item_id":box_item.item_id})
 	var started := Time.get_ticks_usec()
 	for i in 1000:
 		board.totals()

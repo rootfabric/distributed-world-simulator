@@ -95,6 +95,7 @@ def run(game, report):
                 cmd("a", f"inventory.pack move {src} {dst}")
                 game.wait(lambda: (view := pack())[area][int(number)-1] == ident and not view["pending"], dst, 10)
         game.wait(lambda: state("a")["item_graph_checksum"] == state("b")["item_graph_checksum"] != "", "same graph")
+        snap("wide-industrial")
         note("industrial transfers")
         cmd("a", "inventory.toggle")
         game.wait(lambda: not (view := pack())["chest"] and not view["pending"], "closed industrial")
@@ -105,6 +106,24 @@ def run(game, report):
         game.wait(lambda: (view := pack())["external"][23] == ident and not view["pending"], "same item in regular chest")
         game.wait(lambda: state("a")["item_graph_checksum"] == state("b")["item_graph_checksum"] != "", "same graph")
         note("regular chest")
+        snap("wide-regular")
+        if os.getenv("DWS_INV_OUTSIDE") == "1":
+            def pointer(x, y, pressed=None):
+                pos = dict(x=x*944/1600, y=y*944/1600+(600-944*900/1600)/2)
+                if pressed is None:
+                    call("a", "input.pointer_move", **pos)
+                else:
+                    call("a", "input.pointer_button", **pos, button="left", pressed=pressed)
+            for area, index, x, y in [("external", 23, 1442, 345), ("player", 2, 322, 187)]:
+                pointer(x,y)
+                pointer(x,y,True)
+                pointer(30,400)
+                pointer(30,400,False)
+                game.wait(lambda: not (view := pack())[area][index] and not view["pending"]
+                          and view["last"]["status"] == "SUCCEEDED", "drop from " + area, 10)
+                game.wait(lambda: state("a")["item_graph_checksum"] == state("b")["item_graph_checksum"] != "", "drop replicated")
+            snap("wide-dropped")
+            note("outside drops")
         print("INV_TIMING_PASS", game.head)
         return
     if os.getenv("DWS_INV_CURSOR") == "1":
