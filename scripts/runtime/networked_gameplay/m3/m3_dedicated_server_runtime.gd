@@ -420,10 +420,39 @@ func _dig(actor: String, peer: String, row: Dictionary, pitch: float, serial: in
 		_send_dig(other, packet)
 
 
-# A never receives the detailed fracture stream. Always send a complete
-# base on return to B before allowing any more incremental updates.
+# Each viewer has independent LOD per tower. A full snapshot must precede
+# deltas when a viewer approaches, even if the tower has stopped moving.
+const TOWER_NEAR_M := 60.0
+const TOWER_FAR_M := 72.0
 var _distant := {}
 var _preview_due := {}
+
+
+static func _tower_distant(player: Vector3, site: Vector3, was_far: bool) -> bool:
+	var radius := TOWER_NEAR_M if was_far else TOWER_FAR_M
+	return player.distance_squared_to(site)>radius*radius
+
+
+func _update_tower_interest(peer: String, joining: bool) -> void:
+	if joining or not _distant.has(peer):
+		_distant[peer] = {}
+		_preview_due.erase(peer)
+	var pos: Dictionary = _service.get_player(_peer_to_player[peer]).get("position",{})
+	if pos.is_empty():
+		return
+	var player := Vector3(pos.x,pos.y,pos.z)
+	var levels: Dictionary = _distant[peer]
+	for i in _earth_houses.towers.frames.size():
+		var frame = _earth_houses.towers.frames[i]
+		var site: int = _earth_houses.Row.FIRST+i
+		var far := _tower_distant(player,frame.position,levels.get(site,false))
+		if levels.get(site,false)==far:
+			continue
+		levels[site] = far
+		if _preview_due.has(peer):
+			_preview_due[peer].erase(site)
+		if not joining and frame.stream.revision>0:
+			_send_house_frame(peer,{"stats":frame.stream.stats} if far else frame.stream.snapshot())
 
 
 func _range_interest() -> void:
@@ -432,33 +461,21 @@ func _range_interest() -> void:
 			_distant.erase(old)
 			_preview_due.erase(old)
 	for peer in _peer_to_player:
-		var seam: Dictionary = _service.get_product_seam_state(_peer_to_player[peer])
-		var distant: bool = seam.get("region_id","")=="region/user1/b"
-		if _distant.get(peer,false)==distant:
-			continue
-		_distant[peer] = distant
-		_preview_due.erase(peer)
-		for frame in _earth_houses.towers.frames:
-			if frame.stream.revision>0:
-				if distant:
-					_send_house_frame(peer,{"stats":frame.stream.stats})
-				else:
-					_send_house_frame(peer,frame.stream.snapshot())
+		_update_tower_interest(peer,false)
 
 
 func _send_house_frame(peer: String, packet: Dictionary) -> void:
 	if packet.is_empty():
 		return
-	if _distant.get(peer,false):
-		var site := int(packet.stats.site)
+	var site := int(packet.stats.site)
+	if _distant.get(peer,{}).get(site,false):
 		var now := Time.get_ticks_msec()
 		if not _preview_due.has(peer):
 			_preview_due[peer] = {}
 		if packet.stats.phase and now<_preview_due[peer].get(site,0):
 			return
 		_preview_due[peer][site] = now+150
-		if site>=_earth_houses.Row.FIRST:
-			packet = _earth_houses.region.previews[site]
+		packet = _earth_houses.region.previews[site]
 	_send_on_channel(peer, "EARTH_HOUSE_FRAME", packet, RealtimeChannelPolicy.RESYNC, "RELIABLE_ORDERED")
 
 
@@ -1189,9 +1206,7 @@ func _publish_join_replica_extensions(peer_id: String) -> void:
 			_send(peer_id,"EARTH_SWING",{"wood":{"litres":_logging.litres.get(_peer_to_player.get(peer_id,""),0.0)}})
 			for change in _logging.snapshot():
 				_send(peer_id,"EARTH_SWING",{"wood":change})
-		var seam: Dictionary = _service.get_product_seam_state(_peer_to_player[peer_id])
-		_distant[peer_id] = seam.get("region_id","")=="region/user1/b"
-		_preview_due.erase(peer_id)
+		_update_tower_interest(peer_id,true)
 		for frame in _earth_houses.join_frames():
 			_send_house_frame(peer_id, frame)
 		for packet in _earth_soil.join_frames():

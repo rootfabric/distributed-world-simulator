@@ -150,13 +150,12 @@ func receive(packet: Dictionary) -> bool:
 		_clear_cells()
 		pending.clear()
 		for pair in visuals.values():
+			pair[0].hide()
 			pair[0].queue_free()
 		visuals.clear()
 		stream = Stream.new()
 		preview.show()
 		return true
-	if preview!=null:
-		preview.hide()
 	# M3 caches the decoded stream so a late presenter needs no delta replay.
 	if packet.get("projection") is Stream:
 		stream = packet.projection
@@ -176,7 +175,15 @@ func receive(packet: Dictionary) -> bool:
 			visuals[key][0].transform = row[0]
 		else:
 			pending.append(key)
+	_finish_transition()
 	return true
+
+
+func _finish_transition() -> void:
+	if preview!=null and preview.visible and pending.is_empty():
+		preview.hide()
+		for pair in visuals.values():
+			pair[0].show()
 
 
 func build_one() -> void:
@@ -186,6 +193,7 @@ func build_one() -> void:
 	var row: Array = stream.rows[key]
 	var panel := _decode(row[2][0])
 	var node := Node3D.new()
+	node.visible = preview==null or not preview.visible
 	node.transform = row[0]
 	add_child(node)
 	panel.trace.attach(node)
@@ -195,3 +203,4 @@ func build_one() -> void:
 		cracks.mesh = panel.lines
 		node.add_child(cracks)
 	visuals[key] = [node,panel.shapes]
+	_finish_transition()
