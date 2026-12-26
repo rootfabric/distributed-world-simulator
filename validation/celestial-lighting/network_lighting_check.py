@@ -64,7 +64,7 @@ def main():
 
             if role == "a":
                 # The second client must receive an edit made before it joined.
-                command(game, "a", f"admin.speed {scale}")
+                _command_raw(game, "a", f"admin.speed {scale}")
 
         # Wait until lighting status command is live on both clients.
         deadline = time.monotonic() + 120
