@@ -11,9 +11,12 @@ func _earth_grip_context(actor: String, command: String, payload: Dictionary, co
 	var external_drop: bool = command == "item.drop" and payload.get("source") == "external"
 	var packing: bool = (command == "item.pickup" and payload.get("pack_chest") == true
 		and _items.get(payload.get("item_id"),{}).get("definition_id") == Station.DEFINITION)
-	if _earth_pack() and (packing or external_drop or command in ["container.open", "container.strike", "inventory.move_slot"]):
+	var naming := command == "item.mount" and str(payload.get("mount_id","")).begins_with(STATION_GRID_PREFIX)
+	if _earth_pack() and (naming or packing or external_drop or command in ["container.open", "container.strike", "inventory.move_slot"]):
 		var cid := str(payload.get("container_id", ""))
-		if packing:
+		if naming:
+			cid = Station.PREFIX + str(payload.mount_id).get_base_dir().get_file()
+		elif packing:
 			cid = Station.PREFIX + str(payload.get("item_id","")).get_file()
 		if (cid.begins_with(Station.PREFIX) and _containers.has(cid) and _items[_containers[cid].owner_item_id].location.kind == "WORLD"
 				and Support.Movement.earth_floor != null
@@ -277,6 +280,8 @@ func _contact_damage(actor: String, id: String, context: Dictionary) -> Dictiona
 func _execute(actor: String, command: String, payload: Dictionary, context: Dictionary) -> Dictionary:
 	if _earth_pack():
 		var cid := str(payload.get("container_id","")).strip_edges()
+		if command == "item.mount" and str(payload.get("mount_id","")).begins_with(STATION_GRID_PREFIX):
+			return _station_name(actor,payload,context)
 		if command in ["item.mount","item.detach"] and str(payload.get("mount_id","")).strip_edges().begins_with(Sockets.PREFIX):
 			return _grid_edit(actor,command,payload,context)
 		var requested: Dictionary = _items.get(str(payload.get("item_id","")),{})

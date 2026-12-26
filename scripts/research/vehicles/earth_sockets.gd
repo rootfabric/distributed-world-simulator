@@ -116,10 +116,14 @@ static func project(rig, rows: Dictionary) -> void:
 	var header: Dictionary = rows.get(root,{})
 	var revision := int(header.get("revision",0))
 	var owner: String = header.get("owner","")
-	if rig.grid_revision == revision and rig.grid_owner == owner:
+	var title: String = header.get("grid_name","")
+	var enabled: bool = header.get("grid_enabled",true)
+	if rig.grid_revision == revision and rig.grid_owner == owner and rig.grid_name == title and rig.grid_enabled == enabled:
 		return
 	rig.grid_revision = revision
 	rig.grid_owner = owner
+	rig.grid_name = title
+	rig.grid_enabled = enabled
 	rig.mounts.clear()
 	for mid: String in rows:
 		if mid.get_base_dir() != root:

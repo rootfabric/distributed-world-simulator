@@ -4,6 +4,35 @@ const Station = preload("res://scripts/world/earth/earth_station.gd")
 const Profiles = preload("res://scripts/characters/grip_profiles.gd")
 
 
+const STATION_GRID_PREFIX := "grid/" + Station.DEFINITION + "/"
+
+
+func _valid_grid_name(value, stored := false) -> bool:
+	if not value is String or value.length() > 48 or value.strip_edges().is_empty():
+		return false
+	if stored and value != value.strip_edges():
+		return false
+	for i in value.length():
+		var c: int = value.unicode_at(i)
+		if c < 32 or (c >= 127 and c <= 159) or (c >= 0x2028 and c <= 0x202e) or (c >= 0x2066 and c <= 0x2069):
+			return false
+	return true
+
+
+func _station_name(actor: String, data: Dictionary, context: Dictionary) -> Dictionary:
+	var mid := str(data.mount_id)
+	var id := mid.get_base_dir().trim_prefix("grid/")
+	var cid := Station.PREFIX + id.get_file()
+	if mid != "grid/"+id+"/settings" or _containers.get(cid,{}).get("owner_item_id") != id:
+		return _failure("GRID_INVALID_TARGET")
+	if data.size() != 3 or not data.has("grid_name") or not data.has("grid_revision"):
+		return _failure("GRID_INVALID_SETTINGS")
+	if not _valid_grid_name(data.grid_name):
+		return _failure("GRID_INVALID_NAME")
+	return _chest_action(actor,"grid.rename",{"container_id":cid,"grid_name":data.grid_name.strip_edges(),
+		"grid_revision":data.grid_revision},context)
+
+
 func earth_shovel_selected(actor: String) -> bool:
 	return Profiles.kind(_items.get(_selected_id(actor), {})) == "shovel"
 
@@ -83,6 +112,13 @@ func _chest_action(actor: String, action: String, payload: Dictionary, context: 
 	if not spatial.success:
 		return spatial
 	match action:
+		"grid.rename":
+			var revision := int(chest.get("grid_revision",0))
+			if payload.grid_revision != revision:
+				return _failure("GRID_STALE")
+			chest["grid_name"] = payload.grid_name
+			chest["grid_revision"] = revision+1
+			return _success({"item_id":chest.item_id,"grid_name":chest.grid_name,"grid_revision":revision+1})
 		"container.open":
 			return _open_container(actor, cid, context)
 		"container.strike":
@@ -182,6 +218,11 @@ func _strike_chest(cid: String, chest: Dictionary, amount := 1) -> Dictionary:
 
 
 func _valid_chest_owner(chest: Dictionary, cid: String, buggy: bool) -> bool:
+	if chest.has("grid_name") or chest.has("grid_revision"):
+		var revision = chest.get("grid_revision")
+		if (not _valid_grid_name(chest.get("grid_name"),true) or typeof(revision) not in [TYPE_INT,TYPE_FLOAT]
+				or not is_finite(revision) or revision < 1 or revision != int(revision)):
+			return false
 	var suffix := cid.get_file()
 	if buggy:
 		if suffix not in ["1", "2"] or cid != "container/earth/buggy/" + suffix:

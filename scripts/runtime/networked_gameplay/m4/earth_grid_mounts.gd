@@ -44,23 +44,27 @@ func _grid_contact(rig, at: Transform3D, feet: Vector3, eye: Vector3) -> bool:
 
 
 func _grid_access(actor: String, vehicle: String, shape: Dictionary, context: Dictionary, command: String) -> String:
-	if shape.is_empty() or not _validate_authority_context(context).success:
+	var settings := command == "grid.settings"
+	if (shape.is_empty() and not settings) or not _validate_authority_context(context).success:
 		return "GRID_INVALID_TARGET"
 	var car = _car_for(vehicle)
 	if car == null:
 		return "GRID_NOT_LOCAL"
 	var rig = car.rig
-	if car.driver != "" or absf(rig.state.s) > .01 or absf(rig.state.side) > .01:
-		return "GRID_PARK_REQUIRED"
 	var owner: String = _mounts.get("grid/"+vehicle,{}).get("owner","")
 	if owner != "" and owner != actor:
 		return "GRID_ACCESS_DENIED"
+	# A seated owner may cut the power while moving. The server owns the seat.
+	if settings and car.driver == actor:
+		return ""
+	if car.driver != "" or absf(rig.state.s) > .01 or absf(rig.state.side) > .01:
+		return "GRID_PARK_REQUIRED"
 	var at: Transform3D = rig.pose(rig.state)
-	var center: Vector3 = at * Vector3(shape.at)
 	var feet := _context_vector(context,"player_position")
 	var eye := _context_vector(context,"interaction_origin")
-	if command in ["container.open","inventory.move_slot","item.drop"]:
+	if settings or command in ["container.open","inventory.move_slot","item.drop"]:
 		return "" if _grid_contact(rig,at,feet,eye) else "GRID_OUT_OF_REACH"
+	var center: Vector3 = at * Vector3(shape.at)
 	if feet.distance_to(center) > GRID_REACH_M or not GridSight.clear_segment(eye,center):
 		return "GRID_OUT_OF_REACH"
 	if command != "item.mount":
@@ -113,6 +117,34 @@ func _cargo_g(box: Dictionary, items: Dictionary) -> int:
 	return roundi(kg*1000.0)
 
 
+# Settings share the grid header and its revision with all placement commands.
+# They never create an inventory item or a physical socket.
+func _advance_grid(root: String, actor: String, revision: int) -> Dictionary:
+	var header: Dictionary = _mounts.get(root,{"mount_id":root,"item_id":"","owner":actor})
+	header["revision"] = revision+1
+	_mounts[root] = header
+	return header
+
+
+func _vehicle_settings(actor: String, vehicle: String, revision: int, data: Dictionary, ctx: Dictionary) -> Dictionary:
+	if data.size() != 3 or (data.has("grid_name") == data.has("grid_enabled")):
+		return _failure("GRID_INVALID_SETTINGS")
+	var error := _grid_access(actor,vehicle,{},ctx,"grid.settings")
+	if error != "":
+		return _failure(error)
+	var field := "grid_name" if data.has("grid_name") else "grid_enabled"
+	var value = data[field]
+	if field == "grid_name":
+		if not _valid_grid_name(value):
+			return _failure("GRID_INVALID_NAME")
+		value = value.strip_edges()
+	elif not value is bool:
+		return _failure("GRID_INVALID_SETTINGS")
+	var header := _advance_grid("grid/"+vehicle,actor,revision)
+	header[field] = value
+	return _success({"vehicle":vehicle,"grid_revision":revision+1,field:value})
+
+
 func _grid_edit(actor: String, command: String, data: Dictionary, ctx: Dictionary) -> Dictionary:
 	var mid := str(data.get("mount_id",""))
 	var root := mid.get_base_dir()
@@ -123,6 +155,10 @@ func _grid_edit(actor: String, command: String, data: Dictionary, ctx: Dictionar
 	var revision := int(_mounts.get(root,{}).get("revision",0))
 	if data.get("grid_revision") != revision:
 		return _failure("GRID_STALE")
+	if slot == "settings":
+		if command != "item.mount":
+			return _failure("GRID_INVALID_SETTINGS")
+		return _vehicle_settings(actor,vehicle,revision,data,ctx)
 	var install := command == "item.mount"
 	var row: Dictionary = _mounts.get(mid,{})
 	var id := str(data.get("item_id","") if install else row.get("item_id",""))
@@ -196,7 +232,7 @@ func _grid_edit(actor: String, command: String, data: Dictionary, ctx: Dictionar
 		item.mounted = false
 		_add_to_inventory(actor,id)
 		_mounts.erase(mid)
-	_mounts[root] = {"mount_id":root,"item_id":"","owner":actor,"revision":revision+1}
+	_advance_grid(root,actor,revision)
 	return _success({"vehicle":vehicle,"slot":slot,"grid_revision":revision+1})
 
 
@@ -246,6 +282,10 @@ func _valid_vehicle_mounts(snapshot: Dictionary) -> bool:
 		var header: Dictionary = sockets[root]
 		var rev = header.get("revision")
 		var owner = header.get("owner")
+		if not header.get("grid_enabled",true) is bool:
+			return false
+		if header.has("grid_name") and not _valid_grid_name(header.grid_name,true):
+			return false
 		if not owner is String or owner.is_empty() or not snapshot.inventories.has(owner) or header.item_id != "":
 			return false
 		if typeof(rev) not in [TYPE_FLOAT,TYPE_INT] or not is_finite(rev) or rev < 1 or rev != int(rev):
