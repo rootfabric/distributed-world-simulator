@@ -200,7 +200,9 @@ func inspect_direction(u_body: Vector3, map, climate := {}, terrain := {}) -> Di
 	var near_sea := false
 	if h_msl > 0.0 and h_msl < 450.0:
 		for dir_v: Vector3 in [east, -east, north, -north]:
-			if float(dem.get_surface_height((u * 6371000.0 + dir_v * 4200.0).normalized())) <= 0.01:
+			var neighbour := (u * 6371000.0 + dir_v * 4200.0).normalized()
+			var coast_height: float = dem.get_surface_height(neighbour) if terrain.is_empty() else dem.get_surface_height(neighbour, false)
+			if coast_height <= 0.01:
 				near_sea = true
 				break
 	return evaluate_site(u, h_msl, h_msl - 969.0, slope_deg, near_sea, 999999.0 + u.x * 100000.0, u.z * 100000.0, true, climate)
