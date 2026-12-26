@@ -400,6 +400,9 @@ func advance(now: int) -> void:
 				send(peer,dirty)
 			dirty = false
 		return
+	if driver == "" and not coasting() and rig.settle_ground(rig.state):
+		rig.show_state(rig.state)
+		dirty = true
 	for who in exits.keys():
 		if tick>exits[who].until:
 			exits.erase(who)
@@ -464,9 +467,10 @@ func trace(start: Vector3,ray: Vector3,reach: float) -> Dictionary:
 	if rig.impacts.size()>=64:
 		return {}
 	var at := Rig.Road.surface(host._earth_soil.map,rig.state)
-	var local := at.affine_inverse()*start+Rig.pose(rig.state).origin
+	var origin := Vector3(rig.state.x,0,rig.state.z)
+	var local := at.affine_inverse()*start+origin
 	var aim := at.basis.inverse()*ray
-	var plane := at.translated_local(-Rig.pose(rig.state).origin)
+	var plane := at.translated_local(-origin)
 	var restore := rig.locate_loose(host._earth_soil.map,plane,true)
 	var h := rig.pick(local,aim,reach)
 	for uid in restore:

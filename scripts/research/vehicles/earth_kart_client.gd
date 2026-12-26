@@ -374,7 +374,7 @@ func _apply(p: Dictionary,now: int) -> void:
 			first_ack = Time.get_ticks_usec()-key_time
 		while history and history.front().seq<=ack:
 			var old: Dictionary = history.pop_front()
-			if old.seq==ack and (absf(old.motion.x-p.motion.x)+absf(old.motion.z-p.motion.z)>0.0002 or absf(old.motion.s-p.motion.s)>.0002 or absf(old.motion.q-p.motion.q)>.01 or old.rev!=p.damage):
+			if old.seq==ack and (absf(old.motion.x-p.motion.x)+absf(old.motion.z-p.motion.z)>0.0002 or absf(old.motion.s-p.motion.s)>.0002 or absf(old.motion.q-p.motion.q)>.01 or _ground_differs(old.motion,p.motion) or old.rev!=p.damage):
 				rig.state = p.motion.duplicate()
 				for item in history:
 					rig.step(item.code)
@@ -435,6 +435,13 @@ func _physics_process(_dt: float) -> void:
 		net.send_vehicle("KART_DRIVE",outbox.pop_front()[1])
 
 
+func _ground_differs(a: Dictionary,b: Dictionary) -> bool:
+	for field in ["lift","pitch","bank","fall"]:
+		if absf(a.get(field,0.0)-b.get(field,0.0))>.002:
+			return true
+	return false
+
+
 # Render an unseated walker on the same timeline as the visible car.
 # Do not overwrite movement history, view angles or the server's pose.
 func deck_point(actor: String) -> Variant:
@@ -462,8 +469,8 @@ func _sample(now: int) -> void:
 		var b: Dictionary = frames[1]
 		var weight := clampf(float(t-a.time)/maxi(1,b.time-a.time),0,1)
 		Rig.Road.interpolate(shown,a.s,b.s,weight)
-		for field in ["s","r","side"]:
-			shown[field] = lerpf(a.s[field],b.s[field],weight)
+		for field in ["s","r","side","lift","pitch","bank","fall"]:
+			shown[field] = lerpf(a.s.get(field,0.0),b.s.get(field,0.0),weight)
 		for field in ["spin","h"]:
 			shown[field] = lerp_angle(a.s[field],b.s[field],weight)
 	elif driver!="":
@@ -493,7 +500,7 @@ func _process(_dt: float) -> void:
 	last_frame_time = now
 	prior = shown.duplicate()
 	var map = net.earth_soil.map
-	transform = Rig.Road.surface(map,shown).translated_local(-at.origin)
+	transform = Rig.Road.surface(map,shown).translated_local(-Vector3(shown.x,0,shown.z))
 	rig.show_state(shown)
 	if rig.bodies.size()>1:
 		rig.locate_loose(map,transform)

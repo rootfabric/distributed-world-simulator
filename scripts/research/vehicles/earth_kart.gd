@@ -2,10 +2,11 @@ extends "kart.gd"
 ## Tangent-plane drive at 60 Hz. The owner and the M3 validator run identical
 ## steps on the compiled power graph. No client integrates remote chassis forces.
 const Movement = preload("res://scripts/runtime/networked_gameplay/services/player_movement_service.gd")
+const Excavation = preload("res://scripts/world/earth/earth_excavation.gd")
 const RegionalTerrain = preload("res://scripts/world/earth/earth_regional_terrain.gd")
 const Road = preload("earth_road.gd")
 const DT := 1.0/60
-const START := {"x":Road.SOLO_X,"z":4.0,"h":-PI/2,"s":0.0,"r":0.0,"spin":0.0,"q":1440000.0,"w":0.0,"side":0.0,"lock":0}
+const START := {"x":Road.SOLO_X,"z":4.0,"h":-PI/2,"s":0.0,"r":0.0,"spin":0.0,"q":1440000.0,"w":0.0,"side":0.0,"lock":0,"lift":0.0,"pitch":0.0,"bank":0.0,"fall":0.0}
 const STOP := 9
 const ID := "earth/buggy/1"
 const Sockets = preload("earth_sockets.gd")
@@ -62,23 +63,22 @@ const PASSENGER_REACH := 2.8
 
 
 func boarding_distance(pos: Dictionary, motion: Dictionary, extra: bool) -> float:
-	if pos.is_empty() or pos.y < -.45:
+	if pos.is_empty() or pos.y < motion.get("lift",0.0)-.45:
 		return INF
 	var center := Road.distance(pos,motion)
 	if not extra:
-		return center if pos.y <= SEAT.y + 1.0 else INF
+		return center if pos.y <= motion.get("lift",0.0)+SEAT.y+1.0 else INF
 	if center > Sockets.HALF_EXTENT * 1.5 + PASSENGER_REACH:
 		return INF
 	var seat := passenger_seat()
 	if seat == Transform3D.IDENTITY:
 		return INF
-	var local := Road.offset(motion,pos).rotated(motion.h)
-	# A passenger may be standing on the chassis, even on the backrest.
-	var height := float(pos.y)
-	var gap := seat.origin.y - clampf(seat.origin.y,height,height+1.6)
+	var delta := Road.offset(motion,pos)
+	var cushion := pose(motion)*seat.origin
+	var gap := cushion.y - clampf(cushion.y,pos.y,pos.y+1.6)
 	if absf(gap) > 1.0:
 		return INF
-	return Vector3(local.x-seat.origin.x,gap,local.y-seat.origin.z).length()
+	return Vector3(delta.x-(cushion.x-motion.x),gap,delta.y-(cushion.z-motion.z)).length()
 
 
 func can_board(pos: Dictionary, motion: Dictionary, extra: bool) -> bool:
@@ -109,7 +109,8 @@ func _pin() -> void:
 
 
 static func pose(s: Dictionary) -> Transform3D:
-	return Transform3D(Basis(Vector3.UP,s.h),Vector3(s.x,0,s.z))
+	var axes := Basis(Vector3.UP,s.h) * Basis(Vector3.BACK,s.get("pitch",0.0)) * Basis(Vector3.LEFT,s.get("bank",0.0))
+	return Transform3D(axes,Vector3(s.x,s.get("lift",0.0),s.z))
 
 
 func usable() -> bool:
@@ -124,6 +125,72 @@ func driving_mass() -> float:
 	for mounted in mounts.values():
 		kg += mounted.kg
 	return kg
+
+
+# The map already supplies natural elevation. Probe only the displacement
+# from that surface, in the same edited field as the walking controller.
+var _ground_key := []
+var _ground_plane := Vector3.ZERO
+
+
+func _wheel_height(soil, s: Dictionary, hub: Vector3) -> float:
+	var site := {"x":s.x,"z":s.z,"h":s.h}
+	Road.move(site,Vector2(hub.x,hub.z).rotated(-s.h))
+	var top: Vector3 = soil.map.point(site.x,0.0,site.z)
+	if not soil.near(top) or soil.distance(top) < .001:
+		return 0.0
+	var up: Vector3 = soil.map.basis(site.x,site.z).y
+	var depth := 0.0
+	# March down the signed distance field to the first solid layer.
+	for i in 48:
+		var gap: float = soil.distance(top-up*depth)
+		if gap <= .001:
+			break
+		depth += clampf(gap,.005,.5)
+	return -snappedf(depth,.001)
+
+
+func _support_plane(s: Dictionary) -> Vector3:
+	var soil = Movement.earth_floor
+	if not soil is Excavation or soil.field.cuts.is_empty():
+		_ground_key.clear()
+		return Vector3.ZERO
+	var key := [soil.get_instance_id(),soil.revision,s.x,s.z,s.h,model.wheels_live.size()]
+	if key == _ground_key:
+		return _ground_plane
+	_ground_key = key
+	var levels := PackedFloat64Array([0.0,0.0,0.0,0.0])
+	var half_length := .87
+	var half_width := .88
+	for wheel in model.wheels_live:
+		var hub: Vector3 = model.parts[wheel].at
+		var index := (2 if hub.x>0 else 0)+(1 if hub.z>0 else 0)
+		levels[index] = _wheel_height(soil,s,hub)
+		half_length = absf(hub.x)
+		half_width = absf(hub.z)
+	# The higher diagonal supports the centre. If just one wheel loses
+	# contact, the other three can still hold the chassis level.
+	var y := maxf(levels[0]+levels[3],levels[1]+levels[2])*.5
+	var a := clampf(0.0,levels[3]-y,y-levels[0])
+	var b := clampf(0.0,levels[2]-y,y-levels[1])
+	var pitch := clampf(atan2(a+b,2*half_length),-.85,.85)
+	var bank := clampf(atan2(a-b,2*half_width),-.85,.85)
+	_ground_plane = Vector3(pitch,y,bank)
+	return _ground_plane
+
+
+func settle_ground(s: Dictionary) -> bool:
+	var target := _support_plane(s)
+	var old := Vector3(s.get("pitch",0.0),s.get("lift",0.0),s.get("bank",0.0))
+	var fall: float = s.get("fall",0.0)
+	if old == target and fall == 0:
+		return false
+	fall += 9.81*DT
+	s.lift = maxf(target.y,old.y-fall*DT)
+	s.fall = fall if s.lift > target.y else 0.0
+	s.pitch = move_toward(old.x,target.x,DT*2.6)
+	s.bank = move_toward(old.z,target.z,DT*2.6)
+	return true
 
 
 func step(code: int) -> void:
@@ -141,6 +208,7 @@ func step(code: int) -> void:
 	model.throttle(enabled)
 	if not enabled and s.s==0 and s.side==0 and turn==0 and s.r==0:
 		s.w = 0.0
+		settle_ground(s)
 		return
 	steps += 1
 	s.r = move_toward(s.r,turn,DT*3.6)
@@ -162,7 +230,8 @@ func step(code: int) -> void:
 	s.q = maxf(0,s.q-s.w*DT)
 	model.stores[model.battery].joules = s.q
 	var mass := driving_mass()
-	var accel := clampf(gas*thrust/mass,-9.81*grip,9.81*grip)
+	var slope := sin(float(s.get("pitch",0.0)))
+	var accel := clampf(gas*thrust/mass-9.81*slope,-9.81*grip,9.81*grip)
 	s.s = clampf(s.s+accel*DT,-7,14)
 	s.s = move_toward(s.s,0,DT*(9.0*grip if code==STOP else .18+absf(s.s)*rolling/mass))
 	var angle: float = s.r*.48/(1+absf(s.s)*.065) if steering_axle else 0.0
@@ -172,13 +241,17 @@ func step(code: int) -> void:
 	var next := s.duplicate()
 	next.h = heading
 	Road.move(next,velocity(next)*DT)
-	if blocked(next):
+	settle_ground(next)
+	if next.get("lift",0.0)-s.get("lift",0.0) > .20 or blocked(next):
+		settle_ground(s)
 		if stops == 0:
 			print("[kart] contact ",vehicle," ",last_obstacle)
 		s.s = 0.0
 		s.side = 0.0
 		stops += 1
 		return
+	for field in ["lift","pitch","bank","fall"]:
+		s[field] = next.get(field,0.0)
 	s.x = next.x
 	s.z = next.z
 	s.h = next.h
@@ -224,7 +297,7 @@ func append_walking_boxes(motion: Dictionary, query: AABB, boxes: Array[AABB], r
 
 func blocked(next: Dictionary) -> bool:
 	var at := pose(next)
-	var query := AABB(at.origin-Vector3(2,0,2),Vector3(4,1.65,4))
+	var query := at*AABB(Vector3(-2,0,-2),Vector3(4,1.65,4))
 	for part in mounts.values():
 		query = query.merge(at * AABB(part.at-part.size*.5,part.size))
 	if _hits(at,query,Movement.nearby_solids(query),"wall"):
@@ -346,14 +419,14 @@ func locate_loose(map,plane: Transform3D,temporary := false) -> Dictionary:
 
 # V2 can serialise a payload multiple times. Keep moving records on an
 # integer lattice so minuscule angular and lateral velocities are stable.
-const FIELDS := ["x","z","h","s","side","r","spin","q","w","lock"]
-const SCALE := [1e7,1e7,1e11,1e7,1e7,1e7,1e7,1e4,1e4,1.0]
+const FIELDS := ["x","z","h","s","side","r","spin","q","w","lock","lift","pitch","bank","fall"]
+const SCALE := [1e7,1e7,1e11,1e7,1e7,1e7,1e7,1e4,1e4,1.0,1e5,1e6,1e6,1e5]
 
 
-static func encode_motion(s: Dictionary,count := 10) -> Array:
+static func encode_motion(s: Dictionary,count := 14) -> Array:
 	var out := []
 	for i in count:
-		out.append(roundi(s[FIELDS[i]]*SCALE[i]))
+		out.append(roundi(s.get(FIELDS[i],0.0)*SCALE[i]))
 	return out
 
 
