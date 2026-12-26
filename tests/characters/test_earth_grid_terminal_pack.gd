@@ -82,6 +82,10 @@ func _run() -> void:
 	_pointer(Vector2(1460,420))
 	_pointer(Vector2(1460,420),1,false)
 	_click(source)
+	board.terminal_ready = false
+	_check(board.cursor.is_empty(),"losing contact cancels drag")
+	board.terminal_ready = true
+	_click(source)
 	board.apply_view(board.bag,board.bar,"next",_cells(6))
 	_check(board.cursor.is_empty(),"changing containers cancels drag")
 	_pointer(held)

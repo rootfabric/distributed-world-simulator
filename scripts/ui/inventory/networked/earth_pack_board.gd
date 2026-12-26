@@ -20,7 +20,11 @@ const CLOSE := Rect2(1230,91,145,53)
 # pane may interact with the confirmed external container.
 var terminal_mode := false
 var terminal_cargo := false
-var terminal_ready := false
+var terminal_ready := false:
+	set(value):
+		if terminal_ready and not value:
+			_cancel()
+		terminal_ready = value
 var wood_litres := 0.0
 var bar: Array = []
 var bag: Array = []
