@@ -6,7 +6,8 @@ const TEXT := Color("eff6fa")
 const DIM := Color("adc4cf")
 const GOLD := Color("ffca7c")
 const TABS := ["Устройства","Инвентарь","Производство"]
-const ERRORS := {"GRID_ACCESS_DENIED":"Груз доступен владельцу","GRID_OUT_OF_REACH":"Подойдите ближе",
+const ERRORS := {"GRID_STALE":"Состав изменился, повторите","GRID_INVALID_NAME":"Проверьте название",
+	"GRID_ACCESS_DENIED":"Изменения доступны владельцу","GRID_OUT_OF_REACH":"Подойдите ближе",
 	"GRID_PARK_REQUIRED":"Припаркуйте багги","GRID_NOT_LOCAL":"Грид недоступен",
 	"ITEM_INTERACTION_OCCLUDED":"Нет прямой видимости","CONTAINER_NOT_FOUND":"Хранилище недоступно"}
 var shell
@@ -204,7 +205,7 @@ func display_name() -> String:
 
 
 func _is_device(part: Dictionary) -> bool:
-	return part.get("device",false) or part.has("container_id") or part.id == "battery"
+	return part.get("device",false) or part.has("container_id")
 
 
 func device_count() -> int:
@@ -265,7 +266,7 @@ func _controls() -> void:
 		selected = ""
 	var root: bool = tab == 0 and selected.is_empty()
 	var editable: bool = row.has("rig") or row.has("workshop_id") or row.id.begins_with("item/earth/chest/")
-	var permitted: bool = (row.owner == "" or row.owner == shell._actor) and (contact or row.get("seated",false))
+	var permitted: bool = access == "OK"
 	root_button.visible = tab == 0
 	fold_button.visible = tab == 0
 	root_button.text = display_name()
@@ -370,7 +371,7 @@ func _refresh() -> void:
 	if row.has("rig"):
 		if row.owner != "" and row.owner != shell._actor:
 			access = "GRID_ACCESS_DENIED"
-		elif not row.parked:
+		elif not row.parked and (tab == 1 or not row.get("seated",false)):
 			access = "GRID_PARK_REQUIRED"
 	if access != "OK":
 		confirmed_id = ""
@@ -464,7 +465,7 @@ func _draw() -> void:
 	if tab == 0 and selected.is_empty():
 		if notice:
 			hint = notice
-		elif row.get("seated",false) and access == "GRID_PARK_REQUIRED":
+		elif row.get("seated",false) and access == "OK":
 			hint = "За рулём    ·    Tab / Esc   Вернуться к управлению"
 	_text(hint,32,880,22,GOLD if access != "OK" else DIM)
 	if tab == 1:

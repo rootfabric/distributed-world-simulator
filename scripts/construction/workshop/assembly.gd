@@ -428,7 +428,8 @@ static func valid_grid_name(value) -> bool:
 	if not value is String or value.length() > 48 or value.strip_edges().is_empty():
 		return false
 	for i in value.length():
-		if value.unicode_at(i) < 32 or value.unicode_at(i) == 127:
+		var c: int = value.unicode_at(i)
+		if c < 32 or (c >= 127 and c <= 159) or (c >= 0x2028 and c <= 0x202e) or (c >= 0x2066 and c <= 0x2069):
 			return false
 	return true
 

@@ -35,6 +35,9 @@ func _run() -> void:
 	row.parked = true
 	var box := AABB(Vector3.ZERO,Vector3.ONE)
 	registry._part(row,"battery","Аккумулятор",[box],85.0,"Заряд 82%")
+	row.members.back()["device"] = true
+	registry._part(row,"nose","Капот",[box],1.0)
+	registry._part(row,"core","Рама",[box],20.0)
 	for i in [1,2]:
 		registry._part(row,"part"+str(i),"Сундук",[box],12.0)
 		row.members.back().container_id = "box"+str(i)
@@ -43,6 +46,13 @@ func _run() -> void:
 	ui.set_process(false)
 	await process_frame
 	_check(ui.visible and ui.entries.get_child_count()==3 and ui.contact,"terminal")
+	_check(ui.selected=="battery" and ui.block_count()==2,"target and construction count")
+	ui.root_button.pressed.emit()
+	_check(ui.selected=="" and ui.rename.visible,"grid overview")
+	ui.fold_button.pressed.emit()
+	_check(not ui.scroll.visible,"collapse")
+	ui.fold_button.pressed.emit()
+	_check(ui.scroll.visible,"expand")
 	ui.search.text = "заряд"
 	ui._list()
 	_check(ui.entries.get_child_count()==1,"filter")
@@ -76,6 +86,10 @@ func _run() -> void:
 	_check(not ui.scroll.visible and not shell.board.terminal_cargo,"production")
 	ui.dismiss()
 	_check(not ui.visible and not shell.board.terminal_mode and host.sent.back()==["container.close","box1"],"close")
+	shell.board.chest_id = ""
+	shell.open_terminal(row,0,"nose")
+	_check(ui.selected=="" and ui.entries.get_child_count()==3,"aim at passive block selects root")
+	ui.dismiss()
 	shell.open_terminal(row,1,"battery")
 	_check(ui.visible and ui.access=="GRID_OUT_OF_REACH" and host.sent.size()==4,"reopen out of reach")
 	ui.dismiss()

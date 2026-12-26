@@ -87,6 +87,8 @@ func vehicle(rig, pose: Transform3D, motion: Dictionary, driver := "") -> void:
 		var label: String = NAMES.get(kind,NAMES.get(p.style,kind))
 		_part(row,p.key,label,[AABB(p.center-p.size*0.5,p.size)],p.kg,_device(model,i,motion))
 		row.members.back()["device"] = kind in ["battery","motor","wheel","seat","column"]
+		if kind == "column":
+			row.members.back().status = "Рулевое управление" if row.enabled else "Отключено"
 		if kind == "seat":
 			row.members.back().status = "Свободно" if driver == "" else "Водитель "+driver
 		row.kg += p.kg
