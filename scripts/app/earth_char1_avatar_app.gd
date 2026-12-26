@@ -1566,6 +1566,16 @@ func _on_mvp_prediction_updated(
 		presentation_state = _local_motion.present(
 			presentation_state,report,Engine.get_process_frames(),get_process_delta_time(),scale)
 		presentation_state = _guard_body(predicted_state, presentation_state)
+		# Character prediction can be ahead of the buffered vehicle by several
+		# metres. Project only the rendered feet onto the acknowledged support.
+		if _kart_view != null and not _kart_view.mine and predicted_state.get("velocity",{}).get("y",0.0) <= 0:
+			var actor: String = m3_multiplayer_client_runtime.get_local_player_id()
+			for view in (_kart_view.views if "views" in _kart_view else [_kart_view]):
+				var deck = view.deck_point(actor)
+				if deck != null:
+					presentation_state = presentation_state.duplicate()
+					presentation_state.position = {"x":deck.x,"y":deck.y,"z":deck.z}
+					break
 	super._on_mvp_prediction_updated(predicted_state, presentation_state, report)
 	if char1_avatar_presentation != null and not presentation_state.is_empty():
 		char1_avatar_presentation.apply_player_record(presentation_state)

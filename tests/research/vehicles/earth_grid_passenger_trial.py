@@ -188,13 +188,49 @@ def run(game):
             tap("R")
         click()
         game.wait(lambda: all(car(r)["sockets"] == ["p3"] for r in "ab"), "remounted")
-        tap("4")
-        tap("4", "b")
-        walk("b", x - 1.65, 0)
-        walk("b", x - 1.65, z)
-        print("near", pos("a"), pos("b"))
+        bars = {r: pack(r)["hotbar"] for r in "ab"}
+        for r in "ab":
+            tap("1", r)
+            assert bars[r][0] == f"item/player/{r}/shovel"
         tap("E")
         game.wait(lambda: all(car(r)["driver"] == "a" for r in "ab"), "driver")
+
+        # Jump onto the chassis without taking the spare seat.
+        walk("b", x + 1.6, z + 0.87)
+        call("b", "movement.set", jump=True, move_x=-0.22,
+             look_yaw=0, look_pitch=-0.4, ttl_ms=660)
+        game.wait(lambda: all("b" in car(r)["deck"] for r in "ab"), "standing")
+        time.sleep(0.6)
+        anchor = car("b")["deck"]["b"]
+        standing = []
+        key("a", "W", True)
+        try:
+            for _ in range(60):
+                row = car("b")
+                assert not row["passenger"] and math.dist(row["deck"]["b"], anchor) < 0.05, row
+                standing.append(dict(deck=row["deck"], shown=row["shown"], feet=pos("b")))
+                if row["server"]["z"] > z + 4:
+                    break
+                time.sleep(0.08)
+            else:
+                raise AssertionError("vehicle did not move")
+        finally:
+            key("a", "W", False)
+            key("a", "SPACE", True)
+            try:
+                game.wait(lambda: abs(car()["shown"]["s"]) < 0.01, "braked")
+            finally:
+                key("a", "SPACE", False)
+        time.sleep(0.8)
+        trace.append(dict(standing=standing))
+        assert math.dist(car("b")["deck"]["b"], anchor) < 0.05 and pos("b")["y"] > 0.4
+        capture("b", "on-deck")
+        call("b", "movement.set", jump=True, move_x=1,
+             look_yaw=0, look_pitch=-0.4, ttl_ms=500)
+        game.wait(lambda: "b" not in car("b")["deck"] and pos("b")["y"] < 0.1, "dismount")
+        x, z = car()["shown"]["x"], car()["shown"]["z"]
+        walk("b", x + 2.55, z - 1)
+        print("near", pos("a"), pos("b"))
         tap("E", "b")
         game.wait(
             lambda: all(
@@ -203,6 +239,7 @@ def run(game):
             "passenger",
         )
         for r in "ab":
+            assert pack(r)["hotbar"] == bars[r]
             capture(r, "both-seated")
 
         def pair():

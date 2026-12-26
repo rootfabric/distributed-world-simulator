@@ -44,7 +44,9 @@ func selected() -> View:
 			return v
 		if not p or not v.serial:
 			continue
-		var d := Contact.Road.distance(p,v.shown)
+		var d := minf(v.rig.boarding_distance(p,v.shown,false),v.rig.boarding_distance(p,v.shown,true))
+		if not is_finite(d):
+			d = 100 + Contact.Road.distance(p,v.shown)
 		if d<best:
 			closest = v
 			best = d

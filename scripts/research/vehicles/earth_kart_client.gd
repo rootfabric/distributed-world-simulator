@@ -3,7 +3,7 @@ extends Node3D
 ## echo. A passenger elsewhere on the network uses a separate delayed timeline.
 const Rig = preload("earth_kart.gd")
 const BUFFER_MS := 100
-const NOTES := {"park":"Остановите багги и проверьте наличие кресла","owner":"Управляет другой игрок","taken":"Кресло занято","hands":"Освободите руки — выберите пустой слот",
+const NOTES := {"park":"Остановите багги и проверьте наличие кресла","owner":"Управляет другой игрок","taken":"Кресло занято",
 	"blocked":"Нет места для выхода","unavailable":"Багги недоступен",
 	"far":"Подойдите к багги","stale":"Управление уже передано"}
 var pool
@@ -24,6 +24,9 @@ var ack := 0
 var seq := 0
 var driver := ""
 var passenger := ""
+var deck_local := {}
+var _sample_frame := -1
+var _deck_sample_ms := 0
 var riding := false
 var companion
 var companion_saved := Transform3D.IDENTITY
@@ -113,6 +116,7 @@ func bind(client) -> void:
 			net.vehicle_packet.disconnect(_receive)
 		_change("",0)
 		serial = 0
+		deck_local.clear()
 		inbox.clear()
 	net = client
 	if not net.vehicle_packet.is_connected(_receive):
@@ -126,7 +130,47 @@ func has_driver(id: String) -> bool:
 
 func _near() -> bool:
 	var p: Dictionary = net.get_local_player_record().get("position",{})
-	return p and absf(p.y)<.45 and Rig.Road.distance(p,shown)<=2.35
+	return rig.can_board(p,shown,false) or rig.can_board(p,shown,true)
+
+
+func _aims_at_passenger() -> bool:
+	if not rig.has_passenger_seat() or not is_inside_tree():
+		return false
+	var eye := get_viewport().get_camera_3d()
+	if eye == null:
+		return false
+	var ray := (global_transform * Rig.pose(shown)).affine_inverse() * eye.global_transform
+	var end := ray.origin - ray.basis.z * 12.0
+	for part in rig.mounts.values():
+		if part.kind == "seat":
+			return AABB(part.at-part.size*.5,part.size).intersects_segment(ray.origin,end) != null
+	return false
+
+
+func _preferred_passenger() -> bool:
+	var pos: Dictionary = net.get_local_player_record().get("position",{})
+	return driver != "" or (rig.can_board(pos,shown,true) and (
+		not rig.can_board(pos,shown,false) or _aims_at_passenger()))
+
+
+func _enter_ready(extra: bool) -> bool:
+	if extra and not rig.has_passenger_seat():
+		_tell(NOTES.taken if driver != "" else "Установите пассажирское кресло")
+	elif (passenger if extra else driver) != "":
+		_tell(NOTES.taken)
+	elif not rig.can_board(net.get_local_player_record().get("position",{}),shown,extra):
+		_tell("Подойдите ближе к креслу")
+	elif extra and (absf(shown.s) > .25 or absf(shown.side) > .25):
+		_tell(NOTES.park)
+	else:
+		return true
+	return false
+
+
+func _request_enter(extra: bool) -> void:
+	if _enter_ready(extra):
+		net.send_vehicle("KART_ENTER",{"epoch":epoch,"vehicle":rig.vehicle,
+			"seat":"passenger" if extra else "driver"})
 
 
 func _tell(text: String) -> void:
@@ -143,14 +187,10 @@ func key(event: InputEvent) -> bool:
 		return false
 	if code==KEY_E and (mine or _near()):
 		if not event.echo:
-			var extra: bool = event.shift_pressed or driver != ""
 			if mine:
 				net.send_vehicle("KART_LEAVE",{"epoch":epoch,"vehicle":rig.vehicle})
-			elif extra and (passenger != "" or not rig.has_passenger_seat()):
-				_tell(NOTES.taken if passenger != "" or driver != "" else "Установите пассажирское кресло")
 			else:
-				net.send_vehicle("KART_ENTER",{"epoch":epoch,"vehicle":rig.vehicle,
-					"seat":"passenger" if extra else "driver"})
+				_request_enter(event.shift_pressed or _preferred_passenger())
 		return true
 	if not mine:
 		return false
@@ -189,7 +229,7 @@ func _receive(p: Dictionary) -> void:
 			return
 		if p.type=="KART_FRAME":
 			var x: Array = p.fleet[0 if rig.vehicle==Rig.ID else 1]
-			if x.size() not in [13,14]:
+			if x.size() not in [13,14,15]:
 				return
 			var loose := []
 			for part in x[10]:
@@ -197,7 +237,7 @@ func _receive(p: Dictionary) -> void:
 					[part[4]*.001,part[5]*.001,part[6]*.001]])
 			_receive({"type":p.type,"vehicle":rig.vehicle,"serial":x[0],"tick":x[1],"epoch":x[2],
 				"seq":x[3],"driver":x[4],"region":x[5],"crossings":x[6],"motion":Rig.decode_motion(x[7]),
-				"damage":x[8],"impact":x[9],"loose":loose,"rejects":x[11],"landed":x[12],"passenger":x[13] if x.size()>13 else ""})
+				"damage":x[8],"impact":x[9],"loose":loose,"rejects":x[11],"landed":x[12],"passenger":x[13] if x.size()>13 else "","deck":x[14] if x.size()>14 else {}})
 			return
 		var row = JSON.parse_string(p.fleet[0 if rig.vehicle==Rig.ID else 1])
 		if row is Dictionary and row.get("vehicle")==rig.vehicle:
@@ -305,6 +345,12 @@ func _apply(p: Dictionary,now: int) -> void:
 		passenger = guest
 	ack = int(p.seq)
 	confirmed = p
+	deck_local.clear()
+	for actor in p.get("deck",{}):
+		var xyz: Array = p.deck[actor]
+		if xyz.size() == 3 and not has_driver(actor):
+			deck_local[actor] = Vector3(xyz[0],xyz[1],xyz[2])
+	_deck_sample_ms = now
 	if collision or damaged:
 		frames.clear()
 		impact_id = incoming
@@ -389,7 +435,19 @@ func _physics_process(_dt: float) -> void:
 		net.send_vehicle("KART_DRIVE",outbox.pop_front()[1])
 
 
+# Render an unseated walker on the same timeline as the visible car.
+# Do not overwrite movement history, view angles or the server's pose.
+func deck_point(actor: String) -> Variant:
+	if not deck_local.has(actor) or Time.get_ticks_msec()-_deck_sample_ms > 900:
+		return null
+	_sample(Time.get_ticks_msec())
+	return Rig.pose(shown) * deck_local[actor]
+
+
 func _sample(now: int) -> void:
+	if _sample_frame == Engine.get_process_frames():
+		return
+	_sample_frame = Engine.get_process_frames()
 	if mine and not riding:
 		shown = rig.state.duplicate()
 		return
@@ -466,6 +524,13 @@ func _process(_dt: float) -> void:
 					body.top_level = true
 				companion.vehicle_pose = {"kart":true,"grips":[null,null]}
 	_anchor_occupants()
+	for actor in deck_local:
+		var remote = app._m3_remote_presenters.get(actor)
+		if not is_instance_valid(remote) or not is_instance_valid(remote._avatar_host):
+			continue
+		var feet = deck_point(actor)
+		if feet != null:
+			remote.global_position = global_transform * feet - remote.global_basis * remote._avatar_host.position
 	if mine:
 		var eye := Vector3(-.07,1.46,0) if cabin else Vector3(-5.2,2.65,0)
 		if riding and rig.has_passenger_seat():
@@ -487,7 +552,10 @@ func _process(_dt: float) -> void:
 	if riding:
 		who = "Пассажир   •   E   Выйти   •   V   Камера"
 	elif not mine and rig.has_passenger_seat() and passenger == "":
-		who += "   •   Shift+E   Пассажир" if driver == "" else "   •   E   Сесть пассажиром"
+		if _near() and _preferred_passenger():
+			who = "E   Сесть пассажиром"
+		else:
+			who += "   •   Shift+E   Пассажир"
 	hud.visible = mine or _near() or now<until
 	if not hud.visible and not app._mvp_spectator_enabled:
 		var eye := get_viewport().get_camera_3d()
@@ -538,7 +606,7 @@ func _measure_seat() -> void:
 
 
 func report() -> Dictionary:
-	var details := {"grid_name":rig.grid_name,"grid_enabled":rig.grid_enabled,"stops":rig.stops,"last_obstacle":rig.last_obstacle,
+	var details := {"deck":confirmed.get("deck",{}),"grid_name":rig.grid_name,"grid_enabled":rig.grid_enabled,"stops":rig.stops,"last_obstacle":rig.last_obstacle,
 		"vehicle":rig.vehicle,"mass_kg":rig.driving_mass(),"grid_revision":rig.grid_revision,"grid_owner":rig.grid_owner,"sockets":rig.mounts.keys(),"crash":confirmed.get("crash",{}),"replay_us":replay_us,
 		"travel_m":Rig.Road.distance(Rig.Road.spawn(0 if rig.vehicle==Rig.ID else 1),shown),
 		"landed":confirmed.get("landed",0),"impact_wall_us":impact_wall_us,"contact_us":collision_us,"groups":rig.model.owner.values(),"driver":driver,"passenger":passenger,"riding":riding,"passenger_visible":is_instance_valid(companion),"seat_error_m":seat_error,"seat_peak_m":seat_peak_error,"seat_frames":seat_frames,"mine":mine,"epoch":epoch,"seq":seq,"ack":ack,"serial":serial,

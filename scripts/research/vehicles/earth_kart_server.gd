@@ -31,6 +31,36 @@ var landed := 0
 var dirty := false
 var last_note := {}
 
+# Standing riders stay pedestrians. Only the server's walking contact can
+# create a support; a seat grant, jump, exit or new session invalidates it.
+var deck_local := {}
+var deck_session := {}
+var _contact_step := {}
+
+
+func record_deck(actor: String, point: Vector3, sid: String) -> void:
+	if not actor.is_empty() and not occupant(actor):
+		_contact_step[actor] = {"point":point,"session":sid}
+
+
+func set_deck(actor: String, sid: String, offset: Variant) -> void:
+	if offset == null or occupant(actor) or exits.has(actor):
+		if deck_local.erase(actor):
+			dirty = true
+		deck_session.erase(actor)
+		return
+	if not deck_local.has(actor):
+		dirty = true
+	deck_session[actor] = sid
+	deck_local[actor] = offset
+
+
+func deck_snapshot() -> Dictionary:
+	var riders := {}
+	for actor in deck_local:
+		var q: Vector3 = deck_local[actor]
+		riders[actor] = [q.x,q.y,q.z]
+	return riders
 
 func _enter_tree() -> void:
 	Rig.Movement.earth_vehicles[self] = true
@@ -174,12 +204,8 @@ func receive(peer: String,sid: String,p: Dictionary) -> void:
 		if (regions != null and not regions.owns(who)) or not rig.usable() or not host._service.product_mutation_allowed(who) or landing.pending.has(who):
 			_note(peer,"unavailable")
 			return
-		var full: bool = regions.hands_occupied(who) if regions != null else not host._service.get_canonical_item_graph_port().earth_hand_ids(who).is_empty()
-		if full:
-			_note(peer,"hands")
-			return
 		var pos: Dictionary = row.position
-		if absf(pos.y)>.45 or Rig.Road.distance(pos,rig.state)>2.35:
+		if not rig.can_board(pos,rig.state,extra):
 			_note(peer,"far")
 			return
 		if extra:
@@ -301,6 +327,15 @@ func check_pose(p: Dictionary) -> void:
 # Called after the regional movement worker, before the ordinary SM1
 # ownership decision. There is only one player identity and one handoff.
 func project(who: String,record: Dictionary,next: Dictionary) -> void:
+	var support: Dictionary = _contact_step.get(who,{})
+	_contact_step.erase(who)
+	var sid: String = record.get("transport_session_id","")
+	var offset: Variant = null
+	if support.get("session") == sid:
+		var feet := Vector3(next.position.x,next.position.y,next.position.z)
+		if feet.distance_squared_to(support.point) < .000001:
+			offset = Rig.pose(rig.state).affine_inverse() * feet
+	set_deck(who,sid,offset)
 	var at: Vector3
 	var exit_velocity := Vector2.ZERO
 	# Region selection uses the same chassis anchor for both riders. Seat
@@ -331,7 +366,7 @@ func regional_row() -> Dictionary:
 func snapshot(base: bool) -> Dictionary:
 	serial += 1
 	var frame := {"vehicle":rig.vehicle,"serial":serial,"tick":tick,"epoch":epoch,"seq":seq,
-		"driver":driver,"passenger":passenger,"region":region,"crossings":crossings,"motion":rig.state,"crash":crash,
+		"driver":driver,"passenger":passenger,"deck":deck_snapshot(),"region":region,"crossings":crossings,"motion":rig.state,"crash":crash,
 		"damage":rig.impacts.size(),"landed":landed,"loose":rig.loose(),"corrections":corrections,"rejects":rejects}
 	if base:
 		frame["journal"] = rig.impacts
@@ -351,6 +386,10 @@ func send(peer: String,base: bool) -> void:
 
 func advance(now: int) -> void:
 	tick = now
+	for actor in deck_local.keys():
+		var record: Dictionary = host._service.get_player(actor)
+		if not record.get("connected",false) or record.get("transport_session_id") != deck_session[actor] or occupant(actor):
+			set_deck(actor,"",null)
 	if host != null and "_service" in host and host._service != null and host._service.has_method("get_canonical_item_graph_port"):
 		var graph = host._service.get_canonical_item_graph_port()
 		if graph != null:
@@ -397,7 +436,7 @@ func advance(now: int) -> void:
 		_advance_local_parts()
 	if pool!=null:
 		return
-	if dirty or tick%30==0 or ((driver!="" or coasting() or flying) and tick%3==0):
+	if dirty or tick%30==0 or ((driver!="" or coasting() or not deck_local.is_empty() or flying) and tick%3==0):
 		for peer in host._peer_to_player:
 			send(peer,dirty)
 		dirty = false

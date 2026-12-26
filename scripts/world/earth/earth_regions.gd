@@ -50,10 +50,6 @@ func setup_items(space,physics = null) -> bool:
 	return true
 
 
-func hands_occupied(actor: String) -> bool:
-	return not host._service.get_canonical_item_graph_port().earth_hand_ids(actor).is_empty()
-
-
 # The snapshot may be waiting behind an outstanding view. Terrain resets
 # use a separate ordered command and must never overtake a profile change.
 func surface_confirmed() -> bool:
@@ -176,7 +172,12 @@ func _match(actor: String, token: String) -> bool:
 
 func _pose(actor: String) -> Dictionary:
 	var row: Dictionary = host._service.get_player(actor)
-	return {"position":row.position, "velocity":row.velocity, "orientation_yaw":row.orientation_yaw,
+	var deck := {}
+	for car in _cars():
+		if car.deck_session.get(actor) == row.get("transport_session_id","") and car.deck_local.has(actor):
+			deck = {"vehicle":car.rig.vehicle, "offset":car.deck_local[actor]}
+			break
+	return {"deck":deck,"position":row.position, "velocity":row.velocity, "orientation_yaw":row.orientation_yaw,
 		"last_input_sequence":row.last_input_sequence, "epoch":generations.get(actor, 0),
 		"token":bindings[actor].token}
 
@@ -186,6 +187,11 @@ func _apply(actor: String, pose: Dictionary, take: bool) -> bool:
 		return false
 	if not host._service.project_earth_motion(actor, pose, take):
 		return false
+	# The player and the chassis may reach the boundary on different ticks.
+	# Carry support with the player's epoch, not with the driver's lease.
+	var deck: Dictionary = pose.get("deck",{})
+	for car in _cars():
+		car.set_deck(actor,bindings[actor].session,deck.offset if deck.get("vehicle") == car.rig.vehicle else null)
 	host._movement_snapshot_dirty = true
 	return true
 

@@ -54,6 +54,37 @@ func has_passenger_seat() -> bool:
 	return passenger_seat() != Transform3D.IDENTITY
 
 
+# Distances are measured in the chassis tangent frame, including the
+# actual displacement of a player-installed seat. Keep Moon rejection
+# and the original 2.35 m driver reach around the chassis.
+const DRIVER_REACH := 2.35
+const PASSENGER_REACH := 2.8
+
+
+func boarding_distance(pos: Dictionary, motion: Dictionary, extra: bool) -> float:
+	if pos.is_empty() or pos.y < -.45:
+		return INF
+	var center := Road.distance(pos,motion)
+	if not extra:
+		return center if pos.y <= SEAT.y + 1.0 else INF
+	if center > Sockets.HALF_EXTENT * 1.5 + PASSENGER_REACH:
+		return INF
+	var seat := passenger_seat()
+	if seat == Transform3D.IDENTITY:
+		return INF
+	var local := Road.offset(motion,pos).rotated(motion.h)
+	# A passenger may be standing on the chassis, even on the backrest.
+	var height := float(pos.y)
+	var gap := seat.origin.y - clampf(seat.origin.y,height,height+1.6)
+	if absf(gap) > 1.0:
+		return INF
+	return Vector3(local.x-seat.origin.x,gap,local.y-seat.origin.z).length()
+
+
+func can_board(pos: Dictionary, motion: Dictionary, extra: bool) -> bool:
+	return boarding_distance(pos,motion,extra) <= (PASSENGER_REACH if extra else DRIVER_REACH)
+
+
 func refresh_mounts() -> void:
 	if mounted_view != null:
 		mounted_view.free()
