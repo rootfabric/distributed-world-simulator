@@ -13,5 +13,7 @@ if not exist ".godot\global_script_class_cache.cfg" (
   "%GODOT_BIN%" --headless --editor --path . --log-file "%CD%\artifacts\cave-stand\import.log" --import
   if errorlevel 1 exit /b 1
 )
-"%GODOT_BIN%" --headless --path . --log-file "%CD%\artifacts\cave-stand\test.log" --script res://tests/research/caves/test_cave_generator.gd
+"%GODOT_BIN%" --headless --path . --log-file "%CD%\artifacts\cave-stand\test_generator.log" --script res://tests/research/caves/test_cave_generator.gd
+if errorlevel 1 exit /b 1
+"%GODOT_BIN%" --headless --path . --log-file "%CD%\artifacts\cave-stand\test_biome_port.log" --script res://tests/research/caves/test_biome_cave_port.gd
 exit /b %errorlevel%
