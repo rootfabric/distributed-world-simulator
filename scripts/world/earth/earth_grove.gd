@@ -314,7 +314,7 @@ class Builder:
 		return start + Vector2i(pick % stride, pick / stride)
 
 
-	func _cluster(cell: Vector2i, lod: int, groups: Dictionary, legacy := false) -> void:
+	func _cluster(cell: Vector2i, lod: int, groups: Dictionary, legacy := false, restoring := false) -> void:
 		var rng := RandomNumberGenerator.new()
 		rng.seed = SEED + cell.x * 4096 + cell.y
 		var delta := (Vector2(cell) + Vector2(0.5, 0.5)) * STEP
@@ -323,7 +323,7 @@ class Builder:
 		var depth := maxf(outside.x, outside.y)
 		if depth < 7.0 or delta.length_squared() > (RADIUS - 4.0) ** 2:
 			return
-		if not legacy and not _models.is_empty() and delta.length_squared() > 2200.0*2200.0:
+		if not restoring and not legacy and not _models.is_empty() and delta.length_squared() > 2200.0*2200.0:
 			if float(posmod(hash(cell),10000))/10000.0 < smoothstep(2200,3000,delta.length()):
 				return
 		if depth < 55 and (absf(delta.x) < 15.0 or absf(delta.y) < 11.0):

@@ -173,8 +173,12 @@ func open(folder: String) -> bool:
 		var wood := Timber.new(tree)
 		if not data.has("range_tree") and _saved_range.has(cell) and data.levels.size() != wood.graph.bonds.size():
 			# A transitional PLANET save may already use the new dimensions.
-			_saved_range.erase(cell)
-			tree = tree_at(cell)
+			var regenerated := {}
+			builder._cluster(cell,Grove.SIMPLE,regenerated,false,true)
+			if regenerated.is_empty():
+				return false
+			tree = regenerated[Grove.STAND][0]
+			_saved_range[cell] = tree
 			wood = Timber.new(tree)
 		if data.levels.size() != wood.graph.bonds.size():
 			return false

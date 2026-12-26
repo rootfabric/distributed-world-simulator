@@ -12,8 +12,21 @@ func _initialize() -> void:
 		var folder := "user://range-tree-" + str(Time.get_ticks_usec())
 		assert(book.open(folder))
 		var groups := {}
-		book.builder._cluster(cell,Logging.Grove.SIMPLE,groups,legacy)
+		cell = Vector2i(4,-12)
+		if version == "transitional":
+			for x in range(360,374):
+				var candidate := Vector2i(x,0)
+				var before := {}
+				var after := {}
+				book.builder._cluster(candidate,Logging.Grove.SIMPLE,before,false,true)
+				book.builder._cluster(candidate,Logging.Grove.SIMPLE,after)
+				if not before.is_empty() and after.is_empty():
+					cell = candidate
+					break
+			assert(cell.x >= 360)
+		book.builder._cluster(cell,Logging.Grove.SIMPLE,groups,legacy,true)
 		var tree: Dictionary = groups[Logging.Grove.STAND][0]
+		book._saved_range[cell] = tree
 		book.timber[cell] = Logging.Timber.new(tree)
 		book.timber[cell].graph.bonds[0].damage = 0.25
 		book.save()
