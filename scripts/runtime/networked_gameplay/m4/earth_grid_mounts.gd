@@ -425,11 +425,7 @@ func _valid_vehicle_mounts(snapshot: Dictionary) -> bool:
 	for index: String in ["1","2"]:
 		var vehicle := "earth/buggy/"+index
 		var root := "grid/"+vehicle
-		if not sockets.has(root):
-			continue
-		var header: Dictionary = sockets[root]
-		var rev = header.get("revision")
-		var owner = header.get("owner")
+		var header: Dictionary = sockets.get(root,{})
 		var missing = header.get("missing",{})
 		if not missing is Dictionary:
 			return false
@@ -439,6 +435,10 @@ func _valid_vehicle_mounts(snapshot: Dictionary) -> bool:
 		for key: String in Sockets.Modules.NAMES:
 			if items.has(Sockets.module_id(vehicle,key)) and not missing.has(key):
 				return false
+		if not sockets.has(root):
+			continue
+		var rev = header.get("revision")
+		var owner = header.get("owner")
 		if header.has("battery_charge_j") and (missing.has("battery") or not _valid_charge(header.battery_charge_j)):
 			return false
 		if not header.get("grid_enabled",true) is bool:

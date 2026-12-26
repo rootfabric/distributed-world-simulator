@@ -533,7 +533,7 @@ class ProjectControlArchitectureCompatibilityTests(unittest.TestCase):
     GRID_M4_TREE = "6c291d335213eabfe43e2791c4067df4c8d2d656"
 
     GRID_MAIN = "bbe87737e55dcedd5c4147c86236e07fabfa2063"
-    PASSENGER_M4_TREE = "59a9603ac67a5e6bc81672d8e95ec4b1a67f5e7b"
+    PASSENGER_M4_TREE = "4096d83487852d143a3e9057a4cde84809b05956"
 
     def _reviewed_m4_tail(self, main):
         # Walk first-parent changes, including changes reverted before the tip.

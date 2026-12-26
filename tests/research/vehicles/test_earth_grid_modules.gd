@@ -36,6 +36,10 @@ func run() -> void:
 	car.rig.Sockets.project(car.rig,graph._mounts)
 	var battery := "item/earth/buggy/1/stock_battery"
 	_check(car.rig.state.q == 0 and graph._items[battery].charge_j == 67500,"battery removed")
+	var orphan := graph.export_durable_state()
+	_check(graph.validate_durable_state(orphan).success,"removed module save")
+	orphan.snapshot.mounts = orphan.snapshot.mounts.filter(func(row): return row.mount_id != ROOT)
+	_check(not graph.validate_durable_state(orphan).success,"no detached battery without grid header")
 	_select(battery,4)
 	_act("a","item.mount",{"mount_id":detach.mount_id,"grid_revision":1,"item_id":battery})
 	car.rig.Sockets.project(car.rig,graph._mounts)
