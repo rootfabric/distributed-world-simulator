@@ -105,9 +105,11 @@ def run(game):
         call(role, "movement.set", move_z=-1, look_yaw=0, look_pitch=-.15, ttl_ms=1500)
         time.sleep(2)
         final = player(role)["position"]
-        results[role] = dict(initial=initial, final=final, car=c)
+        current = car(role)["server"]
+        results[role] = dict(initial=initial, final=final, car=c, current=current)
         print(role, results[role], flush=True)
-        assert initial["z"]+.15 < final["z"] < c["z"]-.45, results[role]
+        assert initial["z"]+.15 < final["z"] < min(c["z"],current["z"])-.45, results[role]
+        assert abs(c["z"]-current["z"]) < .05, results[role]
     (game.folder / "grid.json").write_text(json.dumps(results, indent=2))
     for log in game.folder.glob("*/runtime.log"):
         assert "SCRIPT ERROR:" not in log.read_text(errors="replace"), log

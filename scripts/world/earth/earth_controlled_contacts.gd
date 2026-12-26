@@ -125,11 +125,12 @@ func _spawn(space,id: String,row: Dictionary) -> RigidBody3D:
 	space.add_child(body)
 	# The driving and walking controllers already resolve terrain support.
 	body.add_collision_exception_with(space.ground)
-	# Car-to-car contacts have an existing arbiter, including across the seam.
-	if row.get("vehicle",false):
-		for other in bodies.values():
-			if other.vehicle:
-				body.add_collision_exception_with(other.body)
+	# Driving resolves car pairs. Walking resolves vehicle support and pushes.
+	# Applying a second worker impulse can move a parked car away from a
+	# walking player. Keep contacts with loose bodies and between pedestrians.
+	for other in bodies.values():
+		if row.get("vehicle",false) or other.vehicle:
+			body.add_collision_exception_with(other.body)
 	return body
 
 
