@@ -1,5 +1,6 @@
 extends Control
 
+signal crate_requested(source: Dictionary)
 signal move_requested(source: Dictionary, target: Dictionary)
 signal drop_requested(source: Dictionary)
 signal partial_drop_requested(source: Dictionary, quantity: int)
@@ -29,6 +30,7 @@ var bag: Array = []
 var page := 0
 var external: Array = []
 var chest_id := ""
+var cargo := {}
 var cursor := {}
 var _open := false
 var _pointer := Vector2(-1,-1)
@@ -184,7 +186,10 @@ func _gui_input(event: InputEvent) -> void:
 			_place(cell)
 		_pressed = false
 		return
-	if CLOSE.has_point(_pointer):
+	if event.double_click and cell.get("definition_id") == "item/grip/crate" and cell.area != "external":
+		_cancel()
+		crate_requested.emit(cell)
+	elif CLOSE.has_point(_pointer):
 		close_requested.emit()
 	elif not cursor.is_empty():
 		_place(cell)
@@ -261,6 +266,14 @@ func _cell(cell: Dictionary) -> void:
 	if cell.selected:
 		_box(Rect2(rect.get_center().x-16,rect.end.y-5,32,4),MINT,Color.TRANSPARENT,2)
 
+func measures_for(cell: Dictionary) -> Dictionary:
+	var stats := ItemPhysics.measure(cell)
+	if not stats.is_empty():
+		# The outer envelope stays fixed when a box is filled.
+		stats.kg += cargo.get(cell.item_id, 0.0)
+	return stats
+
+
 func totals() -> Dictionary:
 	# Only unconverted balances are sent by the server after migration.
 	var kg := wood_kg
@@ -274,7 +287,7 @@ func totals() -> Dictionary:
 		if cell.item_id.is_empty() or seen.has(cell.item_id):
 			continue
 		seen[cell.item_id] = true
-		var metrics := ItemPhysics.measure(cell)
+		var metrics := measures_for(cell)
 		complete = complete and not metrics.is_empty()
 		kg += float(metrics.get("kg", 0.0))
 		litres += float(metrics.get("litres", 0.0))
@@ -309,7 +322,10 @@ func _draw() -> void:
 					info = cell
 		_box(Rect2(1046,184,338,392), Color("192d39"))
 		if not external.is_empty():
-			_text("Сундук  " + chest_id.get_file(), Vector2(1070, 231), 28, MINT)
+			var portable := chest_id.begins_with("container/cargo/")
+			_text("Ящик" if portable else "Сундук  " + chest_id.get_file(), Vector2(1070, 231), 28, MINT)
+			if portable:
+				_text("Груз  %.3f кг" % cargo.get(chest_id.trim_prefix("container/cargo/"), 0.0), Vector2(1070,561),17,SUB,292)
 			var stored := external.filter(func(c): return not c.item_id.is_empty()).size()
 			_text("%d / %d" % [stored, external.size()], Vector2(1260, 230), 21, SUB, 100, HORIZONTAL_ALIGNMENT_RIGHT)
 			for cell in external:
@@ -317,7 +333,7 @@ func _draw() -> void:
 			_text(info.get("display_name", "") if not info.get("item_id", "").is_empty() else "ПКМ   Переложить",
 				Vector2(1070, 496), 20, TEXT, 290)
 			if not info.get("item_id", "").is_empty():
-				var measures := ItemPhysics.measure(info)
+				var measures := measures_for(info)
 				if not measures.is_empty():
 					_text("%.3f кг · %.3f л" % [measures.kg, measures.litres], Vector2(1070,535),18,MINT,292)
 		elif not info.get("item_id","").is_empty():
@@ -331,9 +347,11 @@ func _draw() -> void:
 			if Harvest.is_batch(info.definition_id):
 				hint = "Материал"
 			_text(hint + "   ·   " + _amount(info),Vector2(1071,478),20,SUB,293)
-			var stats := ItemPhysics.measure(info)
+			var stats := measures_for(info)
 			if not stats.is_empty():
 				_text("%.3f кг · %.3f л" % [stats.kg, stats.litres],Vector2(1071,521),18,MINT,293)
+			if kind == "crate":
+				_text("В том числе груз  %.3f кг" % cargo.get(info.item_id, 0.0), Vector2(1071,551),17,SUB,293)
 		elif not deposits.is_empty():
 			_text("Добыча на холме",Vector2(1070,222),22,MINT)
 			var y := 259
@@ -346,7 +364,9 @@ func _draw() -> void:
 		_text("Быстрый доступ",Vector2(222,650),26)
 		_text("1 – 0    Выбрать слот",Vector2(1080,650),20,SUB,298,HORIZONTAL_ALIGNMENT_RIGHT)
 		var hint := "ЛКМ   Переместить      ·      ПКМ   Быстрый перенос      ·      G   Выложить      ·      Tab   Закрыть"
-		if _can_split(info) and cursor.is_empty():
+		if info.get("definition_id") == "item/grip/crate" and info.area != "external" and cursor.is_empty():
+			hint = "Двойной щелчок   Открыть или закрыть ящик      ·      G   Выложить      ·      Tab   Закрыть рюкзак"
+		elif _can_split(info) and cursor.is_empty():
 			hint = "Shift + ПКМ   Разделить пополам      ·      Shift + G   Выложить половину      ·      G   Выложить всё"
 		elif not cursor.is_empty() and Harvest.is_batch(cursor.definition_id) and cursor.area != "external":
 			hint = "На такой же материал в рюкзаке — объединить      ·      За рамку — бросить      ·      Esc — отменить"

@@ -82,6 +82,7 @@ var _keyboard_velocity := Vector2.ZERO
 var _lamp_request := ""
 var _lamp_desired := false
 var _light_preview := {}
+var _lamp_sample := {}
 
 
 var _playtest_peer_layer: CanvasLayer
@@ -1232,7 +1233,12 @@ func _update_body_pose() -> void:
 	var forward: Vector3 = -earth_explorer.global_basis.z
 	var up: Vector3 = char1_avatar_presentation.global_basis.y
 	_body_pose.pitch = asin(clampf(forward.dot(up), -1.0, 1.0))
-	char1_avatar_presentation.set_body_pose(_body_pose)
+	var shown := _body_pose
+	if _carry_items.is_empty() and not _light_preview.is_empty():
+		shown = _body_pose.duplicate()
+		shown.light = _local_light("", _body_pose.light)
+		shown.held = shown.held or shown.light
+	char1_avatar_presentation.set_body_pose(shown)
 	var now := Time.get_ticks_msec()
 	if now - _last_pose_ms < 100:
 		return
@@ -1271,6 +1277,7 @@ func _command_pose(args: Array[String]) -> Dictionary:
 		"status": pass
 		_: return {"success": false, "error_code": "UNKNOWN_POSE"}
 	var pose := _body_pose.duplicate()
+	pose["lamp_sample"] = _lamp_sample.duplicate()
 	if char1_avatar_presentation != null:
 		var host: Dictionary = char1_avatar_presentation.create_report().get("host", {})
 		pose["engine"] = _pose_report(host)
@@ -1285,6 +1292,23 @@ func _pose_report(host: Dictionary) -> Dictionary:
 
 func _preview_light(id: String, enabled: bool, op: String) -> void:
 	_light_preview = {"id":id, "enabled":enabled, "op":op, "until":Time.get_ticks_msec() + 2000}
+	if is_inside_tree() and OS.get_environment("DWS_INV_LAMP_PROBE") == "1":
+		_sample_lamp(op, enabled)
+
+
+func _sample_lamp(op: String, enabled: bool) -> void:
+	var start := Time.get_ticks_usec()
+	_lamp_sample = {"op":op,"enabled":enabled,"frames":-1}
+	for frame in range(1, 13):
+		await RenderingServer.frame_post_draw
+		if _lamp_sample.get("op") != op or not is_instance_valid(char1_avatar_presentation):
+			return
+		var host: Dictionary = char1_avatar_presentation.create_report().get("host", {})
+		var body: Dictionary = _pose_report(host).body
+		if body.get("grip") == "lamp" and body.get("light") == enabled:
+			_lamp_sample.frames = frame
+			_lamp_sample["elapsed_ms"] = (Time.get_ticks_usec() - start) / 1000.0
+			return
 
 
 func _local_light(id: String, replicated: bool) -> bool:
@@ -1305,13 +1329,14 @@ func _command_lamp(_args: Array[String]) -> Dictionary:
 	if not _carry_items.is_empty():
 		return _command_grip(["toggle"])
 	# A second press before the replica arrives reverses the requested state.
-	# Only a server snapshot may actually switch the light.
+	# The preview affects presentation only until the server snapshot arrives.
 	var desired := not _lamp_desired if not _lamp_request.is_empty() else not bool(_body_pose.light)
 	var result: Dictionary = m3_multiplayer_client_runtime.set_flashlight_async(
 		desired, earth_explorer.get_surface_relative_yaw())
 	if result.success:
 		_lamp_request = result.details.operation_id
 		_lamp_desired = desired
+		_preview_light("", desired, _lamp_request)
 	result["output"] = "Запрос фонаря отправлен" if result.success else result.get("error_code", "")
 	return result
 
@@ -1631,6 +1656,8 @@ func _on_m3_replica_updated(snapshot: Dictionary) -> void:
 			_body_pose.light = bool(record.get("flashlight_enabled", false))
 			if _body_pose.light == _lamp_desired:
 				_lamp_request = ""
+				if _light_preview.get("id") == "":
+					_light_preview.clear()
 			if _body_pose.light:
 				_body_pose.held = true
 			char1_avatar_presentation.apply_player_record(record)

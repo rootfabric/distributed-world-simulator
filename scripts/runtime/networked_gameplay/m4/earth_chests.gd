@@ -1,5 +1,6 @@
 extends "res://scripts/runtime/networked_gameplay/m4/earth_backpack.gd"
 
+const CARGO := "container/cargo/"
 const Station = preload("res://scripts/world/earth/earth_station.gd")
 const Profiles = preload("res://scripts/characters/grip_profiles.gd")
 
@@ -43,6 +44,33 @@ func earth_station_mask() -> int:
 	return mask
 
 
+func _remove_from_inventory(actor: String, id: String) -> void:
+	if _open_containers.get(actor) == CARGO + id:
+		_open_containers.erase(actor)
+	super._remove_from_inventory(actor, id)
+
+
+func _cargo_action(actor: String, action: String, payload: Dictionary, context: Dictionary) -> Dictionary:
+	var cid := str(payload.container_id)
+	var owner := cid.trim_prefix(CARGO)
+	if Profiles.kind(_items.get(owner, {})) != "crate" or not _owned_item(actor,owner).success:
+		return _failure("CARGO_OWNER_REQUIRED")
+	if action == "container.open":
+		if not _containers.has(cid):
+			_containers[cid] = {"container_id":cid, "owner_item_id":owner, "capacity":Station.CAPACITY, "slots":[]}
+		_open_containers[actor] = cid
+		return _success({"container_id":cid})
+	if _open_containers.get(actor) != cid or not _containers.has(cid):
+		return _failure("EXTERNAL_CONTAINER_NOT_OPEN")
+	if payload.get("item_id") == owner:
+		return _failure("CARGO_SELF_REFERENCE")
+	if action == "inventory.move_slot" and (payload.get("source") == "external" or payload.get("target") == "external"):
+		return _move_chest_slot(actor, cid, payload)
+	if action == "item.drop" and payload.get("source") == "external":
+		return _drop_external(cid, payload, context)
+	return _failure("INVALID_CARGO_ACTION")
+
+
 func _chest_action(actor: String, action: String, payload: Dictionary, context: Dictionary) -> Dictionary:
 	var cid := str(payload.get("container_id", ""))
 	if not _containers.has(cid) or not cid.begins_with(Station.PREFIX):
@@ -65,23 +93,29 @@ func _chest_action(actor: String, action: String, payload: Dictionary, context: 
 	if _open_containers.get(actor) != cid:
 		return _failure("EXTERNAL_CONTAINER_NOT_OPEN")
 	if action == "item.drop":
-		var id := str(payload.get("item_id", ""))
-		var index = payload.get("from_index")
-		if (typeof(index) not in [TYPE_FLOAT, TYPE_INT] or not is_finite(index)
-				or index < 0 or index >= Station.CAPACITY or index != int(index)
-				or id.is_empty() or _container_slot_occupant(cid, int(index)) != id):
-			return _failure("INVENTORY_SLOT_CHANGED")
-		if payload.get("quantity", -1) != -1:
-			return _failure("INVALID_SPLIT_QUANTITY")
-		var landing := _server_world_transform(context, SANDBOX_DROP_DISTANCE_M, 0.35)
-		if not landing.success:
-			return landing
-		var item: Dictionary = _items[id]
-		_remove_from_source(id, item.location)
-		item.location = {"kind": "WORLD"}
-		item["transform"] = context.get("physical_release", landing.details.transform)
-		return _success({"item_id": id, "container_id": cid})
+		return _drop_external(cid, payload, context)
 	return _move_chest_slot(actor, cid, payload)
+
+
+func _drop_external(cid: String, payload: Dictionary, context: Dictionary) -> Dictionary:
+	if context.get("terrain_blocked", false):
+		return _failure("ITEM_INTERACTION_OCCLUDED")
+	var id := str(payload.get("item_id", ""))
+	var index = payload.get("from_index")
+	if (typeof(index) not in [TYPE_FLOAT, TYPE_INT] or not is_finite(index)
+			or index < 0 or index >= Station.CAPACITY or index != int(index)
+			or id.is_empty() or _container_slot_occupant(cid, int(index)) != id):
+		return _failure("INVENTORY_SLOT_CHANGED")
+	if payload.get("quantity", -1) != -1:
+		return _failure("INVALID_SPLIT_QUANTITY")
+	var landing := _server_world_transform(context, SANDBOX_DROP_DISTANCE_M, 0.35)
+	if not landing.success:
+		return landing
+	var item: Dictionary = _items[id]
+	_remove_from_source(id, item.location)
+	item.location = {"kind": "WORLD"}
+	item["transform"] = context.get("physical_release", landing.details.transform)
+	return _success({"item_id": id, "container_id": cid})
 
 
 func _move_chest_slot(actor: String, cid: String, payload: Dictionary) -> Dictionary:
@@ -150,6 +184,23 @@ func _valid_chests(snapshot: Dictionary) -> bool:
 		rows[item.item_id] = item
 	var owners := {}
 	for box in snapshot.containers:
+		if str(box.container_id).begins_with(CARGO):
+			if box.container_id != CARGO + box.owner_item_id or box.capacity != Station.CAPACITY or Profiles.kind(rows.get(box.owner_item_id, {})) != "crate":
+				return false
+			var seen := {}
+			var cursor: Dictionary = box
+			while str(cursor.container_id).begins_with(CARGO):
+				if seen.has(cursor.container_id):
+					return false
+				seen[cursor.container_id] = true
+				var loc: Dictionary = rows[cursor.owner_item_id].location
+				var parent: String = loc.get("container_id","")
+				if not parent.begins_with(CARGO):
+					break
+				cursor = {"container_id":parent,"owner_item_id":parent.trim_prefix(CARGO)}
+				if not rows.has(cursor.owner_item_id):
+					return false
+			continue
 		if not str(box.container_id).begins_with(Station.PREFIX):
 			continue
 		var chest: Dictionary = rows.get(box.get("owner_item_id", ""), {})

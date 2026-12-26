@@ -128,7 +128,8 @@ func submit(peer: String,session: String,packet: Dictionary) -> void:
 	if not pending.is_empty() or busy() or conflict:
 		_reject(peer,op,"P1A_WAIT_PRIOR_PERIODIC")
 		return
-	if role=="A" and (str(payload.get("target_container_id","")).begins_with("container/earth/station/") or kind in ["container.open","container.strike","item.mount","item.detach"] or
+	var portable := str(payload.get("container_id","")).begins_with("container/cargo/") and kind in ["container.open","inventory.move_slot","item.drop"]
+	if role=="A" and not portable and (str(payload.get("target_container_id","")).begins_with("container/earth/station/") or kind in ["container.open","container.strike","item.mount","item.detach"] or
 			payload.get("source")=="external" or str(payload.get("container_id","")).begins_with("container/earth/station/")):
 		_reject(peer,op,"REGION_FIXTURE_OUT_OF_RANGE")
 		return

@@ -86,6 +86,29 @@ func _run() -> void:
 	half.shift_pressed = true
 	pack.board._input(half)
 	_check(pack.board.bag[35].quantity == 875, "shift-G on second page")
+	_dispatch("item.pickup", {"item_id":CRATE})
+	var unloaded: Dictionary = pack.command(["status"]).details
+	_check(unloaded.crates.size() == 1, "one carried crate")
+	if unloaded.crates.size() == 1:
+		var crate: Dictionary = unloaded.crates[0]
+		var args: Array[String] = ["crate", crate.area, str(crate.slot)]
+		_check(pack.command(args).success and pack.board.external.size() == 6, "open portable crate")
+		_check(pack.command(["move","player","36","external","1"]).success, "pack oak")
+		var loaded: Dictionary = pack.command(["status"]).details
+		_check(is_equal_approx(loaded.crates[0].cargo_kg, 0.65625), "875 ml oak cargo")
+		_check(is_equal_approx(loaded.crates[0].kg, 4.65625), "loaded crate")
+		_check(is_equal_approx(loaded.totals.kg, unloaded.totals.kg), "no double counting")
+		_check(is_equal_approx(unloaded.totals.litres - loaded.totals.litres, 0.875), "outer volume")
+		_check(pack.command(args).success and pack.is_inventory_visible() and pack.board.external.is_empty(), "close crate only")
+		pack.board.crate_requested.connect(pack.toggle_crate)
+		button.button_index = MOUSE_BUTTON_LEFT
+		button.double_click = true
+		button.shift_pressed = false
+		button.position = pack.board.rect_for(pack.board.slot(crate.area, crate.slot - 1)).get_center()
+		pack.board._gui_input(button)
+		_check(pack.board.chest_id == "container/cargo/" + CRATE, "double-click reopens crate")
+		_check(pack.command(["move","external","1","player","36"]).success, "unload")
+		_check(pack.command(["status"]).details.crates[0].kg == 4.0, "dry mass restored")
 	pack.free()
 	print("INV_HARVEST_VISUAL failures=", failures)
 	quit(int(failures > 0))

@@ -9,6 +9,8 @@ const Board = preload("res://scripts/ui/inventory/networked/earth_pack_board.gd"
 # Keep the P1 slot projection and its revision/checksum fence. Earth exposes
 # all ten slots of the playable sandbox, including the keys 9 and 0.
 class PackProjection extends "res://scripts/runtime/networked_gameplay/m5/m4_item_graph_ui_projection_p1_slots.gd":
+	var visible_capacity := PLAYER_CAPACITY
+
 	# Retain absolute slot addresses across page changes and sparse snapshots.
 	func _build_inventory_container(actor: String, inv: Dictionary, overlay: Dictionary) -> Dictionary:
 		var membership: Array = []
@@ -22,6 +24,10 @@ class PackProjection extends "res://scripts/runtime/networked_gameplay/m5/m4_ite
 			if loc.kind == "INVENTORY" and loc.player_id == actor:
 				end = maxi(end, int(loc.get("slot_index", -1)) + 1)
 		var capacity := maxi(PLAYER_CAPACITY, ceili((maxi(end, membership.size()) + 1.0) / PLAYER_CAPACITY) * PLAYER_CAPACITY)
+		# Keep the last page available while a player puts its final stack
+		# in a crate and may still want to return it to the same slot.
+		visible_capacity = maxi(visible_capacity, capacity)
+		capacity = visible_capacity
 		var ids := _slot_ids_for_membership(membership, capacity, "INVENTORY", "player_id", actor)
 		return _build_slot_container("inventory/" + actor, "Рюкзак", ids, capacity, -1, overlay, "player")
 
@@ -50,6 +56,7 @@ func setup(runtime, actor: String) -> Dictionary:
 	layer = 96
 	add_child(board)
 	board.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	board.crate_requested.connect(toggle_crate)
 	board.move_requested.connect(move_item)
 	board.drop_requested.connect(drop_item)
 	board.split_requested.connect(split_item)
@@ -91,7 +98,15 @@ func accept_snapshot(snapshot: Dictionary) -> void:
 	var view := projection.build_screen(_actor)
 	if not view.success:
 		return
-	var lost_chest: bool = not board.chest_id.is_empty() and view.external_container_id.is_empty()
+	var items := {}
+	var containers := {}
+	for item in projection._snapshot.items:
+		items[item.item_id] = item
+	for row in projection._snapshot.containers:
+		containers[row.container_id] = row
+	board.cargo = Board.ItemPhysics.cargo_masses(items, containers)
+	var lost_chest: bool = (not board.chest_id.is_empty() and view.external_container_id.is_empty()
+		and not board.chest_id.begins_with("container/cargo/"))
 	board.apply_view(view.player.cells, view.hotbar.cells, view.external_container_id, view.external.get("cells", []))
 	if lost_chest and _open:
 		set_inventory_visible(false)
@@ -102,6 +117,8 @@ func set_inventory_visible(value: bool) -> void:
 	_open = value
 	if value:
 		_refresh_materials()
+	else:
+		projection.visible_capacity = Board.PAGE_SIZE
 	board.set_open(value)
 	inventory_visibility_changed.emit(value)
 	if not value and not board.chest_id.is_empty():
@@ -140,6 +157,14 @@ func completed(result: Dictionary) -> void:
 		var index := _next_key
 		_next_key = -1
 		select_hotbar(index)
+
+func toggle_crate(source: Dictionary) -> Dictionary:
+	if source.area == "external" or source.definition_id != "item/grip/crate":
+		return {"success":false,"error_code":"INVALID_CARGO_OWNER"}
+	var cid := "container/cargo/" + str(source.item_id)
+	var kind := "container.close" if board.chest_id == cid else "container.open"
+	return _submit(kind, {"container_id":cid})
+
 
 func split_item(source: Dictionary, quantity: int) -> Dictionary:
 	if source.area == "external" or quantity < 1 or quantity >= source.quantity or not Harvest.is_batch(source.definition_id):
@@ -194,13 +219,17 @@ func command(args: Array[String]) -> Dictionary:
 	if args.is_empty() or args[0] == "status":
 		_refresh_materials()
 		var data := {"deposits":board.deposits.duplicate(true), "wood_kg":board.wood_kg, "wood_litres":board.wood_litres, "visible": _open, "pending": _pending, "last": _last,
-			"totals":board.totals(), "harvest":[], "batches":[], "page":board.page + 1,
+			"totals":board.totals(), "harvest":[], "batches":[], "crates":[], "page":board.page + 1,
 			"player": [], "hotbar": [], "external": [], "chest": board.chest_id, "selected": -1}
 		for item in projection._snapshot.get("items", []):
 			if Harvest.is_batch(item.definition_id):
 				data.harvest.append(item.duplicate(true))
 		for cell in board.bag + board.bar + board.external:
 			data[cell.area].append(cell.item_id)
+			if cell.definition_id == "item/grip/crate":
+				var crate := board.measures_for(cell)
+				data.crates.append({"item_id":cell.item_id,"area":cell.area,"slot":cell.source_slot_index + 1,
+					"kg":crate.kg,"cargo_kg":board.cargo.get(cell.item_id, 0.0),"litres":crate.litres})
 			if Harvest.is_batch(cell.definition_id):
 				var metrics := Board.ItemPhysics.measure(cell)
 				data.batches.append({"item_id":cell.item_id,"definition_id":cell.definition_id,"quantity":cell.quantity,
@@ -211,6 +240,8 @@ func command(args: Array[String]) -> Dictionary:
 	if _open and args.size() in [3, 4, 5] and args[2].is_valid_int():
 		var source := board.slot(args[1], args[2].to_int() - 1)
 		if not source.is_empty() and not source.item_id.is_empty():
+			if args[0] == "crate" and args.size() == 3:
+				return toggle_crate(source)
 			if args[0] == "drop" and args.size() == 3:
 				return drop_item(source)
 			if args.size() == 4 and args[3].is_valid_int() and int(args[3]) > 0:
