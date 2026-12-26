@@ -1313,6 +1313,8 @@ func _receive_wood(change: Dictionary) -> void:
 			_mvp_inventory_shell.board.wood_kg = change.get("kg", _wood_litres * 0.5)
 			_mvp_inventory_shell.board.queue_redraw()
 	else:
+		if _planet_preview != null and change.has("planet_tree") and change.has("cell"):
+			_planet_preview.replica.replace_tree(Vector2i(change.cell[0],change.cell[1]))
 		_logging_view.receive(_grove,change)
 
 
@@ -2383,6 +2385,7 @@ func _command_free_camera(args: Array[String]) -> Dictionary:
 					data.camera_site = _vector_to_array(chart.inverse(points[0]))
 					if not _mvp_spectator_enabled and not _on_moon():
 						data.body_site = _vector_to_array(chart.inverse(points[1]))
+						data.trunk_boxes = m3_multiplayer_client_runtime.earth_soil.timber_obstacles.size()
 				return {"success": true, "details": data, "output": JSON.stringify(data)}
 			return {"success": false, "output": "Planet preview disabled"}
 		"timing": return _time_frames(args)

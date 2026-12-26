@@ -25,11 +25,49 @@ func setup() -> bool:
 		models[kind] = load(db.models[kind].mesh)
 		if not models[kind] is Mesh:
 			return false
-	var stone := SphereMesh.new()
-	stone.radial_segments = 7
-	stone.rings = 3
-	models.stone = stone
+	models.stone = _fieldstone()
 	return true
+
+
+# Faceted fieldstone, with a wider buried foot and a broken crown.
+static func _fieldstone() -> ArrayMesh:
+	var source := SphereMesh.new()
+	source.radial_segments = 8
+	source.rings = 4
+	var triangles := source.get_faces()
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_smooth_group(-1)
+	for p in triangles:
+		var grain := sin(p.x * 14.0 + p.y * 7.0 + p.z * 19.0)
+		var q: Vector3 = p * Vector3(1.04, 0.71, 0.86) * (1.0 + 0.14 * grain)
+		q.x += q.y * 0.21
+		st.set_color(Color("746e61").lerp(Color("484b41"), clampf(0.46 - q.y + grain*0.18, 0, 1)))
+		st.add_vertex(q)
+	st.generate_normals()
+	var material := StandardMaterial3D.new()
+	material.vertex_color_use_as_albedo = true
+	material.roughness = 0.96
+	st.set_material(material)
+	return st.commit()
+
+
+var replaced := {}
+
+
+func replace_tree(cell: Vector2i) -> void:
+	replaced[cell] = true
+	for holder in active.values():
+		if holder.has_meta("trunks"):
+			_hide(holder, cell)
+
+
+func _hide(holder: Node3D, cell: Vector2i) -> void:
+	var row = holder.get_meta("trunks").get(cell)
+	if row == null:
+		return
+	var batch: MultiMesh = row[0]
+	batch.set_instance_transform(row[1], Transform3D(Basis.IDENTITY.scaled(Vector3.ZERO), Vector3.ZERO))
 
 
 func clear_view() -> void:
@@ -165,6 +203,7 @@ func _refresh_detail() -> void:
 
 
 func _plants(holder: Node3D, data: Dictionary) -> void:
+	var batches := {}
 	for kind in data.groups:
 		var batch := MultiMesh.new()
 		batch.transform_format = MultiMesh.TRANSFORM_3D
@@ -172,11 +211,23 @@ func _plants(holder: Node3D, data: Dictionary) -> void:
 		var packed: PackedFloat32Array = data.groups[kind]
 		batch.instance_count = floori(packed.size() / 12.0)
 		batch.buffer = packed
+		batches[kind] = batch
 		if not flight_mode:
 			batch.visible_instance_count = 0
 			_growing[holder] = 0.0
 		var instance := MultiMeshInstance3D.new()
 		instance.multimesh = batch
 		if flight_mode:
+			# Cull entire low vegetation batches beyond their useful range.
+			if kind in ["meadow", "prairie", "woodland", "stone", "rose", "hazel"]:
+				instance.set_meta("planet_range", 110.0 if kind in ["meadow","prairie","woodland"] else 165.0)
 			instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		holder.add_child(instance)
+	if flight_mode:
+		var lookup := {}
+		holder.set_meta("trunks", lookup)
+		for cell in data.trunks:
+			var row: Array = data.trunks[cell]
+			lookup[cell] = [batches[row[0]], int(row[1])]
+			if replaced.has(cell):
+				_hide(holder, cell)

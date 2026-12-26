@@ -67,6 +67,8 @@ func _apply(node: GeometryInstance3D) -> void:
 		return # UI hints have their own legibility limits.
 	var extent := node.get_aabb().size * node.global_basis.get_scale().abs()
 	var limit := object_range(meters, extent[extent.max_axis_index()])
+	if node.has_meta("planet_range"):
+		limit = minf(limit, node.get_meta("planet_range"))
 	node.visibility_range_end = limit
 	node.visibility_range_end_margin = limit * 0.04
 

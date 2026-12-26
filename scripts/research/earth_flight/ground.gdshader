@@ -58,10 +58,10 @@ float flight_height(vec3 dir, float original) {
 	vec3 v = axis == 0 ? dir.xyz : (axis == 1 ? dir.yzx : dir.zxy);
 	if (v.x * sign(planet_region.x) < 0.5) return original;
 	vec2 page = (v.yz / abs(v.x) + 1.) * (0.5 * planet_region.w) - planet_region.yz;
-	vec2 edge = abs(page - 1.5);
-	float blend = 1. - smoothstep(1.04, 1.48, max(edge.x,edge.y));
+	vec2 edge = abs(page - 3.5);
+	float blend = 1. - smoothstep(2.8, 3.48, max(edge.x,edge.y));
 	if (blend <= 0.) return original;
-	vec2 sample_data = textureLod(planet_heights,(page * 32. + .5) / 97.,0.).rg;
+	vec2 sample_data = textureLod(planet_heights,(page * 32. + .5) / 225.,0.).rg;
 	return original + blend * sample_data.r;
 }
 
@@ -355,6 +355,21 @@ void fragment() {
 		green *= mix(vec3(1.),hillside*2.24,.34);
 		green = mix(green,turf*vec3(.92,1.03,.96),.75*(1.-smoothstep(7.,80.,d)));
 		vec3 sand = vec3(.93,.735,.504)*(.83+.41*soil.r+.045*mottling);
+		if (planet_region.w > 0.) {
+			// Stable metre-scale litter, turf and gravel over satellite land cover.
+			float patches = detail_sample(surface_m/32.,weights).r;
+			float grit = detail_sample(surface_m/4.,weights).r;
+			float shade = smoothstep(-.35,.38, satellite.g-satellite.r + .48*broad + .3*mottling);
+			float litter = smoothstep(-.25,.32,patches+.24*grit+.35*shade-.22);
+			vec3 humus = mix(vec3(.23,.15,.082),vec3(.087,.128,.052),shade);
+			humus *= .60 + .85*soil.r + .18*grit;
+			float scree = smoothstep(.08,.39,1.-slope+.075*patches+.052*grit);
+			vec3 cover = mix(green,humus,litter*.79);
+			cover = mix(cover,soil*vec3(.78,.71,.59),scree);
+			float near_ground = 1.-smoothstep(65.,260.,d);
+			green = mix(green,cover,near_ground);
+			sand *= 1. + near_ground*(.065*patches + .06*grit);
+		}
 		color = mix(green,sand,max(dry,1.-smoothstep(2.,13.,bed+broad*2.)));
 		color = mix(color,stone*vec3(.97,1.,1.055)*(.88+.13*broad),crag);
 		color = mix(color,vec3(.82,.88,.93)*(.92+.14*soil.r),snow);

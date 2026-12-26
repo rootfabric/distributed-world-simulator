@@ -11,7 +11,7 @@ const TTL_MS := 1500
 const MAX_VIEWS := 8
 const CHUNK := 16384
 const MEMORY_LIMIT := 48 * 1024 * 1024
-const SCHEMA := "planet8-3"
+const SCHEMA := "planet8-4"
 var body: Body
 var scope := ""
 var views := {}
@@ -24,6 +24,7 @@ var _cache := {}
 var _bytes := 0
 var _physics := {}
 var _wanted := {}
+var _trunk_interest := {}
 var _solid := {}
 var _serial := 0
 var _withdrawn := {}
@@ -40,6 +41,8 @@ func setup(profile: Dictionary, directory := "user://planet8-cache") -> bool:
 		return false
 	if not directory.is_empty() and DirAccess.make_dir_recursive_absolute(directory) == OK:
 		_directory = directory
+	if profile.terrain.has("overlay_m") and OS.get_processor_count() >= 8:
+		_workers.append(Worker.new())
 	_base = SCHEMA + body.profile_key() + FileAccess.get_sha256(preload("../generation/forest.gd").PATH)
 	return set_snapshot(Volume.new(body).snapshot())
 
@@ -62,6 +65,7 @@ func set_snapshot(data: Dictionary) -> bool:
 	_bytes = 0
 	_retry.clear()
 	_wanted.clear()
+	_trunk_interest.clear()
 	_solid.clear()
 	for entry in _physics.values():
 		if entry.node != null:
@@ -178,13 +182,13 @@ func landscape(id: String, eye: Vector3, velocity: Vector3, now: int) -> void:
 	var cell := Body.address(up, level)
 	var wanted := {}
 	var drift := velocity.slide(up).limit_length(150)
-	for y in range(-1, 2):
-		for z in range(-1, 2):
+	for y in range(-3, 4):
+		for z in range(-3, 4):
 			var neighbour := cell + Vector3i(0, y, z)
 			var n := Body.center(neighbour, level)
 			if n == Vector3.ZERO:
 				continue
-			var cost := 0 if y == 0 and z == 0 else 20 + absi(y) + absi(z)
+			var cost := 24 * maxi(absi(y), absi(z)) + absi(y) + absi(z)
 			if cost > 0:
 				cost -= roundi(5 * drift.dot((n - up).normalized()) / 150)
 			_page(n, wanted, cost)
@@ -262,10 +266,32 @@ func _install(key: Vector4i, now: int) -> void:
 	_physics[key] = {"node": node, "expires": now + GRACE_MS, "frame": Engine.get_physics_frames()}
 
 
+# Keep physical trunks near the character when its spectator camera leaves.
+func nearby_trunks(world: Vector3, now: int) -> Array:
+	var rows := []
+	var level := Worker.Plants.level(body)
+	var cell := Body.address(world, level)
+	for y in range(-1,2):
+		for z in range(-1,2):
+			var neighbour := cell + Vector3i(0,y,z)
+			if Body.center(neighbour,level) == Vector3.ZERO:
+				continue
+			var key := Vector4i(cell.x,neighbour.y,neighbour.z,Worker.GROVE)
+			_trunk_interest[key] = now + TTL_MS
+			if _cache.has(key):
+				rows.append(_cache[key].trunks)
+	return rows
+
+
 func tick(now: int, budget_us := 2000) -> void:
 	var start := Time.get_ticks_usec()
 	_wanted.clear()
 	_solid.clear()
+	for key in _trunk_interest.keys():
+		if _trunk_interest[key] <= now:
+			_trunk_interest.erase(key)
+		else:
+			_wanted[key] = -12
 	for id in views.keys():
 		var view: Dictionary = views[id]
 		if view.expires <= now:
@@ -292,8 +318,8 @@ func tick(now: int, budget_us := 2000) -> void:
 	for key in _retry.keys():
 		if _retry[key] <= now:
 			_retry.erase(key)
-	var best := [1000, 1000]
-	var jobs := [Vector4i(), Vector4i()]
+	var best := [1000, 1000, 1000]
+	var jobs := [Vector4i(), Vector4i(), Vector4i()]
 	var installs := 0
 	for key in _wanted:
 		if _cache.has(key):
@@ -305,11 +331,12 @@ func tick(now: int, budget_us := 2000) -> void:
 					_install(key, now)
 				installs += 1
 		elif not _retry.has(key):
-			var lane := 1 if key.w == Worker.GROVE else 0
+			# Column parity gives disjoint cache slots to the two grove workers.
+			var lane := 1 + posmod(key.y, _workers.size()-1) if key.w == Worker.GROVE else 0
 			if _wanted[key] < best[lane]:
 				jobs[lane] = key
 				best[lane] = _wanted[key]
-	for lane in 2:
+	for lane in _workers.size():
 		if _workers[lane].task < 0 and best[lane] < 1000:
 			_workers[lane].start(jobs[lane], scope, _profile, _edits, _directory)
 	for key in _physics.keys():

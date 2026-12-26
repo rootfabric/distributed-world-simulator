@@ -7,7 +7,7 @@ var socket := StreamPeerTCP.new()
 var link: Link
 var replica := Replica.new()
 var region := Vector4.ZERO
-var atlas := Image.create(97,97,false,Image.FORMAT_RGF)
+var atlas := Image.create(225,225,false,Image.FORMAT_RF)
 var texture: ImageTexture
 var last_eye := Vector3.ZERO
 var last_sent := 0
@@ -161,15 +161,15 @@ func _upload(ground: ShaderMaterial, eye: Vector3) -> void:
 	region = Vector4.ZERO
 	atlas.fill(Color(0,0,0,0))
 	for key in replica.heights:
-		var x: int = key.y - centre.y + 1
-		var y: int = key.z - centre.z + 1
-		if key.x != centre.x or x < 0 or x > 2 or y < 0 or y > 2:
+		var x: int = key.y - centre.y + 3
+		var y: int = key.z - centre.z + 3
+		if key.x != centre.x or x < 0 or x > 6 or y < 0 or y > 6:
 			continue
 		var page: Dictionary = replica.heights[key]
-		for j in 33:
-			for i in 33:
-				atlas.set_pixel(x * 32 + i, y * 32 + j, Color(page.offsets[j * 33 + i],1,0))
-		region = Vector4(axis if centre.x % 2 == 0 else -axis, centre.y-1, centre.z-1, 1 << level)
+		if not page.has("image"):
+			page.image = Image.create_from_data(33,33,false,Image.FORMAT_RF,page.offsets.to_byte_array())
+		atlas.blit_rect(page.image, Rect2i(0,0,33,33), Vector2i(x,y) * 32)
+		region = Vector4(axis if centre.x % 2 == 0 else -axis, centre.y-3, centre.z-3, 1 << level)
 	if region.w > 0:
 		if texture == null:
 			texture = ImageTexture.create_from_image(atlas)

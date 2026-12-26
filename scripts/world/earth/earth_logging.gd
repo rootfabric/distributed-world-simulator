@@ -21,6 +21,9 @@ var next_id := 0
 var changes := []
 var sawdust := 0.0
 var nearby := []
+const PlanetTrees = preload("res://scripts/world/planetary/streaming/earth_trunks.gd")
+var planet_source: Callable
+var planet_roots := {}
 var filename := ""
 signal storage_failed
 
@@ -145,6 +148,8 @@ func open(folder: String) -> bool:
 			row.at.origin = _rebase(row.at.origin,source)
 	for cell in state.trees:
 		var data: Dictionary = state.trees[cell]
+		if data.has("planet_tree"):
+			planet_roots[cell] = PlanetTrees.unpack(data.planet_tree)
 		var tree := tree_at(cell)
 		if tree.is_empty():
 			return false
@@ -202,6 +207,35 @@ func _pause(body: RigidBody3D) -> void:
 	body.collision_mask = 0
 
 
+func tree_at(cell: Vector2i) -> Dictionary:
+	if planet_roots.has(cell):
+		return planet_roots[cell]
+	return super.tree_at(cell)
+
+
+func _focus_planet(points: Array) -> void:
+	if not planet_source.is_valid():
+		return
+	for cell in planet_roots.keys():
+		if not active.has(cell) and not timber.has(cell):
+			planet_roots.erase(cell)
+	for p: Vector3 in points:
+		if p.length() < 4000:
+			continue
+		var world := builder._map.anchor * (p - Grove.Map.CENTER)
+		for rows: Dictionary in planet_source.call(world):
+			for cell in rows:
+				if active.has(cell):
+					continue
+				var row: Array = rows[cell]
+				var pose: Transform3D = row[2]
+				if pose.origin.distance_squared_to(world) > ENTER * ENTER:
+					continue
+				if not planet_roots.has(cell):
+					planet_roots[cell] = PlanetTrees.local_tree(row, builder._map.anchor)
+				_spawn(cell, planet_roots[cell].pose)
+
+
 func update_players(points: Array) -> void:
 	nearby = points
 	for cell in falling:
@@ -220,6 +254,7 @@ func update_players(points: Array) -> void:
 			body.sleeping = false
 	# A distant log must not keep its own neighbourhood awake.
 	focus(points)
+	_focus_planet(points)
 	var persist := false
 	for id in logs:
 		var entry: Dictionary = logs[id]
@@ -338,6 +373,8 @@ func packet(id: int) -> Dictionary:
 	if row.has("source"):
 		data["source"] = [row.source.x,row.source.y]
 		data["cut"] = timber[row.source].cut
+		if planet_roots.has(row.source):
+			data["planet_tree"] = PlanetTrees.pack(planet_roots[row.source])
 	return data
 
 
@@ -347,6 +384,8 @@ func tree_packet(cell: Vector2i) -> Dictionary:
 	for edge in wood.graph.bonds:
 		levels.append(edge.damage)
 	var data := {"id":key(cell),"surface":builder._map.relief.key,"cell":[cell.x,cell.y],"cut":wood.cut,"levels":levels}
+	if planet_roots.has(cell):
+		data["planet_tree"] = PlanetTrees.pack(planet_roots[cell])
 	if notches.has(cell):
 		data["notch"] = notches[cell]
 	if falling.has(cell):

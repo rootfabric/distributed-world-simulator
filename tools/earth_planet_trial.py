@@ -27,23 +27,23 @@ def run(game):
         game.start(role)
         game.wait(lambda: call(role, "state.get", kind="automation")["automation"]["local_player"].get("connected"),
                   role + " joined", 150)
-        game.wait(lambda: complete(role), role + " taiga", 90)
+        game.wait(lambda: complete(role), role + " taiga", 240)
         time.sleep(1)
         call(role, "screenshot.capture", filename="taiga.png")
         row = report(role)
         print(role, "taiga", row, flush=True)
-        assert row["instances"] > 0 and row["pages"] == 18, row
+        assert row["instances"] > 0 and row["pages"] == 98, row
         results.append([role, "taiga", row])
     for site, coords in [("desert", "23.00774 10.00871 52"), ("ravine", "62.40688 94.71541 38"),
                          ("return", "62.4 94.7 48")]:
         previous = report("a")["started_ms"]
         assert command("a", "earth.spectator earth " + coords)["success"]
-        game.wait(lambda: report("a")["started_ms"] > previous and complete("a"), site, 90)
+        game.wait(lambda: report("a")["started_ms"] > previous and complete("a"), site, 240)
         time.sleep(.7)
         call("a", "screenshot.capture", filename=site+".png")
         row = report("a")
         print("a", site, row, flush=True)
-        assert row["pages"] == row["wanted"] == 18 and row["full_ms"] > 0, row
+        assert row["pages"] == row["wanted"] == 98 and row["full_ms"] > 0, row
         results.append(["a", site, row])
     def status():
         return command("a", "earth.spectator status")["details"]
@@ -71,8 +71,9 @@ def run(game):
     call("a", "screenshot.capture", filename="landed.png")
     stream = report("a")
     print("PLANET_LANDED", body, stream, flush=True)
+    assert stream["trunk_boxes"] > 0, stream
     assert stream["started_ms"] == results[-1][2]["started_ms"], "F2 restarted stream"
-    assert stream["instances"] == results[-1][2]["instances"] and stream["pages"] == 18
+    assert stream["instances"] == results[-1][2]["instances"] and stream["pages"] == 98
     assert abs(math.dist(target, body) - 48) < 1.5
     assert math.dist(site[::2], stream["body_site"][::2]) < .1
     results.append(["a", "landed", {"target": target, "body": body}])

@@ -48,7 +48,7 @@ static func digest(bytes: PackedByteArray) -> PackedByteArray:
 
 func path() -> String:
 	# Direct-mapped, bounded disk cache. Adjacent tiles have distinct slots.
-	var side := 8 if key.w == TILE else 4
+	var side := 8 if key.w == TILE else 16
 	var slot := posmod(key.x, side) + side * (posmod(key.y, side) + side * posmod(key.z, side))
 	slot = posmod(slot + scope.hash(), side * side * side)
 	return _job.dir.path_join("%d-%d.bin" % [key.w, slot])
@@ -106,6 +106,7 @@ func _run() -> void:
 		var grove: Dictionary = bytes_to_var(bytes).data
 		result.origin = grove.origin
 		result.obstacles = grove.obstacles
+		result.trunks = grove.trunks
 
 
 func _build(cell: Vector3i) -> Dictionary:
@@ -130,6 +131,7 @@ func _build(cell: Vector3i) -> Dictionary:
 	if not volume.focus(origin, 64):
 		return {}
 	var groups := {}
+	var trunks := {}
 	var obstacles := PackedVector4Array()
 	var east := up.cross(Vector3.UP if absf(up.y) < 0.95 else Vector3.RIGHT).normalized()
 	var north := east.cross(up)
@@ -143,6 +145,11 @@ func _build(cell: Vector3i) -> Dictionary:
 			groups[item.kind] = PackedFloat32Array()
 		var basis: Basis = frame * Basis(Vector3.UP, item.yaw).scaled_local(item.size)
 		var offset: Vector3 = item.point - origin
+		if item.mode == "trunk" and _job.profile.terrain.has("overlay_m"):
+			# Earth level 17, six faces, 256 canopy candidates per page.
+			var slot := int(String(item.id).get_slice("/flora3/", 1))
+			var id := Vector2i((1 << 30) | (cell.x << 17) | cell.y, (cell.z << 8) | slot)
+			trunks[id] = [item.kind, groups[item.kind].size() / 12, Transform3D(basis, item.point)]
 		if item.kind == "stone":
 			offset += up * item.size.y * 0.21
 		if item.mode != "visual":
@@ -153,4 +160,4 @@ func _build(cell: Vector3i) -> Dictionary:
 			basis.x.x, basis.y.x, basis.z.x, offset.x,
 			basis.x.y, basis.y.y, basis.z.y, offset.y,
 			basis.x.z, basis.y.z, basis.z.z, offset.z]))
-	return {"origin": origin, "groups": groups, "obstacles": obstacles}
+	return {"origin": origin, "groups": groups, "obstacles": obstacles, "trunks": trunks}

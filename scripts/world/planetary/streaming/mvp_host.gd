@@ -27,9 +27,14 @@ func _configure(key: String) -> bool:
 	add_child(surface)
 	if not surface.setup(profile, "res://artifacts/planet-cache"):
 		return false
+	get_parent()._logging.planet_source = nearby_trunks
 	active_key = key
 	print("PLANET_HOST_READY ", key)
 	return true
+
+
+func nearby_trunks(world: Vector3) -> Array:
+	return surface.nearby_trunks(world, Time.get_ticks_msec())
 
 
 func _process(_delta: float) -> void:
