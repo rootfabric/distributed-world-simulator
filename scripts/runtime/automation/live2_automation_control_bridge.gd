@@ -13,6 +13,10 @@ const AUTOMATION_KEYS := {
 	"ESC": KEY_ESCAPE,
 	"ESCAPE": KEY_ESCAPE,
 	"G": KEY_G,
+	"F": KEY_F,
+	"R": KEY_R,
+	"LEFT": KEY_LEFT,
+	"RIGHT": KEY_RIGHT,
 	"B": KEY_B,
 	"N": KEY_N,
 	"H": KEY_H,
@@ -333,14 +337,16 @@ func _view_set(request_id: String, params: Dictionary) -> Dictionary:
 func _input_key(request_id: String, params: Dictionary) -> Dictionary:
 	var key_name := String(params.get("key", "")).strip_edges().to_upper()
 	var typing: bool = _app.get("developer_console") != null and _app.developer_console.is_open()
+	# A focused terminal field consumes printable keys through the same GUI path as the console.
+	typing = typing or get_viewport().gui_get_focus_owner() is LineEdit
 	var letter := typing and key_name.length() == 1 and key_name >= "A" and key_name <= "Z"
 	if not AUTOMATION_KEYS.has(key_name) and not letter:
 		return _response(request_id, false, {}, "AUTOMATION_KEY_UNKNOWN")
 	var event := InputEventKey.new()
 	event.keycode = key_name.unicode_at(0) if letter else int(AUTOMATION_KEYS[key_name])
 	event.physical_keycode = event.keycode
-	if typing and (letter or key_name == "SPACE"):
-		event.unicode = key_name.to_lower().unicode_at(0) if letter else 32
+	if typing and not params.get("ctrl", false) and (letter or key_name == "SPACE" or key_name.is_valid_int()):
+		event.unicode = 32 if key_name == "SPACE" else key_name.to_lower().unicode_at(0)
 	event.pressed = bool(params.get("pressed", true))
 	event.echo = false
 	event.shift_pressed = bool(params.get("shift", false))
@@ -384,6 +390,9 @@ func _input_pointer_button(request_id: String, params: Dictionary) -> Dictionary
 	if not AUTOMATION_MOUSE_BUTTONS.has(button_name):
 		return _response(request_id, false, {}, "AUTOMATION_MOUSE_BUTTON_UNKNOWN")
 	var position := Vector2(float(params.get("x", 0.0)), float(params.get("y", 0.0)))
+	# Input.parse_input_event expects window coordinates, even with a letterboxed game canvas.
+	if params.get("canvas", false):
+		position = get_viewport().get_final_transform() * position
 	var event := InputEventMouseButton.new()
 	event.position = position
 	event.global_position = position

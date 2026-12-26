@@ -54,6 +54,20 @@ var max_gap := 0
 var inputs_at_start := 0
 
 
+func _enter_tree() -> void:
+	Rig.Movement.earth_vehicles[self] = true
+
+
+func _exit_tree() -> void:
+	Rig.Movement.earth_vehicles.erase(self)
+
+
+func append_walking_boxes(query: AABB, boxes: Array[AABB], actor: String) -> int:
+	if serial and (driver.is_empty() or driver != actor):
+		return rig.append_walking_boxes(shown, query, boxes, true)
+	return boxes.size()
+
+
 func start(world,client) -> void:
 	app = world
 	net = client
@@ -304,6 +318,9 @@ func _physics_process(_dt: float) -> void:
 		return
 	if not app.local_input_enabled or app._mvp_inventory_visible or app._mvp_spectator_enabled or (app.get("developer_console")!=null and app.developer_console.is_open()):
 		held.clear()
+	if not rig.grid_enabled:
+		for key in [KEY_W,KEY_S,KEY_A,KEY_D]:
+			held.erase(key)
 	var gas := int(held.has(KEY_W))-int(held.has(KEY_S))
 	var turn := int(held.has(KEY_A))-int(held.has(KEY_D))
 	var code := Rig.STOP if held.has(KEY_SPACE) else gas+1+(turn+1)*3
@@ -393,6 +410,8 @@ func _process(_dt: float) -> void:
 		who = "Багги повреждён"
 	if mine:
 		who = "Электропривод    %.1f кВт"%[shown.w/1000.0]
+	if not rig.grid_enabled:
+		who = "Питание отключено   •   Tab   Терминал" if mine else who+"   •   Питание отключено"
 	hud.visible = mine or _near() or now<until
 	if not hud.visible and not app._mvp_spectator_enabled:
 		var eye := get_viewport().get_camera_3d()
@@ -405,6 +424,8 @@ func _process(_dt: float) -> void:
 				hud.visible = true
 	hud.visible = hud.visible and is_visible_in_tree() and not app._mvp_inventory_visible and (pool==null or pool.selected()==self)
 	var title := ("ОХРА" if rig.vehicle==Rig.ID else "ЛАЗУРЬ") if pool!=null else "БАГГИ"
+	if rig.grid_name:
+		title = rig.grid_name
 	hud.text = title+"   •   %d км/ч   •   %.1f %%   •   %d кол.\n%s"%[roundi(absf(shown.s)*3.6),shown.q/14400.0,rig.model.wheels_live.size(),notice if now<until else who]
 
 
@@ -430,7 +451,8 @@ func append_debug(points: PackedVector3Array, bounds: AABB) -> void:
 
 
 func report() -> Dictionary:
-	var details := {"vehicle":rig.vehicle,"crash":confirmed.get("crash",{}),"replay_us":replay_us,
+	var details := {"grid_name":rig.grid_name,"grid_enabled":rig.grid_enabled,"stops":rig.stops,"last_obstacle":rig.last_obstacle,
+		"vehicle":rig.vehicle,"mass_kg":rig.driving_mass(),"grid_revision":rig.grid_revision,"grid_owner":rig.grid_owner,"sockets":rig.mounts.keys(),"crash":confirmed.get("crash",{}),"replay_us":replay_us,
 		"travel_m":Rig.Road.distance(Rig.Road.spawn(0 if rig.vehicle==Rig.ID else 1),shown),
 		"landed":confirmed.get("landed",0),"impact_wall_us":impact_wall_us,"contact_us":collision_us,"groups":rig.model.owner.values(),"driver":driver,"mine":mine,"epoch":epoch,"seq":seq,"ack":ack,"serial":serial,
 		"shown":shown,"server":confirmed.get("motion",{}),"region":confirmed.get("region",""),

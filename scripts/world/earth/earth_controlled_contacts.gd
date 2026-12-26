@@ -15,7 +15,7 @@ var expires := -1
 
 
 static func _car_key(regions,car) -> Array:
-	return [regions.car_epochs.get(car.rig.vehicle,0),car.epoch,car.rig.impacts.size()]
+	return [regions.car_epochs.get(car.rig.vehicle,0),car.epoch,car.rig.impacts.size(),car.rig.grid_revision]
 
 
 static func _player_key(regions,id: String) -> Array:
@@ -34,12 +34,15 @@ static func sample(regions,map,known: Dictionary) -> Dictionary:
 		var at := Car.Road.surface(map,s)
 		var v := Car.velocity(s)
 		var key := _car_key(regions,car)
-		var row := {"key":key,"kg":rig.model.groups[0].kg,"vehicle":true,
+		var row := {"key":key,"kg":rig.driving_mass(),"vehicle":true,
 			"at":at*Transform3D(Basis(Vector3.UP,s.h),Vector3.ZERO).translated_local(rig.model.groups[0].center),
 			"axes":at.basis,"velocity":at.basis*Vector3(v.x,0,v.y)}
 		if known.get(rig.vehicle)!=key:
 			known[rig.vehicle] = key
 			row["shapes"] = Export.shapes_of(rig.main)
+			for mounted in rig.mounts.values():
+				var local: Vector3 = mounted.at-rig.model.groups[0].center
+				row.shapes.append([Transform3D(Basis.IDENTITY,local),mounted.size])
 		rows[rig.vehicle] = row
 	for id in regions.bindings:
 		if seated.has(id) or not regions._live(id) or not regions.owns(id):
@@ -122,11 +125,12 @@ func _spawn(space,id: String,row: Dictionary) -> RigidBody3D:
 	space.add_child(body)
 	# The driving and walking controllers already resolve terrain support.
 	body.add_collision_exception_with(space.ground)
-	# Car-to-car contacts have an existing arbiter, including across the seam.
-	if row.get("vehicle",false):
-		for other in bodies.values():
-			if other.vehicle:
-				body.add_collision_exception_with(other.body)
+	# Driving resolves car pairs. Walking resolves vehicle support and pushes.
+	# Applying a second worker impulse can move a parked car away from a
+	# walking player. Keep contacts with loose bodies and between pedestrians.
+	for other in bodies.values():
+		if row.get("vehicle",false) or other.vehicle:
+			body.add_collision_exception_with(other.body)
 	return body
 
 

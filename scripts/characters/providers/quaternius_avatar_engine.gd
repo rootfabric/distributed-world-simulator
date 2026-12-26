@@ -22,7 +22,7 @@ const SEMANTIC_CANDIDATES := {
 	"run": ["run", "runforward", "running", "jog", "jogforward", "sprint"],
 }
 
-const HEAD_SUPPRESSION_SCALE := Vector3(0.001, 0.001, 0.001)
+const FIRST_PERSON_HIDDEN_INFLUENCE := 0.5
 
 var asset_mode := "UNINITIALIZED"
 var model_path := ""
@@ -50,6 +50,10 @@ var head_suppressed := false
 var head_bone_name := ""
 var _head_bone_index := -1
 var _head_default_scale := Vector3.ONE
+var _first_person_meshes: Array[MeshInstance3D] = []
+var _shadow_source_states: Array[Dictionary] = []
+var _first_person_body_triangles := 0
+var _first_person_removed_triangles := 0
 
 
 func setup(options: Dictionary = {}) -> Dictionary:
@@ -135,8 +139,6 @@ func _process(delta: float) -> void:
 		body_pose.advance(delta, _model_yaw_root, airborne, crouched, get_bone_socket)
 	if asset_mode == "FALLBACK":
 		_animate_fallback()
-	if head_suppressed:
-		_apply_head_suppression()
 
 
 func get_bone_socket(bone: StringName) -> Node3D:
@@ -153,16 +155,38 @@ func get_bone_socket(bone: StringName) -> Node3D:
 
 func set_head_suppressed(enabled: bool) -> void:
 	head_suppressed = enabled
-	_apply_head_suppression()
+	_apply_first_person_mesh_visibility()
 
 
-func _apply_head_suppression() -> void:
-	if _target_skeleton == null or _head_bone_index < 0:
-		return
-	_target_skeleton.set_bone_pose_scale(
-		_head_bone_index,
-		HEAD_SUPPRESSION_SCALE if head_suppressed else _head_default_scale
-	)
+func has_first_person_body_mesh() -> bool:
+	return not _first_person_meshes.is_empty()
+
+
+func get_first_person_body_meshes() -> Array[MeshInstance3D]:
+	return _first_person_meshes.duplicate()
+
+
+func get_shadow_source_meshes() -> Array[MeshInstance3D]:
+	var result: Array[MeshInstance3D] = []
+	for state in _shadow_source_states:
+		result.append(state["source"] as MeshInstance3D)
+	return result
+
+
+func _apply_first_person_mesh_visibility() -> void:
+	for body in _first_person_meshes:
+		if is_instance_valid(body):
+			body.visible = head_suppressed
+	for state in _shadow_source_states:
+		var source := state["source"] as MeshInstance3D
+		if not is_instance_valid(source):
+			continue
+		source.visible = true if head_suppressed else bool(state["visible"])
+		source.cast_shadow = (
+			GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+			if head_suppressed
+			else int(state["cast_shadow"])
+		)
 
 
 func _bind_head_bone() -> void:
@@ -187,6 +211,136 @@ func _find_head_bone(skeleton: Skeleton3D) -> int:
 	return exact if exact >= 0 else suffix
 
 
+func _build_first_person_body_meshes() -> void:
+	_first_person_meshes.clear()
+	_shadow_source_states.clear()
+	_first_person_body_triangles = 0
+	_first_person_removed_triangles = 0
+	if _head_bone_index < 0:
+		return
+	var hidden_bones := _first_person_hidden_bone_set()
+	_build_first_person_body_branch(_model_root, hidden_bones)
+
+
+func _first_person_hidden_bone_set() -> Dictionary:
+	var hidden_roots := [_head_bone_index]
+	for index in range(_target_skeleton.get_bone_count()):
+		if _normalized_bone_name(_target_skeleton.get_bone_name(index)).begins_with("neck"):
+			hidden_roots.append(index)
+	var result := {}
+	for index in range(_target_skeleton.get_bone_count()):
+		var current := index
+		while current >= 0:
+			if hidden_roots.has(current):
+				result[index] = true
+				break
+			current = _target_skeleton.get_bone_parent(current)
+	return result
+
+
+func _build_first_person_body_branch(node: Node, hidden_bones: Dictionary) -> void:
+	if node is MeshInstance3D:
+		_build_first_person_body_mesh(node as MeshInstance3D, hidden_bones)
+	for child in node.get_children():
+		_build_first_person_body_branch(child, hidden_bones)
+
+
+func _build_first_person_body_mesh(source: MeshInstance3D, hidden_bones: Dictionary) -> void:
+	var source_mesh := source.mesh as ArrayMesh
+	if source_mesh == null:
+		return
+	var body_mesh := ArrayMesh.new()
+	var original_triangles := 0
+	var kept_triangles := 0
+	for surface_index in range(source_mesh.get_surface_count()):
+		if source_mesh.surface_get_primitive_type(surface_index) != Mesh.PRIMITIVE_TRIANGLES:
+			return
+		var filtered := _filter_head_surface(source_mesh, surface_index, hidden_bones)
+		if filtered.is_empty():
+			return
+		original_triangles += int(filtered["original_triangles"])
+		var surface_arrays: Array = filtered["arrays"]
+		var indices: PackedInt32Array = surface_arrays[Mesh.ARRAY_INDEX]
+		kept_triangles += indices.size() / 3
+		if indices.is_empty():
+			continue
+		var body_surface := body_mesh.get_surface_count()
+		body_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, surface_arrays)
+		var material := source.get_surface_override_material(surface_index)
+		if material == null:
+			material = source_mesh.surface_get_material(surface_index)
+		body_mesh.surface_set_material(body_surface, material)
+	if kept_triangles <= 0 or kept_triangles >= original_triangles:
+		return
+	var parent := source.get_parent()
+	if parent == null:
+		return
+	var body := MeshInstance3D.new()
+	body.name = String(source.name) + "_FirstPersonBody"
+	body.mesh = body_mesh
+	body.transform = source.transform
+	body.skeleton = source.skeleton
+	body.skin = source.skin
+	body.layers = source.layers
+	body.material_override = source.material_override
+	body.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	body.visible = false
+	parent.add_child(body)
+	_first_person_meshes.append(body)
+	_shadow_source_states.append({
+		"source": source,
+		"visible": source.visible,
+		"cast_shadow": source.cast_shadow,
+	})
+	_first_person_body_triangles += kept_triangles
+	_first_person_removed_triangles += original_triangles - kept_triangles
+
+
+func _filter_head_surface(
+	mesh: ArrayMesh,
+	surface_index: int,
+	hidden_bones: Dictionary
+) -> Dictionary:
+	var arrays := mesh.surface_get_arrays(surface_index)
+	var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var bones: PackedInt32Array = arrays[Mesh.ARRAY_BONES]
+	var weights: PackedFloat32Array = arrays[Mesh.ARRAY_WEIGHTS]
+	if vertices.is_empty() or bones.size() < vertices.size() * 4 or weights.size() < bones.size():
+		return {}
+	var head_influence := PackedFloat32Array()
+	head_influence.resize(vertices.size())
+	for vertex_index in range(vertices.size()):
+		var influence := 0.0
+		var offset := vertex_index * 4
+		for lane in range(4):
+			if hidden_bones.has(bones[offset + lane]):
+				influence += weights[offset + lane]
+		head_influence[vertex_index] = influence
+	var source_indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+	if source_indices.is_empty():
+		for index in range(vertices.size()):
+			source_indices.append(index)
+	var body_indices := PackedInt32Array()
+	for offset in range(0, source_indices.size(), 3):
+		if offset + 2 >= source_indices.size():
+			return {}
+		var remove_triangle := false
+		for corner in range(3):
+			if head_influence[source_indices[offset + corner]] > FIRST_PERSON_HIDDEN_INFLUENCE:
+				remove_triangle = true
+				break
+		if remove_triangle:
+			continue
+		for corner in range(3):
+			body_indices.append(source_indices[offset + corner])
+	var body_arrays := arrays.duplicate(true)
+	body_arrays[Mesh.ARRAY_INDEX] = body_indices
+	return {
+		"arrays": body_arrays,
+		"original_triangles": source_indices.size() / 3,
+	}
+
+
 func _try_load_quaternius(options: Dictionary) -> bool:
 	model_path = String(options.get("model_path", "")).strip_edges()
 	if model_path.is_empty():
@@ -209,6 +363,7 @@ func _try_load_quaternius(options: Dictionary) -> bool:
 		_model_root = null
 		return false
 	_bind_head_bone()
+	_build_first_person_body_meshes()
 	body_pose.bind(_target_skeleton)
 
 	_animation_player = _find_first_animation_player(_model_root)
@@ -554,6 +709,15 @@ func create_report() -> Dictionary:
 		"body_pose": body_pose.report(),
 		"head_bone": head_bone_name,
 		"head_suppressed": head_suppressed,
+		"head_scale_preserved": (
+			_target_skeleton != null
+			and _head_bone_index >= 0
+			and _target_skeleton.get_bone_pose_scale(_head_bone_index).is_equal_approx(_head_default_scale)
+		),
+		"first_person_body_mesh_count": _first_person_meshes.size(),
+		"first_person_body_triangles": _first_person_body_triangles,
+		"first_person_removed_triangles": _first_person_removed_triangles,
+		"first_person_shadow_source_count": _shadow_source_states.size(),
 	}
 
 

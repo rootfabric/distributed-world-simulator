@@ -9,6 +9,7 @@ var _contacts := {}
 var _finger_count := 0
 const CROUCH_DROP := 0.40
 const BLEND_SECONDS := 0.18
+const FIRST_PERSON_STEADY_FORWARD := 0.35
 
 var skeleton: Skeleton3D
 var bones := {}
@@ -76,9 +77,9 @@ func advance(delta: float, root: Node3D, airborne: bool, crouched: bool, mount: 
 	_rotate("neck_01", Vector3.RIGHT, -pitch * 0.52)
 	var forward := 0.0
 	if targets.get("steady_view", false):
-		# Keep the eye clear of the torso without following the head bone
-		# through every idle breath, stride and locomotion blend.
-		forward = 0.05
+		# Clear the shoulders throughout the run cycle without following
+		# the head bone through every idle breath, stride and blend.
+		forward = FIRST_PERSON_STEADY_FORWARD
 	elif bones.has("Head"):
 		var point := root.to_local(skeleton.to_global(_joint("Head")))
 		forward = clampf((point.z - 0.045) * 1.2, 0.0, 0.52)

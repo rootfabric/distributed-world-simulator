@@ -1,0 +1,315 @@
+extends CanvasLayer
+
+const Registry = preload("earth_grid_registry.gd")
+const Movement = Registry.Station.Movement
+const Sockets = Registry.Rig.Sockets
+var ghost := MeshInstance3D.new()
+var paint := StandardMaterial3D.new()
+var selected_container_id := ""
+var placement_item_id := ""
+var _placement := {}
+var _turn := 0
+var _source
+var _held := {}
+var _actor := ""
+var registry := Registry.new()
+var text := Label.new()
+var outline := MeshInstance3D.new()
+var lines := ImmediateMesh.new()
+var ink := StandardMaterial3D.new()
+var detail_ink := StandardMaterial3D.new()
+var next_sample := 0
+var selected_id := ""
+var selected_part := ""
+var selected_slot := ""
+var selected_revision := 0
+var selected_local := Vector3.ZERO
+var selected_hit_local := Vector3.ZERO
+var _row := {}
+var _index := 0
+var _pinned := false
+var _note := ""
+var _until := 0
+
+
+func start(world: Node3D) -> void:
+	layer = 96
+	world.add_child(self)
+	world.add_child(outline)
+	outline.mesh = lines
+	outline.add_child(ghost)
+	ghost.mesh = BoxMesh.new()
+	ghost.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	paint.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	paint.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	ghost.material_override = paint
+	outline.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	ink.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	ink.albedo_color = Color("73f4ce")
+	detail_ink.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	detail_ink.albedo_color = Color("ffcb58")
+	detail_ink.no_depth_test = true
+	var panel := PanelContainer.new()
+	add_child(panel)
+	panel.position = Vector2(16,228)
+	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color("0c202cf2")
+	style.set_content_margin_all(14)
+	style.set_corner_radius_all(8)
+	panel.add_theme_stylebox_override("panel",style)
+	text.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	text.add_theme_font_size_override("font_size",16)
+	text.add_theme_color_override("font_color",Color("dafaf4"))
+	panel.add_child(text)
+	close()
+
+
+func close() -> void:
+	hide()
+	_note = ""
+	display({})
+	next_sample = 0
+
+
+func show_note(message: String) -> void:
+	_note = message
+	_until = Time.get_ticks_msec()+3000
+	next_sample = 0
+
+
+func input(event: InputEvent) -> bool:
+	if not visible or _row.is_empty():
+		return false
+	if event is InputEventKey and event.pressed and not event.alt_pressed and ghost.visible:
+		if (event.physical_keycode if event.physical_keycode else event.keycode) == KEY_R:
+			if not event.echo:
+				_turn = (_turn+1)%4
+				display(_row)
+			return true
+	var step := 0
+	if event is InputEventMouseButton and event.alt_pressed and event.pressed:
+		match event.button_index:
+			MOUSE_BUTTON_WHEEL_DOWN: step = 1
+			MOUSE_BUTTON_WHEEL_UP: step = -1
+			_: return false
+	elif event is InputEventKey and event.alt_pressed and event.pressed:
+		match event.physical_keycode if event.physical_keycode else event.keycode:
+			KEY_RIGHT: step = 1
+			KEY_LEFT: step = -1
+			KEY_0: step = 0
+			_: return false
+	else:
+		return false
+	_pinned = step != 0
+	if _pinned:
+		_index = posmod(_index+step,Registry.member_count(_row))
+		selected_part = Registry.member(_row,_index).id
+	display(_row)
+	return true
+
+
+func _draw_bounds(bounds: AABB, material: Material) -> void:
+	lines.surface_begin(Mesh.PRIMITIVE_LINES,material)
+	var box := bounds.grow(0.015)
+	for corner in 8:
+		for bit in [1,2,4]:
+			if not (corner & bit):
+				lines.surface_add_vertex(box.get_endpoint(corner))
+				lines.surface_add_vertex(box.get_endpoint(corner | bit))
+	lines.surface_end()
+
+
+func _selection(row: Dictionary) -> int:
+	if selected_id != row.id:
+		_pinned = false
+	if _pinned:
+		# Keep a chosen wheel or installed device selected across snapshots,
+		# even if another member disappeared ahead of it in the list.
+		if row.members.is_empty():
+			if _index < row.boxes.size():
+				return _index
+		else:
+			for i in row.members.size():
+				if row.members[i].id == selected_part:
+					return i
+		_pinned = false
+	return row.get("aim",0)
+
+
+func display(row: Dictionary) -> void:
+	_row = row
+	ghost.hide()
+	_placement = {}
+	selected_container_id = ""
+	placement_item_id = ""
+	lines.clear_surfaces()
+	outline.visible = not row.is_empty()
+	var rows := PackedStringArray()
+	if _note and Time.get_ticks_msec() < _until:
+		rows.append(_note)
+	if row.is_empty():
+		selected_id = ""
+		selected_part = ""
+		selected_slot = ""
+		selected_revision = 0
+		selected_local = Vector3.ZERO
+		selected_hit_local = Vector3.ZERO
+		_pinned = false
+		rows.append("Осмотр грида     Alt+B  •  закрыть")
+		rows.append("Наведите прицел на конструкцию до 8 м")
+		text.text = "\n".join(rows)
+		return
+	_index = _selection(row)
+	var part := Registry.member(row,_index)
+	selected_id = row.id
+	selected_revision = row.revision
+	selected_part = part.id
+	selected_slot = part.slot
+	selected_container_id = part.get("container_id","")
+	selected_local = part.bounds.get_center()
+	selected_hit_local = row.get("hit",selected_local)
+	outline.transform = row.pose
+	_draw_bounds(row.bounds,ink)
+	_draw_bounds(part.bounds,detail_ink)
+	rows.append(row.title+"     •     Alt+B  закрыть")
+	rows.append(row.id+"   •   рев. %d" % selected_revision if selected_revision else row.id)
+	rows.append("Владелец   "+(row.owner if row.owner else "не назначен"))
+	var summary := PackedStringArray()
+	for kind in row.parts:
+		summary.append("%s × %d" % [kind,row.parts[kind]])
+	for i in range(0,mini(12,summary.size()),2):
+		rows.append("     ".join(summary.slice(i,i+2)))
+	if summary.size() > 12:
+		rows.append("Других типов   %d" % (summary.size()-12))
+	var count := Registry.member_count(row)
+	rows.append("Всего   %d     •     " % count + ("%.1f кг" % row.kg if row.kg >= 0 else "масса неизвестна"))
+	if row.status:
+		rows.append(row.status)
+	rows.append("────   %d / %d   %s   ────" % [_index+1,count,part.label])
+	rows.append(part.id+"   •   %.1f кг" % part.kg if part.kg >= 0 else part.id)
+	var size: Vector3 = part.bounds.size
+	rows.append("%.2f × %.2f × %.2f м" % [size.x,size.y,size.z])
+	if part.status:
+		rows.append(part.status)
+	if part.owner and part.owner != row.owner:
+		rows.append("Владелец детали   "+part.owner)
+	if count > 1:
+		rows.append("Alt+колесо / ← →   выбор     Alt+0   прицел")
+	if selected_id.begins_with("earth/buggy/"):
+		if selected_slot:
+			rows.append("Alt+3   снять" + ("     Alt+E   открыть" if selected_container_id else ""))
+		if _pinned:
+			rows.append("Alt+0   вернуться к установке")
+		elif row.get("held",{}).is_empty():
+			rows.append("Выберите блок или сундук в быстром слоте")
+		else:
+			_preview(row,rows)
+	elif selected_container_id:
+		rows.append("Alt+F   взять сундук с содержимым")
+	text.text = "\n".join(rows)
+
+
+func placement() -> Dictionary:
+	return _placement.duplicate(true)
+
+
+static func held(snapshot: Dictionary, actor: String) -> Dictionary:
+	var inv: Dictionary = snapshot.get("inventories",{}).get(actor,{})
+	var slots: Array = inv.get("hotbar",[])
+	var i := int(inv.get("selected_hotbar_index",-1))
+	if i < 0 or i >= slots.size() or not slots[i]:
+		return {}
+	for item in snapshot.get("items",[]):
+		if item.item_id != slots[i] or item.location.kind != "INVENTORY" or item.location.get("player_id") != actor:
+			continue
+		if item.definition_id in [Sockets.MATERIAL,Registry.Station.DEFINITION] and item.quantity > 0:
+			return {"id":item.item_id,"kind":"block" if item.definition_id == Sockets.MATERIAL else "chest"}
+	return {}
+
+
+func _inventory_changed(snapshot: Dictionary) -> void:
+	_held = held(snapshot,_actor)
+	next_sample = 0
+
+
+# Physics obstacles live in the simulation chart, not the camera frame.
+static func _obstructed(row: Dictionary, shape: Dictionary) -> bool:
+	var box: AABB = Registry.Rig.pose(row.motion)*AABB(shape.at-shape.size*.5,shape.size)
+	if box.intersects(AABB(row.player-Vector3(.25,0,.25),Vector3(.5,1.78,.5))):
+		return true
+	var soil = Movement.earth_floor
+	var groups := [Movement.nearby_solids(box)]
+	if soil != null:
+		groups.append(soil.item_obstacles)
+		groups.append(soil.timber_obstacles)
+	for group in groups:
+		for obstacle in group:
+			if box.intersects(Movement.solid_box(obstacle)):
+				return true
+	for car in Movement.earth_vehicles:
+		if car.rig == row.rig:
+			continue
+		var obstacles: Array[AABB] = []
+		car.append_walking_boxes(box,obstacles,"")
+		if not obstacles.is_empty():
+			return true
+	return false
+
+
+func _preview(row: Dictionary, rows: PackedStringArray) -> void:
+	var data := {"support":selected_slot if selected_slot else selected_part,
+		"hit_mm":Sockets.mm(selected_hit_local),"face":int(row.face),"turn":_turn}
+	var kind: String = row.held.kind
+	var shape := Sockets.candidate(kind,data)
+	if shape.is_empty():
+		return
+	placement_item_id = row.held.id
+	var reason := ""
+	if row.owner and row.owner != row.actor:
+		reason = "Нет доступа"
+	elif not row.parked:
+		reason = "Остановите багги и выйдите из него"
+	elif row.feet.distance_to(row.pose*shape.at) > 4.0:
+		reason = "Подойдите ближе"
+	elif Sockets.placement(row.rig,kind,data).is_empty() or (row.has("player") and _obstructed(row,shape)):
+		reason = "Место занято или вне границ"
+	else:
+		_placement = data
+	ghost.position = shape.at
+	ghost.mesh.size = shape.size
+	paint.albedo_color = Color("55ff99a6") if not reason else Color("ff4747a6")
+	ghost.show()
+	if kind == "chest":
+		var rotation := Basis(Vector3.UP,_turn*PI*.5)
+		var latch: Vector3 = shape.at+rotation*Vector3(0,.192,.397)
+		var size := (rotation*Vector3(.11,.15,.026)).abs()
+		_draw_bounds(AABB(latch-size*.5,size),detail_ink)
+	rows.append("%s   •   R   поворот %d°" % [Registry.NAMES[kind],90*_turn])
+	rows.append(reason if reason else "ЛКМ   установить")
+
+
+func sample(app, camera: Camera3D, force := false) -> void:
+	if not visible or (not force and Time.get_ticks_msec() < next_sample):
+		return
+	var runtime = app.m3_multiplayer_client_runtime
+	var pos: Dictionary = runtime.get_local_player_record().get("position",{})
+	if camera == null or pos.is_empty():
+		close()
+		return
+	var map = runtime.earth_soil.map
+	var row := registry.inspect(app,camera,map.point(pos.x,pos.y,pos.z))
+	if row.has("rig"):
+		row.actor = runtime.get_local_player_id()
+		row.player = Vector3(pos.x,pos.y,pos.z)
+		# Avoid duplicating the entire item graph on every camera sample.
+		if _source != runtime or _actor != row.actor or force:
+			if is_instance_valid(_source) and _source.item_graph_updated.is_connected(_inventory_changed):
+				_source.item_graph_updated.disconnect(_inventory_changed)
+			_source = runtime
+			_actor = row.actor
+			_source.item_graph_updated.connect(_inventory_changed)
+			_inventory_changed(runtime.get_item_graph_snapshot())
+		row.held = _held
+	display(row)
+	next_sample = Time.get_ticks_msec() + (40 if ghost.visible else 125)

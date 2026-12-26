@@ -20,6 +20,7 @@ const LIGHT := [
 var rows := []
 var revision := 0
 var serial := 0
+var grid_serial := 0
 var books := {}
 var held := {}
 var undo := {}
@@ -47,11 +48,12 @@ func load_frame(frame: Dictionary) -> void:
 	rows = frame.rows
 	revision = frame.rev
 	serial = frame.serial
+	grid_serial = frame.get("grid_serial",0)
 	rebuild()
 
 
 func snapshot() -> Dictionary:
-	return {"rev":revision,"serial":serial,"rows":rows.duplicate(true),"retired":surfaces.retired.duplicate()}
+	return {"rev":revision,"serial":serial,"grid_serial":grid_serial,"rows":rows.duplicate(true),"retired":surfaces.retired.duplicate()}
 
 
 func get_part(id: int) -> Dictionary:
@@ -179,8 +181,8 @@ func ray(origin: Vector3, direction: Vector3, reach := REACH) -> Dictionary:
 
 
 # A strike is a server event, never a client-supplied damage amount.
-# Rebuild the physical projection and prune dependent mounts in one revision.
-func impact(hit: Dictionary,joules: float) -> Dictionary:
+# Rebuild the physical projection and split broken mounts in one revision.
+func impact(hit: Dictionary,joules: float,players := []) -> Dictionary:
 	var row := get_part(hit.id).duplicate(true)
 	if row.is_empty():
 		return {}
@@ -193,25 +195,116 @@ func impact(hit: Dictionary,joules: float) -> Dictionary:
 	row["damage"] = damage
 	if state.stage=="broken":
 		_detach_fragments(row)
-	var surviving := Parts.boxes(row)
-	var removed := {}
-	var kept := []
-	for old in rows:
-		var current: Dictionary = row if old.id==row.id else old
-		var unsupported := removed.has(current.parent)
-		if current.id==row.id:
-			unsupported = surviving.is_empty() or (row.parent!=0 and not attached(surviving,row.parent,shapes.get(row.parent,[])))
-		elif current.parent==row.id:
-			unsupported = unsupported or not attached(shapes[current.id],row.id,surviving)
-		if unsupported:
-			removed[current.id] = true
-			continue
-		kept.append(current)
-	rows = kept
+	_split_support(row,Parts.boxes(row),players)
 	undo.clear()
 	revision += 1
 	rebuild()
 	return {"row":row.id,"piece":hit.index+1,"stage":state.stage,"material":state.material,"work":state.work}
+
+
+# Rows are parent-first. Bucket 0 represents the original shared foundation
+# (including multi-root room plans). Only explicit mounting edges can break.
+func _split_support(row: Dictionary,surviving: Array,players: Array) -> void:
+	var roots := {}
+	var groups := {}
+	var kept := []
+	var obstacles := shapes.duplicate()
+	obstacles.erase(row.id)
+	if not surviving.is_empty():
+		obstacles[row.id] = surviving
+	for old in rows:
+		if old.id==row.id and surviving.is_empty():
+			continue
+		if old.get("grid_id")!=row.get("grid_id"):
+			kept.append(old)
+			continue
+		var part: Dictionary = row if old.id==row.id else old.duplicate()
+		var cut: bool = part.parent==row.id and not attached(shapes[part.id],row.id,surviving)
+		if part.id==row.id and part.parent!=0:
+			cut = not attached(surviving,part.parent,shapes.get(part.parent,[]))
+		if cut:
+			part.parent = 0
+		var root: int = part.id if cut else roots.get(part.parent,0)
+		roots[part.id] = root
+		if not groups.has(root):
+			groups[root] = []
+		groups[root].append(part)
+		kept.append(part)
+	rows = kept
+	if groups.size()>1:
+		_redistribute_ids(groups)
+	var heights := {}
+	for root in groups:
+		if root==0:
+			continue
+		var bottom := INF
+		for part in groups[root]:
+			for box: AABB in obstacles[part.id]:
+				bottom = minf(bottom,box.position.y)
+		if bottom>.00999:
+			heights[root] = bottom
+	var falling := heights.keys()
+	falling.sort_custom(func(a,b):return heights[a]<heights[b] or (heights[a]==heights[b] and a<b))
+	for root in falling:
+		_settle(groups[root],obstacles,players)
+
+
+func _redistribute_ids(groups: Dictionary) -> void:
+	var winner := -1
+	var count := 0
+	var mass := 0
+	var first := 0
+	for root in groups:
+		var weight := 0
+		var lowest: int = groups[root][0].id
+		for part in groups[root]:
+			lowest = mini(lowest,part.id)
+			for item in Parts.solids(part):
+				var stock: String = item[4] if item.size()>4 else Blueprint.Stock.inferred(item[1])
+				var material := Blueprint.Stock.IDS.find(stock)
+				weight += roundi(item[0].get_volume()*Blueprint.Stock.DENSITY[material]*1000)
+		var size: int = groups[root].size()
+		if size>count or (size==count and (weight>mass or (weight==mass and lowest<first))):
+			winner = root
+			count = size
+			mass = weight
+			first = lowest
+	for root in groups:
+		if root!=winner:
+			grid_serial += 1
+			for part in groups[root]:
+				part.grid_id = grid_serial
+
+
+# Translate a detached assembly rigidly in whole centimetres. A blocked
+# sweep leaves the assembly in place rather than clipping a player or site.
+func _settle(group: Array,obstacles: Dictionary,players: Array) -> void:
+	var moving := {}
+	var drop := INF
+	for part in group:
+		moving[part.id] = obstacles[part.id]
+		obstacles.erase(part.id)
+	for boxes in moving.values():
+		for box: AABB in boxes:
+			drop = minf(drop,box.position.y)
+			if drop<.00999:
+				break
+			var sweep := box.expand(box.position-Vector3.UP*drop)
+			for fixed in obstacles.values():
+				for support: AABB in fixed:
+					if support.end.y<=box.position.y+.00001 and sweep.grow(-.00001).intersects(support):
+						drop = minf(drop,box.position.y-support.end.y)
+	var cm := maxi(0,floori(drop*100+.0001))
+	if cm>0:
+		for boxes in moving.values():
+			for box: AABB in boxes:
+				var sweep := box.expand(box.position-Vector3.UP*cm*.01)
+				if occupied(sweep,players) or occupied(sweep,SPAWNS) or surfaces.blocked(sweep):
+					cm = 0
+					break
+	for part in group:
+		part.y -= cm
+		obstacles[part.id] = Parts.boxes(part)
 
 
 # Retain islands with a path to ground or to the original mounting face.
@@ -331,12 +424,26 @@ func _reachable(group: Array, feet: Vector3, allow_module := false) -> bool:
 	return true
 
 
+static func valid_grid_name(value) -> bool:
+	if not value is String or value.length() > 48 or value.strip_edges().is_empty():
+		return false
+	for i in value.length():
+		var c: int = value.unicode_at(i)
+		if c < 32 or (c >= 127 and c <= 159) or (c >= 0x2028 and c <= 0x202e) or (c >= 0x2066 and c <= 0x2069):
+			return false
+	return true
+
+
 static func valid(args: Array) -> bool:
 	if args.is_empty() or JSON.stringify(args).to_utf8_buffer().size()>Blueprint.EDIT_BYTES:
 		return false
 	for value in args:
 		if not value is String or value.length()>Blueprint.MAX_TOKEN:
 			return false
+	if args[0] in ["grid_name","grid_enabled"]:
+		if args.size()!=3 or not args[1].is_valid_int() or int(args[1])<=0:
+			return false
+		return valid_grid_name(args[2]) if args[0]=="grid_name" else args[2] in ["true","false"]
 	if args[0]=="replace":
 		return args.size()>=5 and Blueprint.name_ok(args[1]) and args[2].is_valid_int() and args[3].length()==64
 	if args[0] in ["save","group"]:
@@ -353,7 +460,7 @@ static func valid(args: Array) -> bool:
 	if args.size()==1:
 		return args[0]=="undo"
 	if args.size()==2:
-		return args[0] in ["copy","take","remove"] and args[1].is_valid_int()
+		return args[0] in ["copy","take","remove","cut"] and args[1].is_valid_int()
 	if args.size()!=7 or args[0]!="put" or not (Parts.LABELS.has(args[1]) or args[1] in ["copy","held"]):
 		return false
 	for i in [2,3,4,6]:
@@ -363,11 +470,53 @@ static func valid(args: Array) -> bool:
 	return Parts.parse_turn(args[5])>=0
 
 
-# Traverse actual shared faces as well as explicit mounts. Independent floor
-# tiles and adjoining wall sections do not necessarily share a parent id.
+# Only the server assigns these fields. A copied template never keeps the
+# original grid's identity. A move of an entire assembly does.
+func _assign_grid(group: Array, who: String, parent := 0) -> void:
+	var base := get_part(parent) if parent>0 else {}
+	if base.is_empty():
+		grid_serial += 1
+	for row in group:
+		_inherit_grid(row,base,who)
+
+
+func _inherit_grid(row: Dictionary, base: Dictionary, who: String) -> void:
+	row["grid_id"] = base.get("grid_id",grid_serial)
+	row["grid_owner"] = base.get("grid_owner",who)
+	for field in ["grid_name","grid_enabled"]:
+		if base.has(field):
+			row[field] = base[field]
+		else:
+			row.erase(field)
+
+
+func grid_info(id: int) -> Dictionary:
+	var row := get_part(id)
+	if row.is_empty():
+		return {}
+	var members := connected_ids(id)
+	return {"id":"earth/workshop/%d"%row.get("grid_id",members.min()),
+		"grid_name":row.get("grid_name",""),"enabled":row.get("grid_enabled",true),
+		"owner":row.get("grid_owner",""),"revision":revision,"members":members}
+
+
+func can_edit(id: int, who: String) -> bool:
+	var owner: String = get_part(id).get("grid_owner","")
+	return owner.is_empty() or owner==who
+
+
 func connected_ids(start: int) -> Array:
 	if start<=0 or not shapes.has(start):
 		return []
+	var selected := get_part(start)
+	if selected.has("grid_id"):
+		var members := [start]
+		for row in rows:
+			if row.id!=start and row.get("grid_id")==selected.grid_id:
+				members.append(row.id)
+		return members
+	# Legacy untagged drafts have no server identity. Keep their geometric
+	# selection only for preview/import, never for a tagged assembly.
 	var ids := [start]
 	var visited := {start:true}
 	var cursor := 0
@@ -547,10 +696,25 @@ func _replace_module(who: String,args: Array,feet: Vector3,players: Array) -> St
 		return reason
 	books[who] = [Blueprint.prototype(title,pieces)]
 	if id<0:
+		_assign_grid([row],who)
+		_rebind_site(next,row,who)
 		serial += 1
 		surfaces.set_retired(surfaces.retired+[id])
+	else:
+		_assign_grid([row],who,id)
 	rows = next
 	return ""
+
+
+func _rebind_site(next: Array, row: Dictionary, who: String) -> void:
+	# Rows are parent-first. Copy before rebinding to preserve undo.
+	var rebound := {row.id:true}
+	for index in range(1,next.size()):
+		var member: Dictionary = next[index]
+		if rebound.has(member.parent):
+			rebound[member.id] = true
+			next[index] = member.duplicate()
+			_inherit_grid(next[index],row,who)
 
 
 func execute(who: String, expected: int, args: Array, feet: Vector3, players: Array) -> String:
@@ -558,8 +722,32 @@ func execute(who: String, expected: int, args: Array, feet: Vector3, players: Ar
 		return "Состояние изменилось, повторите"
 	if not valid(args):
 		return "Некорректная команда"
+	var target := 0
+	match args[0]:
+		"put": target = int(args[6])
+		"take","remove","cut","grid_name","grid_enabled": target = int(args[1])
+		"replace":
+			target = int(args[2])
+			if target<0:
+				for row in rows:
+					if row.parent==target and not can_edit(row.id,who):
+						return "На здании есть чужое крепление"
+	if not can_edit(target,who):
+		return "Изменять эту конструкцию может только владелец"
 	var before := {"rows":rows.duplicate(),"held":held.get(who,[]),"actor":who,"retired":surfaces.retired.duplicate()}
 	match args[0]:
+		"grid_name","grid_enabled":
+			var members := connected_ids(target)
+			if members.is_empty() or not shapes[target].any(func(box): return near(box,feet)):
+				return "Подойдите к конструкции"
+			# Replace rows so undo and the previous renderer frame stay immutable.
+			for i in rows.size():
+				if rows[i].id in members:
+					rows[i] = rows[i].duplicate()
+					if args[0]=="grid_name":
+						rows[i]["grid_name"] = args[2].strip_edges()
+					else:
+						rows[i]["grid_enabled"] = args[2]=="true"
 		"replace":
 			var reason := _replace_module(who,args,feet,players)
 			if reason!="":
@@ -578,6 +766,7 @@ func execute(who: String, expected: int, args: Array, feet: Vector3, players: Ar
 			var reason := check(group,feet,players)
 			if reason!="":
 				return reason
+			_assign_grid(group,who)
 			rows.append_array(group)
 			serial += group.size()
 		"put":
@@ -591,11 +780,20 @@ func execute(who: String, expected: int, args: Array, feet: Vector3, players: Ar
 			var reason := check(group,feet,players)
 			if not reason.is_empty():
 				return reason
+			if args[1]!="held" or spec.parent>0:
+				_assign_grid(group,who,spec.parent)
 			rows.append_array(group)
 			if args[1]=="held":
 				held.erase(who)
 			else:
 				serial += group.size()
+		"cut":
+			var support := get_part(target)
+			if support.is_empty() or target<=0:
+				return "Выберите опору"
+			if not _reachable([support],feet,true):
+				return "Подойдите ближе"
+			_split_support(support,[],players)
 		"take","remove","copy":
 			var group := subtree(int(args[1]))
 			if group.is_empty() or int(args[1])<=0:
@@ -608,7 +806,12 @@ func execute(who: String, expected: int, args: Array, feet: Vector3, players: Ar
 			if args[0]=="take":
 				if not held.get(who,[]).is_empty():
 					return "Сначала установите снятый узел"
-				held[who] = group
+				if group.size()!=connected_ids(group[0].id).size():
+					var detached := group.duplicate(true)
+					_assign_grid(detached,who)
+					held[who] = detached
+				else:
+					held[who] = group
 			elif group.size()>1:
 				return "Есть крепления · X снимает узел целиком"
 			for row in group:
@@ -623,7 +826,8 @@ func execute(who: String, expected: int, args: Array, feet: Vector3, players: Ar
 					if occupied(box,players) or occupied(box,SPAWNS):
 						return "Место занято игроком"
 			for old in undo.rows:
-				if old.id==replaced or get_part(old.id).is_empty():
+				var current := get_part(old.id)
+				if old.id==replaced or current.is_empty() or old.y!=current.y:
 					if _lost_mount(old,Parts.boxes(old)):
 						return "Здание изменилось, отмена недоступна"
 					var boxes := Parts.boxes(old)
@@ -671,4 +875,5 @@ func seed_room() -> void:
 	add.call("crate",990,-458,0,12,serial)
 	var cube: int = add.call("cube",1390,-370)
 	add.call("cube",1390,-370,0,50,cube)
+	_assign_grid(rows,"")
 	rebuild()

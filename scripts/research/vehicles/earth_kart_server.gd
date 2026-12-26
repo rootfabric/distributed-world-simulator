@@ -29,6 +29,20 @@ var dirty := false
 var last_note := {}
 
 
+func _enter_tree() -> void:
+	Rig.Movement.earth_vehicles[self] = true
+
+
+func _exit_tree() -> void:
+	Rig.Movement.earth_vehicles.erase(self)
+
+
+func append_walking_boxes(query: AABB, boxes: Array[AABB], actor: String) -> int:
+	if driver.is_empty() or driver != actor:
+		return rig.append_walking_boxes(rig.state, query, boxes, false)
+	return boxes.size()
+
+
 func start(server) -> void:
 	host = server
 	regions = host.get("earth_regions") if host != null else null
@@ -280,6 +294,10 @@ func send(peer: String,base: bool) -> void:
 
 func advance(now: int) -> void:
 	tick = now
+	if host != null and "_service" in host and host._service != null and host._service.has_method("get_canonical_item_graph_port"):
+		var graph = host._service.get_canonical_item_graph_port()
+		if graph != null:
+			Rig.Sockets.project(rig,graph._mounts)
 	if regions != null and not regions.owns_car(self):
 		if pool == null and (dirty or tick % 3 == 0):
 			for peer in host._peer_to_player:

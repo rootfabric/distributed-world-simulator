@@ -12,7 +12,7 @@ var buildings: Node
 signal replaced(id: int)
 
 
-func bind(source: Node) -> void:
+func bind(source: Node, read_only := false) -> void:
 	if buildings==source:
 		return
 	if is_instance_valid(buildings):
@@ -21,7 +21,8 @@ func bind(source: Node) -> void:
 	sites.clear()
 	versions.clear()
 	buildings.mounts_changed.connect(refresh)
-	buildings.set_workshop_sites(retired)
+	if not read_only:
+		buildings.set_workshop_sites(retired)
 	for index in buildings.reports.size():
 		refresh(index)
 

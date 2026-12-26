@@ -86,14 +86,22 @@ static func paint(canvas: Control, id: String, point: Vector2, factor: float) ->
 			for radius in [19,29]:
 				for angle in [0.0,PI]:
 					canvas.draw_arc(Vector2(0,-16),radius,angle-0.62,angle+0.62,16,LIGHT,3,true)
+		"item/earth/chest":
+			canvas.draw_rect(Rect2(-36,-23,72,50), DARK)
+			canvas.draw_rect(Rect2(-33,-20,66,14), Color("da9650"))
+			canvas.draw_rect(Rect2(-33,-3,66,27), Color("a46032"))
+			for x in [-28,22]:
+				canvas.draw_rect(Rect2(x,-20,6,44), STEEL)
+			canvas.draw_rect(Rect2(-8,-9,16,17), GOLD)
+			canvas.draw_circle(Vector2(0,-1),3,INK)
 		"item/mount-base":
-			canvas.draw_rect(Rect2(-38,5,76,22), STEEL)
-			canvas.draw_rect(Rect2(-38,5,76,6), EDGE)
-			canvas.draw_rect(Rect2(-23,-11,46,16), GOLD)
-			canvas.draw_rect(Rect2(-16,-23,32,20), DARK)
-			canvas.draw_rect(Rect2(-16,-23,32,6), EDGE)
-			for x in [-28,28]:
-				canvas.draw_circle(Vector2(x,19),4,INK)
+			canvas.draw_rect(Rect2(-34,-25,68,50), STEEL)
+			canvas.draw_rect(Rect2(-34,-25,68,6), EDGE)
+			canvas.draw_rect(Rect2(-25,-13,50,28), DARK)
+			canvas.draw_rect(Rect2(-25,-3,50,8), GOLD)
+			for x in [-29,29]:
+				for y in [-18,20]:
+					canvas.draw_circle(Vector2(x,y),3,INK)
 		_:
 			canvas.draw_rect(Rect2(-20,-28,40,60), STEEL)
 			canvas.draw_rect(Rect2(-10,-35,20,7), EDGE)

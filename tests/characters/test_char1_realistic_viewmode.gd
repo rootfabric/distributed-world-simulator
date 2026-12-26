@@ -75,6 +75,7 @@ func _run() -> void:
 		bool(engine_report.get("target_skeleton", false)),
 		"full body skeleton stays present in first-person"
 	)
+	_check_first_person_meshes(viewer)
 	viewer._hud_label.visible = false
 	_capture("viewmode-first-person")
 	for motion in ["idle", "walk", "run"]:
@@ -86,6 +87,26 @@ func _run() -> void:
 				_check_body_frame(motion, i)
 			if i == 30:
 				_capture("body-" + motion)
+		_check(bool(_engine_report(viewer).get("head_scale_preserved", false)),
+			"%s keeps the Head bone at its authored scale" % motion)
+		if motion == "run":
+			_check(viewer._host.view_offset().z >= 0.34,
+				"steady first-person camera clears running shoulders")
+
+	# Observe the local first-person avatar from outside without releasing its
+	# camera-only head mask. The full source mesh must still cast the shadow.
+	viewer.set_semantic("idle")
+	viewer.view_pitch = 0.0
+	viewer.orbit_yaw = PI * 0.65
+	viewer.orbit_pitch = -0.35
+	viewer.orbit_distance = 4.8
+	viewer._update_third_person_camera()
+	viewer._third_person_camera.current = true
+	for i in range(20):
+		await process_frame
+	_check_first_person_meshes(viewer)
+	_check(_image_has_visible_shadow(), "full source renders a measurable shadow on the floor")
+	_capture("shadow-first-person")
 
 	viewer.toggle_view_mode()
 	for i in range(4):
@@ -103,6 +124,8 @@ func _run() -> void:
 		not bool(_engine_report(viewer).get("head_suppressed", true)),
 		"local head mask is released back in third-person"
 	)
+	_check_third_person_meshes(viewer)
+	_capture("viewmode-third-person-restored")
 
 	for semantic in ["walk", "run", "idle"]:
 		viewer.set_semantic(semantic)
@@ -125,12 +148,120 @@ func _run() -> void:
 		bool(viewer.create_report().get("local_body_visible", false)),
 		"Quaternius remains visible in first-person after hot-swap"
 	)
+	_check_first_person_meshes(viewer)
 	viewer.toggle_view_mode()
 	_check(
 		bool(viewer.create_report().get("local_body_visible", false)),
 		"real Quaternius body visible after hot-swap and return to third-person"
 	)
 	_finish(viewer)
+
+
+func _avatar_engine(viewer):
+	return viewer._host._active_presenter._engine
+
+
+func _check_first_person_meshes(viewer) -> void:
+	var engine = _avatar_engine(viewer)
+	var report: Dictionary = engine.create_report()
+	var bodies: Array = engine.get_first_person_body_meshes()
+	var sources: Array = engine.get_shadow_source_meshes()
+	_check(bodies.size() > 0, "real model has a filtered first-person body mesh")
+	_check(sources.size() == bodies.size(), "each filtered body has a full shadow source")
+	_check(int(report.get("first_person_body_triangles", 0)) > 1000,
+		"filtered body retains substantial body geometry")
+	_check(int(report.get("first_person_removed_triangles", 0)) > 100,
+		"head and neck triangles are removed from the camera mesh")
+	_check(bool(report.get("head_scale_preserved", false)),
+		"head suppression never scales the Head bone")
+	for index in range(bodies.size()):
+		var body := bodies[index] as MeshInstance3D
+		_check(body.is_visible_in_tree(), "filtered body is visible in first-person")
+		_check(body.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF,
+			"filtered body does not cast a headless shadow")
+		_check(body.get_node_or_null(body.skeleton) == engine._target_skeleton,
+			"filtered body shares the animated skeleton")
+		_check_filtered_indices(engine, body)
+		if index < sources.size():
+			var source := sources[index] as MeshInstance3D
+			_check(source.visible, "full shadow source stays visible in first-person")
+			_check(source.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY,
+				"full source casts the complete head-and-body shadow")
+			_check(source.mesh != body.mesh, "filtering does not mutate the source mesh")
+			_check(source.skin == body.skin, "filtered body and full shadow share the same Skin")
+			_check(source.get_node_or_null(source.skeleton) == body.get_node_or_null(body.skeleton),
+				"filtered body and full shadow resolve the same Skeleton3D")
+	_check_head_accessory_shadows(engine, true)
+
+
+func _check_third_person_meshes(viewer) -> void:
+	var engine = _avatar_engine(viewer)
+	_check(bool(engine.create_report().get("head_scale_preserved", false)),
+		"third-person keeps the authored Head scale")
+	for body in engine.get_first_person_body_meshes():
+		_check(not body.visible, "filtered body is hidden in third-person")
+	for source in engine.get_shadow_source_meshes():
+		_check(source.visible, "full source is visible in third-person")
+		_check(source.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_ON,
+			"full source renders and casts shadows normally in third-person")
+	_check_head_accessory_shadows(engine, false)
+
+
+func _check_filtered_indices(engine, body: MeshInstance3D) -> void:
+	var hidden_bones: Dictionary = engine._first_person_hidden_bone_set()
+	var invalid_triangles := 0
+	var triangle_count := 0
+	for surface in range(body.mesh.get_surface_count()):
+		var arrays: Array = body.mesh.surface_get_arrays(surface)
+		var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+		var bones: PackedInt32Array = arrays[Mesh.ARRAY_BONES]
+		var weights: PackedFloat32Array = arrays[Mesh.ARRAY_WEIGHTS]
+		for offset in range(0, indices.size(), 3):
+			triangle_count += 1
+			var invalid := false
+			for corner in range(3):
+				var vertex := indices[offset + corner]
+				var hidden_influence := 0.0
+				for lane in range(4):
+					var weight_index := vertex * 4 + lane
+					if hidden_bones.has(bones[weight_index]):
+						hidden_influence += weights[weight_index]
+				if hidden_influence > engine.FIRST_PERSON_HIDDEN_INFLUENCE:
+					invalid = true
+			if invalid:
+				invalid_triangles += 1
+	_check(triangle_count > 0, "filtered body contains indexed triangles")
+	_check(invalid_triangles == 0,
+		"no filtered triangle has a vertex dominated by head or neck bones")
+
+
+func _check_head_accessory_shadows(engine, first_person: bool) -> void:
+	var accessories: Array[GeometryInstance3D] = []
+	_collect_head_accessories(engine, accessories)
+	_check(not accessories.is_empty(), "separate face and eye meshes participate in the shadow check")
+	for geometry in accessories:
+		_check(geometry.visible, "head accessory remains visible to the shadow renderer")
+		var expected := (
+			GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+			if first_person
+			else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		)
+		_check(geometry.cast_shadow == expected,
+			"head accessory uses the correct camera and shadow mode")
+
+
+func _collect_head_accessories(node: Node, result: Array[GeometryInstance3D]) -> void:
+	var token := String(node.name).to_lower()
+	if node is GeometryInstance3D and (
+		token.contains("head")
+		or token.contains("face")
+		or token.contains("eye")
+		or token.contains("hair")
+		or token.contains("visor")
+	):
+		result.append(node as GeometryInstance3D)
+	for child in node.get_children():
+		_collect_head_accessories(child, result)
 
 
 func _engine_report(viewer) -> Dictionary:
@@ -158,8 +289,8 @@ func _check_body_frame(motion: String, frame: int) -> void:
 			else:
 				lower += 1
 	_check(lower > samples * 0.015, "%s frame %d shows body" % [motion, frame])
-	_check(upper < samples * 0.06 and lower < samples * 0.45,
-		"%s frame %d leaves room to see ground" % [motion, frame])
+	_check(upper < samples * 0.01 and lower < samples * 0.45,
+		"%s frame %d keeps head, neck and shoulders out of the upper view" % [motion, frame])
 
 
 func _capture(label: String) -> void:
@@ -167,6 +298,21 @@ func _capture(label: String) -> void:
 	DirAccess.make_dir_recursive_absolute(output_dir)
 	var screenshot: Image = get_root().get_texture().get_image()
 	screenshot.save_png(output_dir.path_join(label + ".png"))
+
+
+func _image_has_visible_shadow() -> bool:
+	var image := get_root().get_texture().get_image()
+	if image == null or image.is_empty():
+		return false
+	var floor := image.get_pixel(int(image.get_width() * 0.1), int(image.get_height() * 0.55))
+	var floor_level := floor.r + floor.g + floor.b
+	var dark_pixels := 0
+	for y in range(int(image.get_height() * 0.60), int(image.get_height() * 0.75), 4):
+		for x in range(int(image.get_width() * 0.30), int(image.get_width() * 0.55), 4):
+			var color := image.get_pixel(x, y)
+			if color.r + color.g + color.b < floor_level * 0.65:
+				dark_pixels += 1
+	return dark_pixels >= 100
 
 
 func _image_has_visible_subject() -> bool:

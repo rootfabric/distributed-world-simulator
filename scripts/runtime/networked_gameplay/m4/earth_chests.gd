@@ -6,6 +6,35 @@ const Station = preload("res://scripts/world/earth/earth_station.gd")
 const Profiles = preload("res://scripts/characters/grip_profiles.gd")
 
 
+const STATION_GRID_PREFIX := "grid/" + Station.DEFINITION + "/"
+
+
+func _valid_grid_name(value, stored := false) -> bool:
+	if not value is String or value.length() > 48 or value.strip_edges().is_empty():
+		return false
+	if stored and value != value.strip_edges():
+		return false
+	for i in value.length():
+		var c: int = value.unicode_at(i)
+		if c < 32 or (c >= 127 and c <= 159) or (c >= 0x2028 and c <= 0x202e) or (c >= 0x2066 and c <= 0x2069):
+			return false
+	return true
+
+
+func _station_name(actor: String, data: Dictionary, context: Dictionary) -> Dictionary:
+	var mid := str(data.mount_id)
+	var id := mid.get_base_dir().trim_prefix("grid/")
+	var cid := Station.PREFIX + id.get_file()
+	if mid != "grid/"+id+"/settings" or _containers.get(cid,{}).get("owner_item_id") != id:
+		return _failure("GRID_INVALID_TARGET")
+	if data.size() != 3 or not data.has("grid_name") or not data.has("grid_revision"):
+		return _failure("GRID_INVALID_SETTINGS")
+	if not _valid_grid_name(data.grid_name):
+		return _failure("GRID_INVALID_NAME")
+	return _chest_action(actor,"grid.rename",{"container_id":cid,"grid_name":data.grid_name.strip_edges(),
+		"grid_revision":data.grid_revision},context)
+
+
 func earth_shovel_selected(actor: String) -> bool:
 	return Profiles.kind(_items.get(_selected_id(actor), {})) == "shovel"
 
@@ -40,9 +69,36 @@ func _seed_station() -> void:
 func earth_station_mask() -> int:
 	var mask := 0
 	for i in Station.CHESTS.size():
-		if _containers.has(Station.container_id(i)):
+		var box: Dictionary = _containers.get(Station.container_id(i), {})
+		if not box.is_empty() and _items[box.owner_item_id].location.kind == "WORLD":
 			mask |= 1 << i
 	return mask
+
+
+func _pack_station_chest(actor: String, payload: Dictionary, context: Dictionary) -> Dictionary:
+	var id := str(payload.get("item_id", ""))
+	var cid := Station.PREFIX + id.get_file()
+	if payload.get("pack_chest") != true or _containers.get(cid, {}).get("owner_item_id") != id:
+		return _failure("STATION_SLOT_REQUIRED")
+	var chest: Dictionary = _items[id]
+	if chest.location.kind != "WORLD":
+		return _failure("CHEST_CHANGED")
+	if context.get("terrain_blocked", false):
+		return _failure("ITEM_INTERACTION_OCCLUDED")
+	var spatial := _validate_world_item_interaction(chest, context, SANDBOX_INTERACTION_RANGE_M)
+	if not spatial.success:
+		return spatial
+	if cid in _open_containers.values():
+		return _failure("CHEST_IN_USE")
+	var index := _first_free_inventory_slot(actor)
+	if index < 0:
+		return _failure("CONTAINER_FULL")
+	# Only the owner's location changes. The same container and all slot rows survive.
+	chest.erase("transform")
+	chest["grid_owner"] = actor
+	chest.location = {"kind": "INVENTORY", "player_id": actor, "slot_index": index}
+	_add_to_inventory(actor, id)
+	return _success({"item_id": id, "container_id": cid, "target_slot_index": index})
 
 
 func _remove_from_inventory(actor: String, id: String) -> void:
@@ -78,12 +134,21 @@ func _chest_action(actor: String, action: String, payload: Dictionary, context: 
 	if not _containers.has(cid) or not cid.begins_with(Station.PREFIX):
 		return _failure("CONTAINER_NOT_FOUND")
 	var chest: Dictionary = _items[_containers[cid].owner_item_id]
+	if chest.location.kind != "WORLD":
+		return _failure("CONTAINER_NOT_FOUND")
 	if context.get("terrain_blocked", false):
 		return _failure("ITEM_INTERACTION_OCCLUDED")
 	var spatial := _validate_world_item_interaction(chest, context, 3.3 if action == "container.strike" else SANDBOX_INTERACTION_RANGE_M)
 	if not spatial.success:
 		return spatial
 	match action:
+		"grid.rename":
+			var revision := int(chest.get("grid_revision",0))
+			if payload.grid_revision != revision:
+				return _failure("GRID_STALE")
+			chest["grid_name"] = payload.grid_name
+			chest["grid_revision"] = revision+1
+			return _success({"item_id":chest.item_id,"grid_name":chest.grid_name,"grid_revision":revision+1})
 		"container.open":
 			var result := _open_container(actor, cid, context)
 			if result.success:
@@ -97,6 +162,10 @@ func _chest_action(actor: String, action: String, payload: Dictionary, context: 
 			return _strike_chest(cid, chest)
 	if _open_containers.get(actor) != cid:
 		return _failure("EXTERNAL_CONTAINER_NOT_OPEN")
+	return _chest_transfer(actor,action,cid,payload,context)
+
+
+func _chest_transfer(actor: String, action: String, cid: String, payload: Dictionary, context: Dictionary) -> Dictionary:
 	if action == "item.drop":
 		return _drop_external(cid, payload, context)
 	return _move_chest_slot(actor, cid, payload)
@@ -233,6 +302,8 @@ func _move_chest_slot(actor: String, cid: String, payload: Dictionary) -> Dictio
 	var id := str(payload.get("item_id", ""))
 	if id.is_empty() or not _items.has(id):
 		return _failure("ITEM_NOT_FOUND")
+	if _items[id].definition_id == Station.DEFINITION:
+		return _failure("CHEST_NESTING_FORBIDDEN")
 	var src := str(payload.get("source", ""))
 	var dst := str(payload.get("target", ""))
 	if cid.is_empty() and ("external" in [src,dst] or not payload.has("portion")):
@@ -283,6 +354,8 @@ func _move_chest_slot(actor: String, cid: String, payload: Dictionary) -> Dictio
 
 
 func _strike_chest(cid: String, chest: Dictionary, amount := 1) -> Dictionary:
+	if chest.location.kind != "WORLD":
+		return _failure("CHEST_CHANGED")
 	chest.hits_left = maxi(0,chest.hits_left-amount)
 	if chest.hits_left > 0:
 		return _success({"container_id": cid, "hits_left": chest.hits_left})
@@ -307,12 +380,47 @@ func _strike_chest(cid: String, chest: Dictionary, amount := 1) -> Dictionary:
 	return _success({"container_id": cid, "hits_left": 0, "released": slots})
 
 
+func _valid_chest_owner(chest: Dictionary, cid: String, buggy: bool) -> bool:
+	if chest.has("grid_name") or chest.has("grid_revision"):
+		var revision = chest.get("grid_revision")
+		if (not _valid_grid_name(chest.get("grid_name"),true) or typeof(revision) not in [TYPE_INT,TYPE_FLOAT]
+				or not is_finite(revision) or revision < 1 or revision != int(revision)):
+			return false
+	var suffix := cid.get_file()
+	if buggy:
+		if suffix not in ["1", "2"] or cid != "container/earth/buggy/" + suffix:
+			return false
+		if chest.item_id != Station.DEFINITION + "/buggy/" + suffix + "/chest":
+			return false
+	else:
+		if (suffix.to_int() < 1 or suffix.to_int() > Station.CHESTS.size()
+				or cid != Station.container_id(suffix.to_int() - 1)
+				or chest.item_id != Station.DEFINITION + "/" + suffix):
+			return false
+		if chest.get("hits_left") != 1 and chest.get("hits_left") != Station.HITS:
+			return false
+	var location: Dictionary = chest.location
+	if location.kind == "WORLD":
+		return not buggy and chest.has("transform") and not chest.get("mounted", false)
+	if location.kind not in ["MOUNT", "INVENTORY"] or chest.has("transform"):
+		return false
+	var mounted: bool = location.kind == "MOUNT"
+	if mounted != chest.get("mounted", false):
+		return false
+	if mounted and not str(location.get("mount_id", "")).begins_with("grid/earth/buggy/"):
+		return false
+	var owner = location.get("owner_player_id" if mounted else "player_id")
+	# Legacy vehicle fixtures predate grid_owner.
+	return owner is String and not owner.is_empty() and chest.get("grid_owner", owner if buggy and mounted else "") == owner
+
+
 func _valid_chests(snapshot: Dictionary) -> bool:
 	var rows := {}
 	for item in snapshot.items:
 		rows[item.item_id] = item
 	var owners := {}
 	for box in snapshot.containers:
+		var buggy := str(box.container_id).begins_with("container/earth/buggy/")
 		if str(box.container_id).begins_with(CARGO):
 			if box.container_id != CARGO + box.owner_item_id or (box.capacity != Station.LEGACY_CAPACITY and box.capacity != Station.CARGO_CAPACITY) or Profiles.kind(rows.get(box.owner_item_id, {})) != "crate":
 				return false
@@ -329,17 +437,21 @@ func _valid_chests(snapshot: Dictionary) -> bool:
 				cursor = {"container_id":parent,"owner_item_id":parent.trim_prefix(CARGO)}
 				if not rows.has(cursor.owner_item_id):
 					return false
-		elif str(box.container_id).begins_with(Station.PREFIX):
+		elif buggy or str(box.container_id).begins_with(Station.PREFIX):
 			var chest: Dictionary = rows.get(box.get("owner_item_id", ""), {})
-			if chest.get("definition_id") != Station.DEFINITION or chest.location.kind != "WORLD":
+			if chest.get("definition_id") != Station.DEFINITION or chest.quantity != 1:
 				return false
-			if (chest.get("hits_left") != 1 and chest.get("hits_left") != Station.HITS) or owners.has(chest.item_id) or (box.capacity != Station.LEGACY_CAPACITY and box.capacity != Station.capacity_for(box.container_id)):
+			if owners.has(chest.item_id) or (box.capacity != Station.LEGACY_CAPACITY and box.capacity != Station.capacity_for(box.container_id)):
+				return false
+			if not _valid_chest_owner(chest, box.container_id, buggy):
 				return false
 			owners[chest.item_id] = true
 		else:
 			continue
 		var used := {}
 		for id in box.slots:
+			if not rows.has(id) or rows[id].definition_id == Station.DEFINITION:
+				return false
 			var index = rows[id].location.get("slot_index")
 			if typeof(index) not in [TYPE_FLOAT, TYPE_INT] or index < 0 or index >= box.capacity or int(index) != index or used.has(int(index)):
 				return false
