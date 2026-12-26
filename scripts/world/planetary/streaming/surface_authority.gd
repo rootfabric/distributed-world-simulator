@@ -293,7 +293,7 @@ func nearby_trunks(world: Vector3, now: int) -> Array:
 			var neighbour := fold_page(cell + Vector3i(0,y,z), level)
 			if Body.center(neighbour,level) == Vector3.ZERO:
 				continue
-			var key := Vector4i(cell.x,neighbour.y,neighbour.z,Worker.GROVE)
+			var key := Vector4i(neighbour.x,neighbour.y,neighbour.z,Worker.GROVE)
 			_trunk_interest[key] = now + TTL_MS
 			if _cache.has(key):
 				rows.append(_cache[key].trunks)

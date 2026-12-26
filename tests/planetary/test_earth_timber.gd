@@ -44,6 +44,14 @@ func run() -> void:
 	host.surface = server
 	var profile := Authority.Worker.Layers.earth_overlay("drain 20260726")
 	assert(server.setup(profile, ""))
+	var seam := Authority.Body.direction(0,45)
+	server.nearby_trunks(seam, 0)
+	var faces := {}
+	for key in server._trunk_interest:
+		faces[key.x] = true
+	assert(faces.size() == 2 and server._trunk_interest.size() == 9)
+	server.tick(2000)
+	assert(server._trunk_interest.is_empty())
 	var eye := server.floor_at(Authority.Body.direction(62.4,94.7))
 	var replica := Replica.new()
 	root.add_child(replica)
