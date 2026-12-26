@@ -40,6 +40,30 @@ func _select(id: String,index: int) -> void:
 	_act("a","inventory.select_hotbar",{"selected_hotbar_index":index})
 
 
+# Fixed sockets from the original GRID-3 saves have no surface fields.
+func _legacy_chest(options: Dictionary) -> void:
+	var old := Graph.new()
+	old.setup("earth",1,options)
+	old.ensure_player("a")
+	var mid := ROOT+"/chest"
+	var id := "item/earth/chest/buggy/1/chest"
+	var cid := "container/earth/buggy/1"
+	old._items[id] = {"item_id":id,"definition_id":"item/earth/chest","quantity":1,"mounted":true,
+		"location":{"kind":"MOUNT","mount_id":mid,"owner_player_id":"a"}}
+	old._containers[cid] = {"container_id":cid,"owner_item_id":id,"capacity":6,"slots":[]}
+	old._mounts[ROOT] = {"mount_id":ROOT,"owner":"a","revision":1,"item_id":""}
+	old._mounts[mid] = {"mount_id":mid,"socket_id":"chest","item_id":id}
+	graph = Graph.new()
+	graph.setup("earth",1,options)
+	_check(graph.restore_durable_state(old.export_durable_state()).success,"fixed socket save")
+	_act("a","item.detach",{"mount_id":mid,"grid_revision":1})
+	_select(id,4)
+	_act("a","item.mount",{"mount_id":ROOT+"/p3","grid_revision":2,"item_id":id,
+		"support":"battery","face":2,"hit_mm":[-1000,800,0],"turn":1})
+	_act("a","container.open",{"container_id":cid})
+	_check(graph._mounts[ROOT+"/p3"].container_id == cid,"legacy container retained")
+
+
 func run() -> void:
 	_worker_contacts()
 	Movement.earth_floor = Buildings.Excavation.new()
@@ -102,6 +126,18 @@ func run() -> void:
 	_act("a","item.detach",remove,"GRID_CLOSE_CHEST")
 	_act("a","container.close",{"container_id":CID})
 	var valid := graph.export_durable_state()
+	for field in ["at_mm","size_mm","support","hit_mm","cargo_g","container_id"]:
+		var broken: Dictionary = valid.duplicate(true)
+		for row in broken.snapshot.mounts:
+			if row.mount_id == ROOT+"/p1":
+				match field:
+					"support": row.support = "p2"
+					"cargo_g": row.cargo_g += 1
+					"container_id": row.container_id = "container/earth/station/2"
+					_: row[field][1] += 1
+		broken.snapshot = Graph.Utils.finalize_json_checksum(broken.snapshot)
+		broken = Graph.Utils.finalize_json_checksum(broken)
+		_check(not graph.restore_durable_state(broken).success,"invalid placement "+field)
 	for field in ["owner","revision","header","box"]:
 		var bad: Dictionary = valid.duplicate(true)
 		for header in bad.snapshot.mounts:
@@ -139,6 +175,7 @@ func run() -> void:
 	_check(graph._items[BASE].location.kind=="MOUNT" and graph._inventories.a.hotbar[5]=="","last unit")
 	_act("a","item.detach",{"mount_id":ROOT+"/p2","grid_revision":7},"GRID_SUPPORT_IN_USE")
 	_act("a","item.detach",{"mount_id":ROOT+"/p7","grid_revision":7})
+	_legacy_chest(options)
 	car.free()
 	Movement.earth_floor = null
 	print("GRID3 failures=",failures)

@@ -127,7 +127,9 @@ def run(game):
     tap("E")
     game.wait(lambda: pack()["chest"] == cid and pack()["external"] == cargo, "unchanged cargo")
     command("inventory.toggle")
-    game.wait(lambda: not pack()["visible"], "close")
+    game.wait(lambda: not pack()["visible"] and not pack()["chest"] and not pack()["pending"], "close")
+    # Let the close acknowledgement and its neutral movement frame settle.
+    time.sleep(2)
     for role in "ab":
         initial = player(role)["position"]
         c = car(role)["server"]
