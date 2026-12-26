@@ -33,6 +33,7 @@ static func create(profile: Dictionary) -> Generator:
 	generator.add_layer("land_cover", ["geography", "climate"], coverage.sample)
 	generator.add_layer("cover", ["site", "land_cover", "climate"], source.cover)
 	generator.add_layer("geology", ["site", "climate", "geography", "land_cover", "terrain"], Geology.sample)
+	generator.add_layer("habitat", ["site", "terrain", "geology", "geography", "climate", "land_cover", "cover"], preload("habitat.gd").sample)
 	generator.add_layer("caves", ["geology"], preload("cave_layer.gd").plan)
 	return generator if generator.compile_layers() else null
 

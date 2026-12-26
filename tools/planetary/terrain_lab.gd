@@ -2,7 +2,7 @@ extends SceneTree
 ## Inspect a generated patch with the same triangles as the static physics body.
 const Layers = preload("res://scripts/world/planetary/generation/surface_layers.gd")
 const Patch = preload("res://scripts/world/planetary/generation/terrain_patch.gd")
-const PRESETS := [
+var presets := [
 	["earth", 23.0, 10.0, 13, "Сахара", "e6b675"],
 	["earth", 45.83, 6.86, 12, "Альпы", "afb7b9"],
 	["earth", -3.0, -62.0, 13, "Амазония", "849667"],
@@ -71,15 +71,20 @@ func _boot() -> void:
 		rebuild()
 
 
+func patch_level(_body, requested: int) -> int:
+	return requested
+
+
 func rebuild() -> void:
-	var target: Array = PRESETS[index] if custom.is_empty() else custom
+	var target: Array = presets[index] if custom.is_empty() else custom
 	var profile: Dictionary = profiles[target[0]].duplicate(true)
 	if base:
 		profile.terrain.intensity = 0.0
 	var generator := Layers.create(profile)
 	var direction := Layers.Generator.direction(target[1], target[2])
-	var cell := Layers.Generator.address(direction, target[3])
-	var patch := Patch.build(generator, cell, target[3], segments)
+	var level := patch_level(generator, target[3])
+	var cell := Layers.Generator.address(direction, level)
+	var patch := Patch.build(generator, cell, level, segments)
 	var up: Vector3 = patch.origin.normalized()
 	var east := up.cross(Vector3.UP if absf(up.y) < 0.95 else Vector3.RIGHT).normalized()
 	var rotation := Basis(east, up, east.cross(up)).transposed()
@@ -92,7 +97,7 @@ func rebuild() -> void:
 	physics.basis = rotation
 	collision.shape = Patch.collider(patch)
 	span = patch.vertices[0].distance_to(patch.vertices[segments])
-	var cell_up := Layers.Generator.center(cell, target[3])
+	var cell_up := Layers.Generator.center(cell, level)
 	var t: Dictionary = generator.sample(cell_up).layers.terrain
 	centre_delta = t.delta_m
 	label.text = "%s    ·    %s    ·    %.0f м    ·    %d × %d\n" % [
@@ -100,6 +105,11 @@ func rebuild() -> void:
 	label.text += "Центр ячейки    %.1f м    ·    Δ %+.1f м    ·    уклон %.1f°\n" % [
 		t.elevation_m, t.delta_m, t.slope_deg]
 	label.text += "1–6  место     B  сравнение     L  сетка     ← → ↑ ↓  камера     + −  масштаб"
+	populate(generator, cell, patch, rotation)
+
+
+func populate(_body, _cell, _patch, _rotation) -> void:
+	pass
 
 
 func _process(delta: float) -> bool:
@@ -132,7 +142,7 @@ func select_key(key: int) -> void:
 
 func run_checks() -> void:
 	segments = 32
-	for i in PRESETS.size():
+	for i in presets.size():
 		index = i
 		rebuild()
 		await physics_frame
