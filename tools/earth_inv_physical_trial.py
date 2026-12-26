@@ -43,6 +43,39 @@ def run(game, report):
         cmd("a", f"inventory.hotbar.select {slot}")
         game.wait(lambda: pack()["selected"] == slot, f"selected {slot}")
 
+    def walk(role, x, z):
+        for _ in range(15):
+            p = state(role)["local_player"]["position"]
+            dx, dz = x-p["x"], z-p["z"]
+            dist = math.hypot(dx, dz)
+            print("walk", role, x, z, p, flush=True)
+            if dist < .16:
+                return
+            dt = max(.33, min(dist / 7, 1.2))
+            denom = max(12*dt, dist)
+            call(role, "movement.set", move_x=dx/denom, move_z=-dz/denom,
+                 sprint=True, ttl_ms=round(1000*dt), look_yaw=0, look_pitch=0)
+            time.sleep(dt+.55)
+        raise AssertionError((role, x, z, p))
+
+    def pickup_grip(ident):
+        row = cmd("a", "character.grip")["items"][ident]
+        p = state("a")["local_player"]["position"]
+        x, y, z = [v / 1000 for v in row["mm"]]
+        yaw = math.atan2(p["x"]-x, p["z"]-z)
+        pitch = math.atan2(y-p["y"]-1.55, math.hypot(p["x"]-x, p["z"]-z))
+        print("pickup", ident, p, row["mm"], yaw, pitch, flush=True)
+        look(yaw, pitch)
+        sent = cmd("a", "character.grip pickup " + ident)
+
+        def claimed():
+            info = cmd("a", "character.grip")
+            last = info["last"]
+            if last.get("operation_id") == sent.get("operation_id") and last.get("status") == "REJECTED":
+                raise AssertionError((ident, last, p, info["items"][ident]))
+            return info["items"][ident]["owner"] == "a"
+        game.wait(claimed, "picked up " + ident)
+
     for role in "ab":
         game.start(role)
         game.wait(lambda: state(role)["local_player"].get("connected"), role+" joined", 160)
@@ -53,7 +86,7 @@ def run(game, report):
     look(0, -.67)
     select(5)
     lamp = "item/grip/lamp/1"
-    cmd("a", "character.grip pickup " + lamp)
+    pickup_grip(lamp)
     def ready():
         body = cmd("a", "character.pose")["engine"]["body"]
         return body.get("grip") == "lamp" and body.get("held")
@@ -79,11 +112,15 @@ def run(game, report):
             lamp_errors.append(record)
         if i < 2:
             snap("lamp-" + ("on" if lit else "off"))
+    crate = "item/grip/crate/1"
+    pickup_grip(crate)
+    game.wait(lambda: any(c["item_id"] == crate for c in pack()["crates"]), "crate picked up")
     select(1)
-    look(math.pi, -.67)
+    walk("a", -33.25, -10.4)
+    look(0, -.67)
     snap("log")
     for pitch in (-.67, -.74, -.82, -.6):
-        look(math.pi, pitch)
+        look(0, pitch)
         for pressed in (True, False):
             call("a", "input.key", key="H", pressed=pressed)
         time.sleep(1)
@@ -92,6 +129,7 @@ def run(game, report):
         if not house["wood"]:
             break
     note("gather")
+    walk("a", -33.25, -14.4)
     for pitch in (.48, .44, .40, .37):
         look(0, pitch)
         snap("hill-" + str(round(100*pitch)))
@@ -117,20 +155,6 @@ def run(game, report):
 
     def total(definition, role="a"):
         return sum(row["quantity"] for row in pack(role)["harvest"] if row["definition_id"] == definition)
-
-    def walk(role, x, z):
-        for _ in range(15):
-            p = state(role)["local_player"]["position"]
-            dx, dz = x-p["x"], z-p["z"]
-            dist = math.hypot(dx, dz)
-            if dist < .22:
-                return
-            dt = max(.33, min(dist / 7, 1.2))
-            denom = max(12*dt, dist)
-            call(role, "movement.set", move_x=dx/denom, move_z=-dz/denom,
-                 sprint=True, ttl_ms=round(1000*dt), look_yaw=0, look_pitch=0)
-            time.sleep(dt+.55)
-        raise AssertionError((role, x, z, p))
 
     def visible(role, ident):
         return ident in cmd(role, "world.items.status")["v0_p1"]["presentation_item_ids"]
@@ -158,12 +182,8 @@ def run(game, report):
     note("split-stack")
     cmd("a", "inventory.toggle")
     game.wait(lambda: not pack()["visible"], "pack closed")
-    crate = "item/grip/crate/1"
-    look(.5, -.6)
-    cmd("a", "character.grip pickup " + crate)
-    game.wait(lambda: any(c["item_id"] == crate for c in pack()["crates"]), "crate picked up")
-    walk("a", -33.25, -5)
-    walk("b", -30.45, -5)
+    walk("a", -33.25, -1)
+    walk("b", -30.45, -1)
     for kind, quantity in ((oak, 500), (iron, 1)):
         label = kind.rsplit("/", 1)[1]
         look(-math.pi/2, -.75)
@@ -233,7 +253,7 @@ def run(game, report):
     change_box("crate " + slot(empty))
     game.wait(lambda: not pack()["chest"], "crate closed")
     drop_box(dry + source["kg"])
-    cmd("a", "character.grip pickup " + crate)
+    pickup_grip(crate)
     game.wait(lambda: any(c["item_id"] == crate for c in pack()["crates"]), "loaded crate recovered")
     show_bag(True)
     change_box("crate " + slot(carried_crate()))
@@ -255,7 +275,7 @@ def run(game, report):
 
 if __name__ == "__main__":
     os.environ.update(DWS_EARTH_MVP="1", DWS_DUEL="0", DWS_EARTH_KART="0",
-                      DWS_EARTH_SURFACE="drain 20260726", DWS_EARTH_TEST_START="-33.25,0,-14.4",
+                      DWS_EARTH_SURFACE="drain 20260726", DWS_EARTH_TEST_START="-33.25,0,-4",
                       BREAKPOINT_RUNTIME_DISABLED="1", DWS_INV_LAMP_PROBE="1")
     preflight(GODOT)
     session = Session(GODOT, test=True, regional=True)
@@ -268,6 +288,9 @@ if __name__ == "__main__":
         run(session, report)
         session.check()
         report["passed"] = True
+    except Exception as exc:
+        report["error"] = repr(exc)
+        raise
     finally:
         (session.folder / "harvest.json").write_text(json.dumps(report, indent=2))
         session.close()

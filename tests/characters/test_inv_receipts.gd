@@ -82,6 +82,37 @@ func _run() -> void:
 	var before := graph.create_snapshot()
 	_check(not Harvest.apply_receipt(graph,"a",{"source":"hill","op":"overdraw","delta":{Iron:-999999}}),"overdraw denied")
 	_check(before == graph.create_snapshot(),"rejection has no side effects")
+	session.inventory_graph = graph
+	session.outbox.clear()
+	session._next.clear()
+	var fill := {}
+	# Aim at the exposed lower lip; the original centre is now air.
+	var serial := 2
+	for pitch in [0.30, 0.20, 0.10, -0.05, -0.20]:
+		fill = session.act(soil,"a",actor,pitch,serial,"fill",[])
+		serial += 1
+		if fill.has("notice"):
+			break
+	_check(fill.has("notice") and session.outbox.has("a"), "backfill from carried stock " + str(fill))
+	if session.outbox.has("a"):
+		var cost: Dictionary = session.outbox.a
+		for amount in cost.delta.values():
+			_check(amount < 0, "backfill only debits available units")
+		_check(Harvest.apply_receipt(graph, "a", cost), "apply fill debit")
+		var remaining := Harvest.balance(graph,"a",Harvest.MINERAL)
+		for key in mined.delta:
+			_check(remaining.get(key,0) == mined.delta[key] + cost.delta.get(key,0), "balance after backfill")
+	session.h.accounts["b/2"] = {Harvest.Catalog.IRON:2}
+	session.h.accounts["b/4"] = {Harvest.Catalog.IRON:3}
+	session.migrate_stock("b")
+	_check(session.h.accounts.is_empty() and session.outbox.b.delta[Iron] == 5, "old accounts moved once")
+	_check(Harvest.apply_receipt(graph,"b",session.outbox.b),"legacy ore delivery")
+	reloaded.inventory_graph = graph
+	reloaded.stock["b"] = {"legacy":20.0}
+	reloaded.litres["b"] = 40.0
+	reloaded.migrate_stock("b")
+	_check(Harvest.apply_receipt(graph,"b",reloaded.outbox.b),"legacy timber delivery")
+	_check(reloaded._available_ml("b") == 40000 and reloaded.inventory("b").litres == 0,"legacy timber counted once")
 	_check(Harvest.apply_receipt(graph,"a",{"source":"test","op":"grow","delta":{Oak:80}}),"grow")
 	var stack: String = graph._inventories.a.inventory.back()
 	for n in 40:

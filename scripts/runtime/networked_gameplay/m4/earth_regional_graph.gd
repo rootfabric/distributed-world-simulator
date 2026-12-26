@@ -47,7 +47,9 @@ func restore(image: Dictionary) -> bool:
 	for table in ["items","inventories","mounts","containers"]:
 		var rows: Dictionary = graph.get("_"+table)
 		for id in image[table]:
-			if rows.get(id)!=image[table][id]:
+			# M6 JSON decodes integral values as floats. Compare the same
+			# representation while preserving fractional differences.
+			if rows.get(id)!=image[table][id] and JSON.stringify(rows.get(id),"",true,true)!=JSON.stringify(image[table][id],"",true,true):
 				return false
 	var space = link.items.space
 	var world: Dictionary = graph.earth_world_items()
