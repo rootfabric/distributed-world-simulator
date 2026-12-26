@@ -116,12 +116,16 @@ func deck_recovery(server) -> void:
 		row.position.z = snappedf(row.position.z,.001)
 		state.x += .12
 		state.h += .034
+		state.lift = -.28*sin(step*.03)
+		state.pitch = -.26*sin(step*.03)
+		state.bank = .08*sin(step*.04)
 	var previous: float = row.position.x
 	row.transport_session_id = "second"
 	motor = Movement.new()
 	var fresh := tick(row)
 	check(absf(fresh.position.x-previous)<.001,"a new session cannot inherit a previous seatless anchor")
 	server.set_deck(actor,"first",null)
+	state.merge({"lift":0.0,"pitch":0.0,"bank":0.0},true)
 	state.merge({"x":0.0,"z":0.0,"h":0.0},true)
 	motor = Movement.new()
 

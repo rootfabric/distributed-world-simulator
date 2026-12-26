@@ -238,7 +238,7 @@ func _deck_contact(actor: String, start: Vector3, old: Dictionary, vy: float) ->
 		var anchor: Vector3 = source.deck_local[actor]
 		var motion: Dictionary = source.shown if "shown" in source else source.rig.state
 		var target: Vector3 = source.rig.pose(motion) * anchor
-		if absf(start.y-target.y) <= CONTACT_M and start.distance_to(target) <= MAX_GRID_SHIFT:
+		if absf(start.y-target.y) <= STEP_M and start.distance_to(target) <= MAX_GRID_SHIFT:
 			return {"id":source.get_instance_id(),"anchor":anchor}
 	return {}
 
@@ -264,6 +264,16 @@ func _walking_scene(query: AABB, boxes: Array[AABB], decks: Array, actor: String
 
 
 static func _on_deck(p: Vector3, deck: Dictionary, boxes: Array[AABB]) -> bool:
+	# On a slope the top of a world AABB is higher than the actual
+	# footrest. Test the carried point against the original local boxes.
+	if not deck.pose.basis.y.is_equal_approx(Vector3.UP):
+		var local: Vector3 = deck.pose.affine_inverse()*p
+		var bounds: Array[AABB] = []
+		var end: int = deck.source.rig.append_walking_boxes({"x":0.0,"z":0.0,"h":0.0},
+			AABB(local,Vector3.ZERO).grow(CONTACT_M*2),bounds,true)
+		for i in end:
+			if absf(local.y-bounds[i].end.y) <= CONTACT_M and _over(local,bounds[i]):
+				return true
 	for i in range(deck.first,deck.end):
 		if absf(p.y-boxes[i].end.y) <= CONTACT_M and _over(p,boxes[i]):
 			return true
@@ -380,6 +390,7 @@ func _project_ground(old: Dictionary, next: Dictionary, input: Dictionary, dt: f
 	var actor: String = old.get("logical_player_id","")
 	var decks := []
 	var contact := _deck_contact(actor,start,old,vy)
+	var carried := false
 	if not lunar:
 		var query := bounds.grow(maxf(STEP_M, absf(vy) * dt) + 0.1)
 		first_vehicle = _walking_scene(query,boxes,decks,actor)
@@ -391,6 +402,10 @@ func _project_ground(old: Dictionary, next: Dictionary, input: Dictionary, dt: f
 		if overlap or contact:
 			first_vehicle = _walking_scene(query.grow(MAX_GRID_SHIFT),boxes,decks,actor)
 			var shift := _vehicle_shift(start,boxes,first_vehicle,decks,contact,overlap)
+			for deck in decks:
+				if contact.get("id") == deck.id and shift.is_equal_approx(deck.pose*contact.anchor):
+					carried = _on_deck(shift,deck,boxes)
+					break
 			if shift != start:
 				start = shift
 				local = map.basis(start.x,start.z)
@@ -398,7 +413,7 @@ func _project_ground(old: Dictionary, next: Dictionary, input: Dictionary, dt: f
 				up = local.y
 				travel = local.x * dx + local.z * dz
 				edited = _floor.near(feet)
-	if not edited and (boxes.is_empty() or prev.y < -CONTACT_M):
+	if not edited and not carried and (boxes.is_empty() or prev.y < -CONTACT_M):
 		if moving and (absf(prev.x) > 120.0 or absf(prev.z) > 120.0):
 			var dest: Vector3 = map.inverse_step(feet + travel, local)
 			pos.x = snappedf(dest.x, 0.000001)
@@ -418,7 +433,7 @@ func _project_ground(old: Dictionary, next: Dictionary, input: Dictionary, dt: f
 		var toe: float = earth_floor.distance(feet + travel.normalized() * 0.19)
 		if absf(toe) <= CONTACT_M:
 			floor_gap = toe
-	var grounded := vy <= 0.0 and (floor_gap <= CONTACT_M or _vertical(start, -0.002, boxes) >= -CONTACT_M)
+	var grounded := vy <= 0.0 and (carried or floor_gap <= CONTACT_M or _vertical(start, -0.002, boxes) >= -CONTACT_M)
 	if not lunar and input.get("jump_pressed", false) and prev.y < -CONTACT_M:
 		vy = CLIMB_SPEED_MPS
 	elif grounded:
@@ -468,7 +483,7 @@ func _project_ground(old: Dictionary, next: Dictionary, input: Dictionary, dt: f
 	else:
 		pos.x = start.x
 		pos.z = start.z
-		pos.y = snappedf(float(prev.y) + (feet - initial).dot(up), 0.00001)
+		pos.y = snappedf(start.y + (feet - initial).dot(up), 0.00001)
 		next.velocity.x = 0.0
 		next.velocity.z = 0.0
 	next.velocity.y = _canonical_zero(vy)

@@ -159,7 +159,7 @@ func _support_plane(s: Dictionary) -> Vector3:
 	if key == _ground_key:
 		return _ground_plane
 	_ground_key = key
-	var levels := PackedFloat64Array([0.0,0.0,0.0,0.0])
+	var levels := PackedFloat64Array([-INF,-INF,-INF,-INF])
 	var half_length := .87
 	var half_width := .88
 	for wheel in model.wheels_live:
@@ -168,6 +168,11 @@ func _support_plane(s: Dictionary) -> Vector3:
 		levels[index] = _wheel_height(soil,s,hub)
 		half_length = absf(hub.x)
 		half_width = absf(hub.z)
+	# A detached wheel contributes no support. With less than three
+	# wheels fall back to a central chassis probe for the wreck.
+	if model.wheels_live.size() < 3:
+		_ground_plane = Vector3(0,_wheel_height(soil,s,Vector3.ZERO),0)
+		return _ground_plane
 	# The higher diagonal supports the centre. If just one wheel loses
 	# contact, the other three can still hold the chassis level.
 	var y := maxf(levels[0]+levels[3],levels[1]+levels[2])*.5

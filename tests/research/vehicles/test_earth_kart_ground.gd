@@ -53,6 +53,10 @@ func run() -> void:
 	for i in 40:
 		rig.step(4)
 	check(absf(rig.state.lift+.58)<.01 and absf(rig.state.pitch)<.01,"parked chassis follows all cuts")
+	var lost = rig.model.wheels_live.pop_back()
+	rig.settle_ground(rig.state)
+	check(absf(rig.state.lift+.58)<.01 and absf(rig.state.pitch)<.01,"missing wheel gives no phantom support")
+	rig.model.wheels_live.append(lost)
 	var decoded := Car.decode_motion(Car.encode_motion(rig.state))
 	check(Car.pose(decoded).is_equal_approx(Car.pose(rig.state)),"remote chassis height")
 	rig.state = start.duplicate()

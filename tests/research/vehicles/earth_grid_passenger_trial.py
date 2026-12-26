@@ -13,6 +13,60 @@ from earth_mvp import Session, GODOT, preflight
 from live2.live2_automation_client import request
 
 
+def check_ground(game, trace, car, cmd, walk, look, click, capture, tap, key):
+    """Cut under both front wheels, reverse out and drive through the cuts."""
+    x, z = car()["shown"]["x"], car()["shown"]["z"]
+    walk("a", x - 2.05, 0)
+    walk("a", x - 2.05, z + 2.55)
+    for rev, side in enumerate((-1, 1), 1):
+        walk("a", x + side * 1.9, z + 2.55)
+        walk("a", x + side * 0.88, z + 2.55)
+        look("a", 0, -0.66)
+        click()
+        game.wait(lambda: all(cmd("earth.dig", r)["revision"] == rev for r in "ab"),
+                  "replicated shovel cut")
+    game.wait(lambda: all(car(r)["shown"]["pitch"] < -0.2 for r in "ab"), "nose down")
+    walk("a", x + 4.4, z)
+    look("a", math.pi / 2, -0.35)
+    capture("a", "buggy-pit")
+    parked = {r: car(r) for r in "ab"}
+    trace.append(dict(parked=parked))
+    for row in parked.values():
+        assert row["shown"]["lift"] < -0.2
+        for field in ("lift", "pitch", "bank"):
+            assert abs(row["shown"][field] - parked["a"]["server"][field]) < 0.002
+    walk("a", x + 1.85, z)
+    tap("E")
+    game.wait(lambda: car()["driver"] == "a", "driver")
+    for button, direction in (("S", -1), ("W", 1)):
+        samples = []
+        key("a", button, True)
+        try:
+            deadline = time.monotonic() + 10
+            while time.monotonic() < deadline:
+                row = car("b")
+                samples.append([row["shown"], row["server"]])
+                if (row["server"]["z"] - z) * direction > 3:
+                    break
+                time.sleep(0.04)
+            else:
+                raise AssertionError(row["server"])
+        finally:
+            key("a", button, False)
+            key("a", "SPACE", True)
+            try:
+                game.wait(lambda: abs(car()["server"]["s"]) < 0.01, "stop")
+            finally:
+                key("a", "SPACE", False)
+        trace.append(dict(button=button, samples=samples))
+        if button == "W":
+            for index in (0, 1):
+                assert min(pair[index]["lift"] for pair in samples) < -0.01
+        game.wait(lambda: all(abs(car(r)["shown"]["lift"]) < 0.001 for r in "ab"),
+                  "level again")
+    print("KART GROUND PASS")
+
+
 def run(game):
     trace = []
     identities = {}
@@ -158,6 +212,12 @@ def run(game):
         wrench = "item/player/a/wrench"
         game.wait(lambda: all(car(r)["serial"] for r in "ab"), "replicated vehicle")
         x, z = car()["shown"]["x"], car()["shown"]["z"]
+        if "--ground" in sys.argv:
+            check_ground(game, trace, car, cmd, walk, look, click, capture, tap, key)
+            for log in game.folder.glob("*/runtime.log"):
+                assert "ERROR:" not in log.read_text(errors="replace"), log
+            passed = True
+            return
         walk("a", x + 1.65, z)
         equip(wrench, 5)
         equip(seat, 6)
