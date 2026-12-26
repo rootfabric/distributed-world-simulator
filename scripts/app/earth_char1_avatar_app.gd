@@ -554,6 +554,21 @@ func _resolve_i2s_focus_target():
 	return super._resolve_i2s_focus_target()
 
 
+var _observer_shift := Vector3.ZERO
+
+
+func _view_render_origin(player_origin: Vector3) -> Vector3:
+	_observer_shift = Vector3.ZERO
+	if _mvp_spectator_enabled and _flight != null and not _camera_moon:
+		var eye: Vector3 = _range.anchor * _flight.position
+		if player_origin.distance_squared_to(eye) > 512. * 512.:
+			# Move the entire range and the item projector together. Keep the
+			# logical body in player coordinates for the HUD and teleport.
+			_observer_shift = _range.anchor.basis.transposed() * (eye - player_origin)
+			return eye
+	return player_origin
+
+
 func _project_body(delta: float) -> void:
 	var lunar := _seeing_moon()
 	_range.visible = not lunar
@@ -571,9 +586,11 @@ func _project_body(delta: float) -> void:
 	# body-fixed doubles. This also preserves sub-metre precision in GLES.
 	# On a vertical approach the landing site is already at the origin.
 	# Do not toggle the avatar and all its shadow casters mid-descent.
-	var lateral := Vector2(_flight.position.x,_flight.position.z)
-	var remote_flight := _mvp_spectator_enabled and lunar and (lateral.length_squared() > 512.*512. or _flight.position.y < -512.)
-	_flight_frame.position = -_flight.position if remote_flight else Vector3.ZERO
+	var range_origin := _range.to_local(Vector3.ZERO)
+	var remote_lunar := _mvp_spectator_enabled and lunar and _flight.position.distance_squared_to(range_origin) > 512. * 512.
+	var remote_flight := remote_lunar or _observer_shift != Vector3.ZERO
+	# The parent range can itself be millions of metres from the eye.
+	_flight_frame.position = range_origin - _flight.position if remote_lunar else Vector3.ZERO
 	for peer in _m3_remote_presenters.values():
 		if is_instance_valid(peer):
 			peer.visible = not remote_flight and MoonSite.contains(peer._presented_planar_position.x) == lunar
@@ -1930,7 +1947,7 @@ func _refresh_ux0_product_hud() -> void:
 # Logical positions are independent of the camera-relative render origin.
 func _observer_positions(camera: Camera3D) -> PackedVector3Array:
 	var eye := _flight.position if camera == _flight else _range.to_local(camera.global_position)
-	var body := _range.to_local(char1_avatar_presentation.global_position)
+	var body := _range.to_local(char1_avatar_presentation.global_position) - _observer_shift
 	if _seeing_moon():
 		eye = _lunar_anchor()*eye
 	if _on_moon():

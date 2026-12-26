@@ -106,4 +106,3 @@ if __name__ == "__main__":
         exercise(session)
     finally:
         session.close()
-
