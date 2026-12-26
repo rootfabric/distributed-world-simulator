@@ -892,6 +892,9 @@ func _command_teleport(args: Array[String]) -> Dictionary:
 
 func _on_teleport(packet: Dictionary) -> void:
 	if packet.has("position") and not packet.has("error"):
+		if _planet_preview != null and packet.get("body") == "earth":
+			var site: Dictionary = packet.position
+			_planet_preview.follow_arrival(m3_multiplayer_client_runtime.earth_soil.map.point(site.x,site.y,site.z))
 		_pick_due = 0
 		_set_mvp_spectator_enabled(false)
 	elif _range_hud != null:

@@ -41,6 +41,8 @@ func send(frame: Dictionary) -> void:
 
 
 func read() -> Dictionary:
+	if failed:
+		return {}
 	var available := mini(socket.get_available_bytes(), LIMIT + 4 - incoming.size())
 	if available > 0:
 		var result := socket.get_partial_data(available)

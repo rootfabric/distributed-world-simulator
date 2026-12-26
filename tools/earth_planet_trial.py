@@ -70,6 +70,7 @@ def run(game):
     call("a", "screenshot.capture", filename="landed.png")
     stream = report("a")
     print("PLANET_LANDED", body, stream, flush=True)
+    assert stream["started_ms"] == results[-1][2]["started_ms"], "F2 restarted stream"
     assert stream["instances"] == results[-1][2]["instances"] and stream["pages"] == 18
     assert abs(math.dist(target, body) - 48) < 1.5
     assert math.dist(site[::2], stream["body_site"][::2]) < .1

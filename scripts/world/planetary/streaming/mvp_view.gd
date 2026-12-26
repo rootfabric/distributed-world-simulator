@@ -13,6 +13,8 @@ var last_eye := Vector3.ZERO
 var last_sent := 0
 var initial := true
 var token: String
+var arrival := Vector3.ZERO
+var arrival_until := 0
 var running := false
 var start := 0
 var dirty := false
@@ -53,6 +55,12 @@ func _reset(now: int) -> void:
 	full_ms = -1
 
 
+func follow_arrival(point: Vector3) -> void:
+	# F2 is acknowledged before the regional replica replaces the old avatar pose.
+	arrival = point
+	arrival_until = Time.get_ticks_msec() + 10000
+
+
 func update_view(app) -> void:
 	if app._flight == null or not is_instance_valid(app.char1_avatar_presentation):
 		return
@@ -70,6 +78,10 @@ func update_view(app) -> void:
 	var camera = app._flight
 	var flying: bool = app._mvp_spectator_enabled
 	var local: Vector3 = camera.position if flying else app._range.to_local(app.char1_avatar_presentation.global_position)
+	if flying or local.distance_to(arrival) < 100.0:
+		arrival_until = 0
+	elif now < arrival_until:
+		local = arrival
 	var eye: Vector3 = app._range.anchor * local
 	var active: bool = not app._seeing_moon() and (not flying or absf(camera.clearance_m) < 2000) and local.length() > 4000
 	var surface = app.earth_world._surface
