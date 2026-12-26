@@ -83,6 +83,30 @@ def run(game, report):
     print("players", [state(r)["local_player"]["position"] for r in "ab"], flush=True)
     time.sleep(2)
     note("spawn")
+    if os.getenv("DWS_INV_TIMING") == "1":
+        look(0, -.46)
+        cmd("a", "player.interact")
+        game.wait(lambda: pack()["chest"].endswith("/4"), "industrial chest opened")
+        ident = pack()["player"][0]
+        for _ in range(12):
+            for src, dst in [("player 1", "external 1"), ("external 1", "external 48"),
+                             ("external 48", "player 1")]:
+                area, number = dst.split()
+                cmd("a", f"inventory.pack move {src} {dst}")
+                game.wait(lambda: (view := pack())[area][int(number)-1] == ident and not view["pending"], dst, 10)
+        game.wait(lambda: state("a")["item_graph_checksum"] == state("b")["item_graph_checksum"] != "", "same graph")
+        note("industrial transfers")
+        cmd("a", "inventory.toggle")
+        game.wait(lambda: not (view := pack())["chest"] and not view["pending"], "closed industrial")
+        look(math.atan2(1.35, 2.6), -.42)
+        cmd("a", "player.interact")
+        game.wait(lambda: pack()["chest"].endswith("/3"), "regular chest opened")
+        cmd("a", "inventory.pack move player 1 external 24")
+        game.wait(lambda: (view := pack())["external"][23] == ident and not view["pending"], "same item in regular chest")
+        game.wait(lambda: state("a")["item_graph_checksum"] == state("b")["item_graph_checksum"] != "", "same graph")
+        note("regular chest")
+        print("INV_TIMING_PASS", game.head)
+        return
     if os.getenv("DWS_INV_CURSOR") == "1":
         cmd("a", "inventory.toggle")
         game.wait(lambda: pack()["visible"], "bag visible")
@@ -361,7 +385,7 @@ def run(game, report):
 
 if __name__ == "__main__":
     os.environ.update(DWS_EARTH_MVP="1", DWS_DUEL="0", DWS_EARTH_KART="0",
-                      DWS_EARTH_SURFACE="drain 20260726", DWS_EARTH_TEST_START="-33.25,0,-4",
+                      DWS_EARTH_SURFACE="drain 20260726", DWS_EARTH_TEST_START="2.45,0,1" if os.getenv("DWS_INV_TIMING") == "1" else "-33.25,0,-4",
                       BREAKPOINT_RUNTIME_DISABLED="1", DWS_INV_LAMP_PROBE="1")
     preflight(GODOT)
     session = Session(GODOT, test=True, regional=True)

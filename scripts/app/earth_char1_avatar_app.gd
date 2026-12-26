@@ -1455,7 +1455,12 @@ func _on_live2_async_command_result(result: Dictionary) -> void:
 	if (pending.has("grip_command") and result.get("status") == "REJECTED"
 			and result.get("error_code") == "P1A_WAIT_PRIOR_PERIODIC" and pending.get("attempt", 0) < 3):
 		pending["attempt"] = pending.get("attempt", 0) + 1
-		await get_tree().create_timer(0.16).timeout
+		# A move can reach M3 during the last two publication frames.
+		# Retry only pre-admission refusals, with the same operation ID.
+		var delay := 0.16
+		if pending.grip_command == "inventory.move_slot":
+			delay = 0.04 * (1 << (int(pending.attempt) - 1))
+		await get_tree().create_timer(delay).timeout
 		if (_m3_attached and m3_multiplayer_client_runtime != null and pending.session != null
 				and m3_multiplayer_client_runtime.get_local_player_record().get("transport_session_id") == pending.session
 				and m4_execute_item_command_async(pending.grip_command, pending.payload, op).success):

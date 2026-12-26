@@ -90,6 +90,7 @@ func lookup_replay(actor: String, epoch: int, operation: String, kind: String, p
 
 # Set only around the synchronous M3 call following a real server ray hit.
 # Client command payloads are never copied to the authority context.
+var regional_receipts := false
 var earth_contact_operation := ""
 var earth_probe_damage := 0
 
@@ -106,6 +107,13 @@ func execute(actor: String, epoch: int, operation: String, kind: String, payload
 	if spatial_executor != null:
 		return spatial_executor.execute(actor, epoch, operation, kind, payload, context)
 	var result: Dictionary = super.execute(actor, epoch, operation, kind, payload, context)
+	# Regional peers receive the graph separately. Retain the same receipt
+	# locally as on the other region, including identity and exact outcome.
+	if regional_receipts and not existed and _ledger.has(operation) and kind in [
+			"inventory.move_slot", "inventory.select_hotbar", "item.split", "item.stack",
+			"container.open", "container.close"]:
+		result.erase("snapshot")
+		_ledger[operation].result.erase("snapshot")
 	_tag_live_replay6(actor, operation, existed)
 	return result
 

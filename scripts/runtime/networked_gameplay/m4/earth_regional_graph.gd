@@ -16,6 +16,7 @@ var external := {}
 var _timber_grant := {}
 var root := ""
 var saved := 0
+var _started := 0
 var dirty := true
 var next_save := 0
 var last_world := {}
@@ -31,6 +32,7 @@ func setup(regions,folder: String) -> void:
 	graph = host._service.get_canonical_item_graph_port()
 	# The legacy outpost remains available to construction and mining.
 	graph.spatial_executor = null
+	graph.regional_receipts = true
 	root = folder.path_join("regional-"+role)
 	if DirAccess.make_dir_recursive_absolute(root)!=OK:
 		_fail("REGIONAL_DIRECTORY")
@@ -159,6 +161,7 @@ func submit(peer: String,session: String,packet: Dictionary) -> void:
 			payload.get("source")=="external" or str(payload.get("container_id","")).begins_with("container/earth/station/")):
 		_reject(peer,op,"REGION_FIXTURE_OUT_OF_RANGE")
 		return
+	_started = Time.get_ticks_usec()
 	pending = {"actor":actor,"op":op,"kind":kind,"peer":peer,"session":session,"packet":packet,
 		"id":id,"target":target,"remote":false}
 	if graph.earth_contact_operation==op:
@@ -308,6 +311,8 @@ func committed(operation: String) -> bool:
 	if not save(true):
 		return false
 	link.wire.send(message)
+	if OS.get_environment("DWS_INV_TIMING") == "1":
+		print("INV_COMMIT ",Time.get_ticks_usec()-_started," ",operation)
 	print("[region-graph] commit ",role," ",tx.actor," ",operation," version=",clock[role])
 	_unlock()
 	publish()

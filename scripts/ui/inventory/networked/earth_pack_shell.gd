@@ -67,11 +67,54 @@ var _hill_in_graph := false
 var dispatch: Callable
 var _open := false
 var _pending := ""
+var _timing_start := 0
 var _last := {}
 var _next_key := -1
 var _close_after_move := false
 var _quick_queue: Array[Dictionary] = []
 var _sent_revision := -1
+var _preview := {}
+
+
+func _update_preview() -> void:
+	board.previews.clear()
+	board.queue_redraw()
+	if not _open or (_quick_queue.is_empty() and _preview.is_empty()):
+		return
+	var requests := _quick_queue.duplicate()
+	if not _preview.is_empty():
+		requests.push_front(_preview)
+	for request in requests:
+		if not request.has("amount") or request.chest != board.chest_id:
+			continue
+		var source := board.slot(request.area,request.slot)
+		var target := board.slot(request.target,request.index)
+		if source.get("item_id") == request.id and not target.is_empty():
+			board.preview_move(source,target,request.amount)
+
+
+func _transfer_request(source: Dictionary, target: Dictionary, amount: int) -> Dictionary:
+	return {"id":source.item_id,"area":source.area,"slot":source.source_slot_index,
+		"chest":board.chest_id,"target":target.area,"index":target.source_slot_index,
+		"expected":target.item_id,"amount":amount}
+
+
+func _send_transfer(kind: String, data: Dictionary, source: Dictionary, target: Dictionary, amount: int) -> Dictionary:
+	if not _pending.is_empty():
+		if _quick_queue.size() >= 24:
+			board.notify_user("Очередь переноса заполнена",true)
+			return {"success":false,"error_code":"INVENTORY_PENDING"}
+		var request := _transfer_request(source,target,amount)
+		request["whole"] = not data.has("portion")
+		_quick_queue.append(request)
+		_update_preview()
+		return {"success":true,"queued":true}
+	var sent := _submit(kind,data)
+	if sent.get("pending",false):
+		_preview = _transfer_request(source,target,amount)
+		_preview["before"] = source.quantity
+		_update_preview()
+	return sent
 
 func setup(runtime, actor: String) -> Dictionary:
 	_actor = actor
@@ -113,13 +156,20 @@ func _flush_quick() -> void:
 		return
 	# Re-resolve free slots only once the previous move is visible locally.
 	var request: Dictionary = _quick_queue.pop_front()
+	_update_preview()
 	var current := board.slot(request.area,request.slot)
 	if request.chest == board.chest_id and current.get("item_id") == request.id:
 		if request.has("amount"):
 			var target := board.slot(request.target,request.index)
-			if not target.is_empty() and (target.item_id == request.expected or (
+			if not target.is_empty() and request.get("whole",false):
+				if target.item_id == request.expected and current.quantity == request.amount:
+					move_item(current,target)
+					return
+			elif not target.is_empty() and (target.item_id == request.expected or (
 					request.expected == "" and target.definition_id == current.definition_id)):
 				place_portion(current,target,request.amount)
+				return
+			board.notify_user("Содержимое ячейки изменилось",true)
 		else:
 			board.quick_move(current)
 
@@ -165,6 +215,11 @@ func accept_snapshot(snapshot: Dictionary) -> void:
 	var lost_chest: bool = (not board.chest_id.is_empty() and view.external_container_id.is_empty()
 		and not board.chest_id.begins_with("container/cargo/"))
 	board.apply_view(view.player.cells, view.hotbar.cells, view.external_container_id, view.external.get("cells", []))
+	if not _preview.is_empty():
+		var current := board.slot(_preview.area,_preview.slot)
+		if current.get("item_id") != _preview.id or current.get("quantity") != _preview.before or board.chest_id != _preview.chest:
+			_preview.clear()
+	_update_preview()
 	if lost_chest and _open:
 		set_inventory_visible(false)
 
@@ -177,6 +232,8 @@ func set_inventory_visible(value: bool) -> void:
 	else:
 		projection.visible_capacity = Board.PAGE_SIZE
 		_quick_queue.clear()
+		_preview.clear()
+		_update_preview()
 	board.set_open(value)
 	inventory_visibility_changed.emit(value)
 	if not value and not board.chest_id.is_empty():
@@ -192,6 +249,7 @@ func _submit(kind: String, payload: Dictionary) -> Dictionary:
 	if not _pending.is_empty():
 		board.notify_user("Дождитесь подтверждения переноса", true)
 		return {"success": false, "error_code": "INVENTORY_PENDING"}
+	_timing_start = Time.get_ticks_usec()
 	var prior := projection._last_revision
 	var result: Dictionary = dispatch.call(kind, payload)
 	if result.get("pending", false):
@@ -205,6 +263,8 @@ func _submit(kind: String, payload: Dictionary) -> Dictionary:
 func completed(result: Dictionary) -> void:
 	if _pending.is_empty() or _pending != result.get("operation_id"):
 		return
+	if OS.get_environment("DWS_INV_TIMING") == "1":
+		print("INV_ACK ", Time.get_ticks_usec()-_timing_start," ",result.status," ",_pending)
 	_last = {"operation_id": _pending, "status": result.status, "error": result.get("error_code", "")}
 	_pending = ""
 	var failed: bool = result.status != "SUCCEEDED"
@@ -212,6 +272,8 @@ func completed(result: Dictionary) -> void:
 		board._cancel()
 		_sent_revision = -1
 		_quick_queue.clear()
+		_preview.clear()
+		_update_preview()
 	var message := "Предмет не перемещён"
 	if _last.error == "CONTAINER_FULL":
 		message = "Нет свободной ячейки"
@@ -259,7 +321,7 @@ func stack_items(source: Dictionary, target: Dictionary) -> Dictionary:
 		return {"success":false,"error_code":"INVALID_STACK_TARGET"}
 	if "external" in [source.area, target.area]:
 		return move_item(source, target)
-	return _submit("item.stack", {"source_item_id":source.item_id,"target_item_id":target.item_id})
+	return _send_transfer("item.stack", {"source_item_id":source.item_id,"target_item_id":target.item_id},source,target,source.quantity)
 
 
 func place_portion(source: Dictionary, target: Dictionary, amount: int) -> Dictionary:
@@ -268,21 +330,13 @@ func place_portion(source: Dictionary, target: Dictionary, amount: int) -> Dicti
 	if not target.item_id.is_empty() and target.definition_id != source.definition_id:
 		board.notify_user("Выберите пустую ячейку или такой же материал",true)
 		return {"success":false,"error_code":"STACK_DEFINITION_MISMATCH"}
-	if not _pending.is_empty():
-		if _quick_queue.size() >= 24:
-			board.notify_user("Очередь переноса заполнена",true)
-			return {"success":false,"error_code":"INVENTORY_PENDING"}
-		_quick_queue.append({"id":source.item_id,"area":source.area,"slot":source.source_slot_index,
-			"chest":board.chest_id,"target":target.area,"index":target.source_slot_index,
-			"expected":target.item_id,"amount":amount})
-		return {"success":true,"queued":true}
 	# A shared stack can grow before this click reaches M4. Preserve the requested
 	# amount even if this client currently sees only one unit left.
 	var data := {"source":source.area,"from_index":source.source_slot_index,"item_id":source.item_id,
 		"target":target.area,"to_index":target.source_slot_index,"expected":target.item_id,"portion":amount}
 	if "external" in [source.area,target.area]:
 		data["container_id"] = board.chest_id
-	return _submit("inventory.move_slot", data)
+	return _send_transfer("inventory.move_slot", data, source, target, amount)
 
 
 func move_item(source: Dictionary, target: Dictionary) -> Dictionary:
@@ -297,7 +351,7 @@ func move_item(source: Dictionary, target: Dictionary) -> Dictionary:
 			board.notify_user("Выберите свободную ячейку", true)
 			return {"success": false, "error_code": "TARGET_SLOT_OCCUPIED"}
 		payload["container_id"] = board.chest_id
-	return _submit("inventory.move_slot", payload)
+	return _send_transfer("inventory.move_slot", payload, source, target, source.quantity)
 
 func drop_item(source: Dictionary, quantity := -1) -> Dictionary:
 	if quantity != -1 and (quantity < 1 or quantity > source.quantity or not Harvest.stackable(source.definition_id)):

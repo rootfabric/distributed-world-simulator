@@ -55,6 +55,10 @@ var external: Array = []
 var chest_id := ""
 var cargo := {}
 var cursor := {}
+# Draw pending transfers without inventing authoritative IDs for split stacks.
+var previews := {}
+
+
 var _open := false
 var _pointer := Vector2(-1,-1)
 var _down := Vector2.ZERO
@@ -66,6 +70,29 @@ var _dragging := false
 var _message := ""
 var _error := false
 var _until := 0
+
+func preview_cell(cell: Dictionary) -> Dictionary:
+	return previews.get(cell.area, {}).get(cell.source_slot_index, cell)
+
+
+func preview_move(source: Dictionary, target: Dictionary, amount: int) -> void:
+	var src := preview_cell(source)
+	var dst := preview_cell(target)
+	if amount <= 0 or src.quantity < amount or src.item_id != source.item_id:
+		return
+	if not dst.item_id.is_empty() and (dst.definition_id != src.definition_id or not Harvest.stackable(src.definition_id)):
+		return
+	if not previews.has(src.area):
+		previews[src.area] = {}
+	if not previews.has(dst.area):
+		previews[dst.area] = {}
+	previews[src.area][src.source_slot_index] = src.merged({"quantity":src.quantity-amount},true)
+	previews[dst.area][dst.source_slot_index] = src.merged({
+		"area":dst.area, "source_slot_index":dst.source_slot_index, "selected":dst.selected,
+		"quantity":amount + (0 if dst.item_id.is_empty() else dst.quantity),
+		"item_id":src.item_id if dst.item_id.is_empty() else dst.item_id},true)
+	queue_redraw()
+
 
 func _ready() -> void:
 	var profile := InventoryInteractionProfileLoader.new().load_profile_path("res://config/ui/inventory_profiles/seven_days_like.json")
@@ -188,6 +215,8 @@ func rect_for(cell: Dictionary) -> Rect2:
 func _at(point: Vector2) -> Dictionary:
 	for cell in _visible_bag() + bar + _visible_box():
 		if rect_for(cell).has_point(point):
+			if cursor.is_empty() and previews.get(cell.area, {}).has(cell.source_slot_index):
+				return {}
 			return cell
 	return {}
 
@@ -430,7 +459,8 @@ func _amount(cell: Dictionary) -> String:
 	return "× %d" % cell.quantity
 
 
-func _cell(cell: Dictionary) -> void:
+func _cell(actual: Dictionary) -> void:
+	var cell := preview_cell(actual)
 	var rect := rect_for(cell)
 	var focus := _open and rect.has_point(_pointer)
 	var marked: bool = cell.selected or cursor.get("item_id") == cell.item_id
@@ -440,8 +470,10 @@ func _cell(cell: Dictionary) -> void:
 	if cell.area == "hotbar":
 		_text(str((cell.source_slot_index + 1) % 10),rect.position + Vector2(7,21),18,MINT if marked else SUB)
 		middle.y += 4
+	if not is_same(cell, actual):
+		draw_circle(rect.position + Vector2(8,8), 3, MINT)
 	var shown: int = cell.quantity
-	if not cursor.is_empty() and cursor.item_id == cell.item_id:
+	if not cursor.is_empty() and cursor.item_id == actual.item_id:
 		shown -= transfer.remaining_quantity
 	if cell.item_id.is_empty() or shown <= 0:
 		draw_circle(middle, 2.2, LINE)
