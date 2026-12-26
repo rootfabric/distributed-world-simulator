@@ -131,6 +131,34 @@ func _craters(pos: Vector3, spacing: float, band: int) -> float:
 	return delta
 
 
+## Project nearby jittered lattice nodes into the tangent plane. Each crescent
+## fits within 0.8 cell of its node including jitter and radial displacement.
+func _barchans(up: Vector3, p: Vector3) -> float:
+	var across := up.cross(_wind_axis)
+	var strength := smoothstep(0.05, 0.35, across.length())
+	if strength == 0:
+		return 0
+	across = across.normalized()
+	var wind := across.cross(up)
+	var key := Vector3i(p.floor())
+	var sand := 0.0
+	for offset in OFFSETS:
+		var node: Vector3 = Vector3(key + offset)
+		var jitter := _noise.get_noise_3dv(node * 1.37)
+		var d := p - node - Vector3(0.08, -0.09, 0.07) * jitter
+		var influence := 1 - smoothstep(0.12, 0.38, absf(d.dot(up)))
+		if influence <= 0:
+			continue
+		var side := d.dot(across) / (0.32 + 0.03 * jitter)
+		if absf(side) >= 1:
+			continue
+		var along := d.dot(wind) - 0.24 * side * side
+		var ramp := smoothstep(-0.31, 0.0, along)
+		var slip := 1 - smoothstep(0.0, 0.13, along)
+		sand += influence * ramp * slip * (1 - side * side)
+	return sand * strength
+
+
 ## Metre-scale forms use the same continuous body frame as the control field.
 ## X = exposed rock, Y = incision depth, Z = wind-blown sand.
 func _forms(up: Vector3, q: Vector3, w: Vector4, warp: float) -> Vector3:
@@ -148,12 +176,7 @@ func _forms(up: Vector3, q: Vector3, w: Vector4, warp: float) -> Vector3:
 		cut = erosion * (1 - smoothstep(0.0, 0.23, channel)) * (0.012 + 0.018 * w.x)
 	var sand := 0.0
 	if w.z > 0:
-		# Curved crests with a gentle windward ramp and a short slip face.
-		var across := up.cross(_wind_axis)
-		var transverse := _noise.get_noise_3dv(p * 1.65 - _wind_axis * p.dot(_wind_axis) * 1.35)
-		var phase := fposmod(2.3 * p.dot(_wind_axis) + 0.52 * transverse * transverse + 0.08 * warp, 1.0)
-		var crest := smoothstep(0.06, 0.76, phase) * (1 - smoothstep(0.76, 0.97, phase))
-		sand = w.z * across.length_squared() * (1 - smoothstep(0.25, 0.84, absf(transverse))) * crest * 0.009
+		sand = w.z * _barchans(up, p * 1.35) * 0.011
 	return Vector3(outcrop, cut, sand) * (_scale * _local)
 
 
@@ -177,7 +200,7 @@ func _shape(up: Vector3, h: float) -> Dictionary:
 	var plain := 0.012 * broad + 0.002 * small
 	var cliff := smoothstep(-0.12, 0.12, warp + small * 0.13) - 0.5
 	var shape := plain + w.x * (ridge * 0.25 + 0.035 * warp + w.w * cliff * 0.068)
-	shape += w.y * shelves * 0.13 + w.z * dune * 0.02
+	shape += w.y * shelves * 0.13 + w.z * dune * (0.02 - 0.012 * _local)
 	var impact := 0.0
 	if strength > 0.0 and _settings.impacts > 0:
 		impact = _craters(pos, _scale * 3, 0) + _craters(pos, _scale * 0.55, 1)

@@ -57,6 +57,23 @@ func patches(a: Body, b: Body, face: int) -> void:
 
 func run_tests() -> void:
 	var p: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(Layers.PROFILES))
+	var variant: Dictionary = p.earth.duplicate(true)
+	variant.terrain.local_relief = 1.0
+	var detailed := Layers.create(variant)
+	var crest := point(detailed, 23.00774, 10.00871)
+	check(crest.sand_crest_m > 4, "crescent dune")
+	check(point(detailed, 62.40688, 94.71541).ravine_m > 4, "ravine")
+	check(point(detailed, 46.20129, 7.51139).outcrop_m > 9, "outcrop")
+	check(detailed.sample(Layers.EarthMap.direction(0, 0)).layers.terrain.delta_m == 0, "protected site")
+	variant.terrain.wind_deg += 90
+	var changed := point(Layers.create(variant), 23.00774, 10.00871)
+	check(absf(changed.sand_crest_m - crest.sand_crest_m) > 0.01, "crescent wind")
+	variant.terrain.local_relief = -1
+	check(Layers.create(variant) == null, "local relief validation")
+	var dry: Dictionary = p.test_satellite.duplicate(true)
+	dry.terrain.local_relief = 1
+	var bare := point(Layers.create(dry), 23, 10)
+	check(bare.sand_crest_m == 0 and bare.ravine_m == 0, "airless exclusions")
 	var earth := Layers.create(p.earth)
 	var amazon := point(earth, -3, -62)
 	var sahara := point(earth, 23, 10)
