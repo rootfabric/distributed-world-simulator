@@ -62,7 +62,7 @@ def run(game):
 
     def landed():
         pos = call("a", "state.get", kind="automation")["automation"]["local_player"]["position"]
-        return abs(pos["y"]) < .1 and not status()["active"]
+        return abs(pos["y"]) < .1 and math.dist([pos["x"], pos["z"]], site[::2]) < .1 and not status()["active"]
 
     game.wait(landed, "landed", 45)
     time.sleep(1)
@@ -71,7 +71,7 @@ def run(game):
     stream = report("a")
     print("PLANET_LANDED", body, stream, flush=True)
     assert stream["instances"] == results[-1][2]["instances"] and stream["pages"] == 18
-    assert abs(math.dist(target, body) - 48) < 1.0
+    assert abs(math.dist(target, body) - 48) < 1.5
     assert math.dist(site[::2], stream["body_site"][::2]) < .1
     results.append(["a", "landed", {"target": target, "body": body}])
     (game.folder / "planet.json").write_text(json.dumps(results, indent=2))

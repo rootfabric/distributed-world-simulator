@@ -2378,7 +2378,7 @@ func _command_free_camera(args: Array[String]) -> Dictionary:
 					var points := _observer_positions(get_viewport().get_camera_3d())
 					var chart = m3_multiplayer_client_runtime.earth_soil.map
 					data.camera_site = _vector_to_array(chart.inverse(points[0]))
-					if not _on_moon():
+					if not _mvp_spectator_enabled and not _on_moon():
 						data.body_site = _vector_to_array(chart.inverse(points[1]))
 				return {"success": true, "details": data, "output": JSON.stringify(data)}
 			return {"success": false, "output": "Planet preview disabled"}
