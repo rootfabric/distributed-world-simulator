@@ -19,6 +19,8 @@ var _outpost := Outpost.new()
 var projection := PackProjection.new()
 var board := Board.new()
 var _actor := ""
+var _hill
+var _hill_revision := -1
 var dispatch: Callable
 var _open := false
 var _pending := ""
@@ -38,9 +40,24 @@ func setup(runtime, actor: String) -> Dictionary:
 	dispatch = get_parent()._submit_i2s_command_async
 	if runtime != null:
 		_outpost.setup(runtime)
+		if "hill" in runtime:
+			_hill = runtime.hill
 		runtime.item_graph_updated.connect(accept_snapshot)
 		accept_snapshot(runtime.get_item_graph_snapshot())
 	return {"success": true}
+
+func _process(_delta: float) -> void:
+	if _open:
+		_refresh_materials()
+
+
+func _refresh_materials() -> void:
+	if _hill == null or _hill_revision == _hill.h.revision:
+		return
+	_hill_revision = _hill.h.revision
+	board.deposits = _hill.backpack(_actor)
+	board.queue_redraw()
+
 
 func build_next_stage_async() -> Dictionary:
 	return _outpost.build_next_stage_async()
@@ -64,6 +81,8 @@ func set_inventory_visible(value: bool) -> void:
 	if value == _open:
 		return
 	_open = value
+	if value:
+		_refresh_materials()
 	board.set_open(value)
 	inventory_visibility_changed.emit(value)
 	if not value and not board.chest_id.is_empty():
@@ -133,7 +152,7 @@ func get_report() -> Dictionary:
 
 func command(args: Array[String]) -> Dictionary:
 	if args.is_empty() or args[0] == "status":
-		var data := {"wood_litres":board.wood_litres, "visible": _open, "pending": _pending, "last": _last,
+		var data := {"deposits":board.deposits, "wood_kg":board.wood_kg, "wood_litres":board.wood_litres, "visible": _open, "pending": _pending, "last": _last,
 			"player": [], "hotbar": [], "external": [], "chest": board.chest_id, "selected": -1}
 		for cell in board.bag + board.bar + board.external:
 			data[cell.area].append(cell.item_id)

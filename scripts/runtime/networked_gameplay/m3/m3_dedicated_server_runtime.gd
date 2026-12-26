@@ -597,7 +597,7 @@ func _earth_strike(peer: String, session: String, payload: Dictionary) -> void:
 			var notice := _logging.act(actor,row,pitch,int(serial),sight,_earth_soil,tool=="saw",tool,_hill_players())
 			if not notice.is_empty():
 				if tool in ["gather","wall"]:
-					_send(peer,"EARTH_SWING",{"wood":{"litres":_logging.litres.get(actor,0.0)}})
+					_send(peer,"EARTH_SWING",{"wood":_logging.inventory(actor)})
 					_send(peer,"EARTH_SWING",{"actor":actor,"site":-1,"notice":notice})
 				else:
 					for other in _peer_to_player:
@@ -1203,7 +1203,7 @@ func _publish_join_replica_extensions(peer_id: String) -> void:
 		if _moon_objects != null:
 			_send_objects(peer_id,{"moon_objects":_moon_objects.snapshot().objects})
 		if _logging != null:
-			_send(peer_id,"EARTH_SWING",{"wood":{"litres":_logging.litres.get(_peer_to_player.get(peer_id,""),0.0)}})
+			_send(peer_id,"EARTH_SWING",{"wood":_logging.inventory(_peer_to_player.get(peer_id,""))})
 			for change in _logging.snapshot():
 				_send(peer_id,"EARTH_SWING",{"wood":change})
 		_update_tower_interest(peer_id,true)

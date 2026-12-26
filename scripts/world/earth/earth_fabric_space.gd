@@ -105,6 +105,19 @@ func reconcile(items: Dictionary) -> void:
 		if items.has(id) and items[id] == entry.release:
 			continue
 		var body: RigidBody3D = entry.body
+		# A cargo change must not replay a throw or teleport a moving body.
+		if items.has(id):
+			var next: Dictionary = items[id]
+			var prior: Dictionary = entry.release
+			if next.key == prior.key and next.at == prior.at and next.launch == prior.launch:
+				var kg: float = entry.dry_kg + next.get("extra_kg", 0.0)
+				body.constant_force *= kg / body.mass
+				body.mass = kg
+				entry.model.kg = kg
+				entry.release = next
+				body.sleeping = false
+				entry.quiet = 0
+				continue
 		var center := body.position
 		if regional != null:
 			regional.revoke(id)
@@ -129,6 +142,9 @@ func _spawn(id: String, item: Dictionary) -> void:
 		body.free()
 		push_error("FABRIC_COMPILE_FAILED " + id)
 		return
+	var dry_kg := body.mass
+	body.mass += float(item.get("extra_kg", 0.0))
+	model.kg = body.mass
 	var at: Transform3D = item.at
 	var p := at.origin
 	var basis: Basis = soil.map.basis(p.x,p.z)
@@ -146,7 +162,7 @@ func _spawn(id: String, item: Dictionary) -> void:
 		body.linear_velocity = -body.basis.z*speed + basis.y*1.1
 		body.angular_velocity = body.basis.x * -4.0
 	var size: Vector3 = Materials.bounds(item.key)
-	bodies[id] = {"body":body,"release":item,"radius":size.length()*0.5,"quiet":0,
+	bodies[id] = {"body":body,"dry_kg":dry_kg,"release":item,"radius":size.length()*0.5,"quiet":0,
 		"terrain":0,"wall":0,"debris":0,"other":0,"strikes":0,"model":model,
 		"anchor":body.position,"stack":false}
 	if query_only:

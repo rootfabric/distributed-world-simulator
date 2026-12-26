@@ -16,6 +16,9 @@ const LINE := Color("405662")
 const PANEL := Rect2(181,63,1238,776)
 const CLOSE := Rect2(1230,91,145,53)
 
+const ItemPhysics = preload("res://scripts/world/earth/earth_fabric_compiler.gd")
+var deposits := {}
+var wood_kg := 0.0
 var wood_litres := 0.0
 var bar: Array = []
 var bag: Array = []
@@ -224,7 +227,24 @@ func _draw() -> void:
 		_box(PANEL,Color("10202afc"),LINE,24)
 		_box(Rect2(222,104,8,36),MINT)
 		_text("Рюкзак", Vector2(250,137),40)
-		_text("Древесина   %.2f л" % wood_litres,Vector2(490,135),27,AMBER)
+		_text("Древесина  %.2f л · %.2f кг" % [wood_litres, wood_kg],Vector2(445,135),21,AMBER,432)
+		var kg := wood_kg
+		var litres := wood_litres
+		for material in deposits.values():
+			kg += material.kg
+			litres += material.litres
+		var complete := true
+		var seen := {}
+		for slot in bag + bar:
+			if slot.item_id.is_empty() or seen.has(slot.item_id):
+				continue
+			seen[slot.item_id] = true
+			var metrics := ItemPhysics.measure(slot)
+			complete = complete and not metrics.is_empty()
+			kg += float(metrics.get("kg", 0.0))
+			litres += float(metrics.get("litres", 0.0))
+		var label := "Всего" if complete else "Учтено"
+		_text("%s  %.2f кг · %.2f л" % [label, kg, litres],Vector2(745,650),21,MINT,620,HORIZONTAL_ALIGNMENT_RIGHT)
 		var count := bag.filter(func(c): return not c.item_id.is_empty()).size()
 		_text("%d / %d" % [count,bag.size()],Vector2(883,135),25,MINT,126,HORIZONTAL_ALIGNMENT_RIGHT)
 		_box(CLOSE, CELL, MINT if CLOSE.has_point(_pointer) else LINE)
@@ -232,7 +252,7 @@ func _draw() -> void:
 		for cell in bag:
 			_cell(cell)
 		var info := _at(_pointer) if cursor.is_empty() else cursor
-		if external.is_empty() and info.get("item_id","").is_empty():
+		if deposits.is_empty() and external.is_empty() and info.get("item_id","").is_empty():
 			for cell in bar:
 				if cell.selected:
 					info = cell
@@ -254,6 +274,16 @@ func _draw() -> void:
 			Icons.paint(self,info.definition_id,Vector2(1215,330),1.8)
 			_text(info.display_name,Vector2(1071,441),26,TEXT,300)
 			_text(hint + "   ·   " + str(info.quantity) + " шт.",Vector2(1071,478),20,SUB)
+			var stats := ItemPhysics.measure(info)
+			if not stats.is_empty():
+				_text("%.2f кг · %.2f л" % [stats.kg, stats.litres],Vector2(1071,521),21,MINT,293)
+		elif not deposits.is_empty():
+			_text("Добыча на холме",Vector2(1070,222),22,MINT)
+			var y := 259
+			for row in deposits.values():
+				_text("%s × %d" % [row.label, row.units],Vector2(1070,y),18,TEXT,293)
+				_text("%.2f кг · %.2f л" % [row.kg, row.litres],Vector2(1070,y+19),16,SUB,293)
+				y += 43
 		else:
 			_text("Выберите предмет",Vector2(1071,379),24,SUB)
 		_text("Быстрый доступ",Vector2(222,650),26)

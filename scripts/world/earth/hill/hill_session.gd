@@ -27,6 +27,24 @@ var contacts := 0
 var pairs := 0
 
 
+# Read-only projection. The terrain receipt remains the sole source for backfill.
+func backpack(actor: String) -> Dictionary:
+	var result := {}
+	for room in Hill.CENTERS.size():
+		var counts: Dictionary = h.accounts.get(actor + "/" + str(room), {})
+		for id in counts:
+			var units := int(counts[id])
+			if units <= 0:
+				continue
+			if not result.has(id):
+				result[id] = {"label":M.TYPES[id].label, "units":0, "kg":0.0, "litres":0.0}
+			var row: Dictionary = result[id]
+			row.units += units
+			row.kg += M.mass_kg(id, units, Hill.CELL_VOLUME)
+			row.litres += units * Hill.CELL_VOLUME * 1000.0
+	return result
+
+
 func setup(soil, parent: Node3D = null, folder := "") -> bool:
 	stone.shader = Stone
 	stone.set_shader_parameter("lunar",h.lunar)

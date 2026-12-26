@@ -5,6 +5,8 @@ const Parts = Timber.Parts
 const PANEL := Vector3(1,1,0.04)
 const COST_L := 40.0
 var litres := {}
+# Species -> kg. Legacy saves only retained litres at 0.5 kg/L.
+var stock := {}
 var logs := {}
 var notches := {}
 var colliders := {}
@@ -16,6 +18,25 @@ var sawdust := 0.0
 var nearby := []
 var filename := ""
 signal storage_failed
+
+
+func inventory(actor: String) -> Dictionary:
+	var kg := 0.0
+	for amount in stock.get(actor, {}).values():
+		kg += float(amount)
+	return {"litres":litres.get(actor, 0.0), "kg":kg}
+
+
+func _consume_panel(actor: String) -> float:
+	# Mix proportional quantities so volume and mass stay consistent.
+	var fraction: float = COST_L / litres[actor]
+	var kg: float = inventory(actor).kg * fraction
+	for species in stock[actor]:
+		stock[actor][species] *= 1.0 - fraction
+	litres[actor] -= COST_L
+	if litres[actor] == 0.0:
+		stock.erase(actor)
+	return kg
 
 
 func set_surface(profile: Grove.Soil.Relief) -> void:
@@ -57,6 +78,10 @@ func open(folder: String) -> bool:
 	if not state is Dictionary or not state.has_all(["version","trees","logs","next","waste"]) or state.version != 1:
 		return false
 	litres = state.get("litres",{})
+	stock = state.get("stock", {})
+	for actor in litres:
+		if not stock.has(actor) and litres[actor] > 0.0:
+			stock[actor] = {"legacy":litres[actor] * 0.5}
 	logs = state.logs
 	next_id = state.next
 	sawdust = state.waste
@@ -113,7 +138,7 @@ func save() -> void:
 	if file == null:
 		storage_failed.emit()
 		return
-	file.store_var({"version":1,"surface":builder._map.relief.key,"litres":litres,"trees":trees,"logs":logs,"next":next_id,"waste":sawdust},false)
+	file.store_var({"version":1,"surface":builder._map.relief.key,"litres":litres,"stock":stock,"trees":trees,"logs":logs,"next":next_id,"waste":sawdust},false)
 	file.flush()
 	var status := file.get_error()
 	file.close()
@@ -359,6 +384,9 @@ func collect(actor: String, id: int) -> String:
 	logs.erase(id)
 	changes.append({"gone":str(id)})
 	litres[actor] = litres.get(actor,0.0) + volume
+	if not stock.has(actor):
+		stock[actor] = {}
+	stock[actor][row.species] = stock[actor].get(row.species, 0.0) + row.kg
 	save()
 	return "Древесина +%.2f л   В рюкзаке %.2f л" % [volume,litres[actor]]
 
@@ -387,8 +415,7 @@ func build_wall(actor: String, cast: Dictionary, soil, players: Array, hit: Dict
 	if not get_world_3d().direct_space_state.intersect_shape(query,1).is_empty():
 		return "Место занято"
 	next_id += 1
-	logs[next_id] = {"at":at,"wall":true,"board":false,"length":1.0,"radius":0.02,"kg":20.0}
-	litres[actor] -= COST_L
+	logs[next_id] = {"at":at,"wall":true,"board":false,"length":1.0,"radius":0.02,"kg":_consume_panel(actor)}
 	_activate(next_id)
 	changes.append(packet(next_id))
 	save()

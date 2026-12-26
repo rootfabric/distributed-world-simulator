@@ -81,6 +81,9 @@ var _last_pose_ms := -1000
 var _keyboard_velocity := Vector2.ZERO
 var _lamp_request := ""
 var _lamp_desired := false
+var _light_preview := {}
+
+
 var _playtest_peer_layer: CanvasLayer
 var _playtest_peer_hint: Label
 var _playtest_hint_at := 0
@@ -1148,6 +1151,7 @@ func _receive_wood(change: Dictionary) -> void:
 		_wood_litres = change.litres
 		if _mvp_inventory_shell is EarthPackShell:
 			_mvp_inventory_shell.board.wood_litres = _wood_litres
+			_mvp_inventory_shell.board.wood_kg = change.get("kg", _wood_litres * 0.5)
 			_mvp_inventory_shell.board.queue_redraw()
 	else:
 		_logging_view.receive(_grove,change)
@@ -1220,6 +1224,7 @@ func _update_body_pose() -> void:
 		client.avatar_pose_received.connect(_on_remote_pose)
 	if not _carry_items.is_empty():
 		_body_pose.merge(_carry_for(client.get_local_player_id()), true)
+		_body_pose.light = _local_light(_body_pose.carry_id, _body_pose.light)
 		for id in _m3_remote_presenters:
 			var remote = _m3_remote_presenters[id]
 			if is_instance_valid(remote) and remote.has_method("set_carry"):
@@ -1276,6 +1281,22 @@ func _pose_report(host: Dictionary) -> Dictionary:
 	var engine: Dictionary = host.get("presenter", {}).get("engine", {})
 	return {"animation": engine.get("current_animation", ""), "semantic": engine.get("current_semantic", ""),
 		"body": engine.get("body_pose", {})}
+
+
+func _preview_light(id: String, enabled: bool, op: String) -> void:
+	_light_preview = {"id":id, "enabled":enabled, "op":op, "until":Time.get_ticks_msec() + 2000}
+
+
+func _local_light(id: String, replicated: bool) -> bool:
+	if _light_preview.is_empty():
+		return replicated
+	if id != _light_preview.id or Time.get_ticks_msec() >= _light_preview.until:
+		_light_preview.clear()
+		return replicated
+	if replicated == _light_preview.enabled and _light_preview.get("accepted", false):
+		_light_preview.clear()
+		return replicated
+	return _light_preview.enabled
 
 
 func _command_lamp(_args: Array[String]) -> Dictionary:
@@ -1384,6 +1405,11 @@ func _on_live2_async_command_result(result: Dictionary) -> void:
 				and m3_multiplayer_client_runtime.get_local_player_record().get("transport_session_id") == pending.session
 				and m4_execute_item_command_async(pending.grip_command, pending.payload, op).success):
 			return
+	if not _light_preview.is_empty() and op == _light_preview.op:
+		if result.get("status") == "SUCCEEDED":
+			_light_preview["accepted"] = true
+		else:
+			_light_preview.clear()
 	super._on_live2_async_command_result(result)
 	if result.get("error_code") == "MOON_WORLD_ITEM_UNAVAILABLE":
 		_show_live2_action_feedback("Это действие доступно только на Земле",false)
@@ -1920,7 +1946,10 @@ func _command_grip(args: Array[String]) -> Dictionary:
 		_: return _grip_error("GRIP_UNKNOWN_ACTION", "Неизвестное действие")
 	if payload.item_id.is_empty():
 		return _grip_error("GRIP_EMPTY", "Сначала подберите предмет")
-	return _submit_i2s_command_async(command, payload)
+	var submitted := _submit_i2s_command_async(command, payload)
+	if action == "toggle" and held.grip == "lamp" and submitted.success:
+		_preview_light(held.carry_id, not _local_light(held.carry_id, held.light), submitted.operation_id)
+	return submitted
 
 
 func _display_name_for_definition(definition_id: String) -> String:

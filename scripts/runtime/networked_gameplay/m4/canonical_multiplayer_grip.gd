@@ -2,6 +2,7 @@ extends "res://scripts/runtime/networked_gameplay/m4/earth_chests.gd"
 
 const Grips = preload("res://scripts/characters/grip_profiles.gd")
 const Materials = preload("res://scripts/world/earth/earth_item_materials.gd")
+const ItemPhysics = preload("res://scripts/world/earth/earth_fabric_compiler.gd")
 const Support = preload("res://scripts/world/earth/earth_grip_support.gd")
 
 
@@ -171,6 +172,7 @@ func earth_carried_ids(actor: String) -> Array:
 # not the moving target used to judge pickup distance.
 func earth_world_items(lunar := false) -> Dictionary:
 	var items := {}
+	var cargo := ItemPhysics.cargo_masses(_items, _containers)
 	for id in _items:
 		var item: Dictionary = _items[id]
 		var key := Materials.key(item) if _earth_pack() else Grips.kind(item)
@@ -180,6 +182,11 @@ func earth_world_items(lunar := false) -> Dictionary:
 				continue
 			items[id] = {"key":key, "at":pose,
 				"launch":int(item.get("launch_ms",0))}
+			var extra: float = cargo.get(id, 0.0)
+			if item.get("quantity", 1) > 1:
+				extra += ItemPhysics.measure(item).kg * (1.0 - 1.0 / float(item.quantity))
+			if extra > 0.0:
+				items[id]["extra_kg"] = extra
 	return items
 
 
