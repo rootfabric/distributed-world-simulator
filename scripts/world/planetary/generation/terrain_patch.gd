@@ -54,11 +54,7 @@ static func build(body: Body, cell: Vector3i, level: int, segments: int, stitch 
 	return {"origin": origin, "vertices": vertices, "indices": indices}
 
 
-static func mesh(patch: Dictionary) -> ArrayMesh:
-	var arrays := []
-	arrays.resize(Mesh.ARRAY_MAX)
-	arrays[Mesh.ARRAY_VERTEX] = patch.vertices
-	arrays[Mesh.ARRAY_INDEX] = patch.indices
+static func vertex_normals(patch: Dictionary) -> PackedVector3Array:
 	var normals := PackedVector3Array()
 	normals.resize(patch.vertices.size())
 	for i in range(0, patch.indices.size(), 3):
@@ -70,7 +66,15 @@ static func mesh(patch: Dictionary) -> ArrayMesh:
 			normals[k] += normal
 	for i in normals.size():
 		normals[i] = normals[i].normalized()
-	arrays[Mesh.ARRAY_NORMAL] = normals
+	return normals
+
+
+static func mesh(patch: Dictionary) -> ArrayMesh:
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = patch.vertices
+	arrays[Mesh.ARRAY_INDEX] = patch.indices
+	arrays[Mesh.ARRAY_NORMAL] = vertex_normals(patch)
 	var result := ArrayMesh.new()
 	result.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	return result
