@@ -72,7 +72,7 @@ func sample(direction_value: Vector3, lod_level: int = 0) -> Dictionary:
 
 # Earth MVP supplies its own DEM. Never substitute the procedural height,
 # coasts or generated rivers for the terrain that the player stands on.
-func sample_dem(up: Vector3, height: float) -> Dictionary:
+func sample_dem(up: Vector3, height: float, climate := {}) -> Dictionary:
 	var land := 1.0 if height > 0.0 else 0.0
 	var mountain := smoothstep(900.0, 3300.0, height)
 	var state := {
@@ -86,6 +86,13 @@ func sample_dem(up: Vector3, height: float) -> Dictionary:
 	}
 	for rule in _environment_rules:
 		rule.apply(state)
+		if not climate.is_empty() and rule.get_rule_id() == "climate":
+			state.temperature_c = climate.temp_c
+			state.mean_temperature_c = climate.temp_c
+			state.moisture = climate.moisture
+			state.aridity = climate.aridity
+			state.tree_fraction = climate.get("tree_fraction", -1.0)
+			state.warm_month_c = climate.warm_month_c
 	return state
 
 

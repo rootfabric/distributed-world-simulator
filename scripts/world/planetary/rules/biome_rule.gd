@@ -53,11 +53,17 @@ func apply(state: Dictionary) -> void:
 	var cold_snow := (1.0 - smoothstep(-7.0, 2.0, temperature)) * lerpf(0.55, 1.0, moisture)
 	var snow_mask := maxf(altitude_snow, cold_snow) if water_kind == 0 else 0.0
 
+	# A cold annual mean alone cannot distinguish boreal forest from tundra.
+	var mapped_forest: bool = state.get("tree_fraction", -1.0) >= 0.5 and state.get("warm_month_c", 0.0) >= 8.0
+	if mapped_forest:
+		snow_mask = altitude_snow
 	var biome_code: int = BIOME_GRASSLAND
 	if water_kind == 1:
 		biome_code = BIOME_OCEAN
 	elif water_kind == 2 or water_kind == 3:
 		biome_code = BIOME_INLAND_WATER
+	elif mapped_forest:
+		biome_code = BIOME_FOREST
 	elif (
 		polar_mask > float(get_parameter("tundra_polar_threshold", 0.48))
 		or temperature < float(get_parameter("tundra_temperature_c", 0.0))
