@@ -80,8 +80,57 @@ func populate(body, cell, patch, rotation) -> void:
 		instance.basis = frame.scaled_local(scale)
 		objects.add_child(host)
 	var h: Dictionary = body.sample(patch.origin.normalized()).layers.habitat
-	label.text += "\nPLANET-5    %s · %s    деревья %d    подлесок %d    камни %d" % [
+	label.text += "\nPLANET-6    %s · %s    деревья %d    подлесок %d    камни %d" % [
 		h.biome, h.soil, trees, page.size() - trees - stones, stones]
+	var mix := PackedStringArray()
+	for zone in h.weights:
+		if h.weights[zone] >= 0.01:
+			mix.append("%s %.0f%%" % [zone, 100 * h.weights[zone]])
+	label.text += "\nСвет %.0f%%    опора корней %.0f%%    %s" % [100 * h.light, 100 * h.roots, " · ".join(mix)]
+	paint_ground(body, patch)
+
+
+const PALETTE := {
+	"ice": Color("d3e3eb"), "alpine": Color("918d80"), "tundra": Color("958357"),
+	"desert": Color("dbb370"), "steppe": Color("aa9b51"), "taiga": Color("526640"),
+	"temperate": Color("718446"), "tropical": Color("476f32")
+}
+
+
+func paint_ground(body, patch: Dictionary) -> void:
+	# The same 9 x 9 samples drive all three display resolutions.
+	var samples := PackedColorArray()
+	var stride := segments >> 3
+	for y in 9:
+		for x in 9:
+			var idx := (y * (segments + 1) + x) * stride
+			var h: Dictionary = body.sample(patch.origin + patch.vertices[idx]).layers.habitat
+			var tint := Color.BLACK
+			if h.weights.is_empty():
+				tint = Color("597989") if h.biome == "water" else Color("92877e")
+			for zone in h.weights:
+				tint += PALETTE[zone] * h.weights[zone]
+			tint.a = 1
+			samples.append(tint.lerp(Color("756c60"), h.scree * 0.7))
+	var colors := PackedColorArray()
+	for y in segments + 1:
+		for x in segments + 1:
+			var u := x / float(stride)
+			var v := y / float(stride)
+			var i := mini(int(u), 7)
+			var j := mini(int(v), 7)
+			var k := j * 9 + i
+			colors.append(samples[k].lerp(samples[k + 1], u - i).lerp(
+				samples[k + 9].lerp(samples[k + 10], u - i), v - j))
+	var arrays := surface.mesh.surface_get_arrays(0)
+	arrays[Mesh.ARRAY_COLOR] = colors
+	var painted := ArrayMesh.new()
+	painted.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	surface.mesh = painted
+	var mat := surface.material_override as StandardMaterial3D
+	mat.albedo_color = Color.WHITE
+	mat.vertex_color_use_as_albedo = true
+	mat.vertex_color_is_srgb = true
 
 
 func run_checks() -> void:
@@ -91,7 +140,10 @@ func run_checks() -> void:
 		rebuild()
 		await physics_frame
 		await physics_frame
-		print(label.text.get_slice("\n", 3))
+		print(label.text.get_slice("\n", 3), " ", label.text.get_slice("\n", 4))
+		if surface.mesh.surface_get_arrays(0)[Mesh.ARRAY_COLOR].size() != (segments + 1) * (segments + 1):
+			quit(1)
+			return
 		if (trunk != null) != (i in [0, 2, 5]):
 			push_error("Unexpected forest " + str(i))
 			quit(1)

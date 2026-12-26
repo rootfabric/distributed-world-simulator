@@ -21,6 +21,34 @@ func setup(profile: Dictionary) -> bool:
 	return profile.get("land_cover") == "procedural"
 
 
+## WorldCover values describe cell centres. Missing channels fade to a local
+## climate estimate rather than inheriting a distant valid pixel.
+func blended(_p: Dictionary, _up: Vector3, inputs: Dictionary, _cell: Dictionary) -> Dictionary:
+	var g: Dictionary = inputs.geography
+	if _grid.is_empty() or not g.land:
+		return inputs.land_cover
+	var c: Dictionary = inputs.climate
+	var ice := (1.0 - smoothstep(-10, 0, c.warm_month_c)) * smoothstep(0, 40, c.precip_mm_year)
+	var fallback := [smoothstep(0.3, 0.75, c.moisture) * (1 - ice), 0.0, ice]
+	var x: float = (g.longitude_deg + 180) * 10 - 0.5
+	var y: float = (84 - g.latitude_deg) * 10 - 0.5
+	var col := floori(x)
+	var row := floori(y)
+	var result := {}
+	for channel in 3:
+		var sum := 0.0
+		for dy in 2:
+			for dx in 2:
+				var raw := 255
+				if row + dy >= 0 and row + dy < HEIGHT:
+					raw = _grid[3 * ((row + dy) * WIDTH + posmod(col + dx, WIDTH)) + channel]
+				var wx := x - col if dx else 1 - (x - col)
+				var wy := y - row if dy else 1 - (y - row)
+				sum += wx * wy * (fallback[channel] if raw == 255 else raw * 0.01)
+		result[["trees", "bare", "snow_ice"][channel]] = clampf(sum, 0, 1)
+	return result
+
+
 func sample(_p: Dictionary, _up: Vector3, inputs: Dictionary, _cell: Dictionary) -> Dictionary:
 	var g: Dictionary = inputs.geography
 	var c: Dictionary = inputs.climate
