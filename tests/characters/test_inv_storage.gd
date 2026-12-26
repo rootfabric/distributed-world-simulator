@@ -56,6 +56,23 @@ func _run() -> void:
 	for item in pack.command(["status"]).details.batches:
 		if item.definition_id == OAK:
 			oak = str(item.slot)
+	for index in [0,1]:
+		var starter: Vector2 = board.rect_for(board.bag[index]).get_center()
+		var free: Vector2 = board.rect_for(board.bag[18]).get_center()
+		var spare: Vector2 = board.rect_for(board.bag[19]).get_center()
+		_click(starter,MOUSE_BUTTON_RIGHT)
+		_check(board.transfer.remaining_quantity == 2 and board.bag[index].quantity == 3,"3 -> 2 carried + 1 reserved")
+		_click(free,MOUSE_BUTTON_RIGHT)
+		_check(board.transfer.remaining_quantity == 1 and board.bag[18].quantity == 1,"place one")
+		_click(spare)
+		_check(board.cursor.is_empty() and board.bag[19].quantity == 1 and board.bag[index].quantity == 1,"place remaining")
+		for dest in [free,spare]:
+			_click(dest)
+			_click(starter)
+		_check(board.bag[index].quantity == 3,"restore three starter units")
+		_click(starter,MOUSE_BUTTON_RIGHT)
+		_key(KEY_ESCAPE)
+		_check(board.cursor.is_empty() and board.bag[index].quantity == 3,"cancel returns selection")
 	var src: Vector2 = board.rect_for(board.bag[int(oak)-1]).get_center()
 	var other: Vector2 = board.rect_for(board.external[0]).get_center()
 	var drag := InputEventMouseButton.new()
@@ -63,6 +80,9 @@ func _run() -> void:
 	drag.pressed = true
 	drag.position = src
 	board._gui_input(drag)
+	var motion := InputEventMouseMotion.new()
+	motion.position = other
+	board._gui_input(motion)
 	drag.position = other
 	drag.pressed = false
 	board._gui_input(drag)

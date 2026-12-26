@@ -58,6 +58,8 @@ var cursor := {}
 var _open := false
 var _pointer := Vector2(-1,-1)
 var _down := Vector2.ZERO
+var transfer := InventoryTransferSession.new()
+var _router := InventoryInteractionRouter.new()
 var _right_drag := false
 var _pressed := false
 var _dragging := false
@@ -66,6 +68,9 @@ var _error := false
 var _until := 0
 
 func _ready() -> void:
+	var profile := InventoryInteractionProfileLoader.new().load_profile_path("res://config/ui/inventory_profiles/seven_days_like.json")
+	if profile.success:
+		_router.setup(profile.profile)
 	set_open(false)
 
 func apply_view(player_cells: Array, hotbar_cells: Array, chest: String = "", contents: Array = []) -> void:
@@ -116,6 +121,7 @@ func apply_view(player_cells: Array, hotbar_cells: Array, chest: String = "", co
 			_cancel()
 		else:
 			cursor = current
+			transfer.remaining_quantity = mini(transfer.remaining_quantity, current.quantity)
 	queue_redraw()
 
 func slot(area: String, index: int) -> Dictionary:
@@ -146,6 +152,7 @@ func _cancel() -> void:
 	_split = {}
 	_sliding = false
 	_right_drag = false
+	transfer.clear()
 	cursor = {}
 	_pressed = false
 	_dragging = false
@@ -196,7 +203,7 @@ func quick_move(cell: Dictionary) -> void:
 	var targets := bar if cell.area == "player" else bag
 	if not external.is_empty():
 		targets = bag + bar if cell.area == "external" else external
-	if Harvest.is_batch(cell.definition_id):
+	if Harvest.stackable(cell.definition_id):
 		for target in targets:
 			if target.definition_id == cell.definition_id and target.item_id != cell.item_id:
 				move_requested.emit(cell, target)
@@ -207,13 +214,34 @@ func quick_move(cell: Dictionary) -> void:
 			return
 	notify_user("Нет свободного места", true)
 
-func _place(target: Dictionary) -> void:
+func _begin_carry(cell: Dictionary, button: int) -> void:
+	var binding := _router.resolve_mouse(button,false,false,false,false)
+	var count := _router.quantity_for(binding,cell.quantity)
+	if not transfer.begin(cell,count).success:
+		return
+	cursor = cell
+	_down = _pointer
+	_pressed = true
+	_right_drag = button == MOUSE_BUTTON_RIGHT
+
+
+func _place(target: Dictionary, one := false) -> void:
 	var source := cursor
-	_cancel()
-	if target.is_empty() and not PANEL.has_point(_pointer):
-		drop_requested.emit(source)
-	elif not target.is_empty() and source.item_id != target.item_id:
-		move_requested.emit(source, target)
+	var count := transfer.remaining_quantity
+	if target.is_empty() or source.item_id == target.item_id:
+		_cancel()
+		return
+	if Harvest.stackable(source.definition_id) and (target.item_id.is_empty() or target.definition_id == source.definition_id):
+		var amount := 1 if one else count
+		transfer.consume(amount)
+		if not transfer.is_active():
+			_cancel()
+		portion_requested.emit(source,target,amount)
+	elif count == source.quantity and (not one or count == 1):
+		_cancel()
+		move_requested.emit(source,target)
+	else:
+		notify_user("Выберите свободную ячейку или такую же партию",true)
 
 func _finish_split() -> void:
 	var source := _split
@@ -291,19 +319,15 @@ func _gui_input(event: InputEvent) -> void:
 		return
 	var cell := _at(_pointer)
 	if event.button_index == MOUSE_BUTTON_RIGHT and not event.pressed and _right_drag:
-		var source := cursor
-		_cancel()
-		if cell.get("item_id") == source.item_id:
-			_quick(source)
-		elif not cell.is_empty():
-			portion_requested.emit(source,cell,int(source.quantity) >> 1)
+		_right_drag = false
+		_pressed = false
+		if _dragging and not cell.is_empty() and cell.item_id != cursor.item_id:
+			_place(cell)
+		_dragging = false
 		return
 	if event.button_index == MOUSE_BUTTON_RIGHT and event.pressed:
 		if not cursor.is_empty():
-			if Harvest.is_batch(cursor.definition_id) and not cell.is_empty() and cell.item_id != cursor.item_id:
-				portion_requested.emit(cursor,cell,1)
-			else:
-				_cancel()
+			_place(cell,true)
 		elif not cell.get("item_id", "").is_empty():
 			if event.ctrl_pressed and _can_split(cell):
 				_split = cell
@@ -314,11 +338,8 @@ func _gui_input(event: InputEvent) -> void:
 					split_requested.emit(cell, int(cell.quantity) >> 1)
 				else:
 					notify_user("Нужно хотя бы две единицы материала", true)
-			elif _can_split(cell):
-				cursor = cell
-				_right_drag = true
 			else:
-				_quick(cell)
+				_begin_carry(cell,MOUSE_BUTTON_RIGHT)
 	if event.button_index != MOUSE_BUTTON_LEFT:
 		return
 	if not event.pressed:
@@ -339,9 +360,7 @@ func _gui_input(event: InputEvent) -> void:
 	elif not cursor.is_empty():
 		_place(cell)
 	elif not cell.get("item_id","").is_empty():
-		cursor = cell
-		_pressed = true
-		_down = _pointer
+		_begin_carry(cell,MOUSE_BUTTON_LEFT)
 	elif cell.get("area") == "hotbar":
 		select_requested.emit(cell.source_slot_index)
 
@@ -399,7 +418,7 @@ func _text(text: String, at: Vector2, font_size: int, tint := TEXT, width := -1,
 	draw_string(ThemeDB.fallback_font, at, text, align, width, font_size, tint)
 
 func _can_split(cell: Dictionary) -> bool:
-	return cell.get("quantity", 0) > 1 and Harvest.is_batch(cell.definition_id)
+	return cell.get("quantity", 0) > 1 and Harvest.stackable(cell.definition_id)
 
 
 func _amount(cell: Dictionary) -> String:
@@ -418,12 +437,15 @@ func _cell(cell: Dictionary) -> void:
 	if cell.area == "hotbar":
 		_text(str((cell.source_slot_index + 1) % 10),rect.position + Vector2(7,21),18,MINT if marked else SUB)
 		middle.y += 4
-	if cell.item_id.is_empty():
+	var shown: int = cell.quantity
+	if not cursor.is_empty() and cursor.item_id == cell.item_id:
+		shown -= transfer.remaining_quantity
+	if cell.item_id.is_empty() or shown <= 0:
 		draw_circle(middle, 2.2, LINE)
 	else:
 		Icons.paint(self,cell.definition_id,middle,rect.size.x / 119.0)
 		if cell.quantity > 1 or Harvest.is_batch(cell.definition_id):
-			_text(_amount(cell), Vector2(rect.position.x+3, rect.end.y-7), 15, TEXT, int(rect.size.x)-6, HORIZONTAL_ALIGNMENT_RIGHT)
+			_text(_amount(cell.merged({"quantity":shown},true)), Vector2(rect.position.x+3, rect.end.y-7), 15, TEXT, int(rect.size.x)-6, HORIZONTAL_ALIGNMENT_RIGHT)
 	if cell.selected:
 		_box(Rect2(rect.get_center().x-16,rect.end.y-5,32,4),MINT,Color.TRANSPARENT,2)
 
@@ -534,7 +556,7 @@ func _draw() -> void:
 				_text("Страница %d / %d" % [box_page+1,_last_box_page()+1],Vector2(1102,561),17,SUB,226,HORIZONTAL_ALIGNMENT_CENTER)
 			for cell in _visible_box():
 				_cell(cell)
-			_text(info.get("display_name", "") if not info.get("item_id", "").is_empty() else "ПКМ   Переложить",
+			_text(info.get("display_name", "") if not info.get("item_id", "").is_empty() else "Shift + ЛКМ   Переложить",
 				Vector2(1070, 496), 20, TEXT, 290)
 			if not info.get("item_id", "").is_empty():
 				var measures := measures_for(info)
@@ -567,21 +589,24 @@ func _draw() -> void:
 			_text("Выберите предмет",Vector2(1071,379),24,SUB)
 		_text("Быстрый доступ",Vector2(222,650),26)
 		_text("1 – 0    Выбрать слот",Vector2(1080,650),20,SUB,298,HORIZONTAL_ALIGNMENT_RIGHT)
-		var hint := "ЛКМ   Переместить      ·      ПКМ   Быстрый перенос      ·      G   Выложить      ·      Tab   Закрыть"
+		var hint := "ЛКМ   Переместить      ·      ПКМ   Взять половину      ·      G   Выложить      ·      Tab   Закрыть"
 		if info.get("definition_id") == "item/grip/crate" and info.area != "external" and cursor.is_empty():
 			hint = "Двойной щелчок   Открыть или закрыть ящик      ·      G   Выложить      ·      Tab   Закрыть рюкзак"
 		elif _can_split(info) and cursor.is_empty():
-			hint = "Тянуть ПКМ   Половина      ·      Ctrl + ПКМ   Количество      ·      Shift + ЛКМ   Перенести"
+			hint = "ПКМ   Половина      ·      Ctrl + ПКМ   Количество      ·      Shift + ЛКМ   Перенести"
 		elif _right_drag:
-			hint = "Отпустите над ячейкой, чтобы перенести половину"
-		elif not cursor.is_empty() and Harvest.is_batch(cursor.definition_id):
+			hint = "ЛКМ   Положить остаток      ·      ПКМ   Положить одну единицу"
+		elif not cursor.is_empty() and Harvest.stackable(cursor.definition_id):
 			hint = "ЛКМ   Вся партия      ·      ПКМ   По одной единице      ·      Esc   Отмена"
 		elif not cursor.is_empty():
-			hint = "За рамку — бросить      ·      Цифра — быстрый доступ      ·      Esc — отменить"
+			hint = "Цифра — быстрый доступ      ·      Esc — отменить"
 		_text(hint if _message.is_empty() else _message,Vector2(182,813),20,AMBER if _error else SUB,1236,HORIZONTAL_ALIGNMENT_CENTER)
 	for cell in bar:
 		_cell(cell)
 	if _open and not cursor.is_empty():
 		Icons.paint(self,cursor.definition_id,_pointer + Vector2(20,24),0.72)
+		var badge := Rect2(_pointer + Vector2(4,52),Vector2(115,30))
+		_box(badge,Color("10202a"),MINT,5)
+		_text(_amount(cursor.merged({"quantity":transfer.remaining_quantity},true)),badge.position+Vector2(0,22),18,TEXT,115,HORIZONTAL_ALIGNMENT_CENTER)
 	if _open and not _split.is_empty():
 		_draw_split()

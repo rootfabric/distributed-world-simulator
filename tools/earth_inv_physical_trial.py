@@ -83,6 +83,39 @@ def run(game, report):
     print("players", [state(r)["local_player"]["position"] for r in "ab"], flush=True)
     time.sleep(2)
     note("spawn")
+    if os.getenv("DWS_INV_CURSOR") == "1":
+        cmd("a", "inventory.toggle")
+        game.wait(lambda: pack()["visible"], "bag visible")
+        def click(index, button):
+            x = (268 + index % 8 * 100) * 944 / 1600
+            y = (230 + index // 8 * 100) * 944 / 1600 + (600 - 944 * 900 / 1600) / 2
+            call("a", "input.pointer_move", x=x, y=y)
+            for down in (True, False):
+                call("a", "input.pointer_button", x=x, y=y, button=button, pressed=down)
+        def counts(src):
+            view = pack()
+            return [view["quantities"].get(view["player"][i],0) for i in (src, 5, 6)]
+        for src in (0,1):
+            assert counts(src) == [3,0,0]
+            click(src, "right")
+            time.sleep(.4)
+            snap("half-" + str(src))
+            print("held", pack()["carried"], flush=True)
+            game.wait(lambda: pack()["carried"] == 2, "RMB holds two", 5)
+            click(5, "right")
+            game.wait(lambda: counts(src) == [2,1,0] and pack()["carried"] == 1, "one placed", 10)
+            click(6, "left")
+            game.wait(lambda: counts(src) == [1,1,1] and not pack()["carried"], "remaining placed", 10)
+            snap("split-" + str(src))
+            for j in (5,6):
+                click(j, "left")
+                click(src, "left")
+                game.wait(lambda: not pack()["player"][j], "restacked", 10)
+            assert counts(src) == [3,0,0]
+        note("cursor")
+        game.wait(lambda: state("a")["item_graph_checksum"] == state("b")["item_graph_checksum"] != "", "same graph")
+        print("INV_CURSOR_PASS",game.head,flush=True)
+        return
     if os.getenv("DWS_INV_TIMBER_A") == "1":
         select(2)
         walk("a", -31, 26)

@@ -152,7 +152,7 @@ func _organize(actor: String, cid: String, mode: String) -> Dictionary:
 		var removed := {}
 		for id in ids:
 			var row: Dictionary = _items[id]
-			if not Batches.is_batch(row.definition_id):
+			if not _stackable_item(id):
 				continue
 			if first.has(row.definition_id):
 				var target: Dictionary = _items[first[row.definition_id]]
@@ -170,8 +170,13 @@ func _organize(actor: String, cid: String, mode: String) -> Dictionary:
 	return _success({"organized":mode})
 
 
+func _stackable_item(id: String) -> bool:
+	var item: Dictionary = _items.get(id,{})
+	return Batches.stackable(item.get("definition_id","")) and not item.get("mounted",false) and not item.has("mount_id")
+
+
 func _merge_material(id: String, target: String) -> Dictionary:
-	if id == target or not _items.has(target) or not Batches.is_batch(_items[id].definition_id) or (
+	if id == target or not _stackable_item(target) or not _stackable_item(id) or (
 			_items[id].definition_id != _items[target].definition_id):
 		return _failure("STACK_DEFINITION_MISMATCH")
 	var count := int(_items[target].quantity) + int(_items[id].quantity)
@@ -182,7 +187,7 @@ func _merge_material(id: String, target: String) -> Dictionary:
 
 
 func _valid_portion(id: String, amount: Variant, allow_all := false) -> bool:
-	return Batches.is_batch(_items[id].definition_id) and typeof(amount) in [TYPE_INT, TYPE_FLOAT] and (
+	return _stackable_item(id) and typeof(amount) in [TYPE_INT, TYPE_FLOAT] and (
 		is_finite(amount) and amount == int(amount) and amount > 0 and (amount < _items[id].quantity or (allow_all and amount == _items[id].quantity)))
 
 
@@ -201,7 +206,7 @@ func _place_portion(actor: String, cid: String, id: String, payload: Dictionary)
 		return _move_chest_slot(actor,cid,whole)
 	var target: String = payload.expected
 	if not target.is_empty():
-		if target == id or not _items.has(target) or _items[target].definition_id != _items[id].definition_id:
+		if target == id or not _stackable_item(target) or _items[target].definition_id != _items[id].definition_id:
 			return _failure("STACK_DEFINITION_MISMATCH")
 		_items[id].quantity -= amount
 		_items[target].quantity += amount

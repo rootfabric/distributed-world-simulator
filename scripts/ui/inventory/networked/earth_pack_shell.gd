@@ -209,6 +209,7 @@ func completed(result: Dictionary) -> void:
 	_pending = ""
 	var failed: bool = result.status != "SUCCEEDED"
 	if failed:
+		board._cancel()
 		_sent_revision = -1
 		_quick_queue.clear()
 	var message := "Предмет не перемещён"
@@ -242,7 +243,7 @@ func organize(area: String, mode: String) -> Dictionary:
 
 
 func split_item(source: Dictionary, quantity: int) -> Dictionary:
-	if quantity < 1 or quantity >= source.quantity or not Harvest.is_batch(source.definition_id):
+	if quantity < 1 or quantity >= source.quantity or not Harvest.stackable(source.definition_id):
 		board.notify_user("Укажите часть партии", true)
 		return {"success":false,"error_code":"INVALID_SPLIT_QUANTITY"}
 	if source.area == "external":
@@ -253,7 +254,7 @@ func split_item(source: Dictionary, quantity: int) -> Dictionary:
 
 func stack_items(source: Dictionary, target: Dictionary) -> Dictionary:
 	if (source.item_id == target.item_id
-			or source.definition_id != target.definition_id or not Harvest.is_batch(source.definition_id)):
+			or source.definition_id != target.definition_id or not Harvest.stackable(source.definition_id)):
 		board.notify_user("Объединить можно одинаковые материалы", true)
 		return {"success":false,"error_code":"INVALID_STACK_TARGET"}
 	if "external" in [source.area, target.area]:
@@ -262,7 +263,7 @@ func stack_items(source: Dictionary, target: Dictionary) -> Dictionary:
 
 
 func place_portion(source: Dictionary, target: Dictionary, amount: int) -> Dictionary:
-	if not Harvest.is_batch(source.definition_id) or amount <= 0 or amount > source.quantity or target.item_id == source.item_id:
+	if not Harvest.stackable(source.definition_id) or amount <= 0 or amount > source.quantity or target.item_id == source.item_id:
 		return {"success":false,"error_code":"INVALID_SPLIT_QUANTITY"}
 	if not target.item_id.is_empty() and target.definition_id != source.definition_id:
 		board.notify_user("Выберите пустую ячейку или такой же материал",true)
@@ -285,21 +286,21 @@ func place_portion(source: Dictionary, target: Dictionary, amount: int) -> Dicti
 
 
 func move_item(source: Dictionary, target: Dictionary) -> Dictionary:
-	if ("external" not in [source.area, target.area] and Harvest.is_batch(source.definition_id)
+	if ("external" not in [source.area, target.area] and Harvest.stackable(source.definition_id)
 			and target.definition_id == source.definition_id):
 		return stack_items(source, target)
 	var payload := {"item_id": source.item_id, "expected": target.item_id,
 		"source": source.area, "from_index": source.source_slot_index,
 		"target": target.area, "to_index": target.source_slot_index}
 	if "external" in [source.area, target.area]:
-		if not target.item_id.is_empty() and not (Harvest.is_batch(source.definition_id) and source.definition_id == target.definition_id):
+		if not target.item_id.is_empty() and not (Harvest.stackable(source.definition_id) and source.definition_id == target.definition_id):
 			board.notify_user("Выберите свободную ячейку", true)
 			return {"success": false, "error_code": "TARGET_SLOT_OCCUPIED"}
 		payload["container_id"] = board.chest_id
 	return _submit("inventory.move_slot", payload)
 
 func drop_item(source: Dictionary, quantity := -1) -> Dictionary:
-	if quantity != -1 and (quantity < 1 or quantity > source.quantity or source.area == "external" or not Harvest.is_batch(source.definition_id)):
+	if quantity != -1 and (quantity < 1 or quantity > source.quantity or source.area == "external" or not Harvest.stackable(source.definition_id)):
 		board.notify_user("Проверьте количество материала в рюкзаке", true)
 		return {"success":false,"error_code":"INVALID_SPLIT_QUANTITY"}
 	var payload := {"item_id": source.item_id, "quantity": quantity,
@@ -322,13 +323,15 @@ func command(args: Array[String]) -> Dictionary:
 	if args.is_empty() or args[0] == "status":
 		_refresh_materials()
 		var data := {"deposits":board.deposits.duplicate(true), "wood_kg":board.wood_kg, "wood_litres":board.wood_litres, "visible": _open, "pending": _pending, "last": _last,
-			"totals":board.totals(), "harvest":[], "batches":[], "crates":[], "page":board.page + 1,
-			"player": [], "hotbar": [], "external": [], "chest": board.chest_id, "selected": -1}
+			"totals":board.totals(), "harvest":[], "batches":[], "crates":[], "page":board.page + 1,"carried":board.transfer.remaining_quantity,
+			"quantities":{}, "player": [], "hotbar": [], "external": [], "chest": board.chest_id, "selected": -1}
 		for item in projection._snapshot.get("items", []):
 			if Harvest.is_batch(item.definition_id):
 				data.harvest.append(item.duplicate(true))
 		for cell in board.bag + board.bar + board.external:
 			data[cell.area].append(cell.item_id)
+			if not cell.item_id.is_empty():
+				data.quantities[cell.item_id] = cell.quantity
 			if cell.definition_id == "item/grip/crate":
 				var crate := board.measures_for(cell)
 				data.crates.append({"item_id":cell.item_id,"area":cell.area,"slot":cell.source_slot_index + 1,

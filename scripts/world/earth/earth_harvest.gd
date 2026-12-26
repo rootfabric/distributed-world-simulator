@@ -21,6 +21,12 @@ static func is_batch(definition: String) -> bool:
 	return definition.begins_with(MINERAL) and Catalog.TYPES.has(material(definition))
 
 
+# Stack operations also apply to the unmounted starter supplies. They are
+# not harvest receipts and never enter the wood/mineral balance.
+static func stackable(definition: String) -> bool:
+	return is_batch(definition) or definition in ["item/beacon","item/mount-base","item/ore"]
+
+
 static func label(definition: String) -> String:
 	if definition.begins_with(WOOD):
 		return NAMES.get(definition.trim_prefix(WOOD), "")
