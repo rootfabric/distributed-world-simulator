@@ -115,52 +115,55 @@ func _sync_sockets(snapshot: Dictionary) -> void:
 func _grid_key(event: InputEvent) -> bool:
 	if _grid_inspector.input(event):
 		return true
-	if not event is InputEventKey or not event.alt_pressed or not event.pressed or event.echo:
-		return false
-	var key: int = event.physical_keycode if event.physical_keycode else event.keycode
-	var vehicle: String = _grid_inspector.selected_id
-	if not vehicle.begins_with("earth/buggy/") or key not in [KEY_1,KEY_2,KEY_3,KEY_E]:
-		return false
-	var slot: String = _grid_inspector.selected_slot
-	if key == KEY_E:
-		if slot != "chest":
-			_grid_inspector.show_note("Выберите сундук")
-		else:
-			_submit_i2s_command_async("container.open",{"container_id":GridSockets.BOX+vehicle.get_file()})
-		return true
-	var root := "grid/"+vehicle+"/"
-	var snapshot: Dictionary = m3_multiplayer_client_runtime.get_item_graph_snapshot()
-	var payload := {"grid_revision":_grid_inspector.selected_revision}
-	if key == KEY_3:
-		if slot.is_empty():
-			_grid_inspector.show_note("Выберите установленную деталь")
+	var click: bool = event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT
+	var key := 0
+	if click:
+		if not event.pressed:
 			return true
-	else:
-		slot = "chest"
-		if key == KEY_2:
-			var free := ["left","right","front"]
-			if _grid_inspector.selected_hit_local.z > 0:
-				free = ["right","left","front"]
-			for row in snapshot.mounts:
-				if row.mount_id.begins_with(root):
-					free.erase(row.mount_id.get_file())
-			if free.is_empty():
-				_grid_inspector.show_note("Все крепления заняты")
+		_grid_inspector.sample(self,get_viewport().get_camera_3d(),true)
+	elif event is InputEventKey and event.pressed and not event.echo:
+		key = event.physical_keycode if event.physical_keycode else event.keycode
+		if not event.alt_pressed:
+			if key >= KEY_0 and key <= KEY_9:
+				_mvp_inventory_shell.select_hotbar(9 if key == KEY_0 else key-KEY_1)
 				return true
-			slot = free[0]
-		var actor: String = m3_multiplayer_client_runtime.get_local_player_id()
-		for item in snapshot.items:
-			if item.definition_id == GridSockets.MATERIAL and item.location.kind == "INVENTORY" and item.location.player_id == actor:
-				payload["item_id"] = item.item_id
-				break
-		if not payload.has("item_id"):
-			_grid_inspector.show_note("Нужно монтажное основание в рюкзаке")
+			return false
+		if key not in [KEY_3,KEY_E,KEY_F]:
+			return false
+	else:
+		return false
+	var vehicle: String = _grid_inspector.selected_id
+	var slot: String = _grid_inspector.selected_slot
+	var cid: String = _grid_inspector.selected_container_id
+	var feedback := {"kind":"grid_edit","pending_text":"Проверка…","success_text":"Конструкция обновлена","error_prefix":"Монтаж"}
+	if key == KEY_E or key == KEY_F:
+		if cid.is_empty():
+			_grid_inspector.show_note("Выберите сундук")
+		elif key == KEY_E:
+			_submit_i2s_command_async("container.open",{"container_id":cid})
+		elif vehicle.begins_with("item/earth/chest/"):
+			_submit_live2_item_action_async("item.pickup",{"item_id":vehicle,"pack_chest":true},feedback)
+		else:
+			_grid_inspector.show_note("Снять с машины — Alt+3")
+		return true
+	if not vehicle.begins_with("earth/buggy/"):
+		return true
+	var revision: int = _grid_inspector.selected_revision
+	var payload := {"grid_revision":revision}
+	if click:
+		var pose: Dictionary = _grid_inspector.placement()
+		if pose.is_empty():
+			_grid_inspector.show_note("Выберите деталь в быстром слоте и свободную поверхность")
 			return true
-	payload["mount_id"] = root+slot
-	_submit_live2_item_action_async("item.detach" if key == KEY_3 else "item.mount",payload,
-		{"kind":"grid_edit","pending_text":"Проверка крепления…","success_text":"Конструкция обновлена","error_prefix":"Монтаж"})
+		payload.merge(pose)
+		payload["item_id"] = _grid_inspector.placement_item_id
+		slot = "p"+str(revision+1)
+	elif slot.is_empty():
+		_grid_inspector.show_note("Выберите установленную деталь")
+		return true
+	payload["mount_id"] = "grid/"+vehicle+"/"+slot
+	_submit_live2_item_action_async("item.mount" if click else "item.detach",payload,feedback)
 	return true
-
 
 
 func _ready() -> void:
@@ -1455,7 +1458,7 @@ func _submit_live2_item_action_async(kind: String, payload: Dictionary, context:
 		"item.mount", "item.detach",
 		"inventory.move_slot", "inventory.select_hotbar", "item.drop", "item.equip",
 		"container.open", "container.close"]
-	if result.success and (backpack_action or _carry_items.has(payload.get("item_id", ""))):
+	if result.success and (backpack_action or payload.get("pack_chest") == true or _carry_items.has(payload.get("item_id", ""))):
 		var pending: Dictionary = _live2_pending_actions[result.operation_id]
 		pending["grip_command"] = kind
 		pending["payload"] = payload.duplicate()
@@ -1481,7 +1484,8 @@ func _on_live2_async_command_result(result: Dictionary) -> void:
 		var code: String = result.get("error_code","")
 		var hints := {"GRID_PARK_REQUIRED":"Остановите машину и выйдите","GRID_OUT_OF_REACH":"Подойдите ближе",
 			"GRID_OCCUPIED":"Крепление занято","GRID_ACCESS_DENIED":"Доступ только владельцу",
-			"GRID_EMPTY_AND_CLOSE_CHEST":"Опустошите и закройте сундук","GRID_STALE":"Выберите деталь снова",
+			"GRID_CLOSE_CHEST":"Закройте сундук","GRID_SUPPORT_IN_USE":"Сначала снимите прикреплённые детали",
+			"GRID_SELECT_PART":"Выберите деталь в быстром слоте","GRID_INVALID_TARGET":"Выберите свободную поверхность","GRID_STALE":"Выберите деталь снова",
 			"GRID_OBSTRUCTED":"Освободите место для детали","GRID_NOT_LOCAL":"Машина в другом регионе"}
 		_grid_inspector.show_note(hints.get(code,code if code != "" else "Конструкция обновлена"))
 	super._on_live2_async_command_result(result)
@@ -1895,12 +1899,14 @@ func _sync_chests(snapshot: Dictionary) -> void:
 	for box in snapshot.containers:
 		if not box.container_id.begins_with(RangeStation.PREFIX):
 			continue
+		var chest := _live2_item_by_id(box.owner_item_id)
+		if chest.get("location",{}).get("kind") != "WORLD":
+			continue
 		_grid_chests.append({"container_id":box.container_id,"owner_item_id":box.owner_item_id})
 		var index := int(box.container_id.get_file()) - 1
 		mask |= 1 << index
 		var target = _i2s_world_runtime.get_presentation(box.owner_item_id)
 		if is_instance_valid(target):
-			var chest := _live2_item_by_id(box.owner_item_id)
 			target.show_chest(box.slots.size(), box.container_id in snapshot.open_containers.values(), chest.hits_left)
 	_range.station.sync(mask)
 
@@ -2315,6 +2321,9 @@ func _grid_status(_args: Array[String]) -> Dictionary:
 		details["slot"] = _grid_inspector.selected_slot
 		details["revision"] = _grid_inspector.selected_revision
 		details["note"] = _grid_inspector._note
+		details["placement"] = _grid_inspector.placement()
+		details["item"] = _grid_inspector.placement_item_id
+		details["container"] = _grid_inspector.selected_container_id
 	return {"success":true,"output":JSON.stringify(details),"details":details}
 
 

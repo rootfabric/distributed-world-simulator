@@ -4,7 +4,7 @@ const Server = preload("res://scripts/research/vehicles/earth_kart_server.gd")
 const Buildings = preload("res://scripts/world/earth/earth_buildings.gd")
 const Movement = Server.Rig.Movement
 const BASE := "item/player/a/mount-bases"
-const CID := "container/earth/buggy/1"
+const CID := "container/earth/station/1"
 const ROOT := "grid/earth/buggy/1"
 
 
@@ -34,6 +34,12 @@ func _initialize() -> void:
 	call_deferred("run")
 
 
+func _select(id: String,index: int) -> void:
+	_act("a","inventory.move_slot",{"source":"player","target":"hotbar","item_id":id,
+		"from_index":graph._items[id].location.slot_index,"to_index":index,"expected":""})
+	_act("a","inventory.select_hotbar",{"selected_hotbar_index":index})
+
+
 func run() -> void:
 	_worker_contacts()
 	Movement.earth_floor = Buildings.Excavation.new()
@@ -45,17 +51,28 @@ func run() -> void:
 	graph.setup("earth",1,options)
 	graph.ensure_player("a")
 	graph.ensure_player("b")
-	var chest := {"mount_id":ROOT+"/chest","item_id":BASE,"grid_revision":0}
-	var block := {"mount_id":ROOT+"/left","item_id":BASE,"grid_revision":1}
+	var id := "item/earth/chest/1"
+	var chest := {"mount_id":ROOT+"/p1","item_id":id,"grid_revision":0,
+		"support":"battery","face":2,"hit_mm":[-1000,800,0],"turn":1}
+	var block := {"mount_id":ROOT+"/p2","item_id":BASE,"grid_revision":1,
+		"support":"nose","face":2,"hit_mm":[950,720,0],"turn":0}
+	var near := CONTEXT.duplicate(true)
+	near.interaction_origin.x = -2.4
+	near.player_position.x = -2.4
+	var contents: Array = graph._containers[CID].slots.duplicate()
+	_act("a","item.pickup",{"item_id":id,"pack_chest":true},"",near)
+	_act("a","item.mount",chest,"GRID_SELECT_PART")
+	_select(id,4)
 	_act("a","item.mount",chest)
-	if failures:
-		print(graph._items.get(BASE),graph._mounts)
-		quit(1)
-		return
-	var replay := graph.execute("a",1,"op/1","item.mount",chest,CONTEXT)
-	_check(replay.success and graph._items[BASE].quantity == 2,"replay")
+	var replay := graph.execute("a",1,"op/%d"%sequence,"item.mount",chest,CONTEXT)
+	_check(replay.success and replay.replay and graph._containers[CID].slots == contents,"loaded replay")
 	_act("a","item.mount",chest,"GRID_STALE")
-	_act("b","item.mount",block,"GRID_ACCESS_DENIED")
+	_act("b","container.open",{"container_id":CID},"GRID_ACCESS_DENIED")
+	_act("a","item.mount",block,"GRID_SELECT_PART")
+	_select(BASE,5)
+	var spoof := block.duplicate(true)
+	spoof.hit_mm[1] += 500
+	_act("a","item.mount",spoof,"GRID_INVALID_TARGET")
 	car.rig.state.s = 1.0
 	_act("a","item.mount",block,"GRID_PARK_REQUIRED")
 	car.rig.state.s = 0.0
@@ -66,18 +83,20 @@ func run() -> void:
 	car.rig.Sockets.project(car.rig,graph._mounts)
 	_check(car.rig.grid_owner=="a" and car.rig.mounts.size()==2 and car.rig.mounted_view!=null,"replica")
 	_act("a","container.open",{"container_id":CID})
-	var stash := {"container_id":CID,"source":"hotbar","from_index":0,"target":"external","to_index":0,
+	var stash := {"container_id":CID,"source":"hotbar","from_index":0,"target":"external","to_index":2,
 		"item_id":"item/player/a/shovel","expected":""}
 	_act("a","inventory.move_slot",stash)
 	var wire = JSON.parse_string(JSON.stringify(graph.create_snapshot(),"",true,true))
 	var projection = preload("res://scripts/runtime/networked_gameplay/m5/m4_item_graph_ui_projection_p1_slots.gd").new()
 	_check(projection.accept_snapshot(wire).success,"loaded wire snapshot accepted")
-	_check(projection.build_screen("a").external.cells[0].item_id==stash.item_id,"loaded UI cell")
+	_check(projection.build_screen("a").external.cells[2].item_id==stash.item_id,"loaded UI cell")
 	_act("a","container.close",{"container_id":CID})
 	car.rig.Sockets.project(car.rig,graph._mounts)
-	_check(car.rig.mounts.chest.kg > 3.2,"loaded mass")
-	var remove := {"mount_id":ROOT+"/chest","grid_revision":3}
-	_act("a","item.detach",remove,"GRID_EMPTY_AND_CLOSE_CHEST")
+	_check(car.rig.mounts.p1.kg > 12,"loaded mass")
+	var remove := {"mount_id":ROOT+"/p1","grid_revision":3}
+	_act("a","container.open",{"container_id":CID})
+	_act("a","item.detach",remove,"GRID_CLOSE_CHEST")
+	_act("a","container.close",{"container_id":CID})
 	var valid := graph.export_durable_state()
 	for field in ["owner","revision","header","box"]:
 		var bad: Dictionary = valid.duplicate(true)
@@ -100,19 +119,22 @@ func run() -> void:
 	_check(restored.restore_durable_state(graph.export_durable_state()).success,"restore")
 	graph = restored
 	_check(graph._containers[CID].slots.has(stash.item_id),"saved cargo")
-	_act("a","container.open",{"container_id":CID})
-	stash.source = "external"
-	stash.target = "hotbar"
-	_act("a","inventory.move_slot",stash)
-	_act("a","container.close",{"container_id":CID})
-	remove.grid_revision = 4
 	_act("a","item.detach",remove)
-	_check(graph._items[BASE].quantity==2 and not graph._containers.has(CID),"refund")
-	_act("a","item.mount",{"mount_id":ROOT+"/right","grid_revision":5,"item_id":BASE})
-	_act("a","item.mount",{"mount_id":ROOT+"/front","grid_revision":6,"item_id":BASE})
-	_check(not graph._items.has(BASE),"last material consumed")
-	_act("a","item.mount",{"mount_id":ROOT+"/chest","grid_revision":7,"item_id":BASE},"GRID_MATERIAL_REQUIRED")
-	_act("a","item.detach",{"mount_id":ROOT+"/front","grid_revision":7})
+	_check(graph._items[id].location.kind=="INVENTORY" and graph._containers[CID].slots.size()==3,"loaded detach")
+	_select(id,4)
+	chest.mount_id = ROOT+"/p5"
+	chest.grid_revision = 4
+	_act("a","item.mount",chest)
+	_act("a","inventory.select_hotbar",{"selected_hotbar_index":5})
+	for n in [6,7]:
+		block.mount_id = ROOT+"/p"+str(n)
+		block.grid_revision = n-1
+		block.support = "p2" if n == 6 else "p6"
+		block.hit_mm[1] += 180
+		_act("a","item.mount",block)
+	_check(graph._items[BASE].location.kind=="MOUNT" and graph._inventories.a.hotbar[5]=="","last unit")
+	_act("a","item.detach",{"mount_id":ROOT+"/p2","grid_revision":7},"GRID_SUPPORT_IN_USE")
+	_act("a","item.detach",{"mount_id":ROOT+"/p7","grid_revision":7})
 	car.free()
 	Movement.earth_floor = null
 	print("GRID3 failures=",failures)

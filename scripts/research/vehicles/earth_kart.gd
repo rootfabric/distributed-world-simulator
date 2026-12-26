@@ -149,8 +149,9 @@ func append_walking_boxes(motion: Dictionary, query: AABB, boxes: Array[AABB], r
 				continue
 			var body: Transform3D = settled[uid] if replica else bodies[uid].transform
 			at = body.translated_local(-model.groups[uid].center)
-		# All part centres lie within two metres of the original chassis origin.
-		if not query.intersects(AABB(at.origin - Vector3.ONE*2.5,Vector3.ONE*5)):
+		# A diagonal build can extend beyond the stock chassis.
+		var radius := 5.0 if uid == 0 and not mounts.is_empty() else 2.5
+		if not query.intersects(AABB(at.origin-Vector3.ONE*radius,Vector3.ONE*radius*2)):
 			continue
 		if uid == 0:
 			for part in mounts.values():
@@ -170,6 +171,8 @@ func append_walking_boxes(motion: Dictionary, query: AABB, boxes: Array[AABB], r
 func blocked(next: Dictionary) -> bool:
 	var at := pose(next)
 	var query := AABB(at.origin-Vector3(2,0,2),Vector3(4,1.65,4))
+	for part in mounts.values():
+		query = query.merge(at * AABB(part.at-part.size*.5,part.size))
 	if _hits(at,query,Movement.nearby_solids(query)):
 		return true
 	var soil = Movement.earth_floor

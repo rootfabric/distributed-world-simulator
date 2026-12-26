@@ -128,7 +128,11 @@ func submit(peer: String,session: String,packet: Dictionary) -> void:
 	if not pending.is_empty() or busy() or conflict:
 		_reject(peer,op,"P1A_WAIT_PRIOR_PERIODIC")
 		return
-	var mobile := (kind in ["item.mount","item.detach"] and str(payload.get("mount_id","")).begins_with("grid/earth/buggy/")) or str(payload.get("container_id","")).begins_with("container/earth/buggy/")
+	var cid := str(payload.get("container_id",""))
+	var mobile: bool = (kind in ["item.mount","item.detach"] and str(payload.get("mount_id","")).begins_with("grid/earth/buggy/")) or graph._mounted_chest(cid)
+	if role=="A" and world and graph._items[id].definition_id == "item/earth/chest":
+		_reject(peer,op,"REGION_FIXTURE_OUT_OF_RANGE")
+		return
 	if role=="A" and not mobile and (str(payload.get("target_container_id","")).begins_with("container/earth/station/") or kind in ["container.open","container.strike","item.mount","item.detach"] or
 			payload.get("source")=="external" or str(payload.get("container_id","")).begins_with("container/earth/station/")):
 		_reject(peer,op,"REGION_FIXTURE_OUT_OF_RANGE")
