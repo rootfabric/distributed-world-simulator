@@ -35,9 +35,9 @@ def run(game):
         results.append([role, "taiga", row])
     for site, coords in [("desert", "23.00774 10.00871 52"), ("ravine", "62.40688 94.71541 38"),
                          ("return", "62.4 94.7 48")]:
-        command("a", "earth.spectator earth " + coords)
-        time.sleep(.4)
-        game.wait(lambda: complete("a"), site, 90)
+        previous = report("a")["started_ms"]
+        assert command("a", "earth.spectator earth " + coords)["success"]
+        game.wait(lambda: report("a")["started_ms"] > previous and complete("a"), site, 90)
         time.sleep(.7)
         call("a", "screenshot.capture", filename=site+".png")
         row = report("a")

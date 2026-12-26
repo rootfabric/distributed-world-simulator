@@ -19,6 +19,7 @@ var dirty := false
 var first_ms := -1
 var trees_ms := -1
 var full_ms := -1
+var align_camera := false
 var previous_us := 0
 var frames := []
 var publish_us := 0
@@ -37,13 +38,14 @@ func _ready() -> void:
 func report() -> Dictionary:
 	var ordered := frames.duplicate()
 	ordered.sort()
-	return {"pages": replica.active.size(), "wanted": replica.wanted.size(), "instances": count,
+	return {"started_ms": start, "pages": replica.active.size(), "wanted": replica.wanted.size(), "instances": count,
 		"first_ms": first_ms, "plants_ms": trees_ms, "full_ms": full_ms, "publish_peak_us": publish_us,
 		"frames": frames.size(), "frame_p99_ms": ordered[floori(ordered.size() * 0.99)] if not ordered.is_empty() else 0}
 
 
 func _reset(now: int) -> void:
 	start = now
+	align_camera = true
 	frames.clear()
 	previous_us = 0
 	publish_us = 0
@@ -119,6 +121,22 @@ func update_view(app) -> void:
 		dirty = false
 	var cell := Worker.Layers.Generator.address(eye, _level())
 	var present := replica.active.has(Vector4i(cell.x, cell.y, cell.z, Worker.OVERVIEW))
+	if active and present and region.w > 0:
+		var axis := cell.x >> 1
+		var uv := Vector2(eye[(axis+1)%3], eye[(axis+2)%3]) / absf(eye[axis])
+		var pixel := ((uv + Vector2.ONE) * (0.5 * region.w) - Vector2(region.y, region.z)) * 32.0
+		var index := Vector2i(pixel.round())
+		if Rect2i(0, 0, 97, 97).has_point(index) and atlas.get_pixelv(index).g > 0:
+			var distance := eye.length() - Chart.RADIUS - maxf(atlas.get_pixelv(index).r, 0.0)
+			if align_camera:
+				align_camera = false
+				var correction: Vector3 = eye.normalized() * (camera.clearance_m - distance)
+				camera.position += app._range.anchor.basis.inverse() * correction
+				last_eye += correction
+				print("PLANET_ALIGNMENT ", distance, " -> ", camera.clearance_m)
+			else:
+				camera.clearance_m = distance
+			camera.near = clampf(0.1 + camera.clearance_m * 0.008, 0.1, 24000.0)
 	if active and full_ms < 0 and present and first_ms >= 0 and replica.active.size() == replica.wanted.size():
 		full_ms = Time.get_ticks_msec() - start
 		for key in replica.active:

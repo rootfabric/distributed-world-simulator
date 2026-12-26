@@ -46,7 +46,11 @@ func _process(_delta: float) -> void:
 			elif msg.has("leave"):
 				surface.release(id)
 			else:
-				surface.acknowledge(id, msg)
+				if surface.acknowledge(id, msg) and peer.has("since"):
+					var view: Dictionary = surface.views[id]
+					if view.ack.size() == view.wanted.size():
+						print("PLANET_ACK ", id, " elapsed_ms=", now - peer.since, " ", surface.stats)
+						peer.erase("since")
 			peer.until = now + 10000
 		if link.failed or now > peer.until:
 			surface.release(id)
@@ -63,5 +67,5 @@ func _process(_delta: float) -> void:
 					break
 				peer.link.send(frame)
 				if frame.has("keys"):
+					peer.since = now
 					print("PLANET_HOST ", id, " pages=", frame.keys.size(), " ", surface.stats)
-
