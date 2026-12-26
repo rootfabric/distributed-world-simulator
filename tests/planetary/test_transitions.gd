@@ -14,9 +14,39 @@ func evaluate(d: Dictionary, settings := {}) -> Dictionary:
 	return Habitat.sample({"habitat": settings}, Vector3.RIGHT, d, {})
 
 
+func ice_boundary(profile: Dictionary, site: Dictionary) -> void:
+	var map := preload("res://scripts/world/planetary/generation/land_cover.gd").new()
+	map._grid.resize(2 * map.WIDTH * 3)
+	site.geography.latitude_deg = 83.95
+	site.terrain.slope_deg = 0
+	site.terrain.dune_weight = 0
+	site.terrain.normal = Vector3.RIGHT
+	site.climate.moisture = 0.8
+	site.climate.warm_month_c = 18
+	for snow in [30, 56]:
+		map._grid[0] = 90
+		map._grid[3] = 40
+		map._grid[5] = snow
+		var previous := 1.0
+		for i in 201:
+			site.geography.longitude_deg = -179.95 + 0.1 * i / 200
+			site.land_cover = map.sample(profile, Vector3.RIGHT, site, {})
+			site.regional_cover = map.blended(profile, Vector3.RIGHT, site, {})
+			site.geology = Layers.Geology.sample(profile, Vector3.RIGHT, site, {})
+			var h := Habitat.sample(profile, Vector3.RIGHT, site, {})
+			if i == 0:
+				check(h.trees > 0.5, "forest before snow")
+			else:
+				check(absf(h.trees - previous) < 0.04, "continuous snow boundary")
+			if i > 100 and snow == 56:
+				check(site.geology.surface == "ice" and h.trees == 0 and h.understory == 0, "solid ice")
+			previous = h.trees
+
+
 func _initialize() -> void:
 	var profiles: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(Layers.PROFILES))
 	var earth := Layers.create(profiles.earth)
+	ice_boundary(profiles.earth, earth.sample(Layers.Generator.direction(62.4,94.7)).layers)
 	for lon in [94.7, 94.8, -62.0, 10.0, 6.8, 180.0]:
 		var lat := 62.4 if lon > 90 else -3.0
 		var a: Dictionary = earth.sample(Layers.Generator.direction(lat, lon - 1e-7)).layers.regional_cover

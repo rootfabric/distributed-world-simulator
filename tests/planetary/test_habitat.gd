@@ -50,7 +50,7 @@ func _initialize() -> void:
 				check(volume.focus(tree.point) and Plants.supported(tree, volume), "solid root")
 				check(not volume.dig(tree.point - tree.point.normalized() * 0.2).is_empty() and not Plants.supported(tree, volume), "excavated root")
 				d.terrain.slope_deg = 52.0
-				var cliff := preload("res://scripts/world/planetary/generation/habitat.gd").sample({}, up, d, {})
+				var cliff := preload("res://scripts/world/planetary/generation/habitat.gd").sample(profiles[id], up, d, {})
 				check(cliff.trees == 0 and cliff.understory == 0, "cliff")
 			if coords.x == -3:
 				check(h.biome == "tropical" and counts.has("oak"), "tropics")

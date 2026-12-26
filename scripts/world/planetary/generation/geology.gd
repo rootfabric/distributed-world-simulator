@@ -25,6 +25,13 @@ static func valid(p: Dictionary) -> bool:
 	return true
 
 
+static func mantle(settings: Dictionary, steep: float, wet: float, ice: float, dune: float, airless: bool) -> float:
+	var thickness: float = settings.mantle_m * (1.0 - steep * 0.94)
+	if not airless:
+		thickness *= 0.35 + wet + 1.4 * ice + dune
+	return thickness
+
+
 static func sample(p: Dictionary, _up: Vector3, inputs: Dictionary, _cell: Dictionary) -> Dictionary:
 	var site: Dictionary = inputs.site
 	var climate: Dictionary = inputs.climate
@@ -47,9 +54,7 @@ static func sample(p: Dictionary, _up: Vector3, inputs: Dictionary, _cell: Dicti
 		top = "ice"
 	elif not airless and terrain.dune_weight > 0.4:
 		top = "sand"
-	var thickness: float = settings.mantle_m * (1.0 - steep * 0.94)
-	if not airless:
-		thickness *= 0.35 + wet + 1.4 * ice + terrain.dune_weight
+	var thickness := mantle(settings, steep, wet, ice, terrain.dune_weight, airless)
 	var column := {"surface": top, "cover_m": thickness, "fractured_m": 0.4 + 4.0 * broken,
 		"bedrock": rock, "fracturing": broken, "weights": {}, "p_cave": 0.0}
 	if not inputs.geography.land or site.get("protected", false):
