@@ -184,6 +184,31 @@ func snapshot() -> Dictionary:
 	return {"schema": 1, "profile": _identity, "revision": revision, "edits_mm": edits}
 
 
+func save_checked(path: String) -> bool:
+	var target := ProjectSettings.globalize_path(path)
+	var pending := target + ".pending"
+	var text := JSON.stringify(snapshot())
+	var file := FileAccess.open(pending, FileAccess.WRITE)
+	if file == null:
+		return false
+	file.store_string(text)
+	file.flush()
+	var ok := file.get_error() == OK
+	file.close()
+	if not ok or FileAccess.get_file_as_string(pending) != text:
+		return false
+	# Retain a verified previous generation even on platforms with non-atomic replacement.
+	if FileAccess.file_exists(target):
+		var previous := FileAccess.get_sha256(target)
+		if previous.is_empty() or DirAccess.copy_absolute(target, target + ".bak") != OK:
+			return false
+		if FileAccess.get_sha256(target + ".bak") != previous:
+			return false
+	if DirAccess.rename_absolute(pending, target) != OK:
+		return false
+	return FileAccess.get_file_as_string(target) == text
+
+
 func restore(data: Dictionary) -> bool:
 	if data.get("profile") != _identity or data.get("schema") != 1 or not data.get("edits_mm") is Array:
 		return false

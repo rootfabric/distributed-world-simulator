@@ -120,11 +120,7 @@ func act(key: int) -> void:
 		if not hit.is_empty():
 			task = WorkerThreadPool.add_task(job.excavate.bind(hit.position - hit.normal * 0.25))
 	elif key == KEY_F5:
-		var file := FileAccess.open(save_path(), FileAccess.WRITE)
-		if file != null:
-			file.store_string(JSON.stringify(job.volume.snapshot()))
-			file.close()
-			label.text += "\nСохранено"
+		label.text += "\nСохранено" if job.volume.save_checked(save_path()) else "\nОшибка записи"
 	elif key == KEY_F9:
 		if FileAccess.file_exists(save_path()):
 			var data = JSON.parse_string(FileAccess.get_file_as_string(save_path()))
