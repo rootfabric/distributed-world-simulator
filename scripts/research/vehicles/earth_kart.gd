@@ -2,6 +2,7 @@ extends "kart.gd"
 ## Tangent-plane drive at 60 Hz. The owner and the M3 validator run identical
 ## steps on the compiled power graph. No client integrates remote chassis forces.
 const Movement = preload("res://scripts/runtime/networked_gameplay/services/player_movement_service.gd")
+const RegionalTerrain = preload("res://scripts/world/earth/earth_regional_terrain.gd")
 const Road = preload("earth_road.gd")
 const DT := 1.0/60
 const START := {"x":Road.SOLO_X,"z":4.0,"h":-PI/2,"s":0.0,"r":0.0,"spin":0.0,"q":1440000.0,"w":0.0,"side":0.0,"lock":0}
@@ -11,6 +12,8 @@ const Sockets = preload("earth_sockets.gd")
 var mounted_view: Node3D
 var mounts := {}
 var grid_owner := ""
+var grid_name := ""
+var grid_enabled := true
 var grid_revision := 0
 var vehicle := ID
 var state := START.duplicate()
@@ -20,6 +23,7 @@ var settled := {}
 var anchors := {}
 var steps := 0
 var stops := 0
+var last_obstacle := {}
 var drawn := {}
 
 
@@ -78,6 +82,9 @@ func driving_mass() -> float:
 
 
 func step(code: int) -> void:
+	# The mechanical brake remains available even when the pack is isolated.
+	if not grid_enabled and code != STOP:
+		code = 4
 	if state.lock>0:
 		state.lock -= 1
 		code = 4
@@ -121,6 +128,8 @@ func step(code: int) -> void:
 	next.h = heading
 	Road.move(next,velocity(next)*DT)
 	if blocked(next):
+		if stops == 0:
+			print("[kart] contact ",vehicle," ",last_obstacle)
 		s.s = 0.0
 		s.side = 0.0
 		stops += 1
@@ -173,13 +182,21 @@ func blocked(next: Dictionary) -> bool:
 	var query := AABB(at.origin-Vector3(2,0,2),Vector3(4,1.65,4))
 	for part in mounts.values():
 		query = query.merge(at * AABB(part.at-part.size*.5,part.size))
-	if _hits(at,query,Movement.nearby_solids(query)):
+	if _hits(at,query,Movement.nearby_solids(query),"wall"):
 		return true
 	var soil = Movement.earth_floor
-	return soil != null and (_hits(at,query,soil.timber_obstacles) or _hits(at,query,soil.item_obstacles))
+	if soil == null:
+		return false
+	if _hits(at,query,soil.timber_obstacles,"timber"):
+		return true
+	# The regional worker already resolves finite-mass vehicle/item contacts.
+	# Treating walking AABBs as walls as well pins a wheel on a dropped tool.
+	if soil is RegionalTerrain and soil.rigid_items:
+		return false
+	return _hits(at,query,soil.item_obstacles,"item")
 
 
-func _hits(at: Transform3D, query: AABB, boxes: Array) -> bool:
+func _hits(at: Transform3D, query: AABB, boxes: Array, kind: String) -> bool:
 	for box: AABB in boxes:
 		if not query.intersects(box):
 			continue
@@ -188,12 +205,14 @@ func _hits(at: Transform3D, query: AABB, boxes: Array) -> bool:
 		for mounted in mounts.values():
 			var shape := AABB(mounted.at-mounted.size*.5,mounted.size)
 			if local.intersects(shape) and solid.intersects(at * shape):
+				last_obstacle = {"kind":kind,"part":mounted.id,"center":pack(solid.get_center()),"size":pack(solid.size)}
 				return true
 		for id in model.groups[0].ids:
 			var part: Dictionary = model.parts[id]
 			var bounds := AABB(part.center - part.size*.5,part.size)
 			# Both sets of axes are required for a rotated box on the tangent plane.
 			if local.intersects(bounds) and solid.intersects(at * bounds):
+				last_obstacle = {"kind":kind,"part":part.key,"center":pack(solid.get_center()),"size":pack(solid.size)}
 				return true
 	return false
 
