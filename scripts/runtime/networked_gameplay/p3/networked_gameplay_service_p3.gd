@@ -71,6 +71,19 @@ func handle_resource_mine(
 	return result
 
 
+# Internal terrain receipts share the same service revision boundary as P3
+# mining. Only the server calls this after validating the source and owner.
+func apply_earth_harvest(actor: String, receipt: Dictionary) -> bool:
+	const Harvest = preload("res://scripts/world/earth/earth_harvest.gd")
+	var graph = get_canonical_item_graph_port()
+	var prior: int = graph._revision
+	if not Harvest.apply_receipt(graph, actor, receipt):
+		return false
+	if graph._revision != prior:
+		_advance()
+	return true
+
+
 func create_resource_mining_snapshot() -> Dictionary:
 	return _resource_mining.create_snapshot() if _resource_mining != null else {}
 

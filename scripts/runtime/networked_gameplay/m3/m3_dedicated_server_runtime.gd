@@ -120,7 +120,6 @@ func _hill_players(lunar := false) -> Array:
 	return players
 
 
-const Harvest = preload("res://scripts/world/earth/earth_harvest.gd")
 var _migrated_stock := {}
 
 
@@ -139,7 +138,7 @@ func _deliver_harvest(source, actor: String) -> bool:
 		return true
 	if earth_regions != null and not earth_regions.graph.capture_external(actor, op):
 		return false
-	if not Harvest.apply_receipt(graph, actor, receipt):
+	if not _service.apply_earth_harvest(actor, receipt):
 		_enter_persistence_failure("EARTH_HARVEST_CONFLICT")
 		return false
 	if not _persist_checkpoint("", "EARTH_HARVEST").success:
