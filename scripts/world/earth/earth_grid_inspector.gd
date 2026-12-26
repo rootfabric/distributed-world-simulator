@@ -19,7 +19,7 @@ func start(world: Node3D) -> void:
 	ink.albedo_color = Color("73f4ce")
 	var panel := PanelContainer.new()
 	add_child(panel)
-	panel.position = Vector2(22,88)
+	panel.position = Vector2(16,228)
 	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var style := StyleBoxFlat.new()
 	style.bg_color = Color("0c202cf2")
