@@ -180,6 +180,13 @@ func attach_m3_multiplayer_client(runtime) -> Dictionary:
 	if not result.success or not _mvp_free_camera:
 		return result
 	if _range == null:
+		# Earth Flight already draws the spherical cloud shell in air.gdshaderinc.
+		# The legacy flat patch follows the player's origin even in orbit.
+		if atmosphere_initialized and atmosphere_manager.atmospheres.has("earth"):
+			for plugin in atmosphere_manager.atmospheres["earth"].plugins:
+				if plugin.get_plugin_id() == "earth_low_clouds":
+					plugin.enabled = false
+					plugin.set_layer_active(false)
 		_range = RangeView.new()
 		_range.name = "EarthRange"
 		add_child(_range)
@@ -1319,6 +1326,10 @@ func _on_mvp_prediction_updated(
 	presentation_state: Dictionary,
 	report: Dictionary
 ) -> void:
+	# Detached input has no local steps to predict. The active regional
+	# replica supplies the parked body, including falling after teleport.
+	if _mvp_free_camera and _mvp_spectator_enabled:
+		return
 	if _range!=null and _m3_attached and not _mvp_spectator_enabled:
 		var p: Dictionary = presentation_state.get("position",{})
 		var scale := 1.0

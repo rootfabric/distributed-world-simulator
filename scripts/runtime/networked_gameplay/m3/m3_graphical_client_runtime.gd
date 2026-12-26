@@ -264,6 +264,14 @@ func send_avatar_pose(pose: Dictionary) -> bool:
 	return super.send_avatar_pose(pose)
 
 
+func _reconcile_prediction_from_snapshot(snapshot: Dictionary) -> void:
+	# While A owns the player, B still replicates its last transfer pose.
+	# Do not publish it on the shared prediction signal. _accept_owner
+	# reseeds B from the handoff before it resumes local prediction.
+	if not exterior:
+		super._reconcile_prediction_from_snapshot(snapshot)
+
+
 func _outside_prediction(predicted: Dictionary, shown: Dictionary, report: Dictionary) -> void:
 	if exterior:
 		prediction_updated.emit(predicted,shown,report)
