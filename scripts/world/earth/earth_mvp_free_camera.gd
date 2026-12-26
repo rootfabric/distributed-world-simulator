@@ -2,8 +2,12 @@ extends Camera3D
 
 # The parent is the polygon's tangent frame. Only the camera travels.
 const SPEED := 9.0
-const MAX_SPEED := 299_792_458.0 # m/s, including boost
-const MAX_WHEEL_STEPS := 25.0 # 9 * 2^24 < c < 9 * 2^25
+const MIN_SPEED := 0.28125
+const MAX_SPEED := 149_597_870_700.0 # one AU/s including boost
+const FAST_STEP := 10.0
+const FAST_SPEED := 9216.0 # 9 * 2^10
+const MAX_WHEEL_STEPS := 18.0
+const MIN_WHEEL_STEPS := -5.0
 const CRUISE_LIMIT := 7_800_000.0
 const ROLL_SPEED := 1.35
 const MOUSE_SCALE := 0.0018
@@ -39,12 +43,25 @@ func enter(body: Node3D, eye: Camera3D, anchor: Transform3D, world) -> void:
 
 
 func adjust_speed(steps: float) -> void:
-	_wheel_steps = clampf(_wheel_steps + steps, -5.0, MAX_WHEEL_STEPS)
+	_wheel_steps = clampf(_wheel_steps + steps, MIN_WHEEL_STEPS, MAX_WHEEL_STEPS)
+
+
+func set_speed_mps(value: float) -> void:
+	# Inverse of the wheel curve. Reserve the last detent for exactly one AU/s.
+	if value >= MAX_SPEED:
+		_wheel_steps = MAX_WHEEL_STEPS
+	elif value > FAST_SPEED:
+		_wheel_steps = FAST_STEP + log(value / FAST_SPEED) / log(8.0)
+	else:
+		_wheel_steps = log(maxf(value, MIN_SPEED) / SPEED) / log(2.0)
 
 
 func speed_mps() -> float:
 	var boost := 5.0 if Input.is_action_pressed("boost") else 1.0
-	return minf(MAX_SPEED, SPEED * pow(2.0, _wheel_steps) * boost)
+	var speed := SPEED * pow(2.0, _wheel_steps)
+	if _wheel_steps > FAST_STEP:
+		speed = FAST_SPEED * pow(8.0, _wheel_steps - FAST_STEP)
+	return minf(MAX_SPEED, speed * boost)
 
 
 func turn(relative: Vector2) -> void:

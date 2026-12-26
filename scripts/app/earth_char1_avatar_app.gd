@@ -37,8 +37,17 @@ var _swing_at := 0
 const MoonView = preload("res://scripts/world/moon_range/view.gd")
 var _moon_view: MoonView
 var _environment_tick := -1
+const SkyClock = preload("res://scripts/world/earth/earth_sky_clock.gd")
+var _sky_anchor := {}
+var _server_sky_scale := 1.0
 var _environment_at_ms := 0
+var _clock_sync_in_progress := false
+var _lighting_manual_time_override := false
+var _clock_signal_connected := false
 var _camera_moon := false
+var _orbit := preload("res://scripts/world/earth/orbital_flight.gd").new()
+var _solar_arrival := Vector3.ZERO
+var _terrain_mask := 0
 var _cruising := false
 var _cruise_speed := 0.
 var _base_fov := 70.
@@ -103,6 +112,9 @@ func _ready() -> void:
 	super._ready()
 	if not initialized or not presentation_enabled:
 		return
+	if runtime_role == "game-client" and OS.get_environment("DWS_EARTH_DAY_CYCLE") == "1":
+		_server_sky_scale = 600.0
+		simulation_clock.set_time_scale(_server_sky_scale)
 	char1_avatar_presentation = EarthLocalAvatarPresenterScript.new()
 	char1_avatar_presentation.name = "CHAR1LocalAvatar"
 	# The range projects the body and camera together every render frame.
@@ -177,6 +189,10 @@ func attach_m3_multiplayer_client(runtime) -> Dictionary:
 	if _flight != null and _mvp_spectator_enabled:
 		_set_mvp_spectator_enabled(false)
 	var result := super.attach_m3_multiplayer_client(runtime)
+	# Both regions share the clock of the primary connection, even outside the range.
+	if result.success and not runtime.replica_updated.is_connected(_on_primary_sky_tick):
+		runtime.replica_updated.connect(_on_primary_sky_tick)
+		_on_primary_sky_tick(runtime.get_snapshot())
 	if not result.success or not _mvp_free_camera:
 		return result
 	if _range == null:
@@ -256,6 +272,8 @@ func attach_m3_multiplayer_client(runtime) -> Dictionary:
 		_moon_view.hide()
 		add_child(_moon_view)
 		_moon_view.setup(runtime)
+		_moon_view.celestial_lighting_env = celestial_lighting_env
+		_moon_view.celestial_system = celestial_system
 		_render_distance = RenderDistance.new()
 		add_child(_render_distance)
 		_render_distance.distance_changed.connect(_grove.set_distance)
@@ -413,7 +431,7 @@ func _input(event: InputEvent) -> void:
 	if _flight == null or not local_input_enabled or not _mvp_spectator_enabled:
 		return
 	if event is InputEventKey and event.pressed and not event.echo and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
-		if event.keycode == KEY_F4 and not _seeing_moon() and _is_operator():
+		if event.keycode == KEY_F4 and not _orbit.space and not _seeing_moon() and _is_operator():
 			_command_surface(["next"])
 			get_viewport().set_input_as_handled()
 			return
@@ -487,61 +505,149 @@ func _set_zoom(factor: float) -> void:
 	_flight.fov = rad_to_deg(2.*atan(tan(deg_to_rad(_base_fov)*.5)/factor))
 
 
-func _aim_moon(launch: bool) -> void:
-	var target := MoonSite.opposite(MOON_ARRIVAL,_moon_datum())
-	var direction := _flight.position.direction_to(target)
-	_flight.basis = Basis.looking_at(direction,Vector3.BACK)
+func _refresh_orbit() -> void:
+	if celestial_lighting_env != null and _range != null and _moon_view != null:
+		_orbit.update(celestial_lighting_env, _range.anchor, _moon_datum())
+
+
+func _flight_frame_root() -> Transform3D:
+	return _orbit.frame(_camera_moon, _lunar_anchor())
+
+
+func _flight_target() -> Vector3:
+	if _orbit.destination == "sun":
+		return _solar_arrival
+	return _orbit.moon_chart * MOON_ARRIVAL
+
+
+func _aim_body(id: String, launch: bool) -> void:
+	_refresh_orbit()
+	_orbit.destination = id
+	_solar_arrival = _orbit.solar_target(_flight_frame_root() * _flight.position)
+	var target := _flight_frame_root().affine_inverse() * _flight_target()
+	_face_course(target - _flight.position)
 	_cruising = launch
 	_cruise_speed = 0.
 	if launch:
 		_set_zoom(1.)
 
 
+func _face_course(offset: Vector3) -> void:
+	if offset.length_squared() < .000001:
+		return
+	var dir := offset.normalized()
+	var up := _flight.basis.y
+	if absf(up.dot(dir)) > .995:
+		up = _flight.basis.x
+	_flight.basis = Basis.looking_at(dir, up)
+
+
 func _advance_cruise(delta: float) -> void:
-	var target := _lunar_anchor().affine_inverse()*MOON_ARRIVAL if _camera_moon else MoonSite.opposite(MOON_ARRIVAL,_moon_datum())
-	var remaining := target-_flight.position
+	var frame := _flight_frame_root()
+	var eye := frame * _flight.position
+	var target := _flight_target()
+	var solar := _orbit.destination == "sun"
+	var dt := minf(delta, .1)
+	var remaining := target - eye
 	var distance := remaining.length()
-	var dt := minf(delta,.1)
-	# Ramp up, then brake continuously down to walking speed. Use the same
-	# camera travel and frame crossing as manual flight, including the last metre.
-	_cruise_speed = minf(minf(_cruise_speed+dt*1500000.,FreeCamera.CRUISE_LIMIT),maxf(1.,distance*.85))
-	var stride := remaining.limit_length(_cruise_speed*dt)
-	var local := _flight.basis.transposed()*stride
-	_flight.travel(Vector3(local.x,local.y,-local.z))
-	_cross_space()
-	if _camera_moon and distance < 85.:
-		var pitch := lerpf(-.22,-PI*.5,smoothstep(3.,85.,distance))
-		_flight.basis = _lunar_anchor().basis.transposed()*Basis(Vector3.RIGHT,pitch)
-	if distance <= _cruise_speed*dt:
+	var course := remaining
+	if _camera_moon and not solar:
+		# On approach from the far side, round the limb before descending.
+		var local := _orbit.moon_chart.affine_inverse() * eye
+		var radial := local + Vector3.UP * _moon_datum()
+		if (local.y < 100000. and Vector2(local.x, local.z).length() > 100000.) or local.y < -100000.:
+			var tangent := Vector3.UP.slide(radial.normalized())
+			if tangent.length_squared() < .0001:
+				tangent = Vector3.RIGHT
+			course = _orbit.moon_chart.basis * (tangent.normalized() + radial.normalized()*.2).normalized() * minf(distance, 500000.)
+	# Climb clear of the departure globe before turning towards an occulted target.
+	if not _orbit.space and (not _camera_moon or solar):
+		var center: Vector3 = _orbit.frames.moon.origin if _camera_moon else _orbit.frames.earth.origin
+		var up := center.direction_to(eye)
+		if up.dot(course.normalized()) < .3:
+			course = (course.normalized().slide(up) + up).normalized() * distance
+	elif _orbit.space and eye.distance_to(_orbit.frames.earth.origin) < 24000000.:
+		var offset: Vector3 = eye - _orbit.frames.earth.origin
+		var direction := course.normalized()
+		if offset.dot(direction) < 0. and offset.cross(direction).length() < 8500000.:
+			var side := direction.slide(offset.normalized())
+			if side.length_squared() < .0001:
+				side = offset.normalized().cross(Vector3.UP if absf(offset.normalized().y) < .9 else Vector3.RIGHT)
+			course = side.normalized() * distance
+	if not solar and _orbit.space and _orbit.clip_sun(eye, target) != target:
+		var outward: Vector3 = _orbit.frames.sun.origin.direction_to(eye)
+		var tangent := remaining.normalized().slide(outward)
+		if tangent.length_squared() < .0001:
+			tangent = outward.cross(Vector3.RIGHT if absf(outward.x) < .9 else Vector3.UP)
+		course = tangent.normalized() * distance
+	var limit := FreeCamera.CRUISE_LIMIT
+	if solar or distance > 1.e9 or (_orbit.solar_frame and _orbit.space):
+		limit = FreeCamera.MAX_SPEED * .12 if _orbit.space else FreeCamera.CRUISE_LIMIT
+	elif _orbit.space and simulation_clock != null:
+		# At high time scales the orbital target can outrun normal cruise.
+		limit = minf(FreeCamera.MAX_SPEED, maxf(limit, simulation_clock.time_scale * 1800.))
+	var accel := 3.e9 if limit > FreeCamera.CRUISE_LIMIT else 2.e6
+	_cruise_speed = minf(minf(_cruise_speed + dt * accel, limit), maxf(2., distance * (1.8 if solar else 1.2)))
+	if _orbit.space and not solar and distance < 1.e9 and simulation_clock != null:
+		_cruise_speed = maxf(_cruise_speed, minf(limit, simulation_clock.time_scale * 1500.))
+	var stride := course.limit_length(_cruise_speed * dt)
+	# Small course changes track a moving destination without touching the player.
+	var local_course := frame.basis.transposed() * course
+	_face_course(local_course)
+	var next := eye + stride
+	var clipped := _orbit.clip_sun(eye, next)
+	if clipped != next:
 		_cruising = false
 		_cruise_speed = 0.
+	_flight.position += frame.basis.transposed() * (clipped - eye)
+	_cross_space()
+	if _camera_moon and not solar and distance < 85.:
+		var pitch := lerpf(-.22, -PI*.5, smoothstep(3.,85.,distance))
+		_flight.basis = _lunar_anchor().basis.transposed() * Basis(Vector3.RIGHT,pitch)
+	if distance <= _cruise_speed * dt:
+		_cruising = false
+		_cruise_speed = 0.
+		if solar:
+			_face_course(_orbit.frames.sun.origin - target)
 
 
 func _moon_vector(camera: Camera3D) -> Vector3:
 	if _seeing_moon():
 		return _moon_view.to_global(m3_multiplayer_client_runtime.moon_soil.map.center)-camera.global_position
-	return _range.to_global(Vector3.UP*(MoonSite.SEPARATION-MoonSite.EARTH_SITE_RADIUS))-camera.global_position
+	var frame := _flight_frame_root() if camera == _flight else _orbit.earth_chart
+	var eye := _flight.position if camera == _flight else _range.to_local(camera.global_position)
+	return frame.affine_inverse() * _orbit.frames.moon.origin - eye
 
 
 func _moon_distance(camera: Camera3D) -> float:
+	var chart = m3_multiplayer_client_runtime.moon_soil.map
 	if _seeing_moon():
-		return m3_multiplayer_client_runtime.moon_soil.map.distance(_moon_view.to_local(camera.global_position))
-	var p := _range.to_local(camera.global_position)
-	return m3_multiplayer_client_runtime.moon_soil.map.distance(MoonSite.opposite(p,_moon_datum()))
+		return chart.distance(_lunar_anchor()*_flight.position if camera == _flight else _moon_view.to_local(camera.global_position))
+	var frame := _flight_frame_root() if camera == _flight else _orbit.earth_chart
+	var eye := _flight.position if camera == _flight else _range.to_local(camera.global_position)
+	return chart.distance(_orbit.moon_chart.affine_inverse() * (frame * eye))
 
 
 func _cross_space() -> void:
-	if not _mvp_spectator_enabled or _flight == null:
+	if not _mvp_spectator_enabled or _flight == null or _orbit.frames.is_empty():
 		return
-	var anchor := _lunar_anchor()
-	var world := anchor*_flight.transform if _camera_moon else _flight.transform
-	if world.origin.y > MoonSite.gap(_moon_datum())*.5:
-		world.origin = MoonSite.opposite(world.origin,_moon_datum())
-		world.basis = MoonSite.TURN*world.basis
-		_camera_moon = not _camera_moon
-		_flight.transform = anchor.affine_inverse()*world if _camera_moon else world
-		if not _camera_moon:
-			_flight._update_clearance()
+	_camera_moon = _orbit.transfer(_flight, _camera_moon, _lunar_anchor(), _cruising and _orbit.destination == "sun")
+	if not _orbit.space and not _camera_moon:
+		_flight._update_clearance()
+
+
+func _manual_flight(delta: float, move := Vector3.ZERO) -> void:
+	var frame := _flight_frame_root()
+	var start := frame * _flight.position
+	if delta > 0.:
+		_flight.fly(delta)
+	else:
+		_flight.travel(move)
+	var end := frame * _flight.position
+	var clipped := _orbit.clip_sun(start, end)
+	if clipped != end:
+		_flight.position = frame.affine_inverse() * clipped
+	_cross_space()
 
 
 func _update_i2s_projection() -> void:
@@ -561,23 +667,39 @@ func _resolve_i2s_focus_target():
 	return super._resolve_i2s_focus_target()
 
 
-var _observer_shift := Vector3.ZERO
+var _remote_earth_view := false
 
 
 func _view_render_origin(player_origin: Vector3) -> Vector3:
-	_observer_shift = Vector3.ZERO
-	if _mvp_spectator_enabled and _flight != null and not _camera_moon:
+	_remote_earth_view = false
+	if _mvp_spectator_enabled and _flight != null and not _camera_moon and not _orbit.space:
 		var eye: Vector3 = _range.anchor * _flight.position
 		if player_origin.distance_squared_to(eye) > 512. * 512.:
 			# Move the entire range and the item projector together. Keep the
 			# logical body in player coordinates for the HUD and teleport.
-			_observer_shift = _range.anchor.basis.transposed() * (eye - player_origin)
+			_remote_earth_view = true
 			return eye
 	return player_origin
 
 
 func _project_body(delta: float) -> void:
 	var lunar := _seeing_moon()
+	if _orbit.space and _mvp_spectator_enabled:
+		if _terrain_mask == 0:
+			_terrain_mask = _flight.cull_mask
+		_flight.cull_mask = 0
+		_flight_frame.position = -_flight.position
+		earth_world.set_process(false)
+		_orbit.render(_flight, delta)
+		var eye := _orbit.space_frame() * _flight.position
+		_flight.clearance_m = minf(_orbit.solar.altitude_m, minf(
+			eye.distance_to(_orbit.frames.earth.origin) - float(_orbit.radii.earth),
+			eye.distance_to(_orbit.frames.moon.origin) - float(_orbit.radii.moon)))
+		return
+	if _terrain_mask != 0:
+		_flight.cull_mask = _terrain_mask
+		_terrain_mask = 0
+		_flight.environment = null
 	_range.visible = not lunar
 	earth_world._surface.visible = not lunar
 	if atmosphere_manager != null:
@@ -595,7 +717,7 @@ func _project_body(delta: float) -> void:
 	# Do not toggle the avatar and all its shadow casters mid-descent.
 	var range_origin := _range.to_local(Vector3.ZERO)
 	var remote_lunar := _mvp_spectator_enabled and lunar and _flight.position.distance_squared_to(range_origin) > 512. * 512.
-	var remote_flight := remote_lunar or _observer_shift != Vector3.ZERO
+	var remote_flight := remote_lunar or _remote_earth_view
 	# The parent range can itself be millions of metres from the eye.
 	_flight_frame.position = range_origin - _flight.position if remote_lunar else Vector3.ZERO
 	for peer in _m3_remote_presenters.values():
@@ -624,20 +746,25 @@ func _process(delta: float) -> void:
 			_peak_altitude = _rendered_altitude
 		_intervals.append(now-_frame_start)
 		_frame_start = now
+	if _mvp_spectator_enabled:
+		_refresh_orbit()
 	if _cruising and _mvp_spectator_enabled:
 		_advance_cruise(delta)
 	elif _flight != null and _mvp_spectator_enabled and local_input_enabled and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
-		_flight.fly(delta)
-		_cross_space()
+		_manual_flight(delta)
 	super._process(delta)
+	if simulation_clock != null and not _clock_signal_connected:
+		if not simulation_clock.time_changed.is_connected(_on_celestial_clock_edited):
+			simulation_clock.time_changed.connect(_on_celestial_clock_edited)
+		_clock_signal_connected = true
 	if _range != null:
-		# Idle compact clock updates need not emit replica_updated. Advance both
-		# views from the last M3 timestamp even while all players stand still.
-		if _environment_tick >= 0:
-			var elapsed := (Time.get_ticks_msec() - _environment_at_ms) * 0.001
-			earth_world.environment_seconds = _environment_tick / 60.0 + elapsed
+		# environment_seconds is a derived readout of SimulationClock (elapsed
+		# simulated seconds since clock start), never an independent wall clock.
+		if earth_world != null and simulation_clock != null:
+			var elapsed_s: float = simulation_clock.get_time_seconds() - _celestial_clock_start_s()
+			earth_world.environment_seconds = elapsed_s
 			if _moon_view != null:
-				_moon_view.environment_seconds = earth_world.environment_seconds
+				_moon_view.environment_seconds = elapsed_s
 		_range.project(earth_world)
 		_project_body(delta)
 		# Sample the interval against the previous rendered view, never the
@@ -704,6 +831,8 @@ func _command_teleport(args: Array[String]) -> Dictionary:
 	var body := "moon" if _seeing_moon() else "earth"
 	var feet: Vector3
 	if args.is_empty():
+		if _orbit.space:
+			return {"success":false, "output":"Перенос персонажа доступен только у поверхности Земли или Луны."}
 		if not _mvp_spectator_enabled or _flight == null or get_viewport().get_camera_3d() != _flight:
 			return {"success":false,"error_code":"TP_SPECTATOR_REQUIRED","output":"Включите F3 или введите tp moon / tp earth."}
 		feet = _lunar_anchor()*_flight.position if _camera_moon else _flight.position
@@ -1398,6 +1527,12 @@ func _on_live2_async_command_result(result: Dictionary) -> void:
 
 func register_runtime_commands(registry, owner_id: String) -> void:
 	super.register_runtime_commands(registry, owner_id)
+	_register_command(registry, owner_id, {
+		"id": "lighting.time.sync",
+		"description": "Вернуть освещение к авторитетному времени сервера M3.",
+		"usage": "lighting.time.sync",
+		"category": "lighting",
+	}, Callable(self, "_command_lighting_time_sync"))
 	if OS.get_environment("DWS_EARTH_WORKSHOP")=="1":
 		_register_command(registry,owner_id,{"id":"workshop","category":"construction",
 			"description":"Мастерская и конструктор секций","usage":"workshop status|editor|save|use|group|room|select|place|put|remove|take|copy|undo"},_workshop_command)
@@ -1405,6 +1540,12 @@ func register_runtime_commands(registry, owner_id: String) -> void:
 		_register_command(registry,owner_id,{"id":"earth.kart","category":"earth",
 			"description":"Состояние сетевого багги","usage":"earth.kart"},_kart_status)
 	if _mvp_free_camera:
+		for op in ["time", "speed"]:
+			_register_command(registry, owner_id, {
+				"id": "admin." + op, "category": "lighting",
+				"description": "Общее солнечное время Земли у администратора" if op == "time" else "Общая скорость небесных часов, 0 — стоп",
+				"usage": "admin.time HH:MM" if op == "time" else "admin.speed 0..18000",
+			}, _command_admin_sky.bind(op))
 		if OS.get_environment(Probe.KEY).length() == 64:
 			for layer in ["world.zones","world.colliders"]:
 				_register_command(registry, owner_id, {
@@ -1451,8 +1592,8 @@ func register_runtime_commands(registry, owner_id: String) -> void:
 			"description":"Дальность прорисовки объектов и леса в метрах", "usage":RenderDistance.USAGE
 		}, _command_render_distance)
 		_register_command(registry, owner_id, {
-			"id": "earth.spectator", "aliases":["spec"], "category": "character", "description": "Свободная камера над Землёй и Луной",
-			"usage": "earth.spectator [status|forest|on|off|aim moon|fly moon|stop|zoom 1/12|moon|earth [lat lon height]|move <right> <up> <forward>]"
+			"id": "earth.spectator", "aliases":["spec"], "category": "character", "description": "Перелёты между Землёй, Луной и Солнцем",
+			"usage": "earth.spectator [status|forest|on|off|aim moon/sun|fly moon/sun|speed mps|stop|zoom 1/12|moon|earth [lat lon height]|move <right> <up> <forward>]"
 		}, _command_free_camera)
 		_register_command(registry, owner_id, {
 			"id": "inventory.pack", "category": "inventory", "description": "Рюкзак и быстрый доступ",
@@ -1578,11 +1719,159 @@ func _command_char2_remote_visual(_arguments: Array[String]) -> Dictionary:
 	return {"success": true, "details": {"players": players}, "output": JSON.stringify(players)}
 
 
+func _celestial_clock_start_s() -> float:
+	if celestial_system != null and celestial_system.get("config") is Dictionary:
+		var cfg: Dictionary = celestial_system.get("config")
+		var clock_cfg: Dictionary = cfg.get("clock", {})
+		if not clock_cfg.is_empty():
+			return float(clock_cfg.get("initial_time_s", clock_cfg.get("epoch_seconds", 0.0)))
+	if simulation_clock != null:
+		return float(simulation_clock.epoch_seconds)
+	return 0.0
+
+
+func _command_admin_sky(args: Array[String], op: String) -> Dictionary:
+	if m3_multiplayer_client_runtime == null or not _is_operator():
+		return {"success": false, "output": "Только администратор (игрок A)."}
+	var usage := "admin.time HH:MM (00:00–23:59)" if op == "time" else "admin.speed 0..18000"
+	if args.size() != 1 or simulation_clock == null:
+		return {"success": false, "output": usage}
+	var value: int
+	if op == "time":
+		var parts := args[0].split(":")
+		if parts.size() != 2 or not parts[0].is_valid_int() or not parts[1].is_valid_int():
+			return {"success": false, "output": usage}
+		var h := int(parts[0])
+		var m := int(parts[1])
+		if h < 0 or h > 23 or m < 0 or m > 59 or args[0] != "%02d:%02d" % [h, m]:
+			return {"success": false, "output": usage}
+		var obs := _lighting_observer_state()
+		if celestial_lighting_env == null or obs.get("body_id") != "earth":
+			return {"success": false, "output": "Установите местное солнечное время с Земли."}
+		var noon: float = celestial_lighting_env.seek_sun_preset_time(
+			"earth", obs.position_fixed, obs.local_up_fixed, "noon", simulation_clock.get_time_seconds())
+		value = roundi((noon - _celestial_clock_start_s() + (h - 12) * 3600 + m * 60) * 1000.0)
+	else:
+		var speed := args[0].to_float()
+		if not args[0].is_valid_float() or not is_finite(speed) or speed < 0 or speed > 18000 or (speed > 0 and speed < 0.001):
+			return {"success": false, "output": usage}
+		value = roundi(speed * 1000.0)
+	var sent: bool = m3_multiplayer_client_runtime.request_sky_edit(op, value)
+	return {"success": sent, "output": "Отправлено на сервер: admin.%s %s" % [op, args[0]] if sent else "Нет подключения к серверу."}
+
+
+func _server_sky_time() -> float:
+	if not _sky_anchor.is_empty():
+		return _celestial_clock_start_s() + SkyClock.elapsed(_sky_anchor, _environment_tick)
+	return _celestial_clock_start_s() + float(_environment_tick) / 60.0 * _server_sky_scale
+
+
+func _sync_celestial_clock_to_server_tick() -> void:
+	if _environment_tick < 0 or simulation_clock == null:
+		return
+	if _lighting_manual_time_override or bool(simulation_clock.paused):
+		return
+	if not is_equal_approx(float(simulation_clock.time_scale), _server_sky_scale):
+		return
+	var target_clock_s: float = _server_sky_time()
+	var cur_clock_s: float = simulation_clock.get_time_seconds()
+	var err_s: float = target_clock_s - cur_clock_s
+	if absf(err_s) <= 0.05 * _server_sky_scale:
+		return
+	_clock_sync_in_progress = true
+	if absf(err_s) > _server_sky_scale:
+		simulation_clock.set_time(target_clock_s)
+	else:
+		simulation_clock.set_time(cur_clock_s + err_s * 0.1)
+	_clock_sync_in_progress = false
+
+
+func _on_celestial_clock_edited(_snapshot: Dictionary) -> void:
+	if _clock_sync_in_progress:
+		return
+	_lighting_manual_time_override = true
+
+
+func apply_lighting_sun_preset(preset: String) -> Dictionary:
+	var result: Dictionary = super.apply_lighting_sun_preset(preset)
+	# Mark override explicitly even if time_changed connection is not attached
+	# yet (first _process not run) or first M3 snapshot has not arrived yet.
+	_lighting_manual_time_override = true
+	return result
+
+
+func apply_lighting_moon_phase(phase_name: String) -> Dictionary:
+	var result: Dictionary = super.apply_lighting_moon_phase(phase_name)
+	_lighting_manual_time_override = true
+	return result
+
+
+func sync_lighting_to_server_time() -> Dictionary:
+	_lighting_manual_time_override = false
+	_clock_sync_in_progress = true
+	if simulation_clock != null:
+		simulation_clock.set_time_scale(_server_sky_scale)
+		simulation_clock.set_paused(false)
+	if _environment_tick >= 0 and simulation_clock != null:
+		simulation_clock.set_time(_server_sky_time())
+	_clock_sync_in_progress = false
+	var st: Dictionary = get_lighting_status()
+	return {"success": true, "output": JSON.stringify(st, "  "), "details": st, "lighting": st}
+
+
+func _lighting_observer_state() -> Dictionary:
+	if (_seeing_moon() or _on_moon()) and _moon_view != null:
+		var t: float = simulation_clock.get_time_seconds() if simulation_clock != null else 0.0
+		var pos_moon: Vector3 = _moon_view.origin
+		var up_moon: Vector3 = Vector3.RIGHT
+		var cam := get_viewport().get_camera_3d()
+		if cam != null:
+			var local_eye: Vector3 = _moon_view.to_local(cam.global_position)
+			pos_moon = _moon_view.origin + _moon_view.SITE * local_eye
+		if pos_moon.length_squared() > 1.0:
+			up_moon = pos_moon.normalized()
+		return {
+			"body_id": "moon",
+			"position_fixed": pos_moon,
+			"local_up_fixed": up_moon,
+			"time_s": t,
+		}
+	return super._lighting_observer_state()
+
+
+func get_lighting_status() -> Dictionary:
+	var status: Dictionary = super.get_lighting_status()
+	status["manual_time_override"] = _lighting_manual_time_override
+	status["environment_tick"] = _environment_tick
+	status["sky_revision"] = _sky_anchor.get("revision", 0)
+	return status
+
+
+func _command_lighting_time_sync(_arguments: Array[String]) -> Dictionary:
+	return sync_lighting_to_server_time()
+
+
+func _on_primary_sky_tick(snapshot: Dictionary) -> void:
+	var server_tick_now: int = int(snapshot.get("server_tick", -1))
+	if server_tick_now < 0:
+		return
+	if _mvp_free_camera and m3_multiplayer_client_runtime != null:
+		var state: Dictionary = m3_multiplayer_client_runtime.sky_clock_state
+		if not state.is_empty() and not is_same(state, _sky_anchor):
+			var initial_preview := _sky_anchor.is_empty() and int(state.revision) == 0 and _lighting_manual_time_override
+			_sky_anchor = state
+			_server_sky_scale = float(state.scale)
+			_environment_tick = server_tick_now
+			if not initial_preview:
+				sync_lighting_to_server_time()
+	if server_tick_now > _environment_tick:
+		_environment_tick = server_tick_now
+		_environment_at_ms = Time.get_ticks_msec()
+		_sync_celestial_clock_to_server_tick()
+
+
 func _on_m3_replica_updated(snapshot: Dictionary) -> void:
 	super._on_m3_replica_updated(snapshot)
-	if _mvp_free_camera and int(snapshot.get("server_tick", -1)) > _environment_tick:
-		_environment_tick = int(snapshot.server_tick)
-		_environment_at_ms = Time.get_ticks_msec()
 	if (
 		char1_avatar_presentation == null
 		or m3_multiplayer_client_runtime == null
@@ -1958,12 +2247,20 @@ func _refresh_ux0_product_hud() -> void:
 # Logical positions are independent of the camera-relative render origin.
 func _observer_positions(camera: Camera3D) -> PackedVector3Array:
 	var eye := _flight.position if camera == _flight else _range.to_local(camera.global_position)
-	var body := _range.to_local(char1_avatar_presentation.global_position) - _observer_shift
+	var body := _range.to_local(char1_avatar_presentation.global_position)
 	if _seeing_moon():
 		eye = _lunar_anchor()*eye
 	if _on_moon():
 		body = _lunar_anchor()*body
-	var target := MoonSite.opposite(body,_moon_datum()) if _seeing_moon() != _on_moon() else body
+	var target := body
+	if _orbit.space or _seeing_moon() != _on_moon():
+		_refresh_orbit()
+		if not _orbit.frames.is_empty():
+			var source := _orbit.moon_chart if _on_moon() else _orbit.earth_chart
+			var dest := _orbit.moon_chart if _seeing_moon() else _orbit.earth_chart
+			if _orbit.space:
+				dest = _orbit.space_frame()
+			target = dest.affine_inverse() * (source * body)
 	return PackedVector3Array([eye,body,target])
 
 
@@ -2035,14 +2332,18 @@ func _refresh_range_hud() -> void:
 		item = "Проба    %d кг   ·   %d м/с   ·   %d Дж" % [Probe.TestRange.WEIGHT[n],Probe.TestRange.SPEED[n],Probe.energy(n)]
 	if Time.get_ticks_msec() < _probe_until:
 		peer_text = _probe_notice
+	_range_hud.in_space = _orbit.space
+	_range_hud.probe_temperature = _orbit.probe.temperature_k
+	_range_hud.overheated = _orbit.probe.get("overheated", false)
+	_range_hud.sun_route = _orbit.destination == "sun"
 	_range_hud.cruising = _cruising
 	_range_hud.cruise_speed = _cruise_speed
 	_range_hud.magnification = _zoom
 	_range_hud.lunar = _seeing_moon()
 	_range_hud.player_moon = _on_moon()
-	_range_hud.show_climate(_camera_climate())
+	_range_hud.show_climate(_orbit.solar if _orbit.space else _camera_climate())
 	_range_hud.operator = _is_operator()
-	if _mvp_spectator_enabled and not _camera_moon and absf(_flight.clearance_m) < 512.:
+	if _mvp_spectator_enabled and not _orbit.space and not _camera_moon and absf(_flight.clearance_m) < 512.:
 		client.observe_surface(_flight.position)
 	_range_hud.show_surface(earth_world.surface_info, _mvp_spectator_enabled)
 	_range_hud.refresh(client.get_local_player_id(), seam, peer_text, item,
@@ -2067,6 +2368,7 @@ func _set_mvp_spectator_enabled(enabled: bool) -> void:
 		_clear_i2s_focus()
 		char1_avatar_presentation.set_first_person_mode(false)
 		_pick_due = 0
+		_orbit.space = false
 		_camera_moon = _on_moon()
 		_flight_frame.position = Vector3.ZERO
 		_flight.enter(char1_avatar_presentation, earth_explorer.get_camera(), _range.anchor, earth_world)
@@ -2074,6 +2376,8 @@ func _set_mvp_spectator_enabled(enabled: bool) -> void:
 		_zoom = 1.
 	else:
 		_cruising = false
+		_orbit.space = false
+		_flight_frame.position = Vector3.ZERO
 		char1_avatar_presentation.visible = true
 		set_char1_camera_third_person(_char1_third_person)
 	_mvp_spectator_enabled = enabled
@@ -2109,6 +2413,9 @@ func _command_render_distance(args: Array[String]) -> Dictionary:
 func _command_free_camera(args: Array[String]) -> Dictionary:
 	if _flight == null or char1_avatar_presentation == null or not _m3_attached:
 		return {"success": false, "error_code": "SPECTATOR_NOT_READY"}
+	_refresh_orbit()
+	if _orbit.frames.is_empty():
+		return {"success":false,"output":"Орбитальная модель ещё не готова."}
 	var op := "status" if args.is_empty() else args[0]
 	match op:
 		"timing": return _time_frames(args)
@@ -2116,10 +2423,10 @@ func _command_free_camera(args: Array[String]) -> Dictionary:
 			var report := _grove.stream_status()
 			return {"success":true, "details":report, "output":JSON.stringify(report)}
 		"aim","fly":
-			if args.size() != 2 or args[1] != "moon" or _seeing_moon():
-				return {"success":false,"output":"С Земли используйте spec aim moon или spec fly moon"}
+			if args.size() != 2 or args[1] not in ["moon", "sun"]:
+				return {"success":false,"output":"spec aim moon|sun или spec fly moon|sun"}
 			_set_mvp_spectator_enabled(true)
-			_aim_moon(op == "fly")
+			_aim_body(args[1], op == "fly")
 		"zoom":
 			if not _mvp_spectator_enabled or args.size() != 2 or args[1] not in ["1","12"]:
 				return {"success":false,"output":"spec zoom 1 | spec zoom 12"}
@@ -2133,6 +2440,8 @@ func _command_free_camera(args: Array[String]) -> Dictionary:
 			_set_mvp_spectator_enabled(true)
 			_cruising = false
 			_set_zoom(1.)
+			_orbit.space = false
+			_flight_frame.position = Vector3.ZERO
 			_camera_moon = op == "moon"
 			_flight.position = Vector3(-30,8,6) if _camera_moon else Vector3(-5,7,5)
 			_flight.basis = Basis(Vector3.RIGHT,-.33)
@@ -2153,17 +2462,23 @@ func _command_free_camera(args: Array[String]) -> Dictionary:
 				_flight.clearance_m = m3_multiplayer_client_runtime.moon_soil.map.distance(_lunar_anchor()*_flight.position)
 			else:
 				_flight._update_clearance()
+			_cross_space()
+		"speed":
+			if args.size() != 2 or not args[1].is_valid_float() or not is_finite(args[1].to_float()) or args[1].to_float() < FreeCamera.MIN_SPEED or args[1].to_float() > FreeCamera.MAX_SPEED:
+				return {"success":false,"output":"spec speed <м/с>   0.28125 … 149597870700"}
+			_set_mvp_spectator_enabled(true)
+			_cruising = false
+			_flight.set_speed_mps(args[1].to_float())
 		"on", "off":
 			_set_mvp_spectator_enabled(op == "on")
 		"move":
 			if not _mvp_spectator_enabled or args.size() != 4:
 				return {"success": false, "error_code": "SPECTATOR_MOVE_REQUIRES_ACTIVE_CAMERA_AND_XYZ"}
 			for axis in args.slice(1):
-				if not axis.is_valid_float() or not is_finite(axis.to_float()) or absf(axis.to_float()) > MoonSite.SEPARATION:
+				if not axis.is_valid_float() or not is_finite(axis.to_float()) or absf(axis.to_float()) > FreeCamera.MAX_SPEED:
 					return {"success": false, "error_code": "SPECTATOR_BAD_DISTANCE"}
 			_cruising = false
-			_flight.travel(Vector3(args[1].to_float(), args[2].to_float(), args[3].to_float()))
-			_cross_space()
+			_manual_flight(0., Vector3(args[1].to_float(), args[2].to_float(), args[3].to_float()))
 			# travel() computes Earth clearance. Report the actual lunar height
 			# even before the next frame updates the floating render origin.
 			if _camera_moon:
@@ -2176,10 +2491,18 @@ func _command_free_camera(args: Array[String]) -> Dictionary:
 	var points := _observer_positions(active)
 	var camera := points[0]
 	var body := points[1]
+	var body_chart := _orbit.moon_chart if _on_moon() else _orbit.earth_chart
+	var body_root := body_chart * body
 	var details := {"active": _mvp_spectator_enabled and active == _flight,
+		"body_root_m":_vector_to_array(body_root),
+		"moon_root_m":_vector_to_array(_orbit.frames.moon.origin),
+		"body_from_earth_m":_vector_to_array(body_root - _orbit.frames.earth.origin),
 		"cruising":_cruising,"zoom":_zoom,"fov":_flight.fov,
 		"moon_distance_m":_moon_distance(active),"moon_center_m":_moon_vector(active).length(),
-		"view_world":"moon" if _seeing_moon() else "earth","player_world":"moon" if _on_moon() else "earth",
+		"view_world":"space" if _orbit.space else ("moon" if _seeing_moon() else "earth"),
+		"solar":_orbit.solar if _orbit.space else {}, "thermal_probe":_orbit.probe if _orbit.space else {},
+		"moon_orbit_m":_orbit.frames.moon.origin.distance_to(_orbit.frames.earth.origin),
+		"player_world":"moon" if _on_moon() else "earth",
 		"teleport": m3_multiplayer_client_runtime.last_teleport,
 		"forward": _vector_to_array(-_flight.basis.z), "up": _vector_to_array(_flight.basis.y),
 		"body": _vector_to_array(body), "camera": _vector_to_array(camera),

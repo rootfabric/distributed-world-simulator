@@ -20,6 +20,15 @@ var last_applied_altitude_m: float = INF
 var last_applied_intensity: float = -1.0
 var last_applied_up_direction: Vector3 = Vector3.ZERO
 var last_summary: Dictionary = {}
+var celestial_lighting_env = null
+var last_applied_sun_sine: float = 999.0
+var last_applied_moonlight: float = -1.0
+
+
+func bind_celestial_environment(env_ref) -> void:
+	celestial_lighting_env = env_ref
+	last_applied_altitude_m = INF
+	last_applied_sun_sine = 999.0
 
 
 func setup(
@@ -96,7 +105,25 @@ func update_for_observer(
 		}
 		return
 	active_body_id = String(selected_state.get("body_id", ""))
-	_apply_atmosphere_environment(selected_atmosphere, selected_state)
+	var use_solar: bool = celestial_lighting_env != null
+	var sun_sine: float = 1.0
+	var moon_contrib: float = 0.0
+	if use_solar:
+		var b_local: Vector3 = celestial_system.to_body_local(space_position, active_body_id)
+		var b_up: Vector3 = b_local.normalized() if b_local.length_squared() > 1.0 else Vector3.UP
+		var sample: Dictionary = celestial_lighting_env.sample_for_body(
+			active_body_id, b_local, b_up, ["moon"]
+		)
+		if bool(sample.get("valid", false)):
+			sun_sine = float(sample.get("star_elevation_sine", 1.0))
+			moon_contrib = float(
+				celestial_lighting_env.compute_moonlight(sample, "moon").get("brightness", 0.0)
+			)
+		else:
+			use_solar = false
+	_apply_atmosphere_environment(
+		selected_atmosphere, selected_state, use_solar, sun_sine, moon_contrib
+	)
 	last_summary = {
 		"active": true,
 		"body_id": active_body_id,
@@ -166,7 +193,13 @@ func _create_sky_resources() -> void:
 	active_environment.ambient_light_sky_contribution = 0.0
 
 
-func _apply_atmosphere_environment(atmosphere, state: Dictionary) -> void:
+func _apply_atmosphere_environment(
+	atmosphere,
+	state: Dictionary,
+	use_solar: bool = false,
+	sun_sine: float = 1.0,
+	moon_contrib: float = 0.0
+) -> void:
 	if world_environment.environment != active_environment:
 		world_environment.environment = active_environment
 	var altitude_m: float = maxf(0.0, float(state.get("altitude_m", 0.0)))
@@ -183,11 +216,20 @@ func _apply_atmosphere_environment(atmosphere, state: Dictionary) -> void:
 		last_applied_body_id == active_body_id
 		and absf(last_applied_altitude_m - altitude_m) < 50.0
 		and absf(last_applied_intensity - intensity) < 0.002
+		and (
+			not use_solar
+			or (
+				absf(last_applied_sun_sine - sun_sine) < 0.0002
+				and absf(last_applied_moonlight - moon_contrib) < 0.001
+			)
+		)
 	):
 		return
 	last_applied_body_id = active_body_id
 	last_applied_altitude_m = altitude_m
 	last_applied_intensity = intensity
+	last_applied_sun_sine = sun_sine
+	last_applied_moonlight = moon_contrib
 	var fog_config: Dictionary = atmosphere.get_fog_config()
 	var top_altitude_m: float = maxf(1.0, atmosphere.top_altitude_m)
 	var altitude_t: float = clampf(altitude_m / top_altitude_m, 0.0, 1.0)
@@ -230,6 +272,24 @@ func _apply_atmosphere_environment(atmosphere, state: Dictionary) -> void:
 	if bool(environment_config.get("continuous_horizon", true)):
 		ground_horizon = horizon_color
 	var ground_bottom: Color = surface_ground_bottom.lerp(space_color, upper_t)
+	if use_solar:
+		var amb: Dictionary = celestial_lighting_env.ambient_light_state(sun_sine, moon_contrib)
+		var sun_st: Dictionary = celestial_lighting_env.sun_light_state(sun_sine)
+		var night_factor: float = float(amb.get("night_t", 0.0))
+		var twilight_factor: float = float(amb.get("twilight_t", 0.0))
+		var surface_daylight: float = clampf(1.0 - night_factor * 0.96 - twilight_factor * 0.35, 0.03, 1.0)
+		# Night/twilight darken surface sky and blend a warm sunset cast near the horizon.
+		var dark_top: Color = top_color * surface_daylight
+		dark_top.a = 1.0
+		top_color = dark_top.lerp(space_color, 1.0 - intensity)
+		var warm_horizon: Color = (sun_st.get("color", Color.WHITE) as Color) * Color(0.95, 0.62, 0.45, 1.0)
+		var horizon_lit: Color = horizon_color * surface_daylight
+		horizon_lit.a = 1.0
+		horizon_lit = horizon_lit.lerp(warm_horizon * surface_daylight, twilight_factor * 0.45)
+		horizon_color = horizon_lit.lerp(space_color, 1.0 - intensity)
+		if bool(environment_config.get("continuous_horizon", true)):
+			ground_horizon = horizon_color
+		ground_bottom = ground_bottom * lerpf(0.06, 1.0, 1.0 - night_factor) + space_color * (upper_t * night_factor)
 	_set_property_if_present(sky_material, "sky_top_color", top_color)
 	_set_property_if_present(sky_material, "sky_horizon_color", horizon_color)
 	_set_property_if_present(sky_material, "ground_horizon_color", ground_horizon)
@@ -241,18 +301,35 @@ func _apply_atmosphere_environment(atmosphere, state: Dictionary) -> void:
 		float(environment_config.get("sky_energy_upper", 0.20)),
 		upper_t
 	) * maxf(0.05, intensity)
+	if use_solar:
+		var amb_sky: Dictionary = celestial_lighting_env.ambient_light_state(sun_sine, moon_contrib)
+		sky_energy *= clampf(
+			float(amb_sky.get("day_t", 1.0)) + float(amb_sky.get("twilight_t", 0.0)) * 0.45 + 0.04,
+			0.04,
+			1.0
+		)
 	_set_property_if_present(sky_material, "sky_energy_multiplier", sky_energy)
 	_set_property_if_present(sky_material, "ground_energy_multiplier", sky_energy * 0.72)
 
 	var ambient_surface: Color = _color_from_array(
 		environment_config.get("ambient_surface_color", [0.49, 0.62, 0.78, 1.0])
 	)
-	active_environment.ambient_light_color = ambient_surface.lerp(space_color, upper_t)
-	active_environment.ambient_light_energy = lerpf(
-		float(environment_config.get("ambient_surface_energy", 0.72)),
-		float(environment_config.get("ambient_space_energy", 0.34)),
-		upper_t
-	)
+	if use_solar:
+		var amb_env: Dictionary = celestial_lighting_env.ambient_light_state(sun_sine, moon_contrib)
+		var solar_ambient_color: Color = amb_env.get("color", ambient_surface)
+		active_environment.ambient_light_color = solar_ambient_color.lerp(space_color, upper_t)
+		active_environment.ambient_light_energy = lerpf(
+			float(amb_env.get("energy", 0.54)),
+			float(environment_config.get("ambient_space_energy", 0.34)),
+			upper_t
+		)
+	else:
+		active_environment.ambient_light_color = ambient_surface.lerp(space_color, upper_t)
+		active_environment.ambient_light_energy = lerpf(
+			float(environment_config.get("ambient_surface_energy", 0.72)),
+			float(environment_config.get("ambient_space_energy", 0.34)),
+			upper_t
+		)
 	_apply_fog(fog_config, altitude_m, intensity)
 
 

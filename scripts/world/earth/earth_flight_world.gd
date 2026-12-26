@@ -83,6 +83,8 @@ func _setup_renderer() -> void:
 		_sky_environment.sky.sky_material.set_shader_parameter("moon_map",load("res://assets/lunar_flight/moon.jpg"))
 	earth_light = _surface.sun
 	earth_light.light_energy = 1.35
+	_base_sun_light_energy = 1.35
+	external_sun_basis_controlled = true
 
 
 func update_for_view(
@@ -123,7 +125,7 @@ func _project_dig_surface(absolute_eye: Vector3, frame: Basis) -> void:
 		material.set_shader_parameter("chart_frame", inverse * frame)
 	for key in [&"climate_snow", &"frame", &"eye", &"base", &"sunward", &"phase", &"pad_delta",
 			&"relief_mode", &"relief_center", &"joint_center", &"center_uv", &"cell", &"fraction", &"patch_origin", &"center0", &"center1", &"center2",
-			&"lattice_cb", &"lattice_eb", &"lattice_nb"]:
+			&"lattice_cb", &"lattice_eb", &"lattice_nb", &"moonward", &"moonlight"]:
 		_dig_material.set_shader_parameter(key, ground.get_shader_parameter(key))
 
 
@@ -157,26 +159,82 @@ func _process(_delta: float) -> void:
 		camera.environment = _sky_environment
 	camera.far = maxf(eye, 0.0) + planet_radius_m * 2.6
 	_surface.transform = Transform3D(frame, local_eye)
-	_sky_environment.sky.sky_material.set_shader_parameter(
+	var sky_mat := _sky_environment.sky.sky_material as ShaderMaterial
+	sky_mat.set_shader_parameter(
 		"render_to_tangent", _surface.global_basis.transposed()
 	)
-	if OS.get_environment("DWS_EARTH_MVP") == "1":
+	if celestial_lighting_enabled and celestial_lighting_env != null:
+		_refresh_celestial_lighting(absolute_eye)
+		_apply_celestial_sky_parameters(sky_mat, frame)
+	elif OS.get_environment("DWS_EARTH_MVP") == "1":
 		const Site = preload("res://scripts/world/moon_range/site.gd")
 		var offset: Vector3 = surface_center_direction * Site.SEPARATION - absolute_eye
 		var disc := frame.transposed()*offset.normalized()
-		var sky := _sky_environment.sky.sky_material as ShaderMaterial
+		var sky := sky_mat
 		var anchor := Basis(surface_east,surface_center_direction,-surface_north)
 		var to_site := Site.TURN * anchor.transposed() * frame
 		sky.set_shader_parameter("moon_disc",Vector4(disc.x,disc.y,disc.z,Site.MOON_RADIUS/offset.length()))
 		sky.set_shader_parameter("moon_frame",Site.Chart.SITE * to_site)
-		sky.set_shader_parameter("moon_light",to_site.transposed() * (Site.Chart.SITE.transposed() * Site.Chart.sunlight(environment_seconds)))
+		sky.set_shader_parameter("moon_sun_dir",to_site.transposed() * (Site.Chart.SITE.transposed() * Site.Chart.sunlight(environment_seconds)))
 		sky.set_shader_parameter("pixel_angle",2.*tan(deg_to_rad(camera.fov)*.5)/get_viewport().get_visible_rect().size.y)
-	var sun := Climate.sunlight(_solar_direction, environment_seconds, Climate.EARTH_DAY_S)
+	var sun: Vector3 = (
+		last_solar_direction_fixed
+		if (celestial_lighting_enabled and celestial_lighting_env != null)
+		else Climate.sunlight(_solar_direction, environment_seconds, Climate.EARTH_DAY_S)
+	)
 	conditions = Climate.weather(_environment_pipeline.sample_dem(up, ground), sun, environment_seconds)
 	_surface.update_surface(frame, eye, ground, sun, phase, conditions)
+	if celestial_lighting_enabled and celestial_lighting_env != null:
+		_apply_sun_light_optics()
 	_precipitation.show_weather(conditions.weather if eye >= 0.0 and eye < 500.0 else "none")
 	if _dig_material != null:
 		_project_dig_surface(absolute_eye, frame)
+
+
+func _apply_sun_light_optics() -> void:
+	super._apply_sun_light_optics()
+	if _sky_environment != null and celestial_lighting_env != null:
+		var amb: Dictionary = celestial_lighting_env.ambient_light_state(
+			last_sun_elevation_sine, last_moonlight_brightness
+		)
+		_sky_environment.ambient_light_color = amb.get("color", _sky_environment.ambient_light_color)
+		_sky_environment.ambient_light_energy = float(amb.get("energy", 0.54))
+
+
+var _celestial_moon_map_set: bool = false
+
+
+func _apply_celestial_sky_parameters(sky_mat: ShaderMaterial, frame: Basis) -> void:
+	if not _celestial_moon_map_set:
+		sky_mat.set_shader_parameter("moon_map", load("res://assets/lunar_flight/moon.jpg"))
+		_celestial_moon_map_set = true
+	var camera := get_viewport().get_camera_3d()
+	var fov_deg: float = camera.fov if camera != null else 70.0
+	var viewport_h: float = maxf(1.0, get_viewport().get_visible_rect().size.y)
+	var pixel_angle: float = 2.0 * tan(deg_to_rad(fov_deg) * 0.5) / viewport_h
+	sky_mat.set_shader_parameter("pixel_angle", pixel_angle)
+	sky_mat.set_shader_parameter("solar_radius", maxf(.000001, last_celestial_sample.get("solar_radius_ratio", .00465)))
+	var sky_optics: Dictionary = celestial_lighting_env.optics_config.get("sky", {}) if celestial_lighting_env != null else {}
+	sky_mat.set_shader_parameter("cloud_amount", float(sky_optics.get("cloud_amount", 0.6)))
+	var targets: Dictionary = last_celestial_sample.get("targets", {})
+	if not targets.has("moon"):
+		sky_mat.set_shader_parameter("moon_disc", Vector4.ZERO)
+		_surface.materials[0].set_shader_parameter("moonlight", 0.0)
+		return
+	var mt: Dictionary = targets["moon"]
+	var inv_frame: Basis = frame.transposed()
+	var moon_dir_t: Vector3 = (inv_frame * Vector3(mt.get("direction", Vector3.UP))).normalized()
+	var moon_sun_t: Vector3 = (inv_frame * Vector3(mt.get("to_star_direction", Vector3.UP))).normalized()
+	var basis_moon_to_tangent: Basis = (inv_frame * (mt.get("basis_in_frame", Basis.IDENTITY) as Basis)).orthonormalized()
+	sky_mat.set_shader_parameter(
+		"moon_disc",
+		Vector4(moon_dir_t.x, moon_dir_t.y, moon_dir_t.z, float(mt.get("angular_radius_rad", 0.0045)))
+	)
+	# Shader samples coords(moon_frame * n); transpose maps tangent n to moon/fixed.
+	sky_mat.set_shader_parameter("moon_frame", basis_moon_to_tangent.transposed())
+	sky_mat.set_shader_parameter("moon_sun_dir", moon_sun_t)
+	_surface.materials[0].set_shader_parameter("moonward", moon_dir_t)
+	_surface.materials[0].set_shader_parameter("moonlight", last_moonlight_brightness)
 
 
 func get_surface_height(direction_value: Vector3) -> float:
@@ -209,7 +267,11 @@ func get_biome_name_at(direction: Vector3) -> String:
 
 func get_surface_state(direction: Vector3, _lod_level: int = 0) -> Dictionary:
 	var up := direction.normalized()
-	var sun := Climate.sunlight(_solar_direction, environment_seconds, Climate.EARTH_DAY_S)
+	var sun: Vector3 = (
+		last_solar_direction_fixed
+		if (celestial_lighting_enabled and last_solar_direction_fixed.length_squared() > 0.5)
+		else Climate.sunlight(_solar_direction, environment_seconds, Climate.EARTH_DAY_S)
+	)
 	return Climate.weather(_environment_pipeline.sample_dem(up, get_surface_height(up)), sun, environment_seconds)
 
 

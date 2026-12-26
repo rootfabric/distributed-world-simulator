@@ -151,11 +151,18 @@ func _ready() -> void:
 	})
 
 	simulation_clock = SimulationClockScript.new()
+	var celestial_clock_config: Dictionary = {}
+	if FileAccess.file_exists("res://config/planets/celestial_system.json"):
+		var parsed_celestial = JSON.parse_string(
+			FileAccess.get_file_as_string("res://config/planets/celestial_system.json")
+		)
+		if parsed_celestial is Dictionary and parsed_celestial.get("clock") is Dictionary:
+			celestial_clock_config = parsed_celestial.get("clock", {})
 	simulation_clock.setup({
-		"epoch_seconds": 0.0,
-		"initial_time_s": 0.0,
-		"time_scale": 1.0,
-		"paused": false,
+		"epoch_seconds": float(celestial_clock_config.get("epoch_seconds", 0.0)),
+		"initial_time_s": float(celestial_clock_config.get("initial_time_s", 0.0)),
+		"time_scale": float(celestial_clock_config.get("time_scale", 1.0)),
+		"paused": bool(celestial_clock_config.get("paused", false)),
 	})
 	command_registry = CommandRegistryScript.new()
 	test_registry = RuntimeTestRegistryScript.new()

@@ -384,6 +384,21 @@ func request_earth_teleport(feet: Vector3, body := "earth") -> bool:
 	return true
 
 
+const SkyClock = preload("res://scripts/world/earth/earth_sky_clock.gd")
+var sky_clock_state := {}
+
+
+func request_sky_edit(op: String, value: int) -> bool:
+	if not _joined or earth_soil == null:
+		return false
+	_earth_strike_serial += 1
+	var signature := SkyClock.proof(get_local_player_id(), _transport_session_id, _earth_strike_serial, op, value)
+	if signature.is_empty():
+		return false
+	return _send_on_channel("EARTH_SKY_EDIT", {"op":op, "value":value, "serial":_earth_strike_serial, "proof":signature},
+		RealtimeChannelPolicy.CONTROL, "RELIABLE_ORDERED", false)
+
+
 func request_earth_reset(scope: String) -> bool:
 	if not _joined or earth_soil == null:
 		return false
@@ -445,6 +460,7 @@ func _reset_extended_reconnect_replica_state() -> void:
 	probe_mode = -1
 	probe_result.clear()
 	last_reset.clear()
+	sky_clock_state = {}
 	last_teleport.clear()
 	_teleport_serial = 0
 	earth_frames.clear()
@@ -586,6 +602,9 @@ func _handle_message(payload: Dictionary) -> void:
 			_teleport_serial = 0
 			last_teleport = payload.duplicate(true)
 			earth_teleport_result.emit(last_teleport)
+		"EARTH_SKY_STATE":
+			if payload.has_all(["tick", "elapsed", "scale", "revision"]):
+				sky_clock_state = payload.duplicate()
 		"EARTH_RESET_RESULT":
 			if earth_soil == null:
 				return

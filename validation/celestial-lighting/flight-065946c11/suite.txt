@@ -1,0 +1,16 @@
+PASS test_celestial_environment
+PASS test_earth_sky_clock
+PASS test_simulation_clock
+PASS test_reference_frame_graph
+PASS test_celestial_motion
+PASS test_moon_speed
+PASS test_atmosphere_layer
+PASS test_unified_planetary_runtime
+PASS test_earth_lighting_runtime
+PASS test_surface_climate
+PASS test_earth_mvp_terrain
+PASS test_earth_mvp_camera
+PASS test_celestial_lighting_stand
+PASS test_moon_celestial_view_transform
+PASS regional
+CELESTIAL_LIGHTING_TESTS: PASS (15/15)

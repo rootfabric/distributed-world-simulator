@@ -1,0 +1,65 @@
+{
+  "schema": "planet_simulator.celestial_optics.v1",
+  "primary_light_body_id": "sun",
+  "sky": {
+    "cloud_amount": 0.6
+  },
+  "fallback_light_source_ids": [
+    "sun"
+  ],
+  "sun_light": {
+    "day_energy": 1.35,
+    "day_color": [
+      1.0,
+      0.976,
+      0.935,
+      1.0
+    ],
+    "sunset_color": [
+      1.0,
+      0.55,
+      0.26,
+      1.0
+    ],
+    "twilight_start_sine": 0.32,
+    "horizon_sine": -0.04,
+    "night_cutoff_sine": -0.16
+  },
+  "moon_light": {
+    "enabled": true,
+    "max_surface_contribution": 0.14,
+    "color": [
+      0.58,
+      0.69,
+      0.94,
+      1.0
+    ]
+  },
+  "ambient": {
+    "day_color": [
+      0.68,
+      0.75,
+      0.86,
+      1.0
+    ],
+    "twilight_color": [
+      0.43,
+      0.37,
+      0.45,
+      1.0
+    ],
+    "night_color": [
+      0.15,
+      0.2,
+      0.33,
+      1.0
+    ],
+    "day_energy": 0.54,
+    "twilight_energy": 0.3,
+    "night_energy": 0.12
+  },
+  "performance": {
+    "target_cpu_p95_ms": 0.1,
+    "max_interpolation_error_px": 0.5
+  }
+}

@@ -140,29 +140,30 @@ def run(game, houses=False, dig=False, support=False, fabric=False, probe=False,
             time.sleep(.25)
             return camera()
 
-        assert camera()["speed_mps"] == 9
+        assert camera()["speed_mps"] == 36
         wheel("down")
-        game.wait(lambda: camera()["speed_mps"] == 4.5, role+" wheel down", 4)
+        game.wait(lambda: camera()["speed_mps"] == 18, role+" wheel down", 4)
         wheel("up")
-        game.wait(lambda: camera()["speed_mps"] == 9, role+" wheel up", 4)
+        game.wait(lambda: camera()["speed_mps"] == 36, role+" wheel up", 4)
         if role != "a":
             return
-        for _ in range(25):
+        for _ in range(11):
             wheel("up")
-        game.wait(lambda: camera()["speed_mps"] == 299792458, "light speed", 4)
-        # Keep the subsequent manual ascent on the Earth side of the transfer.
+        game.wait(lambda: camera()["speed_mps"] == 149597870700, "AU per second", 4)
+        # Back off to 9,437 km/s for the atmosphere crossing.
         for _ in range(5):
             wheel("down")
-        game.wait(lambda: camera()["speed_mps"] == 9 * 2**20, "planet speed", 4)
+        game.wait(lambda: camera()["speed_mps"] == 36 * 8**6, "planet speed", 4)
         start = camera()
         step = command(role, "earth.spectator move 0 0 100")["details"]
         top = hold("SPACE", lambda c: c["clearance_m"] > 10500000, 8)
         capture(role, "space")
         high = command(role, "earth.spectator move 0 0 100")["details"]
-        # Direction stays fixed even when climbing out of the atmosphere.
-        def difference(a, b):
-            return [x-y for x,y in zip(a["camera"], b["camera"])]
-        assert math.dist(difference(step,start), difference(high,top)) < .01, high
+        # Earth tangent and inertial space use different coordinate axes.
+        assert start["view_world"] == "earth" and top["view_world"] == "space"
+        for before, after in [(start, step), (top, high)]:
+            displacement = [x-y for x, y in zip(after["camera"], before["camera"])]
+            assert math.dist(displacement, [100*v for v in before["forward"]]) < .01, after
         descent = hold("CTRL", lambda c: c["distance_m"] < high["distance_m"]-1000000, 6)
         assert descent["distance_m"] < high["distance_m"]-1000000, descent
         trace.append(dict(flight=role,top=top,high=high,descent=descent))
@@ -173,7 +174,7 @@ def run(game, houses=False, dig=False, support=False, fabric=False, probe=False,
         time.sleep(.4)
         initial = command(role, "earth.spectator status")["details"]
         assert initial["active"] and initial["body_visible"] and initial["posts"] >= 160, initial
-        assert initial["speed_mps"] == 9 and initial["clearance_m"] < 5, initial
+        assert initial["speed_mps"] == 36 and initial["clearance_m"] < 5, initial
         capture(role,"detached")
         under = command(role, "earth.spectator move 0 0 40")["details"]
         assert under["clearance_m"] < -5 and math.isclose(math.dist(initial["camera"], under["camera"]), 40, abs_tol=.01)

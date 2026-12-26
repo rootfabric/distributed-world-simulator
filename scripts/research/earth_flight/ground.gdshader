@@ -5,6 +5,8 @@ render_mode cull_disabled, specular_disabled, ambient_light_disabled;
 #include "res://scripts/research/earth_flight/air.gdshaderinc"
 uniform sampler2D earth_day : source_color, filter_linear_mipmap, repeat_enable;
 uniform sampler2D earth_night : source_color, filter_linear_mipmap, repeat_enable;
+uniform vec3 moonward = vec3(0.,1.,0.);
+uniform float moonlight = 0.0;
 uniform sampler2D rock : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D meadow : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D fields_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
@@ -374,6 +376,7 @@ void fragment() {
 	surface_reflectance = color;
 	color *= light_factor;
 	color += vec3(.016,.028,.058)*(1.-day)*close;
+	color += surface_reflectance * vec3(.52,.64,.92) * (moonlight * 1.6) * max(0., dot(normal, moonward)) * (1. - day);
 	if (d>15000.) {
 		float glint = pow(max(0.,dot(reflect(ray,up),sunward)),29.);
 		float ocean_mask = smoothstep(.02,.15,satellite.b-satellite.r);

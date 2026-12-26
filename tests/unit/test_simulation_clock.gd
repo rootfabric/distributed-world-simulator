@@ -8,6 +8,19 @@ var failures: Array[String] = []
 
 
 func _init() -> void:
+	# Regression: large astronomical epoch seconds must not trigger Godot's
+	# relative is_equal_approx blind spot (~236 s at 2.37e7 s).
+	var big_epoch_clock = SimulationClockScript.new()
+	big_epoch_clock.setup({"initial_time_s": 23667042.900366})
+	big_epoch_clock.set_time(23667042.900366 + 52.716667)
+	_assert(
+		absf(big_epoch_clock.get_time_seconds() - (23667042.900366 + 52.716667)) < 0.0001,
+		"Large epoch set_time correction was swallowed by relative epsilon."
+	)
+	var before_noop_rev: int = big_epoch_clock.time_revision
+	big_epoch_clock.set_time(big_epoch_clock.get_time_seconds() + 0.00000001)
+	_assert(big_epoch_clock.time_revision == before_noop_rev, "Sub-microsecond no-op set_time must stay suppressed.")
+
 	var clock = SimulationClockScript.new()
 	clock.setup({
 		"epoch_seconds": 1000.0,
