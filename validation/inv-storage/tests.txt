@@ -1,0 +1,13 @@
+test_inv_storage  exit=0  INV_STORAGE failures=0
+test_inv_receipts  exit=0  INV_RECEIPTS failures=0
+test_inv_harvest_visual  exit=0  INV_HARVEST_VISUAL failures=0
+test_inv_physical  exit=0  INV PHYSICAL PASS
+test_regional_graph  exit=0  REGIONAL_GRAPH failures=0
+test_earth_station  exit=0  EARTH_STATION failures=0
+test_earth_station_jump  exit=0  jump (1.87, 0.0, -4.45) peak=1.21503 landing={ "x": 1.87, "y": 0.84, "z": -4.28 }
+test_earth_impacts  exit=0  EARTH_IMPACTS actions=25 failures=0
+test_avatar_grip_graph  exit=0  GRIP_GRAPH actions=16 failures=0
+test_regional_items  exit=0  REGIONAL_ITEMS failures=0
+test_earth_backpack  exit=0  EARTH_BACKPACK failures=0
+test_earth_grip_support  exit=0  EARTH_GRIP height=-6.937 failures=0
+test_earth_fabric_space  exit=0  EARTH_FABRIC_SPACE PASS
