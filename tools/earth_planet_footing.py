@@ -35,16 +35,28 @@ def run(game):
         print("SPAWN", role, p, flush=True)
         assert math.hypot(p["x"], p["z"]) < 100 and abs(p["y"]) < 1
         call(role, "screenshot.capture", filename="spawn.png")
+    # Mountain flight from the saved pose, then 310 m east across the page window.
+    for lon, height in [(7.98639524957,112), (7.99045353534,415), (7.99045353534,1050)]:
+        cmd("a", f"earth.spectator earth 46.64609951335 {lon} {height}")
+        time.sleep(1)
+        expected = 98 if height < 950 else 0
+        game.wait(lambda: stream("a")["wanted"] == expected and stream("a")["pages"] == expected,
+                  f"ridge {height}", 150)
+        report = stream("a")
+        print("RIDGE", height, report, flush=True)
+        if height == 415:
+            assert 0 < report["trailing"] <= 64
+        call("a", "screenshot.capture", filename=f"ridge-{height}.png")
     for role, site in sites.items():
         cmd(role, "earth.spectator earth " + site + " 4")
         game.wait(lambda: stream(role)["full_ms"] >= 0, role + " forest", 240)
         if role == "b":
-            for height in (124, 333, 750, 4):
+            for height in (124, 333, 750, 1050, 4):
                 cmd(role, f"earth.spectator earth {site} {height}")
                 time.sleep(1)
                 def loaded():
                     view = stream(role)
-                    if height == 750:
+                    if height == 1050:
                         return view["pages"] == view["wanted"] == 0
                     return view["pages"] == view["wanted"] == 98 and view["full_ms"] >= 0
                 game.wait(loaded, f"LOD {height}", 90)

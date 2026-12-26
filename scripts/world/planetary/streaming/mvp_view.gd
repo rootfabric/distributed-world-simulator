@@ -43,7 +43,7 @@ func _ready() -> void:
 func report() -> Dictionary:
 	var ordered := frames.duplicate()
 	ordered.sort()
-	return {"started_ms": start, "pages": replica.active.size(), "wanted": replica.wanted.size(), "instances": count,
+	return {"started_ms": start, "trailing": replica.trailing.size(), "pages": replica.active.size(), "wanted": replica.wanted.size(), "instances": count,
 		"first_ms": first_ms, "plants_ms": trees_ms, "full_ms": full_ms, "publish_peak_us": publish_us,
 		"frames": frames.size(), "frame_p99_ms": ordered[floori(ordered.size() * 0.99)] if not ordered.is_empty() else 0}
 
@@ -124,6 +124,7 @@ func update_view(app) -> void:
 		link.send({"eye":eye, "velocity":velocity} if active else {"leave":true})
 		last_eye = eye
 		last_sent = now
+	replica.flight_eye = eye
 	var before := Time.get_ticks_usec()
 	for i in 4:
 		if not link.flush():
@@ -158,11 +159,11 @@ func update_view(app) -> void:
 					count += mesh.multimesh.instance_count
 		print("PLANET_VIEW ", report())
 	# Withdraw batches progressively as the distant canopy fills the centre.
-	var fraction := 1.0 - smoothstep(350.0,550.0,float(camera.clearance_m)) if flying else 1.0
+	var fraction := 1.0 - smoothstep(650.0,950.0,float(camera.clearance_m)) if flying else 1.0
 	if fraction < 1.0 or reduced:
-		for key in replica.active:
-			if key.w == Worker.GROVE:
-				for child in replica.active[key].get_children():
+		for holder in replica.active.values() + replica.trailing.values():
+			if holder.has_meta("trunks"):
+				for child in holder.get_children():
 					var batch: MultiMesh = child.multimesh
 					var limit := roundi(batch.instance_count * fraction) if fraction < 1.0 else -1
 					if batch.visible_instance_count != limit:

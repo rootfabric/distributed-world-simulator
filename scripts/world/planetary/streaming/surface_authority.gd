@@ -192,7 +192,7 @@ func landscape(id: String, eye: Vector3, velocity: Vector3, now: int) -> void:
 		return
 	var up := eye.normalized()
 	var altitude := eye.length() - floor_at(up).length()
-	if altitude > 550 + minf(1500, maxf(0, -velocity.dot(up)) * LEAD):
+	if altitude > 950 + minf(1500, maxf(0, -velocity.dot(up)) * LEAD):
 		release(id)
 		return
 	var level := Worker.Plants.level(body)

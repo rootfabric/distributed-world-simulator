@@ -79,7 +79,7 @@ float flight_height(vec3 dir, vec3 offset, float original) {
 	float blend = 1. - smoothstep(2.8, 3.48, max(edge.x,edge.y));
 	if (blend <= 0.) return original;
 	vec2 sample_data = textureLod(planet_heights,(page * 32. + .5) / 225.,0.).rg;
-	return original + blend * sample_data.r * (1.-smoothstep(350.,550.,eye));
+	return original + blend * sample_data.r * (1.-smoothstep(650.,950.,eye));
 }
 
 void vertex() {

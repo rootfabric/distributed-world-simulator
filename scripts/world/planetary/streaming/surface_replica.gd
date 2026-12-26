@@ -7,6 +7,10 @@ var serial := -1
 var session := -1
 var _growing := {}
 var flight_mode := false
+var flight_eye := Vector3.ZERO
+# Visual only. Keep recently visited crowns while crossing page boundaries.
+var trailing := {}
+const MAX_TRAILING := 64
 var heights := {}
 var pending := {}
 var active := {}
@@ -57,7 +61,7 @@ var replaced := {}
 
 func replace_tree(cell: Vector2i) -> void:
 	replaced[cell] = true
-	for holder in active.values():
+	for holder in active.values() + trailing.values():
 		if holder.has_meta("trunks"):
 			_hide(holder, cell)
 
@@ -71,6 +75,9 @@ func _hide(holder: Node3D, cell: Vector2i) -> void:
 
 
 func clear_view() -> void:
+	for holder in trailing.values():
+		holder.free()
+	trailing.clear()
 	for holder in active.values():
 		holder.free()
 	for holder in _retired:
@@ -109,11 +116,20 @@ func _manifest(frame: Dictionary) -> void:
 			var node: Node3D = active[key]
 			_growing.erase(node)
 			heights.erase(key)
-			if key.w == Worker.OVERVIEW and _retired.is_empty():
+			if flight_mode and key.w == Worker.GROVE and node.position.distance_to(flight_eye) < 1200.0:
+				for child in node.get_children():
+					if child.has_meta("planet_range"):
+						child.queue_free()
+				trailing[key] = node
+			elif key.w == Worker.OVERVIEW and _retired.is_empty():
 				_retired.append(node)
 			else:
 				node.queue_free()
 			active.erase(key)
+	for key in trailing.keys():
+		if trailing.size() > MAX_TRAILING or trailing[key].position.distance_to(flight_eye) > 1200.0:
+			trailing[key].queue_free()
+			trailing.erase(key)
 	_refresh_detail()
 
 
@@ -162,6 +178,9 @@ func receive(frame: Dictionary) -> Dictionary:
 		surface.material_override = material
 		holder.add_child(surface)
 	add_child(holder)
+	if trailing.has(key):
+		trailing[key].queue_free()
+		trailing.erase(key)
 	active[key] = holder
 	holder.visible = (key.w == Worker.TILE) == detail
 	if key.w == Worker.OVERVIEW:

@@ -258,6 +258,7 @@ func _setup_local_cover() -> void:
 	cover.setup(materials, not OS.get_environment("DWS_PLANET_VIEW").is_empty())
 	materials.append(sky)
 	for layer in cover.layers:
+		layer.material_override.set_shader_parameter("forest_land",materials[0].get_shader_parameter("earth_day"))
 		for key in [&"dem", &"alps", &"patch_frame", &"periods", &"detail_map", &"pad_radii", &"pad_height", &"joint_map", &"joint_period", &"joint_rise", &"relief_period"]:
 			layer.material_override.set_shader_parameter(key, materials[0].get_shader_parameter(key))
 

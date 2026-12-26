@@ -4,6 +4,7 @@ render_mode cull_disabled, specular_disabled, ambient_light_disabled;
 #include "res://scripts/research/earth_flight/terrain.gdshaderinc"
 
 uniform float growth;
+uniform sampler2D forest_land : source_color, filter_linear_mipmap;
 uniform float plane_scale = 1.;
 uniform mat3 tangent_to_world;
 uniform vec2 travel;
@@ -26,12 +27,24 @@ void vertex() {
 	fade *= plane_scale;
 	if (kind==3) {
 		float grove = textureLod(detail_map,INSTANCE_CUSTOM.xy*13.,1.).r;
-		fade *= mix(smoothstep(145.,285.,length(p)),1.,smoothstep(350.,550.,eye)) * (.82+.45*INSTANCE_CUSTOM.w);
+		fade *= mix(smoothstep(145.,285.,length(p)),1.,smoothstep(650.,950.,eye)) * (.82+.45*INSTANCE_CUSTOM.w);
 		fade *= smoothstep(-.68,.1,grove);
 		h -= dot(p,p)/(2.*R);
 	}
 	float forest = 1.-smoothstep(1730.,2180.,h+INSTANCE_CUSTOM.z*195.);
-	if (kind!=2) {
+	if (kind==3) {
+		// Sample the hillside itself. The biome under a moving camera may
+		// be a bare summit even when the opposite valley supports forest.
+		vec3 land = textureLod(forest_land,coords(n),0.).rgb;
+		float arid = smoothstep(.035,.12,land.r-land.b)*smoothstep(.36,.62,land.r);
+		float ice = smoothstep(.52,.83,min(land.r,min(land.g,land.b)));
+		float latitude = abs(n.y);
+		float line = mix(4300.,3000.,smoothstep(.35,.77,latitude));
+		line *= 1.-smoothstep(.79,.96,latitude);
+		float habitat = (1.-arid)*(1.-ice)*smoothstep(4.,18.,h);
+		habitat *= 1.-smoothstep(line-540.,line+80.,h+INSTANCE_CUSTOM.z*140.);
+		fade *= smoothstep(INSTANCE_CUSTOM.z,INSTANCE_CUSTOM.z+.065,habitat*.76);
+	} else if (kind!=2) {
 		float density = pad_radii.y > 0. ? smoothstep(INSTANCE_CUSTOM.z,INSTANCE_CUSTOM.z+.04,growth) : growth;
 		fade *= forest*smoothstep(3.,9.,h)*density;
 	}
@@ -67,7 +80,7 @@ void vertex() {
 		albedo *= .62+.48*fract(v.y*.73+.6*length(v.xz));
 	}
 	if (kind==3) {
-		albedo = mix(vec3(.105,.24,.18),vec3(.30,.49,.115),broadleaf);
+		albedo = mix(vec3(.105,.24,.18),vec3(.22,.36,.115),broadleaf);
 		albedo *= (1.28-.48*UV.x)*(.87+.36*INSTANCE_CUSTOM.z);
 	}
 	if (kind==0 && INSTANCE_CUSTOM.b<.045 && UV.x>1.5) albedo = vec3(.99,.78,.37);
