@@ -214,6 +214,12 @@ def run(game, houses=False, dig=False, support=False, fabric=False, probe=False,
             game.start(role)
             game.wait(lambda: status(role)["local_player"].get("connected"), role+" joined", 130)
             identities[role] = identity(status(role)["local_player"])
+        if getattr(game, "moon", False):
+            # Earth MVP R2 equips a personal shovel on join. The lunar trial
+            # picks up a distinct, replicated world shovel with empty hands.
+            for role in "ab":
+                assert command(role, "inventory.hotbar.select 4")["success"]
+                game.wait(lambda: not grip(role)["carriers"].get(role, {}).get("held"), role+" empty hands")
         game.wait(lambda: check_grip(""), "avatars and tools visible", 35)
         look("a",0,-.8)
         if getattr(game, "station", None):

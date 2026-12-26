@@ -174,6 +174,10 @@ func _p3_interaction_focus_score(
 ) -> float:
 	if target == null or not is_instance_valid(target) or not target is Node3D:
 		return -INF
+	# A projected item on another body can still be in the cached list
+	# and in the previous physics frame. Reject both selection paths.
+	if not target.is_visible_in_tree():
+		return -INF
 	var offset: Vector3 = target.global_position - origin
 	var distance := offset.length()
 	if distance <= 0.001 or distance > I2S_INTERACTION_RANGE_M:

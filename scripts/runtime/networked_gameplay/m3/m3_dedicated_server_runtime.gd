@@ -70,6 +70,7 @@ var _earth_soil = null
 var _kart_server = null
 const MoonSite = preload("res://scripts/world/moon_range/site.gd")
 var _moon_soil = null
+var _moon_objects = null
 var _moon_hill := preload("res://scripts/world/earth/hill/hill_session.gd").new()
 
 func _setup_moon(path: String) -> bool:
@@ -86,7 +87,18 @@ func _setup_moon(path: String) -> bool:
 	_moon_soil = preload("res://scripts/world/moon_range/terrain.gd").new()
 	_moon_soil.rebuilt.connect(func(changes): ground.rebuild(changes,_moon_soil.tiles))
 	_earth_houses.Movement.moon_floor = _moon_soil
-	return MoonSite.configure(_moon_hill,_moon_soil,parent,path+".moon")
+	if not MoonSite.configure(_moon_hill,_moon_soil,parent,path+".moon"):
+		return false
+	_moon_objects = preload("res://scripts/world/earth/earth_fabric_space.gd").new()
+	parent.add_child(_moon_objects)
+	_moon_objects.setup(_moon_soil,ground)
+	_moon_objects.changed.connect(_broadcast_moon_objects)
+	return true
+
+
+func _broadcast_moon_objects(packet: Dictionary) -> void:
+	for peer in _peer_to_player:
+		_send_objects(peer,{"moon_objects":packet.objects})
 
 var _hill := preload("res://scripts/world/earth/hill/hill_session.gd").new()
 
@@ -786,6 +798,8 @@ func _run_fixed_tick(server_tick: int) -> void:
 			_earth_houses.region.command({"op":"station","mask":mask})
 		_earth_houses.objects.station.sync(mask)
 		_earth_houses.objects.reconcile(graph.earth_world_items())
+		if _moon_objects != null:
+			_moon_objects.reconcile(graph.earth_world_items(true))
 		var probes = _earth_houses.probes
 		if probes.mode >= 0:
 			var owner: Dictionary = _service.get_player(probes.ADMIN)
@@ -1192,6 +1206,8 @@ func _publish_join_replica_extensions(peer_id: String) -> void:
 	if _earth_houses != null:
 		_send(peer_id,"EARTH_PROBE",_earth_houses.probes.state())
 		_send_objects(peer_id,_earth_houses.objects.snapshot())
+		if _moon_objects != null:
+			_send_objects(peer_id,{"moon_objects":_moon_objects.snapshot().objects})
 		if _logging != null:
 			_send(peer_id,"EARTH_SWING",{"wood":{"litres":_logging.litres.get(_peer_to_player.get(peer_id,""),0.0)}})
 			for change in _logging.snapshot():
@@ -1237,11 +1253,9 @@ func _regional_execute(peer_id: String,session_id: String,payload: Dictionary) -
 		var id := String(payload.get("operation_id", "")).strip_edges()
 		if _reject_construction_id_collision(peer_id, id, "ITEM_COMMAND"):
 			return
-		# WORLD poses, mounts and station containers are Earth-only.
-		# Personal inventory and lunar voxel stock remain available on C.
+		# Loose items share M4 identity. Mounts and station fixtures remain Earth-only.
 		var kind := String(payload.get("command_type","")).strip_edges()
-		if _moon_soil != null and kind in ["item.drop","grip.throw","item.pickup",
-				"item.place","item.mount","item.detach","container.open"]:
+		if _moon_soil != null and kind in ["item.place","item.mount","item.detach","container.open"]:
 			var row: Dictionary = _service.get_player(_peer_to_player[peer_id])
 			if row.has("position") and MoonSite.contains(row.position.x):
 				_reject_uncommitted_command(peer_id,id,"ITEM_COMMAND","MOON_WORLD_ITEM_UNAVAILABLE")

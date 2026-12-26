@@ -6,6 +6,7 @@ extends "res://scripts/app/earth_app.gd"
 # presentation instead of snapping the camera to 20 Hz authoritative updates.
 
 const EarthChart = preload("res://scripts/world/earth/earth_voxel_map.gd")
+const Utils = preload("res://scripts/network/contracts/network_contract_utils.gd")
 const MoonSite = preload("res://scripts/world/moon_range/site.gd")
 const MVP_SURFACE_EYE_ALTITUDE_M := 1.75
 const MVP_PREFERRED_BIOMES: Array[String] = ["grassland", "forest", "desert"]
@@ -291,7 +292,8 @@ func _apply_mvp_presentation_record(record: Dictionary) -> void:
 		)
 		earth_explorer.apply_network_replica_pose(
 			mapped_direction,
-			MVP_SURFACE_EYE_ALTITUDE_M + vertical_offset
+			MVP_SURFACE_EYE_ALTITUDE_M + vertical_offset,
+			EarthChart.east(0.0 if MoonSite.contains(planar_x) else planar_x) if _mvp_free_camera else Vector3.ZERO
 		)
 	_sync_remote_presenter_origins()
 	_update_mvp_local_body_visual()
@@ -438,6 +440,8 @@ func _apply_m3_network_input(delta: float) -> void:
 			"delta_seconds": maxf(delta, 0.000001),
 		}
 		_shape_keyboard_intent(intent, delta)
+		# Movement.project_excavation rotates tangent metres into the body frame once.
+		intent = prepare_keyboard_wire_intent(intent)
 	var advanced: Dictionary = m3_multiplayer_client_runtime.advance_local_prediction(
 		intent,
 		delta
@@ -454,6 +458,44 @@ func _apply_m3_network_input(delta: float) -> void:
 		if presentation_value is Dictionary and not Dictionary(presentation_value).is_empty():
 			_apply_mvp_presentation_record(Dictionary(presentation_value))
 			_mvp_prediction_updates += 1
+
+
+# PlayerInputBatch.create hashes full-precision canonical JSON after its own
+# json_round_trip, while network transport (eg3_backend_multiplexer) serializes
+# JSON.stringify with default 14-digit precision and the server validates after
+# parsing it. Floats with >14 significant digits (e.g. -0.7899309999999999 vs
+# -0.789931 from key-vector transforms or raw look_yaw) can land 1 ULP apart and
+# fail validation with PLAYER_INPUT_BATCH_CHECKSUM_MISMATCH, which stops movement.
+# Return a value unchanged by both the create() round-trip and transport parse.
+static func wire_stable_float(v: float) -> float:
+	for _i in range(8):
+		var a: float = float(Utils.json_round_trip({"v": v}).value["v"])
+		var b: float = float(JSON.parse_string(JSON.stringify(a)))
+		if _wire_c(b) == b and _wire_t(b) == b and b == v:
+			return b
+		v = b
+	var s := snappedf(v, 0.0001)
+	for _i in range(8):
+		var b := _wire_c(_wire_t(s))
+		if b == s:
+			return b
+		s = b
+	return s
+
+static func _wire_c(v: float) -> float:
+	return float(Utils.json_round_trip({"v": v}).value["v"])
+
+static func _wire_t(v: float) -> float:
+	return float(JSON.parse_string(JSON.stringify(v)))
+
+# Normalises every float field of a keyboard intent that enters PlayerInputBatch.
+static func prepare_keyboard_wire_intent(intent: Dictionary) -> Dictionary:
+	intent["move_x"] = wire_stable_float(float(intent.get("move_x", 0.0)))
+	intent["move_z"] = wire_stable_float(float(intent.get("move_z", 0.0)))
+	intent["look_yaw"] = wire_stable_float(float(intent.get("look_yaw", 0.0)))
+	intent["look_pitch"] = wire_stable_float(float(intent.get("look_pitch", 0.0)))
+	intent["delta_seconds"] = wire_stable_float(maxf(float(intent.get("delta_seconds", 1.0 / 60.0)), 0.000001))
+	return intent
 
 
 func automation_set_movement_intent(params: Dictionary) -> Dictionary:

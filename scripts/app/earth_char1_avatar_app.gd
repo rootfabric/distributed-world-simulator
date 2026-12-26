@@ -651,20 +651,18 @@ func _manual_flight(delta: float, move := Vector3.ZERO) -> void:
 
 
 func _update_i2s_projection() -> void:
-	var show_earth := not _mvp_free_camera or not _seeing_moon()
-	if _i2s_world_runtime.visible != show_earth:
-		_i2s_world_runtime.visible = show_earth
-		# Hiding a Node3D alone leaves its Area3D children in physics queries.
-		_i2s_world_runtime.process_mode = Node.PROCESS_MODE_INHERIT if show_earth else Node.PROCESS_MODE_DISABLED
-	if not show_earth:
-		_clear_i2s_focus()
+	var lunar := _mvp_free_camera and _seeing_moon()
+	if lunar and _moon_view != null:
+		# Wait for this frame's lunar floating origin in _project_body.
 		return
+	if _i2s_spatial_projector != null:
+		_i2s_spatial_projector.lunar = lunar
 	super._update_i2s_projection()
 
 
 func _resolve_i2s_focus_target():
 	# The aim-cone fallback can select a target even without a physics hit.
-	if _mvp_free_camera and (_mvp_spectator_enabled or _on_moon()):
+	if _mvp_free_camera and _mvp_spectator_enabled:
 		return null
 	return super._resolve_i2s_focus_target()
 
@@ -730,6 +728,10 @@ func _project_body(delta: float) -> void:
 	var camera := get_viewport().get_camera_3d()
 	if lunar and camera != null:
 		_moon_view.global_transform = _flight_frame.global_transform * _lunar_anchor().affine_inverse()
+		if _i2s_spatial_projector != null and is_instance_valid(_i2s_world_runtime):
+			_i2s_spatial_projector.lunar = true
+			_i2s_spatial_projector.moon_transform = _moon_view.global_transform
+			super._update_i2s_projection()
 		var altitude := _moon_view.render(camera,delta)
 		if camera == _flight:
 			_flight.clearance_m = altitude
@@ -1453,9 +1455,20 @@ func _on_mvp_prediction_updated(
 	presentation_state: Dictionary,
 	report: Dictionary
 ) -> void:
+	# Detached input has no local steps to predict. The active regional
+	# replica supplies the parked body, including falling after teleport.
+	if _mvp_free_camera and _mvp_spectator_enabled:
+		return
 	if _range!=null and _m3_attached and not _mvp_spectator_enabled:
+		var p: Dictionary = presentation_state.get("position",{})
+		var scale := 1.0
+		if p.has("x") and p.has("z"):
+			if MoonSite.contains(p.x):
+				scale = cos(p.z/_moon_datum())
+			else:
+				scale = cos(EarthChart.LAT-p.z/EarthChart.SEA_R)/cos(EarthChart.LAT)
 		presentation_state = _local_motion.present(
-			presentation_state,report,Engine.get_process_frames(),get_process_delta_time())
+			presentation_state,report,Engine.get_process_frames(),get_process_delta_time(),scale)
 		presentation_state = _guard_body(predicted_state, presentation_state)
 	super._on_mvp_prediction_updated(predicted_state, presentation_state, report)
 	if char1_avatar_presentation != null and not presentation_state.is_empty():
@@ -1463,7 +1476,7 @@ func _on_mvp_prediction_updated(
 
 
 func _submit_i2s_command_async(kind: String, payload: Dictionary, operation_id: String = "") -> Dictionary:
-	if _mvp_free_camera and kind in ["item.pickup", "container.open"] and _on_moon():
+	if _mvp_free_camera and kind == "container.open" and _on_moon():
 		return _grip_error("MOON_WORLD_ITEM_UNAVAILABLE", "Этот предмет находится на Земле")
 	if kind == "item.pickup" and _carry_items.has(payload.get("item_id", "")) and _i2s_world_runtime != null:
 		var target = _i2s_world_runtime.get_presentation(payload.item_id)
@@ -1502,7 +1515,7 @@ func _on_live2_async_command_result(result: Dictionary) -> void:
 			return
 	super._on_live2_async_command_result(result)
 	if result.get("error_code") == "MOON_WORLD_ITEM_UNAVAILABLE":
-		_show_live2_action_feedback("Положить или подобрать предмет можно на Земле",false)
+		_show_live2_action_feedback("Это действие доступно только на Земле",false)
 	if _mvp_inventory_shell is EarthPackShell:
 		_mvp_inventory_shell.completed(result)
 	if result.get("operation_id", "") == _last_grip_result.get("operation_id", "pending"):
@@ -2466,6 +2479,10 @@ func _command_free_camera(args: Array[String]) -> Dictionary:
 					return {"success": false, "error_code": "SPECTATOR_BAD_DISTANCE"}
 			_cruising = false
 			_manual_flight(0., Vector3(args[1].to_float(), args[2].to_float(), args[3].to_float()))
+			# travel() computes Earth clearance. Report the actual lunar height
+			# even before the next frame updates the floating render origin.
+			if _camera_moon:
+				_flight.clearance_m = m3_multiplayer_client_runtime.moon_soil.map.distance(_lunar_anchor()*_flight.position)
 		"status": pass
 		_: return {"success": false, "error_code": "SPECTATOR_UNKNOWN_ACTION"}
 	var active := get_viewport().get_camera_3d()

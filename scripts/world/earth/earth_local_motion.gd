@@ -14,7 +14,7 @@ var _stop_tick := -1
 var _stop_frame := -1
 
 
-func present(state: Dictionary, report: Dictionary, frame: int, dt: float) -> Dictionary:
+func present(state: Dictionary, report: Dictionary, frame: int, dt: float, metres_per_x := 1.0) -> Dictionary:
 	if not state.get("position") is Dictionary or not state.get("velocity") is Dictionary:
 		_frame = -1
 		return state
@@ -22,6 +22,12 @@ func present(state: Dictionary, report: Dictionary, frame: int, dt: float) -> Di
 	var vel: Dictionary = state.velocity
 	var target := Vector2(pos.x, pos.z)
 	var velocity := Vector2(vel.x, vel.z)
+	# M3 velocities are tangent metres/sec, while the chart measures X on
+	# a fixed parallel. Blend in physical metres, including reflected latitudes.
+	if absf(metres_per_x) < .00001:
+		_frame = -1
+		return state
+	var scale := Vector2(metres_per_x,1.)
 	var hard := int(report.get("hard_corrections", 0))
 	if frame != _frame:
 		_origin = _shown
@@ -44,9 +50,9 @@ func present(state: Dictionary, report: Dictionary, frame: int, dt: float) -> Di
 	if report.get("prediction_capped", false) and dt > 0.0:
 		# Consume any remaining fraction of a step, but do not advance
 		# past the last predicted pose if the next snapshot is late.
-		var ahead := (target - _origin).dot(velocity.normalized())
+		var ahead := ((target - _origin)*scale).dot(velocity.normalized())
 		velocity = velocity.limit_length(maxf(ahead, 0.0) / dt)
-	var offset := _origin + velocity * dt - target
+	var offset := (_origin - target)*scale + velocity * dt
 	if _reset_frame or offset.length_squared() > RESET_DISTANCE_M * RESET_DISTANCE_M:
 		_shown = target
 		return state
@@ -63,7 +69,7 @@ func present(state: Dictionary, report: Dictionary, frame: int, dt: float) -> Di
 	if offset.length_squared() < 0.00000025:
 		_shown = target
 		return state
-	_shown = target + offset
+	_shown = target + offset/scale
 	var result := state.duplicate()
 	result.position = pos.duplicate()
 	result.position.x = _shown.x

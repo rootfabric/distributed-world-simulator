@@ -19,7 +19,11 @@ varying vec3 ground;
 varying vec3 slope;
 varying float direct;
 uniform vec3 sunward;
-uniform vec2 regional_phase;
+uniform vec3 regional_phase;
+uniform vec3 plane_weights;
+uniform mat3 grid_map;
+uniform mat3 grid_basis;
+uniform vec4 scatter_y;
 
 uniform sampler2D grit_map : repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2D contact_map : repeat_enable, filter_linear_mipmap;
@@ -51,7 +55,12 @@ void vertex() {
 		excavation_depth = CUSTOM0.w;
 		direct = 1.;
 	} else {
-	vec2 pos = grid_point(VERTEX);
+	vec2 cell = grid_point(VERTEX);
+	vec3 tangent = grid_map * vec3(cell.x,0.,cell.y);
+	vec2 exact = tangent.xz - grid_map[1].xz * (dot(tangent,tangent)/(2.*radius*grid_map[1].y));
+	// Use the reference sphere near the viewer, preserving the orbital extent.
+	vec2 distant_cell = (grid_basis*vec3(cell.x,0.,cell.y)).xz;
+	vec2 pos = mix(exact,distant_cell,smoothstep(256.,4096.,length(cell)));
 	float dist = length(pos);
 	float angle = dist/radius;
 	vec2 direction = pos/max(dist,.000001);
@@ -86,7 +95,7 @@ void vertex() {
 		direct = mix(direct, 1., smoothstep(16000.,35000.,dist));
 	}
 	ground = arc*radius + up*h - vec3(0., base + eye, 0.);
-	ground.y += local_bed(pos);
+	// The walking surface has no observer-dependent regolith displacement.
 	if (pad_active) {
 		vec3 pad_point = pad_eye + pad_frame * ground;
 		float level_weight = (1. - smoothstep(77.,155.,length(pad_point.xz))) * (1. - smoothstep(500.,5000.,abs(pad_point.y)));
@@ -113,37 +122,19 @@ float micro_shadow(vec2 uv, vec3 light_dir, float h, float lod) {
 	return shade;
 }
 
-float rock_contact(vec2 point, float d) {
+float rock_contact(vec2 point, float d, vec4 phase_x, vec4 phase_z) {
 	vec4 fade = 1.-smoothstep(vec4(.325),vec4(.49),vec4(d)/spans);
-	vec4 u = scatter_x + point.x/spans;
-	vec4 v = scatter_z + point.y/spans;
+	vec4 u = phase_x + point.x/spans;
+	vec4 v = phase_z + point.y/spans;
 	vec4 mask = vec4(texture(contact_map,vec2(u.x,v.x)).r,
 		texture(contact_map,vec2(u.y,v.y)).g, texture(contact_map,vec2(u.z,v.z)).b,
 		texture(contact_map,vec2(u.w,v.w)).a);
 	return 1.-.31*min(1.,dot(mask,fade*fade));
 }
 
-void fragment() {
-	vec3 pad_point = chart_position+vec3(chart_tile)*2.;
-	bool on_pad = pad_active && all(greaterThan(pad_point,patch_min)) && all(lessThan(pad_point,patch_max));
-	bool replaced = dig_active && length(ground)<85. && in_cut(chart_position,dig_tile ? .32 : .085);
-	if (dig_tile) {
-		// Overlap by less than one coarse cell so rasterization at a grazing
-		// angle cannot expose the sky through a subpixel gap.
-		bool rim = pad_active && all(greaterThan(pad_point,patch_min-.09)) && all(lessThan(pad_point,patch_max+.09));
-		if (!rim && !replaced) discard;
-	} else if (on_pad || replaced) discard;
-	vec3 p = normalize(planet);
-	vec2 atlas = vec2(.5 + atan(-p.z, p.x)/TAU, acos(clamp(p.y,-1.,1.))/PI);
-	vec2 ax = dFdx(atlas); vec2 ay = dFdy(atlas);
-	ax.x -= round(ax.x);
-	ay.x -= round(ay.x);
-	vec3 lunar = textureGrad(map_tex, atlas, ax, ay).rgb;
-	float d = length(ground);
-	// Invert the radial height scale. Using ground.xz alone would slide the
-	// grain past rock roots on terrain below/above the reference radius.
-	vec2 anchored = ground.xz * (radius/max(.9*radius,radius+base+eye+ground.y));
-	vec2 district = anchored + regional_phase;
+void regolith(vec2 district, vec2 st, vec2 light, vec3 lunar, float d,
+		out vec3 result, out vec2 detail, out float noise_value) {
+
 	vec2 relief_detail = (texture(dust, district/128.).xy-.5)*.68
 		+ (texture(dust, district/2048.).xy-.5)*.52;
 	float regional = 1.-smoothstep(16000., 70000., d);
@@ -165,14 +156,7 @@ void fragment() {
 		tone *= mix(1.,1.26 + .52*(rubble.a+rims.a-1.),foothills);
 	}
 	float local = 1.-smoothstep(58.,340.,d);
-	vec2 st = anchored + bed_phase;
-	// Project steep excavated faces onto a vertical plane. Use the same
-	// wrapped phase as the floor and a stable body-fixed height at the pad.
-	if (dig_tile && abs(slope.y) < .78) {
-		float side = 1.-smoothstep(.18,.78,abs(slope.y));
-		float vertical = pad_active ? pad_point.y : -excavation_depth;
-		st += side*vertical*normalize(slope.xz);
-	}
+
 	float footprint = max(length(dFdx(st)),length(dFdy(st)));
 	if (local > 0.) {
 		// Periods and rotations fit the 128 m phase wrap exactly.
@@ -193,7 +177,7 @@ void fragment() {
 			+ near*((chips.a-.5)*.84+(silt.a-.5)*1.13) + close*(powder.a-.5)*1.15;
 		float lod = max(0.,log2(max(.001, footprint*48.)));
 		float h = textureLod(bed,uv,lod).b;
-		vec3 incident = vec3(sunward.x, dot(normalize(slope),sunward),sunward.z);
+		vec3 incident = vec3(light.x, dot(normalize(slope),sunward),light.y);
 		float lit = micro_shadow(uv,incident,h,lod);
 		// Small rough grains shade their downslope sides in grazing light.
 		vec2 ray = turn*incident.xz;
@@ -203,12 +187,76 @@ void fragment() {
 			- textureLod(grit_map,detail_uv,grit_lod).b;
 		float shade = smoothstep(-.16,.14,incident.y-15.*delta/exp2(grit_lod));
 		lit *= mix(1.,shade,near*.61);
-		if (!pad_active && !replaced) tone *= rock_contact(anchored,length(vec3(anchored,eye)));
+
 		float phase = max(0.,dot(-normalize(ground),sunward));
 		float scatter = 1.32 + .21*pow(phase,8.) + .21*pow(phase,80.);
 		tone *= mix(1., clamp(1.01+dust_tone*.54,.55,1.39) * scatter * mix(.23,1.,lit), local);
 	}
-	vec3 n = normalize(slope + vec3(bump.x,0.,bump.y));
+	result = tone;
+	detail = bump;
+	noise_value = mottling;
+}
+
+void fragment() {
+	vec3 pad_point = chart_position+vec3(chart_tile)*2.;
+	bool on_pad = pad_active && all(greaterThan(pad_point,patch_min)) && all(lessThan(pad_point,patch_max));
+	bool replaced = dig_active && length(ground)<85. && in_cut(chart_position,dig_tile ? .32 : .085);
+	if (dig_tile) {
+		// Overlap by less than one coarse cell so rasterization at a grazing
+		// angle cannot expose the sky through a subpixel gap.
+		bool rim = pad_active && all(greaterThan(pad_point,patch_min-.09)) && all(lessThan(pad_point,patch_max+.09));
+		if (!rim && !replaced) discard;
+	} else if (on_pad || replaced) discard;
+	vec3 p = normalize(planet);
+	vec2 atlas = vec2(.5 + atan(-p.z, p.x)/TAU, acos(clamp(p.y,-1.,1.))/PI);
+	vec2 ax = dFdx(atlas); vec2 ay = dFdy(atlas);
+	ax.x -= round(ax.x);
+	ay.x -= round(ay.x);
+	vec3 lunar = textureGrad(map_tex, atlas, ax, ay).rgb;
+	float d = length(ground);
+	// Recover the offset from the nadir without subtracting two float32
+	// Moon-sized coordinates. Reduce the absolute origin only on the CPU.
+	vec3 ray = ground + vec3(0.,radius+base+eye,0.);
+	vec3 unit = ray/max(.001,length(ray));
+	vec3 offset = frame * (radius*vec3(unit.x,-dot(unit.xz,unit.xz)/max(.0001,1.+unit.y),unit.z));
+	vec3 district = regional_phase + offset;
+	vec3 st = bed_phase + offset;
+	if (dig_tile && abs(slope.y) < .78) {
+		float side = 1.-smoothstep(.18,.78,abs(slope.y));
+		float vertical = pad_active ? pad_point.y : -excavation_depth;
+		vec2 face = normalize(slope.xz);
+		st += side*vertical*(frame*vec3(face.x,0.,face.y));
+	}
+	vec3 light = frame * sunward;
+	vec3 tone = vec3(0.);
+	vec3 bump = vec3(0.);
+	float mottling = 0.;
+	vec3 color;
+	vec2 detail;
+	float value;
+	float contact_distance = sqrt(dot(offset,offset)+eye*eye);
+	if (plane_weights.x > 0.) {
+		regolith(-district.zy,-st.zy,-light.zy,lunar,d,color,detail,value);
+		if (!pad_active && !replaced && d < 340.) color *= rock_contact(-offset.zy,contact_distance,-scatter_z,-scatter_y);
+		tone += plane_weights.x*color;
+		bump += plane_weights.x*vec3(0.,-detail.y,-detail.x);
+		mottling += plane_weights.x*value;
+	}
+	if (plane_weights.y > 0.) {
+		regolith(district.xz,st.xz,light.xz,lunar,d,color,detail,value);
+		if (!pad_active && !replaced && d < 340.) color *= rock_contact(offset.xz,contact_distance,scatter_x,scatter_z);
+		tone += plane_weights.y*color;
+		bump += plane_weights.y*vec3(detail.x,0.,detail.y);
+		mottling += plane_weights.y*value;
+	}
+	if (plane_weights.z > 0.) {
+		regolith(vec2(district.x,-district.y),vec2(st.x,-st.y),vec2(light.x,-light.y),lunar,d,color,detail,value);
+		if (!pad_active && !replaced && d < 340.) color *= rock_contact(vec2(offset.x,-offset.y),contact_distance,scatter_x,-scatter_y);
+		tone += plane_weights.z*color;
+		bump += plane_weights.z*vec3(detail.x,-detail.y,0.);
+		mottling += plane_weights.z*value;
+	}
+	vec3 n = normalize(slope + transpose(frame)*bump);
 	if (dig_tile) {
 		// Both passes shade the same position in the same tangent frame.
 		// Only exposed subsurface rock acquires a different mineral colour.

@@ -1,0 +1,8 @@
+Frame-time evidence (Godot 4.7.1 double, demo scene, vsync off, one run each):
+                         median   p95    p99    frames > 50 ms
+ground strafing  base     2.23    2.95   3.33   0
+ground strafing  lattice  3.69    5.94   6.29   0
+ascent/descent   base     0.98    2.46   2.95   0
+ascent/descent   lattice  2.11    4.47   5.46   0
+Note: lattice row is the final 12-level ring-buffer build after live-game fixes.
+Capture scripts and logs: C:/distributed-world-simulator/artifacts/planet-terrain-lock-r1 (outside Git).
