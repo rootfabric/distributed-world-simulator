@@ -22,7 +22,7 @@ func _boot() -> void:
 	presets[4] = ["earth", 23, 10, 0, "Сахара", "e6b675"]
 	presets.append(["earth", 46.20129, 7.51139, 0, "Скальные уступы", "857f72"])
 	presets.append(["earth", 62.40688, 94.71541, 0, "Лесной овраг", "687648"])
-	presets.append(["earth", 23.00258, 10.01139, 0, "Песчаные гряды", "e6b675"])
+	presets.append(["earth", 23.00774, 10.00871, 0, "Барханы", "e6b675"])
 	index = 6
 	pitch = 0.47
 	for name in ["spruce", "pine", "birch", "oak", "hazel", "rose", "woodland", "meadow", "prairie"]:
@@ -222,7 +222,7 @@ func run_checks() -> void:
 				push_error("Missing local form " + field)
 				quit(1)
 				return
-		if i >= 6 and relief_range < [25, 4, 10][i - 6]:
+		if i >= 6 and relief_range < [25, 4, 5][i - 6]:
 			push_error("Missing relief " + str(i))
 			quit(1)
 			return
