@@ -27,6 +27,8 @@ func _ready() -> void:
 func _configure(key: String) -> bool:
 	var profile := Authority.Worker.Layers.earth_overlay(key)
 	if surface != null:
+		forest.stop()
+		forest = preload("forest_stream.gd").new()
 		surface.free()
 	surface = Authority.new()
 	add_child(surface)
@@ -66,7 +68,10 @@ func _process(_delta: float) -> void:
 					link.failed = true
 					break
 			elif msg.get("eye") is Vector3 and msg.get("velocity") is Vector3:
-				surface.landscape(id, msg.eye, msg.velocity, now)
+				if msg.get("canopy_only",false):
+					surface.release(id)
+				else:
+					surface.landscape(id, msg.eye, msg.velocity, now)
 				forest.observe(id,msg.eye,surface)
 			elif msg.has("leave"):
 				forest.views.erase(id)

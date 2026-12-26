@@ -14,11 +14,18 @@ var turn := 0
 
 
 func _init() -> void:
+	var fill := []
 	for r in range(RINGS+1):
 		for x in range(-r,r+1):
 			for y in range(-r,r+1):
 				if maxi(absi(x),absi(y)) == r:
-					offsets.append(Vector3i(0,x,y))
+					var offset := Vector3i(0,x,y)
+					# A first pass across the slopes, then close the gaps.
+					if r <= 4 or (r <= 15 and posmod(x*7+y*11,5)==0):
+						offsets.append(offset)
+					else:
+						fill.append(offset)
+	offsets.append_array(fill)
 
 
 func stop() -> void:
@@ -31,6 +38,8 @@ func observe(id: String, eye: Vector3, surface: Authority) -> void:
 		views.erase(id)
 		return
 	if scope != surface.scope:
+		stop()
+		pending.clear()
 		views.clear()
 		pages.clear()
 		scope = surface.scope

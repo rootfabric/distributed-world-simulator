@@ -103,7 +103,10 @@ func update_view(app) -> void:
 	elif now < arrival_until:
 		local = arrival
 	var eye: Vector3 = app._range.anchor * local
-	var active: bool = not app._seeing_moon() and (not flying or absf(camera.clearance_m) < 2000) and local.length() > 1600
+	var land: bool = not app._seeing_moon() and (not flying or absf(camera.clearance_m) < 2000)
+	var active: bool = land and local.length() > 1600
+	if land and not active:
+		transform = app._range.anchor.affine_inverse()
 	var surface = app.earth_world._surface
 	var ground: ShaderMaterial = surface.terrain.material_override
 	ground.set_shader_parameter("planet_material",active)
@@ -128,7 +131,7 @@ func update_view(app) -> void:
 		previous_us = stamp
 	if now - last_sent >= (180 if active else 2000) and link.flush():
 		var velocity := Vector3.ZERO if last_sent == 0 or teleported else (eye - last_eye) * (1000.0 / (now - last_sent))
-		link.send({"eye":eye, "velocity":velocity} if active else {"leave":true})
+		link.send({"eye":eye, "velocity":velocity,"canopy_only":not active} if land else {"leave":true})
 		last_eye = eye
 		last_sent = now
 	replica.flight_eye = eye
@@ -173,8 +176,8 @@ func update_view(app) -> void:
 					count += mesh.multimesh.instance_count
 		print("PLANET_VIEW ", report())
 	replica.visible = active and (region.w > 0 or not replica.trailing.is_empty())
-	forest.visible = active
-	if active:
+	forest.visible = land
+	if land:
 		forest.project(eye,replica)
 	if is_instance_valid(surface.cover):
 		surface.cover.visible = false

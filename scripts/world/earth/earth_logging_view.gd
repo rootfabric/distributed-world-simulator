@@ -49,7 +49,7 @@ func _tree(data: Dictionary, cell: Vector2i) -> Dictionary:
 	if data.has("planet_tree"):
 		return PlanetTrees.unpack(data.planet_tree)
 	var groups := {}
-	builder._cluster(cell,Space.Grove.SIMPLE,groups)
+	builder._cluster(cell,Space.Grove.SIMPLE,groups,data.has("range_tree"))
 	var tree: Dictionary = groups[Space.Grove.STAND][0]
 	if data.has("range_tree"):
 		# The local origin is also the exact key for hiding the uncut instance.

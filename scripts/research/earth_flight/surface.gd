@@ -255,10 +255,9 @@ func _setup_local_cover() -> void:
 	cover = Cover.new()
 	add_child(cover)
 	var sky := materials.pop_back() as ShaderMaterial
-	cover.setup(materials, not OS.get_environment("DWS_PLANET_VIEW").is_empty())
+	cover.setup(materials)
 	materials.append(sky)
 	for layer in cover.layers:
-		layer.material_override.set_shader_parameter("forest_land",materials[0].get_shader_parameter("earth_day"))
 		for key in [&"dem", &"alps", &"patch_frame", &"periods", &"detail_map", &"pad_radii", &"pad_height", &"joint_map", &"joint_period", &"joint_rise", &"relief_period"]:
 			layer.material_override.set_shader_parameter(key, materials[0].get_shader_parameter(key))
 
@@ -281,8 +280,7 @@ func update_surface(frame: Basis, eye: float, base: float, solar: Vector3, _trav
 			materials[0].set_shader_parameter("planet_tile",Vector2(region.y,region.z))
 	var uv := _uv(frame.y)
 	var texel := uv*Vector2(8192.,4096.)-Vector2.ONE*.5
-	var span := Cover.TREE_SPAN if OS.get_environment("DWS_PLANET_VIEW").is_empty() else Cover.FAR_SPAN
-	if not climate.is_empty() and cover == null and eye < span * 0.5:
+	if not climate.is_empty() and cover == null and eye < Cover.TREE_SPAN * 0.5 and OS.get_environment("DWS_PLANET_VIEW").is_empty():
 		if (frame.y - pad_center).length() * RADIUS > pad_radii.y - Cover.TREE_SPAN * 0.5:
 			_setup_local_cover()
 	if cover != null:

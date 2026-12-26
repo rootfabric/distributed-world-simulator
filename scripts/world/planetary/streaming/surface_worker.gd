@@ -49,7 +49,22 @@ static func digest(bytes: PackedByteArray) -> PackedByteArray:
 
 
 func crown_path(address: Vector4i) -> String:
-	return _job.dir.path_join("forest-%s-%d-%d-%d.bin" % [scope,address.x,address.y,address.z])
+	# A bounded direct map. The checksum, scope and full address validate every hit.
+	var slot := posmod(scope.hash()+address.x*7919+address.y+address.z*257,65536)
+	return _job.dir.path_join("forest-%d.bin" % slot)
+
+
+static var _writer := Mutex.new()
+
+
+static func _store(target: String, bytes: PackedByteArray) -> void:
+	_writer.lock()
+	var file := FileAccess.open(target,FileAccess.WRITE)
+	if file != null:
+		file.store_buffer(digest(bytes))
+		file.store_buffer(bytes)
+		file.close()
+	_writer.unlock()
 
 
 func path() -> String:
@@ -99,11 +114,7 @@ func _run() -> void:
 		if bytes.size() > MAX_BYTES:
 			return
 		if not _job.dir.is_empty():
-			var file := FileAccess.open(path(), FileAccess.WRITE)
-			if file != null:
-				file.store_buffer(digest(bytes))
-				file.store_buffer(bytes)
-				file.close()
+			_store(path(),bytes)
 	var faces := PackedVector3Array()
 	if key.w == TILE:
 		var tile: Dictionary = bytes_to_var(bytes).data
@@ -118,13 +129,8 @@ func _run() -> void:
 		if not cached and _job.profile.terrain.has("overlay_m") and not _job.dir.is_empty():
 			var address := Vector4i(key.x,key.y,key.z,CROWNS)
 			var path_lod := crown_path(address)
-			if not FileAccess.file_exists(path_lod):
-				var summary := var_to_bytes({"scope":scope,"key":address,"data":{"origin":grove.origin,"trunks":grove.trunks}})
-				var output := FileAccess.open(path_lod, FileAccess.WRITE)
-				if output != null:
-					output.store_buffer(digest(summary))
-					output.store_buffer(summary)
-					output.close()
+			var summary := var_to_bytes({"scope":scope,"key":address,"data":{"origin":grove.origin,"trunks":grove.trunks}})
+			_store(path_lod,summary)
 
 
 func _build(cell: Vector3i) -> Dictionary:

@@ -35,6 +35,12 @@ def run(game):
         print("SPAWN", role, p, flush=True)
         assert math.hypot(p["x"], p["z"]) < 100 and abs(p["y"]) < 1
         call(role, "screenshot.capture", filename="spawn.png")
+    # Walk out of the range grove into the former 3–4 km gap.
+    cmd("a", "earth.spectator earth 46.64609951335 8.03828210552 120")
+    game.wait(lambda: stream("a")["full_ms"] >= 0, "range boundary", 200)
+    time.sleep(3)
+    print("BOUNDARY", stream("a"), flush=True)
+    call("a", "screenshot.capture", filename="boundary.png")
     # Mountain flight from the saved pose, then 310 m east across the page window.
     for lon, height in [(7.98639524957,112), (7.99045353534,415), (7.99045353534,1050)]:
         cmd("a", f"earth.spectator earth 46.64609951335 {lon} {height}")
@@ -94,6 +100,12 @@ def run(game):
         assert math.hypot(q["x"]-p["x"], q["z"]-p["z"]) > .25
         assert abs(q["y"]) < .05
         call(role, "screenshot.capture", filename="walking.png")
+    cmd("a", "earth.spectator earth 46.64609951335 7.98639524957 415")
+    game.wait(lambda: stream("a")["full_ms"] >= 0 and stream("a")["lod_trees"] > 0
+              and abs(stream("a")["camera_site"][0]+3963.477748)<.1, "ridge revisit", 150)
+    time.sleep(4)
+    print("REVISIT", stream("a"), flush=True)
+    call("a", "screenshot.capture", filename="revisit.png")
     assert all(player(r)["connected"] for r in sites)
     for log in game.folder.glob("*/runtime.log"):
         text = log.read_text(encoding="utf-8", errors="replace")

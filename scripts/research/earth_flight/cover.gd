@@ -7,8 +7,6 @@ var projections: Array[Transform2D] = [Transform2D.IDENTITY, Transform2D.IDENTIT
 var centers := [Vector2.ZERO, Vector2.ZERO, Vector2.ZERO]
 var weights := Vector3.UP
 const TREE_SPAN := 465.
-const FAR_SPAN := 5200.
-var planet_active := false
 var trees := PackedVector4Array()
 var tree_factor := 0.
 var points := PackedVector3Array()
@@ -26,11 +24,7 @@ func _mesh(kind: int) -> Mesh:
 		return stone
 	points.clear()
 	texcoords.clear()
-	if kind == 3:
-		# Crossed silhouettes only, no near-field physics or timber identity.
-		for side in [Vector3.RIGHT, Vector3.BACK]:
-			_tri(Vector3.UP*13., -side*3.4-Vector3.UP*2., side*3.4-Vector3.UP*2., 0.)
-	elif kind == 0:
+	if kind == 0:
 		for j in range(7):
 			var ang := rng.randf()*TAU
 			var root := Vector3(rng.randf_range(-.18,.18),-.04,rng.randf_range(-.18,.18))
@@ -100,7 +94,7 @@ func _layer(materials: Array[ShaderMaterial], kind: int, count: int, span: float
 	layers.append(layer)
 	add_child(layer)
 
-func setup(materials: Array[ShaderMaterial], distant := false) -> void:
+func setup(materials: Array[ShaderMaterial]) -> void:
 	rng.seed = 64872
 	_layer(materials,0,108,32.)
 	_layer(materials,1,34,TREE_SPAN)
@@ -117,18 +111,6 @@ func setup(materials: Array[ShaderMaterial], distant := false) -> void:
 		materials.append(mat)
 		layers.append(layer)
 		add_child(layer)
-
-	if distant:
-		_layer(materials,3,254,FAR_SPAN)
-		var source := layers.back() as MultiMeshInstance3D
-		source.custom_aabb = AABB(Vector3.ONE*-6000.,Vector3.ONE*12000.)
-		source.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		for i in 2:
-			var copy := source.duplicate() as MultiMeshInstance3D
-			copy.material_override = source.material_override.duplicate()
-			layers.append(copy)
-			materials.append(copy.material_override as ShaderMaterial)
-			add_child(copy)
 
 
 func project(frame: Basis, root: Basis, radius: float) -> int:
@@ -176,13 +158,13 @@ func update_ranges(eye: float, plants: float, latitude: float, tree_density := -
 	tree_factor = tree_density if tree_density >= 0.0 else plants*smoothstep(.23,.46,latitude)
 	for i in layers.size():
 		var layer := layers[i]
-		var axis := (i / 3 + 1) % 3 if i < 9 else (i - 8) % 3
+		var axis := (i / 3 + 1) % 3
 		var to_local_plane := projections[axis]
 		var travel: Vector2 = centers[axis]
 		var mat: ShaderMaterial = layer.material_override
 		var span: float = mat.get_shader_parameter("span")
-		layer.visible = eye < span*.5 and weights[axis] > 0. and (planet_active == (i >= 9))
+		layer.visible = eye < span*.5 and weights[axis] > 0.
 		mat.set_shader_parameter("plane_scale",sqrt(weights[axis]))
 		mat.set_shader_parameter("travel",travel.posmod(span))
 		mat.set_shader_parameter("chart_to_local", Vector4(to_local_plane.x.x, to_local_plane.x.y, to_local_plane.y.x, to_local_plane.y.y))
-		mat.set_shader_parameter("growth",tree_factor if span >= TREE_SPAN else plants)
+		mat.set_shader_parameter("growth",tree_factor if span == TREE_SPAN else plants)
