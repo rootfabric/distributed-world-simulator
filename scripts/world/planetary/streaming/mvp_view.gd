@@ -1,4 +1,5 @@
 extends Node3D
+const Authority = preload("surface_authority.gd")
 const Link = preload("surface_link.gd")
 const Replica = preload("surface_replica.gd")
 const Worker = Replica.Worker
@@ -154,22 +155,37 @@ func _level() -> int:
 	return clampi(roundi(log(Chart.RADIUS * 2 / 96.0) / log(2)), 0, 24)
 
 
+static func page_image(offsets: PackedFloat32Array, face: int, source: int) -> Image:
+	if source == face:
+		return Image.create_from_data(33,33,false,Image.FORMAT_RF,offsets.to_byte_array())
+	var across_u := ((face >> 1) + 1) % 3 == (source >> 1)
+	var reverse := face % 2 == source % 2
+	var result := PackedFloat32Array()
+	for y in 33:
+		for x in 33:
+			var u := 32-y if reverse and not across_u else y
+			var v := 32-x if reverse and across_u else x
+			result.append(offsets[v*33+u])
+	return Image.create_from_data(33,33,false,Image.FORMAT_RF,result.to_byte_array())
+
+
 func _upload(ground: ShaderMaterial, eye: Vector3) -> void:
 	var level := _level()
 	var centre := Worker.Layers.Generator.address(eye, level)
 	var axis := (centre.x >> 1) + 1
 	region = Vector4.ZERO
 	atlas.fill(Color(0,0,0,0))
-	for key in replica.heights:
-		var x: int = key.y - centre.y + 3
-		var y: int = key.z - centre.z + 3
-		if key.x != centre.x or x < 0 or x > 6 or y < 0 or y > 6:
-			continue
-		var page: Dictionary = replica.heights[key]
-		if not page.has("image"):
-			page.image = Image.create_from_data(33,33,false,Image.FORMAT_RF,page.offsets.to_byte_array())
-		atlas.blit_rect(page.image, Rect2i(0,0,33,33), Vector2i(x,y) * 32)
-		region = Vector4(axis if centre.x % 2 == 0 else -axis, centre.y-3, centre.z-3, 1 << level)
+	for y in 7:
+		for x in 7:
+			var cell := Authority.fold_page(centre + Vector3i(0,x-3,y-3),level)
+			var key := Vector4i(cell.x,cell.y,cell.z,Worker.OVERVIEW)
+			if not replica.heights.has(key):
+				continue
+			var page: Dictionary = replica.heights[key]
+			if not page.has(centre.x):
+				page[centre.x] = page_image(page.offsets, centre.x, cell.x)
+			atlas.blit_rect(page[centre.x], Rect2i(0,0,33,33), Vector2i(x,y) * 32)
+			region = Vector4(axis if centre.x % 2 == 0 else -axis, centre.y-3, centre.z-3, 1 << level)
 	if region.w > 0:
 		if texture == null:
 			texture = ImageTexture.create_from_image(atlas)

@@ -11,7 +11,7 @@ const TTL_MS := 1500
 const MAX_VIEWS := 8
 const CHUNK := 16384
 const MEMORY_LIMIT := 48 * 1024 * 1024
-const SCHEMA := "planet8-4"
+const SCHEMA := "planet8-5"
 var body: Body
 var scope := ""
 var views := {}
@@ -167,6 +167,23 @@ func observe(id: String, player: bool, position_m: Vector3, velocity: Vector3, n
 
 # Earth MVP flight mode uses its continuous GPU lattice. Request only visible
 # height and vegetation pages, without voxel tiles or interaction rights.
+# Fold an unfolded page across one cube edge. At a corner the diagonal
+# quadrant duplicates the other two faces and does not own a fourth page.
+static func fold_page(cell: Vector3i, level: int) -> Vector3i:
+	var side := 1 << level
+	var u := cell.y < 0 or cell.y >= side
+	var v := cell.z < 0 or cell.z >= side
+	if not u and not v:
+		return cell
+	if u and v:
+		return Vector3i(-1,-1,-1)
+	var index := cell.y if u else cell.z
+	var depth := -1-index if index < 0 else index-side
+	var edge := depth if cell.x % 2 else side-1-depth
+	var axis := ((cell.x >> 1) + (1 if u else 2)) % 3
+	return Vector3i(axis*2+int(index<0), cell.z if u else edge, edge if u else cell.y)
+
+
 func landscape(id: String, eye: Vector3, velocity: Vector3, now: int) -> void:
 	if id.is_empty() or (not views.has(id) and views.size() >= MAX_VIEWS):
 		return
@@ -184,7 +201,7 @@ func landscape(id: String, eye: Vector3, velocity: Vector3, now: int) -> void:
 	var drift := velocity.slide(up).limit_length(150)
 	for y in range(-3, 4):
 		for z in range(-3, 4):
-			var neighbour := cell + Vector3i(0, y, z)
+			var neighbour := fold_page(cell + Vector3i(0, y, z), level)
 			var n := Body.center(neighbour, level)
 			if n == Vector3.ZERO:
 				continue
@@ -273,7 +290,7 @@ func nearby_trunks(world: Vector3, now: int) -> Array:
 	var cell := Body.address(world, level)
 	for y in range(-1,2):
 		for z in range(-1,2):
-			var neighbour := cell + Vector3i(0,y,z)
+			var neighbour := fold_page(cell + Vector3i(0,y,z), level)
 			if Body.center(neighbour,level) == Vector3.ZERO:
 				continue
 			var key := Vector4i(cell.x,neighbour.y,neighbour.z,Worker.GROVE)

@@ -57,7 +57,13 @@ float flight_height(vec3 dir, float original) {
 	int axis = int(abs(planet_region.x)) - 1;
 	vec3 v = axis == 0 ? dir.xyz : (axis == 1 ? dir.yzx : dir.zxy);
 	if (v.x * sign(planet_region.x) < 0.5) return original;
-	vec2 page = (v.yz / abs(v.x) + 1.) * (0.5 * planet_region.w) - planet_region.yz;
+	float major = max(abs(v.x),max(abs(v.y),abs(v.z)));
+	vec2 uv = v.yz / major;
+	if (major > abs(v.x)) {
+		if (abs(v.y) >= abs(v.z)) uv.x = sign(v.y)*(2.-abs(v.x)/major);
+		else uv.y = sign(v.z)*(2.-abs(v.x)/major);
+	}
+	vec2 page = (uv + 1.) * (0.5 * planet_region.w) - planet_region.yz;
 	vec2 edge = abs(page - 3.5);
 	float blend = 1. - smoothstep(2.8, 3.48, max(edge.x,edge.y));
 	if (blend <= 0.) return original;

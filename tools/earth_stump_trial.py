@@ -28,10 +28,13 @@ def run(game):
     for role in "ab":
         game.start(role)
         game.wait(lambda: status(role)["local_player"].get("connected"), role + " joined", 150)
-    game.wait(lambda: all((game.folder / r / "range-ready").exists() for r in "ab"), "both ranges ready", 90)
-    time.sleep(2)
+    if not game.planet:
+        game.wait(lambda: all((game.folder / r / "range-ready").exists() for r in "ab"), "both ranges ready", 90)
+        time.sleep(2)
     if game.planet:
         # A tree from test_earth_timber.gd, two metres north of the camera.
+        game.wait(lambda: all(cmd(r, "earth.spectator status")["active"] for r in "ab"),
+                  "planet cameras ready", 90)
         cmd("a", "earth.spectator earth 62.3999392398238 94.700360756163 3")
         game.wait(lambda: all(cmd(r, "earth.spectator planet")["full_ms"] >= 0 for r in "ab"),
                   "both forest replicas", 200)
@@ -46,7 +49,8 @@ def run(game):
         cmd("a", "tp forest")
     game.wait(lambda: abs(pos("a")["z"]) > 25, "forest reached", 25)
     print("position",pos("a"),flush=True)
-    cmd("a", "world.colliders on")
+    if not game.planet:
+        cmd("a", "world.colliders on")
     call("a", "movement.set", look_yaw=0, look_pitch=-.14, ttl_ms=8500)
     time.sleep(2)
     call("a", "screenshot.capture", filename="trunk.png")
@@ -66,6 +70,15 @@ def run(game):
     time.sleep(1)
     call("a", "screenshot.capture", filename="stump.png")
     data = {"head":game.head, "session":game.folder.name, "wood":{r:cmd(r,"earth.houses")["wood"] for r in "ab"}}
+    if game.planet:
+        start = pos("a")
+        call("a", "movement.set", move_z=-1, look_yaw=0, ttl_ms=1200)
+        time.sleep(1.7)
+        stopped = pos("a")
+        travel = start["z"] - stopped["z"]
+        print("STUMP_CONTACT", travel, stopped, flush=True)
+        assert 1.0 < travel < 1.92, (start, stopped)
+        assert status("a")["local_player"]["connected"]
     game.check()
     assert all("ERROR:" not in f.read_text(errors="replace") for f in game.folder.glob("*/runtime.log"))
     (game.folder/"stump.json").write_text(json.dumps(data,indent=2))

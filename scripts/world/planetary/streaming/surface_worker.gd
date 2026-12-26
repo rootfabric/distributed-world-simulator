@@ -149,6 +149,11 @@ func _build(cell: Vector3i) -> Dictionary:
 			# Earth level 17, six faces, 256 canopy candidates per page.
 			var slot := int(String(item.id).get_slice("/flora3/", 1))
 			var id := Vector2i((1 << 30) | (cell.x << 17) | cell.y, (cell.z << 8) | slot)
+			# Keep the original Earth IDs for existing saves. Alternate profiles
+			# have independent trees, even when the candidate slot is the same.
+			if _job.profile.relief_mode != "drain" or int(_job.profile.seed) != 20260726:
+				var digest_hex := ("%s/%s/%s" % [_job.profile.relief_mode, int(_job.profile.seed), item.id]).sha256_text()
+				id = Vector2i((1 << 29) | digest_hex.left(7).hex_to_int(), digest_hex.substr(7,7).hex_to_int())
 			trunks[id] = [item.kind, groups[item.kind].size() / 12, Transform3D(basis, item.point)]
 		if item.kind == "stone":
 			offset += up * item.size.y * 0.21

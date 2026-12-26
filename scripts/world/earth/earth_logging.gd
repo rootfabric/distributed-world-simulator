@@ -150,6 +150,10 @@ func open(folder: String) -> bool:
 		var data: Dictionary = state.trees[cell]
 		if data.has("planet_tree"):
 			planet_roots[cell] = PlanetTrees.unpack(data.planet_tree)
+			if source != null:
+				var root: Transform3D = planet_roots[cell].pose
+				root.origin = _rebase(root.origin, source)
+				planet_roots[cell].pose = root
 		var tree := tree_at(cell)
 		if tree.is_empty():
 			return false
@@ -564,7 +568,12 @@ func obstacles(chart) -> Array:
 	for body in active.values():
 		var shape: CylinderShape3D = body.get_child(0).shape
 		var half := Vector3(shape.radius+0.25,shape.height*0.5,shape.radius+0.25)
-		result.append(AABB(chart.inverse(body.position)-half,half*2))
+		var center: Vector3 = chart.inverse(body.position)
+		if planet_source.is_valid():
+			# The x coordinate is measured along the spawn parallel.
+			var latitude: float = Grove.Map.LAT - center.z / Grove.Map.SEA_R
+			half.x *= cos(Grove.Map.LAT) / maxf(0.0001, absf(cos(latitude)))
+		result.append(AABB(center-half,half*2))
 	for id in colliders:
 		var row: Dictionary = logs[id]
 		if row.get("wall",false):

@@ -10,7 +10,34 @@ func _initialize() -> void:
 	run.call_deferred()
 
 
+func check_edges() -> void:
+	const Flight = preload("res://scripts/world/planetary/streaming/mvp_view.gd")
+	var offsets := PackedFloat32Array()
+	for i in 33*33:
+		offsets.append(i)
+	for face in 6:
+		for side in [-1,1]:
+			for along_u in [true,false]:
+				var border := 0 if side < 0 else 127
+				var page := Vector3i(face,border,64) if along_u else Vector3i(face,64,border)
+				var seen := {}
+				for i in range(-3,4):
+					for j in range(-3,4):
+						var other := Authority.fold_page(page+Vector3i(0,i,j),7)
+						assert(Authority.Body.center(other,7) != Vector3.ZERO)
+						seen[other] = true
+				assert(seen.size() == 49)
+				var step := Vector3i(0,side,0) if along_u else Vector3i(0,0,side)
+				var folded := Authority.fold_page(page+step,7)
+				var image := Flight.page_image(offsets,face,folded.x)
+				var x := 0 if side > 0 else 32
+				var value := int(image.get_pixel(x if along_u else 16,16 if along_u else x).r)
+				var edge := 32 if face % 2 == 0 else 0
+				assert(value == (edge*33+16 if along_u else 16*33+edge))
+
+
 func run() -> void:
+	check_edges()
 	var server := Authority.new()
 	root.add_child(server)
 	var host := Host.new()
