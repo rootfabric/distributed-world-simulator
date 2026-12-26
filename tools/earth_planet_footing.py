@@ -46,6 +46,10 @@ def run(game):
                     and (height != 415 or view["retained_trees"] > 0))
         game.wait(ridge_loaded,
                   f"ridge {height}", 150)
+        if height == 415:
+            game.wait(lambda: stream("a")["lod_trees"] > 0, "actual distant trees", 90)
+        if height == 1050:
+            game.wait(lambda: stream("a")["lod_trees"] > 0, "canopy without detail", 90)
         report = stream("a")
         print("RIDGE", height, report, flush=True)
         if height == 415:

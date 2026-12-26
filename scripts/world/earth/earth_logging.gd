@@ -244,7 +244,7 @@ func _focus_planet(points: Array) -> void:
 		if not active.has(cell) and not timber.has(cell):
 			planet_roots.erase(cell)
 	for p: Vector3 in points:
-		if p.length() < 4000:
+		if p.length() < 1900:
 			continue
 		var world := builder._map.anchor * (p - Grove.Map.CENTER)
 		for rows: Dictionary in planet_source.call(world):

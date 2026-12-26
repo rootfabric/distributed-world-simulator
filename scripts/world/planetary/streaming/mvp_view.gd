@@ -27,7 +27,7 @@ var previous_us := 0
 var frames := []
 var publish_us := 0
 var count := 0
-var reduced := false
+var forest := preload("forest_view.gd").new()
 
 
 func _ready() -> void:
@@ -36,6 +36,7 @@ func _ready() -> void:
 	port = int(args[0])
 	replica.flight_mode = true
 	add_child(replica)
+	add_child(forest)
 	if not replica.setup():
 		push_error("Planet preview connection failed")
 
@@ -49,7 +50,7 @@ func report() -> Dictionary:
 			for cell in holder.get_meta("trunks"):
 				if not replica.replaced.has(cell):
 					crowns += 1
-	return {"started_ms": start, "trailing": replica.trailing.size(), "retained_trees": crowns, "pages": replica.active.size(), "wanted": replica.wanted.size(), "instances": count,
+	return {"started_ms": start, "lod_trees": forest.drawn, "lod_pages": forest.pages.size(), "trailing": replica.trailing.size(), "retained_trees": crowns, "pages": replica.active.size(), "wanted": replica.wanted.size(), "instances": count,
 		"first_ms": first_ms, "plants_ms": trees_ms, "full_ms": full_ms, "publish_peak_us": publish_us,
 		"frames": frames.size(), "frame_p99_ms": ordered[floori(ordered.size() * 0.99)] if not ordered.is_empty() else 0}
 
@@ -102,7 +103,7 @@ func update_view(app) -> void:
 	elif now < arrival_until:
 		local = arrival
 	var eye: Vector3 = app._range.anchor * local
-	var active: bool = not app._seeing_moon() and (not flying or absf(camera.clearance_m) < 2000) and local.length() > 4000
+	var active: bool = not app._seeing_moon() and (not flying or absf(camera.clearance_m) < 2000) and local.length() > 1600
 	var surface = app.earth_world._surface
 	var ground: ShaderMaterial = surface.terrain.material_override
 	ground.set_shader_parameter("planet_material",active)
@@ -138,6 +139,12 @@ func update_view(app) -> void:
 		var msg := link.read()
 		if msg.is_empty():
 			break
+		if msg.has("crowns"):
+			forest.receive(msg,replica)
+			continue
+		if msg.has("keys"):
+			forest.reset(msg.scope)
+			forest.dirty = true
 		if msg.has("keys") and not replica.scope.is_empty() and msg.scope != replica.scope:
 			replica.clear_view()
 			_reset(now)
@@ -146,6 +153,7 @@ func update_view(app) -> void:
 			dirty = true
 		if not receipt.is_empty():
 			link.send(receipt)
+			forest.dirty = true
 			if receipt.key.w == Worker.OVERVIEW:
 				dirty = true
 			if receipt.key.w == Worker.GROVE and trees_ms < 0 and replica.active[receipt.key].get_child_count() > 0:
@@ -164,20 +172,12 @@ func update_view(app) -> void:
 				for mesh in replica.active[key].get_children():
 					count += mesh.multimesh.instance_count
 		print("PLANET_VIEW ", report())
-	# Withdraw batches progressively as the distant canopy fills the centre.
-	var fraction := 1.0 - smoothstep(650.0,950.0,float(camera.clearance_m)) if flying else 1.0
-	if fraction < 1.0 or reduced:
-		for holder in replica.active.values() + replica.trailing.values():
-			if holder.has_meta("trunks"):
-				for child in holder.get_children():
-					var batch: MultiMesh = child.multimesh
-					var limit := roundi(batch.instance_count * fraction) if fraction < 1.0 else -1
-					if batch.visible_instance_count != limit:
-						batch.visible_instance_count = limit
-		reduced = fraction < 1.0
 	replica.visible = active and (region.w > 0 or not replica.trailing.is_empty())
+	forest.visible = active
+	if active:
+		forest.project(eye,replica)
 	if is_instance_valid(surface.cover):
-		surface.cover.planet_active = active
+		surface.cover.visible = false
 	if active:
 		publish_us = maxi(publish_us, Time.get_ticks_usec() - before)
 

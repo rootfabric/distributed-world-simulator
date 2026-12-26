@@ -11,7 +11,7 @@ const TTL_MS := 1500
 const MAX_VIEWS := 8
 const CHUNK := 16384
 const MEMORY_LIMIT := 48 * 1024 * 1024
-const SCHEMA := "planet8-5"
+const SCHEMA := "planet8-6"
 var body: Body
 var scope := ""
 var views := {}

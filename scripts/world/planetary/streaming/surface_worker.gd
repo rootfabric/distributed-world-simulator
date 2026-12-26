@@ -7,6 +7,8 @@ const Plants = preload("../generation/planting.gd")
 const TILE := 0
 const OVERVIEW := 1
 const GROVE := 2
+const CROWNS := 3
+const Chart = preload("res://scripts/world/earth/earth_voxel_map.gd")
 const MAX_BYTES := 1024 * 1024
 var body: Layers.Generator
 var volume: Volume
@@ -22,7 +24,7 @@ func start(address: Vector4i, version: String, profile: Dictionary, edits: Dicti
 	key = address
 	scope = version
 	_job = {"profile": profile, "edits": edits, "dir": directory}
-	task = WorkerThreadPool.add_task(_run, address.w != GROVE, "Planet surface")
+	task = WorkerThreadPool.add_task(_run, address.w < GROVE, "Planet surface")
 
 
 func collect() -> bool:
@@ -46,7 +48,13 @@ static func digest(bytes: PackedByteArray) -> PackedByteArray:
 	return ctx.finish()
 
 
+func crown_path(address: Vector4i) -> String:
+	return _job.dir.path_join("forest-%s-%d-%d-%d.bin" % [scope,address.x,address.y,address.z])
+
+
 func path() -> String:
+	if key.w == CROWNS:
+		return crown_path(key)
 	# Direct-mapped, bounded disk cache. Adjacent tiles have distinct slots.
 	var side := 8 if key.w == TILE else 16
 	var slot := posmod(key.x, side) + side * (posmod(key.y, side) + side * posmod(key.z, side))
@@ -107,6 +115,16 @@ func _run() -> void:
 		result.origin = grove.origin
 		result.obstacles = grove.obstacles
 		result.trunks = grove.trunks
+		if not cached and _job.profile.terrain.has("overlay_m") and not _job.dir.is_empty():
+			var address := Vector4i(key.x,key.y,key.z,CROWNS)
+			var path_lod := crown_path(address)
+			if not FileAccess.file_exists(path_lod):
+				var summary := var_to_bytes({"scope":scope,"key":address,"data":{"origin":grove.origin,"trunks":grove.trunks}})
+				var output := FileAccess.open(path_lod, FileAccess.WRITE)
+				if output != null:
+					output.store_buffer(digest(summary))
+					output.store_buffer(summary)
+					output.close()
 
 
 func _build(cell: Vector3i) -> Dictionary:
@@ -136,7 +154,11 @@ func _build(cell: Vector3i) -> Dictionary:
 	var east := up.cross(Vector3.UP if absf(up.y) < 0.95 else Vector3.RIGHT).normalized()
 	var north := east.cross(up)
 	var frame := Basis(east, up, north)
-	for item in Plants.page(body, cell):
+	for item in Plants.page(body, cell, key.w == CROWNS):
+		if _job.profile.terrain.has("overlay_m"):
+			var distance: float = item.point.normalized().distance_to(Chart.direction(0,-60)) * Chart.RADIUS
+			if distance < 3000 and float(posmod(String(item.id).hash(),10000))/10000.0 >= smoothstep(2200,3000,distance):
+				continue
 		if not volume.window.has_point(item.point) and not volume.focus(item.point, 64):
 			return {}
 		if not Plants.supported(item, volume):
@@ -165,4 +187,6 @@ func _build(cell: Vector3i) -> Dictionary:
 			basis.x.x, basis.y.x, basis.z.x, offset.x,
 			basis.x.y, basis.y.y, basis.z.y, offset.y,
 			basis.x.z, basis.y.z, basis.z.z, offset.z]))
+	if key.w == CROWNS:
+		return {"origin": origin, "trunks": trunks}
 	return {"origin": origin, "groups": groups, "obstacles": obstacles, "trunks": trunks}

@@ -9,6 +9,11 @@ var listener := TCPServer.new()
 var peers := {}
 var sequence := 0
 var token: String
+var forest := preload("forest_stream.gd").new()
+
+
+func _exit_tree() -> void:
+	forest.stop()
 
 
 func _ready() -> void:
@@ -62,7 +67,9 @@ func _process(_delta: float) -> void:
 					break
 			elif msg.get("eye") is Vector3 and msg.get("velocity") is Vector3:
 				surface.landscape(id, msg.eye, msg.velocity, now)
+				forest.observe(id,msg.eye,surface)
 			elif msg.has("leave"):
+				forest.views.erase(id)
 				surface.release(id)
 			else:
 				if surface.acknowledge(id, msg) and peer.has("since"):
@@ -74,7 +81,9 @@ func _process(_delta: float) -> void:
 		if link.failed or now > peer.until:
 			surface.release(id)
 			peers.erase(id)
+			forest.views.erase(id)
 	surface.tick(now)
+	forest.tick(surface)
 	for id in peers:
 		var peer: Dictionary = peers[id]
 		if peer.ok:
@@ -82,6 +91,8 @@ func _process(_delta: float) -> void:
 				if not peer.link.flush():
 					break
 				var frame := surface.pull(id)
+				if frame.is_empty():
+					frame = forest.pull(id)
 				if frame.is_empty():
 					break
 				peer.link.send(frame)

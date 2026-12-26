@@ -24,7 +24,7 @@ static func candidate(cell: Vector3i, lod: int, i: int, rng: RandomNumberGenerat
 	return n.normalized() if rng.randf() < 1.0 / pow(n.length(), 3) else Vector3.ZERO
 
 
-static func page(body: Body, cell: Vector3i) -> Array:
+static func page(body: Body, cell: Vector3i, canopy_only := false) -> Array:
 	var lod := level(body)
 	var owner := body.generate_cell(cell, lod)
 	if owner.is_empty():
@@ -34,7 +34,7 @@ static func page(body: Body, cell: Vector3i) -> Array:
 	var vegetated := not body.forest.recipe.is_empty()
 	for i in SIDE * SIDE:
 		var occupied := Vector3.INF
-		for layer in (2 if vegetated else 1):
+		for layer in (2 if vegetated and not canopy_only else 1):
 			var key: String = owner.cell_id + ("/flora3/" if vegetated else "/flora2/") + str(i)
 			if layer == 1:
 				key += "/lower"
@@ -58,7 +58,7 @@ static func page(body: Body, cell: Vector3i) -> Array:
 				kind = body.forest.tree(h, f, rng)
 				size = body.forest.size(kind, f, rng, true)
 				mode = "trunk"
-			elif rng.randf() < h.stones:
+			elif not canopy_only and rng.randf() < h.stones:
 				kind = "stone"
 				var diameter := rng.randf_range(0.12, 0.95 + h.scree)
 				size = Vector3.ONE * diameter

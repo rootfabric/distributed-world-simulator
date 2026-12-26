@@ -1316,7 +1316,10 @@ func _receive_wood(change: Dictionary) -> void:
 			_mvp_inventory_shell.board.queue_redraw()
 	else:
 		if _planet_preview != null and change.has("planet_tree") and change.has("cell"):
-			_planet_preview.replica.replace_tree(Vector2i(change.cell[0],change.cell[1]))
+			var felled := Vector2i(change.cell[0],change.cell[1])
+			_planet_preview.replica.replace_tree(felled)
+			for layer in _planet_preview.forest.pages.values():
+				_planet_preview.replica._hide(layer,felled)
 		_logging_view.receive(_grove,change)
 
 
