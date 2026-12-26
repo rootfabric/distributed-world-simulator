@@ -62,6 +62,10 @@ def main():
                 f"{role} joined", 180,
             )
 
+            if role == "a":
+                # The second client must receive an edit made before it joined.
+                command(game, "a", f"admin.speed {scale}")
+
         # Wait until lighting status command is live on both clients.
         deadline = time.monotonic() + 120
         while time.monotonic() < deadline:
@@ -84,6 +88,9 @@ def main():
         a2 = command(game, "a", "lighting.status")
         b2 = command(game, "b", "lighting.status")
 
+        record("late join receives clock revision",
+               a1.get("sky_revision") == b1.get("sky_revision") == 1,
+               [a1.get("sky_revision"), b1.get("sky_revision")])
         report["samples"]["initial_a1"] = a1
         report["samples"]["initial_b1"] = b1
         report["samples"]["initial_a2"] = a2
@@ -179,6 +186,36 @@ def main():
         )
         # Restore B to server time so closing state is clean.
         _command_raw(game, "b", "lighting.time.sync")
+
+        for role, line in [("b", "admin.time 12:00"), ("b", "admin.speed 0"),
+                           ("a", "admin.time 24:00"), ("a", "admin.speed -1")]:
+            response = request(game.ports[role], game.token, "command.execute", {"line": line}, 25)
+            rejected = response["result"]["result"]
+            record("reject " + role + " " + line, rejected.get("success") is False and (rejected.get("output", "").startswith("admin.") if role == "a" else "A" in rejected.get("output", "")), rejected.get("output"))
+        for revision, line in enumerate(["admin.speed 0", "admin.time 12:00", "admin.time 00:00",
+                                         "admin.speed 60", "admin.speed 1"], 1):
+            reply = _command_raw(game, "a", line)
+            deadline = time.monotonic() + 6
+            while True:
+                pair = [command(game, role, "lighting.status") for role in "ab"]
+                if all(st.get("sky_revision") == revision + 1 for st in pair) or time.monotonic() > deadline:
+                    break
+                time.sleep(0.1)
+            report["samples"][line] = pair
+            expected = 0 if revision <= 3 else (60 if revision == 4 else 1)
+            ok = reply.get("success") and all(
+                st.get("sky_revision") == revision + 1 and st["time_scale"] == expected
+                and not st["manual_time_override"] for st in pair)
+            if revision <= 3:
+                ok = ok and abs(pair[0]["time_s"] - pair[1]["time_s"]) < 0.001
+            if revision == 2:
+                ok = ok and all(st["sun_above_horizon"] for st in pair)
+            if revision == 3:
+                ok = ok and not any(st["sun_above_horizon"] for st in pair)
+            if revision == 4:
+                time.sleep(1)
+                ok = ok and command(game, "b", "lighting.status")["time_s"] - pair[1]["time_s"] > 30
+            record(line, ok, [(st.get("sky_revision"), st["time_scale"], st["sun_elevation_deg"]) for st in pair])
 
         # Strict log check across all spawned processes.
         bad_logs = []

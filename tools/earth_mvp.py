@@ -158,7 +158,7 @@ class Session:
                    USERPROFILE=str(data), HOME=str(data))
         # The key is private to this session's server and the local operator.
         env.pop("DWS_EARTH_PROBE_KEY", None)
-        env["DWS_EARTH_DAY_CYCLE"] = "1" if self.day_cycle and not server else "0"
+        env["DWS_EARTH_DAY_CYCLE"] = "1" if self.day_cycle else "0"
         for k in list(env):
             if k.startswith(("DWS_M3_PAIR_", "DWS_BUILDING_")):
                 del env[k]

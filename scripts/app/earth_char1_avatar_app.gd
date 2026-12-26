@@ -37,6 +37,8 @@ var _swing_at := 0
 const MoonView = preload("res://scripts/world/moon_range/view.gd")
 var _moon_view: MoonView
 var _environment_tick := -1
+const SkyClock = preload("res://scripts/world/earth/earth_sky_clock.gd")
+var _sky_anchor := {}
 var _server_sky_scale := 1.0
 var _environment_at_ms := 0
 var _clock_sync_in_progress := false
@@ -184,6 +186,10 @@ func attach_m3_multiplayer_client(runtime) -> Dictionary:
 	if _flight != null and _mvp_spectator_enabled:
 		_set_mvp_spectator_enabled(false)
 	var result := super.attach_m3_multiplayer_client(runtime)
+	# Both regions share the clock of the primary connection, even outside the range.
+	if result.success and not runtime.replica_updated.is_connected(_on_primary_sky_tick):
+		runtime.replica_updated.connect(_on_primary_sky_tick)
+		_on_primary_sky_tick(runtime.get_snapshot())
 	if not result.success or not _mvp_free_camera:
 		return result
 	if _range == null:
@@ -1387,6 +1393,12 @@ func register_runtime_commands(registry, owner_id: String) -> void:
 		_register_command(registry,owner_id,{"id":"earth.kart","category":"earth",
 			"description":"Состояние сетевого багги","usage":"earth.kart"},_kart_status)
 	if _mvp_free_camera:
+		for op in ["time", "speed"]:
+			_register_command(registry, owner_id, {
+				"id": "admin." + op, "category": "lighting",
+				"description": "Общее солнечное время Земли у администратора" if op == "time" else "Общая скорость небесных часов, 0 — стоп",
+				"usage": "admin.time HH:MM" if op == "time" else "admin.speed 0..18000",
+			}, _command_admin_sky.bind(op))
 		if OS.get_environment(Probe.KEY).length() == 64:
 			for layer in ["world.zones","world.colliders"]:
 				_register_command(registry, owner_id, {
@@ -1571,6 +1583,42 @@ func _celestial_clock_start_s() -> float:
 	return 0.0
 
 
+func _command_admin_sky(args: Array[String], op: String) -> Dictionary:
+	if m3_multiplayer_client_runtime == null or not _is_operator():
+		return {"success": false, "output": "Только администратор (игрок A)."}
+	var usage := "admin.time HH:MM (00:00–23:59)" if op == "time" else "admin.speed 0..18000"
+	if args.size() != 1 or simulation_clock == null:
+		return {"success": false, "output": usage}
+	var value: int
+	if op == "time":
+		var parts := args[0].split(":")
+		if parts.size() != 2 or not parts[0].is_valid_int() or not parts[1].is_valid_int():
+			return {"success": false, "output": usage}
+		var h := int(parts[0])
+		var m := int(parts[1])
+		if h < 0 or h > 23 or m < 0 or m > 59 or args[0] != "%02d:%02d" % [h, m]:
+			return {"success": false, "output": usage}
+		var obs := _lighting_observer_state()
+		if celestial_lighting_env == null or obs.get("body_id") != "earth":
+			return {"success": false, "output": "Установите местное солнечное время с Земли."}
+		var noon: float = celestial_lighting_env.seek_sun_preset_time(
+			"earth", obs.position_fixed, obs.local_up_fixed, "noon", simulation_clock.get_time_seconds())
+		value = roundi((noon - _celestial_clock_start_s() + (h - 12) * 3600 + m * 60) * 1000.0)
+	else:
+		var speed := args[0].to_float()
+		if not args[0].is_valid_float() or not is_finite(speed) or speed < 0 or speed > 18000 or (speed > 0 and speed < 0.001):
+			return {"success": false, "output": usage}
+		value = roundi(speed * 1000.0)
+	var sent: bool = m3_multiplayer_client_runtime.request_sky_edit(op, value)
+	return {"success": sent, "output": "Отправлено на сервер: admin.%s %s" % [op, args[0]] if sent else "Нет подключения к серверу."}
+
+
+func _server_sky_time() -> float:
+	if not _sky_anchor.is_empty():
+		return _celestial_clock_start_s() + SkyClock.elapsed(_sky_anchor, _environment_tick)
+	return _celestial_clock_start_s() + float(_environment_tick) / 60.0 * _server_sky_scale
+
+
 func _sync_celestial_clock_to_server_tick() -> void:
 	if _environment_tick < 0 or simulation_clock == null:
 		return
@@ -1578,7 +1626,7 @@ func _sync_celestial_clock_to_server_tick() -> void:
 		return
 	if not is_equal_approx(float(simulation_clock.time_scale), _server_sky_scale):
 		return
-	var target_clock_s: float = _celestial_clock_start_s() + float(_environment_tick) / 60.0 * _server_sky_scale
+	var target_clock_s: float = _server_sky_time()
 	var cur_clock_s: float = simulation_clock.get_time_seconds()
 	var err_s: float = target_clock_s - cur_clock_s
 	if absf(err_s) <= 0.05 * _server_sky_scale:
@@ -1618,9 +1666,7 @@ func sync_lighting_to_server_time() -> Dictionary:
 		simulation_clock.set_time_scale(_server_sky_scale)
 		simulation_clock.set_paused(false)
 	if _environment_tick >= 0 and simulation_clock != null:
-		simulation_clock.set_time(
-			_celestial_clock_start_s() + float(_environment_tick) / 60.0 * _server_sky_scale
-		)
+		simulation_clock.set_time(_server_sky_time())
 	_clock_sync_in_progress = false
 	var st: Dictionary = get_lighting_status()
 	return {"success": true, "output": JSON.stringify(st, "  "), "details": st, "lighting": st}
@@ -1650,6 +1696,7 @@ func get_lighting_status() -> Dictionary:
 	var status: Dictionary = super.get_lighting_status()
 	status["manual_time_override"] = _lighting_manual_time_override
 	status["environment_tick"] = _environment_tick
+	status["sky_revision"] = _sky_anchor.get("revision", 0)
 	return status
 
 
@@ -1657,13 +1704,27 @@ func _command_lighting_time_sync(_arguments: Array[String]) -> Dictionary:
 	return sync_lighting_to_server_time()
 
 
-func _on_m3_replica_updated(snapshot: Dictionary) -> void:
-	super._on_m3_replica_updated(snapshot)
+func _on_primary_sky_tick(snapshot: Dictionary) -> void:
 	var server_tick_now: int = int(snapshot.get("server_tick", -1))
+	if server_tick_now < 0:
+		return
+	if _mvp_free_camera and m3_multiplayer_client_runtime != null:
+		var state: Dictionary = m3_multiplayer_client_runtime.sky_clock_state
+		if not state.is_empty() and not is_same(state, _sky_anchor):
+			var initial_preview := _sky_anchor.is_empty() and int(state.revision) == 0 and _lighting_manual_time_override
+			_sky_anchor = state
+			_server_sky_scale = float(state.scale)
+			_environment_tick = server_tick_now
+			if not initial_preview:
+				sync_lighting_to_server_time()
 	if server_tick_now > _environment_tick:
 		_environment_tick = server_tick_now
 		_environment_at_ms = Time.get_ticks_msec()
 		_sync_celestial_clock_to_server_tick()
+
+
+func _on_m3_replica_updated(snapshot: Dictionary) -> void:
+	super._on_m3_replica_updated(snapshot)
 	if (
 		char1_avatar_presentation == null
 		or m3_multiplayer_client_runtime == null

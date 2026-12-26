@@ -122,6 +122,7 @@ func _hill_action(actor: String, peer: String, row: Dictionary, pitch: float, se
 	return true
 
 
+var _earth_sky := preload("res://scripts/world/earth/earth_sky_clock.gd").new()
 var _earth_reset := preload("res://scripts/world/earth/earth_reset.gd").new()
 
 
@@ -742,7 +743,18 @@ func _setup_earth_fleet() -> void:
 		_kart_server.start(self)
 
 
+func _publish_sky_clock() -> void:
+	for peer in _peer_to_player:
+		var session: String = _peer_to_session.get(peer, "")
+		if session.is_empty() or _earth_sky.delivered.get(peer) == session or not _is_peer_compatible(peer, session):
+			continue
+		if _send_on_channel(peer, "EARTH_SKY_STATE", _earth_sky.anchor.duplicate(), RealtimeChannelPolicy.RESYNC, "RELIABLE_ORDERED"):
+			_earth_sky.delivered[peer] = session
+
+
 func _run_fixed_tick(server_tick: int) -> void:
+	if _earth_houses != null and server_tick % 30 == 0 and (earth_regions == null or earth_regions.role == "B"):
+		_publish_sky_clock()
 	if _spatial_link == null:
 		super._run_fixed_tick(server_tick)
 		if earth_regions != null:
@@ -1128,6 +1140,17 @@ func _handle_v0_message(peer_id: String, session_id: String, payload: Dictionary
 		return
 	if message_type == "EARTH_TELEPORT":
 		_request_teleport(peer_id,session_id,payload)
+		return
+	if message_type == "EARTH_SKY_EDIT":
+		if _earth_houses == null or not _is_peer_compatible(peer_id, session_id):
+			return
+		if not _peer_to_player.has(peer_id) or _peer_to_session.get(peer_id) != session_id:
+			return
+		var sky_actor: String = _peer_to_player[peer_id]
+		var sky_row: Dictionary = _service.get_player(sky_actor)
+		if sky_row.get("connected", false) and sky_row.get("transport_session_id") == session_id:
+			if _earth_sky.apply_request(sky_actor, session_id, payload, _server_tick):
+				_publish_sky_clock()
 		return
 	if message_type == "EARTH_RESET":
 		_request_reset(peer_id,session_id,payload)

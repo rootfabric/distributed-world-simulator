@@ -24,6 +24,7 @@ try {
 
     $tests = @(
         "res://tests/unit/test_celestial_environment.gd",
+        "res://tests/unit/test_earth_sky_clock.gd",
         "res://tests/unit/test_simulation_clock.gd",
         "res://tests/unit/test_reference_frame_graph.gd",
         "res://tests/unit/test_celestial_motion.gd",
