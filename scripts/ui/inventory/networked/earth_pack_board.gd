@@ -6,10 +6,23 @@ signal drop_requested(source: Dictionary)
 signal partial_drop_requested(source: Dictionary, quantity: int)
 signal split_requested(source: Dictionary, quantity: int)
 signal select_requested(index: int)
+signal quick_requested(source: Dictionary)
+signal organize_requested(area: String, mode: String)
 signal close_requested
 
 const Harvest = preload("res://scripts/world/earth/earth_harvest.gd")
 const PAGE_SIZE := 32
+const BOX_PAGE := 12
+const BOX_PANEL := Rect2(1046,184,338,392)
+const PREV := Rect2(1058,537,44,34)
+const NEXT := Rect2(1328,537,44,34)
+const SORT_BAG := Rect2(690,584,154,38)
+const MERGE_BAG := Rect2(854,584,156,38)
+const SORT_BOX := Rect2(1056,584,150,38)
+const MERGE_BOX := Rect2(1216,584,158,38)
+const SPLIT_OK := Rect2(810,485,178,48)
+const SPLIT_CANCEL := Rect2(610,485,178,48)
+const SLIDER := Rect2(614,420,372,36)
 const Icons = preload("res://scripts/ui/inventory/networked/earth_pack_icons.gd")
 const Grips = preload("res://scripts/characters/grip_profiles.gd")
 const MINT := Color("8ee6cf")
@@ -28,6 +41,14 @@ var wood_litres := 0.0
 var bar: Array = []
 var bag: Array = []
 var page := 0
+var box_page := 0
+var _split := {}
+var _digits := ""
+var _replace_digits := true
+var _sliding := false
+var _item_totals := {}
+var _count := 0
+var _stored := 0
 var external: Array = []
 var chest_id := ""
 var cargo := {}
@@ -46,16 +67,27 @@ func _ready() -> void:
 
 func apply_view(player_cells: Array, hotbar_cells: Array, chest: String = "", contents: Array = []) -> void:
 	if chest_id != chest:
+		box_page = 0
 		_cancel()
 	chest_id = chest
 	external = contents
+	box_page = mini(box_page, _last_box_page())
+	_count = 0
+	_stored = 0
 	bag = player_cells
+	_item_totals = {}
 	page = mini(page, _last_page())
 	bar = hotbar_cells
 	var areas := {"player": bag, "hotbar": bar, "external": external}
 	for area in areas:
 		for cell in areas[area]:
 			cell["area"] = area
+			if cell.item_id.is_empty():
+				continue
+			if area == "player":
+				_count += 1
+			elif area == "external":
+				_stored += 1
 			var key := Grips.kind(cell)
 			if Harvest.is_batch(cell.definition_id):
 				cell.display_name = Harvest.label(cell.definition_id)
@@ -71,6 +103,10 @@ func apply_view(player_cells: Array, hotbar_cells: Array, chest: String = "", co
 				cell.display_name = "Основание"
 			elif cell.definition_id == "item/battery":
 				cell.display_name = "Батарея"
+	if not _split.is_empty():
+		var active := slot(_split.area, _split.source_slot_index)
+		if active.get("item_id") != _split.item_id or active.get("quantity") != _split.quantity:
+			_cancel()
 	if not cursor.is_empty():
 		var current := slot(cursor.area, cursor.source_slot_index)
 		if current.get("item_id") != cursor.item_id:
@@ -104,6 +140,8 @@ func _process(_delta: float) -> void:
 		queue_redraw()
 
 func _cancel() -> void:
+	_split = {}
+	_sliding = false
 	cursor = {}
 	_pressed = false
 	_dragging = false
@@ -117,10 +155,19 @@ func _visible_bag() -> Array:
 	return bag.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE)
 
 
+func _last_box_page() -> int:
+	return maxi(0, ceili(external.size() / float(BOX_PAGE)) - 1)
+
+
+func _visible_box() -> Array:
+	return external.slice(box_page * BOX_PAGE, (box_page + 1) * BOX_PAGE)
+
+
 func rect_for(cell: Dictionary) -> Rect2:
 	var index: int = cell.source_slot_index
 	if cell.area == "external":
-		return Rect2(1069 + index % 3 * 100, 260 + floori(index / 3.0) * 100, 92, 92)
+		index %= BOX_PAGE
+		return Rect2(1063 + index % 4 * 78, 236 + floori(index / 4.0) * 78, 72, 72)
 	if cell.area == "hotbar":
 		var step := 102 if _open else 83
 		return Rect2(Vector2(800 - step * 5 + index * step + 3, 677 if _open else 808), Vector2.ONE * (step - 6))
@@ -128,16 +175,28 @@ func rect_for(cell: Dictionary) -> Rect2:
 	return Rect2(222 + index % 8 * 100, 184 + floori(index / 8.0) * 100, 92, 92)
 
 func _at(point: Vector2) -> Dictionary:
-	for cell in _visible_bag() + bar + external:
+	for cell in _visible_bag() + bar + _visible_box():
 		if rect_for(cell).has_point(point):
 			return cell
 	return {}
 
 func _quick(cell: Dictionary) -> void:
 	_cancel()
+	if quick_requested.get_connections().is_empty():
+		quick_move(cell)
+	else:
+		quick_requested.emit(cell)
+
+
+func quick_move(cell: Dictionary) -> void:
 	var targets := bar if cell.area == "player" else bag
 	if not external.is_empty():
 		targets = bag + bar if cell.area == "external" else external
+	if Harvest.is_batch(cell.definition_id):
+		for target in targets:
+			if target.definition_id == cell.definition_id and target.item_id != cell.item_id:
+				move_requested.emit(cell, target)
+				return
 	for target in targets:
 		if target.item_id.is_empty():
 			move_requested.emit(cell, target)
@@ -152,11 +211,62 @@ func _place(target: Dictionary) -> void:
 	elif not target.is_empty() and source.item_id != target.item_id:
 		move_requested.emit(source, target)
 
+func _finish_split() -> void:
+	var source := _split
+	var amount := int(_digits)
+	if amount < 1 or amount >= source.quantity:
+		return
+	_cancel()
+	split_requested.emit(source,amount)
+
+
+func _split_mouse(event: InputEventMouse) -> void:
+	if event is InputEventMouseButton:
+		if event.button_index == MOUSE_BUTTON_LEFT:
+			_sliding = event.pressed and SLIDER.has_point(_pointer)
+			if event.pressed and SPLIT_OK.has_point(_pointer):
+				_finish_split()
+				return
+			if event.pressed and SPLIT_CANCEL.has_point(_pointer):
+				_cancel()
+				return
+		elif event.pressed and event.button_index == MOUSE_BUTTON_RIGHT:
+			_cancel()
+			return
+		elif event.pressed and event.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
+			_digits = str(clampi(int(_digits) + (1 if event.button_index == MOUSE_BUTTON_WHEEL_UP else -1),1,int(_split.quantity)-1))
+			_replace_digits = true
+	if _sliding:
+		var fraction := clampf((_pointer.x - SLIDER.position.x) / SLIDER.size.x,0,1)
+		_digits = str(1 + roundi(fraction * (int(_split.quantity)-2)))
+		_replace_digits = true
+
+
+func _toolbar() -> bool:
+	if not external.is_empty():
+		if PREV.has_point(_pointer) or NEXT.has_point(_pointer):
+			box_page = clampi(box_page + (1 if NEXT.has_point(_pointer) else -1),0,_last_box_page())
+			return true
+		if SORT_BOX.has_point(_pointer) or MERGE_BOX.has_point(_pointer):
+			_cancel()
+			organize_requested.emit("external","sort" if SORT_BOX.has_point(_pointer) else "merge")
+			return true
+	if SORT_BAG.has_point(_pointer) or MERGE_BAG.has_point(_pointer):
+		_cancel()
+		organize_requested.emit("player","sort" if SORT_BAG.has_point(_pointer) else "merge")
+		return true
+	return false
+
+
 func _gui_input(event: InputEvent) -> void:
 	if not _open or not event is InputEventMouse:
 		return
 	_pointer = event.position
 	queue_redraw()
+	if not _split.is_empty():
+		accept_event()
+		_split_mouse(event)
+		return
 	if event is InputEventMouseMotion:
 		if _pressed and _down.distance_to(_pointer) > 7:
 			_dragging = true
@@ -165,18 +275,26 @@ func _gui_input(event: InputEvent) -> void:
 		return
 	accept_event()
 	if event.pressed and event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
-		page = clampi(page + (1 if event.button_index == MOUSE_BUTTON_WHEEL_DOWN else -1), 0, _last_page())
+		var step := 1 if event.button_index == MOUSE_BUTTON_WHEEL_DOWN else -1
+		if not external.is_empty() and BOX_PANEL.has_point(_pointer):
+			box_page = clampi(box_page + step,0,_last_box_page())
+		else:
+			page = clampi(page + step,0,_last_page())
 		return
 	var cell := _at(_pointer)
 	if event.button_index == MOUSE_BUTTON_RIGHT and event.pressed:
 		if not cursor.is_empty():
 			_cancel()
 		elif not cell.get("item_id", "").is_empty():
-			if event.shift_pressed:
+			if event.ctrl_pressed and _can_split(cell):
+				_split = cell
+				_digits = str(int(cell.quantity) >> 1)
+				_replace_digits = true
+			elif event.shift_pressed:
 				if _can_split(cell):
 					split_requested.emit(cell, int(cell.quantity) >> 1)
 				else:
-					notify_user("Нужна партия в рюкзаке размером от двух единиц", true)
+					notify_user("Нужно хотя бы две единицы материала", true)
 			else:
 				_quick(cell)
 	if event.button_index != MOUSE_BUTTON_LEFT:
@@ -185,6 +303,11 @@ func _gui_input(event: InputEvent) -> void:
 		if _dragging:
 			_place(cell)
 		_pressed = false
+		return
+	if _toolbar():
+		return
+	if event.shift_pressed and not cell.get("item_id","").is_empty():
+		_quick(cell)
 		return
 	if event.double_click and cell.get("definition_id") == "item/grip/crate" and cell.area != "external":
 		_cancel()
@@ -204,6 +327,22 @@ func _input(event: InputEvent) -> void:
 	if not _open or not event is InputEventKey or not event.pressed or event.echo:
 		return
 	var key: int = event.physical_keycode if event.physical_keycode else event.keycode
+	if not _split.is_empty():
+		if key in [KEY_ESCAPE,KEY_TAB]:
+			_cancel()
+		elif key in [KEY_ENTER,KEY_KP_ENTER]:
+			_finish_split()
+		elif key == KEY_BACKSPACE:
+			_digits = _digits.left(-1)
+			_replace_digits = false
+		elif key >= KEY_0 and key <= KEY_9:
+			var next := ("" if _replace_digits else _digits) + str(key - KEY_0)
+			if next.length() <= 15:
+				_digits = next
+			_replace_digits = false
+		get_viewport().set_input_as_handled()
+		queue_redraw()
+		return
 	if key == KEY_ESCAPE and not cursor.is_empty():
 		_cancel()
 	elif key in [KEY_TAB, KEY_ESCAPE]:
@@ -211,7 +350,7 @@ func _input(event: InputEvent) -> void:
 	elif key == KEY_G:
 		var cell := _at(_pointer) if cursor.is_empty() else cursor
 		_cancel()
-		if event.shift_pressed and _can_split(cell):
+		if event.shift_pressed and _can_split(cell) and cell.area != "external":
 			partial_drop_requested.emit(cell, int(cell.quantity) >> 1)
 		elif not cell.get("item_id","").is_empty() and not event.shift_pressed:
 			drop_requested.emit(cell)
@@ -238,7 +377,7 @@ func _text(text: String, at: Vector2, font_size: int, tint := TEXT, width := -1,
 	draw_string(ThemeDB.fallback_font, at, text, align, width, font_size, tint)
 
 func _can_split(cell: Dictionary) -> bool:
-	return cell.get("area", "external") != "external" and cell.quantity > 1 and Harvest.is_batch(cell.definition_id)
+	return cell.get("quantity", 0) > 1 and Harvest.is_batch(cell.definition_id)
 
 
 func _amount(cell: Dictionary) -> String:
@@ -281,6 +420,14 @@ func totals() -> Dictionary:
 	for material in deposits.values():
 		kg += material.kg
 		litres += material.litres
+	if _item_totals.is_empty():
+		_item_totals = _measure_items()
+	return {"kg":kg + _item_totals.kg,"litres":litres + _item_totals.litres,"complete":_item_totals.complete}
+
+
+func _measure_items() -> Dictionary:
+	var kg := 0.0
+	var litres := 0.0
 	var complete := true
 	var seen := {}
 	for cell in bag + bar:
@@ -292,6 +439,30 @@ func totals() -> Dictionary:
 		kg += float(metrics.get("kg", 0.0))
 		litres += float(metrics.get("litres", 0.0))
 	return {"kg":kg,"litres":litres,"complete":complete}
+
+
+func _button(rect: Rect2, label: String, accent := false) -> void:
+	var hover := rect.has_point(_pointer)
+	_box(rect, Color("295252") if hover or accent else CELL, MINT if hover else LINE, 7)
+	_text(label,rect.position + Vector2(0,rect.size.y * 0.5 + 7),18,MINT if accent else TEXT,int(rect.size.x),HORIZONTAL_ALIGNMENT_CENTER)
+
+
+func _draw_split() -> void:
+	draw_rect(Rect2(Vector2.ZERO,size),Color("06131ac9"))
+	_box(Rect2(568,270,464,300),Color("142832"),LINE,18)
+	_text("Разделить  ·  " + _split.display_name,Vector2(610,316),24,TEXT,380)
+	var unit := " мл" if _split.definition_id.begins_with("item/harvest/wood/") else " шт."
+	var amount := int(_digits)
+	var valid: bool = amount > 0 and amount < _split.quantity
+	_text(_digits + unit + "  из  " + str(int(_split.quantity)),Vector2(610,371),28,MINT if valid else AMBER,385)
+	_text("Цифры или колесо мыши",Vector2(610,405),18,SUB)
+	var fraction := clampf((amount - 1.0) / maxi(1,int(_split.quantity)-2),0,1)
+	var end := SLIDER.position.x + SLIDER.size.x * fraction
+	draw_line(Vector2(614,438),Vector2(986,438),LINE,6)
+	draw_line(Vector2(614,438),Vector2(end,438),MINT,6)
+	draw_circle(Vector2(end,438),10,MINT)
+	_button(SPLIT_CANCEL,"Отмена")
+	_button(SPLIT_OK,"Разделить",valid)
 
 
 func _draw() -> void:
@@ -309,7 +480,9 @@ func _draw() -> void:
 		var total := totals()
 		var label := "Всего" if total.complete else "Учтено"
 		_text("%s  %.3f кг · %.3f л" % [label, total.kg, total.litres],Vector2(456,650),21,MINT,560,HORIZONTAL_ALIGNMENT_RIGHT)
-		var count := bag.filter(func(c): return not c.item_id.is_empty()).size()
+		_button(SORT_BAG,"Сортировать")
+		_button(MERGE_BAG,"Объединить")
+		var count := _count
 		_text("Занято  %d" % count,Vector2(877,135),21,MINT,170,HORIZONTAL_ALIGNMENT_RIGHT)
 		_box(CLOSE, CELL, MINT if CLOSE.has_point(_pointer) else LINE)
 		_text("Закрыть   ×", Vector2(1230,126),22,TEXT,145,HORIZONTAL_ALIGNMENT_CENTER)
@@ -320,22 +493,31 @@ func _draw() -> void:
 			for cell in bar:
 				if cell.selected:
 					info = cell
-		_box(Rect2(1046,184,338,392), Color("192d39"))
+		_box(BOX_PANEL, Color("192d39"))
 		if not external.is_empty():
 			var portable := chest_id.begins_with("container/cargo/")
-			_text("Ящик" if portable else "Сундук  " + chest_id.get_file(), Vector2(1070, 231), 28, MINT)
+			var title := "Ящик" if portable else "Сундук " + chest_id.get_file()
+			if external.size() == 48:
+				title = "Пром. ящик"
+			_text(title,Vector2(1064,219),23,MINT,200)
+			_button(SORT_BOX,"Сортировать")
+			_button(MERGE_BOX,"Объединить")
 			if portable:
-				_text("Груз  %.3f кг" % cargo.get(chest_id.trim_prefix("container/cargo/"), 0.0), Vector2(1070,561),17,SUB,292)
-			var stored := external.filter(func(c): return not c.item_id.is_empty()).size()
-			_text("%d / %d" % [stored, external.size()], Vector2(1260, 230), 21, SUB, 100, HORIZONTAL_ALIGNMENT_RIGHT)
-			for cell in external:
+				_text("Груз  %.3f кг" % cargo.get(chest_id.trim_prefix("container/cargo/"), 0.0), Vector2(1064,560),17,SUB,292)
+			var stored := _stored
+			_text("%d / %d" % [stored, external.size()], Vector2(1260, 219), 21, SUB, 100, HORIZONTAL_ALIGNMENT_RIGHT)
+			if _last_box_page() > 0:
+				_button(PREV,"‹")
+				_button(NEXT,"›")
+				_text("Страница %d / %d" % [box_page+1,_last_box_page()+1],Vector2(1102,561),17,SUB,226,HORIZONTAL_ALIGNMENT_CENTER)
+			for cell in _visible_box():
 				_cell(cell)
 			_text(info.get("display_name", "") if not info.get("item_id", "").is_empty() else "ПКМ   Переложить",
 				Vector2(1070, 496), 20, TEXT, 290)
 			if not info.get("item_id", "").is_empty():
 				var measures := measures_for(info)
 				if not measures.is_empty():
-					_text("%.3f кг · %.3f л" % [measures.kg, measures.litres], Vector2(1070,535),18,MINT,292)
+					_text("%.3f кг · %.3f л" % [measures.kg, measures.litres], Vector2(1070,523),18,MINT,292)
 		elif not info.get("item_id","").is_empty():
 			var kind := Grips.kind(info)
 			var hint := "Снаряжение"
@@ -367,9 +549,9 @@ func _draw() -> void:
 		if info.get("definition_id") == "item/grip/crate" and info.area != "external" and cursor.is_empty():
 			hint = "Двойной щелчок   Открыть или закрыть ящик      ·      G   Выложить      ·      Tab   Закрыть рюкзак"
 		elif _can_split(info) and cursor.is_empty():
-			hint = "Shift + ПКМ   Разделить пополам      ·      Shift + G   Выложить половину      ·      G   Выложить всё"
+			hint = "Shift + ПКМ   Пополам      ·      Ctrl + ПКМ   Точное количество      ·      Shift + ЛКМ   Перенести"
 		elif not cursor.is_empty() and Harvest.is_batch(cursor.definition_id) and cursor.area != "external":
-			hint = "На такой же материал в рюкзаке — объединить      ·      За рамку — бросить      ·      Esc — отменить"
+			hint = "На такой же материал — объединить      ·      За рамку — бросить      ·      Esc — отменить"
 		elif not cursor.is_empty():
 			hint = "За рамку — бросить      ·      Цифра — быстрый доступ      ·      Esc — отменить"
 		_text(hint if _message.is_empty() else _message,Vector2(182,813),20,AMBER if _error else SUB,1236,HORIZONTAL_ALIGNMENT_CENTER)
@@ -377,3 +559,5 @@ func _draw() -> void:
 		_cell(cell)
 	if _open and not cursor.is_empty():
 		Icons.paint(self,cursor.definition_id,_pointer + Vector2(20,24),0.72)
+	if _open and not _split.is_empty():
+		_draw_split()

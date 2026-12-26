@@ -10,6 +10,25 @@ const Board = preload("res://scripts/ui/inventory/networked/earth_pack_board.gd"
 # all ten slots of the playable sandbox, including the keys 9 and 0.
 class PackProjection extends "res://scripts/runtime/networked_gameplay/m5/m4_item_graph_ui_projection_p1_slots.gd":
 	var visible_capacity := PLAYER_CAPACITY
+	var items := {}
+	var owners := {}
+
+	func accept_snapshot(snapshot: Dictionary) -> Dictionary:
+		var result := super.accept_snapshot(snapshot)
+		if result.success and not result.details.get("replay",false):
+			items = {}
+			owners = {}
+			for item in _snapshot.items:
+				items[item.item_id] = item
+			for box in _snapshot.containers:
+				owners[box.owner_item_id] = box.container_id
+		return result
+
+	func _item_by_id(id: String) -> Dictionary:
+		return items.get(id, {})
+
+	func _owned_container_for_item(id: String) -> String:
+		return owners.get(id,"")
 
 	# Retain absolute slot addresses across page changes and sparse snapshots.
 	func _build_inventory_container(actor: String, inv: Dictionary, overlay: Dictionary) -> Dictionary:
@@ -51,6 +70,8 @@ var _pending := ""
 var _last := {}
 var _next_key := -1
 var _close_after_move := false
+var _quick_queue: Array[Dictionary] = []
+var _sent_revision := -1
 
 func setup(runtime, actor: String) -> Dictionary:
 	_actor = actor
@@ -59,8 +80,10 @@ func setup(runtime, actor: String) -> Dictionary:
 	board.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	board.crate_requested.connect(toggle_crate)
 	board.move_requested.connect(move_item)
+	board.quick_requested.connect(_queue_quick)
 	board.drop_requested.connect(drop_item)
 	board.split_requested.connect(split_item)
+	board.organize_requested.connect(organize)
 	board.partial_drop_requested.connect(drop_item)
 	board.select_requested.connect(select_hotbar)
 	board.close_requested.connect(set_inventory_visible.bind(false))
@@ -73,9 +96,31 @@ func setup(runtime, actor: String) -> Dictionary:
 		accept_snapshot(runtime.get_item_graph_snapshot())
 	return {"success": true}
 
+func _queue_quick(cell: Dictionary) -> void:
+	if _quick_queue.size() >= 24:
+		board.notify_user("Очередь переноса заполнена",true)
+		return
+	for request in _quick_queue:
+		if request.id == cell.item_id:
+			return
+	_quick_queue.append({"id":cell.item_id, "area":cell.area, "slot":cell.source_slot_index, "chest":board.chest_id})
+	_flush_quick()
+
+
+func _flush_quick() -> void:
+	if not _pending.is_empty() or _quick_queue.is_empty() or projection._last_revision <= _sent_revision:
+		return
+	# Re-resolve free slots only once the previous move is visible locally.
+	var request: Dictionary = _quick_queue.pop_front()
+	var current := board.slot(request.area,request.slot)
+	if request.chest == board.chest_id and current.get("item_id") == request.id:
+		board.quick_move(current)
+
+
 func _process(_delta: float) -> void:
 	if _open:
 		_refresh_materials()
+		_flush_quick()
 
 
 func _refresh_materials() -> void:
@@ -106,13 +151,10 @@ func accept_snapshot(snapshot: Dictionary) -> void:
 	if owner.has("harvest_timber"):
 		board.wood_litres = 0.0
 		board.wood_kg = 0.0
-	var items := {}
 	var containers := {}
-	for item in projection._snapshot.items:
-		items[item.item_id] = item
 	for row in projection._snapshot.containers:
 		containers[row.container_id] = row
-	board.cargo = Board.ItemPhysics.cargo_masses(items, containers)
+	board.cargo = Board.ItemPhysics.cargo_masses(projection.items, containers)
 	var lost_chest: bool = (not board.chest_id.is_empty() and view.external_container_id.is_empty()
 		and not board.chest_id.begins_with("container/cargo/"))
 	board.apply_view(view.player.cells, view.hotbar.cells, view.external_container_id, view.external.get("cells", []))
@@ -127,6 +169,7 @@ func set_inventory_visible(value: bool) -> void:
 		_refresh_materials()
 	else:
 		projection.visible_capacity = Board.PAGE_SIZE
+		_quick_queue.clear()
 	board.set_open(value)
 	inventory_visibility_changed.emit(value)
 	if not value and not board.chest_id.is_empty():
@@ -142,10 +185,12 @@ func _submit(kind: String, payload: Dictionary) -> Dictionary:
 	if not _pending.is_empty():
 		board.notify_user("Дождитесь подтверждения переноса", true)
 		return {"success": false, "error_code": "INVENTORY_PENDING"}
+	var prior := projection._last_revision
 	var result: Dictionary = dispatch.call(kind, payload)
 	if result.get("pending", false):
 		_pending = result.operation_id
-		board.notify_user("Сохраняем…")
+		_sent_revision = prior if kind in ["inventory.move_slot","item.stack"] else -1
+		board.notify_user("Перенос…" if kind == "inventory.move_slot" else "")
 	elif not result.success:
 		board.notify_user("Действие недоступно", true)
 	return result
@@ -156,7 +201,13 @@ func completed(result: Dictionary) -> void:
 	_last = {"operation_id": _pending, "status": result.status, "error": result.get("error_code", "")}
 	_pending = ""
 	var failed: bool = result.status != "SUCCEEDED"
-	board.notify_user("Предмет не перемещён" if failed else "", failed)
+	if failed:
+		_sent_revision = -1
+		_quick_queue.clear()
+	var message := "Предмет не перемещён"
+	if _last.error == "CONTAINER_FULL":
+		message = "Нет свободной ячейки"
+	board.notify_user(message if failed else "", failed)
 	if _close_after_move:
 		_close_after_move = false
 		if not board.chest_id.is_empty():
@@ -174,18 +225,32 @@ func toggle_crate(source: Dictionary) -> Dictionary:
 	return _submit(kind, {"container_id":cid})
 
 
+func organize(area: String, mode: String) -> Dictionary:
+	if area not in ["player","external"] or (area == "external" and board.chest_id.is_empty()):
+		return {"success":false,"error_code":"INVALID_SLOT_REQUEST"}
+	var payload := {"source":area, "organize":mode}
+	if area == "external":
+		payload["container_id"] = board.chest_id
+	return _submit("inventory.move_slot", payload)
+
+
 func split_item(source: Dictionary, quantity: int) -> Dictionary:
-	if source.area == "external" or quantity < 1 or quantity >= source.quantity or not Harvest.is_batch(source.definition_id):
-		board.notify_user("Разделить можно партию в рюкзаке", true)
+	if quantity < 1 or quantity >= source.quantity or not Harvest.is_batch(source.definition_id):
+		board.notify_user("Укажите часть партии", true)
 		return {"success":false,"error_code":"INVALID_SPLIT_QUANTITY"}
+	if source.area == "external":
+		return _submit("inventory.move_slot", {"source":"external","container_id":board.chest_id,
+			"from_index":source.source_slot_index,"item_id":source.item_id,"divide":quantity})
 	return _submit("item.split", {"item_id":source.item_id,"quantity":quantity})
 
 
 func stack_items(source: Dictionary, target: Dictionary) -> Dictionary:
-	if ("external" in [source.area, target.area] or source.item_id == target.item_id
+	if (source.item_id == target.item_id
 			or source.definition_id != target.definition_id or not Harvest.is_batch(source.definition_id)):
-		board.notify_user("Объединить можно одинаковые материалы в рюкзаке", true)
+		board.notify_user("Объединить можно одинаковые материалы", true)
 		return {"success":false,"error_code":"INVALID_STACK_TARGET"}
+	if "external" in [source.area, target.area]:
+		return move_item(source, target)
 	return _submit("item.stack", {"source_item_id":source.item_id,"target_item_id":target.item_id})
 
 
@@ -197,7 +262,7 @@ func move_item(source: Dictionary, target: Dictionary) -> Dictionary:
 		"source": source.area, "from_index": source.source_slot_index,
 		"target": target.area, "to_index": target.source_slot_index}
 	if "external" in [source.area, target.area]:
-		if not target.item_id.is_empty():
+		if not target.item_id.is_empty() and not (Harvest.is_batch(source.definition_id) and source.definition_id == target.definition_id):
 			board.notify_user("Выберите свободную ячейку", true)
 			return {"success": false, "error_code": "TARGET_SLOT_OCCUPIED"}
 		payload["container_id"] = board.chest_id
@@ -245,6 +310,8 @@ func command(args: Array[String]) -> Dictionary:
 			if cell.selected:
 				data.selected = cell.source_slot_index + 1
 		return {"success": true, "details": data, "output": JSON.stringify(data)}
+	if _open and args.size() == 2 and args[0] in ["sort","merge"]:
+		return organize(args[1],args[0])
 	if _open and args.size() in [3, 4, 5] and args[2].is_valid_int():
 		var source := board.slot(args[1], args[2].to_int() - 1)
 		if not source.is_empty() and not source.item_id.is_empty():

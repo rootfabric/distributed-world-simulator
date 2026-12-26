@@ -1,0 +1,93 @@
+extends "res://tests/characters/test_inv_harvest_visual.gd"
+
+const INDUSTRIAL := "container/earth/station/4"
+var near := CONTEXT.duplicate(true)
+var board = pack.board
+
+
+func _dispatch(kind: String, payload: Dictionary, _op := "") -> Dictionary:
+	var answer := _act("a",kind,payload,"",near)
+	pack.accept_snapshot(graph.create_snapshot())
+	return answer
+
+
+func _click(point: Vector2, button := MOUSE_BUTTON_LEFT, ctrl := false) -> void:
+	var e := InputEventMouseButton.new()
+	e.position = point
+	e.button_index = button
+	e.ctrl_pressed = ctrl
+	e.pressed = true
+	board._gui_input(e)
+	e.pressed = false
+	board._gui_input(e)
+
+
+func _key(code: int) -> void:
+	var e := InputEventKey.new()
+	e.keycode = code
+	e.pressed = true
+	board._input(e)
+
+
+func _run() -> void:
+	near.interaction_origin.x = 2.45
+	near.player_position.x = 2.45
+	_check(graph.setup("authority/storage",1,{"playable_sandbox":true,"grip_fixtures":true,"station_fixtures":true}).success,"setup")
+	graph.ensure_player("a")
+	_check(graph._containers["container/earth/station/1"].capacity == 24, "normal chest")
+	_check(graph._containers[INDUSTRIAL].capacity == 48, "industrial capacity")
+	graph._containers[INDUSTRIAL].capacity = 6
+	_check(graph.validate_durable_state(graph.export_durable_state()).success, "old capacity accepted")
+	root.add_child(pack)
+	pack.add_child(board)
+	pack._actor = "a"
+	pack.dispatch = _dispatch
+	board.split_requested.connect(pack.split_item)
+	board.move_requested.connect(pack.move_item)
+	board.organize_requested.connect(pack.organize)
+	board.quick_requested.connect(pack._queue_quick)
+	_check(Harvest.apply_receipt(graph,"a",{"source":"test","op":"stock","delta":{OAK:40000,IRON:20}}),"grant")
+	_dispatch("container.open",{"container_id":INDUSTRIAL})
+	pack.set_inventory_visible(true)
+	_check(board.external.size() == 48,"open upgrades old chest")
+	var keys: Array = graph._inventories.a.hotbar.duplicate()
+	var oak := ""
+	for item in pack.command(["status"]).details.batches:
+		if item.definition_id == OAK:
+			oak = str(item.slot)
+	_check(pack.command(["move","player",oak,"external","48"]).success,"slot 48")
+	for i in 3:
+		_click(board.NEXT.get_center())
+	var corner: Vector2 = board.rect_for(board.external[47]).get_center()
+	_check(board._at(corner).quantity == 40000, "last page hit")
+	_click(corner,MOUSE_BUTTON_RIGHT,true)
+	_check(not board._split.is_empty(),"exact popup")
+	for k in [KEY_1,KEY_2,KEY_3]:
+		_key(k)
+	_key(KEY_ENTER)
+	_check(board.external[0].quantity == 123 and board.external[47].quantity == 39877,"split in crate")
+	_check(pack.command(["move","external","1","external","48"]).success,"stack within chest")
+	_check(board.external[47].quantity == 40000,"preserved")
+	_check(pack.command(["split","external","48","500"]).success,"split")
+	_check(pack.command(["move","external","1","player",oak]).success,"take part")
+	_check(pack.command(["move","player",oak,"external","48"]).success,"stack into chest")
+	_check(pack.command(["split","external","48","500"]).success,"split again")
+	_click(board.SORT_BOX.get_center())
+	_check(board.external[0].quantity == 39500 and board.external[1].quantity == 500,"sort keeps quantities")
+	_click(board.MERGE_BOX.get_center())
+	_check(board._stored == 1,"merge single command")
+	_check(pack.command(["move","external","1","player",oak]).success,"take all")
+	_check(pack.command(["split","player",oak,"120"]).success,"bag split")
+	_click(board.SORT_BAG.get_center())
+	_click(board.MERGE_BAG.get_center())
+	_check(graph._inventories.a.hotbar == keys, "preserve hotbar")
+	_check(pack.command(["status"]).details.batches.size() == 2,"only matching materials merged")
+	var started := Time.get_ticks_usec()
+	for i in 1000:
+		board.totals()
+		board._at(corner)
+	print("1000 cached totals and pointer lookups us=",Time.get_ticks_usec()-started)
+	_check(graph.validate_durable_state(graph.export_durable_state()).success,"durable state")
+	pack.free()
+	print("INV_STORAGE failures=",failures)
+	quit(int(failures>0))

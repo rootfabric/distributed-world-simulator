@@ -270,7 +270,14 @@ def run(game, report):
     source = batches(oak)[0]
     change_box("crate " + slot(empty))
     game.wait(lambda: pack()["chest"].endswith(crate), "crate opened")
-    change_box(f"move {slot(source)} external 1")
+    assert len(pack()["external"]) == 12
+    change_box(f"move {slot(source)} external 12")
+    change_box("split external 12 125")
+    game.wait(lambda: len([x for x in batches(oak) if x["area"] == "external"]) == 2, "split in crate")
+    change_box("sort external")
+    game.wait(lambda: pack()["external"][0] == source["item_id"], "sorted crate")
+    change_box("merge external")
+    game.wait(lambda: len([x for x in batches(oak) if x["area"] == "external"]) == 1, "merged crate")
     game.wait(lambda: math.isclose(carried_crate()["cargo_kg"], source["kg"]), "crate loaded")
     assert math.isclose(pack()["totals"]["kg"], initial)
     note("loaded")

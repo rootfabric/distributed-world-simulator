@@ -325,6 +325,8 @@ func _execute(actor: String, command: String, payload: Dictionary, context: Dict
 					or _occupant(actor, payload.source, int(payload.from_index)) != payload.get("item_id")):
 				return _failure("INVENTORY_SLOT_CHANGED")
 		if command == "inventory.move_slot":
+			if payload.has("organize") and payload.get("source") == "player":
+				return _organize(actor, "", str(payload.organize))
 			return _move_slot(actor, payload)
 		if command == "inventory.select_hotbar" and not _valid_slot("hotbar", payload.get("selected_hotbar_index")):
 			return _failure("INVALID_HOTBAR_INDEX")

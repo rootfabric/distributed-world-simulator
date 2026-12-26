@@ -63,11 +63,20 @@ func apply_canonical_record(item_record: Dictionary, container_id: String = "") 
 	if definition_id == Station.DEFINITION:
 		if _chest == null:
 			_chest = preload("res://assets/earth/station/chest.glb").instantiate()
-			_chest.scale = Station.SIZE / Vector3(0.2604, 0.2572, 0.272)
+			var large := Station.industrial(external_container_id)
+			var dimensions := Station.INDUSTRIAL_SIZE if large else Station.SIZE
+			if large:
+				var steel := StandardMaterial3D.new()
+				steel.albedo_color = Color("476579")
+				steel.metallic = 0.58
+				steel.roughness = 0.42
+				for mesh in _chest.find_children("*", "MeshInstance3D"):
+					mesh.material_override = steel
+			_chest.scale = dimensions / Vector3(0.2604, 0.2572, 0.272)
 			_chest.position.y = -Station.SIZE.y * 0.5
 			add_child(_chest)
 			var hull := BoxShape3D.new()
-			hull.size = Station.SIZE
+			hull.size = dimensions
 			_collision_shape.shape = hull
 			_tag = Label3D.new()
 			_tag.position = Vector3(0, 0.63, 0)
@@ -95,8 +104,8 @@ func show_chest(count: int, opened: bool, hits: int) -> void:
 		return
 	_chest.get_node("chest/lid").rotation.x = -1.65 if opened else 0.0
 	_tag.position.y = 0.82 if opened else 0.61
-	var caption := "Пусто" if count == 0 else "%d / %d" % [count, Station.CAPACITY]
-	_tag.text = "%s   ·   %s" % [external_container_id.get_file(), caption]
+	var caption := "%d / %d" % [count, Station.capacity_for(external_container_id)]
+	_tag.text = "%s   ·   %s" % ["Промышленный ящик" if Station.industrial(external_container_id) else "Сундук " + external_container_id.get_file(), caption]
 	_tag.modulate = Color("97f2cc") if count else Color("fff0bf")
 	if hits < Station.HITS:
 		_tag.text += "   ·   Трещина"

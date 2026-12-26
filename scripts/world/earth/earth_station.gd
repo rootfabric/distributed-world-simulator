@@ -10,7 +10,26 @@ const SIZE := Vector3(1.04, 0.8, 0.82)
 const CHESTS := [-2.45, -1.1, 1.1, 2.45]
 const DEFINITION := "item/earth/chest"
 const PREFIX := "container/earth/station/"
-const CAPACITY := 6
+const LEGACY_CAPACITY := 6
+const CARGO_CAPACITY := 12
+const CAPACITY := 24
+const INDUSTRIAL_CAPACITY := 48
+const INDUSTRIAL_SIZE := Vector3(1.42, 0.8, 1.16)
+
+
+static func industrial(cid: String) -> bool:
+	return cid == container_id(3)
+
+
+static func capacity_for(cid: String) -> int:
+	if cid.begins_with("container/cargo/"):
+		return CARGO_CAPACITY
+	return INDUSTRIAL_CAPACITY if industrial(cid) else CAPACITY
+
+
+static func chest_size(i: int) -> Vector3:
+	return INDUSTRIAL_SIZE if industrial(container_id(i)) else SIZE
+
 const HITS := 2
 var _solids := {}
 var _authority := false
@@ -69,12 +88,12 @@ func sync(mask: int) -> void:
 				_splinters(chest_position(i))
 			if _solids.has(i):
 				_solids[i].free()
-				lost_support.emit(chest_position(i),SIZE.length()*0.5)
+				lost_support.emit(chest_position(i),chest_size(i).length()*0.5)
 				_solids.erase(i)
 			continue
-		boxes.append(_obstacle(chest_position(i), SIZE))
+		boxes.append(_obstacle(chest_position(i), chest_size(i)))
 		if _authority and not _solids.has(i):
-			_solids[i] = _solid(chest_position(i), SIZE)
+			_solids[i] = _solid(chest_position(i), chest_size(i))
 			_solids[i].set_meta("earth_chest",container_id(i))
 
 	# Keep each broad-phase bin inside the movement solver's 6 m search.

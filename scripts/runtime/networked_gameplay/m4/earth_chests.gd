@@ -1,5 +1,6 @@
 extends "res://scripts/runtime/networked_gameplay/m4/earth_backpack.gd"
 
+const Batches = preload("res://scripts/world/earth/earth_harvest.gd")
 const CARGO := "container/cargo/"
 const Station = preload("res://scripts/world/earth/earth_station.gd")
 const Profiles = preload("res://scripts/characters/grip_profiles.gd")
@@ -27,7 +28,7 @@ func _seed_station() -> void:
 		_items[owner]["hits_left"] = Station.HITS
 		var slots := []
 		_containers[cid] = {"container_id": cid, "owner_item_id": owner,
-			"capacity": Station.CAPACITY, "slots": slots}
+			"capacity": Station.capacity_for(cid), "slots": slots}
 		for key in loads[i]:
 			var definition: String = Profiles.PROFILES[key].definition
 			var id := "%s/%d" % [definition, i + 4]
@@ -57,7 +58,8 @@ func _cargo_action(actor: String, action: String, payload: Dictionary, context: 
 		return _failure("CARGO_OWNER_REQUIRED")
 	if action == "container.open":
 		if not _containers.has(cid):
-			_containers[cid] = {"container_id":cid, "owner_item_id":owner, "capacity":Station.CAPACITY, "slots":[]}
+			_containers[cid] = {"container_id":cid, "owner_item_id":owner, "capacity":Station.CARGO_CAPACITY, "slots":[]}
+		_containers[cid].capacity = Station.CARGO_CAPACITY
 		_open_containers[actor] = cid
 		return _success({"container_id":cid})
 	if _open_containers.get(actor) != cid or not _containers.has(cid):
@@ -83,7 +85,10 @@ func _chest_action(actor: String, action: String, payload: Dictionary, context: 
 		return spatial
 	match action:
 		"container.open":
-			return _open_container(actor, cid, context)
+			var result := _open_container(actor, cid, context)
+			if result.success:
+				_containers[cid].capacity = Station.capacity_for(cid)
+			return result
 		"container.strike":
 			if not earth_pick_selected(actor):
 				return _failure("PICK_REQUIRED")
@@ -103,7 +108,7 @@ func _drop_external(cid: String, payload: Dictionary, context: Dictionary) -> Di
 	var id := str(payload.get("item_id", ""))
 	var index = payload.get("from_index")
 	if (typeof(index) not in [TYPE_FLOAT, TYPE_INT] or not is_finite(index)
-			or index < 0 or index >= Station.CAPACITY or index != int(index)
+			or index < 0 or index >= _containers[cid].capacity or index != int(index)
 			or id.is_empty() or _container_slot_occupant(cid, int(index)) != id):
 		return _failure("INVENTORY_SLOT_CHANGED")
 	if payload.get("quantity", -1) != -1:
@@ -118,14 +123,89 @@ func _drop_external(cid: String, payload: Dictionary, context: Dictionary) -> Di
 	return _success({"item_id": id, "container_id": cid})
 
 
+# A single authoritative operation covers the entire bag or open container.
+# Hotbar references remain fixed, even when they point to stackable materials.
+func _organize(actor: String, cid: String, mode: String) -> Dictionary:
+	if mode not in ["sort", "merge"]:
+		return _failure("INVALID_SLOT_REQUEST")
+	var ids: Array = []
+	if cid.is_empty():
+		var inv: Dictionary = _inventories[actor]
+		for id in inv.inventory:
+			if id not in inv.hotbar:
+				ids.append(id)
+	else:
+		ids = _containers[cid].slots.duplicate()
+	if mode == "sort":
+		ids.sort_custom(func(a, b):
+			var left: Dictionary = _items[a]
+			var right: Dictionary = _items[b]
+			if left.definition_id != right.definition_id:
+				return left.definition_id < right.definition_id
+			if left.quantity != right.quantity:
+				return left.quantity > right.quantity
+			return a < b)
+		for i in ids.size():
+			_items[ids[i]].location.slot_index = i
+	else:
+		var first := {}
+		var removed := {}
+		for id in ids:
+			var row: Dictionary = _items[id]
+			if not Batches.is_batch(row.definition_id):
+				continue
+			if first.has(row.definition_id):
+				var target: Dictionary = _items[first[row.definition_id]]
+				target.quantity = int(target.quantity) + int(row.quantity)
+				removed[id] = true
+				_items.erase(id)
+			else:
+				first[row.definition_id] = id
+		if not removed.is_empty():
+			var keep := func(id): return not removed.has(id)
+			if cid.is_empty():
+				_inventories[actor].inventory = _inventories[actor].inventory.filter(keep)
+			else:
+				_containers[cid].slots = ids.filter(keep)
+	return _success({"organized":mode})
+
+
+func _merge_material(id: String, target: String) -> Dictionary:
+	if id == target or not _items.has(target) or not Batches.is_batch(_items[id].definition_id) or (
+			_items[id].definition_id != _items[target].definition_id):
+		return _failure("STACK_DEFINITION_MISMATCH")
+	var count := int(_items[target].quantity) + int(_items[id].quantity)
+	_remove_from_source(id, _items[id].location)
+	_items.erase(id)
+	_items[target].quantity = count
+	return _success({"item_id":target, "quantity":count})
+
+
 func _move_chest_slot(actor: String, cid: String, payload: Dictionary) -> Dictionary:
 	var inv: Dictionary = _containers[cid]
+	if payload.has("organize") and payload.get("source") == "external":
+		return _organize(actor, cid, str(payload.organize))
 	var id := str(payload.get("item_id", ""))
 	if id.is_empty() or not _items.has(id):
 		return _failure("ITEM_NOT_FOUND")
 	var src := str(payload.get("source", ""))
 	var dst := str(payload.get("target", ""))
-	for end in [[src, payload.get("from_index"), id], [dst, payload.get("to_index"), ""]]:
+	if "external" not in [src,dst]:
+		return _failure("INVALID_SLOT_REQUEST")
+	if payload.has("divide"):
+		var amount = payload.divide
+		var index = payload.get("from_index")
+		if src != "external" or not _valid_slot("player", index) or index >= inv.capacity or _container_slot_occupant(cid, int(index)) != id:
+			return _failure("INVENTORY_SLOT_CHANGED")
+		if not Batches.is_batch(_items[id].definition_id) or not _valid_slot("player", amount) or amount < 1 or amount >= _items[id].quantity:
+			return _failure("INVALID_SPLIT_QUANTITY")
+		var free := _first_free_container_slot(cid)
+		if free < 0:
+			return _failure("CONTAINER_FULL")
+		return _transfer_to_container_slot(actor, id, int(amount), cid, free)
+	if typeof(payload.get("expected")) != TYPE_STRING:
+		return _failure("INVALID_SLOT_REQUEST")
+	for end in [[src, payload.get("from_index"), id], [dst, payload.get("to_index"), payload.expected]]:
 		var index = end[1]
 		if end[0] == "external":
 			if typeof(index) not in [TYPE_FLOAT, TYPE_INT] or not is_finite(index) or index < 0 or index >= inv.capacity or index != int(index):
@@ -134,8 +214,8 @@ func _move_chest_slot(actor: String, cid: String, payload: Dictionary) -> Dictio
 				return _failure("INVENTORY_SLOT_CHANGED")
 		elif not _valid_slot(end[0], index) or _occupant(actor, end[0], index) != end[2]:
 			return _failure("INVENTORY_SLOT_CHANGED")
-	if payload.get("expected") != "":
-		return _failure("TARGET_SLOT_OCCUPIED")
+	if not payload.expected.is_empty():
+		return _merge_material(id, payload.expected)
 	var item: Dictionary = _items[id]
 	var to := int(payload.to_index)
 	if dst == "external":
@@ -166,8 +246,8 @@ func _strike_chest(cid: String, chest: Dictionary, amount := 1) -> Dictionary:
 		var p := center + Vector3((i % 2 - 0.5) * 0.64, 0.12 + 0.42 * floori(i / 2.0), 0)
 		var basis := Basis(Vector3.UP, PI * 0.5) if Profiles.kind(item) == "shovel" else Basis.IDENTITY
 		if Profiles.kind(item).is_empty():
-			p.y = 0.22
-			p.z += (floori(i / 2.0) - 1) * 0.52
+			p.y = 0.22 + floori(i / 6.0) * 0.52
+			p.z += (floori((i % 6) / 2.0) - 1) * 0.52
 		item.location = {"kind": "WORLD"}
 		item["transform"] = PlayableStateCodec.create_transform_dto(Transform3D(basis, p))
 	for actor in _open_containers.keys():
@@ -185,7 +265,7 @@ func _valid_chests(snapshot: Dictionary) -> bool:
 	var owners := {}
 	for box in snapshot.containers:
 		if str(box.container_id).begins_with(CARGO):
-			if box.container_id != CARGO + box.owner_item_id or box.capacity != Station.CAPACITY or Profiles.kind(rows.get(box.owner_item_id, {})) != "crate":
+			if box.container_id != CARGO + box.owner_item_id or (box.capacity != Station.LEGACY_CAPACITY and box.capacity != Station.CARGO_CAPACITY) or Profiles.kind(rows.get(box.owner_item_id, {})) != "crate":
 				return false
 			var seen := {}
 			var cursor: Dictionary = box
@@ -204,7 +284,7 @@ func _valid_chests(snapshot: Dictionary) -> bool:
 			var chest: Dictionary = rows.get(box.get("owner_item_id", ""), {})
 			if chest.get("definition_id") != Station.DEFINITION or chest.location.kind != "WORLD":
 				return false
-			if (chest.get("hits_left") != 1 and chest.get("hits_left") != Station.HITS) or owners.has(chest.item_id) or box.capacity != Station.CAPACITY:
+			if (chest.get("hits_left") != 1 and chest.get("hits_left") != Station.HITS) or owners.has(chest.item_id) or (box.capacity != Station.LEGACY_CAPACITY and box.capacity != Station.capacity_for(box.container_id)):
 				return false
 			owners[chest.item_id] = true
 		else:

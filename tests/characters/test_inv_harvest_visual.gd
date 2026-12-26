@@ -93,7 +93,7 @@ func _run() -> void:
 	if unloaded.crates.size() == 1:
 		var crate: Dictionary = unloaded.crates[0]
 		var args: Array[String] = ["crate", crate.area, str(crate.slot)]
-		_check(pack.command(args).success and pack.board.external.size() == 6, "open portable crate")
+		_check(pack.command(args).success and pack.board.external.size() == 12, "open portable crate")
 		_check(pack.command(["move","player","36","external","1"]).success, "pack oak")
 		var loaded: Dictionary = pack.command(["status"]).details
 		_check(is_equal_approx(loaded.crates[0].cargo_kg, 0.65625), "875 ml oak cargo")
