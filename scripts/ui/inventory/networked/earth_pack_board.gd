@@ -390,8 +390,11 @@ func _input(event: InputEvent) -> void:
 		close_requested.emit()
 	elif key == KEY_G:
 		var cell := _at(_pointer) if cursor.is_empty() else cursor
+		var carried := transfer.remaining_quantity
 		_cancel()
-		if event.shift_pressed and _can_split(cell) and cell.area != "external":
+		if carried > 0 and Harvest.stackable(cell.definition_id):
+			partial_drop_requested.emit(cell,carried)
+		elif event.shift_pressed and _can_split(cell):
 			partial_drop_requested.emit(cell, int(cell.quantity) >> 1)
 		elif not cell.get("item_id","").is_empty() and not event.shift_pressed:
 			drop_requested.emit(cell)

@@ -47,6 +47,8 @@ func _run() -> void:
 	board.organize_requested.connect(pack.organize)
 	board.quick_requested.connect(pack._queue_quick)
 	board.portion_requested.connect(pack.place_portion)
+	board.partial_drop_requested.connect(pack.drop_item)
+	board.drop_requested.connect(pack.drop_item)
 	_check(Harvest.apply_receipt(graph,"a",{"source":"test","op":"stock","delta":{OAK:40000,IRON:20}}),"grant")
 	_dispatch("container.open",{"container_id":INDUSTRIAL})
 	pack.set_inventory_visible(true)
@@ -149,6 +151,19 @@ func _run() -> void:
 	_check(board.bag[21].quantity == 1 and board.external[2].quantity == 10,"honour exact amount")
 	_check(pack.place_portion(board.bag[21],board.external[2],1).success,"last unit into stack")
 	_check(board.bag[21].item_id.is_empty() and board.external[2].quantity == 11,"last unit cleared")
+	var supplies := 0
+	for cell in board.bag:
+		if cell.definition_id not in ["item/beacon","item/mount-base"]:
+			continue
+		var index: int = cell.source_slot_index
+		supplies += 1
+		_click(board.rect_for(cell).get_center(),MOUSE_BUTTON_RIGHT)
+		_key(KEY_G)
+		_check(board.bag[index].quantity == 1 and board.cursor.is_empty(),"G only drops the carried two")
+	_check(supplies == 2,"both starter stacks checked")
+	_click(board.rect_for(board.external[2]).get_center(),MOUSE_BUTTON_RIGHT)
+	_key(KEY_G)
+	_check(board.external[2].quantity == 5, "drop six from eleven in open chest")
 	var started := Time.get_ticks_usec()
 	for i in 1000:
 		board.totals()

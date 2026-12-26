@@ -111,16 +111,19 @@ func _drop_external(cid: String, payload: Dictionary, context: Dictionary) -> Di
 			or index < 0 or index >= _containers[cid].capacity or index != int(index)
 			or id.is_empty() or _container_slot_occupant(cid, int(index)) != id):
 		return _failure("INVENTORY_SLOT_CHANGED")
-	if payload.get("quantity", -1) != -1:
+	var amount = payload.get("quantity", -1)
+	if amount != -1 and not _valid_portion(id,amount,true):
 		return _failure("INVALID_SPLIT_QUANTITY")
 	var landing := _server_world_transform(context, SANDBOX_DROP_DISTANCE_M, 0.35)
 	if not landing.success:
 		return landing
-	var item: Dictionary = _items[id]
-	_remove_from_source(id, item.location)
+	var released := id if amount == -1 else _extract_transfer_item(id,int(amount))
+	var item: Dictionary = _items[released]
+	if released == id:
+		_remove_from_source(id, item.location)
 	item.location = {"kind": "WORLD"}
 	item["transform"] = context.get("physical_release", landing.details.transform)
-	return _success({"item_id": id, "container_id": cid})
+	return _success({"item_id": released, "container_id": cid})
 
 
 # A single authoritative operation covers the entire bag or open container.

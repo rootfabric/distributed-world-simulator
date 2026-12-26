@@ -300,7 +300,7 @@ func move_item(source: Dictionary, target: Dictionary) -> Dictionary:
 	return _submit("inventory.move_slot", payload)
 
 func drop_item(source: Dictionary, quantity := -1) -> Dictionary:
-	if quantity != -1 and (quantity < 1 or quantity > source.quantity or source.area == "external" or not Harvest.stackable(source.definition_id)):
+	if quantity != -1 and (quantity < 1 or quantity > source.quantity or not Harvest.stackable(source.definition_id)):
 		board.notify_user("Проверьте количество материала в рюкзаке", true)
 		return {"success":false,"error_code":"INVALID_SPLIT_QUANTITY"}
 	var payload := {"item_id": source.item_id, "quantity": quantity,
