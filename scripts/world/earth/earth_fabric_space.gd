@@ -10,7 +10,10 @@ const Rock = preload("hill/rock_body.gd")
 const Field = Soil.Field
 const G := 9.81
 const Station = preload("earth_station.gd")
+const MoonSite = preload("res://scripts/world/moon_range/site.gd")
 var station: Station
+var planet_center := Field.CENTER
+var gravity := G
 var soil: Soil
 var ground: StaticBody3D
 var bodies := {}
@@ -25,7 +28,10 @@ signal support_removed(center: Vector3, radius: float)
 
 func setup(source: Soil, collider: StaticBody3D) -> void:
 	soil = source
-	if OS.get_environment("DWS_EARTH_MVP") == "1":
+	if soil.field.lunar_chart != null:
+		planet_center = soil.map.center
+		gravity = MoonSite.G
+	elif OS.get_environment("DWS_EARTH_MVP") == "1":
 		var area := preload("earth_mvp_range.gd").new()
 		add_child(area)
 		area.setup_server(soil.map)
@@ -128,7 +134,7 @@ func _spawn(id: String, item: Dictionary) -> void:
 	var basis: Basis = soil.map.basis(p.x,p.z)
 	body.transform = Transform3D(basis*at.basis,soil.map.point(p.x,p.y,p.z))
 	body.gravity_scale = 0
-	body.constant_force = -basis.y * G * body.mass
+	body.constant_force = -basis.y * gravity * body.mass
 	body.continuous_cd = true
 	body.linear_damp = 0.12
 	body.angular_damp = 1.05
@@ -293,9 +299,9 @@ func _physics_process(_delta: float) -> void:
 		if not entry.stack:
 			entry.anchor = p
 		if not body.sleeping:
-			var up := (p-Field.CENTER).normalized()
+			var up := (p-planet_center).normalized()
 			if (up + body.constant_force.normalized()).length_squared() > 1e-12:
-				body.constant_force = -up*G*body.mass
+				body.constant_force = -up*gravity*body.mass
 			var slow := body.linear_velocity.length_squared() < 0.0004 and body.angular_velocity.length_squared() < 0.004
 			entry.quiet = entry.quiet+1 if slow and body.get_contact_count() > 0 else 0
 			# A compound resting on a voxel seam can alternate between two

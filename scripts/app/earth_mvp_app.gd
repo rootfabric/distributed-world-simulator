@@ -292,7 +292,8 @@ func _apply_mvp_presentation_record(record: Dictionary) -> void:
 		)
 		earth_explorer.apply_network_replica_pose(
 			mapped_direction,
-			MVP_SURFACE_EYE_ALTITUDE_M + vertical_offset
+			MVP_SURFACE_EYE_ALTITUDE_M + vertical_offset,
+			EarthChart.east(0.0 if MoonSite.contains(planar_x) else planar_x) if _mvp_free_camera else Vector3.ZERO
 		)
 	_sync_remote_presenter_origins()
 	_update_mvp_local_body_visual()
@@ -439,7 +440,7 @@ func _apply_m3_network_input(delta: float) -> void:
 			"delta_seconds": maxf(delta, 0.000001),
 		}
 		_shape_keyboard_intent(intent, delta)
-		intent = _apply_spherical_key_mapping(intent)
+		# Movement.project_excavation rotates tangent metres into the body frame once.
 		intent = prepare_keyboard_wire_intent(intent)
 	var advanced: Dictionary = m3_multiplayer_client_runtime.advance_local_prediction(
 		intent,
@@ -496,72 +497,6 @@ static func prepare_keyboard_wire_intent(intent: Dictionary) -> Dictionary:
 	intent["delta_seconds"] = wire_stable_float(maxf(float(intent.get("delta_seconds", 1.0 / 60.0)), 0.000001))
 	return intent
 
-# M3 moves in its flat (x, z) plane while the client places bodies on Earth via
-# EarthChart (x -> longitude by PARALLEL, z -> latitude by SEA_R). At distance the
-# plane's yaw and Earth's tangent directions diverge, up to reversing W on the far
-# side of the chart. Convert the desired key direction into a spherical tangent
-# vector and invert both the EarthChart tangent Jacobian and M3's yaw rotation so
-# the server's planar velocity advances the body along the camera-relative key
-# direction everywhere on Earth. look_yaw (body orientation) is left unchanged.
-func _apply_spherical_key_mapping(intent: Dictionary) -> Dictionary:
-	if not _mvp_free_camera or earth_explorer == null:
-		return intent
-	var px := _m3_local_planar_position.x
-	var pz := _m3_local_planar_position.y
-	if MoonSite.contains(px):
-		return intent
-	var key_vec := Vector2(float(intent.get("move_x", 0.0)), float(intent.get("move_z", 0.0)))
-	var mapped := map_key_vector_to_planar(px, pz, key_vec, float(intent.get("look_yaw", 0.0)))
-	intent["move_x"] = mapped.x
-	intent["move_z"] = mapped.y
-	return intent
-
-static func map_key_vector_to_planar(x: float, z: float, key_vec: Vector2, look_yaw: float) -> Vector2:
-	var key_len := minf(key_vec.length(), 1.0)
-	if key_len < 1e-7:
-		return Vector2(wire_stable_float(key_vec.x), wire_stable_float(key_vec.y))
-	var dir0 := EarthChart.direction(x, z).normalized()
-	var east_l := Vector3.UP.cross(dir0)
-	if east_l.length_squared() < 1e-8:
-		return key_vec
-	east_l = east_l.normalized()
-	var north_l := dir0.cross(east_l).normalized()
-	# Same camera heading convention as earth_explorer._compose_network_surface_view.
-	var cam_fwd := (Basis(dir0, look_yaw) * north_l).normalized()
-	var cam_right := cam_fwd.cross(dir0).normalized()
-	# key_vec.x is move_x (right), key_vec.y is move_z (forward).
-	var tangent := (cam_right * key_vec.x + cam_fwd * key_vec.y).normalized()
-	# Numerical tangent Jacobian of EarthChart.direction at (x, z): valid for every
-	# latitude including cos(lat) < 0 beyond the poles (only poles are singular).
-	var h := 32.0
-	var dx_vec := (EarthChart.direction(x + h, z) - EarthChart.direction(x - h, z)) / (2.0 * h)
-	var dz_vec := (EarthChart.direction(x, z + h) - EarthChart.direction(x, z - h)) / (2.0 * h)
-	dx_vec -= dir0 * dx_vec.dot(dir0)
-	dz_vec -= dir0 * dz_vec.dot(dir0)
-	var aa := dx_vec.dot(dx_vec)
-	var ab := dx_vec.dot(dz_vec)
-	var bb := dz_vec.dot(dz_vec)
-	var det_j := aa * bb - ab * ab
-	if det_j < 1e-32:
-		return key_vec
-	var ta := tangent.dot(dx_vec)
-	var tb := tangent.dot(dz_vec)
-	var planar := Vector2(bb * ta - ab * tb, aa * tb - ab * ta).normalized()
-	# Server computes direction = right*move_x + forward*move_z for basis(UP, look_yaw).
-	var basis := Basis(Vector3.UP, look_yaw)
-	var right := basis.x
-	var forward := -basis.z
-	var a11 := right.x
-	var a12 := forward.x
-	var a21 := right.z
-	var a22 := forward.z
-	var det := a11 * a22 - a12 * a21
-	if absf(det) < 1e-6:
-		return key_vec
-	var mx := (a22 * planar.x - a12 * planar.y) / det
-	var mz := (a11 * planar.y - a21 * planar.x) / det
-	var result := Vector2(mx, mz).normalized() * key_len
-	return Vector2(wire_stable_float(result.x), wire_stable_float(result.y))
 
 func automation_set_movement_intent(params: Dictionary) -> Dictionary:
 	if not _m3_attached or m3_multiplayer_client_runtime == null:

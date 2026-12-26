@@ -203,6 +203,9 @@ func _place_target(target: Area3D, value: Dictionary) -> bool:
 	var result = projected.get("details", {}).get("transform")
 	if not projected.get("success", false) or typeof(result) != TYPE_TRANSFORM3D:
 		return false
+	var shown: bool = projected.details.get("visible",true)
+	target.visible = shown
+	target.collision_layer = target.INTERACTION_COLLISION_LAYER if shown else 0
 	target.transform = result
 	return true
 

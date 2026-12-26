@@ -538,20 +538,18 @@ func _cross_space() -> void:
 
 
 func _update_i2s_projection() -> void:
-	var show_earth := not _mvp_free_camera or not _seeing_moon()
-	if _i2s_world_runtime.visible != show_earth:
-		_i2s_world_runtime.visible = show_earth
-		# Hiding a Node3D alone leaves its Area3D children in physics queries.
-		_i2s_world_runtime.process_mode = Node.PROCESS_MODE_INHERIT if show_earth else Node.PROCESS_MODE_DISABLED
-	if not show_earth:
-		_clear_i2s_focus()
+	var lunar := _mvp_free_camera and _seeing_moon()
+	if lunar and _moon_view != null:
+		# Wait for this frame's lunar floating origin in _project_body.
 		return
+	if _i2s_spatial_projector != null:
+		_i2s_spatial_projector.lunar = lunar
 	super._update_i2s_projection()
 
 
 func _resolve_i2s_focus_target():
 	# The aim-cone fallback can select a target even without a physics hit.
-	if _mvp_free_camera and (_mvp_spectator_enabled or _on_moon()):
+	if _mvp_free_camera and _mvp_spectator_enabled:
 		return null
 	return super._resolve_i2s_focus_target()
 
@@ -584,6 +582,10 @@ func _project_body(delta: float) -> void:
 	var camera := get_viewport().get_camera_3d()
 	if lunar and camera != null:
 		_moon_view.global_transform = _flight_frame.global_transform * _lunar_anchor().affine_inverse()
+		if _i2s_spatial_projector != null and is_instance_valid(_i2s_world_runtime):
+			_i2s_spatial_projector.lunar = true
+			_i2s_spatial_projector.moon_transform = _moon_view.global_transform
+			super._update_i2s_projection()
 		var altitude := _moon_view.render(camera,delta)
 		if camera == _flight:
 			_flight.clearance_m = altitude
@@ -1301,8 +1303,15 @@ func _on_mvp_prediction_updated(
 	report: Dictionary
 ) -> void:
 	if _range!=null and _m3_attached and not _mvp_spectator_enabled:
+		var p: Dictionary = presentation_state.get("position",{})
+		var scale := 1.0
+		if p.has("x") and p.has("z"):
+			if MoonSite.contains(p.x):
+				scale = cos(p.z/_moon_datum())
+			else:
+				scale = cos(EarthChart.LAT-p.z/EarthChart.SEA_R)/cos(EarthChart.LAT)
 		presentation_state = _local_motion.present(
-			presentation_state,report,Engine.get_process_frames(),get_process_delta_time())
+			presentation_state,report,Engine.get_process_frames(),get_process_delta_time(),scale)
 		presentation_state = _guard_body(predicted_state, presentation_state)
 	super._on_mvp_prediction_updated(predicted_state, presentation_state, report)
 	if char1_avatar_presentation != null and not presentation_state.is_empty():
@@ -1310,7 +1319,7 @@ func _on_mvp_prediction_updated(
 
 
 func _submit_i2s_command_async(kind: String, payload: Dictionary, operation_id: String = "") -> Dictionary:
-	if _mvp_free_camera and kind in ["item.pickup", "container.open"] and _on_moon():
+	if _mvp_free_camera and kind == "container.open" and _on_moon():
 		return _grip_error("MOON_WORLD_ITEM_UNAVAILABLE", "Этот предмет находится на Земле")
 	if kind == "item.pickup" and _carry_items.has(payload.get("item_id", "")) and _i2s_world_runtime != null:
 		var target = _i2s_world_runtime.get_presentation(payload.item_id)
