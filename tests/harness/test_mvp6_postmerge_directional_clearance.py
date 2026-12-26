@@ -13,7 +13,11 @@ sys.path.insert(0, str(ROOT / "scripts/control"))
 from directional_watch_clearance import resolve_critical_clearance
 
 BASE = "a6d5eb6b287130a638ba6cf397c34e29169948c1"
-CURRENT = "V0-MVP6-NX-POSTMERGE-CRITICAL-WATCH-CLEARANCE-005"
+R3_BASE = "e3e9a3b98845a936e42826910f8162e6ec5df2e4"
+PREVIOUS = "V0-MVP6-NX-POSTMERGE-CRITICAL-WATCH-CLEARANCE-005"
+CURRENT = "V0-MVP6-NX-DEV-FLOW-CRITICAL-WATCH-CLEARANCE-006"
+PRIOR_NX = "1a56fe0e845c941f14ce7b9296ee939e9d0ca8bc"
+LIVE_NX = "8a3e62920c016ad30f69d4089c1e63182c44a6da"
 REGISTRY = "config/control/directional-watch-clearances.v1.json"
 JOURNAL = "scripts/network/prediction/predicted_item_interaction_journal.gd"
 M4 = "scripts/runtime/networked_gameplay/m4/canonical_multiplayer_item_graph_service.gd"
@@ -79,7 +83,7 @@ class MVP6PostmergeClearanceTests(unittest.TestCase):
         self.assertEqual(BASE, self.c["required_main_ancestor"])
         self.assertTrue(ancestor(BASE, "origin/main"))
         self.assertEqual({JOURNAL: "abdf0c0a335f4e2c968933156fb17f94a7b45bd1"}, self.c["required_main_file_blobs"])
-        self.assertEqual("1a56fe0e845c941f14ce7b9296ee939e9d0ca8bc", self.q["head_sha"])
+        self.assertEqual(LIVE_NX, self.q["head_sha"])
         self.assertEqual("c3af1974228c9ee5c34bf4d54c72896c99fc4d1a", self.q["passport_blob_sha"])
         self.assertEqual("73b8818184c93986e3313f35f9f4548c608e47e6", self.c["reviewed_producer_head"])
         self.assertEqual("MVP6-JOURNAL-73B88181-REVIEW-R1", self.c["review_id"])
@@ -89,11 +93,52 @@ class MVP6PostmergeClearanceTests(unittest.TestCase):
         self.assertEqual(CURRENT, accepted["clearance_id"])
 
     def test_historical_records_unchanged_and_one_new_record(self):
-        original = json.loads(git("show", BASE + ":" + REGISTRY))
+        original = json.loads(git("show", R3_BASE + ":" + REGISTRY))
+        self.assertEqual(json.loads(git("show", BASE + ":" + REGISTRY))["clearances"],
+                         original["clearances"][:-1])
         self.assertEqual(original["clearances"], self.registry["clearances"][:-1])
         self.assertEqual(len(original["clearances"]) + 1, len(self.registry["clearances"]))
         self.assertEqual("MAIN_OWNED_ONLY", self.registry["authority"])
         self.assertNotIn("6b147d0300529a6b40568b4de0817d5cc7f95fdb", json.dumps(self.c))
+
+    def test_previous_record_still_applies_only_to_its_original_subject(self):
+        rows = self.registry["clearances"]
+        previous = rows[-2]
+        self.assertEqual(PREVIOUS, previous["clearance_id"])
+        self.assertEqual(PRIOR_NX, previous["consumer_head_sha"])
+        delta = {key for key in previous.keys() | self.c.keys() if previous.get(key) != self.c.get(key)}
+        self.assertEqual({"clearance_id", "consumer_head_sha", "recorded_at_utc", "reason"}, delta)
+        self.rejected("CONSUMER_HEAD_DRIFT", record=previous)
+        accepted, rejected = self.resolve(record=previous, consumer=dict(self.q, head_sha=PRIOR_NX))
+        self.assertEqual(previous, accepted)
+        self.assertEqual([], rejected)
+        accepted, rejected = resolve_critical_clearance(
+            rows, self.p, self.q, [M4], [JOURNAL, M4], blob, ancestor,
+        )
+        self.assertEqual(self.c, accepted)
+        self.assertEqual([{"clearance_id": PREVIOUS, "reason": "CONSUMER_HEAD_DRIFT"}], rejected)
+        accepted, rejected = resolve_critical_clearance(
+            rows, self.p, dict(self.q, head_sha="f" * 40), [M4], [JOURNAL, M4], blob, ancestor,
+        )
+        self.assertIsNone(accepted)
+        self.assertEqual(["CONSUMER_HEAD_DRIFT"] * 2, [r["reason"] for r in rejected])
+
+    def test_consumer_update_changes_only_the_recorded_process_files(self):
+        self.assertEqual(PRIOR_NX, git("show", "-s", "--format=%P", LIVE_NX))
+        self.assertEqual({
+            ".github/workflows/project-control.yml", "AGENTS.md", "HARNESS_CONTROL.md",
+            "config/control/harness/development-flow-policy.v1.json",
+            "docs/control/HARNESS_REVIEW_AND_EVIDENCE_RU.md",
+            "docs/network/SEAMLESS_WORLD_ROADMAP_RU.md",
+            "docs/plans/DEVELOPMENT_FLOW_OPTIMIZATION_RU.md",
+            "docs/plans/PLAYABLE_NETWORK_MILESTONES_RU.md", "scripts/harness/development_flow.py",
+        }, set(git("diff", "--no-renames", "--name-only", PRIOR_NX, LIVE_NX).splitlines()))
+        for path in (self.q["passport_path"], "scripts/network", "scripts/runtime", "scripts/app",
+                     "tests", "scenes", "config/architecture", "config/control/branches", "project.godot"):
+            with self.subTest(path=path):
+                expected = blob(PRIOR_NX, path)
+                self.assertTrue(expected)
+                self.assertEqual(expected, blob(LIVE_NX, path))
 
     def test_unmerged_pr643_cannot_satisfy_the_actual_pr646_prerequisite(self):
         self.rejected("REQUIRED_MAIN_ANCESTOR_NOT_CANONICAL", ancestry=lambda a, b: False if (a, b) == (BASE, "origin/main") else ancestor(a, b))
