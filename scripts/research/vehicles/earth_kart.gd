@@ -108,6 +108,29 @@ func step(code: int) -> void:
 
 # Movement boxes are expanded for a walking player's centre. Use the
 # unpadded XZ area against the still attached parts of the compiled chassis.
+# Same local part bounds as _hits. Detached groups keep their original
+# tangent frame. Client rendering has already rebased the visible bodies,
+# so use their received poses rather than the render transforms there.
+func append_walking_boxes(motion: Dictionary, query: AABB, boxes: Array[AABB], replica: bool) -> void:
+	for uid in bodies:
+		var at: Transform3D
+		if uid == 0:
+			at = pose(motion)
+		else:
+			if replica and not settled.has(uid):
+				continue
+			var body: Transform3D = settled[uid] if replica else bodies[uid].transform
+			at = body.translated_local(-model.groups[uid].center)
+		# All part centres lie within two metres of the original chassis origin.
+		if not query.intersects(AABB(at.origin - Vector3.ONE*2.5,Vector3.ONE*5)):
+			continue
+		for id in model.groups[uid].ids:
+			var part: Dictionary = model.parts[id]
+			var box := Movement.walking_box(at * AABB(part.center - part.size*.5, part.size))
+			if box.intersects(query):
+				boxes.append(box)
+
+
 func blocked(next: Dictionary) -> bool:
 	var at := pose(next)
 	var query := AABB(at.origin-Vector3(2,0,2),Vector3(4,1.65,4))

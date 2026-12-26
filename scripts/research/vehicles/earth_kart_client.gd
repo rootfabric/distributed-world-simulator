@@ -54,6 +54,19 @@ var max_gap := 0
 var inputs_at_start := 0
 
 
+func _enter_tree() -> void:
+	Rig.Movement.earth_vehicles[self] = true
+
+
+func _exit_tree() -> void:
+	Rig.Movement.earth_vehicles.erase(self)
+
+
+func append_walking_boxes(query: AABB, boxes: Array[AABB], actor: String) -> void:
+	if serial and (driver.is_empty() or driver != actor):
+		rig.append_walking_boxes(shown, query, boxes, true)
+
+
 func start(world,client) -> void:
 	app = world
 	net = client

@@ -3,6 +3,9 @@ extends RefCounted
 # Registered only by the Earth range in its M3 and client processes.
 static var earth_walls := {}
 static var earth_wall_radius := {}
+# Pedestrian-only providers. Keeping them out of nearby_solids prevents
+# a vehicle from colliding with its own geometry in EarthKart.blocked().
+static var earth_vehicles := {}
 static var earth_floor = null
 static var moon_floor = null
 const MoonSite = preload("res://scripts/world/moon_range/site.gd")
@@ -163,17 +166,19 @@ func _moon_step(feet: Vector3, up: Vector3, travel: Vector3, can_step: bool) -> 
 
 
 func _horizontal_step(feet: Vector3, up: Vector3, travel: Vector3, chart: Vector3,
-		boxes: Array[AABB], edited: bool, can_step: bool) -> Vector3:
+		boxes: Array[AABB], edited: bool, can_step: bool, first_vehicle: int) -> Vector3:
 	var target := feet + travel
 	var goal := _chart(target) if not boxes.is_empty() else chart
 	var lift := 0.0
-	for box in boxes:
+	for index in boxes.size():
+		var box := boxes[index]
 		if not _over(goal, box) or box.position.y >= chart.y + HEAD_M - CONTACT_M:
 			continue
 		var rise := box.end.y - chart.y
 		if rise <= CONTACT_M:
 			continue
-		if not can_step or rise > STEP_M + CONTACT_M:
+		# A low chassis is not a stair. Jumping onto its top still uses _vertical.
+		if index >= first_vehicle or not can_step or rise > STEP_M + CONTACT_M:
 			# A newly fallen fragment may already cover the player. Permit escape.
 			if _depth(goal, box) < _depth(chart, box):
 				continue
@@ -235,6 +240,7 @@ func _project_ground(old: Dictionary, next: Dictionary, input: Dictionary, dt: f
 	var start := Vector3(prev.x, prev.y, prev.z)
 	var bounds := AABB(start, Vector3.UP * HEAD_M).expand(start + Vector3(dx, 0, dz))
 	var lunar := _floor_override != null
+	var first_vehicle := 0
 	var boxes: Array[AABB] = []
 	if not lunar:
 		var query := bounds.grow(maxf(STEP_M, absf(vy) * dt) + 0.1)
@@ -244,6 +250,9 @@ func _project_ground(old: Dictionary, next: Dictionary, input: Dictionary, dt: f
 				for obstacle: AABB in _floor.get(group):
 					if query.intersects(obstacle):
 						boxes.append(obstacle)
+		first_vehicle = boxes.size()
+		for source in earth_vehicles:
+			source.append_walking_boxes(query, boxes, old.get("logical_player_id", ""))
 	if not edited and (boxes.is_empty() or prev.y < -CONTACT_M):
 		if moving and (absf(prev.x) > 120.0 or absf(prev.z) > 120.0):
 			var dest: Vector3 = map.inverse_step(feet + travel, local)
@@ -294,13 +303,13 @@ func _project_ground(old: Dictionary, next: Dictionary, input: Dictionary, dt: f
 			feet = _moon_step(feet, up, step, grounded and vy <= 0.0)
 		elif moving:
 			var can_step: bool = grounded and vy == 0.0 and not input.get("jump_pressed", false)
-			var moved := _horizontal_step(feet, up, step, chart, boxes, edited, can_step)
+			var moved := _horizontal_step(feet, up, step, chart, boxes, edited, can_step, first_vehicle)
 			if moved == feet and dx != 0 and dz != 0:
 				# Keep the tangential component when walking into a wall.
 				var along_x := local.x * (dx / steps)
-				moved = _horizontal_step(feet, up, along_x, chart, boxes, edited, can_step)
+				moved = _horizontal_step(feet, up, along_x, chart, boxes, edited, can_step, first_vehicle)
 				if moved == feet:
-					moved = _horizontal_step(feet, up, step - along_x, chart, boxes, edited, can_step)
+					moved = _horizontal_step(feet, up, step - along_x, chart, boxes, edited, can_step, first_vehicle)
 					next.velocity.x = 0.0
 				else:
 					next.velocity.z = 0.0

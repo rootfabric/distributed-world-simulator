@@ -29,6 +29,19 @@ var dirty := false
 var last_note := {}
 
 
+func _enter_tree() -> void:
+	Rig.Movement.earth_vehicles[self] = true
+
+
+func _exit_tree() -> void:
+	Rig.Movement.earth_vehicles.erase(self)
+
+
+func append_walking_boxes(query: AABB, boxes: Array[AABB], actor: String) -> void:
+	if driver.is_empty() or driver != actor:
+		rig.append_walking_boxes(rig.state, query, boxes, false)
+
+
 func start(server) -> void:
 	host = server
 	regions = host.get("earth_regions") if host != null else null
