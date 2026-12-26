@@ -116,10 +116,12 @@ func prepare_for_unload() -> void:
 # resource node practically unreachable.
 # A focus-cone candidate need not actually intersect the interaction ray.
 var _i2s_direct_distance := INF
+var _i2s_direct_target: Node3D
 
 
 func _resolve_i2s_focus_target():
 	_i2s_direct_distance = INF
+	_i2s_direct_target = null
 	if earth_explorer == null:
 		return null
 	var camera := earth_explorer.get_camera() as Camera3D
@@ -145,7 +147,8 @@ func _resolve_i2s_focus_target():
 			and collider.is_in_group(&"world_interactable")
 		):
 			candidates[collider.get_instance_id()] = collider
-			if collider.is_visible_in_tree():
+			if collider.is_visible_in_tree() and origin.distance_to(collider.global_position) <= I2S_INTERACTION_RANGE_M:
+				_i2s_direct_target = collider
 				_i2s_direct_distance = origin.distance_to(hit.position)
 
 	if _i2s_world_runtime != null and is_instance_valid(_i2s_world_runtime):

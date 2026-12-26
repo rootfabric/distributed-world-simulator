@@ -578,9 +578,12 @@ func _resolve_i2s_focus_target():
 			_timber_prompt = _logging_view.pickup_prompt(
 				_logging_view.to_local(camera.global_position),
 				-(_logging_view.global_basis.inverse() * camera.global_basis.z).normalized(),
-				_i2s_direct_distance if is_instance_valid(other) else INF)
+				_i2s_direct_distance)
 			if not _timber_prompt.is_empty():
 				return null
+			# Close items can intersect the ray while their centre is outside the aim cone.
+			if is_instance_valid(_i2s_direct_target):
+				return _i2s_direct_target
 	return other
 
 
