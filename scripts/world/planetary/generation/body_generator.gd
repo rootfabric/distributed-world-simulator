@@ -4,6 +4,7 @@ extends RefCounted
 const Terrain = preload("terrain.gd")
 var _profile := {}
 var terrain: Terrain
+var forest := preload("forest.gd").new()
 var _layers := {}
 var _order := []
 
