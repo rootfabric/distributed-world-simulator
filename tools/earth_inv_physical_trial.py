@@ -122,7 +122,7 @@ def run(game, report):
     for pitch in (-.67, -.74, -.82, -.6):
         look(0, pitch)
         for pressed in (True, False):
-            call("a", "input.key", key="H", pressed=pressed)
+            call("a", "input.key", key="E", pressed=pressed)
         time.sleep(1)
         house = cmd("a", "earth.houses")
         print("timber", house.get("wood"), house.get("swing"), flush=True)

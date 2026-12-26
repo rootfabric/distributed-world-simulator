@@ -16,6 +16,7 @@ var notches := {}
 var colliders := {}
 var serials := {}
 var cooldown := {}
+var gather_cooldown := {}
 var next_id := 0
 var changes := []
 var sawdust := 0.0
@@ -365,10 +366,13 @@ func snapshot() -> Array:
 func act(actor: String, row: Dictionary, pitch: float, serial: int, sight: Array, soil, saw: bool, action := "", players := []) -> String:
 	var now := Time.get_ticks_msec()
 	var session: String = row.transport_session_id
-	if serial <= serials.get(session,0) or now - cooldown.get(actor,-1000) < 530:
+	# Picking up the freshly cut piece is independent of the axe swing.
+	var timers := gather_cooldown if action == "gather" else cooldown
+	var interval := 120 if action == "gather" else 530
+	if serial <= serials.get(session,0) or now - timers.get(actor,-1000) < interval:
 		return ""
 	serials[session] = serial
-	cooldown[actor] = now
+	timers[actor] = now
 	var cast := Sight.cast(row,pitch,sight,soil,REACH)
 	var end: Vector3 = cast.eye + cast.ray * cast.limit
 	var hit := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(cast.eye,end))

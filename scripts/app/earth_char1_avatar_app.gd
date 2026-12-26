@@ -558,11 +558,29 @@ func _update_i2s_projection() -> void:
 	super._update_i2s_projection()
 
 
+var _timber_prompt := ""
+
+
+func _clear_i2s_focus() -> void:
+	_timber_prompt = ""
+	super._clear_i2s_focus()
+
+
 func _resolve_i2s_focus_target():
+	_timber_prompt = ""
 	# The aim-cone fallback can select a target even without a physics hit.
 	if _mvp_free_camera and _mvp_spectator_enabled:
 		return null
-	return super._resolve_i2s_focus_target()
+	var other = super._resolve_i2s_focus_target()
+	if _logging_view != null and not _logging_view.loose.is_empty() and earth_explorer != null and not _on_moon():
+		var camera: Camera3D = earth_explorer.get_camera()
+		if camera != null:
+			_timber_prompt = _logging_view.pickup_prompt(
+				_logging_view.to_local(camera.global_position),
+				-(_logging_view.global_basis.inverse() * camera.global_basis.z).normalized(), other)
+			if not _timber_prompt.is_empty():
+				return null
+	return other
 
 
 var _observer_shift := Vector3.ZERO
@@ -2009,6 +2027,9 @@ func _display_name_for_definition(definition_id: String) -> String:
 
 func _update_i2s_prompt(target) -> void:
 	super._update_i2s_prompt(target)
+	if _i2s_prompt_label != null and target == null and not _timber_prompt.is_empty():
+		_i2s_prompt_label.text = _timber_prompt
+		_i2s_prompt_label.visible = true
 	if _i2s_prompt_label != null and not _carry_items.is_empty():
 		_i2s_prompt_label.offset_top = -184 if _range_hud != null else -209
 		_i2s_prompt_label.offset_bottom = -139 if _range_hud != null else -161

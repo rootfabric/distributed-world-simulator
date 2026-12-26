@@ -3,6 +3,35 @@ const Space = preload("res://tools/treegen/trunk_space.gd")
 const Cut = preload("res://tools/treegen/trunk_cut.gd")
 var builder := Space.Grove.Builder.new()
 var pieces := {}
+var loose := {}
+
+
+# Use the replicated timber axis even when the mesh origin is at the stump.
+# Only the server can remove the piece and credit its volume.
+func pickup_prompt(eye: Vector3, forward: Vector3, other: Node3D) -> String:
+	var end := eye + forward * Space.REACH
+	var best := INF
+	var prompt := ""
+	for row in loose.values():
+		var at: Transform3D = row.at
+		var half_axis: Vector3 = at.basis.y * row.length * 0.5
+		if eye.distance_to(at.origin) > Space.REACH + half_axis.length():
+			continue
+		var pair := Geometry3D.get_closest_points_between_segments(
+			eye, end, at.origin - half_axis, at.origin + half_axis)
+		var gap := pair[0].distance_to(pair[1])
+		var distance := eye.distance_to(pair[1])
+		if distance > Space.REACH or gap >= maxf(0.25, row.radius):
+			continue
+		if is_instance_valid(other):
+			var offset := to_local(other.global_position) - eye
+			if offset.length() < distance and offset.cross(forward).length() <= maxf(gap, 0.08):
+				continue
+		var score := gap + distance * 0.002
+		if score < best:
+			best = score
+			prompt = "E — Подобрать доску" if row.board else "E — Подобрать бревно"
+	return prompt
 
 
 func pose(a: Array) -> Transform3D:
@@ -19,12 +48,15 @@ func part(id: String) -> MeshInstance3D:
 
 func receive(grove: Space.Grove, data: Dictionary) -> void:
 	if data.has("gone"):
+		loose.erase(data.gone)
 		if pieces.has(data.gone):
 			pieces[data.gone].queue_free()
 			pieces.erase(data.gone)
 		return
 	var id: String = data.id
 	if not data.has("cell"):
+		if not data.get("wall", false):
+			loose[id] = {"at":pose(data.at), "length":data.length, "radius":data.radius, "board":data.board}
 		if data.has("source"):
 			var cell := Vector2i(data.source[0],data.source[1])
 			var key := "tree/%d/%d" % [cell.x,cell.y]
