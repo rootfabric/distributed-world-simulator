@@ -125,6 +125,11 @@ var _migrated_stock := {}
 
 # The source atomically saves its edit and a pending receipt. M4 stores the
 # receipt identity with the actor. A restart between saves can safely retry it.
+func note_regional_inventory_update() -> void:
+	_service._advance()
+	_movement_checkpoint_dirty = true
+
+
 func _deliver_harvest(source, actor: String) -> bool:
 	if _fatal_persistence_failure or _hill.save_error:
 		return false
@@ -660,7 +665,8 @@ func _earth_strike(peer: String, session: String, payload: Dictionary) -> void:
 				if tool in ["gather","wall"]:
 					if not _deliver_harvest(_logging, actor):
 						return
-					_send(peer,"EARTH_SWING",{"wood":_logging.inventory(actor)})
+					if _logging.inventory_graph == null:
+						_send(peer,"EARTH_SWING",{"wood":_logging.inventory(actor)})
 					_send(peer,"EARTH_SWING",{"actor":actor,"site":-1,"notice":notice})
 				else:
 					for other in _peer_to_player:

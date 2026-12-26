@@ -281,6 +281,10 @@ func _apply(message: Dictionary) -> void:
 	graph._tick += message.advance
 	graph._ledger.merge(message.receipts,true)
 	graph._note_replay_projection_mutation()
+	# A passive mirror can receive M4 changes without any movement input.
+	# Schedule its M6 checkpoint before it can restart from a stale read cache.
+	if host.has_method("note_regional_inventory_update"):
+		host.note_regional_inventory_update()
 	clock[other] = message.version
 	link.items.graph_changed(message.patch.get("_items",{}),false,message.releases)
 	_invalidate()

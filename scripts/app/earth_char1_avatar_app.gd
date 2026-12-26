@@ -1414,6 +1414,7 @@ func _submit_live2_item_action_async(kind: String, payload: Dictionary, context:
 	var result := super._submit_live2_item_action_async(kind, payload, context)
 	var backpack_action := _mvp_free_camera and kind in [
 		"inventory.move_slot", "inventory.select_hotbar", "item.drop", "item.equip",
+		"item.stack", "item.split", "item.pickup",
 		"container.open", "container.close"]
 	if result.success and (backpack_action or _carry_items.has(payload.get("item_id", ""))):
 		var pending: Dictionary = _live2_pending_actions[result.operation_id]
@@ -1868,6 +1869,12 @@ func _on_m4_item_graph_updated(snapshot: Dictionary) -> void:
 	_carry_items.clear()
 	_carriers.clear()
 	_pick_users.clear()
+	var local_id := ""
+	if m3_multiplayer_client_runtime != null and m3_multiplayer_client_runtime.has_method("get_local_player_id"):
+		local_id = m3_multiplayer_client_runtime.get_local_player_id()
+	var graph_wood: bool = snapshot.inventories.get(local_id, {}).has("harvest_timber")
+	if graph_wood:
+		_wood_litres = 0.0
 	var active := {}
 	if _mvp_free_camera:
 		for actor in snapshot.inventories:
@@ -1878,6 +1885,8 @@ func _on_m4_item_graph_updated(snapshot: Dictionary) -> void:
 				active[actor] = keys[index]
 	for item in snapshot.get("items", []):
 		var owner: String = item.location.get("player_id", "")
+		if graph_wood and owner == local_id and item.location.kind == "INVENTORY" and str(item.definition_id).begins_with("item/harvest/wood/"):
+			_wood_litres += item.quantity / 1000.0
 		if item.definition_id in ["item/tool/mining","item/tool/axe"] and active.get(owner) == item.item_id:
 			_pick_users[owner] = item.definition_id
 		var key := Grips.kind(item)

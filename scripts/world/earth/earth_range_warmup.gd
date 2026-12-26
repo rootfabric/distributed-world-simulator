@@ -26,10 +26,18 @@ func start(player: Camera3D, towers: Node3D) -> void:
 	position = Vector3(10, 6, 35)
 	rotation.x = -0.15
 	make_current()
+	# Compile the shadowed cone on actual terrain and building materials
+	# behind the loading curtain, before the first interactive switch.
+	var lamp := preload("res://scripts/characters/providers/hand_lamp.gd").new()
+	lamp.position = Vector3(0, -0.25, -0.65)
+	lamp.rotation.y = PI
+	add_child(lamp)
+	lamp.set_lit(true)
 	await RenderingServer.frame_post_draw
 	position = Vector3(5, 2, -25)
 	rotation = Vector3(0, PI, 0)
 	await RenderingServer.frame_post_draw
+	lamp.queue_free()
 	if current and is_instance_valid(player):
 		player.make_current()
 	# First-person rebinding and staged tower meshes may still be pending.
