@@ -44,6 +44,10 @@ func run() -> void:
 	var stash := {"container_id":CID,"source":"hotbar","from_index":0,"target":"external","to_index":0,
 		"item_id":"item/player/a/shovel","expected":""}
 	_act("a","inventory.move_slot",stash)
+	var wire = JSON.parse_string(JSON.stringify(graph.create_snapshot(),"",true,true))
+	var projection = preload("res://scripts/runtime/networked_gameplay/m5/m4_item_graph_ui_projection_p1_slots.gd").new()
+	_check(projection.accept_snapshot(wire).success,"loaded wire snapshot accepted")
+	_check(projection.build_screen("a").external.cells[0].item_id==stash.item_id,"loaded UI cell")
 	_act("a","container.close",{"container_id":CID})
 	car.rig.Sockets.project(car.rig,graph._mounts)
 	_check(car.rig.mounts.chest.kg > 3.2,"loaded mass")

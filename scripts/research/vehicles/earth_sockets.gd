@@ -40,7 +40,7 @@ static func project(rig, rows: Dictionary) -> void:
 		var id: String = socket.get("item_id","")
 		if id != "":
 			rig.mounts[slot] = {"id":id,"owner":owner,"kind":"chest" if slot=="chest" else "block",
-				"at":SLOTS[slot][0],"size":SLOTS[slot][1],"kg":Materials.SIMPLE[MATERIAL].kg+socket.get("cargo_kg",0.0)}
+				"at":SLOTS[slot][0],"size":SLOTS[slot][1],"kg":Materials.SIMPLE[MATERIAL].kg+socket.get("cargo_g",0)/1000.0}
 	rig.refresh_mounts()
 
 

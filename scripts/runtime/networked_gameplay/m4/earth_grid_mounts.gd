@@ -141,7 +141,7 @@ func _vehicle_storage(actor: String, command: String, payload: Dictionary, ctx: 
 		for id in _containers[cid].slots:
 			kg += Sockets.cargo_kg(_items[id])
 		var root := Sockets.PREFIX+cid.get_file()
-		_mounts[root+"/chest"]["cargo_kg"] = kg
+		_mounts[root+"/chest"]["cargo_g"] = roundi(kg*1000.0)
 		_mounts[root].revision += 1
 	return result
 
@@ -188,8 +188,8 @@ func _valid_vehicle_mounts(snapshot: Dictionary) -> bool:
 				var kg := 0.0
 				for stored in boxes[cid].slots:
 					kg += Sockets.cargo_kg(items[stored])
-				var saved = sockets[mid].get("cargo_kg",0.0)
-				if typeof(saved) not in [TYPE_FLOAT,TYPE_INT] or not is_equal_approx(saved,kg):
+				var saved = sockets[mid].get("cargo_g",0)
+				if typeof(saved) not in [TYPE_FLOAT,TYPE_INT] or saved != roundi(kg*1000.0):
 					return false
 				boxes.erase(cid)
 			elif part.definition_id != Sockets.MATERIAL:
