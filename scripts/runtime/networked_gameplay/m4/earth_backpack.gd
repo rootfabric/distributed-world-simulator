@@ -5,6 +5,21 @@ extends "res://scripts/runtime/networked_gameplay/m4/canonical_multiplayer_item_
 func _earth_pack() -> bool:
 	return _sandbox_mode and OS.get_environment("DWS_EARTH_MVP") == "1"
 
+# Grow by pages. Leave a spare page for splits and pickups.
+func _inventory_capacity(actor: String) -> int:
+	if not _earth_pack():
+		return PLAYER_INVENTORY_CAPACITY
+	var inv: Dictionary = _inventories.get(actor, {})
+	var count: int = inv.get("inventory", []).size()
+	return maxi(int(inv.get("pack_capacity", 64)), (floori(count / 32.0) + 2) * 32)
+
+
+func _add_to_inventory(actor: String, id: String) -> void:
+	super._add_to_inventory(actor, id)
+	if _earth_pack() and _inventory_capacity(actor) > 64:
+		_inventories[actor]["pack_capacity"] = _inventory_capacity(actor)
+
+
 func _seed_sandbox_player(actor: String) -> void:
 	super._seed_sandbox_player(actor)
 	if _earth_pack():
@@ -38,9 +53,9 @@ func _seed_axe(actor: String) -> void:
 	if _occupant(actor,area,slot) != "":
 		area = "player"
 		slot = 0
-		while slot < PLAYER_INVENTORY_CAPACITY and _occupant(actor,area,slot) != "":
+		while slot < _inventory_capacity(actor) and _occupant(actor,area,slot) != "":
 			slot += 1
-		if slot == PLAYER_INVENTORY_CAPACITY:
+		if slot == _inventory_capacity(actor):
 			return
 	_note_r31bp1_state_change()
 	_inventories[actor]["axe_issued"] = true
@@ -84,7 +99,7 @@ func _free_key(actor: String) -> int:
 func _valid_slot(kind: String, index: Variant) -> bool:
 	if kind not in ["hotbar", "player"] or typeof(index) not in [TYPE_FLOAT, TYPE_INT]:
 		return false
-	var capacity := _hotbar_size() if kind == "hotbar" else PLAYER_INVENTORY_CAPACITY
+	var capacity := _hotbar_size() if kind == "hotbar" else 2147483647
 	return is_finite(index) and index >= 0 and index < capacity and int(index) == index
 
 func _occupant(actor: String, kind: String, index: int) -> String:
@@ -118,6 +133,8 @@ func _move_slot(actor: String, payload: Dictionary) -> Dictionary:
 		return _failure("PLAYER_PERMISSION_DENIED")
 	if not other.is_empty() and not _owned_item(actor, other).success:
 		return _failure("PLAYER_PERMISSION_DENIED")
+	if payload.target == "player" and payload.to_index >= _inventory_capacity(actor):
+		return _failure("INVALID_INVENTORY_SLOT")
 	if (_occupant(actor, payload.source, int(payload.from_index)) != id
 			or _occupant(actor, payload.target, int(payload.to_index)) != other):
 		return _failure("INVENTORY_SLOT_CHANGED")
@@ -138,7 +155,7 @@ func _validate_pack_slots(snapshot: Dictionary) -> Dictionary:
 					return _failure("DUPLICATE_EARTH_ITEM_SLOT")
 				continue
 			var index = loc.get("slot_index")
-			if not _valid_slot("player", index) or occupied.has(int(index)):
+			if not _valid_slot("player", index) or index >= inv.get("pack_capacity", 64) or occupied.has(int(index)):
 				return _failure("INVALID_EARTH_PACK_SLOT")
 			occupied[int(index)] = true
 	return _success()

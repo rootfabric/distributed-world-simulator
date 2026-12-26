@@ -1,0 +1,19 @@
+test_inv_receipts  INV_RECEIPTS failures=0
+test_inv_harvest_visual  INV_HARVEST_VISUAL failures=0
+test_inv_physical  INV PHYSICAL PASS
+test_regional_graph  REGIONAL_GRAPH failures=0
+test_earth_station  EARTH_STATION failures=0
+test_earth_impacts  EARTH_IMPACTS actions=25 failures=0
+test_avatar_grip_graph  GRIP_GRAPH actions=16 failures=0
+test_regional_items  REGIONAL_ITEMS failures=0
+test_earth_backpack  EARTH_BACKPACK failures=0
+test_earth_grip_support  EARTH_GRIP height=-6.937 failures=0
+test_earth_logging  EARTH LOGGING PASS kg=84.8735429965974 accounted=84.8735429965975
+test_earth_fabric_compiler  EARTH_FABRIC_COMPILER PASS
+test_earth_fabric_space  EARTH_FABRIC_SPACE PASS
+test_earth_hill  reload, replica, mass and gravity checked, failed=false
+test_v0_p3_resource_mining_domain  V0-P3 resource/mining domain: 79 assertions, 0 failures
+test_char2_product_camera_toggle  CHAR2 PRODUCT CAMERA: FAIL (21 assertions, 3 failures)
+test_thrust  28 N for 10 frames, dry / loaded / dry m/s [1.14760519530998, 0.16394489265778, 1.14760519530998]
+test_lamp_preview  INV_LAMP_PREVIEW PASS
+test_nested  INV_NESTED failures=0

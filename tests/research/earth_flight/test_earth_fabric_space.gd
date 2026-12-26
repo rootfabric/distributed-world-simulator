@@ -95,6 +95,16 @@ func run() -> void:
 	var far_pose: Vector3 = soil.item_poses[LAMP].origin
 	print("far ",far_pose," ",space.snapshot().objects[LAMP])
 	check(absf(far_pose.y)<0.15 and space.snapshot().objects[LAMP].ground>0,"remote surface collision")
+	space.reconcile({CRATE:crate})
+	var original: RigidBody3D = space.bodies[CRATE].body
+	var loaded := crate.duplicate()
+	loaded["extra_kg"] = 24.0
+	var initial_force := original.constant_force
+	space.reconcile({CRATE:loaded})
+	check(space.bodies[CRATE].body == original and is_equal_approx(original.mass,28.0),"same body with cargo")
+	check(original.constant_force.is_equal_approx(initial_force * 7.0),"loaded weight")
+	space.reconcile({CRATE:crate})
+	check(is_equal_approx(original.mass,4.0) and original.constant_force.is_equal_approx(initial_force),"unloaded")
 	space.reconcile({})
 	server.free()
 	print("EARTH_FABRIC_SPACE ", "FAIL" if failed else "PASS")

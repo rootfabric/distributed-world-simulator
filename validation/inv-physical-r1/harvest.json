@@ -1,0 +1,3654 @@
+{
+  "head": "14bfc69c8be9c07b95185136650e804a50e9f1ed",
+  "passed": true,
+  "lamp": [
+    {
+      "lit": true,
+      "local_sample_ms": 122.3,
+      "clients": {
+        "a": true,
+        "b": true
+      },
+      "rendered": {
+        "op": "operation/m4/a/grip-toggle/async/9812/108255/1384",
+        "enabled": true,
+        "frames": 1,
+        "elapsed_ms": 38.843
+      }
+    },
+    {
+      "lit": false,
+      "local_sample_ms": 194.4,
+      "clients": {
+        "a": false,
+        "b": false
+      },
+      "rendered": {
+        "op": "operation/m4/a/grip-toggle/async/9812/109279/1398",
+        "enabled": false,
+        "frames": 1,
+        "elapsed_ms": 44.155
+      }
+    },
+    {
+      "lit": true,
+      "local_sample_ms": 194.6,
+      "clients": {
+        "a": true,
+        "b": true
+      },
+      "rendered": {
+        "op": "operation/m4/a/grip-toggle/async/9812/110304/1412",
+        "enabled": true,
+        "frames": 1,
+        "elapsed_ms": 49.039
+      }
+    },
+    {
+      "lit": false,
+      "local_sample_ms": 88.8,
+      "clients": {
+        "a": false,
+        "b": false
+      },
+      "rendered": {
+        "op": "operation/m4/a/grip-toggle/async/9812/111386/1433",
+        "enabled": false,
+        "frames": 1,
+        "elapsed_ms": 25.432
+      }
+    }
+  ],
+  "steps": [
+    {
+      "stage": "spawn",
+      "packs": {
+        "a": {
+          "deposits": {},
+          "wood_kg": 0.0,
+          "wood_litres": 0.0,
+          "visible": false,
+          "pending": "",
+          "last": {},
+          "totals": {
+            "kg": 14.840000000000002,
+            "litres": 301.91837849014973,
+            "complete": true
+          },
+          "harvest": [],
+          "batches": [],
+          "crates": [],
+          "page": 1,
+          "player": [
+            "item/player/a/beacons",
+            "item/player/a/mount-bases",
+            "item/player/a/battery",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ],
+          "hotbar": [
+            "item/player/a/shovel",
+            "item/player/a/axe",
+            "item/player/a/p5-mining-tool",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ],
+          "external": [],
+          "chest": "",
+          "selected": 1
+        },
+        "b": {
+          "deposits": {},
+          "wood_kg": 0.0,
+          "wood_litres": 0.0,
+          "visible": false,
+          "pending": "",
+          "last": {},
+          "totals": {
+            "kg": 14.840000000000002,
+            "litres": 301.91837849014973,
+            "complete": true
+          },
+          "harvest": [],
+          "batches": [],
+          "crates": [],
+          "page": 1,
+          "player": [
+            "item/player/b/beacons",
+            "item/player/b/mount-bases",
+            "item/player/b/battery",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ],
+          "hotbar": [
+            "item/player/b/shovel",
+            "item/player/b/axe",
+            "item/player/b/p5-mining-tool",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ],
+          "external": [],
+          "chest": "",
+          "selected": 1
+        }
+      }
+    },
+    {
+      "stage": "gather",
+      "packs": {
+        "a": {
+          "deposits": {},
+          "wood_kg": 0.0,
+          "wood_litres": 0.0,
+          "visible": false,
+          "pending": "",
+          "last": {
+            "operation_id": "operation/m4/a/inventory-select_hotbar/async/9812/113636/1481",
+            "status": "SUCCEEDED",
+            "error": ""
+          },
+          "totals": {
+            "kg": 49.22,
+            "litres": 411.9243784901497,
+            "complete": true
+          },
+          "harvest": [
+            {
+              "definition_id": "item/harvest/wood/oak",
+              "item_id": "item/batch/9719c94848335bbc65a772c2/0",
+              "location": {
+                "kind": "INVENTORY",
+                "player_id": "a",
+                "slot_index": 3.0
+              },
+              "mounted": false,
+              "quantity": 40000.0
+            }
+          ],
+          "batches": [
+            {
+              "item_id": "item/batch/9719c94848335bbc65a772c2/0",
+              "definition_id": "item/harvest/wood/oak",
+              "quantity": 40000,
+              "area": "player",
+              "slot": 4,
+              "kg": 30.0,
+              "litres": 40.0
+            }
+          ],
+          "crates": [
+            {
+              "item_id": "item/grip/crate/1",
+              "area": "hotbar",
+              "slot": 4,
+              "kg": 4.0,
+              "cargo_kg": 0.0,
+              "litres": 66.81599999999999
+            }
+          ],
+          "page": 1,
+          "player": [
+            "item/player/a/beacons",
+            "item/player/a/mount-bases",
+            "item/player/a/battery",
+            "item/batch/9719c94848335bbc65a772c2/0",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ],
+          "hotbar": [
+            "item/player/a/shovel",
+            "item/player/a/axe",
+            "item/player/a/p5-mining-tool",
+            "item/grip/crate/1",
+            "item/grip/lamp/1",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ],
+          "external": [],
+          "chest": "",
+          "selected": 1
+        },
+        "b": {
+          "deposits": {},
+          "wood_kg": 0.0,
+          "wood_litres": 0.0,
+          "visible": false,
+          "pending": "",
+          "last": {},
+          "totals": {
+            "kg": 14.840000000000002,
+            "litres": 301.91837849014973,
+            "complete": true
+          },
+          "harvest": [
+            {
+              "definition_id": "item/harvest/wood/oak",
+              "item_id": "item/batch/9719c94848335bbc65a772c2/0",
+              "location": {
+                "kind": "INVENTORY",
+                "player_id": "a",
+                "slot_index": 3.0
+              },
+              "mounted": false,
+              "quantity": 40000.0
+            }
+          ],
+          "batches": [],
+          "crates": [],
+          "page": 1,
+          "player": [
+            "item/player/b/beacons",
+            "item/player/b/mount-bases",
+            "item/player/b/battery",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ],
+          "hotbar": [
+            "item/player/b/shovel",
+            "item/player/b/axe",
+            "item/player/b/p5-mining-tool",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ],
+          "external": [],
+          "chest": "",
+          "selected": 1
+        }
+      }
+    },
+    {
+      "stage": "dig",
+      "packs": {
+        "a": {
+          "deposits": {},
+          "wood_kg": 0.0,
+          "wood_litres": 0.0,
+          "visible": false,
+          "pending": "",
+          "last": {
+            "operation_id": "operation/m4/a/inventory-select_hotbar/async/9812/113636/1481",
+            "status": "SUCCEEDED",
+            "error": ""
+          },
+          "totals": {
+            "kg": 2236.7200000000003,
+            "litres": 1036.9243784901498,
+            "complete": true
+          },
+          "harvest": [
+            {
+              "definition_id": "item/harvest/wood/oak",
+              "item_id": "item/batch/9719c94848335bbc65a772c2/0",
+              "location": {
+                "kind": "INVENTORY",
+                "player_id": "a",
+                "slot_index": 3.0
+              },
+              "mounted": false,
+              "quantity": 40000.0
+            },
+            {
+              "definition_id": "item/harvest/mineral/basalt",
+              "item_id": "item/batch/ac56e8303a78e9a883aa4012/0",
+              "location": {
+                "kind": "INVENTORY",
+                "player_id": "a",
+                "slot_index": 4.0
+              },
+              "mounted": false,
+              "quantity": 20.0
+            },
+            {
+              "definition_id": "item/harvest/mineral/iron-ore",
+              "item_id": "item/batch/ac56e8303a78e9a883aa4012/1",
+              "location": {
+                "kind": "INVENTORY",
+                "player_id": "a",
+                "slot_index": 5.0
+              },
+              "mounted": false,
+              "quantity": 20.0
+            }
+          ],
+          "batches": [
+            {
+              "item_id": "item/batch/9719c94848335bbc65a772c2/0",
+              "definition_id": "item/harvest/wood/oak",
+              "quantity": 40000,
+              "area": "player",
+              "slot": 4,
+              "kg": 30.0,
+              "litres": 40.0
+            },
+            {
+              "item_id": "item/batch/ac56e8303a78e9a883aa4012/0",
+              "definition_id": "item/harvest/mineral/basalt",
+              "quantity": 20,
+              "area": "player",
+              "slot": 5,
+              "kg": 906.25,
+              "litres": 312.5
+            },
+            {
+              "item_id": "item/batch/ac56e8303a78e9a883aa4012/1",
+              "definition_id": "item/harvest/mineral/iron-ore",
+              "quantity": 20,
+              "area": "player",
+              "slot": 6,
+              "kg": 1281.25,
+              "litres": 312.5
+            }
+          ],
+          "crates": [
+            {
+              "item_id": "item/grip/crate/1",
+              "area": "hotbar",
+              "slot": 4,
+              "kg": 4.0,
+              "cargo_kg": 0.0,
+              "litres": 66.81599999999999
+            }
+          ],
+          "page": 1,
+          "player": [
+            "item/player/a/beacons",
+            "item/player/a/mount-bases",
+            "item/player/a/battery",
+            "item/batch/9719c94848335bbc65a772c2/0",
+            "item/batch/ac56e8303a78e9a883aa4012/0",
+            "item/batch/ac56e8303a78e9a883aa4012/1",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ],
+          "hotbar": [
+            "item/player/a/shovel",
+            "item/player/a/axe",
+            "item/player/a/p5-mining-tool",
+            "item/grip/crate/1",
+            "item/grip/lamp/1",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ],
+          "external": [],
+          "chest": "",
+          "selected": 1
+        },
+        "b": {
+          "deposits": {},
+          "wood_kg": 0.0,
+          "wood_litres": 0.0,
+          "visible": false,
+          "pending": "",
+          "last": {},
+          "totals": {
+            "kg": 14.840000000000002,
+            "litres": 301.91837849014973,
+            "complete": true
+          },
+          "harvest": [
+            {
+              "definition_id": "item/harvest/wood/oak",
+              "item_id": "item/batch/9719c94848335bbc65a772c2/0",
+              "location": {
+                "kind": "INVENTORY",
+                "player_id": "a",
+                "slot_index": 3.0
+              },
+              "mounted": false,
+              "quantity": 40000.0
+            },
+            {
+              "definition_id": "item/harvest/mineral/basalt",
+              "item_id": "item/batch/ac56e8303a78e9a883aa4012/0",
+              "location": {
+                "kind": "INVENTORY",
+                "player_id": "a",
+                "slot_index": 4.0
+              },
+              "mounted": false,
+              "quantity": 20.0
+            },
+            {
+              "definition_id": "item/harvest/mineral/iron-ore",
+              "item_id": "item/batch/ac56e8303a78e9a883aa4012/1",
+              "location": {
+                "kind": "INVENTORY",
+                "player_id": "a",
+                "slot_index": 5.0
+              },
+              "mounted": false,
+              "quantity": 20.0
+            }
+          ],
+          "batches": [],
+          "crates": [],
+          "page": 1,
+          "player": [
+            "item/player/b/beacons",
+            "item/player/b/mount-bases",
+            "item/player/b/battery",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ],
+          "hotbar": [
+            "item/player/b/shovel",
+            "item/player/b/axe",
+            "item/player/b/p5-mining-tool",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ],
+          "external": [],
+          "chest": "",
+          "selected": 1
+        }
+      }
+    },
+    {
+      "stage": "split-stack",
+      "packs": {
+        "a": {
+          "deposits": {},
+          "wood_kg": 0.0,
+          "wood_litres": 0.0,
+          "visible": true,
+          "pending": "",
+          "last": {
+            "operation_id": "operation/m4/a/item-stack/async/9812/129270/1735",
+            "status": "SUCCEEDED",
+            "error": ""
+          },
+          "totals": {
+            "kg": 2236.7200000000003,
+            "litres": 1036.9243784901498,
+            "complete": true
+          },
+          "harvest": [
+            {
+              "definition_id": "item/harvest/wood/oak",
+              "item_id": "item/batch/9719c94848335bbc65a772c2/0",
+              "location": {
+                "kind": "INVENTORY",
+                "player_id": "a",
+                "slot_index": 3.0
+              },
+              "mounted": false,
+              "quantity": 40000.0
+            },
+            {
+              "definition_id": "item/harvest/mineral/basalt",
+              "item_id": "item/batch/ac56e8303a78e9a883aa4012/0",
+              "location": {
+                "kind": "INVENTORY",
+                "player_id": "a",
+                "slot_index": 4.0
+              },
+              "mounted": false,
+              "quantity": 20.0
+            },
+            {
+              "definition_id": "item/harvest/mineral/iron-ore",
+              "item_id": "item/batch/ac56e8303a78e9a883aa4012/1",
+              "location": {
+                "kind": "INVENTORY",
+                "player_id": "a",
+                "slot_index": 5.0
+              },
+              "mounted": false,
+              "quantity": 20.0
+            }
+          ],
+          "batches": [
+            {
+              "item_id": "item/batch/9719c94848335bbc65a772c2/0",
+              "definition_id": "item/harvest/wood/oak",
+              "quantity": 40000,
+              "area": "player",
+              "slot": 4,
+              "kg": 30.0,
+              "litres": 40.0
+            },
+            {
+              "item_id": "item/batch/ac56e8303a78e9a883aa4012/0",
+              "definition_id": "item/harvest/mineral/basalt",
+              "quantity": 20,
+              "area": "player",
+              "slot": 5,
+              "kg": 906.25,
+              "litres": 312.5
+            },
+            {
+              "item_id": "item/batch/ac56e8303a78e9a883aa4012/1",
+              "definition_id": "item/harvest/mineral/iron-ore",
+              "quantity": 20,
+              "area": "player",
+              "slot": 6,
+              "kg": 1281.25,
+              "litres": 312.5
+            }
+          ],
+          "crates": [
+            {
+              "item_id": "item/grip/crate/1",
+              "area": "hotbar",
+              "slot": 4,
+              "kg": 4.0,
+              "cargo_kg": 0.0,
+              "litres": 66.81599999999999
+            }
+          ],
+          "page": 1,
+          "player": [
+            "item/player/a/beacons",
+            "item/player/a/mount-bases",
+            "item/player/a/battery",
+            "item/batch/9719c94848335bbc65a772c2/0",
+            "item/batch/ac56e8303a78e9a883aa4012/0",
+            "item/batch/ac56e8303a78e9a883aa4012/1",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ],
+          "hotbar": [
+            "item/player/a/shovel",
+            "item/player/a/axe",
+            "item/player/a/p5-mining-tool",
+            "item/grip/crate/1",
+            "item/grip/lamp/1",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ],
+          "external": [],
+          "chest": "",
+          "selected": 1
+        },
+        "b": {
+          "deposits": {},
+          "wood_kg": 0.0,
+          "wood_litres": 0.0,
+          "visible": false,
+          "pending": "",
+          "last": {},
+          "totals": {
+            "kg": 14.840000000000002,
+            "litres": 301.91837849014973,
+            "complete": true
+          },
+          "harvest": [
+            {
+              "definition_id": "item/harvest/wood/oak",
+              "item_id": "item/batch/9719c94848335bbc65a772c2/0",
+              "location": {
+                "kind": "INVENTORY",
+                "player_id": "a",
+                "slot_index": 3.0
+              },
+              "mounted": false,
+              "quantity": 40000.0
+            },
+            {
+              "definition_id": "item/harvest/mineral/basalt",
+              "item_id": "item/batch/ac56e8303a78e9a883aa4012/0",
+              "location": {
+                "kind": "INVENTORY",
+                "player_id": "a",
+                "slot_index": 4.0
+              },
+              "mounted": false,
+              "quantity": 20.0
+            },
+            {
+              "definition_id": "item/harvest/mineral/iron-ore",
+              "item_id": "item/batch/ac56e8303a78e9a883aa4012/1",
+              "location": {
+                "kind": "INVENTORY",
+                "player_id": "a",
+                "slot_index": 5.0
+              },
+              "mounted": false,
+              "quantity": 20.0
+            }
+          ],
+          "batches": [],
+          "crates": [],
+          "page": 1,
+          "player": [
+            "item/player/b/beacons",
+            "item/player/b/mount-bases",
+            "item/player/b/battery",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ],
+          "hotbar": [
+            "item/player/b/shovel",
+            "item/player/b/axe",
+            "item/player/b/p5-mining-tool",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ],
+          "external": [],
+          "chest": "",
+          "selected": 1
+        }
+      }
+    },
+    {
+      "stage": "drop-oak",
+      "packs": {
+        "a": {
+          "deposits": {},
+          "wood_kg": 0.0,
+          "wood_litres": 0.0,
+          "visible": false,
+          "pending": "",
+          "last": {
+            "operation_id": "operation/m4/a/item-drop/async/9812/137308/1881",
+            "status": "SUCCEEDED",
+            "error": ""
+          },
+          "totals": {
+            "kg": 2236.3450000000003,
+            "litres": 1036.4243784901498,
+            "complete": true
+          },
+          "harvest": [
+            {
+              "definition_id": "item/harvest/wood/oak",
+              "item_id": "item/batch/9719c94848335bbc65a772c2/0",
+              "location": {
+                "kind": "INVENTORY",
+                "player_id": "a",
+                "slot_index": 3.0
+              },
+              "mounted": false,
+              "quantity": 39500.0
+            },
+            {
+              "definition_id": "item/harvest/wood/oak",
+              "item_id": "item/batch/9719c94848335bbc65a772c2/0/drop/17",
+              "location": {
+                "kind": "WORLD"
+              },
+              "mounted": false,
+              "quantity": 500.0,
+              "transform": {
+                "position_m": [
+                  -31.9,
+                  0.9,
+                  -1.07853
+                ],
+                "rotation_xyzw": [
+                  7e-08,
+                  -0.70710686,
+                  7e-08,
+                  0.7071067
+                ],
+                "schema": "planet_simulator.transform3d_dto.v1"
+              }
+            },
+            {
+              "definition_id": "item/harvest/mineral/basalt",
+              "item_id": "item/batch/ac56e8303a78e9a883aa4012/0",
+              "location": {
+                "kind": "INVENTORY",
+                "player_id": "a",
+                "slot_index": 4.0
+              },
+              "mounted": false,
+              "quantity": 20.0
+            },
+            {
+              "definition_id": "item/harvest/mineral/iron-ore",
+              "item_id": "item/batch/ac56e8303a78e9a883aa4012/1",
+              "location": {
+                "kind": "INVENTORY",
+                "player_id": "a",
+                "slot_index": 5.0
+              },
+              "mounted": false,
+              "quantity": 20.0
+            }
+          ],
+          "batches": [
+            {
+              "item_id": "item/batch/9719c94848335bbc65a772c2/0",
+              "definition_id": "item/harvest/wood/oak",
+              "quantity": 39500,
+              "area": "player",
+              "slot": 4,
+              "kg": 29.625,
+              "litres": 39.5
+            },
+            {
+              "item_id": "item/batch/ac56e8303a78e9a883aa4012/0",
+              "definition_id": "item/harvest/mineral/basalt",
+              "quantity": 20,
+              "area": "player",
+              "slot": 5,
+              "kg": 906.25,
+              "litres": 312.5
+            },
+            {
+              "item_id": "item/batch/ac56e8303a78e9a883aa4012/1",
+              "definition_id": "item/harvest/mineral/iron-ore",
+              "quantity": 20,
+              "area": "player",
+              "slot": 6,
+              "kg": 1281.25,
+              "litres": 312.5
+            }
+          ],
+          "crates": [
+            {
+              "item_id": "item/grip/crate/1",
+              "area": "hotbar",
+              "slot": 4,
+              "kg": 4.0,
+              "cargo_kg": 0.0,
+              "litres": 66.81599999999999
+            }
+          ],
+          "page": 1,
+          "player": [
+            "item/player/a/beacons",
+            "item/player/a/mount-bases",
+            "item/player/a/battery",
+            "item/batch/9719c94848335bbc65a772c2/0",
+            "item/batch/ac56e8303a78e9a883aa4012/0",
+            "item/batch/ac56e8303a78e9a883aa4012/1",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ],
+          "hotbar": [
+            "item/player/a/shovel",
+            "item/player/a/axe",
+            "item/player/a/p5-mining-tool",
+            "item/grip/crate/1",
+            "item/grip/lamp/1",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ],
+          "external": [],
+          "chest": "",
+          "selected": 1
+        },
+        "b": {
+          "deposits": {},
+          "wood_kg": 0.0,
+          "wood_litres": 0.0,
+          "visible": false,
+          "pending": "",
+          "last": {},
+          "totals": {
+            "kg": 14.840000000000002,
+            "litres": 301.91837849014973,
+            "complete": true
+          },
+          "harvest": [
+            {
+              "definition_id": "item/harvest/wood/oak",
+              "item_id": "item/batch/9719c94848335bbc65a772c2/0",
+              "location": {
+                "kind": "INVENTORY",
+                "player_id": "a",
+                "slot_index": 3.0
+              },
+              "mounted": false,
+              "quantity": 39500.0
+            },
+            {
+              "definition_id": "item/harvest/wood/oak",
+              "item_id": "item/batch/9719c94848335bbc65a772c2/0/drop/17",
+              "location": {
+                "kind": "WORLD"
+              },
+              "mounted": false,
+              "quantity": 500.0,
+              "transform": {
+                "position_m": [
+                  -31.9,
+                  0.9,
+                  -1.07853
+                ],
+                "rotation_xyzw": [
+                  7e-08,
+                  -0.70710686,
+                  7e-08,
+                  0.7071067
+                ],
+                "schema": "planet_simulator.transform3d_dto.v1"
+              }
+            },
+            {
+              "definition_id": "item/harvest/mineral/basalt",
+              "item_id": "item/batch/ac56e8303a78e9a883aa4012/0",
+              "location": {
+                "kind": "INVENTORY",
+                "player_id": "a",
+                "slot_index": 4.0
+              },
+              "mounted": false,
+              "quantity": 20.0
+            },
+            {
+              "definition_id": "item/harvest/mineral/iron-ore",
+              "item_id": "item/batch/ac56e8303a78e9a883aa4012/1",
+              "location": {
+                "kind": "INVENTORY",
+                "player_id": "a",
+                "slot_index": 5.0
+              },
+              "mounted": false,
+              "quantity": 20.0
+            }
+          ],
+          "batches": [],
+          "crates": [],
+          "page": 1,
+          "player": [
+            "item/player/b/beacons",
+            "item/player/b/mount-bases",
+            "item/player/b/battery",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ],
+          "hotbar": [
+            "item/player/b/shovel",
+            "item/player/b/axe",
+            "item/player/b/p5-mining-tool",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ],
+          "external": [],
+          "chest": "",
+          "selected": 1
+        }
+      }
+    },
+    {
+      "stage": "pickup-oak",
+      "packs": {
+        "a": {
+          "deposits": {},
+          "wood_kg": 0.0,
+          "wood_litres": 0.0,
+          "visible": false,
+          "pending": "",
+          "last": {
+            "operation_id": "operation/m4/a/item-drop/async/9812/137308/1881",
+            "status": "SUCCEEDED",
+            "error": ""
+          },
+          "totals": {
+            "kg": 2236.3450000000003,
+            "litres": 1036.4243784901498,
+            "complete": true
+          },
+          "harvest": [
+            {
+              "definition_id": "item/harvest/wood/oak",
+              "item_id": "item/batch/9719c94848335bbc65a772c2/0",
+              "location": {
+                "kind": "INVENTORY",
+                "player_id": "a",
+                "slot_index": 3.0
+              },
+              "mounted": false,
+              "quantity": 39500.0
+            },
+            {
+              "definition_id": "item/harvest/wood/oak",
+              "item_id": "item/batch/9719c94848335bbc65a772c2/0/drop/17",
+              "location": {
+                "kind": "INVENTORY",
+                "player_id": "b",
+                "slot_index": 3.0
+              },
+              "mounted": false,
+              "quantity": 500.0,
+              "transform": {
+                "position_m": [
+                  -31.9,
+                  0.9,
+                  -1.07853
+                ],
+                "rotation_xyzw": [
+                  7e-08,
+                  -0.70710686,
+                  7e-08,
+                  0.7071067
+                ],
+                "schema": "planet_simulator.transform3d_dto.v1"
+              }
+            },
+            {
+              "definition_id": "item/harvest/mineral/basalt",
+              "item_id": "item/batch/ac56e8303a78e9a883aa4012/0",
+              "location": {
+                "kind": "INVENTORY",
+                "player_id": "a",
+                "slot_index": 4.0
+              },
+              "mounted": false,
+              "quantity": 20.0
+            },
+            {
+              "definition_id": "item/harvest/mineral/iron-ore",
+              "item_id": "item/batch/ac56e8303a78e9a883aa4012/1",
+              "location": {
+                "kind": "INVENTORY",
+                "player_id": "a",
+                "slot_index": 5.0
+              },
+              "mounted": false,
+              "quantity": 20.0
+            }
+          ],
+          "batches": [
+            {
+              "item_id": "item/batch/9719c94848335bbc65a772c2/0",
+              "definition_id": "item/harvest/wood/oak",
+              "quantity": 39500,
+              "area": "player",
+              "slot": 4,
+              "kg": 29.625,
+              "litres": 39.5
+            },
+            {
+              "item_id": "item/batch/ac56e8303a78e9a883aa4012/0",
+              "definition_id": "item/harvest/mineral/basalt",
+              "quantity": 20,
+              "area": "player",
+              "slot": 5,
+              "kg": 906.25,
+              "litres": 312.5
+            },
+            {
+              "item_id": "item/batch/ac56e8303a78e9a883aa4012/1",
+              "definition_id": "item/harvest/mineral/iron-ore",
+              "quantity": 20,
+              "area": "player",
+              "slot": 6,
+              "kg": 1281.25,
+              "litres": 312.5
+            }
+          ],
+          "crates": [
+            {
+              "item_id": "item/grip/crate/1",
+              "area": "hotbar",
+              "slot": 4,
+              "kg": 4.0,
+              "cargo_kg": 0.0,
+              "litres": 66.81599999999999
+            }
+          ],
+          "page": 1,
+          "player": [
+            "item/player/a/beacons",
+            "item/player/a/mount-bases",
+            "item/player/a/battery",
+            "item/batch/9719c94848335bbc65a772c2/0",
+            "item/batch/ac56e8303a78e9a883aa4012/0",
+            "item/batch/ac56e8303a78e9a883aa4012/1",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ],
+          "hotbar": [
+            "item/player/a/shovel",
+            "item/player/a/axe",
+            "item/player/a/p5-mining-tool",
+            "item/grip/crate/1",
+            "item/grip/lamp/1",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ],
+          "external": [],
+          "chest": "",
+          "selected": 1
+        },
+        "b": {
+          "deposits": {},
+          "wood_kg": 0.0,
+          "wood_litres": 0.0,
+          "visible": false,
+          "pending": "",
+          "last": {},
+          "totals": {
+            "kg": 15.215000000000002,
+            "litres": 302.41837849014973,
+            "complete": true
+          },
+          "harvest": [
+            {
+              "definition_id": "item/harvest/wood/oak",
+              "item_id": "item/batch/9719c94848335bbc65a772c2/0",
+              "location": {
+                "kind": "INVENTORY",
+                "player_id": "a",
+                "slot_index": 3.0
+              },
+              "mounted": false,
+              "quantity": 39500.0
+            },
+            {
+              "definition_id": "item/harvest/wood/oak",
+              "item_id": "item/batch/9719c94848335bbc65a772c2/0/drop/17",
+              "location": {
+                "kind": "INVENTORY",
+                "player_id": "b",
+                "slot_index": 3.0
+              },
+              "mounted": false,
+              "quantity": 500.0,
+              "transform": {
+                "position_m": [
+                  -31.9,
+                  0.9,
+                  -1.07853
+                ],
+                "rotation_xyzw": [
+                  7e-08,
+                  -0.70710686,
+                  7e-08,
+                  0.7071067
+                ],
+                "schema": "planet_simulator.transform3d_dto.v1"
+              }
+            },
+            {
+              "definition_id": "item/harvest/mineral/basalt",
+              "item_id": "item/batch/ac56e8303a78e9a883aa4012/0",
+              "location": {
+                "kind": "INVENTORY",
+                "player_id": "a",
+                "slot_index": 4.0
+              },
+              "mounted": false,
+              "quantity": 20.0
+            },
+            {
+              "definition_id": "item/harvest/mineral/iron-ore",
+              "item_id": "item/batch/ac56e8303a78e9a883aa4012/1",
+              "location": {
+                "kind": "INVENTORY",
+                "player_id": "a",
+                "slot_index": 5.0
+              },
+              "mounted": false,
+              "quantity": 20.0
+            }
+          ],
+          "batches": [
+            {
+              "item_id": "item/batch/9719c94848335bbc65a772c2/0/drop/17",
+              "definition_id": "item/harvest/wood/oak",
+              "quantity": 500,
+              "area": "player",
+              "slot": 4,
+              "kg": 0.375,
+              "litres": 0.5
+            }
+          ],
+          "crates": [],
+          "page": 1,
+          "player": [
+            "item/player/b/beacons",
+            "item/player/b/mount-bases",
+            "item/player/b/battery",
+            "item/batch/9719c94848335bbc65a772c2/0/drop/17",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ],
+          "hotbar": [
+            "item/player/b/shovel",
+            "item/player/b/axe",
+            "item/player/b/p5-mining-tool",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ],
+          "external": [],
+          "chest": "",
+          "selected": 1
+        }
+      }
+    },
+    {
+      "stage": "drop-iron-ore",
+      "packs": {
+        "a": {
+          "deposits": {},
+          "wood_kg": 0.0,
+          "wood_litres": 0.0,
+          "visible": false,
+          "pending": "",
+          "last": {
+            "operation_id": "operation/m4/a/item-drop/async/9812/142478/1967",
+            "status": "SUCCEEDED",
+            "error": ""
+          },
+          "totals": {
+            "kg": 2172.2825000000003,
+            "litres": 1020.7993784901499,
+            "complete": true
+          },
+          "harvest": [
+            {
+              "definition_id": "item/harvest/wood/oak",
+              "item_id": "item/batch/9719c94848335bbc65a772c2/0",
+              "location": {
+                "kind": "INVENTORY",
+                "player_id": "a",
+                "slot_index": 3.0
+              },
+              "mounted": false,
+              "quantity": 39500.0
+            },
+            {
+              "definition_id": "item/harvest/wood/oak",
+              "item_id": "item/batch/9719c94848335bbc65a772c2/0/drop/17",
+              "location": {
+                "kind": "INVENTORY",
+                "player_id": "b",
+                "slot_index": 3.0
+              },
+              "mounted": false,
+              "quantity": 500.0,
+              "transform": {
+                "position_m": [
+                  -31.9,
+                  0.9,
+                  -1.07853
+                ],
+                "rotation_xyzw": [
+                  7e-08,
+                  -0.70710686,
+                  7e-08,
+                  0.7071067
+                ],
+                "schema": "planet_simulator.transform3d_dto.v1"
+              }
+            },
+            {
+              "definition_id": "item/harvest/mineral/basalt",
+              "item_id": "item/batch/ac56e8303a78e9a883aa4012/0",
+              "location": {
+                "kind": "INVENTORY",
+                "player_id": "a",
+                "slot_index": 4.0
+              },
+              "mounted": false,
+              "quantity": 20.0
+            },
+            {
+              "definition_id": "item/harvest/mineral/iron-ore",
+              "item_id": "item/batch/ac56e8303a78e9a883aa4012/1",
+              "location": {
+                "kind": "INVENTORY",
+                "player_id": "a",
+                "slot_index": 5.0
+              },
+              "mounted": false,
+              "quantity": 19.0
+            },
+            {
+              "definition_id": "item/harvest/mineral/iron-ore",
+              "item_id": "item/batch/ac56e8303a78e9a883aa4012/1/drop/19",
+              "location": {
+                "kind": "WORLD"
+              },
+              "mounted": false,
+              "quantity": 1.0,
+              "transform": {
+                "position_m": [
+                  -31.9,
+                  0.9,
+                  -1.07853
+                ],
+                "rotation_xyzw": [
+                  7e-08,
+                  -0.70710686,
+                  7e-08,
+                  0.7071067
+                ],
+                "schema": "planet_simulator.transform3d_dto.v1"
+              }
+            }
+          ],
+          "batches": [
+            {
+              "item_id": "item/batch/9719c94848335bbc65a772c2/0",
+              "definition_id": "item/harvest/wood/oak",
+              "quantity": 39500,
+              "area": "player",
+              "slot": 4,
+              "kg": 29.625,
+              "litres": 39.5
+            },
+            {
+              "item_id": "item/batch/ac56e8303a78e9a883aa4012/0",
+              "definition_id": "item/harvest/mineral/basalt",
+              "quantity": 20,
+              "area": "player",
+              "slot": 5,
+              "kg": 906.25,
+              "litres": 312.5
+            },
+            {
+              "item_id": "item/batch/ac56e8303a78e9a883aa4012/1",
+              "definition_id": "item/harvest/mineral/iron-ore",
+              "quantity": 19,
+              "area": "player",
+              "slot": 6,
+              "kg": 1217.1875,
+              "litres": 296.875
+            }
+          ],
+          "crates": [
+            {
+              "item_id": "item/grip/crate/1",
+              "area": "hotbar",
+              "slot": 4,
+              "kg": 4.0,
+              "cargo_kg": 0.0,
+              "litres": 66.81599999999999
+            }
+          ],
+          "page": 1,
+          "player": [
+            "item/player/a/beacons",
+            "item/player/a/mount-bases",
+            "item/player/a/battery",
+            "item/batch/9719c94848335bbc65a772c2/0",
+            "item/batch/ac56e8303a78e9a883aa4012/0",
+            "item/batch/ac56e8303a78e9a883aa4012/1",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ],
+          "hotbar": [
+            "item/player/a/shovel",
+            "item/player/a/axe",
+            "item/player/a/p5-mining-tool",
+            "item/grip/crate/1",
+            "item/grip/lamp/1",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ],
+          "external": [],
+          "chest": "",
+          "selected": 1
+        },
+        "b": {
+          "deposits": {},
+          "wood_kg": 0.0,
+          "wood_litres": 0.0,
+          "visible": false,
+          "pending": "",
+          "last": {},
+          "totals": {
+            "kg": 15.215000000000002,
+            "litres": 302.41837849014973,
+            "complete": true
+          },
+          "harvest": [
+            {
+              "definition_id": "item/harvest/wood/oak",
+              "item_id": "item/batch/9719c94848335bbc65a772c2/0",
+              "location": {
+                "kind": "INVENTORY",
+                "player_id": "a",
+                "slot_index": 3.0
+              },
+              "mounted": false,
+              "quantity": 39500.0
+            },
+            {
+              "definition_id": "item/harvest/wood/oak",
+              "item_id": "item/batch/9719c94848335bbc65a772c2/0/drop/17",
+              "location": {
+                "kind": "INVENTORY",
+                "player_id": "b",
+                "slot_index": 3.0
+              },
+              "mounted": false,
+              "quantity": 500.0,
+              "transform": {
+                "position_m": [
+                  -31.9,
+                  0.9,
+                  -1.07853
+                ],
+                "rotation_xyzw": [
+                  7e-08,
+                  -0.70710686,
+                  7e-08,
+                  0.7071067
+                ],
+                "schema": "planet_simulator.transform3d_dto.v1"
+              }
+            },
+            {
+              "definition_id": "item/harvest/mineral/basalt",
+              "item_id": "item/batch/ac56e8303a78e9a883aa4012/0",
+              "location": {
+                "kind": "INVENTORY",
+                "player_id": "a",
+                "slot_index": 4.0
+              },
+              "mounted": false,
+              "quantity": 20.0
+            },
+            {
+              "definition_id": "item/harvest/mineral/iron-ore",
+              "item_id": "item/batch/ac56e8303a78e9a883aa4012/1",
+              "location": {
+                "kind": "INVENTORY",
+                "player_id": "a",
+                "slot_index": 5.0
+              },
+              "mounted": false,
+              "quantity": 19.0
+            },
+            {
+              "definition_id": "item/harvest/mineral/iron-ore",
+              "item_id": "item/batch/ac56e8303a78e9a883aa4012/1/drop/19",
+              "location": {
+                "kind": "WORLD"
+              },
+              "mounted": false,
+              "quantity": 1.0,
+              "transform": {
+                "position_m": [
+                  -31.9,
+                  0.9,
+                  -1.07853
+                ],
+                "rotation_xyzw": [
+                  7e-08,
+                  -0.70710686,
+                  7e-08,
+                  0.7071067
+                ],
+                "schema": "planet_simulator.transform3d_dto.v1"
+              }
+            }
+          ],
+          "batches": [
+            {
+              "item_id": "item/batch/9719c94848335bbc65a772c2/0/drop/17",
+              "definition_id": "item/harvest/wood/oak",
+              "quantity": 500,
+              "area": "player",
+              "slot": 4,
+              "kg": 0.375,
+              "litres": 0.5
+            }
+          ],
+          "crates": [],
+          "page": 1,
+          "player": [
+            "item/player/b/beacons",
+            "item/player/b/mount-bases",
+            "item/player/b/battery",
+            "item/batch/9719c94848335bbc65a772c2/0/drop/17",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ],
+          "hotbar": [
+            "item/player/b/shovel",
+            "item/player/b/axe",
+            "item/player/b/p5-mining-tool",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ],
+          "external": [],
+          "chest": "",
+          "selected": 1
+        }
+      }
+    },
+    {
+      "stage": "pickup-iron-ore",
+      "packs": {
+        "a": {
+          "deposits": {},
+          "wood_kg": 0.0,
+          "wood_litres": 0.0,
+          "visible": false,
+          "pending": "",
+          "last": {
+            "operation_id": "operation/m4/a/item-drop/async/9812/142478/1967",
+            "status": "SUCCEEDED",
+            "error": ""
+          },
+          "totals": {
+            "kg": 2172.2825000000003,
+            "litres": 1020.7993784901499,
+            "complete": true
+          },
+          "harvest": [
+            {
+              "definition_id": "item/harvest/wood/oak",
+              "item_id": "item/batch/9719c94848335bbc65a772c2/0",
+              "location": {
+                "kind": "INVENTORY",
+                "player_id": "a",
+                "slot_index": 3.0
+              },
+              "mounted": false,
+              "quantity": 39500.0
+            },
+            {
+              "definition_id": "item/harvest/wood/oak",
+              "item_id": "item/batch/9719c94848335bbc65a772c2/0/drop/17",
+              "location": {
+                "kind": "INVENTORY",
+                "player_id": "b",
+                "slot_index": 3.0
+              },
+              "mounted": false,
+              "quantity": 500.0,
+              "transform": {
+                "position_m": [
+                  -31.9,
+                  0.9,
+                  -1.07853
+                ],
+                "rotation_xyzw": [
+                  7e-08,
+                  -0.70710686,
+                  7e-08,
+                  0.7071067
+                ],
+                "schema": "planet_simulator.transform3d_dto.v1"
+              }
+            },
+            {
+              "definition_id": "item/harvest/mineral/basalt",
+              "item_id": "item/batch/ac56e8303a78e9a883aa4012/0",
+              "location": {
+                "kind": "INVENTORY",
+                "player_id": "a",
+                "slot_index": 4.0
+              },
+              "mounted": false,
+              "quantity": 20.0
+            },
+            {
+              "definition_id": "item/harvest/mineral/iron-ore",
+              "item_id": "item/batch/ac56e8303a78e9a883aa4012/1",
+              "location": {
+                "kind": "INVENTORY",
+                "player_id": "a",
+                "slot_index": 5.0
+              },
+              "mounted": false,
+              "quantity": 19.0
+            },
+            {
+              "definition_id": "item/harvest/mineral/iron-ore",
+              "item_id": "item/batch/ac56e8303a78e9a883aa4012/1/drop/19",
+              "location": {
+                "kind": "INVENTORY",
+                "player_id": "b",
+                "slot_index": 4.0
+              },
+              "mounted": false,
+              "quantity": 1.0,
+              "transform": {
+                "position_m": [
+                  -31.9,
+                  0.9,
+                  -1.07853
+                ],
+                "rotation_xyzw": [
+                  7e-08,
+                  -0.70710686,
+                  7e-08,
+                  0.7071067
+                ],
+                "schema": "planet_simulator.transform3d_dto.v1"
+              }
+            }
+          ],
+          "batches": [
+            {
+              "item_id": "item/batch/9719c94848335bbc65a772c2/0",
+              "definition_id": "item/harvest/wood/oak",
+              "quantity": 39500,
+              "area": "player",
+              "slot": 4,
+              "kg": 29.625,
+              "litres": 39.5
+            },
+            {
+              "item_id": "item/batch/ac56e8303a78e9a883aa4012/0",
+              "definition_id": "item/harvest/mineral/basalt",
+              "quantity": 20,
+              "area": "player",
+              "slot": 5,
+              "kg": 906.25,
+              "litres": 312.5
+            },
+            {
+              "item_id": "item/batch/ac56e8303a78e9a883aa4012/1",
+              "definition_id": "item/harvest/mineral/iron-ore",
+              "quantity": 19,
+              "area": "player",
+              "slot": 6,
+              "kg": 1217.1875,
+              "litres": 296.875
+            }
+          ],
+          "crates": [
+            {
+              "item_id": "item/grip/crate/1",
+              "area": "hotbar",
+              "slot": 4,
+              "kg": 4.0,
+              "cargo_kg": 0.0,
+              "litres": 66.81599999999999
+            }
+          ],
+          "page": 1,
+          "player": [
+            "item/player/a/beacons",
+            "item/player/a/mount-bases",
+            "item/player/a/battery",
+            "item/batch/9719c94848335bbc65a772c2/0",
+            "item/batch/ac56e8303a78e9a883aa4012/0",
+            "item/batch/ac56e8303a78e9a883aa4012/1",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ],
+          "hotbar": [
+            "item/player/a/shovel",
+            "item/player/a/axe",
+            "item/player/a/p5-mining-tool",
+            "item/grip/crate/1",
+            "item/grip/lamp/1",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ],
+          "external": [],
+          "chest": "",
+          "selected": 1
+        },
+        "b": {
+          "deposits": {},
+          "wood_kg": 0.0,
+          "wood_litres": 0.0,
+          "visible": false,
+          "pending": "",
+          "last": {},
+          "totals": {
+            "kg": 79.2775,
+            "litres": 318.04337849014973,
+            "complete": true
+          },
+          "harvest": [
+            {
+              "definition_id": "item/harvest/wood/oak",
+              "item_id": "item/batch/9719c94848335bbc65a772c2/0",
+              "location": {
+                "kind": "INVENTORY",
+                "player_id": "a",
+                "slot_index": 3.0
+              },
+              "mounted": false,
+              "quantity": 39500.0
+            },
+            {
+              "definition_id": "item/harvest/wood/oak",
+              "item_id": "item/batch/9719c94848335bbc65a772c2/0/drop/17",
+              "location": {
+                "kind": "INVENTORY",
+                "player_id": "b",
+                "slot_index": 3.0
+              },
+              "mounted": false,
+              "quantity": 500.0,
+              "transform": {
+                "position_m": [
+                  -31.9,
+                  0.9,
+                  -1.07853
+                ],
+                "rotation_xyzw": [
+                  7e-08,
+                  -0.70710686,
+                  7e-08,
+                  0.7071067
+                ],
+                "schema": "planet_simulator.transform3d_dto.v1"
+              }
+            },
+            {
+              "definition_id": "item/harvest/mineral/basalt",
+              "item_id": "item/batch/ac56e8303a78e9a883aa4012/0",
+              "location": {
+                "kind": "INVENTORY",
+                "player_id": "a",
+                "slot_index": 4.0
+              },
+              "mounted": false,
+              "quantity": 20.0
+            },
+            {
+              "definition_id": "item/harvest/mineral/iron-ore",
+              "item_id": "item/batch/ac56e8303a78e9a883aa4012/1",
+              "location": {
+                "kind": "INVENTORY",
+                "player_id": "a",
+                "slot_index": 5.0
+              },
+              "mounted": false,
+              "quantity": 19.0
+            },
+            {
+              "definition_id": "item/harvest/mineral/iron-ore",
+              "item_id": "item/batch/ac56e8303a78e9a883aa4012/1/drop/19",
+              "location": {
+                "kind": "INVENTORY",
+                "player_id": "b",
+                "slot_index": 4.0
+              },
+              "mounted": false,
+              "quantity": 1.0,
+              "transform": {
+                "position_m": [
+                  -31.9,
+                  0.9,
+                  -1.07853
+                ],
+                "rotation_xyzw": [
+                  7e-08,
+                  -0.70710686,
+                  7e-08,
+                  0.7071067
+                ],
+                "schema": "planet_simulator.transform3d_dto.v1"
+              }
+            }
+          ],
+          "batches": [
+            {
+              "item_id": "item/batch/9719c94848335bbc65a772c2/0/drop/17",
+              "definition_id": "item/harvest/wood/oak",
+              "quantity": 500,
+              "area": "player",
+              "slot": 4,
+              "kg": 0.375,
+              "litres": 0.5
+            },
+            {
+              "item_id": "item/batch/ac56e8303a78e9a883aa4012/1/drop/19",
+              "definition_id": "item/harvest/mineral/iron-ore",
+              "quantity": 1,
+              "area": "player",
+              "slot": 5,
+              "kg": 64.0625,
+              "litres": 15.625
+            }
+          ],
+          "crates": [],
+          "page": 1,
+          "player": [
+            "item/player/b/beacons",
+            "item/player/b/mount-bases",
+            "item/player/b/battery",
+            "item/batch/9719c94848335bbc65a772c2/0/drop/17",
+            "item/batch/ac56e8303a78e9a883aa4012/1/drop/19",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ],
+          "hotbar": [
+            "item/player/b/shovel",
+            "item/player/b/axe",
+            "item/player/b/p5-mining-tool",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ],
+          "external": [],
+          "chest": "",
+          "selected": 1
+        }
+      }
+    },
+    {
+      "stage": "crossing-1",
+      "packs": {
+        "a": {
+          "deposits": {},
+          "wood_kg": 0.0,
+          "wood_litres": 0.0,
+          "visible": false,
+          "pending": "",
+          "last": {
+            "operation_id": "operation/m4/a/item-drop/async/9812/142478/1967",
+            "status": "SUCCEEDED",
+            "error": ""
+          },
+          "totals": {
+            "kg": 2172.2825000000003,
+            "litres": 1020.7993784901499,
+            "complete": true
+          },
+          "harvest": [
+            {
+              "definition_id": "item/harvest/wood/oak",
+              "item_id": "item/batch/9719c94848335bbc65a772c2/0",
+              "location": {
+                "kind": "INVENTORY",
+                "player_id": "a",
+                "slot_index": 3.0
+              },
+              "mounted": false,
+              "quantity": 39500.0
+            },
+            {
+              "definition_id": "item/harvest/wood/oak",
+              "item_id": "item/batch/9719c94848335bbc65a772c2/0/drop/17",
+              "location": {
+                "kind": "INVENTORY",
+                "player_id": "b",
+                "slot_index": 3.0
+              },
+              "mounted": false,
+              "quantity": 500.0,
+              "transform": {
+                "position_m": [
+                  -31.9,
+                  0.9,
+                  -1.07853
+                ],
+                "rotation_xyzw": [
+                  7e-08,
+                  -0.70710686,
+                  7e-08,
+                  0.7071067
+                ],
+                "schema": "planet_simulator.transform3d_dto.v1"
+              }
+            },
+            {
+              "definition_id": "item/harvest/mineral/basalt",
+              "item_id": "item/batch/ac56e8303a78e9a883aa4012/0",
+              "location": {
+                "kind": "INVENTORY",
+                "player_id": "a",
+                "slot_index": 4.0
+              },
+              "mounted": false,
+              "quantity": 20.0
+            },
+            {
+              "definition_id": "item/harvest/mineral/iron-ore",
+              "item_id": "item/batch/ac56e8303a78e9a883aa4012/1",
+              "location": {
+                "kind": "INVENTORY",
+                "player_id": "a",
+                "slot_index": 5.0
+              },
+              "mounted": false,
+              "quantity": 19.0
+            },
+            {
+              "definition_id": "item/harvest/mineral/iron-ore",
+              "item_id": "item/batch/ac56e8303a78e9a883aa4012/1/drop/19",
+              "location": {
+                "kind": "INVENTORY",
+                "player_id": "b",
+                "slot_index": 4.0
+              },
+              "mounted": false,
+              "quantity": 1.0,
+              "transform": {
+                "position_m": [
+                  -31.9,
+                  0.9,
+                  -1.07853
+                ],
+                "rotation_xyzw": [
+                  7e-08,
+                  -0.70710686,
+                  7e-08,
+                  0.7071067
+                ],
+                "schema": "planet_simulator.transform3d_dto.v1"
+              }
+            }
+          ],
+          "batches": [
+            {
+              "item_id": "item/batch/9719c94848335bbc65a772c2/0",
+              "definition_id": "item/harvest/wood/oak",
+              "quantity": 39500,
+              "area": "player",
+              "slot": 4,
+              "kg": 29.625,
+              "litres": 39.5
+            },
+            {
+              "item_id": "item/batch/ac56e8303a78e9a883aa4012/0",
+              "definition_id": "item/harvest/mineral/basalt",
+              "quantity": 20,
+              "area": "player",
+              "slot": 5,
+              "kg": 906.25,
+              "litres": 312.5
+            },
+            {
+              "item_id": "item/batch/ac56e8303a78e9a883aa4012/1",
+              "definition_id": "item/harvest/mineral/iron-ore",
+              "quantity": 19,
+              "area": "player",
+              "slot": 6,
+              "kg": 1217.1875,
+              "litres": 296.875
+            }
+          ],
+          "crates": [
+            {
+              "item_id": "item/grip/crate/1",
+              "area": "hotbar",
+              "slot": 4,
+              "kg": 4.0,
+              "cargo_kg": 0.0,
+              "litres": 66.81599999999999
+            }
+          ],
+          "page": 1,
+          "player": [
+            "item/player/a/beacons",
+            "item/player/a/mount-bases",
+            "item/player/a/battery",
+            "item/batch/9719c94848335bbc65a772c2/0",
+            "item/batch/ac56e8303a78e9a883aa4012/0",
+            "item/batch/ac56e8303a78e9a883aa4012/1",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ],
+          "hotbar": [
+            "item/player/a/shovel",
+            "item/player/a/axe",
+            "item/player/a/p5-mining-tool",
+            "item/grip/crate/1",
+            "item/grip/lamp/1",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ],
+          "external": [],
+          "chest": "",
+          "selected": 1
+        },
+        "b": {
+          "deposits": {},
+          "wood_kg": 0.0,
+          "wood_litres": 0.0,
+          "visible": false,
+          "pending": "",
+          "last": {},
+          "totals": {
+            "kg": 79.2775,
+            "litres": 318.04337849014973,
+            "complete": true
+          },
+          "harvest": [
+            {
+              "definition_id": "item/harvest/wood/oak",
+              "item_id": "item/batch/9719c94848335bbc65a772c2/0",
+              "location": {
+                "kind": "INVENTORY",
+                "player_id": "a",
+                "slot_index": 3.0
+              },
+              "mounted": false,
+              "quantity": 39500.0
+            },
+            {
+              "definition_id": "item/harvest/wood/oak",
+              "item_id": "item/batch/9719c94848335bbc65a772c2/0/drop/17",
+              "location": {
+                "kind": "INVENTORY",
+                "player_id": "b",
+                "slot_index": 3.0
+              },
+              "mounted": false,
+              "quantity": 500.0,
+              "transform": {
+                "position_m": [
+                  -31.9,
+                  0.9,
+                  -1.07853
+                ],
+                "rotation_xyzw": [
+                  7e-08,
+                  -0.70710686,
+                  7e-08,
+                  0.7071067
+                ],
+                "schema": "planet_simulator.transform3d_dto.v1"
+              }
+            },
+            {
+              "definition_id": "item/harvest/mineral/basalt",
+              "item_id": "item/batch/ac56e8303a78e9a883aa4012/0",
+              "location": {
+                "kind": "INVENTORY",
+                "player_id": "a",
+                "slot_index": 4.0
+              },
+              "mounted": false,
+              "quantity": 20.0
+            },
+            {
+              "definition_id": "item/harvest/mineral/iron-ore",
+              "item_id": "item/batch/ac56e8303a78e9a883aa4012/1",
+              "location": {
+                "kind": "INVENTORY",
+                "player_id": "a",
+                "slot_index": 5.0
+              },
+              "mounted": false,
+              "quantity": 19.0
+            },
+            {
+              "definition_id": "item/harvest/mineral/iron-ore",
+              "item_id": "item/batch/ac56e8303a78e9a883aa4012/1/drop/19",
+              "location": {
+                "kind": "INVENTORY",
+                "player_id": "b",
+                "slot_index": 4.0
+              },
+              "mounted": false,
+              "quantity": 1.0,
+              "transform": {
+                "position_m": [
+                  -31.9,
+                  0.9,
+                  -1.07853
+                ],
+                "rotation_xyzw": [
+                  7e-08,
+                  -0.70710686,
+                  7e-08,
+                  0.7071067
+                ],
+                "schema": "planet_simulator.transform3d_dto.v1"
+              }
+            }
+          ],
+          "batches": [
+            {
+              "item_id": "item/batch/9719c94848335bbc65a772c2/0/drop/17",
+              "definition_id": "item/harvest/wood/oak",
+              "quantity": 500,
+              "area": "player",
+              "slot": 4,
+              "kg": 0.375,
+              "litres": 0.5
+            },
+            {
+              "item_id": "item/batch/ac56e8303a78e9a883aa4012/1/drop/19",
+              "definition_id": "item/harvest/mineral/iron-ore",
+              "quantity": 1,
+              "area": "player",
+              "slot": 5,
+              "kg": 64.0625,
+              "litres": 15.625
+            }
+          ],
+          "crates": [],
+          "page": 1,
+          "player": [
+            "item/player/b/beacons",
+            "item/player/b/mount-bases",
+            "item/player/b/battery",
+            "item/batch/9719c94848335bbc65a772c2/0/drop/17",
+            "item/batch/ac56e8303a78e9a883aa4012/1/drop/19",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ],
+          "hotbar": [
+            "item/player/b/shovel",
+            "item/player/b/axe",
+            "item/player/b/p5-mining-tool",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ],
+          "external": [],
+          "chest": "",
+          "selected": 1
+        }
+      }
+    },
+    {
+      "stage": "crossing-2",
+      "packs": {
+        "a": {
+          "deposits": {},
+          "wood_kg": 0.0,
+          "wood_litres": 0.0,
+          "visible": false,
+          "pending": "",
+          "last": {
+            "operation_id": "operation/m4/a/item-drop/async/9812/142478/1967",
+            "status": "SUCCEEDED",
+            "error": ""
+          },
+          "totals": {
+            "kg": 2172.2825000000003,
+            "litres": 1020.7993784901499,
+            "complete": true
+          },
+          "harvest": [
+            {
+              "definition_id": "item/harvest/wood/oak",
+              "item_id": "item/batch/9719c94848335bbc65a772c2/0",
+              "location": {
+                "kind": "INVENTORY",
+                "player_id": "a",
+                "slot_index": 3.0
+              },
+              "mounted": false,
+              "quantity": 39500.0
+            },
+            {
+              "definition_id": "item/harvest/wood/oak",
+              "item_id": "item/batch/9719c94848335bbc65a772c2/0/drop/17",
+              "location": {
+                "kind": "INVENTORY",
+                "player_id": "b",
+                "slot_index": 3.0
+              },
+              "mounted": false,
+              "quantity": 500.0,
+              "transform": {
+                "position_m": [
+                  -31.9,
+                  0.9,
+                  -1.07853
+                ],
+                "rotation_xyzw": [
+                  7e-08,
+                  -0.70710686,
+                  7e-08,
+                  0.7071067
+                ],
+                "schema": "planet_simulator.transform3d_dto.v1"
+              }
+            },
+            {
+              "definition_id": "item/harvest/mineral/basalt",
+              "item_id": "item/batch/ac56e8303a78e9a883aa4012/0",
+              "location": {
+                "kind": "INVENTORY",
+                "player_id": "a",
+                "slot_index": 4.0
+              },
+              "mounted": false,
+              "quantity": 20.0
+            },
+            {
+              "definition_id": "item/harvest/mineral/iron-ore",
+              "item_id": "item/batch/ac56e8303a78e9a883aa4012/1",
+              "location": {
+                "kind": "INVENTORY",
+                "player_id": "a",
+                "slot_index": 5.0
+              },
+              "mounted": false,
+              "quantity": 19.0
+            },
+            {
+              "definition_id": "item/harvest/mineral/iron-ore",
+              "item_id": "item/batch/ac56e8303a78e9a883aa4012/1/drop/19",
+              "location": {
+                "kind": "INVENTORY",
+                "player_id": "b",
+                "slot_index": 4.0
+              },
+              "mounted": false,
+              "quantity": 1.0,
+              "transform": {
+                "position_m": [
+                  -31.9,
+                  0.9,
+                  -1.07853
+                ],
+                "rotation_xyzw": [
+                  7e-08,
+                  -0.70710686,
+                  7e-08,
+                  0.7071067
+                ],
+                "schema": "planet_simulator.transform3d_dto.v1"
+              }
+            }
+          ],
+          "batches": [
+            {
+              "item_id": "item/batch/9719c94848335bbc65a772c2/0",
+              "definition_id": "item/harvest/wood/oak",
+              "quantity": 39500,
+              "area": "player",
+              "slot": 4,
+              "kg": 29.625,
+              "litres": 39.5
+            },
+            {
+              "item_id": "item/batch/ac56e8303a78e9a883aa4012/0",
+              "definition_id": "item/harvest/mineral/basalt",
+              "quantity": 20,
+              "area": "player",
+              "slot": 5,
+              "kg": 906.25,
+              "litres": 312.5
+            },
+            {
+              "item_id": "item/batch/ac56e8303a78e9a883aa4012/1",
+              "definition_id": "item/harvest/mineral/iron-ore",
+              "quantity": 19,
+              "area": "player",
+              "slot": 6,
+              "kg": 1217.1875,
+              "litres": 296.875
+            }
+          ],
+          "crates": [
+            {
+              "item_id": "item/grip/crate/1",
+              "area": "hotbar",
+              "slot": 4,
+              "kg": 4.0,
+              "cargo_kg": 0.0,
+              "litres": 66.81599999999999
+            }
+          ],
+          "page": 1,
+          "player": [
+            "item/player/a/beacons",
+            "item/player/a/mount-bases",
+            "item/player/a/battery",
+            "item/batch/9719c94848335bbc65a772c2/0",
+            "item/batch/ac56e8303a78e9a883aa4012/0",
+            "item/batch/ac56e8303a78e9a883aa4012/1",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ],
+          "hotbar": [
+            "item/player/a/shovel",
+            "item/player/a/axe",
+            "item/player/a/p5-mining-tool",
+            "item/grip/crate/1",
+            "item/grip/lamp/1",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ],
+          "external": [],
+          "chest": "",
+          "selected": 1
+        },
+        "b": {
+          "deposits": {},
+          "wood_kg": 0.0,
+          "wood_litres": 0.0,
+          "visible": false,
+          "pending": "",
+          "last": {},
+          "totals": {
+            "kg": 79.2775,
+            "litres": 318.04337849014973,
+            "complete": true
+          },
+          "harvest": [
+            {
+              "definition_id": "item/harvest/wood/oak",
+              "item_id": "item/batch/9719c94848335bbc65a772c2/0",
+              "location": {
+                "kind": "INVENTORY",
+                "player_id": "a",
+                "slot_index": 3.0
+              },
+              "mounted": false,
+              "quantity": 39500.0
+            },
+            {
+              "definition_id": "item/harvest/wood/oak",
+              "item_id": "item/batch/9719c94848335bbc65a772c2/0/drop/17",
+              "location": {
+                "kind": "INVENTORY",
+                "player_id": "b",
+                "slot_index": 3.0
+              },
+              "mounted": false,
+              "quantity": 500.0,
+              "transform": {
+                "position_m": [
+                  -31.9,
+                  0.9,
+                  -1.07853
+                ],
+                "rotation_xyzw": [
+                  7e-08,
+                  -0.70710686,
+                  7e-08,
+                  0.7071067
+                ],
+                "schema": "planet_simulator.transform3d_dto.v1"
+              }
+            },
+            {
+              "definition_id": "item/harvest/mineral/basalt",
+              "item_id": "item/batch/ac56e8303a78e9a883aa4012/0",
+              "location": {
+                "kind": "INVENTORY",
+                "player_id": "a",
+                "slot_index": 4.0
+              },
+              "mounted": false,
+              "quantity": 20.0
+            },
+            {
+              "definition_id": "item/harvest/mineral/iron-ore",
+              "item_id": "item/batch/ac56e8303a78e9a883aa4012/1",
+              "location": {
+                "kind": "INVENTORY",
+                "player_id": "a",
+                "slot_index": 5.0
+              },
+              "mounted": false,
+              "quantity": 19.0
+            },
+            {
+              "definition_id": "item/harvest/mineral/iron-ore",
+              "item_id": "item/batch/ac56e8303a78e9a883aa4012/1/drop/19",
+              "location": {
+                "kind": "INVENTORY",
+                "player_id": "b",
+                "slot_index": 4.0
+              },
+              "mounted": false,
+              "quantity": 1.0,
+              "transform": {
+                "position_m": [
+                  -31.9,
+                  0.9,
+                  -1.07853
+                ],
+                "rotation_xyzw": [
+                  7e-08,
+                  -0.70710686,
+                  7e-08,
+                  0.7071067
+                ],
+                "schema": "planet_simulator.transform3d_dto.v1"
+              }
+            }
+          ],
+          "batches": [
+            {
+              "item_id": "item/batch/9719c94848335bbc65a772c2/0/drop/17",
+              "definition_id": "item/harvest/wood/oak",
+              "quantity": 500,
+              "area": "player",
+              "slot": 4,
+              "kg": 0.375,
+              "litres": 0.5
+            },
+            {
+              "item_id": "item/batch/ac56e8303a78e9a883aa4012/1/drop/19",
+              "definition_id": "item/harvest/mineral/iron-ore",
+              "quantity": 1,
+              "area": "player",
+              "slot": 5,
+              "kg": 64.0625,
+              "litres": 15.625
+            }
+          ],
+          "crates": [],
+          "page": 1,
+          "player": [
+            "item/player/b/beacons",
+            "item/player/b/mount-bases",
+            "item/player/b/battery",
+            "item/batch/9719c94848335bbc65a772c2/0/drop/17",
+            "item/batch/ac56e8303a78e9a883aa4012/1/drop/19",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ],
+          "hotbar": [
+            "item/player/b/shovel",
+            "item/player/b/axe",
+            "item/player/b/p5-mining-tool",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ],
+          "external": [],
+          "chest": "",
+          "selected": 1
+        }
+      }
+    },
+    {
+      "stage": "loaded",
+      "packs": {
+        "a": {
+          "deposits": {},
+          "wood_kg": 0.0,
+          "wood_litres": 0.0,
+          "visible": true,
+          "pending": "",
+          "last": {
+            "operation_id": "operation/m4/a/inventory-move_slot/async/9812/156234/2234",
+            "status": "SUCCEEDED",
+            "error": ""
+          },
+          "totals": {
+            "kg": 2172.2825000000003,
+            "litres": 981.2993784901499,
+            "complete": true
+          },
+          "harvest": [
+            {
+              "definition_id": "item/harvest/wood/oak",
+              "item_id": "item/batch/9719c94848335bbc65a772c2/0",
+              "location": {
+                "container_id": "container/cargo/item/grip/crate/1",
+                "kind": "CONTAINER",
+                "slot_index": 0.0
+              },
+              "mounted": false,
+              "quantity": 39500.0
+            },
+            {
+              "definition_id": "item/harvest/wood/oak",
+              "item_id": "item/batch/9719c94848335bbc65a772c2/0/drop/17",
+              "location": {
+                "kind": "INVENTORY",
+                "player_id": "b",
+                "slot_index": 3.0
+              },
+              "mounted": false,
+              "quantity": 500.0,
+              "transform": {
+                "position_m": [
+                  -31.9,
+                  0.9,
+                  -1.07853
+                ],
+                "rotation_xyzw": [
+                  7e-08,
+                  -0.70710686,
+                  7e-08,
+                  0.7071067
+                ],
+                "schema": "planet_simulator.transform3d_dto.v1"
+              }
+            },
+            {
+              "definition_id": "item/harvest/mineral/basalt",
+              "item_id": "item/batch/ac56e8303a78e9a883aa4012/0",
+              "location": {
+                "kind": "INVENTORY",
+                "player_id": "a",
+                "slot_index": 4.0
+              },
+              "mounted": false,
+              "quantity": 20.0
+            },
+            {
+              "definition_id": "item/harvest/mineral/iron-ore",
+              "item_id": "item/batch/ac56e8303a78e9a883aa4012/1",
+              "location": {
+                "kind": "INVENTORY",
+                "player_id": "a",
+                "slot_index": 5.0
+              },
+              "mounted": false,
+              "quantity": 19.0
+            },
+            {
+              "definition_id": "item/harvest/mineral/iron-ore",
+              "item_id": "item/batch/ac56e8303a78e9a883aa4012/1/drop/19",
+              "location": {
+                "kind": "INVENTORY",
+                "player_id": "b",
+                "slot_index": 4.0
+              },
+              "mounted": false,
+              "quantity": 1.0,
+              "transform": {
+                "position_m": [
+                  -31.9,
+                  0.9,
+                  -1.07853
+                ],
+                "rotation_xyzw": [
+                  7e-08,
+                  -0.70710686,
+                  7e-08,
+                  0.7071067
+                ],
+                "schema": "planet_simulator.transform3d_dto.v1"
+              }
+            }
+          ],
+          "batches": [
+            {
+              "item_id": "item/batch/ac56e8303a78e9a883aa4012/0",
+              "definition_id": "item/harvest/mineral/basalt",
+              "quantity": 20,
+              "area": "player",
+              "slot": 5,
+              "kg": 906.25,
+              "litres": 312.5
+            },
+            {
+              "item_id": "item/batch/ac56e8303a78e9a883aa4012/1",
+              "definition_id": "item/harvest/mineral/iron-ore",
+              "quantity": 19,
+              "area": "player",
+              "slot": 6,
+              "kg": 1217.1875,
+              "litres": 296.875
+            },
+            {
+              "item_id": "item/batch/9719c94848335bbc65a772c2/0",
+              "definition_id": "item/harvest/wood/oak",
+              "quantity": 39500,
+              "area": "external",
+              "slot": 1,
+              "kg": 29.625,
+              "litres": 39.5
+            }
+          ],
+          "crates": [
+            {
+              "item_id": "item/grip/crate/1",
+              "area": "hotbar",
+              "slot": 4,
+              "kg": 33.625,
+              "cargo_kg": 29.625,
+              "litres": 66.81599999999999
+            }
+          ],
+          "page": 1,
+          "player": [
+            "item/player/a/beacons",
+            "item/player/a/mount-bases",
+            "item/player/a/battery",
+            "",
+            "item/batch/ac56e8303a78e9a883aa4012/0",
+            "item/batch/ac56e8303a78e9a883aa4012/1",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ],
+          "hotbar": [
+            "item/player/a/shovel",
+            "item/player/a/axe",
+            "item/player/a/p5-mining-tool",
+            "item/grip/crate/1",
+            "item/grip/lamp/1",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ],
+          "external": [
+            "item/batch/9719c94848335bbc65a772c2/0",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ],
+          "chest": "container/cargo/item/grip/crate/1",
+          "selected": 1
+        },
+        "b": {
+          "deposits": {},
+          "wood_kg": 0.0,
+          "wood_litres": 0.0,
+          "visible": false,
+          "pending": "",
+          "last": {},
+          "totals": {
+            "kg": 79.2775,
+            "litres": 318.04337849014973,
+            "complete": true
+          },
+          "harvest": [
+            {
+              "definition_id": "item/harvest/wood/oak",
+              "item_id": "item/batch/9719c94848335bbc65a772c2/0",
+              "location": {
+                "container_id": "container/cargo/item/grip/crate/1",
+                "kind": "CONTAINER",
+                "slot_index": 0.0
+              },
+              "mounted": false,
+              "quantity": 39500.0
+            },
+            {
+              "definition_id": "item/harvest/wood/oak",
+              "item_id": "item/batch/9719c94848335bbc65a772c2/0/drop/17",
+              "location": {
+                "kind": "INVENTORY",
+                "player_id": "b",
+                "slot_index": 3.0
+              },
+              "mounted": false,
+              "quantity": 500.0,
+              "transform": {
+                "position_m": [
+                  -31.9,
+                  0.9,
+                  -1.07853
+                ],
+                "rotation_xyzw": [
+                  7e-08,
+                  -0.70710686,
+                  7e-08,
+                  0.7071067
+                ],
+                "schema": "planet_simulator.transform3d_dto.v1"
+              }
+            },
+            {
+              "definition_id": "item/harvest/mineral/basalt",
+              "item_id": "item/batch/ac56e8303a78e9a883aa4012/0",
+              "location": {
+                "kind": "INVENTORY",
+                "player_id": "a",
+                "slot_index": 4.0
+              },
+              "mounted": false,
+              "quantity": 20.0
+            },
+            {
+              "definition_id": "item/harvest/mineral/iron-ore",
+              "item_id": "item/batch/ac56e8303a78e9a883aa4012/1",
+              "location": {
+                "kind": "INVENTORY",
+                "player_id": "a",
+                "slot_index": 5.0
+              },
+              "mounted": false,
+              "quantity": 19.0
+            },
+            {
+              "definition_id": "item/harvest/mineral/iron-ore",
+              "item_id": "item/batch/ac56e8303a78e9a883aa4012/1/drop/19",
+              "location": {
+                "kind": "INVENTORY",
+                "player_id": "b",
+                "slot_index": 4.0
+              },
+              "mounted": false,
+              "quantity": 1.0,
+              "transform": {
+                "position_m": [
+                  -31.9,
+                  0.9,
+                  -1.07853
+                ],
+                "rotation_xyzw": [
+                  7e-08,
+                  -0.70710686,
+                  7e-08,
+                  0.7071067
+                ],
+                "schema": "planet_simulator.transform3d_dto.v1"
+              }
+            }
+          ],
+          "batches": [
+            {
+              "item_id": "item/batch/9719c94848335bbc65a772c2/0/drop/17",
+              "definition_id": "item/harvest/wood/oak",
+              "quantity": 500,
+              "area": "player",
+              "slot": 4,
+              "kg": 0.375,
+              "litres": 0.5
+            },
+            {
+              "item_id": "item/batch/ac56e8303a78e9a883aa4012/1/drop/19",
+              "definition_id": "item/harvest/mineral/iron-ore",
+              "quantity": 1,
+              "area": "player",
+              "slot": 5,
+              "kg": 64.0625,
+              "litres": 15.625
+            }
+          ],
+          "crates": [],
+          "page": 1,
+          "player": [
+            "item/player/b/beacons",
+            "item/player/b/mount-bases",
+            "item/player/b/battery",
+            "item/batch/9719c94848335bbc65a772c2/0/drop/17",
+            "item/batch/ac56e8303a78e9a883aa4012/1/drop/19",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ],
+          "hotbar": [
+            "item/player/b/shovel",
+            "item/player/b/axe",
+            "item/player/b/p5-mining-tool",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ],
+          "external": [],
+          "chest": "",
+          "selected": 1
+        }
+      }
+    },
+    {
+      "stage": "unloaded",
+      "packs": {
+        "a": {
+          "deposits": {},
+          "wood_kg": 0.0,
+          "wood_litres": 0.0,
+          "visible": false,
+          "pending": "",
+          "last": {
+            "operation_id": "operation/m4/a/item-drop/async/9812/176565/2414",
+            "status": "SUCCEEDED",
+            "error": ""
+          },
+          "totals": {
+            "kg": 2168.2825000000003,
+            "litres": 953.9833784901499,
+            "complete": true
+          },
+          "harvest": [
+            {
+              "definition_id": "item/harvest/wood/oak",
+              "item_id": "item/batch/9719c94848335bbc65a772c2/0",
+              "location": {
+                "kind": "INVENTORY",
+                "player_id": "a",
+                "slot_index": 3.0
+              },
+              "mounted": false,
+              "quantity": 39500.0
+            },
+            {
+              "definition_id": "item/harvest/wood/oak",
+              "item_id": "item/batch/9719c94848335bbc65a772c2/0/drop/17",
+              "location": {
+                "kind": "INVENTORY",
+                "player_id": "b",
+                "slot_index": 3.0
+              },
+              "mounted": false,
+              "quantity": 500.0,
+              "transform": {
+                "position_m": [
+                  -31.9,
+                  0.9,
+                  -1.07853
+                ],
+                "rotation_xyzw": [
+                  7e-08,
+                  -0.70710686,
+                  7e-08,
+                  0.7071067
+                ],
+                "schema": "planet_simulator.transform3d_dto.v1"
+              }
+            },
+            {
+              "definition_id": "item/harvest/mineral/basalt",
+              "item_id": "item/batch/ac56e8303a78e9a883aa4012/0",
+              "location": {
+                "kind": "INVENTORY",
+                "player_id": "a",
+                "slot_index": 4.0
+              },
+              "mounted": false,
+              "quantity": 20.0
+            },
+            {
+              "definition_id": "item/harvest/mineral/iron-ore",
+              "item_id": "item/batch/ac56e8303a78e9a883aa4012/1",
+              "location": {
+                "kind": "INVENTORY",
+                "player_id": "a",
+                "slot_index": 5.0
+              },
+              "mounted": false,
+              "quantity": 19.0
+            },
+            {
+              "definition_id": "item/harvest/mineral/iron-ore",
+              "item_id": "item/batch/ac56e8303a78e9a883aa4012/1/drop/19",
+              "location": {
+                "kind": "INVENTORY",
+                "player_id": "b",
+                "slot_index": 4.0
+              },
+              "mounted": false,
+              "quantity": 1.0,
+              "transform": {
+                "position_m": [
+                  -31.9,
+                  0.9,
+                  -1.07853
+                ],
+                "rotation_xyzw": [
+                  7e-08,
+                  -0.70710686,
+                  7e-08,
+                  0.7071067
+                ],
+                "schema": "planet_simulator.transform3d_dto.v1"
+              }
+            }
+          ],
+          "batches": [
+            {
+              "item_id": "item/batch/9719c94848335bbc65a772c2/0",
+              "definition_id": "item/harvest/wood/oak",
+              "quantity": 39500,
+              "area": "player",
+              "slot": 4,
+              "kg": 29.625,
+              "litres": 39.5
+            },
+            {
+              "item_id": "item/batch/ac56e8303a78e9a883aa4012/0",
+              "definition_id": "item/harvest/mineral/basalt",
+              "quantity": 20,
+              "area": "player",
+              "slot": 5,
+              "kg": 906.25,
+              "litres": 312.5
+            },
+            {
+              "item_id": "item/batch/ac56e8303a78e9a883aa4012/1",
+              "definition_id": "item/harvest/mineral/iron-ore",
+              "quantity": 19,
+              "area": "player",
+              "slot": 6,
+              "kg": 1217.1875,
+              "litres": 296.875
+            }
+          ],
+          "crates": [],
+          "page": 1,
+          "player": [
+            "item/player/a/beacons",
+            "item/player/a/mount-bases",
+            "item/player/a/battery",
+            "item/batch/9719c94848335bbc65a772c2/0",
+            "item/batch/ac56e8303a78e9a883aa4012/0",
+            "item/batch/ac56e8303a78e9a883aa4012/1",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ],
+          "hotbar": [
+            "item/player/a/shovel",
+            "item/player/a/axe",
+            "item/player/a/p5-mining-tool",
+            "",
+            "item/grip/lamp/1",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ],
+          "external": [],
+          "chest": "",
+          "selected": 4
+        },
+        "b": {
+          "deposits": {},
+          "wood_kg": 0.0,
+          "wood_litres": 0.0,
+          "visible": false,
+          "pending": "",
+          "last": {},
+          "totals": {
+            "kg": 79.2775,
+            "litres": 318.04337849014973,
+            "complete": true
+          },
+          "harvest": [
+            {
+              "definition_id": "item/harvest/wood/oak",
+              "item_id": "item/batch/9719c94848335bbc65a772c2/0",
+              "location": {
+                "kind": "INVENTORY",
+                "player_id": "a",
+                "slot_index": 3.0
+              },
+              "mounted": false,
+              "quantity": 39500.0
+            },
+            {
+              "definition_id": "item/harvest/wood/oak",
+              "item_id": "item/batch/9719c94848335bbc65a772c2/0/drop/17",
+              "location": {
+                "kind": "INVENTORY",
+                "player_id": "b",
+                "slot_index": 3.0
+              },
+              "mounted": false,
+              "quantity": 500.0,
+              "transform": {
+                "position_m": [
+                  -31.9,
+                  0.9,
+                  -1.07853
+                ],
+                "rotation_xyzw": [
+                  7e-08,
+                  -0.70710686,
+                  7e-08,
+                  0.7071067
+                ],
+                "schema": "planet_simulator.transform3d_dto.v1"
+              }
+            },
+            {
+              "definition_id": "item/harvest/mineral/basalt",
+              "item_id": "item/batch/ac56e8303a78e9a883aa4012/0",
+              "location": {
+                "kind": "INVENTORY",
+                "player_id": "a",
+                "slot_index": 4.0
+              },
+              "mounted": false,
+              "quantity": 20.0
+            },
+            {
+              "definition_id": "item/harvest/mineral/iron-ore",
+              "item_id": "item/batch/ac56e8303a78e9a883aa4012/1",
+              "location": {
+                "kind": "INVENTORY",
+                "player_id": "a",
+                "slot_index": 5.0
+              },
+              "mounted": false,
+              "quantity": 19.0
+            },
+            {
+              "definition_id": "item/harvest/mineral/iron-ore",
+              "item_id": "item/batch/ac56e8303a78e9a883aa4012/1/drop/19",
+              "location": {
+                "kind": "INVENTORY",
+                "player_id": "b",
+                "slot_index": 4.0
+              },
+              "mounted": false,
+              "quantity": 1.0,
+              "transform": {
+                "position_m": [
+                  -31.9,
+                  0.9,
+                  -1.07853
+                ],
+                "rotation_xyzw": [
+                  7e-08,
+                  -0.70710686,
+                  7e-08,
+                  0.7071067
+                ],
+                "schema": "planet_simulator.transform3d_dto.v1"
+              }
+            }
+          ],
+          "batches": [
+            {
+              "item_id": "item/batch/9719c94848335bbc65a772c2/0/drop/17",
+              "definition_id": "item/harvest/wood/oak",
+              "quantity": 500,
+              "area": "player",
+              "slot": 4,
+              "kg": 0.375,
+              "litres": 0.5
+            },
+            {
+              "item_id": "item/batch/ac56e8303a78e9a883aa4012/1/drop/19",
+              "definition_id": "item/harvest/mineral/iron-ore",
+              "quantity": 1,
+              "area": "player",
+              "slot": 5,
+              "kg": 64.0625,
+              "litres": 15.625
+            }
+          ],
+          "crates": [],
+          "page": 1,
+          "player": [
+            "item/player/b/beacons",
+            "item/player/b/mount-bases",
+            "item/player/b/battery",
+            "item/batch/9719c94848335bbc65a772c2/0/drop/17",
+            "item/batch/ac56e8303a78e9a883aa4012/1/drop/19",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ],
+          "hotbar": [
+            "item/player/b/shovel",
+            "item/player/b/axe",
+            "item/player/b/p5-mining-tool",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ],
+          "external": [],
+          "chest": "",
+          "selected": 1
+        }
+      }
+    }
+  ],
+  "crate_grams": [
+    33625,
+    4000
+  ]
+}

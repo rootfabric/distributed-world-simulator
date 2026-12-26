@@ -6,6 +6,9 @@ const Hill = preload("hill_field.gd")
 const Rock = preload("rock_body.gd")
 const Stone = preload("stone.gdshader")
 const M = Hill.Materials
+const Harvest = preload("../earth_harvest.gd")
+var inventory_graph
+var outbox := {}
 const KEYS := ["revision","gravity","accounts","changes","placed","packing","cracks","flex","blocks","receipt"]
 const LIMIT := 16777216
 const SLICE := 4200
@@ -27,6 +30,24 @@ var contacts := 0
 var pairs := 0
 
 
+# Read-only projection. The terrain receipt remains the sole source for backfill.
+func backpack(actor: String) -> Dictionary:
+	var result := {}
+	for room in Hill.CENTERS.size():
+		var counts: Dictionary = h.accounts.get(actor + "/" + str(room), {})
+		for id in counts:
+			var units := int(counts[id])
+			if units <= 0:
+				continue
+			if not result.has(id):
+				result[id] = {"label":M.TYPES[id].label, "units":0, "kg":0.0, "litres":0.0}
+			var row: Dictionary = result[id]
+			row.units += units
+			row.kg += M.mass_kg(id, units, Hill.CELL_VOLUME)
+			row.litres += units * Hill.CELL_VOLUME * 1000.0
+	return result
+
+
 func setup(soil, parent: Node3D = null, folder := "") -> bool:
 	stone.shader = Stone
 	stone.set_shader_parameter("lunar",h.lunar)
@@ -44,10 +65,25 @@ func setup(soil, parent: Node3D = null, folder := "") -> bool:
 	return true
 
 
-func _encode() -> PackedByteArray:
+func migrate_stock(actor: String) -> void:
+	var delta := {}
+	for room in Hill.CENTERS.size():
+		var account := actor + "/" + str(room)
+		for id in h.accounts.get(account, {}):
+			var key := Harvest.mineral(id)
+			delta[key] = delta.get(key, 0) + h.accounts[account][id]
+		h.accounts.erase(account)
+	if not delta.is_empty():
+		Harvest.stage(outbox, actor, "hill", delta)
+		save_error = not _save()
+
+
+func _encode(include_outbox := false) -> PackedByteArray:
 	var state := {"format":"moon-hill-v1" if h.lunar else "earth-hill-v1"}
 	for key in KEYS:
 		state[key] = h.get(key)
+	if include_outbox:
+		state["outbox"] = outbox
 	return var_to_bytes(state).compress(FileAccess.COMPRESSION_DEFLATE)
 
 
@@ -103,13 +139,14 @@ func _decode(bytes: PackedByteArray) -> bool:
 			return false
 	for key in KEYS:
 		h.set(key,state[key])
+	outbox = state.get("outbox", {})
 	return true
 
 
 func _save() -> bool:
 	if path.is_empty():
 		return true
-	var data := _encode()
+	var data := _encode(true)
 	var file := FileAccess.open(path+".tmp",FileAccess.WRITE)
 	if file == null or not file.store_buffer(data):
 		return false
@@ -367,6 +404,12 @@ func act(soil, actor: String, row: Dictionary, pitch: float, serial: int, tool: 
 	_capture()
 	var previous := _copy()
 	h.inventory = h.accounts.get(account,{}).duplicate()
+	if inventory_graph != null:
+		h.inventory = {}
+		var balance := Harvest.balance(inventory_graph, actor, Harvest.MINERAL)
+		for key in balance:
+			h.inventory[Harvest.material(key)] = balance[key]
+	var initial := h.inventory.duplicate()
 	h.stock = 0
 	for units in h.inventory.values():
 		h.stock += units
@@ -399,7 +442,13 @@ func act(soil, actor: String, row: Dictionary, pitch: float, serial: int, tool: 
 	for id in h.blocks:
 		if not h.blocks[id].has("room"):
 			h.blocks[id].room = room
-	h.accounts[account] = h.inventory
+	if inventory_graph == null:
+		h.accounts[account] = h.inventory
+	else:
+		var delta := {}
+		for id in M.TYPES:
+			delta[Harvest.mineral(id)] = h.inventory.get(id,0) - initial.get(id,0)
+		Harvest.stage(outbox, actor, "hill", delta)
 	var action := "Засыпка" if tool == "fill" else "Добыто"
 	var lines := PackedStringArray()
 	for id in result.materials:
@@ -415,6 +464,7 @@ func act(soil, actor: String, row: Dictionary, pitch: float, serial: int, tool: 
 		lines.append("Прогиб %.1f мм   •   повреждение %.0f %%" % [1000*support.deflection,100*support.peak_damage])
 	_next[actor] = now + maxi(550,roundi(1000*result.mining.duration_s))
 	if not _commit(soil,previous,actor,room,"\n".join(lines)):
+		outbox.erase(actor)
 		return {"reject":"Ошибка сохранения холма"}
 	if hit.is_finite():
 		soil.excavated.emit(hit,1.5)

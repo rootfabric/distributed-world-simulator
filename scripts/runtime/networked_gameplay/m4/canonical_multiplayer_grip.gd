@@ -2,6 +2,7 @@ extends "res://scripts/runtime/networked_gameplay/m4/earth_chests.gd"
 
 const Grips = preload("res://scripts/characters/grip_profiles.gd")
 const Materials = preload("res://scripts/world/earth/earth_item_materials.gd")
+const ItemPhysics = preload("res://scripts/world/earth/earth_fabric_compiler.gd")
 const Support = preload("res://scripts/world/earth/earth_grip_support.gd")
 
 
@@ -171,6 +172,13 @@ func earth_carried_ids(actor: String) -> Array:
 # not the moving target used to judge pickup distance.
 func earth_world_items(lunar := false) -> Dictionary:
 	var items := {}
+	# Static station chests do not have a simulated portable body.
+	var cargo := {}
+	for container in _containers.values():
+		var owner: Dictionary = _items.get(container.owner_item_id, {})
+		if owner.get("location", {}).get("kind") == "WORLD" and not Materials.key(owner).is_empty():
+			cargo = ItemPhysics.cargo_masses(_items, _containers)
+			break
 	for id in _items:
 		var item: Dictionary = _items[id]
 		var key := Materials.key(item) if _earth_pack() else Grips.kind(item)
@@ -180,6 +188,11 @@ func earth_world_items(lunar := false) -> Dictionary:
 				continue
 			items[id] = {"key":key, "at":pose,
 				"launch":int(item.get("launch_ms",0))}
+			var extra: float = cargo.get(id, 0.0)
+			if item.get("quantity", 1) > 1:
+				extra += ItemPhysics.measure(item).kg * (1.0 - 1.0 / float(item.quantity))
+			if extra > 0.0:
+				items[id]["extra_kg"] = extra
 	return items
 
 
@@ -250,6 +263,17 @@ func _contact_damage(actor: String, id: String, context: Dictionary) -> Dictiona
 	if left > 0:
 		item["damage_hits"] = hits
 	else:
+		if _containers.has(CARGO + id):
+			var pose := PlayableStateCodec.transform_from_dto(item.transform)
+			var soil = Support.soil_at(pose.origin.x)
+			if soil != null:
+				pose = soil.item_poses.get(id, pose)
+			var slots: Array = _containers[CARGO + id].slots
+			for index in slots.size():
+				var child: Dictionary = _items[slots[index]]
+				child.location = {"kind":"WORLD"}
+				child["transform"] = PlayableStateCodec.create_transform_dto(pose.translated(Vector3.UP * (index + 1) * 0.5))
+			_containers.erase(CARGO + id)
 		if _mounts.has(item.get("mount_id","")):
 			var mounted: String = _mounts[item.mount_id].item_id
 			if not mounted.is_empty():
@@ -270,6 +294,9 @@ func _execute(actor: String, command: String, payload: Dictionary, context: Dict
 	if _earth_pack():
 		if command == "item.strike":
 			return _contact_damage(actor,str(payload.get("item_id","")),context)
+		var cid := str(payload.get("container_id","")).strip_edges()
+		if cid.begins_with(CARGO) and command in ["container.open","inventory.move_slot","item.drop"]:
+			return _cargo_action(actor, command, payload, context)
 		var station_id := str(payload.get("container_id", "")).strip_edges().begins_with(Station.PREFIX)
 		if (command == "item.drop" and payload.get("source") == "external") or command == "container.strike" or (command == "container.open" and station_id) or (command == "inventory.move_slot" and
 				(payload.get("source") == "external" or payload.get("target") == "external")):
@@ -278,8 +305,10 @@ func _execute(actor: String, command: String, payload: Dictionary, context: Dict
 		for field in ["item_id", "source_item_id", "target_item_id"]:
 			var row: Dictionary = _items.get(str(payload.get(field, "")).strip_edges(), {})
 			var storage := str(row.get("location", {}).get("container_id", ""))
-			if row.get("definition_id") == Station.DEFINITION or storage.begins_with(Station.PREFIX):
+			if row.get("definition_id") == Station.DEFINITION or storage.begins_with(Station.PREFIX) or storage.begins_with(CARGO):
 				return _failure("STATION_SLOT_REQUIRED")
+		if command in ["item.move_to_container","item.transfer"] and (cid.begins_with(CARGO) or str(payload.get("target_container_id","")).strip_edges().begins_with(CARGO)):
+			return _failure("STATION_SLOT_REQUIRED")
 		if (command == "item.move_to_container" and station_id) or (command == "item.transfer" and
 				str(payload.get("target_container_id", "")).strip_edges().begins_with(Station.PREFIX)):
 			return _failure("STATION_SLOT_REQUIRED")
@@ -296,6 +325,10 @@ func _execute(actor: String, command: String, payload: Dictionary, context: Dict
 					or _occupant(actor, payload.source, int(payload.from_index)) != payload.get("item_id")):
 				return _failure("INVENTORY_SLOT_CHANGED")
 		if command == "inventory.move_slot":
+			if payload.has("organize") and payload.get("source") == "player":
+				return _organize(actor, "", str(payload.organize))
+			if payload.has("portion"):
+				return _move_chest_slot(actor, "", payload)
 			return _move_slot(actor, payload)
 		if command == "inventory.select_hotbar" and not _valid_slot("hotbar", payload.get("selected_hotbar_index")):
 			return _failure("INVALID_HOTBAR_INDEX")
@@ -421,7 +454,7 @@ func validate_durable_state(value: Dictionary) -> Dictionary:
 		var key := Grips.kind(item)
 		if key.is_empty():
 			continue
-		if pack and item.location.kind == "CONTAINER" and str(item.location.get("container_id", "")).begins_with(Station.PREFIX):
+		if pack and item.location.kind == "CONTAINER" and (str(item.location.get("container_id", "")).begins_with(Station.PREFIX) or str(item.location.get("container_id", "")).begins_with(CARGO)):
 			if item.quantity != 1 or item.has("launch_ms") or item.has("lit"):
 				return _failure("INVALID_STORED_GRIP")
 			continue

@@ -63,11 +63,20 @@ func apply_canonical_record(item_record: Dictionary, container_id: String = "") 
 	if definition_id == Station.DEFINITION:
 		if _chest == null:
 			_chest = preload("res://assets/earth/station/chest.glb").instantiate()
-			_chest.scale = Station.SIZE / Vector3(0.2604, 0.2572, 0.272)
+			var large := Station.industrial(external_container_id)
+			var dimensions := Station.INDUSTRIAL_SIZE if large else Station.SIZE
+			if large:
+				var steel := StandardMaterial3D.new()
+				steel.albedo_color = Color("476579")
+				steel.metallic = 0.58
+				steel.roughness = 0.42
+				for mesh in _chest.find_children("*", "MeshInstance3D"):
+					mesh.material_override = steel
+			_chest.scale = dimensions / Vector3(0.2604, 0.2572, 0.272)
 			_chest.position.y = -Station.SIZE.y * 0.5
 			add_child(_chest)
 			var hull := BoxShape3D.new()
-			hull.size = Station.SIZE
+			hull.size = dimensions
 			_collision_shape.shape = hull
 			_tag = Label3D.new()
 			_tag.position = Vector3(0, 0.63, 0)
@@ -95,8 +104,8 @@ func show_chest(count: int, opened: bool, hits: int) -> void:
 		return
 	_chest.get_node("chest/lid").rotation.x = -1.65 if opened else 0.0
 	_tag.position.y = 0.82 if opened else 0.61
-	var caption := "Пусто" if count == 0 else "%d / %d" % [count, Station.CAPACITY]
-	_tag.text = "%s   ·   %s" % [external_container_id.get_file(), caption]
+	var caption := "%d / %d" % [count, Station.capacity_for(external_container_id)]
+	_tag.text = "%s   ·   %s" % ["Промышленный ящик" if Station.industrial(external_container_id) else "Сундук " + external_container_id.get_file(), caption]
 	_tag.modulate = Color("97f2cc") if count else Color("fff0bf")
 	if hits < Station.HITS:
 		_tag.text += "   ·   Трещина"
@@ -258,7 +267,9 @@ func _apply_solid_shape(key: String) -> void:
 		return
 	set_meta("earth_shape",true)
 	var recipe: Dictionary = Materials.SIMPLE[key]
-	if key in ["item/beacon","item/ore"]:
+	if key.begins_with("item/harvest/"):
+		_apply_batch_shape(recipe)
+	elif key in ["item/beacon","item/ore"]:
 		_apply_primitive_shape()
 	elif key in ["item/tool/mining","item/tool/axe"]:
 		var pick := preload("res://scripts/world/earth/earth_pickaxe.gd").new()
@@ -271,6 +282,54 @@ func _apply_solid_shape(key: String) -> void:
 		_mesh_instance.mesh = mesh
 		_apply_material(recipe.color,false)
 	_collision_shape.shape = Materials.shape(key)
+
+
+# One mesh per representative batch. The interaction shape follows FABRIC.
+func _apply_batch_shape(recipe: Dictionary) -> void:
+	var size: Vector3 = recipe.size
+	var tint: Color = recipe.color
+	tint.a = 1.0
+	match recipe.shape:
+		"cylinder":
+			var log_mesh := CylinderMesh.new()
+			log_mesh.top_radius = size.x * 0.5
+			log_mesh.bottom_radius = size.x * 0.5
+			log_mesh.height = size.y
+			log_mesh.radial_segments = 12
+			_mesh_instance.mesh = log_mesh
+		"sphere":
+			var rock := SphereMesh.new()
+			rock.radius = size.x * 0.5
+			rock.height = size.x
+			rock.radial_segments = 8
+			rock.rings = 4
+			_mesh_instance.mesh = rock
+		_:
+			var box := BoxMesh.new()
+			box.size = size
+			_mesh_instance.mesh = box
+	_apply_material(tint, false)
+	if recipe.material == "wood":
+		# Binding bands make a batch distinguishable from a harvestable log.
+		var band_material := StandardMaterial3D.new()
+		band_material.albedo_color = Color("dfc695")
+		for side in [-1,1]:
+			var strap := MeshInstance3D.new()
+			if recipe.shape == "cylinder":
+				var hoop := CylinderMesh.new()
+				hoop.top_radius = size.x * 0.505
+				hoop.bottom_radius = hoop.top_radius
+				hoop.height = size.y * 0.07
+				hoop.radial_segments = 12
+				strap.mesh = hoop
+				strap.position.y = side * size.y * 0.28
+			else:
+				var band := BoxMesh.new()
+				band.size = size * Vector3(0.07,1.01,1.01)
+				strap.mesh = band
+				strap.position.x = side * size.x * 0.28
+			strap.material_override = band_material
+			_mesh_instance.add_child(strap)
 
 
 func _apply_primitive_shape() -> void:

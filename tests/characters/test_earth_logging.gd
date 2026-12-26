@@ -104,6 +104,13 @@ func _run() -> void:
 	for change in server.changes:
 		client.receive(grove,JSON.parse_string(JSON.stringify(change)))
 	assert(client.pieces.size()==10)
+	assert(client.loose.size() == 9 and not client.loose.has("2"))
+	for id in client.loose:
+		var row_view: Dictionary = client.loose[id]
+		var eye: Vector3 = row_view.at.origin + Vector3.UP * 1.5
+		assert(not client.pickup_prompt(eye,Vector3.DOWN,INF).is_empty())
+		assert(client.pickup_prompt(eye,Vector3.DOWN,0.01).is_empty())
+		assert(client.pickup_prompt(eye + Vector3.UP * 5,Vector3.DOWN,INF).is_empty())
 	var log_mesh: ArrayMesh = client.pieces["3"].mesh
 	assert(log_mesh.get_surface_count()==2)
 	assert(log_mesh.surface_get_material(0).albedo_texture == Grove.TEMPLATES[Grove.BIRCH].surface_get_material(0).albedo_texture)
@@ -145,6 +152,11 @@ func _run() -> void:
 	var oak := loaded._add(Transform3D(Basis.IDENTITY,origin),1.0,30.0,"oak")
 	assert(not loaded.collect("b",oak).is_empty())
 	assert(is_equal_approx(loaded.litres.b,40.0))
+	assert(loaded.inventory("b").kg == 30.0)
+	assert(loaded.stock.b.oak == 30.0)
+	assert(loaded.stock.a == restored.stock.a)
+	assert(loaded._consume_panel("b") == 30.0)
+	assert(loaded.inventory("b").kg == 0.0)
 	print("LUMBER PASS litres=",expected," remainder=",loaded.litres.a)
 	DirAccess.remove_absolute(restored.filename)
 	DirAccess.remove_absolute(folder)

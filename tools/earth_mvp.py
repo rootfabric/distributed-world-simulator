@@ -184,7 +184,7 @@ class Session:
             if env.get("DWS_EARTH_WORKSHOP") == "1":
                 env["DWS_WORKSHOP_LIBRARY"] = str((self.folder if self.test else ROOT / "artifacts") / "workshop-plans")
             engine.append("--headless")
-            world = data / "world" if outside else getattr(self, "world_root", data / "world")
+            world = getattr(self, "outside_world_root" if outside else "world_root", data / "world")
             args += ["--role=dedicated-server", "--product-seam", f"--persistence-root={world}"]
         else:
             if os.name == "nt":

@@ -59,6 +59,47 @@ static func _compile(key: String, recipe: Dictionary) -> Dictionary:
 	return R2.compile_mechanical(snapshot,batch)
 
 
+# External envelope, not material density. One M4 quantity is one unit.
+static func measure(item: Dictionary) -> Dictionary:
+	var key := Materials.key(item)
+	if key.is_empty():
+		return {}
+	var count := int(item.get("quantity", 1))
+	var size := Materials.bounds(key)
+	var litres := size.x * size.y * size.z * 1000.0
+	var kg := 0.0
+	if Materials.SIMPLE.has(key):
+		var simple: Dictionary = Materials.SIMPLE[key]
+		kg = simple.kg
+		if simple.has("litres"):
+			return {"kg":kg * count, "litres":simple.litres * count}
+		match simple.shape:
+			"sphere": litres *= PI / 6.0
+			"cylinder": litres *= PI / 4.0
+	else:
+		for part in RECIPES[key].parts:
+			kg += float(part.kg)
+	return {"kg":kg * count, "litres":litres * count}
+
+
+static func cargo_masses(items: Dictionary, containers: Dictionary) -> Dictionary:
+	var cargo := {}
+	for id in items:
+		var location: Dictionary = items[id].location
+		if location.kind != "CONTAINER":
+			continue
+		var kg := float(measure(items[id]).get("kg", 0.0))
+		var seen := {id:true}
+		while location.kind == "CONTAINER":
+			var owner: String = containers.get(location.container_id, {}).get("owner_item_id", "")
+			if not items.has(owner) or seen.has(owner):
+				break
+			seen[owner] = true
+			cargo[owner] = cargo.get(owner, 0.0) + kg
+			location = items[owner].location
+	return cargo
+
+
 static func build(key: String, body: RigidBody3D) -> Dictionary:
 	if Materials.SIMPLE.has(key) and body != null and body.get_shape_owners().is_empty():
 		var simple: Dictionary = Materials.SIMPLE[key]

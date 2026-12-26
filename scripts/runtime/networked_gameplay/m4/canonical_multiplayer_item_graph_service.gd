@@ -90,6 +90,7 @@ func lookup_replay(actor: String, epoch: int, operation: String, kind: String, p
 
 # Set only around the synchronous M3 call following a real server ray hit.
 # Client command payloads are never copied to the authority context.
+var regional_receipts := false
 var earth_contact_operation := ""
 var earth_probe_damage := 0
 
@@ -106,6 +107,15 @@ func execute(actor: String, epoch: int, operation: String, kind: String, payload
 	if spatial_executor != null:
 		return spatial_executor.execute(actor, epoch, operation, kind, payload, context)
 	var result: Dictionary = super.execute(actor, epoch, operation, kind, payload, context)
+	# Regional peers receive the graph separately. Retain the same receipt
+	# locally as on the other region, including identity and exact outcome.
+	if regional_receipts and not existed and _ledger.has(operation) and kind in [
+			"inventory.move_slot", "inventory.select_hotbar", "item.split", "item.stack",
+			"container.open", "container.close"]:
+		result.erase("snapshot")
+		if result.success and kind in ["inventory.move_slot","item.stack"]:
+			result.details["transfer_revision"] = result.revision
+		_ledger[operation].result = result.duplicate(true)
 	_tag_live_replay6(actor, operation, existed)
 	return result
 
@@ -377,6 +387,9 @@ func _execute(actor: String, kind: String, payload: Dictionary, context: Diction
 		if location.get("kind") == "CONTAINER": container_ids.append(String(location.get("container_id", "")))
 		if _live_spatial6 and kind != "container.close":
 			for container_id in container_ids:
+				if _earth_pack() and container_id.begins_with(CARGO):
+					# Ownership and exact slots are checked by _cargo_action.
+					continue
 				if not _containers.has(container_id): return _failure("CONTAINER_NOT_FOUND")
 				var owner_item: Dictionary = _items.get(_containers[container_id].get("owner_item_id", ""), {})
 				if owner_item.get("location", {}).get("kind") != "WORLD": return _failure("LIVE_ITEM_CONTAINER_WORLD_BINDING_REQUIRED")
