@@ -275,8 +275,8 @@ func place_portion(source: Dictionary, target: Dictionary, amount: int) -> Dicti
 			"chest":board.chest_id,"target":target.area,"index":target.source_slot_index,
 			"expected":target.item_id,"amount":amount})
 		return {"success":true,"queued":true}
-	if amount == source.quantity:
-		return move_item(source,target)
+	# A shared stack can grow before this click reaches M4. Preserve the requested
+	# amount even if this client currently sees only one unit left.
 	var data := {"source":source.area,"from_index":source.source_slot_index,"item_id":source.item_id,
 		"target":target.area,"to_index":target.source_slot_index,"expected":target.item_id,"portion":amount}
 	if "external" in [source.area,target.area]:

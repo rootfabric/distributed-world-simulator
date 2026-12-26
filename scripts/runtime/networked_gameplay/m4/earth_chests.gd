@@ -181,16 +181,24 @@ func _merge_material(id: String, target: String) -> Dictionary:
 	return _success({"item_id":target, "quantity":count})
 
 
-func _valid_portion(id: String, amount: Variant) -> bool:
+func _valid_portion(id: String, amount: Variant, allow_all := false) -> bool:
 	return Batches.is_batch(_items[id].definition_id) and typeof(amount) in [TYPE_INT, TYPE_FLOAT] and (
-		is_finite(amount) and amount == int(amount) and amount > 0 and amount < _items[id].quantity)
+		is_finite(amount) and amount == int(amount) and amount > 0 and (amount < _items[id].quantity or (allow_all and amount == _items[id].quantity)))
 
 
 # Both endpoints have already been checked against the authoritative slots.
 func _place_portion(actor: String, cid: String, id: String, payload: Dictionary) -> Dictionary:
-	if not _valid_portion(id, payload.portion):
+	if not _valid_portion(id, payload.portion, true):
 		return _failure("INVALID_SPLIT_QUANTITY")
 	var amount := int(payload.portion)
+	if amount == _items[id].quantity:
+		if not payload.expected.is_empty():
+			return _merge_material(id, payload.expected)
+		if cid.is_empty():
+			return _move_slot(actor, payload)
+		var whole := payload.duplicate()
+		whole.erase("portion")
+		return _move_chest_slot(actor,cid,whole)
 	var target: String = payload.expected
 	if not target.is_empty():
 		if target == id or not _items.has(target) or _items[target].definition_id != _items[id].definition_id:

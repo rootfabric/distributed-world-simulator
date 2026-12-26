@@ -113,6 +113,22 @@ func _run() -> void:
 	pack._flush_quick()
 	pack._flush_quick()
 	_check(board._stored==2 and pack._quick_queue.is_empty(),"resolve separate slots after confirmation")
+	# Another player adds ten units to the last unit while a click is in flight.
+	var oak_slot := 0 if board.external[0].definition_id == OAK else 1
+	_check(pack.command(["split","external",str(oak_slot+1),"1"]).success,"create singleton")
+	var single: Dictionary = board.external[2]
+	graph.ensure_player("b")
+	_act("b","container.open",{"container_id":INDUSTRIAL},"",near)
+	_check(Harvest.apply_receipt(graph,"b",{"source":"test","op":"peer","delta":{OAK:10}}),"peer stock")
+	var peer_id := "item/batch/peer/0"
+	_act("b","inventory.move_slot",{"container_id":INDUSTRIAL,"source":"player","target":"external",
+		"from_index":graph._items[peer_id].location.slot_index,"to_index":2,"item_id":peer_id,
+		"expected":single.item_id},"",near)
+	_check(single.quantity == 1 and graph._items[single.item_id].quantity == 11,"old view")
+	_check(pack.place_portion(single,board.bag[21],1).success,"take one from changed stack")
+	_check(board.bag[21].quantity == 1 and board.external[2].quantity == 10,"honour exact amount")
+	_check(pack.place_portion(board.bag[21],board.external[2],1).success,"last unit into stack")
+	_check(board.bag[21].item_id.is_empty() and board.external[2].quantity == 11,"last unit cleared")
 	var started := Time.get_ticks_usec()
 	for i in 1000:
 		board.totals()
